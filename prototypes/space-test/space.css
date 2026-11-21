@@ -1,0 +1,69 @@
+.space-app {
+  position: fixed; inset: 0; isolation: isolate;
+  color: var(--interface-ink); background: var(--interface-environment);
+  font: 14px/1.45 var(--font-interface);
+}
+.space-app button, .space-app select { font: inherit; color: inherit; cursor: pointer; }
+.space-app button:focus-visible, .space-app select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.space-nav { position: absolute; z-index: 5; inset: 12px auto auto 16px; display: flex; align-items: center; gap: 12px; }
+.space-pill { display: flex; align-items: center; padding: 3px 9px 3px 3px; border-radius: 8px; background: var(--interface-panel); }
+.space-pill button, .space-card button, .space-reader button { border: 0; color: inherit; background: transparent; display: inline-flex; align-items: center; gap: 7px; }
+.space-pill button { min-height: 29px; padding: 0 5px; }
+.space-pill span:not(.space-avatar) { opacity: .65; }
+.space-avatar { width: 24px; height: 24px; overflow: hidden; display: grid; place-items: center; border-radius: 5px; }
+.space-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.space-scene, .space-surface, .space-folder-layer, .space-folder { position: absolute; inset: 0; overflow: hidden; }
+.space-scene, .space-surface, .space-folder-layer { transition: transform .48s cubic-bezier(.2,.75,.2,1), opacity .42s; }
+.space-scene[data-dim="true"] { opacity: .43; transform: scale(.97); }
+.space-surface { top: 52px; touch-action: none; }
+.space-surface[data-away="true"] { opacity: 0; transform: scale(1.07); }
+.space-world { position: absolute; width: 1110px; height: 540px; transform-origin: 0 0; }
+.space-tile { position: absolute; display: grid; text-align: left; border: 0; background: none; padding: 0; }
+.space-tile strong { font-size: 16px; font-weight: 500; margin-top: 13px; }
+.space-tile small, .space-view, .space-status { font: 12px/1.6 var(--font-technical); opacity: .77; }
+.space-art { display: block; position: relative; width: 100%; }
+.space-stack { width: 215px; }
+.stack-0 { left: 68px; top: 102px; transform: rotate(-2deg); }
+.stack-1 { left: 375px; top: 267px; transform: rotate(1deg); }
+.space-stack .space-art { height: 157px; }
+.folio-sheet { position: absolute; inset: 0; padding: 6px; background: var(--interface-panel); border: 1px solid color-mix(in srgb,currentColor 19%,transparent); transition: transform .3s ease; }
+.folio-sheet:first-child { transform: translate(9px,-9px) rotate(4deg); }
+.folio-sheet:nth-child(2) { transform: translate(4px,-4px) rotate(2deg); }
+.space-stack:is(:hover,:focus-visible) .folio-sheet:first-child { transform: translate(22px,-18px) rotate(10deg); }
+.space-stack:is(:hover,:focus-visible) .folio-sheet:nth-child(2) { transform: translate(11px,-10px) rotate(5deg); }
+.space-featured { left: 690px; top: 46px; width: 340px; }
+.space-featured .space-art { height: 218px; background: var(--interface-panel); }
+.space-writing { left: 767px; top: 363px; width: 200px; }
+.space-writing .space-art { width: 70px; height: 87px; display: grid; place-items: center; border: 1px solid color-mix(in srgb,currentColor 27%,transparent); background: var(--interface-panel); }
+.space-folder-layer { top: 56px; background: var(--interface-environment); }
+.space-folder-layer[data-open="false"] { opacity: 0; transform: scale(.97); pointer-events: none; }
+@starting-style { .space-folder-layer[data-open="true"] { opacity: 0; transform: scale(.97); } }
+.space-folder .workbench-overview { position: absolute; inset: 0; }
+.space-view { position: absolute; z-index: 2; top: 12px; right: 18px; border-radius: 5px; padding: 3px 7px; background: var(--interface-panel); }
+.space-view select { border: 0; background: var(--interface-panel); }
+.space-status { position: absolute; top: 48%; width: 100%; text-align: center; }
+.space-card-layer, .space-reader { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; }
+.space-card-layer[data-open="false"], .space-reader[data-open="false"] { pointer-events: none; }
+.space-card { width: min(520px,90vw); background: var(--interface-panel); border-radius: 12px; box-shadow: 0 14px 55px rgb(0 0 0 / 19%); perspective: 1000px;
+  transition: transform .52s cubic-bezier(.2,.8,.18,1), opacity .38s; }
+.space-card-layer[data-open="false"] .space-card { transform: translate3d(var(--to-x),var(--to-y),0) scale(.065); opacity: 0; }
+.space-card-body { position: relative; display: grid; transform-style: preserve-3d; transition: transform .54s cubic-bezier(.2,.75,.24,1); }
+.space-card-body[data-back="true"] { transform: rotateY(180deg); }
+.space-face { grid-area: 1/1; padding: 30px; min-height: 188px; backface-visibility: hidden; background: var(--interface-panel); border-radius: 12px; }
+.space-front { --reception-profile-gap: 21px; --reception-portrait-width: 90px; display: grid; align-content: center; gap: 12px; }
+.space-bio { font-size: 13px; line-height: 1.6; max-height: 20vh; overflow: auto; white-space: pre-line; }
+.space-back { transform: rotateY(180deg); display: flex; gap: 20px; align-items: center; }
+.space-back div { min-width: 0; }
+.space-back a { color: inherit; }
+.space-back code { display: block; overflow-wrap: anywhere; font-size: 12px; margin: 8px 0; }
+.space-back p, .space-back small { font: 12px var(--font-technical); }
+.space-card footer { display: flex; justify-content: space-between; border-top: 1px solid color-mix(in srgb,currentColor 12%,transparent); padding: 8px 14px; }
+.space-card footer button, .space-reader button { padding: 7px; }
+.space-reader { background: color-mix(in srgb,var(--interface-environment) 70%,transparent); transition: opacity .28s; }
+.space-reader[data-open="false"] { opacity: 0; }
+.space-reader section { width: min(690px,92vw); max-height: 82vh; overflow: auto; background: var(--interface-panel); padding: 24px clamp(24px,4vw,64px) 48px; transition: transform .28s; }
+.space-reader[data-open="false"] section { transform: translateY(12px); }
+.space-reader section > button { display: flex; margin: 0 0 15px auto; }
+@media (prefers-reduced-motion: reduce) {
+  .space-app *, .space-app *::before, .space-app *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
