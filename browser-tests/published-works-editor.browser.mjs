@@ -1,3 +1,4 @@
+import { ARTWORK_DOCUMENT_HEADERS, ARTWORK_DOCUMENT_HTML } from '../scripts/artworkDocumentHost.js';
 import { mkdir } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -1161,4 +1162,42 @@ test('visited profile strip opens below its fixed header and QR fills the drawer
     assert.equal(await panel.getByRole('button', { name: 'Tip LYX' }).count(), 0);
     await panel.getByRole('button', { name: 'My profile' }).waitFor();
   } finally { await browser.close(); }
+});
+
+
+test('Studio keeps the outgoing screen until its visible artwork document has painted', { timeout: 45000 }, async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  let resume;
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.goto(url + '&owner=1');
+    await page.locator('.composition-explorer-viewport').waitFor();
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = options => start({ ...options, update: async () => {
+        await options.update();
+        window.studioHandoffComplete = true;
+      } });
+    });
+    let reached;
+    const requested = new Promise(resolve => { reached = resolve; });
+    const blocked = new Promise(resolve => { resume = resolve; });
+    await page.route('**/.netlify/functions/artwork-document', async route => {
+      reached(); await blocked;
+      await route.fulfill({ headers: ARTWORK_DOCUMENT_HEADERS, body: ARTWORK_DOCUMENT_HTML });
+    });
+    await page.getByRole('button', { name: 'Studio', exact: true }).click();
+    const artwork = page.locator('.workbench-canvas-content iframe.artwork-svg-document').first();
+    await artwork.waitFor({ state: 'attached' });
+    await requested;
+    assert.equal(await artwork.getAttribute('data-svg-paint'), 'loading');
+    assert.equal(await page.evaluate(() => Boolean(window.studioHandoffComplete)), false);
+    resume();
+    await page.waitForFunction(() => window.studioHandoffComplete);
+    assert.equal(await artwork.getAttribute('data-svg-paint'), 'ready');
+  } finally {
+    resume?.();
+    await browser.close();
+  }
 });

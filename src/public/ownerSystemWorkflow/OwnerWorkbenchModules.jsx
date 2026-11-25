@@ -43,7 +43,7 @@ export default function OwnerWorkbenchModules({
   return (
     <WorkbenchCanvasContent suspended={suspended}>
       {keeperRecords?.length > 0 && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<span hidden data-artwork-module-pending />}>
           <KeeperWorkbench
             navigationRef={workbenchNavigationRef}
             records={keeperRecords}
@@ -59,7 +59,7 @@ export default function OwnerWorkbenchModules({
         </Suspense>
       )}
       {workbenchController.draft.shapes?.length > 0 && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<span hidden data-artwork-module-pending />}>
           <ShapeWorkbench
             records={workbenchController.draft.shapes}
             store={workbenchController.store}
@@ -73,7 +73,7 @@ export default function OwnerWorkbenchModules({
         </Suspense>
       )}
       {workbenchController.draft.imageModules?.length > 0 && (
-        <Suspense fallback={<p role="status">Opening Image…</p>}>
+        <Suspense fallback={<p role="status" data-artwork-module-pending>Opening Image…</p>}>
           <ImageWorkbench
             records={workbenchController.draft.imageModules}
             library={library}
@@ -88,7 +88,7 @@ export default function OwnerWorkbenchModules({
         </Suspense>
       )}
       {workbenchController.draft.texts?.length > 0 && (
-        <Suspense fallback={<p role="status">Opening Text…</p>}>
+        <Suspense fallback={<p role="status" data-artwork-module-pending>Opening Text…</p>}>
           <TextWorkbench
             views={restoredWorkspace.views}
             onViewChange={registerTextView}

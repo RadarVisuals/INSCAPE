@@ -85,6 +85,13 @@ export function useGalleryStudioMotion(authority) {
     let ready;
     const mounted = new Promise(resolve => { ready = resolve; });
     const ticket = handoff ? { ready, route: next, authority: account.current } : { ready, trip };
+    let releaseMissingEndpoint = ready;
+    if (trip?.direction === 'editor') {
+      let editorMounted = false, sourcePainted = false;
+      ticket.ready = () => { editorMounted = true; if (sourcePainted) ready(); };
+      ticket.sourceReady = () => { sourcePainted = true; if (editorMounted) ready(); };
+      releaseMissingEndpoint = () => { if (!editorMounted) ready(); };
+    }
     const types = handoff ? ['destination-handoff'] : trip.direction === 'overview' ? ['gallery-studio', 'studio-to-gallery'] : ['gallery-studio'];
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;
@@ -96,7 +103,7 @@ export function useGalleryStudioMotion(authority) {
     ticket.cancel = () => { ready(); transition.skipTransition(); };
     chrome.current = ticket;
     // An ordinary route swaps as soon as its destination (or recovery UI) is laid out.
-    const timeout = trip ? setTimeout(ready, 1000) : undefined;
+    const timeout = trip ? setTimeout(releaseMissingEndpoint, 1000) : undefined;
     transition.finished.finally(() => {
       clearTimeout(timeout);
       if (chrome.current === ticket) chrome.current = null;

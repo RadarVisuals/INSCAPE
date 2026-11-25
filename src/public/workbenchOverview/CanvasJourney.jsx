@@ -1,9 +1,13 @@
+import { observeInitialArtwork } from '../../navigation/initialArtworkPaint.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
 
 // Both Studio's draft manager and the published Gallery paint the same measured flight.
-export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onComplete }) {
+export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onSourceReady, onComplete }) {
   const [plan, setPlan] = useState(null);
+  useLayoutEffect(() => {
+    if (journey && onSourceReady && surface.current) return observeInitialArtwork(surface.current, onSourceReady);
+  }, [journey, onSourceReady, surface]);
   const latest = useRef(null); latest.current = { onComplete, resolveTarget, revealLayers };
   useLayoutEffect(() => {
     setPlan(null);

@@ -1,5 +1,6 @@
+import { observeInitialArtwork } from '../../navigation/initialArtworkPaint.js';
 import { useStartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
-import { useContext, useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { GalleryStudioMotion, useGalleryStudioDestination } from '../../navigation/galleryStudioMotion.js';
 import { fitCanvasRegion } from '../workbenchOverview/fitCanvasRegion.js';
 import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
@@ -7,11 +8,25 @@ import CanvasJourney from '../workbenchOverview/CanvasJourney.jsx';
 import { captureOverviewCanvas, overviewCanvasNode } from '../workbenchOverview/overviewCanvasFrame.js';
 import '../workbenchOverview/workbenchOverview.css';
 
+// The camera and the lazy artwork modules have separate lifecycles. Release the
+// outgoing screen once the fitted plane can paint its visible content or recovery.
+function useStudioEntryPaint(hostRef, fitted) {
+  const [painted, setPainted] = useState(false);
+  useLayoutEffect(() => {
+    if (!fitted) { setPainted(false); return; }
+    const plane = hostRef.current?.querySelector('.workbench-canvas-content:not([data-suspended])');
+    if (!plane) return;
+    return observeInitialArtwork(plane, () => setPainted(true));
+  }, [hostRef, fitted]);
+  return fitted && painted;
+}
+
 // A temporary read-only paint surface joins the two existing views. It never
 // changes the editor camera, authored geometry, or the overview's crop.
 export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, journey, onComplete }) {
   const { getCamera, entryFramed } = useWorkbenchCamera();
-  useStartupDestinationReady(editing && entryFramed);
+  const entryPainted = useStudioEntryPaint(hostRef, editing && entryFramed);
+  useStartupDestinationReady(entryPainted);
   const surface = useRef(null);
   const routeMotion = useContext(GalleryStudioMotion);
   const publicSurface = routeMotion?.surface;
@@ -44,7 +59,7 @@ export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, jour
   }, [getCamera, hostRef, motionRef, publicSurface]);
   const routeTrip = journey?.address ? journey : null;
   const layers = () => hostRef.current.querySelectorAll('.workbench-canvas-content:not([data-suspended])');
-  useGalleryStudioDestination(routeTrip, entryFramed ? routeTrip : null, hostRef, source => {
+  useGalleryStudioDestination(routeTrip, entryPainted ? routeTrip : null, hostRef, source => {
     const plane = hostRef.current.querySelector('.workbench-canvas-content:not([data-suspended])');
     if (!plane) return null;
     const style = plane.style, host = hostRef.current.getBoundingClientRect();
@@ -56,7 +71,7 @@ export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, jour
   }, layers);
   if (routeTrip) return null;
   return <CanvasJourney journey={journey} hostRef={hostRef} surface={surface} onComplete={onComplete}
-    targetReady={journey?.direction !== 'editor' || entryFramed}
+    targetReady={journey?.direction !== 'editor' || entryPainted}
     resolveTarget={source => journey.direction === 'overview'
       ? captureOverviewCanvas(overviewCanvasNode(hostRef.current, source.id), source.model, source.name, source.id)
       : motionRef.current?.captureEditor(source.model, source.name, source.id)} />;

@@ -72,7 +72,7 @@ export default function WorkbenchOverviewPreview({ model, name, region = model.a
       aria-hidden={interactive ? undefined : true} inert={interactive ? undefined : ''} style={{ width: area.width * paintScale, height: area.height * paintScale,
       transform: `matrix(${1 / density},0,0,${1 / density},${left},${top})`, background: 'var(--thumbnail-background, var(--interface-environment))' }}>
         {scale > 0 && native && <div className="workbench-native-preview" style={{ width: area.width, height: area.height, transform: `scale(${paintScale})` }}>
-          <Suspense fallback={null}><NativeComposition composition={native} interactive={interactive} /></Suspense>
+          <Suspense fallback={<span hidden data-artwork-module-pending />}><NativeComposition composition={native} interactive={interactive} /></Suspense>
         </div>}
         {scale > 0 && !native && items.map(item => {
           const frame = projectFrame(item.frame, area, paintScale);
