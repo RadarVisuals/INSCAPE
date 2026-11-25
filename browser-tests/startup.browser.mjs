@@ -71,11 +71,10 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
     };
     const entered = async () => {
       await page.locator('.startveil').waitFor({ state: 'detached' });
-      assert.equal(await page.locator('.application-interface').getAttribute('data-visible'), 'true');
+      await page.locator('.application-interface[data-visible]:not([inert])').waitFor();
       assert.equal(await page.getByRole('button', { name: 'ENTER INSCAPE', exact: true }).count(), 0);
       assert.equal(await page.evaluate(() => window.__startup.signIns), 0);
-      assert.equal(await page.evaluate(() => document.querySelector('.application-interface')
-        .contains(document.activeElement)), true, 'Entry gives keyboard focus to the destination');
+      await page.waitForFunction(() => document.querySelector('.application-interface')?.contains(document.activeElement));
     };
     const capture = async (name) => {
       if (!screenshotDir) return;
@@ -89,7 +88,8 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
       await page.screenshot({ path: resolve(screenshotDir, `${name}.png`) });
     };
     const startupState = () => page.evaluate(() => ({
-      veil: document.querySelector('.startveil')?.getAttribute('data-state') ?? null,
+      opening: document.querySelector('.destination-opening [role=status]')?.textContent ?? null,
+      veil: Boolean(document.querySelector('.startveil')),
       inert: document.querySelector('.application-interface')?.getAttribute('inert'),
       editorAccess: document.querySelector('[aria-label="Profile editing access"]')?.textContent ?? null,
       ownerMounted: Boolean(document.querySelector('main.system-workflow')),
@@ -102,7 +102,8 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
       await page.waitForFunction((address) => window.__startup.requests.includes(address), other);
       await page.keyboard.press('Enter');
       await page.keyboard.press('Space');
-      assert.equal(await page.locator('.startveil').getAttribute('data-state'), 'loading');
+      await page.locator('.destination-opening').getByText('Opening Profile.').waitFor();
+      assert.equal(await page.locator('.startveil').count(), 0);
       assert.equal(await page.locator('.application-interface').getAttribute('inert'), '');
       await capture('direct-loading-wide');
       await page.evaluate((address) => window.__startup.resolve(address), other);
@@ -197,7 +198,7 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
     });
 
     for (const mode of ['visitor', 'owner']) {
-      await t.test(`${mode} keeps Startveil until delayed destination code mounts`, async () => {
+      await t.test(`${mode} keeps the requested destination's loading surface until its code mounts`, async () => {
         const pattern = mode === 'visitor' ? '**/src/profileDocument/components/ProfileOverview.jsx'
           : '**/src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx';
         let release;
@@ -230,11 +231,12 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
             if (screenshotDir) await writeFile(resolve(screenshotDir, 'owner-startup-gates.json'), JSON.stringify(evidence, null, 2));
             assert.match(waitingForLease.editorAccess, /Checking editing access/);
             assert.equal(waitingForLease.ownerMounted, false);
-            assert.deepEqual([waitingForLease.veil, waitingForCode.veil], ['loading', 'loading'],
+            assert.deepEqual([waitingForLease.opening, waitingForCode.opening], ['Opening Studio.', 'Opening Studio.'],
               'Transient editor acquisition must not authorize reveal before the owner runtime mounts');
             assert.equal(waitingForLease.inert, '');
           }
-          assert.equal(waitingForCode.veil, 'loading');
+          assert.equal(waitingForCode.veil, false);
+          assert.equal(waitingForCode.opening, mode === 'owner' ? 'Opening Studio.' : 'Opening Profile.');
           assert.equal(waitingForCode.inert, '');
           assert.equal(waitingForCode.ownerMounted, false);
           release();

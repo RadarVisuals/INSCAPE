@@ -49,6 +49,26 @@ html, body {
   pointer-events: none;
 }
 
+/* A route handoff keeps the previous frame while the new layout mounts, then swaps directly. */
+:root:active-view-transition-type(destination-handoff)::view-transition-group(root),
+:root:active-view-transition-type(destination-handoff)::view-transition-new(root) { animation: none; }
+:root:active-view-transition-type(destination-handoff)::view-transition-old(root) { display: none; }
+
+.destination-opening {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  background: var(--interface-environment);
+  color: var(--interface-ink);
+}
+.destination-opening .workspace-header {
+  display: flex;
+  gap: 16px;
+  background: var(--interface-panel);
+  color: var(--interface-ink);
+  font-size: 13px;
+}
+
 .application-interface {
   z-index: 20;
   opacity: 0;

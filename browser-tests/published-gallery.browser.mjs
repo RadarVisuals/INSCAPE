@@ -665,3 +665,26 @@ test('returning to the List inspector clips the artwork above the controls', asy
       `Artwork changed the background below its controls: ${visible} vs ${background}`);
   } finally { await browser.close(); }
 });
+
+test('Escape closes the reader utility panel before moving the composition camera back', async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.goto(origin + '/browser-tests/profile-overview-fixture.html?view=' + address + '&owner=1&module=image%3Astudy');
+    const reader = page.locator('.visitor-grid-world');
+    await reader.waitFor();
+    for (const name of ['Settings', 'Activity']) {
+      await page.getByRole('button', { name: 'Inscape menu' }).click();
+      await page.getByRole('menuitem', { name, exact: true }).click();
+      const panel = page.locator('dialog.public-utility-panel');
+      await panel.waitFor();
+      assert.equal(await panel.getAttribute('aria-label'), name);
+      const camera = () => reader.evaluate(node => [node.dataset.workbenchCameraX, node.dataset.workbenchCameraY, node.dataset.workbenchCameraScale]);
+      const original = await camera();
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'detached' });
+      assert.deepEqual(await camera(), original);
+    }
+  } finally { await browser.close(); }
+});

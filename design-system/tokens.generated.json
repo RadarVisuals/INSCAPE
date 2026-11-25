@@ -1079,11 +1079,14 @@
     {
       "path": "src/index.css",
       "role": "Local",
-      "sha256": "f9427708a929ae28ed9b6319ec3663f38ece5fe2ef9a3e194e0bdb484a57d017",
+      "sha256": "7340b42e8ddb20dbbde7c8fe0b45f070b616b3a03f0353c3bb87ade42756edd2",
       "definitions": [],
       "references": [
         "--bg-color",
         "--font-sans",
+        "--interface-environment",
+        "--interface-ink",
+        "--interface-panel",
         "--text-main"
       ]
     },

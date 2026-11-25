@@ -1,3 +1,4 @@
+import { useStartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
 import { useContext, useLayoutEffect, useRef } from 'react';
 import { GalleryStudioMotion, useGalleryStudioDestination } from '../../navigation/galleryStudioMotion.js';
 import { fitCanvasRegion } from '../workbenchOverview/fitCanvasRegion.js';
@@ -8,8 +9,9 @@ import '../workbenchOverview/workbenchOverview.css';
 
 // A temporary read-only paint surface joins the two existing views. It never
 // changes the editor camera, authored geometry, or the overview's crop.
-export default function OwnerWorkspaceMotion({ hostRef, motionRef, journey, onComplete }) {
+export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, journey, onComplete }) {
   const { getCamera, entryFramed } = useWorkbenchCamera();
+  useStartupDestinationReady(editing && entryFramed);
   const surface = useRef(null);
   const routeMotion = useContext(GalleryStudioMotion);
   const publicSurface = routeMotion?.surface;

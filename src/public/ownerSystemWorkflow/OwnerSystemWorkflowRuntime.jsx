@@ -33,7 +33,6 @@ import OwnerWorkspaceMotion from './OwnerWorkspaceMotion.jsx';
 import { workbenchOverviewModel } from '../workbenchOverview/workbenchOverviewModel.js';
 import { createNamedWorkbenchActions } from './namedWorkbenchActions.js';
 import WorkbenchToolDocks from './WorkbenchToolDocks.jsx';
-import { useStartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
 import { createPortal } from 'react-dom';
 import { useProfileContractFacts, useProfileIdentity } from '../../profileIdentity/index.js';
 import { createProductionIdentityDossierViewModel } from '../identity/productionIdentityDossierViewModel.js';
@@ -143,7 +142,6 @@ export function WorkbenchSession({
   overview,
 }) {
   const composition = Boolean(sharedStore.getComposition);
-  useStartupDestinationReady();
   const workbenchController = useWorkbenchController(profileAddress, { storage: reviewStorage, sharedStore });
   const layoutSession = useWorkbenchLayoutSession({
     profileAddress,
@@ -868,6 +866,7 @@ export function WorkbenchSession({
                     </Suspense>
                   )}
                   <OwnerWorkspaceMotion
+                    editing={!browsing}
                     hostRef={workspaceRef}
                     motionRef={workspaceMotion}
                     journey={journey}
