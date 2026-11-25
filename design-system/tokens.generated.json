@@ -5,8 +5,8 @@
   "note": "Generated from production and design-system reference CSS. Reference roles are preview-only. Values remain CSS expressions, with selector and media scopes; this is not a DTCG interchange file. Runtime custom properties and local overrides are included and are not automatically public design tokens.",
   "counts": {
     "files": 99,
-    "definitions": 843,
-    "names": 446
+    "definitions": 844,
+    "names": 447
   },
   "sources": [
     {
@@ -9768,7 +9768,7 @@
     {
       "path": "src/public/workbenchOverview/workbenchOverview.css",
       "role": "Local",
-      "sha256": "f49b382e14242c88414c62afc8665a95352ad2ada74b726bc27e5840b1d76abf",
+      "sha256": "11004aaa7f3f1e0a3474c20dc5dd69f20f27a3e900726e56ccc37883489b3757",
       "definitions": [
         {
           "name": "--overview-ease",
@@ -9859,12 +9859,21 @@
           "references": []
         },
         {
+          "name": "--studio-chrome-exchange",
+          "value": "460ms",
+          "scope": [
+            ":root:active-view-transition-type(studio-to-gallery)"
+          ],
+          "line": 29,
+          "references": []
+        },
+        {
           "name": "--overview-glass",
           "value": "color-mix(in srgb, var(--interface-panel) 50%, transparent)",
           "scope": [
             ".workbench-overview-navigation"
           ],
-          "line": 45,
+          "line": 49,
           "references": [
             "--interface-panel"
           ]
@@ -9876,7 +9885,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 96,
+          "line": 100,
           "references": [
             "--interface-panel"
           ]
@@ -9888,7 +9897,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 96,
+          "line": 100,
           "references": []
         },
         {
@@ -9898,7 +9907,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 96,
+          "line": 100,
           "references": []
         },
         {
@@ -9907,7 +9916,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header][data-selecting]"
           ],
-          "line": 104,
+          "line": 108,
           "references": []
         }
       ],
@@ -9943,6 +9952,7 @@
         "--spread-line",
         "--spread-muted",
         "--spread-panel",
+        "--studio-chrome-exchange",
         "--tactile-edge",
         "--tactile-face",
         "--tactile-hover",

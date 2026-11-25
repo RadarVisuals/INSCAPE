@@ -63,7 +63,8 @@ export function useGalleryStudioMotion(authority) {
       // Without browser snapshots, finish fading the live Studio before releasing it.
       // No draft model or DOM is retained by Gallery.
       trip.source = { ...trip.source, fadeIn: true };
-      const fade = artwork.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' });
+      const studioScreen = host.closest('.system-workflow') || host;
+      const fade = studioScreen.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in-out', fill: 'forwards' });
       const preference = matchMedia('(prefers-reduced-motion: reduce)');
       const finishFade = () => fade.finish();
       preference.addEventListener('change', finishFade);

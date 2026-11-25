@@ -411,6 +411,10 @@ test('the first List to Grid flight lands while later script requests are held',
       if (['script', 'stylesheet'].includes(route.request().resourceType())) await held;
       await route.continue();
     });
+    const indexMat = await page.locator('.composition-explorer-viewport > .workbench-overview-preview').evaluate(node => {
+      const style = getComputedStyle(node);
+      return { background: style.backgroundColor, clip: style.clipPath };
+    });
     // Exercise a first-mount adjustment after the tile's initial measurement.
     await page.evaluate(() => {
       const observer = new MutationObserver(() => {
@@ -431,9 +435,15 @@ test('the first List to Grid flight lands while later script requests are held',
       const motion = node.getAnimations()[0];
       const end = motion.effect.getKeyframes().at(-1);
       const reveal = document.querySelector('.workbench-overview-grid-host').getAnimations()[0];
-      return { frame: [end.left, end.top, end.width, end.height].map(parseFloat),
+      const mount = node.querySelector('.workbench-overview-preview').getAnimations()[0];
+      const [start] = mount.effect.getKeyframes();
+      return { mat: { background: start.backgroundColor, clip: start.clipPath },
+        mountStart: mount.startTime === motion.startTime,
+        frame: [end.left, end.top, end.width, end.height].map(parseFloat),
         synchronized: reveal && reveal.startTime === motion.startTime };
     });
+    assert.deepEqual(landing.mat, indexMat, 'The moving frame starts with the visible index mat and inset');
+    assert.equal(landing.mountStart, true, 'The mat and canvas share their start time');
     assert.equal(landing.synchronized, true, 'Tiles reveal on the same timeline as the moving work');
     await page.locator('.gallery-layout-flight').waitFor({ state: 'hidden' });
     assert.ok(await page.locator(`[data-card-id="${id}"] .workbench-overview-canvas`).first().isVisible());
