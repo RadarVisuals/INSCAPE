@@ -90,7 +90,11 @@ function App() {
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.motion;
-  const onDestinationReady = useCallback(() => {
+  const onDestinationReady = useCallback((ready = true) => {
+    if (!ready) {
+      setReadyDestinationKey(current => current === destinationKey ? null : current);
+      return;
+    }
     setReadyDestinationKey(destinationKey);
     if (chrome.current?.route === route) chrome.current.ready();
   }, [chrome, destinationKey, route]);
