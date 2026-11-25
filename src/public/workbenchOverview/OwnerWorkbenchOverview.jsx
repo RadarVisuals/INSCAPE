@@ -25,7 +25,7 @@ function StudioCollectionHeader({ ownerDestinations, onEdit, onPanel }) {
 }
 
 export default function OwnerWorkbenchOverview({ store, preferences, profileModel, account, view, onViewChange, onEdit, onOpenProfile, onOpenGallery, onOpenWriting, ownerDestinations, workspace }) {
-  useStartupDestinationReady();
+  useStartupDestinationReady(!workspace.exiting);
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { galleryCardSize } = useSyncExternalStore(preferences.subscribe, preferences.getSnapshot);
   const preferenceError = useSyncExternalStore(preferences.subscribe, preferences.getError);

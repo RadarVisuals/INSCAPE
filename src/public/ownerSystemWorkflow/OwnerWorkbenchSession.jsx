@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../../systemWorkflow/profileEditorLease.js';
 import { assertWorkbenchName } from '../../systemWorkflow/domain/workbenchCollection.js';
 import { canvasModuleDraft, studioCellsUnavailableReason } from '../../systemWorkflow/domain/studioComposition.js';
@@ -7,7 +7,7 @@ import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createWorkbenchPreferencesStore } from './workbenchPreferences.js';
 import { createCompositionEditorScope } from '../../composition/compositionEditorScope.js';
 import { createCompositionTextMeasure } from '../../composition/measureCompositionText.jsx';
-import { StartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
+import { StartupDestinationContext, StartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
 import WorkbenchBackupControls from '../../systemWorkflow/WorkbenchBackupControls.jsx';
 import { workbenchSaveError } from './namedWorkbenchActions.js';
 import { openStudioWorkbench } from '../../profileDocument/storage/ownerDraftReconciliation.js';
@@ -32,6 +32,7 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
   const [journey, setJourney] = useState(null);
   const saveBeforeRoute = useRef(null);
   const localNavigation = useRef(null);
+  const overviewSource = useRef(null);
   const returning = useRef(false);
   const overviewMemory = useRef({ cameras: new Map(), scroll: null });
   const [composition, setComposition] = useState(null);
@@ -40,6 +41,7 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
   const { requestedWorkId, onEditorDocumentChange } = props;
   const request = requestedWorkId || (props.canvasOverviewRequested ? 'overview' : 'canvas');
   const [readyRequest, setReadyRequest] = useState(null);
+  const onDestinationReady = useContext(StartupDestinationContext);
   const [overviewView, setOverviewView] = useState(() => ({ layout: props.canvasOverviewRequested && innerWidth < 900 ? 'grid' : 'list', wrap: true }));
   const [store] = useState(() =>
     rootStore || createSystemWorkflowDraftStore({
@@ -114,9 +116,15 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
   }, [composition]);
   const openOverview = source => {
     returning.current = true;
-    showOverview(source);
     localNavigation.current = 'overview';
-    (props.onManageCompositions || props.onReturnToWorks)?.();
+    if (props.onManageCompositions) {
+      // The router captures the live editor before committing its overview.
+      overviewSource.current = source;
+      props.onManageCompositions();
+    } else {
+      showOverview(source);
+      props.onReturnToWorks?.();
+    }
   };
   const updateEditorRoute = id => {
     localNavigation.current = id;
@@ -176,7 +184,10 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
     const previous = appliedRequest.current;
     appliedRequest.current = request;
     const handled = localNavigation.current === request;
+    const source = overviewSource.current;
     localNavigation.current = null;
+    overviewSource.current = null;
+    if (handled && request === 'overview') showOverview(source);
     if (!handled) {
       if (previous && !overview && !openingError && saveBeforeRoute.current && !saveBeforeRoute.current()) {
         const id = composition?.getWorkbenchId() || store.getWorkbenchId();
@@ -220,7 +231,8 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
     && Boolean(canvasModuleDraft(store.getSnapshot()));
   const cellsUnavailableReason = scope === composition ? '' : studioCellsUnavailableReason(store.getSnapshot());
   return (
-    <Session key={activation} sharedStore={scope}
+    <StartupDestinationContext.Provider value={readyRequest === request ? onDestinationReady : null}>
+      <Session key={activation} sharedStore={scope}
         {...props}
         overview={{ active: overview, store, view: overviewView, onViewChange: setOverviewView, memory: overviewMemory.current,
           onEdit: selectDocument, journey, saveBeforeRoute, returning: returning.current,
@@ -239,5 +251,6 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
         navigatorPosition={navigatorPosition}
         focusWorkbench={activation > 0 || Boolean(props.requestedWorkId)}
       />
+    </StartupDestinationContext.Provider>
   );
 }

@@ -440,6 +440,25 @@ test('restored production routes wait for the authorized destination and paint i
       await page.locator(selector).first().waitFor();
       await page.locator('.destination-opening').waitFor({ state: 'detached' });
       assert.deepEqual(await page.evaluate(() => window.unexpectedPaint), []);
+      if (label === 'Studio') {
+        // Model a compositor that still owns the outgoing frame when the command runs.
+        await page.evaluate(() => {
+          const start = document.startViewTransition.bind(document);
+          document.startViewTransition = options => start({ ...options, update: async () => {
+            await new Promise(resolve => { window.releaseManagerSnapshot = resolve; });
+            return options.update();
+          } });
+        });
+        await page.getByRole('button', { name: 'Inscape menu' }).click();
+        await page.getByRole('menuitem', { name: 'Manage compositions', exact: true }).click();
+        await page.waitForFunction(() => typeof window.releaseManagerSnapshot === 'function');
+        try {
+          assert.equal(await page.locator(selector).count(), 1);
+          assert.equal(await page.locator('.workbench-canvas-content:not([data-suspended])').count(), 1);
+          assert.equal(await page.locator('.owner-works').count(), 0);
+        } finally { await page.evaluate(() => window.releaseManagerSnapshot()); }
+        await page.locator('.owner-works').waitFor();
+      }
     }
   } finally {
     await browser?.close();
