@@ -1,8 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import {
-  StartupDestinationReady,
-  StartupDestinationFailure,
-} from '../../signIn/StartupDestinationContext.jsx';
+import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import WorkbenchBackupControls from '../saving/WorkbenchBackupControls.jsx';
 import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
