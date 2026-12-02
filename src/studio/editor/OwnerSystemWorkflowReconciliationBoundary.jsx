@@ -3,7 +3,6 @@ import {
   StartupDestinationReady,
   StartupDestinationFailure,
 } from '../../signIn/StartupDestinationContext.jsx';
-import { usePublishedProfile } from '../../publication/state/usePublishedProfile.js';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import WorkbenchBackupControls from '../saving/WorkbenchBackupControls.jsx';
 import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
@@ -21,43 +20,21 @@ function ResumeDocument({ id, onOpen, onManage, reviewPublication }) {
   return <p role="status">Opening composition.</p>;
 }
 
-function StudioHome(props) {
-  const [resume, setResume] = useState(false);
-  if (resume) return <OwnerWorkspace {...props} resume />;
-  return (
-    <main className="published-profile-status" aria-label="Studio">
-      <StartupDestinationReady />
-      <section className="published-profile-status__card">
-        <header>
-          <h1>Studio</h1>
-        </header>
-        <div className="published-profile-actions">
-          <button onClick={() => setResume(true)}>Continue working</button>
-          <button onClick={props.onManageCompositions}>Manage compositions</button>
-          {props.ownerDestinations?.Curation && (
-            <button onClick={props.ownerDestinations.Curation}>Curate assets</button>
-          )}
-          <button onClick={props.onOpenProfile}>View profile</button>
-        </div>
-      </section>
-    </main>
-  );
-}
-
 export default function OwnerSystemWorkflowReconciliationBoundary(props) {
   return <OwnerProfileWorkspace key={props.profileAddress} {...props} />;
 }
 
 function OwnerProfileWorkspace(props) {
   const [managerMemory] = useState(() => ({ cameras: new Map(), scroll: null }));
-  if (
-    !props.requestedWorkId &&
-    !props.canvasOverviewRequested &&
-    !props.initialNew &&
-    !props.initialPublicationReview
-  )
-    return <StudioHome {...props} />;
-  return <OwnerWorkspace {...props} managerMemory={managerMemory} />;
+  // Studio opens on the overview of all scapes unless a specific scape is requested.
+  const overview = !props.requestedWorkId && !props.initialPublicationReview;
+  return (
+    <OwnerWorkspace
+      {...props}
+      canvasOverviewRequested={props.canvasOverviewRequested || overview}
+      managerMemory={managerMemory}
+    />
+  );
 }
 
 function OwnerWorkspace(props) {
@@ -92,10 +69,7 @@ function ReconciliationSession(props) {
     () => Boolean(requestedWorkId) && !store.listWorkbenches().some(item => item.id === requestedWorkId),
     [store, requestedWorkId]
   );
-  const resumeLookup =
-    props.resume && needsPublication && props.publishedResolution?.status === 'CONTEXT_REQUIRED';
-  const [resumeResolution] = usePublishedProfile(resumeLookup ? profileAddress : null);
-  const publishedResolution = resumeLookup ? resumeResolution : props.publishedResolution;
+  const publishedResolution = props.publishedResolution;
   const waiting = Boolean(needsPublication && publishedResolution?.status === 'LOADING');
   const [state, setState] = useState('LOADING');
   const [failure, setFailure] = useState(null);
@@ -196,7 +170,7 @@ function ReconciliationSession(props) {
         {resetError && <p role="alert">{resetError}</p>}
       </StartupDestinationFailure>
     );
-  if (props.resume || (props.initialPublicationReview && !props.requestedWorkId))
+  if (props.initialPublicationReview && !props.requestedWorkId)
     return (
       <ResumeDocument
         reviewPublication={props.initialPublicationReview}

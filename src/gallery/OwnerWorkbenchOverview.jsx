@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createWorkbenchPreferencesStore } from '../studio/editor/workbenchPreferences.js';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { StudioHeaderTools, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import '../studio/editor/editorMenuBar.css';
 import { workbenchSaveError } from '../studio/editor/namedWorkbenchActions.js';
@@ -39,19 +39,8 @@ function StudioCollectionHeader({ ownerDestinations, onEdit, onPanel }) {
           trigger={trigger}
           onPanel={onPanel}
         />
-        {ownerDestinations.Studio && (
-          <button
-            type="button"
-            className="editor-return-link"
-            aria-label="Back to Studio"
-            onClick={ownerDestinations.Studio}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            Studio
-          </button>
-        )}
         <span className="editor-workspace-context">
-          <span className="editor-workspace-name">Works</span>
+          <span className="editor-workspace-name">Studio</span>
         </span>
       </div>
       <div className="editor-header-actions">
@@ -90,7 +79,7 @@ export default function OwnerWorkbenchOverview({
     if (initialNew) onNewOpened?.();
   }, [initialNew, onNewOpened]);
   const [view, setView] = useState(
-    () => memory.view || { layout: innerWidth < 900 ? 'grid' : 'list', wrap: true }
+    () => memory.view || { layout: 'grid', wrap: true }
   );
   const onViewChange = next => {
     memory.view = next;
