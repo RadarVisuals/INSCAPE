@@ -38,6 +38,8 @@ export default defineConfig(({ mode }) => {
       },
     } },
     optimizeDeps: { entries: ['index.html'] },
-    preview: { headers: productionResponseSecurityHeaders(productionEnvironment, { localPreview: true }) }
+    preview: { headers: productionResponseSecurityHeaders(productionEnvironment, { localPreview: true }) },
+    // Never watch tool and test leftovers; they can hold many thousands of files.
+    server: { watch: { ignored: ['**/.verification/**', '**/.browser-test-*/**', '**/.edge-*/**', '**/output/**', '**/dist/**'] } }
   };
 });
