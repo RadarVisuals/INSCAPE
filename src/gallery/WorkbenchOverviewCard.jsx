@@ -7,6 +7,9 @@ import { ArtworkPreparation } from '../artwork/ArtworkPreparation.jsx';
 export default function WorkbenchOverviewCard({ selection, item, duplicate, selected, visible, onOpen, onEdit, onRemove, onDeleteDraft, onManage, revealed, onReveal, arranging, index, count, onMove, onDrag, dropTarget, moving }) {
   const host = useRef(null);
   const [information, setInformation] = useState(false);
+  // Studio cards manage a scape; Gallery cards only show it.
+  const studio = Boolean(onManage || onDeleteDraft || onRemove);
+  const status = onRemove ? 'Published' : onDeleteDraft ? 'Draft' : null;
   const [recoveryHost, setRecoveryHost] = useState(null);
   const preparationStatus = useCallback((node, status, retry, title) => recoveryHost && createPortal(
     <span className="workbench-overview-artwork-status" role="status" data-artwork-loading={status === 'loading' || undefined}
@@ -29,24 +32,30 @@ export default function WorkbenchOverviewCard({ selection, item, duplicate, sele
     <button type="button" className="workbench-overview-card-open" disabled={arranging} tabIndex={duplicate ? -1 : 0}
       data-workbench-id={item.id} data-previewed={!duplicate && selected} onClick={event => {
         if (event.nativeEvent.pointerType === 'touch' && !revealed) { onReveal(); return; }
-        onOpen(item.id, event.currentTarget);
-      }} aria-label={`Open ${item.name}`} />
+        if (studio && onEdit) onEdit(item.id, host.current);
+        else onOpen(item.id, event.currentTarget);
+      }} aria-label={studio && onEdit ? `Edit ${item.name}` : `Open ${item.name}`} />
     <div className="workbench-overview-card-reveal" inert={arranging ? '' : undefined}>
       <span className="workbench-overview-card-title">{item.name}</span>
-      <div className="workbench-overview-card-actions">
+      {status && <span className="workbench-overview-card-status">{status}</span>}
+      {studio ? <div className="workbench-overview-card-actions">
+        {onEdit && <button type="button" className="workbench-overview-card-primary" tabIndex={duplicate ? -1 : 0}
+          onClick={() => onEdit(item.id, host.current)} aria-label={`Edit ${item.name}`}>Edit</button>}
+        {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'details', event.currentTarget)}
+          aria-label={`Rename or describe ${item.name}`}>Details</button>}
+        {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'crop', event.currentTarget)}
+          aria-label={`Choose the thumbnail of ${item.name}`}>Thumbnail</button>}
+        {onDeleteDraft && <button type="button" className="workbench-overview-card-danger" tabIndex={duplicate ? -1 : 0}
+          onClick={() => onDeleteDraft(item)} aria-label={`Delete draft ${item.name}`}>Delete</button>}
+        {onRemove && <button type="button" className="workbench-overview-card-danger" tabIndex={duplicate ? -1 : 0}
+          onClick={() => onRemove(host.current.querySelector('.workbench-overview-card-open'))}>Remove from Gallery</button>}
+      </div> : <div className="workbench-overview-card-actions">
         <button type="button" className="workbench-overview-card-view" tabIndex={duplicate ? -1 : 0}
           onClick={event => onOpen(item.id, event.currentTarget)}>View</button>
-        {onEdit && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onEdit(item.id, host.current)} aria-label={`Edit ${item.name}`}>Edit</button>}
-        {onRemove && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onRemove(host.current.querySelector('.workbench-overview-card-open'))}>Remove from Gallery</button>}
-        {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'crop', event.currentTarget)} aria-label={`Crop ${item.name}`}>Crop</button>}
-        <button type="button" tabIndex={duplicate ? -1 : 0} aria-expanded={information} onClick={() => setInformation(!information)}
-          aria-label={`Information for ${item.name}`}>Information</button>
-      </div>
-      {information && <div className="workbench-overview-card-information">
-        {item.introduction && <p>{item.introduction}</p>}
-        {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'details', event.currentTarget)}>Edit details</button>}
-        {onDeleteDraft && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onDeleteDraft(item)}>Delete from Studio</button>}
+        {item.introduction && <button type="button" tabIndex={duplicate ? -1 : 0} aria-expanded={information} onClick={() => setInformation(!information)}
+          aria-label={`About ${item.name}`}>About</button>}
       </div>}
+      {information && item.introduction && <div className="workbench-overview-card-information"><p>{item.introduction}</p></div>}
     </div>
     <div className="workbench-overview-artwork-recovery" ref={setRecoveryHost} inert={arranging ? '' : undefined} />
     {arranging && <div className="workbench-overview-card-arrange">

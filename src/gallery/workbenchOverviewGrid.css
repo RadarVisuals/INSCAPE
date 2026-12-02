@@ -125,3 +125,26 @@
   opacity: 0;
   transition: none;
 }
+
+/* Studio cards: name, status and the few actions that manage a scape. */
+.workbench-overview-card-status {
+  padding: 2px 8px;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 999px;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .8;
+}
+.workbench-overview .workbench-overview-card-actions { gap: 4px; margin-top: 4px; }
+.workbench-overview .workbench-overview-card-actions .workbench-overview-card-primary {
+  padding-inline: 16px;
+  border-radius: 999px;
+  background: var(--overview-glass-ink);
+  color: #111;
+  font-weight: 600;
+}
+.workbench-overview .workbench-overview-card-reveal .workbench-overview-card-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--overview-glass-ink) 85%, transparent);
+}
+.workbench-overview .workbench-overview-card-actions .workbench-overview-card-danger { color: #f2b8b0; }
