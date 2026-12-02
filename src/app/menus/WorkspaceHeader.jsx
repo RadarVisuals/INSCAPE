@@ -52,6 +52,11 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
     });
   }
   for (const [label, entries] of Object.entries(groups || {})) registerGroup(label, entries);
+  // Studio opens a small submenu with its rooms.
+  if (destinations.Studio && destinations.Curation) registerGroup('destination:Studio', [
+    { id: 'scapes', label: 'Scapes', run: destinations.Studio, disabled: blocked },
+    { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
+  ]);
   const commands = [
     ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),
     ...[...profileTabs, 'Studio'].map(label => ({ id: 'destination:' + label, label,
@@ -70,7 +75,7 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
     }}>{logo}<ChevronDown size={12} aria-hidden="true" /></button>
     {menu && <RackMenu label="Inscape menu" className="workspace-command-menu system-workflow__token-scope" palette="editor"
       systemWorkflowOverlay viewportSubmenus {...menu} commands={commands} menuBarRef={trigger} returnFocus={trigger.current}
-      onClose={() => setMenu(null)} getSubmenuCommands={groups ? id => sections[id] : undefined}
+      onClose={() => setMenu(null)} getSubmenuCommands={id => sections[id]}
       onCommand={id => {
         const entry = [...commands, ...Object.values(sections).flat()].find(command => command.id === id);
         setMenu(null); trigger.current?.focus({ preventScroll: true });
