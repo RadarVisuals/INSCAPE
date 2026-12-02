@@ -132,7 +132,15 @@ function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
 }
 
 // The Scapes room of the Studio: every scape once, drafts and published together.
-export default function StudioScapes({ scapes, actions, canCreate, onNew, onReview }) {
+const filters = [
+  { key: 'all', label: 'All', test: () => true },
+  { key: 'gallery', label: 'In Gallery', test: scape => scape.published },
+  { key: 'drafts', label: 'Drafts', test: scape => scape.draft },
+];
+
+export default function StudioScapes({ scapes: allScapes, actions, canCreate, onNew, onReview }) {
+  const [filter, setFilter] = useState('all');
+  const scapes = allScapes.filter(filters.find(item => item.key === filter).test);
   const [selecting, setSelecting] = useState(false);
   const [chosen, setChosen] = useState([]);
   const chosenScapes = scapes.filter(scape => chosen.includes(scape.id));
@@ -147,11 +155,17 @@ export default function StudioScapes({ scapes, actions, canCreate, onNew, onRevi
   return (
     <section className="studio-scapes" aria-labelledby="studio-scapes-heading">
       <div className="studio-scapes-bar">
-        <h2 id="studio-scapes-heading">
-          {scapes.length} {scapes.length === 1 ? 'scape' : 'scapes'}
-        </h2>
+        <h2 id="studio-scapes-heading" className="studio-visually-hidden">Scapes</h2>
+        <div className="studio-filter" role="group" aria-label="Show">
+          {filters.map(item => (
+            <button key={item.key} type="button" aria-pressed={filter === item.key}
+              onClick={() => { setFilter(item.key); setChosen([]); }}>
+              {item.label} <span>{allScapes.filter(item.test).length}</span>
+            </button>
+          ))}
+        </div>
         <div className="studio-scapes-tools">
-          {scapes.length > 0 && (
+          {allScapes.length > 0 && (
             <button type="button" className="studio-quiet-button" aria-pressed={selecting}
               onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
               {selecting ? 'Done' : 'Select'}
@@ -172,7 +186,13 @@ export default function StudioScapes({ scapes, actions, canCreate, onNew, onRevi
         </ul>
       ) : (
         <div className="studio-scapes-empty">
-          <p>Nothing here yet. A scape starts as an empty canvas you fill from your library.</p>
+          <p>
+            {filter === 'all'
+              ? 'Nothing here yet. A scape starts as an empty canvas you fill from your library.'
+              : filter === 'drafts'
+                ? 'No drafts on this device. Everything you made is in your Gallery.'
+                : 'Nothing in your Gallery yet. Publish a scape from the editor to show it here.'}
+          </p>
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
             <Plus size={16} aria-hidden="true" />
             New scape

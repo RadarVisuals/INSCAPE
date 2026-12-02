@@ -31,6 +31,27 @@
 }
 .studio-scapes-tools { display: flex; gap: 8px; }
 
+.studio-filter {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--studio-line);
+  border-radius: 999px;
+}
+.studio-overview .studio-filter button {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--studio-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.studio-overview .studio-filter button:hover { color: var(--studio-ink); }
+.studio-overview .studio-filter button[aria-pressed='true'] { background: var(--studio-well); color: var(--studio-ink); }
+.studio-filter button span { margin-left: 4px; opacity: .6; }
+
 .studio-overview :is(.studio-accent-button, .studio-quiet-button) {
   display: inline-flex;
   align-items: center;
