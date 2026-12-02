@@ -82,27 +82,21 @@ function ReconciliationSession(props) {
       profileAddress,
       storage: reviewStorage ?? globalThis.localStorage,
       requireEditor: true,
-      startEmpty: !requestedWorkId,
+      // No local drafts means an empty Studio. Published scapes are never copied
+      // back automatically; "Edit in Studio" recovers one scape on request.
+      startEmpty: true,
     });
   const [store, setStore] = useState(openStore);
-  const needsPublication = useMemo(() => {
-    const record = store.getRecordState();
-    if (record.status === 'absent') return true;
-    return (
-      record.status === 'valid' &&
-      requestedWorkId &&
-      !store.listWorkbenches().some(item => item.id === requestedWorkId)
-    );
-  }, [store, requestedWorkId]);
+  // A requested scape that is not a local draft is recovered from the publication.
+  const needsPublication = useMemo(
+    () => Boolean(requestedWorkId) && !store.listWorkbenches().some(item => item.id === requestedWorkId),
+    [store, requestedWorkId]
+  );
   const resumeLookup =
     props.resume && needsPublication && props.publishedResolution?.status === 'CONTEXT_REQUIRED';
   const [resumeResolution] = usePublishedProfile(resumeLookup ? profileAddress : null);
   const publishedResolution = resumeLookup ? resumeResolution : props.publishedResolution;
-  const publishedDocument = ['RESOLVED', 'STALE'].includes(publishedResolution?.status)
-    ? publishedResolution.document
-    : null;
   const waiting = Boolean(needsPublication && publishedResolution?.status === 'LOADING');
-  const recoveryDocument = needsPublication ? publishedDocument : null;
   const [state, setState] = useState('LOADING');
   const [failure, setFailure] = useState(null);
   const [resetting, setResetting] = useState(false);
@@ -112,51 +106,23 @@ function ReconciliationSession(props) {
     setStore(openStore());
   };
   useEffect(() => {
-    let active = true;
-    setState('LOADING');
-    setFailure(null);
-    let phase = 'LOAD_RECONCILIATION';
     if (waiting) return;
-    import('../../publication/storage/ownerDraftReconciliation.js')
-      .then(({ reconcileOwnerDraftWithPublishedProfile }) => {
-        if (!active) return null;
-        if (store.getWorkbenchId()) bindWorkbenchTextRecovery(store);
-        const record = store.getRecordState();
-        if (!['absent', 'valid'].includes(record.status))
-          return { ...record, status: 'LOCAL_DRAFT_UNAVAILABLE' };
-        phase = 'RECONCILE_DRAFT';
-        return reconcileOwnerDraftWithPublishedProfile({
-          document: recoveryDocument,
-          profileAddress,
-          store,
-        });
-      })
-      .then(result => {
-        if (!active) return;
-        if (['HYDRATION_FAILED', 'LOCAL_DRAFT_UNAVAILABLE'].includes(result?.status)) {
-          setFailure({
-            code: result.status,
-            reason: result.reason,
-            issues: result.issues,
-            fingerprint: result.fingerprint,
-            store,
-          });
-          setState('ERROR');
-        } else setState('READY');
-      })
-      .catch(error => {
-        if (!active) return;
-        setFailure({
-          code: phase,
-          reason: String(error?.message || 'Unexpected failure').slice(0, 500),
-          issues: error?.errors?.slice(0, 5).map(({ path, code, message }) => ({ path, code, message })),
-        });
-        setState('ERROR');
-      });
-    return () => {
-      active = false;
-    };
-  }, [profileAddress, recoveryDocument, waiting, store]);
+    if (store.getWorkbenchId()) bindWorkbenchTextRecovery(store);
+    const record = store.getRecordState();
+    if (['absent', 'valid'].includes(record.status)) {
+      setFailure(null);
+      setState('READY');
+      return;
+    }
+    setFailure({
+      code: 'LOCAL_DRAFT_UNAVAILABLE',
+      reason: record.reason,
+      issues: record.issues || [],
+      fingerprint: record.fingerprint,
+      store,
+    });
+    setState('ERROR');
+  }, [waiting, store]);
   // Disposal cancels a reset before it can affect a different profile or request.
   useEffect(() => {
     if (!resetting || !failure?.fingerprint) return undefined;
@@ -168,6 +134,7 @@ function ReconciliationSession(props) {
           profileAddress,
           storage: reviewStorage ?? globalThis.localStorage,
           requireEditor: true,
+          startEmpty: true,
         });
         const reset = store.resetCorruptDraft({ expectedFingerprint: failure.fingerprint, profileAddress });
         setResetting(false);
@@ -190,11 +157,7 @@ function ReconciliationSession(props) {
   if (state === 'ERROR')
     return (
       <StartupDestinationFailure title="Local workspace could not be opened">
-        <p>
-          {failure?.code === 'LOCAL_DRAFT_UNAVAILABLE'
-            ? 'The saved draft could not be read. It has not been replaced.'
-            : 'The published workspace could not be aligned with the local draft.'}
-        </p>
+        <p>The saved drafts could not be read. They have not been replaced.</p>
         <p>
           Details: {failure?.code}
           {failure?.reason ? ` / ${failure.reason}` : ''}
@@ -214,9 +177,9 @@ function ReconciliationSession(props) {
             }}
           />
         )}
-        {failure?.fingerprint && publishedDocument && (
+        {failure?.fingerprint && (
           <>
-            <p>Discard this profile’s incompatible local draft and try restoring its published workspace.</p>
+            <p>Discard this profile’s unreadable local drafts. Published scapes stay online.</p>
             <button
               className="published-profile-retry"
               type="button"

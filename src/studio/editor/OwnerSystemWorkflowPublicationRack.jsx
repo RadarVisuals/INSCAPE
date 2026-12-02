@@ -35,8 +35,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
       <p>{entries.length === 1 ? 'This work will be removed from Gallery.' : `${entries.length} works will be removed from Gallery in one publication.`}</p>
       <ul aria-label="Selected works" className="gallery-removal-selection">{entries.map(entry =>
         <li key={entry.id}><strong>{entry.name}</strong> <span>Removed from the current publication</span></li>)}</ul>
-      <p>{galleryRemoval.startBlank ? `Then delete ${galleryRemoval.localCount} local drafts and their edit history from this device.` : 'Local drafts stay on this device. You can delete them separately under Drafts on this device.'}</p>
-      {galleryRemoval.startBlank && <p>Local deletion cannot be undone. Your profile identity and source artwork library stay.</p>}
+      <p>Local drafts stay on this device. You can delete them separately under Drafts on this device.</p>
     </section>}
   </PublicationDelivery>;
 }
@@ -317,7 +316,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
   };
-  return <WorkbenchDestinationPanel title={galleryRemoval?.startBlank ? 'Start blank' : galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
+  return <WorkbenchDestinationPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
     closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
     aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="owner-lattice-publication-rack"
     data-lattice-chrome data-lattice-menu-surface data-panel-phase={phase} onKeyDown={event => {

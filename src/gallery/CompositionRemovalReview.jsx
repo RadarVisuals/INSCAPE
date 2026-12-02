@@ -20,41 +20,22 @@ export default function CompositionRemovalReview({
   const dialog = useRef(null),
     localCommitted = useRef(false),
     saving = useRef(false);
-  const [publicDone, setPublicDone] = useState(!request.ids.length);
+  const publicDone = !request.ids.length;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
-  const title =
-    request.kind === 'blank'
-      ? 'Start blank'
-      : request.kind === 'gallery'
-        ? 'Remove from Gallery'
-        : 'Delete drafts';
+  const title = request.kind === 'gallery' ? 'Remove from Gallery' : 'Delete drafts';
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
     return () => node.close();
   }, []);
   const current = () => dialog.current?.open && store.getProfileAddress() === request.profileAddress;
-  const finishLocal = async (justConfirmed = false) => {
+  const finishLocal = async () => {
     if (saving.current || !current()) return;
     saving.current = true;
     setBusy(true);
     setError('');
     try {
-      if (request.kind === 'blank' && !justConfirmed && !localCommitted.current) {
-        const latest = await onRetry();
-        if (!current()) return;
-        const empty =
-          !latest?.busy &&
-          ((latest?.status === 'UNAVAILABLE' && latest.address === request.profileAddress) ||
-            (latest?.status === 'RESOLVED' &&
-              latest.document?.profile.address === request.profileAddress &&
-              !publishedCanvasEntries(latest.document).length));
-        if (!empty)
-          throw new Error(
-            'The publication changed or could not be verified. Close this review and check Gallery again.'
-          );
-      }
       if (request.drafts.length && !localCommitted.current) {
         if (store.getGeneration() !== request.generation)
           throw new Error('Local drafts changed while this review was open. Close it and review them again.');
@@ -69,14 +50,8 @@ export default function CompositionRemovalReview({
       }
       if (request.drafts.length && !(await store.whenCommitted()))
         throw new Error('The local deletion could not be saved. Keep this tab open and retry saving.');
-      if (request.kind === 'blank' && store.listWorkbenches().length)
-        throw new Error('Local drafts changed. Close this review and check the remaining drafts.');
       if (current())
-        onComplete(
-          request.kind === 'blank'
-            ? 'Start blank complete: no published works or local drafts remain.'
-            : `${request.drafts.length} local drafts deleted.`
-        );
+        onComplete(`${request.drafts.length} local drafts deleted.`);
     } catch (failure) {
       if (current()) setError(failure.message);
     } finally {
@@ -90,8 +65,6 @@ export default function CompositionRemovalReview({
         ? {
             document: request.document,
             ids: request.ids,
-            startBlank: request.kind === 'blank',
-            localCount: request.drafts.length,
             entries: publishedCanvasEntries(request.document)
               .filter(entry => request.ids.includes(entry.id))
               .map(({ id, name }) => ({ id, name })),
@@ -106,8 +79,6 @@ export default function CompositionRemovalReview({
                 canonicalSerializeProfileDocumentV9(request.document)
               )
                 throw new Error('Gallery has changed. Close this review and select the works again.');
-              if (request.kind === 'blank' && store.getGeneration() !== request.generation)
-                throw new Error('Local drafts changed. Close this review and review Start blank again.');
             },
           }
         : null,
@@ -133,16 +104,13 @@ export default function CompositionRemovalReview({
           onClose={onClose}
           onPublished={(result, context) => {
             const remaining = new Set(publishedCanvasEntries(result.document).map(entry => entry.id));
-            const allRemoved =
-              request.ids.every(id => !remaining.has(id)) &&
-              (request.kind !== 'blank' || remaining.size === 0);
+            const allRemoved = request.ids.every(id => !remaining.has(id));
             onPublicationConfirmed(
               result,
               allRemoved
                 ? {
                     destination: 'gallery',
                     removedTitles: publication.entries.map(entry => entry.name),
-                    silent: request.kind === 'blank',
                   }
                 : context
             );
@@ -150,18 +118,12 @@ export default function CompositionRemovalReview({
               onClose();
               return;
             }
-            if (request.kind === 'blank') {
-              setPublicDone(true);
-              void finishLocal(true);
-            } else onComplete(`${request.ids.length} works removed from Gallery. Local drafts were kept.`);
+            onComplete(`${request.ids.length} works removed from Gallery. Local drafts were kept.`);
           }}
         />
       ) : (
         <WorkbenchDestinationPanel title={title} onClose={onClose} closeDisabled={busy}>
           <div className="workbench-destination-body">
-            {request.kind === 'blank' && (
-              <p>{request.ids.length ? 'Gallery is now empty.' : 'No published works remain.'}</p>
-            )}
             <p>
               Delete {request.drafts.length} {request.drafts.length === 1 ? 'draft' : 'drafts'} and their edit
               history from this device?
@@ -172,9 +134,7 @@ export default function CompositionRemovalReview({
               ))}
             </ul>
             <p>
-              {request.kind === 'blank'
-                ? 'Your profile identity and source artwork library stay.'
-                : 'Published Gallery works stay online.'}{' '}
+              Published Gallery works stay online.{' '}
               This cannot be undone. An exported backup can be restored separately.
             </p>
             {error && <p role="alert">{error}</p>}
@@ -188,9 +148,7 @@ export default function CompositionRemovalReview({
                 ? 'Saving…'
                 : localCommitted.current
                   ? 'Retry saving'
-                  : request.kind === 'blank'
-                    ? 'Delete all local drafts'
-                    : 'Delete selected drafts'}
+                  : 'Delete selected drafts'}
             </button>
             <button type="button" className="workbench-destination-action" disabled={busy} onClick={onClose}>
               Cancel

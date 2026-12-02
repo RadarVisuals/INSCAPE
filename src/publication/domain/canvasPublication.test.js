@@ -11,7 +11,10 @@ import { publishedCanvasEntries, canvasDocument, CANVAS_CONTENT_KEYS } from './p
 import { validateProfileDocumentV9, parseProfileDocumentV9Json } from './profileDocumentV9Validation.js';
 import { canonicalSerializeProfileDocumentV9 } from './profileDocumentV9Serialization.js';
 import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
-import { openStudioWorkbench, reconcileOwnerDraftWithPublishedProfile } from '../storage/ownerDraftReconciliation.js';
+import { openStudioWorkbench, publishedWorkbenchCollection } from '../storage/ownerDraftReconciliation.js';
+
+const restorePublished = (store, document) =>
+  store.restoreBackup(publishedWorkbenchCollection(document), { expectedGeneration: store.getGeneration() });
 
 const address = '0x' + '1'.repeat(40);
 function fixture() {
@@ -151,7 +154,7 @@ test('publication rejects empty/unknown scope and invalid shared, nested, duplic
   assert.equal(validateProfileDocumentV9(canvasDocument(first, first.canvases[0])).valid, true);
 });
 
-test('a fresh owner restores all public canvases; an existing local draft is never replaced', () => {
+test('a published collection restores all public canvases in order', () => {
   const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
   const draft = createEmptySystemWorkflowDraft(address);
@@ -159,13 +162,9 @@ test('a fresh owner restores all public canvases; an existing local draft is nev
   for (let i = 2; i <= 30; i++) record = appendWorkbench(record, `workbench:piece-${i}`, `Piece ${i}`, draft);
   const ids = record.workbenches.map(item => item.id);
   const document = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(publish(record, ids)));
-  assert.equal(reconcileOwnerDraftWithPublishedProfile({ document, profileAddress: address, storage, store }).status, 'HYDRATED_FROM_PUBLISHED');
+  assert.ok(restorePublished(store, document));
   assert.deepEqual(store.listWorkbenches().map(item => item.id), ids);
   assert.equal(store.listWorkbenches().at(-1).name, 'Piece 30');
-  const before = store.getBackupSnapshot();
-  document.canvas.name = 'Changed remotely';
-  assert.equal(reconcileOwnerDraftWithPublishedProfile({ document, profileAddress: address, storage, store }).status, 'LOCAL_CHANGES_PRESERVED');
-  assert.deepEqual(store.getBackupSnapshot(), before);
   store.dispose?.();
 });
 
@@ -222,7 +221,7 @@ test('named Studio composition survives publication and fresh restore with priva
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
-  assert.equal(reconcileOwnerDraftWithPublishedProfile({ document: doc, profileAddress: address, store }).status, 'HYDRATED_FROM_PUBLISHED');
+  assert.ok(restorePublished(store, doc));
   const restored = store.readWorkbench('workbench:second').draft;
   assert.deepEqual(restored.texts.map(t => t.id), [free.id, member.id]);
   assert.deepEqual(restored.cells, published.cells);
@@ -251,7 +250,7 @@ test('named Bento sources resolve against selected and retained named works, inc
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
-  assert.equal(reconcileOwnerDraftWithPublishedProfile({ document, profileAddress: address, store }).status, 'HYDRATED_FROM_PUBLISHED');
+  assert.ok(restorePublished(store, document));
   assert.deepEqual(store.readWorkbench('workbench:main').draft.links, [link]);
 });
 

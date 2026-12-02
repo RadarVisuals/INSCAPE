@@ -176,13 +176,12 @@ export default function OwnerWorkbenchOverview({
   };
   const review = (kind, ids, trigger) => {
     setNotice('');
-    const local =
-      kind === 'blank' ? drafts : kind === 'drafts' ? drafts.filter(item => ids.includes(item.id)) : [];
+    const local = kind === 'drafts' ? drafts.filter(item => ids.includes(item.id)) : [];
     setRemoval({
       kind,
       document,
       profileAddress,
-      ids: kind === 'blank' ? publicEntries.map(item => item.id) : kind === 'gallery' ? ids : [],
+      ids: kind === 'gallery' ? ids : [],
       drafts: local.map(({ id, name }) => ({ id, name })),
       generation: store.getGeneration(),
       trigger,
@@ -273,13 +272,6 @@ export default function OwnerWorkbenchOverview({
         >
           {selecting ? 'Done selecting' : 'Select works'}
         </button>
-        <button
-          type="button"
-          disabled={creating || busy || !canRemovePublished || (!publicEntries.length && !drafts.length)}
-          onClick={event => review('blank', [], event.currentTarget)}
-        >
-          Start blank…
-        </button>
       </div>
       <p className="manager-collection-help">
         {published
@@ -367,7 +359,7 @@ export default function OwnerWorkbenchOverview({
             'Checking publication…'
           ) : (
             <>
-              Could not verify Gallery. Start blank is unavailable until it can be checked.{' '}
+              Could not verify Gallery. Removing published works is unavailable until it can be checked.{' '}
               <button onClick={onRetryPublication}>Retry</button>
             </>
           )}

@@ -19,8 +19,9 @@ test('System Workflow persistence uses the profile-isolated draft v4 store', () 
   assert.doesNotMatch(controllerSource, /lattice-production-draft|profileDocumentStorage|useProfileDocumentStore/u);
 });
 
-test('owner entry reconciles its origin-scoped draft before mounting the Keeper-free runtime', () => {
-  assert.match(reconciliationSource, /reconcileOwnerDraftWithPublishedProfile/u);
+test('owner entry opens local drafts without restoring published scapes automatically', () => {
+  assert.match(reconciliationSource, /startEmpty: true/u);
+  assert.doesNotMatch(reconciliationSource, /reconcileOwnerDraftWithPublishedProfile/u);
   assert.match(reconciliationSource, /ProfileEditingBoundary/u);
   assert.match(reconciliationSource, /getRecordState/u);
   assert.match(reconciliationSource, /<OwnerSystemWorkflowRuntime/u);
