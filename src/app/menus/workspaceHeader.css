@@ -7,7 +7,7 @@
 .workspace-brand {
   display: inline-flex; flex: none; align-items: center; gap: 5px; height: 32px;
   margin: 0; padding: 0; color: inherit; border: 0; background: transparent; cursor: pointer;
-  text-decoration: none; --inscape-wordmark-accent: var(--workspace-sage);
+  text-decoration: none; --inscape-wordmark-accent: var(--inscape-accent);
 }
 .studio-header-tools {
   --studio-end-width: 41px; --studio-tools-gap: 12px;

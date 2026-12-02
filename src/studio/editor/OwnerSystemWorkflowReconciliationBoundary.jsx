@@ -7,7 +7,7 @@ import { bindWorkbenchTextRecovery } from '../text/textEditRecovery.js';
 
 const OwnerSystemWorkflowRuntime = lazy(() => import('./OwnerSystemWorkflowRuntime.jsx'));
 
-const CompositionManager = lazy(() => import('../../gallery/OwnerWorkbenchOverview.jsx'));
+const CompositionManager = lazy(() => import('../StudioOverview.jsx'));
 
 function ResumeDocument({ id, onOpen, onManage, reviewPublication }) {
   useLayoutEffect(() => {

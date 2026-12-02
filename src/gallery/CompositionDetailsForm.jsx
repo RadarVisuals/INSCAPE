@@ -15,12 +15,12 @@ export default function CompositionDetailsForm({ selected, onSave, onCancel, cre
     event.preventDefault();
     try { onSave(creating ? { name: name.trim(), layout } : { name: name.trim(), introduction: introduction.trim() }); } catch (failure) { setError(failure.message); }
   }}>
-    <h2>{creating ? 'New composition' : 'Edit details'}</h2>
-    <label>Composition name<input ref={input} value={name} onChange={event => setName(event.target.value)} required maxLength={64} /></label>
+    <h2>{creating ? 'New scape' : 'Rename and describe'}</h2>
+    <label>Name<input ref={input} value={name} onChange={event => setName(event.target.value)} required maxLength={64} /></label>
     {creating && <CompositionStartLayout value={layout} onChange={setLayout} />}
-    {!creating && <label>Introduction <span>optional</span><textarea value={introduction} onChange={event => setIntroduction(event.target.value)} maxLength={MAX_WORKBENCH_INTRODUCTION} rows={4} />
+    {!creating && <label>Description <span>optional</span><textarea value={introduction} onChange={event => setIntroduction(event.target.value)} maxLength={MAX_WORKBENCH_INTRODUCTION} rows={4} />
       <small>{introduction.length} / {MAX_WORKBENCH_INTRODUCTION}</small></label>}
     {error && <p role="alert">{error}</p>}
-    <div className="workbench-overview-actions"><button className="workbench-overview-primary" type="submit">{creating ? 'Create composition' : 'Save details'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    <div className="workbench-overview-actions"><button className="workbench-overview-primary" type="submit">{creating ? 'Create scape' : 'Save'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
   </form>;
 }

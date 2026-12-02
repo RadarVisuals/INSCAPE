@@ -248,3 +248,9 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --duration-fast: 1ms; --duration-ui: 1ms; --duration-slow: 1ms; }
 }
+
+/* The Inscape accent: one colour, used sparingly for "you are here" and the
+   main action. Charcoal has its own; every other palette brings its accent. */
+:root { --inscape-accent: #e8944a; --inscape-on-accent: #1c1510; }
+:root[data-interface-theme='light'] { --inscape-accent: #a4541b; --inscape-on-accent: #ffffff; }
+:root[data-palette]:not([data-palette='charcoal']) { --inscape-accent: var(--palette-accent); --inscape-on-accent: var(--palette-canvas); }

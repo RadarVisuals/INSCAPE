@@ -138,7 +138,7 @@
 .visitor-tabs > button { position: relative; height: 32px; color: var(--spread-tab, var(--color-text-secondary)); }
 .visitor-tabs > button:disabled { opacity: .5; }
 .visitor-tabs > button[aria-current='page'] { color: var(--spread-active, var(--color-text-primary)); }
-.visitor-tab-line { pointer-events: none; position: absolute; bottom: 1px; left: 0; right: 0; height: 1px; background: currentColor; }
+.visitor-tab-line { pointer-events: none; position: absolute; bottom: 1px; left: 0; right: 0; height: 1px; background: var(--inscape-accent); }
 @media (prefers-reduced-motion: no-preference) {
   :root:active-view-transition-type(public-tabs) {
     .visitor-publication { view-transition-name: visitor-page; }
