@@ -77,7 +77,11 @@ function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
         aria-pressed={selecting ? selected : undefined}
         onClick={() => (selecting ? onToggle(scape.id) : actions.edit(scape))}
       >
-        <WorkbenchOverviewPreview model={scape.model} name={scape.name} thumbnail crop={scape.thumbnailCrop} />
+        {scape.model.items.length ? (
+          <WorkbenchOverviewPreview model={scape.model} name={scape.name} thumbnail crop={scape.thumbnailCrop} />
+        ) : (
+          <span className="studio-scape-empty">Empty</span>
+        )}
       </button>
       <div className="studio-scape-caption">
         {selecting ? (

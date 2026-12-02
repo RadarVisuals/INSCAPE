@@ -213,8 +213,8 @@ export default function OwnerSystemWorkflowLibraryPresenter({ categoryCommands, 
     return currentMembershipCategory?.id === category.id
       ? [{ id: `remove-current:${category.id}`, label: `Remove from ${category.name}` }, command] : [command];
   }) : [{ id: 'no-categories', label: 'No categories yet', disabled: true }];
-  const membershipCommands = data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to Inscape Library' }]
-    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from Inscape Library' }] : folderMembershipCommands;
+  const membershipCommands = data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
+    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands;
   const handleContextCommand = (commandId) => {
     if (commandId === 'curate' || commandId === 'uncurate') {
       data.onCurationAction(membershipIds, null, contextMenu.imageReady ? contextMenu.imageUrl : null, contextMenu.imageUrls); closeContextMenu(); return;
@@ -524,7 +524,7 @@ export default function OwnerSystemWorkflowLibraryPresenter({ categoryCommands, 
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
-        {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Curation</button>}
+        {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="lattice-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'

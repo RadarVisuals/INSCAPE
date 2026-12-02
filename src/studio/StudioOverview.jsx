@@ -1,7 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
-import { StudioHeaderTools, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
-import './editor/editorMenuBar.css';
 import { workbenchSaveError } from './editor/namedWorkbenchActions.js';
 import { MAX_WORKBENCHES } from './saving/domain/workbenchCollection.js';
 import { workbenchOverviewModel } from '../gallery/workbenchOverviewModel.js';
@@ -13,40 +11,10 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
+import StudioRooms from './StudioRooms.jsx';
 
 const CompositionRemovalReview = lazy(() => import('../gallery/CompositionRemovalReview.jsx'));
 const ThumbnailCropForm = lazy(() => import('../gallery/ThumbnailCropForm.jsx'));
-
-function StudioHeader({ ownerDestinations, onEdit, onPanel }) {
-  const trigger = useRef(null);
-  return (
-    <header className="workspace-header editor-menu-bar">
-      <div className="editor-menu-start">
-        <WorkspaceBrand current="Studio" destinations={ownerDestinations} trigger={trigger} onPanel={onPanel} />
-      </div>
-      <div className="editor-header-actions">
-        <StudioHeaderTools>
-          {onEdit && (
-            <button type="button" onClick={onEdit}>
-              Edit
-            </button>
-          )}
-        </StudioHeaderTools>
-      </div>
-    </header>
-  );
-}
-
-// The rooms of the Studio. Only Scapes exists today; .ID and Writing follow.
-function StudioRooms() {
-  return (
-    <nav className="studio-rooms" aria-label="Studio">
-      <span aria-disabled="true" title="Your .ID card. Coming after the alpha.">.ID</span>
-      <button type="button" aria-current="page">Scapes</button>
-      <span aria-disabled="true" title="Articles and texts linked to your scapes. Coming soon.">Writing</span>
-    </nav>
-  );
-}
 
 function Dialog({ onClose, children }) {
   return (
@@ -180,22 +148,22 @@ export default function StudioOverview({
     deleteDraft: scape => review('drafts', [scape.id]),
     removeFromGallery: scape => review('gallery', [scape.id]),
   };
-  const lastOpened = store.getWorkbenchId();
 
   return (
     <div className="visitor-publication owner-works" data-section="compositions">
       <VisitorLightField />
       <PublicWorkspaceHeader
-        component={StudioHeader}
-        model={null}
+        model={{ address: profileAddress }}
         account={account}
         current="Studio"
-        onEdit={lastOpened ? () => openEditor(lastOpened) : undefined}
+        onProfile={onOpenProfile}
+        onWorks={onOpenGallery}
+        onWriting={onOpenWriting}
         ownerDestinations={{ Profile: onOpenProfile, Gallery: onOpenGallery, Writing: onOpenWriting, ...ownerDestinations }}
       />
       <main className="studio-overview">
-        <h1 className="studio-overview-title">Studio</h1>
-        <StudioRooms />
+        <h1 className="studio-visually-hidden">Studio</h1>
+        <StudioRooms current="scapes" onLibrary={ownerDestinations?.Curation} />
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && (

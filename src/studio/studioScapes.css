@@ -9,53 +9,19 @@
   box-sizing: border-box;
   width: min(1240px, 100%);
   margin: 0 auto;
-  padding: 56px 40px 120px;
+  padding: 40px 40px 120px;
   color: var(--studio-ink);
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
 
-.studio-overview-title {
-  margin: 0;
-  font-size: clamp(40px, 5vw, 64px);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.studio-rooms {
-  display: flex;
-  gap: 32px;
-  margin: 28px 0 0;
-  padding: 0 0 0;
-  border-bottom: 1px solid var(--studio-line);
-}
-.studio-rooms > * {
-  position: relative;
-  padding: 0 0 14px;
-  border: 0;
-  background: none;
-  color: var(--studio-muted);
-  font: inherit;
-  font-size: 18px;
-}
-.studio-rooms > [aria-current='page'] { color: var(--studio-ink); }
-.studio-rooms > [aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--inscape-accent);
-}
-.studio-rooms > [aria-disabled='true'] { cursor: default; opacity: .55; }
+.studio-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .studio-scapes-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin: 32px 0 24px;
+  margin: 28px 0 20px;
 }
 .studio-scapes-bar h2 {
   margin: 0;
@@ -116,6 +82,7 @@
   cursor: pointer;
   transition: border-color 160ms ease;
 }
+.studio-scape-empty { display: grid; place-items: center; height: 100%; color: color-mix(in srgb, var(--interface-ink) 40%, transparent); font-size: 13px; }
 .studio-scape-thumbnail .workbench-overview-preview { width: 100%; height: 100%; margin: 0; pointer-events: none; }
 .studio-overview .studio-scape-thumbnail:hover { border-color: color-mix(in srgb, var(--interface-ink) 40%, transparent); }
 .studio-scape[data-selected] .studio-scape-thumbnail { border-color: var(--inscape-accent); box-shadow: 0 0 0 1px var(--inscape-accent); }

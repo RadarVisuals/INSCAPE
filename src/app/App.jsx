@@ -265,7 +265,8 @@ function App() {
             ? <div className="mode-loading" role="status">Resolving profile...</div>
             : destination.kind === 'entry' ? <ProfileSignIn onConnect={requestStandaloneSignIn} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
-              <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations} onBack={navigation.closeCuration} />
+              <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
+                account={connectedProfile} onDisconnect={disconnectStandalone} />
             </Suspense> : localOwnerRoute ? ownerWorkspace : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
             <PublishedProfileBoundary address={viewedProfileAddress} resolution={publishedResolution}
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}

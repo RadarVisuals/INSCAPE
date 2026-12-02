@@ -26,7 +26,7 @@ export function CurationMark({ entries, url }) {
   if (!entries || (url && entries.length && !entries.some(entry => imageResourceIdentity(entry.url) === imageResourceIdentity(url)))) return null;
   const partial = !url && entries.length > 0;
   const Icon = partial ? Minus : Check;
-  const label = partial ? `${entries.length} selected in Inscape Library` : 'In Inscape Library';
+  const label = partial ? `${entries.length} selected in your library` : 'In your library';
   return <span className="curation-included" aria-label={label} title={label}><Icon size={12} strokeWidth={2.5} aria-hidden="true" /></span>;
 }
 

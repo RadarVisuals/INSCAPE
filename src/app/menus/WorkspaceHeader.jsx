@@ -54,9 +54,8 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
   for (const [label, entries] of Object.entries(groups || {})) registerGroup(label, entries);
   const commands = [
     ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),
-    ...[...profileTabs, 'Studio', ...(destinations.Curation ? ['Curation'] : [])].map((label, index) => ({ id: 'destination:' + label, label,
-      checkable: true, selected: label === current, disabled: !destinations[label] || blocked,
-      section: index === 0 ? 'Workspace' : undefined, run: destinations[label] })),
+    ...[...profileTabs, 'Studio'].map(label => ({ id: 'destination:' + label, label,
+      checkable: true, selected: label === current, disabled: !destinations[label] || blocked, run: destinations[label] })),
     ...Object.keys(groups || {}).map((label, index) => ({ id: label, label, section: index === 0 ? 'Editor' : undefined })),
     ...editorActions,
     ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }) })

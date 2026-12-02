@@ -4,10 +4,10 @@ import { saveMissingSnapshots } from './curatedSnapshots.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ToolPanel from '../ui/ToolPanel.jsx';
 import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
-import { WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
-import { ArrowLeft } from 'lucide-react';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createOwnerLatticeCategoryCommands } from './useOwnerLatticeBrowser.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
@@ -16,7 +16,7 @@ import '../studio/editor/ownerSystemWorkflow.css';
 import './curation.css';
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
-  const title = role === 'source' ? 'Universal Profile Library' : 'Inscape Library';
+  const title = role === 'source' ? 'On your profile' : 'In your library';
   const [frame, setFrame] = useState(() => {
     const stacked = innerWidth < 720;
     if (stacked) {
@@ -43,9 +43,9 @@ export default function CurationPage(props) {
   return <WorkspaceBoundary profile={props.profileAddress}><CurationWorkspace {...props} /></WorkspaceBoundary>;
 }
 
-function CurationWorkspace({ profileAddress, destinations, onBack }) {
+function CurationWorkspace({ profileAddress, destinations, account, onDisconnect }) {
   useStartupDestinationReady();
-  const bounds = useRef(null), trigger = useRef(null);
+  const bounds = useRef(null);
   const [active, setActive] = useState('source');
   useLayoutEffect(() => { useLibraryStore.getState().setProfileAddress(profileAddress); }, [profileAddress]);
   const workspace = useLibraryStore(state => state.workspace?.profileAddress === profileAddress.toLowerCase() ? state.workspace : null);
@@ -94,11 +94,11 @@ function CurationWorkspace({ profileAddress, destinations, onBack }) {
     status: workspace ? 'ready' : 'loading', persistenceError,
     curationRole: 'destination', curatedCount: ids.length,
     curatedImages: images, onCurationAction: (items, folder, url, urls) => change('remove', items, null, url, urls), onReorder: (items, before) => change('reorder', items, before) };
-  const links = Object.fromEntries(Object.entries(destinations).filter(([, action]) => action)
-    .map(([name, action]) => [name, name === 'Curation' ? () => {} : action]));
   return <div className="curation-page system-workflow__token-scope">
-    <header className="workspace-header"><WorkspaceBrand current="Curation" destinations={links} trigger={trigger} />
-      <button className="curation-back" aria-label="Back" onClick={onBack} type="button"><ArrowLeft aria-hidden="true" size={14} />Curation</button></header>
+    <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
+      onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
+      ownerDestinations={destinations} onDisconnect={onDisconnect} />
+    <div className="curation-rooms"><StudioRooms current="library" onScapes={destinations.Studio} /></div>
     <main ref={bounds} className="curation-panels">
       <LibraryPane role="source" boundsRef={bounds} data={source} active={active === 'source'} onActivate={() => setActive('source')} />
       <LibraryPane role="destination" boundsRef={bounds} data={destination} commands={commands} active={active === 'destination'} onActivate={() => setActive('destination')} />
