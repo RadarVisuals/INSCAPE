@@ -57,9 +57,7 @@ function App() {
     && normalizeProfileAddress(connectedProfileAddress) === normalizeProfileAddress(verifiedOwnerProfileAddress));
   const ownViewedProfile = canOpenStudio && normalizeProfileAddress(viewedProfileAddress) === normalizeProfileAddress(connectedProfileAddress);
   const publicationAddress = ownViewedProfile ? viewedProfileAddress : null;
-  const studioHome = localOwnerRoute && !destination.worksEditorId && !destination.canvas
-    && !destination.newComposition && !navigation.route.reviewPublication;
-  const [publishedResolution, retryPublishedProfile, acceptConfirmedPublication] = usePublishedProfile(studioHome ? null : viewedProfileAddress);
+  const [publishedResolution, retryPublishedProfile, acceptConfirmedPublication] = usePublishedProfile(viewedProfileAddress);
   // A confirmed publication belongs to the application session: refreshing the
   // owner runtime must not dispose its receipt or success message.
   const publicationProfileRef = useRef(publicationAddress);
