@@ -11,7 +11,8 @@ test('saving a workbench layout preserves history and rejects a stale profile se
   store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration() });
   const history = store.getHistory();
   assert.equal(createWorkbenchSession({ store }).saveWorkbench(createDefaultWorkbenchPresentation()), true);
-  assert.deepEqual(store.getDraft().displays, draft.displays); assert.deepEqual(store.getHistory(), history);
+  assert.deepEqual(store.getDraft().displays, draft.displays);
+  assert.deepEqual(store.getDraft().identityPresentation, draft.identityPresentation); assert.deepEqual(store.getHistory(), history);
   const oldHost = createWorkbenchSession({ store });
   store.setProfileAddress(`0x${'2'.repeat(40)}`);
   assert.throws(() => oldHost.saveWorkbench(createDefaultWorkbenchPresentation()), /no longer active/);

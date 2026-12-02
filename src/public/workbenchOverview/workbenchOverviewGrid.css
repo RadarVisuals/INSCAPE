@@ -9,6 +9,9 @@
 .workbench-overview-cycle { display: grid; grid-template-columns: repeat(var(--gallery-columns, 4), minmax(0, 1fr)); grid-auto-rows: clamp(240px, var(--gallery-height, 58dvh), 780px); gap: var(--space-3); padding-bottom: var(--space-3); }
 .workbench-overview-card { position: relative; min-width: 0; overflow: hidden; border-radius: var(--overview-radius); background: var(--tactile-well); }
 .workbench-overview-card .workbench-overview-preview { height: 100%; margin: 0; }
+.workbench-overview-artwork-recovery { position: absolute; inset: auto 8px 8px; display: grid; gap: 4px; pointer-events: none; }
+.workbench-overview-artwork-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 4px; font: var(--workflow-type-technical); color: var(--workflow-ink); background: var(--workflow-panel); text-align: center; }
+.workbench-overview-artwork-status button { pointer-events: auto; }
 :is(.workbench-overview, .canvas-gallery-section) .workbench-overview-card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: inherit; }
 .workbench-overview-card-open::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 30%); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 .workbench-overview-card-reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--overview-glass-ink); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 220ms ease, transform 400ms var(--overview-ease), filter 400ms var(--overview-ease); }

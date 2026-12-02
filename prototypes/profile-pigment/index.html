@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nomad · Mineral tide</title>
+  <link rel="stylesheet" href="../profile-current/style.css">
+  <link rel="stylesheet" href="./pigment.css">
+</head>
+<body>
+  <main>
+    <article class="card" aria-label="Nomad profile card">
+      <div class="surface">
+        <canvas aria-hidden="true"></canvas>
+        <div class="art"><img class="study-illustration" src="../profile-current/nomad-artwork.png" alt="Nomad in a windblown cloak"></div>
+        <div class="identity">
+          <h1>nomad</h1>
+          <div class="rule"></div>
+          <p>I wake in the dust, the wind stirring only the fabric draped around my absence.</p>
+          <ul aria-label="Profile tags"><li>Artist</li><li>Non-fiction</li><li>Self Expression</li></ul>
+        </div>
+      </div>
+    </article>
+    <div class="controls">
+      <button id="reset" type="button" hidden>Reset sliders</button>
+      <button id="solo" type="button">View pigment</button>
+      <button id="motion" type="button" hidden>Pause motion</button>
+      <span role="status"></span>
+    </div>
+    <fieldset id="tuning" disabled aria-label="Pigment controls">
+      <label for="tightness">Curl tightness <output for="tightness"></output><input id="tightness" type="range" min="0" max="100" value="60" data-unit="%"></label>
+      <label for="pull">Inward pull <output for="pull"></output><input id="pull" type="range" min="0" max="100" value="58" data-unit="%"></label>
+      <label for="rotation">Rotation <output for="rotation"></output><input id="rotation" type="range" min="-45" max="45" value="18" data-unit="°/s"></label>
+      <label for="height">Crest height <output for="height"></output><input id="height" type="range" min="40" max="140" value="95" data-unit="%"></label>
+      <label for="haze">Haze <output for="haze"></output><input id="haze" type="range" min="0" max="100" value="44" data-unit="%"></label>
+      <label for="softness">Softness <output for="softness"></output><input id="softness" type="range" min="0" max="100" value="43" data-unit="%"></label>
+    </fieldset>
+  </main>
+  <script type="module" src="./pigment.js"></script>
+</body>
+</html>

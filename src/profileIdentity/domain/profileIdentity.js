@@ -99,6 +99,14 @@ export function selectProfileAvatar(images, options = {}) {
   return candidates.length ? (candidates.find((image) => image.width >= 64) || candidates.at(-1)).url : null;
 }
 
+// The card crops to a square, so the shorter image edge determines sharpness.
+export function selectProfilePortraitUrl(candidates = [], pixels, failedUrls = []) {
+  const edge = image => Math.min(image.width || image.height || 0, image.height || image.width || 0);
+  const available = candidates.filter(image => image.kind === 'URL' && !failedUrls.includes(image.url))
+    .sort((a, b) => edge(a) - edge(b));
+  return (available.find(image => edge(image) >= pixels) || available.at(-1))?.url;
+}
+
 export function normalizeLsp3Identity(address, profile, options = {}) {
   const normalizedAddress = normalizeProfileAddress(address);
   if (!normalizedAddress || !profile || typeof profile !== 'object' || Array.isArray(profile)) return null;

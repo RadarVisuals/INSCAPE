@@ -16,15 +16,29 @@ test('panel controller phases, dismisses and restores exact trigger focus', { ti
     await page.goto(URL, { waitUntil: 'networkidle' });
     const settingsTrigger = await editorDestination(page, 'Settings');
     await page.getByRole('dialog', { name: 'Settings' }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
+    await page.waitForFunction(node => node === document.activeElement, await settingsTrigger.elementHandle());
+    assert.equal(await settingsTrigger.evaluate((node) => node === document.activeElement), true);
+
+    await editorDestination(page, 'Settings');
+    await page.getByRole('dialog', { name: 'Settings' }).waitFor();
     await page.mouse.click(8, 300);
     await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'detached' });
-    assert.equal(await settingsTrigger.evaluate((node) => node === document.activeElement), true);
+    assert.equal(await page.locator('main.system-workflow').evaluate(node => node === document.activeElement), true,
+      'pointer dismissal preserves the editor focus chosen by the canvas gesture');
 
     const libraryTrigger = await editorDestination(page, 'Library');
     const library = page.getByRole('region', { name: 'Library workspace' });
     await library.waitFor();
-    await library.getByRole('button', { name: 'Close workspace' }).click();
+    await page.getByRole('button', { name: 'Close Library', exact: true }).click();
     await library.waitFor({ state: 'detached' });
+    const layersTab = page.getByRole('tab', { name: 'Layers', exact: true });
+    await page.waitForFunction(node => node === document.activeElement, await layersTab.elementHandle());
+    assert.equal(await layersTab.evaluate(node => node === document.activeElement), true,
+      'closing Library focuses the surviving tab in its tool group');
+    await page.getByRole('button', { name: 'Close Workbench Layers', exact: true }).click();
+    await page.waitForFunction(node => node === document.activeElement, await libraryTrigger.elementHandle());
     assert.equal(await libraryTrigger.evaluate((node) => node === document.activeElement), true);
 
   } finally {
@@ -50,25 +64,15 @@ test('reduced motion keeps lifecycle semantics without transition delay', { time
   }
 });
 
-test('normal motion preserves Profile and Activity focus continuity', { timeout: 60_000 }, async () => {
+test('normal motion preserves Activity focus continuity without the retired Identity panel', { timeout: 60_000 }, async () => {
   const browser = await chromium.launch({ executablePath: EDGE, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     await prepare(page);
     await page.goto(URL, { waitUntil: 'networkidle' });
 
-    const profileTrigger = page.getByRole('button', { name: /^Profile$/i });
-    await profileTrigger.click();
-    const profileCard = page.locator('.system-workflow__profile-card');
-    await profileCard.click();
-    const dossier = page.locator('.identity-module aside');
-    await dossier.waitFor();
-    await page.getByRole('button', { name: 'Close Identity' }).click();
-    await dossier.waitFor({ state: 'detached' });
-    assert.equal(await profileTrigger.evaluate(node => node === document.activeElement), true);
-
-    const activityTrigger = page.getByRole('button', { name: /^Activity$/i });
-    await activityTrigger.click();
+    assert.equal(await page.locator('.system-workflow__profile-card, .identity-module').count(), 0);
+    const activityTrigger = await editorDestination(page, 'Activity');
     const drawer = page.locator('.system-workflow__activity-drawer');
     await drawer.waitFor();
     await drawer.getByRole('button', { name: 'Open full activity history' }).click();

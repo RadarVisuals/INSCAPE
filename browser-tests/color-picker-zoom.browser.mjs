@@ -7,7 +7,7 @@ import { mountTextToolsFixture } from './fixtures/text-tools-fixture.mjs';
 const origin = process.env.INSCAPE_TEXT_ROOT || 'http://127.0.0.1:5198';
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const camera = page => page.locator('main.system-workflow').evaluate(node => ({
-  x: node.style.getPropertyValue('--workbench-pan-x'), y: node.style.getPropertyValue('--workbench-pan-y'),
+  x: Number(node.dataset.workbenchCameraX), y: Number(node.dataset.workbenchCameraY),
   zoom: node.querySelector('.navigator-zoom output').textContent,
 }));
 const launch = () => chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
@@ -19,7 +19,7 @@ test('Shape colour changes leave zoom and wheel pan available despite stale whee
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await mountTextToolsFixture(page, origin, { surfaces: true });
     await page.getByRole('button', { name: 'Close Inspector', exact: true }).click();
-    await page.locator('.shape-fill').click();
+    await page.locator('.shape-window header').focus();
     const colorPanel = await openSharedTool(page, 'Color');
     const colour = colorPanel.getByLabel('Color colour', { exact: true });
     await colour.focus(); await colour.fill('#ff6600');

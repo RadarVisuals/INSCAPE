@@ -44,11 +44,13 @@ async function seedMirroredImages(page, transparentSvg = false) {
 }
 
 async function inspectImageJoin(page, preview, label, transparentSvg = false) {
-  await preview.locator('[data-navigator-object]').nth(3).waitFor();
-  const frames = await preview.locator('[data-navigator-object]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+  const layers = preview.locator('.composition-document-layer[data-layer-id^="image:"]');
+  await layers.nth(3).waitFor();
+  await layers.locator(transparentSvg ? 'iframe[data-svg-paint="ready"]' : '.image-module__artwork[data-media-state="ready"]').nth(3).waitFor();
+  const frames = await layers.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
   await mkdir(output, { recursive: true });
   const screenshot = await page.screenshot({ path: path.join(output, `mirrored-${label}.png`) });
-  const backdrop = transparentSvg ? await page.screenshot({ style: '[data-navigator-object] { visibility: hidden !important; }' }) : null;
+  const backdrop = transparentSvg ? await page.screenshot({ style: '.composition-document-layer[data-layer-id^="image:"] { visibility: hidden !important; }' }) : null;
   const result = await page.evaluate(async ({ png, backgroundPng, frames }) => {
     const pixelsOf = async data => {
       const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode();
@@ -77,9 +79,12 @@ async function inspectImageJoin(page, preview, label, transparentSvg = false) {
 }
 
 test('mirrored Image joins stay seamless in list, grid and canvas presentation', { timeout: 120000 }, async () => {
-  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
-  try {
-    for (const transparentSvg of [false, true]) for (const [width, density] of [[1440, 1], [1439, 1.25]]) {
+  for (const [width, density] of [[1440, 1], [1439, 1.25]]) {
+    // Opaque artwork frames retain the process density; context emulation alone
+    // changes only the parent. Exercise the same physical density in every frame.
+    const browser = await chromium.launch({ executablePath: browserExecutable, headless: true,
+      args: [`--force-device-scale-factor=${density}`] });
+    try { for (const transparentSvg of [false, true]) {
       const page = await browser.newPage({ viewport: { width, height: 1000 }, deviceScaleFactor: density, reducedMotion: 'reduce' });
       await open(page); await seedMirroredImages(page, transparentSvg);
       await editorOverview(page); await settlePreview(page);
@@ -92,13 +97,104 @@ test('mirrored Image joins stay seamless in list, grid and canvas presentation',
         const preview = mode === 'modal' || mode === 'expanded' ? page.locator('.canvas-presentation-stage .workbench-overview-preview')
           : page.locator('.workbench-overview-preview').first();
         const result = await inspectImageJoin(page, preview, `${transparentSvg ? 'svg' : 'png'}-${width}-${density}-${mode}`, transparentSvg);
+        for (const frame of page.frames()) assert.ok(Math.abs(await frame.evaluate(() => devicePixelRatio) - density) < .00001,
+          'parent and isolated artwork must use the requested physical density');
         assert.equal(result.badPixels.length, 0, `${width}@${density} ${mode}: ${JSON.stringify(result)}`);
         if (transparentSvg) assert.deepEqual(result.hole.slice(0, 3), result.background, 'transparent SVG cutouts stay transparent');
       }
       assert.equal(await committedDraftJson(page), saved, 'browsing preserves exact authored positions, crop and mirroring');
       await page.close();
-    }
-  } finally { await browser.close(); }
+    } } finally { await browser.close(); }
+  }
+});
+
+test('fitted previews preserve world text, continuation, shape and linked reader metrics', { timeout: 60000 }, async () => {
+  for (const density of [1, 1.25]) {
+    const browser = await chromium.launch({ executablePath: browserExecutable, headless: true, args: [`--force-device-scale-factor=${density}`] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: density, reducedMotion: 'reduce' });
+      for (const gap of [0, .25]) {
+        await page.goto(`${origin}/browser-tests/composition-preview-projection-fixture.html?gap=${gap}`);
+        const reference = page.locator('[data-projection="reference"]'), fitted = page.locator('[data-projection="fitted"]');
+        await fitted.locator('[data-layer-id="text:continuation"] .text-flow-visible article').waitFor();
+        for (const scale of [.37, .625]) {
+          await page.evaluate(scale => window.projectionFixture.setScale(scale), scale);
+          await page.evaluate(async () => {
+            for (const [x, y] of [[.17, .33], [1.31, 2.77], [.83, .41]]) {
+              window.projectionFixture.setOffset({ x, y });
+              await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+          });
+          await settlePreview(page);
+          await page.waitForFunction(() => {
+            const text = kind => [...document.querySelectorAll(`[data-projection="${kind}"] .text-window article`)].map(node => node.textContent);
+            return JSON.stringify(text('reference')) === JSON.stringify(text('fitted'));
+          });
+          const metrics = root => root.evaluate(root => ({
+            mobile: root.querySelector('.composition-document-canvas').dataset.mobile,
+            texts: [...root.querySelectorAll('.text-window')].map(node => ({ id: node.dataset.layerId,
+              width: node.clientWidth, height: node.clientHeight, radius: getComputedStyle(node).borderRadius,
+              shadow: getComputedStyle(node).boxShadow, outline: Number(node.querySelector(':scope > .module-surface-outline')?.getBoundingClientRect().width.toFixed(3)),
+              articles: [...node.querySelectorAll('article')].map(article => ({ text: article.textContent, width: article.clientWidth,
+                height: article.clientHeight, font: getComputedStyle(article).fontSize, zoom: getComputedStyle(article).zoom })) })),
+            linked: { radius: getComputedStyle(root.querySelector('.composition-document-cell-content')).borderRadius,
+              padding: getComputedStyle(root.querySelector('.composition-document-cell-content')).padding },
+            shapes: [...root.querySelectorAll('.shape-outline,.module-surface-grain')].map(node => ({ shadow: node.style.boxShadow,
+              grain: Number((parseFloat(getComputedStyle(node).backgroundSize) *
+                (root.dataset.projection === 'reference' || node.closest('.text-window') ? window.projectionFixture.scale : 1)).toFixed(3)),
+              opacity: getComputedStyle(node).opacity })),
+            shapePaint: [...root.querySelectorAll('.shape-paint')].map(node => {
+              const factor = root.dataset.projection === 'reference' ? window.projectionFixture.scale : 1;
+              const pixels = value => String(value).replace(/([\d.]+)px/g, (_, number) => Number((Number(number) * factor).toFixed(3)) + 'px');
+              const fill = node.querySelector('.shape-fill'), pattern = node.querySelector('pattern');
+              return { radius: pixels(getComputedStyle(fill).borderRadius), blur: pixels(getComputedStyle(node).filter),
+                mask: pixels(getComputedStyle(fill).maskSize), outline: pixels(node.querySelector('.shape-outline') ? getComputedStyle(node.querySelector('.shape-outline')).boxShadow : 'none'),
+                grid: pattern ? Number((Number(pattern.getAttribute('width')) * factor).toFixed(3)) : null,
+                gridStroke: pattern ? Number((Number(pattern.querySelector('path').getAttribute('stroke-width')) * factor).toFixed(3)) : null };
+            }),
+          }));
+          const before = await metrics(reference), after = await metrics(fitted);
+          assert.equal(after.mobile, before.mobile, 'fitting cannot select the mobile or progressive layout');
+          assert.deepEqual(after.texts, before.texts, 'free, cell and differently sized continued text keep their world flow and surface');
+          assert.deepEqual(after.linked, before.linked, 'linked padding and radius scale exactly once');
+          assert.deepEqual(after.shapes, before.shapes, 'authored outlines and grain retain their local metrics');
+          assert.deepEqual(after.shapePaint, before.shapePaint, 'radius, outline, blur, grid and texture scale exactly once');
+          const origin = await fitted.locator('.workbench-overview-canvas').boundingBox();
+          assert.ok(Math.abs(origin.x * density - Math.round(origin.x * density)) < .001);
+          assert.ok(Math.abs(origin.y * density - Math.round(origin.y * density)) < .001, 'explicit viewport snaps on first mount and resize');
+          const neighbor = await page.locator('[data-projection="neighbor"]').evaluate(node => {
+            const frame = node.getBoundingClientRect(), canvas = node.querySelector('.workbench-overview-canvas').getBoundingClientRect();
+            return { left: canvas.left - frame.left, top: canvas.top - frame.top, width: canvas.width, height: canvas.height };
+          });
+          const neighborScale = 400 / 600;
+          assert.ok(Math.abs(neighbor.left - (760 - 1000 * neighborScale) / 2 * .56) < .02
+            && Math.abs(neighbor.top) < .02 && Math.abs(neighbor.width - 1000 * neighborScale * .56) < .02
+            && Math.abs(neighbor.height - 400 * .56) < .02, 'scaled neighbor keeps nonzero fit offsets in its local layout');
+          const bounds = await fitted.locator('.composition-document-cell').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+          assert.ok(Math.abs(bounds[1].left - bounds[0].right - gap * scale) < .02, 'cell output keeps its authored gutter');
+          await mkdir(output, { recursive: true });
+          const png = await page.screenshot({ path: path.join(output, `projection-parity-${density}-${gap}-${scale}.png`) });
+          if (!gap) {
+            const samples = await page.evaluate(async ({ png, bounds, scale }) => {
+              const image = new Image(); image.src = 'data:image/png;base64,' + png; await image.decode();
+              const canvas = document.createElement('canvas'); canvas.width = image.width; canvas.height = image.height;
+              const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+              const x = Math.round(bounds[1].left * devicePixelRatio), y = Math.round((bounds[0].top + 350 * scale) * devicePixelRatio);
+              return [-2, -1, 0, 1, 2].map(dx => [...context.getImageData(x + dx, y, 1, 1).data].slice(0, 3));
+            }, { png: png.toString('base64'), bounds, scale });
+            assert.ok(samples.every(pixel => pixel.every((value, index) => Math.abs(value - [38, 74, 96][index]) <= 1)), `touching translucent Shape fills: ${JSON.stringify(samples)}`);
+          }
+          await fitted.getByRole('button', { name: 'Open canvas', exact: true }).click();
+          assert.ok(await page.evaluate(() => window.projectionOpened > 0));
+          await fitted.getByRole('button', { name: 'Read full text', exact: true }).click();
+          const reader = page.getByRole('dialog', { name: 'Full text' });
+          assert.equal(await reader.evaluate(node => getComputedStyle(node).borderRadius), '28px', 'top-layer reader uses world radius');
+          await reader.getByRole('button', { name: 'Close reading view' }).click();
+          assert.equal(await page.evaluate(() => JSON.stringify(window.projectionFixture.composition)), await page.evaluate(() => window.projectionFixture.saved));
+        }
+      }
+    } finally { await browser.close(); }
+  }
 });
 async function open(page) {
   page.setDefaultTimeout(15000);
@@ -395,10 +491,23 @@ test('gallery keeps artwork on hover, reveals bounded titles and actions, and co
     const card = page.getByRole('button', { name: 'Open Horizon', exact: true }).locator('..');
     await page.mouse.move(1, 1); await settlePreview(page);
     assert.equal(await card.locator('.workbench-overview-card-reveal').evaluate(node => getComputedStyle(node).opacity), '0', 'no title or actions at rest');
-    const canvas = await card.locator('.workbench-overview-canvas').evaluate(node => node.outerHTML);
+    const canvas = card.locator('.workbench-overview-canvas');
+    const canvasNode = await canvas.elementHandle();
+    const layers = await canvas.locator('.composition-document-layer').elementHandles();
+    const paintedContent = () => canvas.evaluate(node => ({ text: node.textContent, style: node.style.cssText,
+      layers: [...node.querySelectorAll('.composition-document-layer')].map(layer => ({
+        id: layer.dataset.layerId, style: layer.style.cssText,
+        paint: [...layer.querySelectorAll('.shape-paint *, .image-module__artwork, svg image')].map(paint => ({
+          style: paint.style.cssText, transform: paint.getAttribute('transform'), viewBox: paint.getAttribute('viewBox'),
+        })),
+      })),
+    }));
+    const content = await paintedContent();
     await revealCard(page, 'Horizon');
     assert.equal(await card.locator('.workbench-overview-card-reveal').evaluate(node => getComputedStyle(node).opacity), '1');
-    assert.equal(await card.locator('.workbench-overview-canvas').evaluate(node => node.outerHTML), canvas, 'hover preserves the rendered composition');
+    assert.equal(await canvasNode.evaluate(node => node.isConnected), true, 'hover preserves the canvas instance');
+    for (const layer of layers) assert.equal(await layer.evaluate(node => node.isConnected), true, 'hover preserves each artwork instance');
+    assert.deepEqual(await paintedContent(), content, 'hover preserves composition layout, text and paint');
     assert.equal(await card.locator('.workbench-overview-card-open').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'generic hover cannot paint over the artwork');
     assert.equal(await card.locator('.workbench-overview-preview').evaluate(node => getComputedStyle(node).opacity), '1');
     assert.equal(await page.locator('.workbench-overview-detail, .workbench-overview-card-details').count(), 0);
@@ -450,7 +559,7 @@ test('canvas inspection fits 5K, reuses source metadata and saved views, and ret
     const scroll = await gallery.evaluate(node => node.scrollTop);
     await page.getByRole('button', { name: 'Open Workbench 1', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'View Workbench 1' }); await dialog.waitFor();
-    assert.equal(await dialog.locator('.text-window, .workbench-navigator, iframe').count(), 0,
+    assert.equal(await dialog.locator('aside.text-window, [contenteditable="true"], .workbench-navigator, iframe').count(), 0,
       'presentation contains no editor or embedded artwork runtime');
     assert.equal(await dialog.evaluate(node => node === document.activeElement), true);
     assert.equal(await dialog.getAttribute('data-chrome-visible'), null, 'inspection opens with the artwork alone');
@@ -654,10 +763,7 @@ test('grid wraps both ways without writes, exposes one keyboard collection and r
     const copies = await page.locator('[data-gallery-cycle]').count();
     const radius = (copies - 1) / 2;
     assert.ok(Number.isInteger(radius) && radius >= 1);
-    const actions = page.getByRole('button', { name: 'Composition actions' });
-    await actions.click();
     assert.equal(await page.getByRole('button', { name: 'New composition', exact: true }).isDisabled(), false);
-    await actions.press('Escape');
     for (const offset of [123, -123, 41, -41]) {
       await gallery.evaluate((node, { offset, radius }) => {
         const height = node.querySelector('[data-gallery-cycle="0"]').getBoundingClientRect().height;
@@ -785,7 +891,6 @@ test('touch grid handles a single canvas, creation, details and opening without 
     await page.getByRole('button', { name: 'Information for Workbench 1', exact: true }).tap();
     assert.equal(await page.locator('.workbench-overview-detail').count(), 0);
     assert.equal(await committedDraftJson(page), before);
-    await page.getByRole('button', { name: 'Composition actions' }).tap();
     await page.getByRole('button', { name: 'New composition', exact: true }).tap();
     await page.getByLabel('Composition name', { exact: true }).fill('An empty composition');
     await page.getByRole('button', { name: 'Create composition', exact: true }).tap();
@@ -835,8 +940,8 @@ test('failed departure keeps the live editor and mixed-content previews preserve
     await page.reload(); await editorOverview(page);
     await page.locator('.workbench-overview').waitFor();
     // Preview content appears after ResizeObserver supplies its fitted size.
-    await page.locator('.workbench-overview [data-navigator-object="shape:preview"]').waitFor();
-    assert.equal(await page.locator('.workbench-overview [data-navigator-object="shape:preview"]').count(), 1);
+    await page.locator('.workbench-overview .composition-document-layer[data-layer-id="shape:preview"]').waitFor();
+    assert.equal(await page.locator('.workbench-overview .composition-document-layer[data-layer-id="shape:preview"]').count(), 1);
     assert.equal(await page.locator('.workbench-overview iframe').count(), 0);
     await page.waitForFunction(() => {
       const bodies = [...document.querySelectorAll('.workbench-overview .text-flow-visible .text-document-body')];
@@ -846,8 +951,9 @@ test('failed departure keeps the live editor and mixed-content previews preserve
     assert.equal(await frames.count(), 2);
     assert.notEqual(await frames.nth(0).innerText(), await frames.nth(1).innerText());
     assert.equal(await frames.locator('.text-document-title').count(), 1);
-    await page.locator('.workbench-overview [data-navigator-object="image:preview"] svg image').waitFor({ state: 'attached' });
-    assert.equal(await page.locator('.workbench-overview [data-navigator-object="image:preview"] svg image').count(), 1);
+    const artwork = page.locator('.workbench-overview .composition-document-layer[data-layer-id="image:preview"] .image-module__artwork[data-media-state="ready"]');
+    await artwork.waitFor();
+    assert.equal(await artwork.count(), 1);
     await mkdir(output, { recursive: true });
     await page.screenshot({ path: path.join(output, 'overview-mixed.png') });
     assert.deepEqual(errors, []);

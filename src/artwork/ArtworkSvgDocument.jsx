@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { readSvgArtwork } from '../public/ownerSystemWorkflow/LibraryArtworkImage.jsx';
+import { readSvgArtwork } from './svgSource.js';
 import { svgDocumentViewport } from './svgDocumentViewport.js';
+import { artworkDocumentProjection } from './artworkDocumentProjection.js';
 import './artworkSvg.css';
 
-export default function ArtworkSvgDocument({ src, title = 'Interactive artwork', className = '', stretch = false, paintOnly = false, visible = true, onReady, onViewport, renderStatus }) {
+export default function ArtworkSvgDocument({ src, title = 'Interactive artwork', className = '', stretch = false, paintOnly = false, visible = true, onReady, onViewport, renderStatus, projection = null }) {
   const frame = useRef(null);
   const loading = useRef(null);
+  const nextSource = useRef(0);
+  const currentProjection = useRef(projection); currentProjection.current = projection;
   const inspection = useRef(null), nextRequest = useRef(0);
   const readyCallback = useRef(onReady); readyCallback.current = onReady;
   const viewportCallback = useRef(onViewport); viewportCallback.current = onViewport;
@@ -24,7 +27,7 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
   useEffect(() => releaseInspection, [src, attempt]);
   useEffect(() => {
     const controller = new AbortController();
-    const request = { failed: false, sent: false };
+    const request = { id: ++nextSource.current, failed: false, sent: false };
     loading.current = request;
     setStatus('loading'); setDocument(null);
     const fail = () => {
@@ -89,14 +92,21 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
     const request = loading.current;
     if (!request || request.failed) return undefined;
     request.sent = true;
-    frame.current.contentWindow.postMessage({ type: 'inscape:artwork-source', svg: document.text, visible: visibility.current }, '*');
+    frame.current.contentWindow.postMessage({ type: 'inscape:artwork-source', sourceId: request.id,
+      svg: document.text, visible: visibility.current, projection: artworkDocumentProjection(currentProjection.current) }, '*');
   }, [hostLoad, document, src]);
+  useEffect(() => {
+    const request = loading.current, value = artworkDocumentProjection(projection);
+    if (!hostLoad || !request?.sent || request.failed || value === undefined) return;
+    frame.current?.contentWindow?.postMessage({ type: 'inscape:artwork-projection', sourceId: request.id, projection: value }, '*');
+  }, [projection, hostLoad]);
   useEffect(() => {
     if (hostLoad) frame.current?.contentWindow?.postMessage({ type: 'inscape:html-artwork-visibility', visible }, '*');
   }, [visible, hostLoad]);
+  const retry = () => { setHostLoad(0); setAttempt(value => value + 1); };
   const statusContent = status !== 'ready' && <span className="artwork-svg-status" role="status" data-artwork-loading={status === 'loading' || undefined}>
     {status === 'loading' ? 'Loading artwork…' : <button type="button" style={{ pointerEvents: 'auto' }}
-      onClick={() => { setHostLoad(0); setAttempt(value => value + 1); }}>Artwork unavailable — retry</button>}
+      onClick={retry}>Artwork unavailable — retry</button>}
   </span>;
   return <>
     <iframe key={attempt} ref={frame} data-svg-paint={status} className={`artwork-svg-document ${className}`} tabIndex={paintOnly ? -1 : undefined}
@@ -108,6 +118,6 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
       }}
       sandbox="allow-scripts" referrerPolicy="no-referrer"
       allow="camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'" />
-    {statusContent && (renderStatus ? renderStatus(statusContent, status) : statusContent)}
+    {statusContent && (renderStatus ? renderStatus(statusContent, status, retry, title) : statusContent)}
   </>;
 }

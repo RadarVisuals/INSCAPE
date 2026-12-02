@@ -1,6 +1,6 @@
 .icon-switch:is(button) {
   display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px;
-  width: auto; min-height: 32px; padding: 0; margin: 0; border: 0; background: transparent;
+  width: auto; min-height: 32px; padding: 0; margin: 0; border: 0; border-radius: 99px; background: transparent;
   color: var(--interface-ink); cursor: pointer; font: inherit;
 }
 .icon-switch-track {
@@ -13,6 +13,9 @@
   background: white; color: #27282a; box-shadow: 0 1px 3px #0003;
   transition: transform 160ms ease;
 }
+.icon-switch-thumb svg { display: block; }
+.icon-switch-thumb .lucide-moon { fill: currentColor; transform: translate(.5px, -.5px); }
+.icon-switch-thumb .lucide-sun circle { fill: currentColor; }
 [data-interface-theme='dark'] .icon-switch-thumb { background: #101012; color: #f4f4f5; }
 .icon-switch[aria-checked='true'] .icon-switch-thumb { transform: translateX(22px); }
 .icon-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

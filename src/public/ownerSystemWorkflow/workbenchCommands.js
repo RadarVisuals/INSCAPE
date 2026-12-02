@@ -23,11 +23,9 @@ export default function workbenchCommands({
   revealInstruments,
   changeTool,
   openLibrary,
-  openIdentity,
   openPreview,
   togglePublication,
   setWorkspaceMenu,
-  composition = false,
 }) {
   // One creation menu/dispatcher serves both the context menu and toolbar.
   const addCommands = [
@@ -53,17 +51,22 @@ export default function workbenchCommands({
       id: 'keeper',
       label: 'KEEPER DOCK',
     },
-  ].filter(command => !composition || ['text', 'image', 'shape', 'shape-grid'].includes(command.id));
+  ];
   const runCommand = (id, placement) => {
-    if (composition && ['workbench-index', 'keeper', 'identity'].includes(id)) return;
     try {
       switch (id) {
         case 'workbench-index':
           openWorkbenchIndex(store, profileAddress);
           break;
         case 'text':
-          activateArtwork(addTextModule(store, profileAddress, placement, composition
-            ? compositionTextDefaults(store.getComposition(), store.getEditingCell(), interfaceTheme.getSnapshot().mode) : undefined));
+          activateArtwork(
+            addTextModule(
+              store,
+              profileAddress,
+              placement,
+              compositionTextDefaults(draft, store.getEditingCell?.(), interfaceTheme.getSnapshot().mode)
+            )
+          );
           setTextToolsOpen(true);
           break;
         case 'keeper':
@@ -86,10 +89,13 @@ export default function workbenchCommands({
     }
     if (id === 'tool-layers' || id === 'tool-metadata') {
       revealInstruments();
-      changeTool({ type: 'open', tab: id === 'tool-metadata' ? 'Inspector' : 'Layers', ...(id === 'tool-metadata' ? { section: 'Info' } : {}) });
+      changeTool({
+        type: 'open',
+        tab: id === 'tool-metadata' ? 'Inspector' : 'Layers',
+        ...(id === 'tool-metadata' ? { section: 'Info' } : {}),
+      });
     }
     if (id === 'library') openLibrary();
-    if (id === 'identity') openIdentity(workspaceRef.current);
     if (id === 'preview') openPreview(workspaceRef.current);
     if (id === 'publish') togglePublication(workspaceRef.current);
     if (id.startsWith('shape:')) activateArtwork(id);

@@ -36,7 +36,7 @@ export function useWorkbenchToolSource(id, source) {
     if (!shared) return;
     // Boolean's result does not narrow the destructured union for TypeScript.
     // shared proves the registry exists; the mounted-provider contract pairs
-    // that registry with toolsChanged (WorkbenchView.jsx is its sole producer).
+    // that registry with toolsChanged (WorkbenchViewProvider.jsx is its sole producer).
     /** @type {LiveTools} */ (toolSources).set(id, current); /** @type {Notify} */ (changed)();
     return () => { if (/** @type {LiveTools} */ (toolSources).get(id) === current) { /** @type {LiveTools} */ (toolSources).delete(id); /** @type {Notify} */ (changed)(); } };
   }, [shared, id, toolSources, changed]);
@@ -70,7 +70,7 @@ export function useWorkbenchInspectionAction(id, inspect) {
   useLayoutEffect(() => registerInspection?.(id, current), [id, registerInspection]);
 }
 
-/** @param {import('../../contracts/workbench.js').WorkbenchViewValue} view @param {import('../../contracts/workbench.js').WindowId} id */
+/** @param {import('../../contracts/workbench.js').WorkbenchViewGeometry} view @param {import('../../contracts/workbench.js').WindowId} id */
 export function workbenchModuleTransform(view, id) {
   /** @type {import('../../contracts/workbench.js').ViewTransform} */
   const local = view.presentationTransforms?.[id] || view.transforms[id] || identityWorkbenchTransform;

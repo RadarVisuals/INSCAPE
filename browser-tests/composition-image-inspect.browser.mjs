@@ -90,6 +90,11 @@ for (const width of [1280, 900]) test(`stacked text clips complete columns, open
     await page.goto(`${origin}/browser-tests/composition-inspect-fixture.html?stacked=1`);
     const layer = page.locator('[data-layer-id="text:long"]'), more = page.getByRole('button', { name: 'Read full text', exact: true });
     await more.waitFor();
+    // Font replacement schedules the excerpt's column measurement on the next frame.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
     await page.waitForFunction(() => {
       const node = document.querySelector('[data-layer-id="text:long"]'), box = node.querySelector('.composition-text-preview'), article = node.querySelector('article');
       return article.getBoundingClientRect().height <= box.clientHeight + 1;

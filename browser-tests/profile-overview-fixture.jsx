@@ -16,7 +16,7 @@ import { buildProfileDocumentV9 } from '../src/profileDocument/domain/profileDoc
 import { createEmptySystemWorkflowDraft } from '../src/systemWorkflow/domain/systemWorkflowDraft.js';
 import { createDefaultWorkbenchPresentation } from '../src/profileDocument/domain/workbenchPresentation.js';
 import { createProfileDocumentV9AssetResolver } from '../src/profileDocument/domain/profileDocumentV9Asset.js';
-import { createWorkbenchCollection, appendWorkbench } from '../src/systemWorkflow/domain/workbenchCollection.js';
+import { createWorkbenchCollection, appendWorkbench, MAX_WORKBENCHES } from '../src/systemWorkflow/domain/workbenchCollection.js';
 import { canvasPublicationCandidates, buildCanvasPublication } from '../src/profileDocument/domain/canvasPublication.js';
 import { createSystemWorkflowDraftStore } from '../src/systemWorkflow/systemWorkflowDraftStore.js';
 const OwnerSystemWorkflowPublicationRack = lazy(() => import('../src/public/ownerSystemWorkflow/OwnerSystemWorkflowPublicationRack.jsx'));
@@ -24,7 +24,15 @@ import '../src/index.css';
 import { createArticle } from '../src/text/domain/article.js';
 import { createStudioComposition } from '../src/systemWorkflow/domain/studioComposition.js';
 import { createTextPresentation } from '../src/profileDocument/domain/workbenchPresentation.js';
+import { liveProfileIdentityCache } from '../src/profileIdentity/state/profileIdentityService.js';
+import { normalizeLsp3Identity } from '../src/profileIdentity/domain/profileIdentity.js';
 const address = `0x${'1'.repeat(40)}`, contract = `0x${'3'.repeat(40)}`;
+const profileImages = new URLSearchParams(location.search).has('up-portrait')
+  ? [128, 512, 768, 1280].map(width => ({ width, height: width, url: `/fixtures/up-portrait-${width}.svg` }))
+  : [{ url: '/assets/PFP/PFP.png' }];
+liveProfileIdentityCache.remember(address, normalizeLsp3Identity(address, {
+  name: 'Nomad', profileImage: profileImages,
+}, { allowRelative: true, source: 'FIXTURE' }), Infinity);
 const assetId = `42:${contract}:0x01`;
 const draft = createEmptySystemWorkflowDraft(address, { generateId: () => 'first' });
 draft.identityPresentation.alias = 'Human underneath';
@@ -51,6 +59,9 @@ if (new URLSearchParams(location.search).has('collection')) {
   draft.imageModules[0].width = 800; draft.imageModules[0].height = 1200;
   draft.workbench.imageModules[0].position = { left: 0, top: 0 };
 }
+if (new URLSearchParams(location.search).has('square-work')) {
+  draft.workbench.area = { left: 0, top: 0, width: 1992, height: 1946 };
+}
 let published = buildProfileDocumentV9({ profileAddress: address, profileIdentity: { name: 'Nomad' }, assetRecords: [asset], systemWorkflowDraft: draft });
 let collection = createWorkbenchCollection(draft);
 collection.workbenches[0].name = 'Vision';
@@ -65,7 +76,13 @@ if (new URLSearchParams(location.search).has('landscape-gallery')) {
 }
 const extraGalleryIds = [];
 if (new URLSearchParams(location.search).has('large-gallery')) {
-  for (let number = 1; number <= 16; number++) {
+  const requestedCount = new URLSearchParams(location.search).get('gallery-count');
+  const count = requestedCount === null ? 18 : Number(requestedCount);
+  if (!Number.isInteger(count) || count < 2 || count > MAX_WORKBENCHES) throw Error('Invalid Gallery fixture count');
+  // Capacity evidence uses actual publishable works within the production limit.
+  // The ordinary fixture retains its independent private work unchanged.
+  if (requestedCount !== null) collection = { ...collection, workbenches: collection.workbenches.filter(item => item.id !== 'workbench:private') };
+  for (let number = 1; number <= count - 2; number++) {
     const id = 'workbench:study-' + number;
     collection = appendWorkbench(collection, id, 'Study ' + number, draft);
     extraGalleryIds.push(id);
@@ -93,20 +110,21 @@ if (new URLSearchParams(location.search).has('mixed')) {
   fresh.composition = composition;
   collection = appendWorkbench(collection, 'workbench:mixed', 'Mixed study', fresh);
   published = buildCanvasPublication({ candidates: canvasPublicationCandidates({ record: collection, assetRecords: [asset], profile: { name: 'Nomad' } }),
-    selectedIds: ['workbench:main', 'workbench:mixed'], includeShared: true,
-    placements: { 'workbench:main': ['profile'], 'workbench:mixed': ['gallery', 'profile'] } });
+    selectedIds: ['workbench:main', 'workbench:mixed'], includeShared: true });
 }
 if (new URLSearchParams(location.search).has('bulk')) {
   collection = appendWorkbench(collection, 'workbench:bento', 'Bento', { ...createEmptySystemWorkflowDraft(address), composition: createStudioComposition('bento') });
   collection = appendWorkbench(collection, 'workbench:profile-link', 'Profile link', draft);
   published = buildCanvasPublication({ candidates: canvasPublicationCandidates({ record: collection, assetRecords: [asset], profile: { name: 'Nomad' } }),
-    selectedIds: ['workbench:main', 'workbench:anatomy', 'workbench:profile-link', 'workbench:bento'], includeShared: true,
-    placements: { 'workbench:main': ['gallery'], 'workbench:anatomy': ['gallery'],
-      'workbench:profile-link': ['profile'], 'workbench:bento': ['gallery', 'profile'] } });
+    selectedIds: ['workbench:main', 'workbench:anatomy', 'workbench:profile-link', 'workbench:bento'], includeShared: true });
 }
 if (new URLSearchParams(location.search).has('last-gallery')) {
   published = buildCanvasPublication({ candidates: canvasPublicationCandidates({ record: collection, assetRecords: [asset], profile: { name: 'Nomad' } }),
-    selectedIds: ['workbench:main'], includeShared: true, placements: { 'workbench:main': ['gallery'] } });
+    selectedIds: ['workbench:main'], includeShared: true });
+}
+if (new URLSearchParams(location.search).has('former-profile')) {
+  published.canvas.destinations = ['profile'];
+  for (const entry of published.canvases) entry.destinations = ['gallery', 'profile'];
 }
 if (new URLSearchParams(location.search).has('revised')) {
   const anatomy = collection.workbenches.find(item => item.id === 'workbench:anatomy');
@@ -129,10 +147,25 @@ if (store.getRecordState().status === 'absent' && !new URLSearchParams(location.
   store.restoreBackup(local, { expectedGeneration: store.getGeneration() });
 }
 window.__galleryStore = store;
+if (new URLSearchParams(location.search).has('distinct-gallery')) {
+  // A capacity fixture must not hide source-loading work behind one cached SVG.
+  const contents = [published, ...(published.canvases || []).map(entry => entry.content)];
+  for (const [index, content] of contents.entries()) {
+    const records = [...(content.imageModules || []), ...(content.composition?.imageModules || [])];
+    if (!records.length) throw Error('Missing distinct Gallery artwork');
+    const url = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200"><rect x="80" y="80" width="640" height="1040" fill="hsl(${index * 11},65%,45%)"/><circle cx="400" cy="600" r="190" fill="#edf4d8"/><text x="400" y="620" text-anchor="middle" font-size="120">${index}</text></svg>`);
+    for (const record of records) {
+      record.artwork.asset = structuredClone(record.artwork.asset);
+      record.artwork.asset.media.url = url;
+    }
+  }
+  const { assertValidProfileDocumentV9 } = await import('../src/profileDocument/domain/profileDocumentV9Validation.js');
+  assertValidProfileDocumentV9(published);
+}
 window.__overviewPublication = published;
 window.__overviewDraft = draft;
 const initialResolution = new URLSearchParams(location.search).has('unpublished')
-  ? { status: 'UNAVAILABLE', address } : { status: 'RESOLVED', document: published };
+  ? { status: 'UNAVAILABLE', address } : new URLSearchParams(location.search).has('unverified') ? { status: 'ERROR', address } : { status: 'RESOLVED', document: published };
 function Fixture() {
   const [resolution, setResolution] = useState(() => {
     const stored = sessionStorage.getItem('profile-overview-fixture:verified-publication');
@@ -143,7 +176,14 @@ function Fixture() {
     if (result?.status !== 'RESOLVED') return;
     sessionStorage.setItem('profile-overview-fixture:verified-publication', JSON.stringify(result.document));
     setResolution(result);
-    setConfirmation({ profileAddress: address, transactionHash: result.transactionHash, ...context });
+    if (!context?.silent) setConfirmation({ profileAddress: address, transactionHash: result.transactionHash, ...context });
+  };
+  const retryPublication = async () => {
+    if (!new URLSearchParams(location.search).has('changed-publication')) return resolution;
+    await window.__pausePublicationVerification?.();
+    const newerDocument = structuredClone(resolution.document);
+    newerDocument.canvas.name = 'Published in another session';
+    return { ...resolution, document: newerDocument };
   };
   const replacementTest = new URLSearchParams(location.search).has('invalid-publication');
   const [publicationResolution, setPublicationResolution] = useState(() => replacementTest
@@ -175,8 +215,8 @@ function Fixture() {
     <StartupDestinationContext.Provider value={destinationReady}><div className="application-root" data-application-mode="public"><div className="application-interface" data-visible>
     {content?.kind === 'workbench' ? <Suspense fallback={null}>
       <OwnerWorkspace profileAddress={address} canvasOverviewRequested={content.canvas === true}
-        requestedWorkId={content.worksEditorId}
-        publishedResolution={resolution} connectedProfile={account} ownerDestinations={ownerDestinations}
+        requestedWorkId={content.worksEditorId} departureGuard={navigation.departureGuard}
+        onRetryPublication={retryPublication} publishedResolution={resolution} connectedProfile={account} ownerDestinations={ownerDestinations}
         initialNew={content.newComposition === true} onNewOpened={navigation.consumeNewComposition}
         onManageCompositions={() => navigation.manageCompositions(address)} onOpenGallery={() => navigation.openCanvas(address)}
         returnLabel={navigation.studioReturnLabel} onOpenWriting={() => navigation.openWriting(address)}
@@ -187,13 +227,7 @@ function Fixture() {
         reviewStorage={storage} reviewProfile={{ name: 'Nomad' }} reviewAssets={[asset]} />
     </Suspense> : <PublishedProfileBoundary address={address} resolution={resolution} connectedProfile={account}
       getWalletPublicationContext={() => window.publicationBoundaryWallet}
-      onPublicationConfirmed={publicationConfirmed} onRetry={async () => {
-        if (!new URLSearchParams(location.search).has('changed-publication')) return resolution;
-        await window.__pausePublicationVerification?.();
-        const newerDocument = structuredClone(resolution.document);
-        newerDocument.canvas.name = 'Published in another session';
-        return { ...resolution, document: newerDocument };
-      }}
+      onPublicationConfirmed={publicationConfirmed} onRetry={retryPublication}
       returnProfileAddress={account?.address} ownerDestinations={ownerDestinations} onReturnToWorkbench={owner ? ownerDestinations.Studio : undefined}
       onManageWorks={owner ? () => navigation.manageCompositions(address) : undefined}
             onNewComposition={owner ? () => navigation.openStudio(address, { create: true }) : undefined}

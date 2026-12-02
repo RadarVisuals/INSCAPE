@@ -32,7 +32,7 @@ for (const { theme, width, height } of r12Cases) {
       await mkdir(output, { recursive: true });
       await page.screenshot({ path: `${output}/r12-ready-${theme}-${width}x${height}.png` });
       await pointerAction(page, makePublic);
-      const publish = page.getByRole('button', { name: 'Publish to profile', exact: true });
+      const publish = page.getByRole('button', { name: 'Confirm publication in wallet', exact: true });
       await publish.waitFor();
       assert.equal(state.uploads, 1); assert.ok(state.verifications >= 1);
       assert.equal(state.writes, 0);
@@ -78,7 +78,7 @@ for (const phase of ['upload', 'verify']) for (const change of ['snapshot', 'pro
       if (change === 'snapshot') await page.waitForFunction(() =>
         [...document.querySelectorAll('button')].some(button => button.textContent === 'Prepare publication' && !button.disabled));
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      assert.equal(await page.getByRole('button', { name: 'Publish to profile', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).count(), 0);
       assert.deepEqual(await page.evaluate(() => publicationBoundary.confirmed), []);
       assert.equal(state.writes, 0);
     } finally { await browser.close(); }
@@ -92,14 +92,14 @@ test('a submitted publication confirms its original snapshot after the Rack chan
     const state = await mountPublicationBoundary(page, origin, 'receipt');
     await page.getByRole('button', { name: 'Prepare publication', exact: true }).click();
     await page.getByRole('button', { name: 'Make presentation public', exact: true }).click();
-    await page.getByRole('button', { name: 'Publish to profile', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).click();
     await state.reached;
     await page.evaluate(address => publicationBoundary.changeProfile(address), otherBoundaryProfile);
     state.release();
     await page.waitForFunction(() => publicationBoundary.confirmed.length === 1);
     assert.equal(await page.evaluate(() => publicationBoundary.confirmed[0].document.profile.address), boundaryProfile);
     assert.equal(state.writes, 1);
-    assert.equal(await page.getByRole('button', { name: 'Publish to profile', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).count(), 0);
   } finally { await browser.close(); }
 });
 
@@ -159,7 +159,7 @@ test('publication recovery ignores old profile results and rereads the journal o
   } finally { await browser.close(); }
 });
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 980]) {
   test(`real App retains confirmed publication through owner refresh, ${width}px`, { timeout: 90_000 }, async () => {
     const browser = await chromium.launch({ headless: true });
     try {
@@ -216,18 +216,18 @@ for (const width of [1440, 390]) {
       }, { profile, signer: UPLOAD_TEST_SIGNER.address, transactionHash });
       await page.locator('.startveil').waitFor({ state: 'detached' });
       await editorDestination(page, 'Studio');
+      await page.getByRole('button', { name: 'Manage compositions', exact: true }).click();
+      await page.getByRole('button', { name: 'New composition', exact: true }).click();
+      await page.getByLabel('Composition name').fill('Publication receipt study');
+      await page.getByRole('button', { name: 'Create composition', exact: true }).click();
       await page.locator('.editor-menu-bar').getByRole('button', { name: 'Publish', exact: true }).click();
-      if (width === 390) {
-        const work = page.locator('.publication-work:has(> label > input:checked)');
-        await work.getByRole('checkbox', { name: 'Profile', exact: true }).check();
-        await work.getByRole('checkbox', { name: 'Gallery', exact: true }).uncheck();
-      }
+      assert.equal(await page.locator('.publication-work').getByRole('checkbox', { name: 'Profile', exact: true }).count(), 0);
       await page.getByRole('button', { name: 'Prepare publication', exact: true }).click();
       await page.getByRole('button', { name: 'Make presentation public', exact: true }).click();
-      await page.getByRole('button', { name: 'Publish to profile', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).waitFor();
       const notice = page.getByRole('complementary', { name: 'Publication complete' });
       assert.equal(await notice.count(), 0, 'an upload alone is not publication success');
-      await page.getByRole('button', { name: 'Publish to profile', exact: true }).click();
+      await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).click();
       await page.waitForFunction(() => typeof window.confirmFixtureReceipt === 'function');
       assert.equal(await notice.count(), 0, 'a submitted but unconfirmed transaction is not success');
       await page.evaluate(async address => {
@@ -249,8 +249,7 @@ for (const width of [1440, 390]) {
       const viewUrl = await notice.getByRole('link', { name: 'View publication' }).getAttribute('href');
       assert.match(viewUrl, new RegExp(`view=${profile}`));
       const publicLink = new URL(viewUrl, origin);
-      if (width === 1440) assert.equal(publicLink.searchParams.get('tab'), 'gallery');
-      else assert.deepEqual([...publicLink.searchParams], [['view', profile]], 'Profile opens directly');
+      assert.equal(publicLink.searchParams.get('tab'), 'gallery');
       await page.evaluate(() => window.finishFixtureRefresh());
       await page.getByRole('button', { name: 'Publish', exact: true }).waitFor();
       await notice.waitFor();
@@ -269,7 +268,7 @@ for (const width of [1440, 390]) {
       const [viewer] = await Promise.all([
         page.waitForEvent('popup'), notice.getByRole('link', { name: 'View publication' }).click(),
       ]);
-      const section = viewer.locator(`.visitor-publication[data-section="${width === 1440 ? 'works' : 'profile'}"]`);
+      const section = viewer.locator('.visitor-publication[data-section="works"]');
       const work = JSON.parse(state.bytes).canvas.name;
       const visibleWork = section.getByText(work, { exact: true }).first();
       await visibleWork.waitFor();

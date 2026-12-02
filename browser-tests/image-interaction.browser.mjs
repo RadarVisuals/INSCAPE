@@ -208,7 +208,7 @@ for (const visitor of [false, true]) for (const width of [1440, 390]) test(`Runt
       draft.shapes = [{ id: 'shape:candidate', name: 'Candidate shape', color: '#758278', opacity: 1, visibility: 'PUBLIC' }];
       draft.workbench.shapes = [{ id: 'shape:candidate', open: true, window: { left: 900, top: 400, width: 160, height: 120 } }];
       draft.artworkLayers = ['image:selection-0', 'image:selection-1', 'text:candidate', 'shape:candidate'];
-      localStorage.setItem(window.__motionKey, JSON.stringify(draft));
+      window.__motionSeed(draft);
       if (visitor) {
         const { buildProfileDocumentV9 } = await import('/src/profileDocument/domain/profileDocumentV9Builder.js');
         Object.assign(window.__motionDocument, buildProfileDocumentV9({ systemWorkflowDraft: draft, profileAddress: `0x${'1'.repeat(40)}`, assetRecords: [] }));
@@ -257,6 +257,34 @@ for (const visitor of [false, true]) for (const width of [1440, 390]) test(`Runt
     await page.keyboard.press('Escape'); await settle(page);
     await first.click(); await settle(page);
     assert.equal(await first.evaluate(node => node.closest('.image-module__window') === document.activeElement), true, 'ordinary pointer activation retains Image window focus');
+    if (!visitor) {
+      const beforeNudge = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey)));
+      const scale = await page.locator('main.system-workflow').evaluate(node => Number(node.dataset.workbenchCameraScale));
+      await page.keyboard.press('Alt+ArrowRight'); await settle(page);
+      const nudged = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey)));
+      const position = draft => draft.workbench.imageModules.find(item => item.id === 'image:selection-0').position;
+      assert.deepEqual(position(nudged), { ...position(beforeNudge), left: position(beforeNudge).left + 1 / scale }, 'the click leaves keyboard nudging with the Image');
+      await page.keyboard.press('Control+z'); await settle(page);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey))), beforeNudge, 'one Undo restores the nudge');
+      const start = await first.boundingBox();
+      await page.keyboard.down('Alt');
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(start.x + start.width / 2 + 24, start.y + start.height / 2 + 12, { steps: 4 }); await settle(page);
+      assert.equal(await first.evaluate(node => node.closest('.image-module__window') === document.activeElement), true, 'pointer movement retains module focus');
+      const preview = await first.boundingBox();
+      assert.ok(Math.abs(preview.x - start.x - 24) < .1 && Math.abs(preview.y - start.y - 12) < .1, 'Image follows the pointer preview');
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey))), beforeNudge, 'drag preview does not save');
+      await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Alt'); await settle(page);
+      assert.deepEqual(await first.boundingBox(), start, 'Escape restores the cancelled move');
+      assert.equal(await first.evaluate(node => node.closest('.image-module__window') === document.activeElement), true, 'Escape returns focus to the initiating Image');
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey))), beforeNudge, 'cancellation does not save');
+      await page.keyboard.press('Alt+ArrowRight'); await settle(page);
+      const afterCancellationNudge = await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey)));
+      assert.deepEqual(position(afterCancellationNudge), { ...position(beforeNudge), left: position(beforeNudge).left + 1 / scale }, 'keyboard nudging remains available after cancellation');
+      await page.keyboard.press('Control+z'); await settle(page);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem(window.__motionKey))), beforeNudge, 'one Undo restores the nudge after cancellation');
+    }
     await first.focus(); await settle(page); await page.keyboard.press('Shift+Enter'); await group(1).waitFor();
     assert.equal(await page.locator('.image-lift').count(), 0, 'selection never opens Inspect');
     assert.equal(await workbenchCommandDisabled(page, 'back'), true, 'selection never adds camera history');

@@ -101,6 +101,7 @@ test('Library empty, loading and recoverable failures fit both themes on wide an
   await scenario.selectOption('retained');assert.equal(await library.locator('.lattice-browser-asset').count(),7);await studio.getByText(/Previous example results/).waitFor();
   await scenario.selectOption('created-error');await studio.getByRole('button',{name:'Retry created works',exact:true}).click();
   const create=studio.getByRole('button',{name:'New Library item',exact:true});
+  await create.scrollIntoViewIfNeeded();
   assert.ok(await create.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'creation remains reachable');
   const field=await newFolder(page,studio);await field.fill('Touch sample');await field.press('Enter');
   const geometry=await library.evaluate(n=>({width:n.clientWidth,scroll:n.scrollWidth,body:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));assert.ok(geometry.scroll<=geometry.width+1 && geometry.body<=geometry.viewport+1,JSON.stringify(geometry));

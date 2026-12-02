@@ -18,7 +18,7 @@
   font-family: "Inscape Sora", sans-serif;
 }
 
-.system-workflow[data-editor-menu]:not([data-overview]) { --study-surface: var(--editor-surround); }
+.system-workflow[data-editor-menu] { --study-surface: var(--editor-surround); }
 .system-workflow[data-previewing] { visibility: hidden; }
 
 /* Baseline controls yield to their owning tool's material and geometry. */
@@ -219,7 +219,6 @@
 .system-workflow__crop-controls footer { display: grid; grid-template-columns: 1fr 1fr 1fr; }
 .system-workflow__crop-controls footer button { min-height: 32px; font: var(--workflow-type-control); }
 
-.system-workflow__profile-layer { position: fixed; z-index: 81; inset: 0 0 var(--workflow-dock-height); }
 .system-workflow__notice { position: fixed; z-index: 140; top: auto; bottom: calc(var(--workflow-dock-height) + var(--workflow-window-inset) + var(--workbench-toolbar-offset, 0px) + var(--workbench-toolbar-clearance, 0px)); left: 50%; padding: 9px 13px; translate: -50% 0; border: 1px solid var(--workflow-border-strong); color: var(--workflow-ink); background: var(--workflow-panel); font: var(--workflow-type-control); letter-spacing: .07em; }
 
 @media (prefers-reduced-motion: reduce) {

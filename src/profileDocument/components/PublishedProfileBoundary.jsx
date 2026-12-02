@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { useProfileIdentity } from '../../profileIdentity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
 import { canReplaceInvalidPublication } from '../domain/canReplaceInvalidPublication.js';
@@ -9,9 +9,7 @@ import './publishedProfileStatus.css';
 import '../../public/ownerSystemWorkflow/workflowTactile.css';
 import AlphaSupportPanel from '../../support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../../support/alphaSupport.js';
-import useDeferredFocusReturn from '../../public/useDeferredFocusReturn.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
-const GalleryRemovalReview = lazy(() => import('./GalleryRemovalReview.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 const emptyEntries = [];
@@ -63,7 +61,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   const avatarUrl = identity?.avatarUrl || (own && account.avatarUrl) || null;
   const model = address && {
     address,
-    officialProfile: { name: name || address.slice(0, 6) + '.' + address.slice(-4) },
+    officialProfile: { name: name || address.slice(0, 6) + '.' + address.slice(-4), avatarUrl },
     authoredProfile: {},
     profile: { avatarUrl, description: identity?.description, tags: identity?.tags || [] },
     links: (identity?.links || []).map(link => ({ ...link, kind: 'AUTHORED' })),
@@ -73,9 +71,9 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
     <PublicWorkspaceHeader model={model} account={account} current={current} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
-      <StartupDestinationReady />
+      {current !== 'Profile' && <StartupDestinationReady />}
       {current === 'Profile' && <>
-        <VisitorProfile model={model} />
+        <VisitorProfile model={model} identity={identity} />
         <p className="visitor-notice">{own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}</p>
       </>}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
@@ -85,31 +83,8 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   </div>;
 }
 
-function ResolvedPublication({ editableGallery, resolution, getWalletPublicationContext, onRetry, onPublicationConfirmed, ...preview }) {
-  const [removal, setRemoval] = useState(null);
-  if (removal && !editableGallery) setRemoval(null);
-  const { restoreFocus } = useDeferredFocusReturn();
-  const verified = resolution.status === PUBLISHED_PROFILE_STATUS.RESOLVED && !resolution.busy;
-  const close = () => {
-    setRemoval(null);
-    restoreFocus(() => removal.trigger?.isConnected ? removal.trigger : window.document.querySelector('.visitor-tabs [aria-current="page"]'));
-  };
-  const reviewRemoval = (selection, trigger) => {
-    const ids = [...new Set(Array.isArray(selection) ? selection : [selection])];
-    if (ids.length) setRemoval({ ids, trigger, document: resolution.document });
-  };
-  return <><PublishedProfileDocumentPreview {...preview} document={resolution.document}
-    onRemoveFromGallery={editableGallery && verified ? reviewRemoval : undefined} />
-    {editableGallery && removal && <Suspense fallback={<span role="status">Opening publication review.</span>}>
-      <GalleryRemovalReview removal={removal} onRetry={onRetry} getWalletPublicationContext={getWalletPublicationContext}
-        onClose={close} onPublished={(result, context) => { close(); onPublicationConfirmed(result, context); }} />
-    </Suspense>}
-  </>;
-}
-
 export default function PublishedProfileBoundary({
   address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations, onReturnToWorkbench,
-  getWalletPublicationContext, onPublicationConfirmed,
   onManageWorks, onNewComposition, onEditComposition, onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
@@ -127,10 +102,7 @@ export default function PublishedProfileBoundary({
     state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement} onNewComposition={createComposition} onManageWorks={manageWorks}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
-  const editableGallery = returnToWorkbench && connectedProfile?.address?.toLowerCase() === address.toLowerCase()
-    && entry?.surface === 'canvas' && !entry.target && getWalletPublicationContext && onPublicationConfirmed && onRetry;
-  return <><ResolvedPublication key={address} editableGallery={editableGallery} resolution={resolution} entry={entry} onReturn={returnHome} {...navigation}
-    getWalletPublicationContext={getWalletPublicationContext} onPublicationConfirmed={onPublicationConfirmed} onRetry={onRetry} />
+  return <><PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
     {resolution.status === PUBLISHED_PROFILE_STATUS.STALE && <div className="published-profile-stale" role="status" aria-busy={resolution.busy}>Showing the last verified document while {resolution.busy ? 'checking the network.' : 'the network is unavailable.'} <RetryButton state={resolution} onRetry={onRetry} /></div>}
   </>;
 }

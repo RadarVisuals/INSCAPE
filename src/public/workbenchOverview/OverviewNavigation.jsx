@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, List, LayoutGrid, Repeat, GripVertical, SlidersHorizontal } from 'lucide-react';
-import { MAX_WORKBENCHES } from '../../systemWorkflow/domain/workbenchCollection.js';
+import { List, LayoutGrid, Repeat, GripVertical, SlidersHorizontal } from 'lucide-react';
 
-export default function OverviewNavigation({ showLayouts = true, disabled, limited, label, view, onViewChange, count, onCreate, triggerRef, arranging, selecting, onArrange, cardSize, onCardSize }) {
+export default function OverviewNavigation({ showLayouts = true, disabled, label, view, onViewChange, count, triggerRef, arranging, onArrange, cardSize, onCardSize }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   useEffect(() => {
@@ -20,7 +19,7 @@ export default function OverviewNavigation({ showLayouts = true, disabled, limit
     <div className="workbench-overview-view-controls" role="group" aria-label="Overview layout">
       {showLayouts && <><button type="button" aria-label="List" title="List" aria-pressed={view.layout === 'list'} onClick={() => onViewChange({ ...view, layout: 'list' })}><List size={16} /></button>
       <button type="button" aria-label="Grid" title="Grid" aria-pressed={view.layout === 'grid'} onClick={() => onViewChange({ ...view, layout: 'grid' })}><LayoutGrid size={16} /></button></>}
-      <button type="button" aria-label="Wrap around" title="Wrap around" aria-pressed={view.wrap && !selecting} disabled={selecting || view.layout !== 'grid' || count < 2}
+      <button type="button" aria-label="Wrap around" title="Wrap around" aria-pressed={view.wrap} disabled={view.layout !== 'grid' || count < 2}
         onClick={() => onViewChange({ ...view, wrap: !view.wrap })}><Repeat size={16} /></button>
     </div>
     {view.layout === 'grid' && <div className="workbench-overview-arrangement">
@@ -28,8 +27,6 @@ export default function OverviewNavigation({ showLayouts = true, disabled, limit
         onChange={event => onCardSize(Number(event.target.value))} /><span>{['Small', 'Medium', 'Large'][cardSize - 1]}</span></label>
       {onArrange && <button type="button" aria-pressed={arranging} disabled={count < 2} onClick={() => go(onArrange)}><GripVertical size={16} />{arranging ? 'Finish arranging' : 'Arrange canvases'}</button>}
     </div>}
-    {onCreate && <button className="workbench-overview-menu-create" type="button" disabled={limited && count >= MAX_WORKBENCHES} onClick={() => go(onCreate)}><Plus size={16} />+ New</button>}
-    {onCreate && limited && count >= MAX_WORKBENCHES && <small>All {MAX_WORKBENCHES} local canvases are in use.</small>}
     </section></div>
     <button ref={triggerRef} className="workbench-overview-menu-trigger" type="button" disabled={disabled} aria-label={label} aria-expanded={open}
       onClick={() => setOpen(!open)}>

@@ -4,7 +4,7 @@ import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
 
 const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
 
-// Both Studio's draft manager and the published Gallery paint the same measured flight.
+// The public Gallery uses the same measured artwork for layout and editor transitions.
 export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onSourceReady, onComplete }) {
   const [plan, setPlan] = useState(null);
   useLayoutEffect(() => {
@@ -32,11 +32,14 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
   useLayoutEffect(() => {
     if (!plan) return;
     const node = surface.current, canvas = node.querySelector('.workbench-overview-canvas');
-    const density = devicePixelRatio || 1;
+    const baseScale = parseFloat(canvas.style.width) / journey.source.model.area.width;
     const frame = value => ({ left: `${value.frame.left}px`, top: `${value.frame.top}px`, width: `${value.frame.width}px`,
       height: `${value.frame.height}px`, borderRadius: `${value.radius}px`, boxShadow: value.shadow || 'none',
       backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
-    const paint = value => ({ transform: `translate(${value.paint.left}px, ${value.paint.top}px) scale(${value.paint.scale / (plan.scale * density)})` });
+    // The preview owns its resting layout; motion projects that painted size.
+    // Deriving this from the surface also keeps nonnative miniatures consistent.
+    const paint = value => ({ left: `${value.paint.left}px`, top: `${value.paint.top}px`,
+      transform: `scale(${value.paint.scale / baseScale})` });
     const options = { duration, fill: 'both' };
     const ease = 'cubic-bezier(.4,0,.2,1)';
     // Hold the frame still at the Studio end while the two versions exchange paint.

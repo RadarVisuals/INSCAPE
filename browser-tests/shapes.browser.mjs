@@ -29,7 +29,8 @@ test('Shapes create at cursor, resize, layer beneath content, recover covered sh
     await mountTextToolsFixture(page, origin);
     await page.getByRole('button', { name: 'Close Inspector', exact: true }).click();
     await actualCoordinates(page);
-    await page.mouse.click(560, 240, { button: 'right' });
+    assert.equal(await page.evaluate(() => document.elementFromPoint(560, 400) === document.querySelector('main.system-workflow')), true, 'creation starts on exposed canvas rather than seeded artwork');
+    await page.mouse.click(560, 400, { button: 'right' });
     await page.getByRole('menuitem', { name: 'ADD', exact: true }).hover();
     await page.getByRole('menuitem', { name: 'SHAPE', exact: true }).click();
     await page.locator('aside.shape-window').waitFor();
@@ -37,12 +38,13 @@ test('Shapes create at cursor, resize, layer beneath content, recover covered sh
     const shape = page.locator(`aside[data-workbench-view-id="${id}"]`);
     await openSharedTool(page, 'Shape');
     const tools = page.locator('section.shape-inspector-properties'); await tools.waitFor();
-    const created = await shape.boundingBox(); near(created.x, 560); near(created.y, 240);
+    const created = await shape.boundingBox(); near(created.x, 560); near(created.y, 400);
     await setSharedColor(page, '#ff6600');
     await openSharedTool(page, 'Shape');
     assert.equal(await tools.getByRole('slider', { name: 'Grain strength', exact: true }).count(), 0);
     assert.equal(await tools.getByRole('checkbox', { name: 'Show shape', exact: true }).count(), 0);
     await setTransform(page, 'Width', 700); await setTransform(page, 'Height', 450);
+    await artworkCommand(page, id, 'Send to back');
     await page.getByRole('button', { name: 'Close Inspector', exact: true }).click(); await settle(page);
     near((await shape.boundingBox()).width, 700);
     const fill = await shape.locator('.shape-fill').boundingBox();
@@ -50,7 +52,7 @@ test('Shapes create at cursor, resize, layer beneath content, recover covered sh
     assert.equal(await shape.locator('.shape-fill').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(255, 102, 0)');
     // Move the background partly under the text, through the same direct drag.
     await page.keyboard.down('Alt'); await page.mouse.move(1100, 620); await page.mouse.down();
-    await page.mouse.move(640, 660, { steps: 8 }); await page.mouse.up(); await page.keyboard.up('Alt'); await settle(page);
+    await page.mouse.move(640, 500, { steps: 8 }); await page.mouse.up(); await page.keyboard.up('Alt'); await settle(page);
     const moved = await shape.boundingBox(); near(moved.x, 100); near(moved.y, 280);
     // Workbench selection owns its drag overlay; inspect the content stack
     // after leaving that temporary interaction, as a reader would.

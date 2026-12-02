@@ -11,7 +11,11 @@ export async function measureGalleryScroll(page, { touch = false, steps = 55 } =
       const missing = [...root.querySelectorAll('.workbench-overview-card')].flatMap(card => {
         const box = card.getBoundingClientRect(), canvas = card.querySelector('.workbench-overview-canvas');
         if (box.right <= bounds.left + 1 || box.left >= bounds.right - 1 || box.bottom <= bounds.top + 1 || box.top >= bounds.bottom - 1) return [];
-        return canvas?.getBoundingClientRect().width > 0 && canvas.querySelector('[data-navigator-object]') ? []
+        const firstPaint = canvas?.querySelector('.composition-artwork canvas[data-svg-first-paint="ready"]');
+        const firstPaintBounds = firstPaint?.getBoundingClientRect();
+        const paintedFirstFrame = firstPaint && firstPaint.width > 0 && firstPaint.height > 0
+          && firstPaintBounds.width > 0 && firstPaintBounds.height > 0 && getComputedStyle(firstPaint).visibility === 'visible';
+        return canvas?.getBoundingClientRect().width > 0 && (paintedFirstFrame || canvas.querySelector('[data-navigator-object], .composition-artwork svg image, .composition-artwork iframe[data-svg-paint="ready"], .composition-document-layer .shape-paint, .composition-document-layer .text-document-body')) ? []
           : [{ id: card.dataset.cardId, cycle: card.parentElement.dataset.galleryCycle, top: box.top, bottom: box.bottom }];
       });
       window.galleryFrames.push({ time, direction: window.galleryDirection, scroll: horizontal ? root.scrollLeft : root.scrollTop, missing });

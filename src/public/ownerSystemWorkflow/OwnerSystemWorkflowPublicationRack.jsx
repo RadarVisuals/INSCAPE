@@ -12,7 +12,6 @@ import { ALPHA_SUPPORT_CODES } from '../../support/alphaSupport.js';
 import { createOwnerLatticePublicationContext } from '../ownerLatticePublicationContext.js';
 import { buildOwnerSystemWorkflowPublicationDocument } from '../ownerSystemWorkflowPreviewDocument.js';
 import { canvasPublicationCandidates, canvasPublicationChanges, buildCanvasPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../profileDocument/domain/canvasPublication.js';
-import { publicationDestinations, publicationViewDestination } from '../../profileDocument/domain/publishedCanvases.js';
 import { isWorkbenchCollection, projectWorkbenchDraft } from '../../systemWorkflow/domain/workbenchCollection.js';
 import useOwnerLatticeBrowser from '../useOwnerLatticeBrowser.js';
 import '../ownerLatticePublicationRack.css';
@@ -35,8 +34,9 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     {() => <section className="owner-lattice-publication-rack__summary">
       <p>{entries.length === 1 ? 'This work will be removed from Gallery.' : `${entries.length} works will be removed from Gallery in one publication.`}</p>
       <ul aria-label="Selected works" className="gallery-removal-selection">{entries.map(entry =>
-        <li key={entry.id}><strong>{entry.name}</strong> <span>{entry.keepOnProfile ? 'Stays on Profile' : 'Leaves the current publication'}</span></li>)}</ul>
-      <p>Any existing local Studio drafts stay on this device.</p>
+        <li key={entry.id}><strong>{entry.name}</strong> <span>Removed from the current publication</span></li>)}</ul>
+      <p>{galleryRemoval.startBlank ? `Then delete ${galleryRemoval.localCount} local drafts and their edit history from this device.` : 'Local drafts stay on this device. You can delete them separately under Drafts on this device.'}</p>
+      {galleryRemoval.startBlank && <p>Local deletion cannot be undone. Your profile identity and source artwork library stay.</p>}
     </section>}
   </PublicationDelivery>;
 }
@@ -54,7 +54,6 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const [chosenIds, setChosenIds] = useState(null);
   const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : [store?.getWorkbenchId()]),
     [chosenIds, replacementAvailable, store]);
-  const [placements, setPlacements] = useState({});
   const [includeShared, setIncludeShared] = useState(false);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
@@ -79,16 +78,10 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   ].map(asset => [asset.id, asset])), [browser.records, assetRecords]);
   const candidates = useMemo(() => record ? canvasPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
-  const changes = useMemo(() => canvasPublicationChanges(candidates, previous, placements), [candidates, previous, placements]);
+  const changes = useMemo(() => canvasPublicationChanges(candidates, previous), [candidates, previous]);
   const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
-  const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, placements, includeShared: publishShared, previousDocument: previous }),
-    [candidates, selectedChanges, placements, publishShared, previous]);
-
-  const changeDestination = (item, destination, checked) => {
-    const destinations = publicationDestinations.filter(target => target === destination ? checked : item.destinations.includes(target));
-    setPlacements(current => ({ ...current, [item.id]: destinations }));
-    setChosenIds(selectedIds.includes(item.id) ? selectedIds : [...selectedIds, item.id]);
-  };
+  const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous }),
+    [candidates, selectedChanges, publishShared, previous]);
 
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, systemWorkflowDraft, workbench }),
     [publicationAssets, profile, profileAddress, systemWorkflowDraft, workbench]);
@@ -110,16 +103,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
           Replace the invalid publication with my selected local content</label>
       </section>}
       {store && !noSavedReplacement && <section className="owner-lattice-publication-rack__summary">
-        <h3>Compositions</h3>
+        <h3>Publish to Gallery</h3><p>Published works appear in Gallery. Drafts stay on this device until you publish them.</p>
         <fieldset disabled={disabled}><legend>Publication scope</legend>
           {changes.map(item => <div className="publication-work" role="group" aria-label={item.name} key={item.id}>
             <label><input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
               onChange={event => setChosenIds(event.target.checked ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />{' '}
               {item.name} · {item.first ? 'First publication' : item.changed ? 'Update' : 'Published'}</label>
-            <div className="publication-destinations">{publicationDestinations.map(destination =>
-              <label key={destination}><input type="checkbox" checked={item.destinations.includes(destination)}
-                onChange={event => changeDestination(item, destination, event.target.checked)} />
-                {destination === 'gallery' ? 'Gallery' : 'Profile'}</label>)}</div>
             {item.error && <small>{item.error}</small>}
           </div>)}
           <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed compositions</button>
@@ -130,7 +119,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       </section>}
       <section className="owner-lattice-publication-rack__summary">
         <h3>What goes live</h3>
-        <p>Your public images, text and shapes, composition layout, Keeper content and custom identity card.</p>
+        <p>Your public images, text and shapes, composition layout, Keeper content and profile details.</p>
         <h3>What stays private</h3>
         <p>Private layers, Library organisation, Layers tools, Activity, selections and local preferences stay private.</p>
         <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your INSCAPE profile presents them.</small>
@@ -252,7 +241,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       const verified = await publication.verifyCid(snapshot, cidRef.current, { stale: false });
       if (controller.signal.aborted) return;
       setOperationPhase(verified ? 'VERIFIED' : null);
-      setMessage(verified ? 'Everything is verified. Publish it to your profile when you are ready.'
+      setMessage(verified ? 'Ready to confirm this publication in your wallet.'
         : 'The public presentation could not be verified.');
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -290,7 +279,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       setOperationPhase('PUBLISHED');
       setMessage('Your public presentation is live.');
       onPublished?.({ ...confirmed.result, transactionHash: confirmed.receipt?.transactionHash || confirmed.transactionHash },
-        { destination: publicationViewDestination(confirmed.result.document, selectedIds) });
+        { destination: selectedIds?.length === 0 ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
       setMessage(error?.message || 'The latest publication could not be verified. Try again.');
@@ -317,10 +306,10 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
         ? 'Confirming transaction…' : publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION
           ? 'Checking publication…' : 'Confirm in wallet…'
         : operationPhase === 'PUBLISHED' || publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.PUBLISHED
-          ? 'Published' : !snapshot || stale ? 'Prepare publication'
-            : rejectedSnapshot ? 'Presentation rejected' : verifiedReady ? 'Publish to profile'
+          ? (galleryRemoval ? 'Removal confirmed' : 'Published') : !snapshot || stale ? (galleryRemoval ? 'Prepare removal' : 'Prepare publication')
+            : rejectedSnapshot ? 'Presentation rejected' : verifiedReady ? galleryRemoval ? 'Confirm removal in wallet' : 'Confirm publication in wallet'
               : cidRef.current ? 'Check uploaded presentation again'
-                : supportIssue?.code === 'PUBLICATION_SERVICE_UPDATE_REQUIRED' ? 'Check upload service again' : 'Make presentation public';
+                : supportIssue?.code === 'PUBLICATION_SERVICE_UPDATE_REQUIRED' ? 'Check upload service again' : galleryRemoval ? 'Upload updated Gallery' : 'Make presentation public';
   const showSupport = Boolean(publication.error || supportIssue);
 
   const statusMessage = !busy && recovery.blocked ? 'Resolve the previous publication before preparing another one.'
@@ -328,9 +317,9 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
   };
-  return <WorkbenchDestinationPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
+  return <WorkbenchDestinationPanel title={galleryRemoval?.startBlank ? 'Start blank' : galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
     closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
-    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish profile'} className="owner-lattice-publication-rack"
+    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="owner-lattice-publication-rack"
     data-lattice-chrome data-lattice-menu-surface data-panel-phase={phase} onKeyDown={event => {
       if (event.key !== 'Escape') return;
       if (galleryRemoval) { event.preventDefault(); event.stopPropagation(); }
@@ -354,14 +343,14 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
             setOperationPhase(null);
             setMessage(recovery.message);
             if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
-              { destination: publicationViewDestination(acknowledged.result.document) });
+              { destination: acknowledged.result.document.canvas === null ? 'profile' : 'gallery' });
           }}>ACKNOWLEDGE RESULT</button>
           : <button type="button" className="workbench-destination-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
       </div>
     </section>}
     <section className="owner-lattice-publication-rack__status-copy">
       {statusMessage && <p role="status">{statusMessage}</p>}
-      <small>Making the presentation public stores it permanently. Upload access requires a wallet signature; publishing to your profile then requires a transaction confirmation.</small>
+      <small>{galleryRemoval ? 'Removal updates your public Gallery. Uploading the update requires a wallet signature, then a transaction confirmation. Previous public IPFS copies may still exist.' : 'Making the presentation public stores it permanently. Upload access requires a wallet signature; updating your publication then requires a transaction confirmation.'}</small>
     </section>
     {showSupport && <section className="owner-lattice-publication-rack__support">
       <details><summary>Help with this error</summary><AlphaSupportPanel compact

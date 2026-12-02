@@ -1,8 +1,8 @@
+import { resolveIdentityCard } from '../profileIdentity/domain/identityCard.js';
+import { currentStudioDraft } from './domain/studioComposition.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolveIdentityCard } from '../profileIdentity/domain/identityCard.js';
 import { createEmptySystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
-import { createWorkbenchSession } from './workbenchSession.js';
 import {
   SYSTEM_WORKFLOW_RECORD_STATUS,
   createSystemWorkflowDraftStore,
@@ -54,7 +54,8 @@ test('drafts written with the removed subtitle still open and save without losin
   const storage = memoryStorage({ [systemWorkflowDraftKey(PROFILE_A)]: raw });
   const store = createStore(storage);
   assert.equal(store.getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.VALID);
-  const expected = structuredClone(original); delete expected.identityPresentation.card.subtitle;
+  const clean = structuredClone(original); delete clean.identityPresentation.card.subtitle;
+  const expected = currentStudioDraft(clean);
   assert.deepEqual(store.getDraft(), expected);
   assert.equal(storage.getItem(systemWorkflowDraftKey(PROFILE_A)), raw);
   assert.equal(storage.activity.writes, 0);
@@ -67,34 +68,6 @@ test('drafts written with the removed subtitle still open and save without losin
   assert.equal(invalidStorage.activity.removes, 0);
 });
 
-function identityDetails(draft) {
-  const { alias, bio, tags, avatar } = draft.identityPresentation;
-  return { alias, bio, tags, avatar };
-}
-
-test('Identity artwork saves its chosen image without changing Grids, and rejects stale or failed writes', () => {
-  const storage = memoryStorage(); const store = createStore(storage);
-  const original = store.getDraft();
-  const saveAvatar = ({ expectedAvatar, avatar }) => createWorkbenchSession({ store }).setIdentityConfiguration({
-    expectedDetails: { ...identityDetails(store.getDraft()), avatar: expectedAvatar },
-    details: { ...identityDetails(store.getDraft()), avatar },
-    expectedCard: resolveIdentityCard(store.getDraft().identityPresentation),
-    card: resolveIdentityCard(store.getDraft().identityPresentation),
-  });
-  const avatar = { mode: 'inscape', stableAssetId: `42:${PROFILE_B}:0x01`, shape: 'square',
-    selectedMedia: { url: 'https://assets.example/purple.png', width: 2000, height: 2000 } };
-  assert.equal(saveAvatar({ expectedAvatar: original.identityPresentation.avatar, avatar }), true);
-  assert.equal(storage.activity.writes, 1);
-  assert.deepEqual(createStore(storage).getDraft().identityPresentation.avatar, avatar);
-  assert.deepEqual(store.getDraft().grids, original.grids);
-  assert.equal(saveAvatar({ expectedAvatar: avatar, avatar }), false);
-  assert.throws(() => saveAvatar({ expectedAvatar: original.identityPresentation.avatar, avatar }), /changed/);
-  assert.throws(() => saveAvatar({ expectedAvatar: avatar,
-    avatar: { ...avatar, selectedMedia: { ...avatar.selectedMedia, url: 'javascript:alert(1)' } } }));
-  storage.failures.write = true;
-  assert.throws(() => saveAvatar({ expectedAvatar: avatar, avatar: original.identityPresentation.avatar }), /could not be saved/);
-  assert.deepEqual(store.getDraft().identityPresentation.avatar, avatar);
-});
 
 test('a second editor cannot overwrite an already saved external change', () => {
   const storage = memoryStorage();
@@ -217,82 +190,4 @@ test('getDraft is detached and profile records remain isolated', () => {
   assert.equal(store.getDraft().identityPresentation.alias, '');
   assert.equal(store.setProfileAddress(PROFILE_A), true);
   assert.equal(store.getDraft().identityPresentation.alias, 'profile-a');
-});
-
-test('Identity details persist separately, reject stale edits and preserve the draft on storage failure', () => {
-  const storage = memoryStorage();
-  const store = createStore(storage);
-  const initial = store.getDraft();
-  const { alias, bio, tags } = initial.identityPresentation;
-  const expectedDetails = { alias, bio, tags, avatar: store.getDraft().identityPresentation.avatar };
-  const details = { ...expectedDetails, alias: 'Human Underneath', bio: { mode: 'inscape', customText: 'A story from my world.' }, tags: { ...tags, additional: ['Illustration'] } };
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedCard: resolveIdentityCard(store.getDraft().identityPresentation), card: resolveIdentityCard(store.getDraft().identityPresentation), expectedDetails, details }), true);
-  assert.equal(storage.activity.writes, 1);
-  assert.deepEqual(store.getDraft().grids, initial.grids);
-  assert.deepEqual(store.getDraft().identityPresentation.avatar, initial.identityPresentation.avatar);
-  assert.equal(createStore(storage).getDraft().identityPresentation.alias, 'Human Underneath');
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedCard: resolveIdentityCard(store.getDraft().identityPresentation), card: resolveIdentityCard(store.getDraft().identityPresentation), expectedDetails, details: { ...details, alias: 'Stale' } }), { code: 'SYSTEM_WORKFLOW_IDENTITY_STALE' });
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedCard: resolveIdentityCard(store.getDraft().identityPresentation), card: resolveIdentityCard(store.getDraft().identityPresentation), expectedDetails: details, details }), false);
-  assert.equal(storage.activity.writes, 1);
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedCard: resolveIdentityCard(store.getDraft().identityPresentation), card: resolveIdentityCard(store.getDraft().identityPresentation), expectedDetails: details, details: { ...details, alias: 'x'.repeat(81) } }));
-  const saved = store.getDraft();
-  storage.failures.write = true;
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedCard: resolveIdentityCard(store.getDraft().identityPresentation), card: resolveIdentityCard(store.getDraft().identityPresentation), expectedDetails: details, details: { ...details, alias: 'Unsaved' } }), { code: 'SYSTEM_WORKFLOW_OPERATION_STALE' });
-  assert.deepEqual(store.getDraft(), saved);
-});
-
-test('Identity card saves are isolated, durable and reject stale or failed writes', () => {
-  const storage = memoryStorage(); const store = createStore(storage);
-  const before = store.getDraft(); const expectedCard = resolveIdentityCard(before.identityPresentation);
-  const card = { ...expectedCard, background: { type: 'clouds', color: '#123456', speed: 0 }, fields: [
-    { id: 'field:role', label: 'Role', type: 'list', value: ['Artist', 'Writer'] },
-  ] };
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard, card }), true);
-  assert.equal(storage.activity.writes, 1);
-  assert.deepEqual(createStore(storage).getDraft().identityPresentation.card, card);
-  assert.deepEqual(store.getDraft().grids, before.grids);
-  assert.deepEqual(store.getDraft().identityPresentation.avatar, before.identityPresentation.avatar);
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard: card, card }), false);
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard, card }), { code: 'SYSTEM_WORKFLOW_IDENTITY_STALE' });
-  assert.equal(storage.activity.writes, 1);
-  storage.failures.write = true;
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard: card, card: { ...card, fields: [] } }), { code: 'SYSTEM_WORKFLOW_OPERATION_STALE' });
-  assert.deepEqual(store.getDraft().identityPresentation.card, card);
-});
-
-test('explicitly saving the default Identity background makes it durable without rewriting old drafts on read', () => {
-  const storage = memoryStorage(); const store = createStore(storage);
-  const expectedCard = resolveIdentityCard(store.getDraft().identityPresentation);
-  assert.equal(Object.hasOwn(store.getDraft().identityPresentation, 'card'), false);
-  assert.equal(storage.activity.writes, 0);
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard, card: expectedCard }), true);
-  assert.deepEqual(store.getDraft().identityPresentation.card, expectedCard);
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: identityDetails(store.getDraft()), details: identityDetails(store.getDraft()), expectedCard, card: expectedCard }), false);
-  assert.equal(storage.activity.writes, 1);
-});
-
-test('Identity editor commits details, artwork and card atomically and rejects stale or failed saves', () => {
-  const storage = memoryStorage(); const store = createStore(storage);
-  const before = store.getDraft();
-  const { alias, bio, tags } = before.identityPresentation;
-  const expectedDetails = { alias, bio, tags, avatar: store.getDraft().identityPresentation.avatar };
-  const expectedCard = resolveIdentityCard(before.identityPresentation);
-  const details = { ...expectedDetails, alias: 'Human Underneath', bio: { mode: 'inscape', customText: 'My custom biography.' }, tags,
-    avatar: { mode: 'inscape', stableAssetId: `42:${PROFILE_B}:0x01`, shape: 'square',
-      selectedMedia: { url: 'https://assets.example/purple.png', width: 2000, height: 2000 } } };
-  const card = { ...expectedCard, fields: [{ id: 'field:role', category: 'Practice', label: 'Role', type: 'text', value: 'Illustrator' }] };
-  storage.failures.write = true;
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails, expectedCard, details, card }), { code: 'SYSTEM_WORKFLOW_OPERATION_STALE' });
-  assert.deepEqual(store.getDraft(), before);
-  storage.failures.write = false;
-  assert.equal(createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails, expectedCard, details, card }), true);
-  assert.deepEqual(createStore(storage).getDraft().identityPresentation.card, card);
-  assert.equal(store.getDraft().identityPresentation.alias, details.alias);
-  assert.deepEqual(createStore(storage).getDraft().identityPresentation.avatar, details.avatar);
-  assert.equal(storage.activity.writes, 2, 'one failed attempt followed by one complete save');
-  assert.deepEqual(store.getDraft().grids, before.grids);
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails, expectedCard: card, details, card }), { code: 'SYSTEM_WORKFLOW_IDENTITY_STALE' });
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: details, expectedCard, details, card }), { code: 'SYSTEM_WORKFLOW_IDENTITY_STALE' });
-  assert.throws(() => createWorkbenchSession({ store }).setIdentityConfiguration({ expectedDetails: { ...details, avatar: expectedDetails.avatar },
-    expectedCard: card, details, card }), { code: 'SYSTEM_WORKFLOW_IDENTITY_STALE' });
 });

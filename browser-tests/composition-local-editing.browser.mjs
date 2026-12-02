@@ -8,7 +8,7 @@ import { openSharedTool, closeSharedTool } from './fixtures/shared-tools.mjs';
 
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://127.0.0.1:5217';
 const output = process.env.INSCAPE_BROWSER_OUTPUT || '.browser-test-runtime/composition-local-editing';
-const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const frame = (value, id) => value.workbench[id.startsWith('text:') ? 'texts' : 'shapes'].find(item => item.id === id).window;
 const targetId = 'shape:tiling-top';
 for (const width of [1440, 900]) test(`local additions preview, cancel, save, resize and restore without text drift (${width}px)`, { timeout: 90000 }, async () => {

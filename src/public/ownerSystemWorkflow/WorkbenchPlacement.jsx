@@ -9,7 +9,7 @@ import { resolveWorkbenchGrid, workbenchGridMatch, limitWorkbenchEdge } from './
 const Placement = createContext(null);
 function activeGrid(host, point, nodes, alt = false) {
   const options = host.options.current;
-  if (!options.editable || options.gridEnabled === Boolean(alt)) return null;
+  if (!options.editable || !options.gridEnabled || alt) return null;
   const origin = options.hostRef?.current?.getBoundingClientRect();
   const content = options.view.store?.getSnapshot() || options.view.groupContent;
   const patches = (content?.shapes || []).filter(record => record.kind === 'grid' && record.grid.snap !== false).flatMap(record => {
@@ -47,7 +47,7 @@ const movementRectangle = (host, nodes) => workbenchSelectionBounds(nodes.filter
 const targets = (host, excluded) => [...(host?.entries.values() || [])].map(ref => ref.current)
   .filter(node => node?.isConnected && !excluded.includes(node) && !node.hasAttribute('data-workbench-group-hidden')).map(node => ({ id: node, ...(exactRectangle(host, node) || rectangle([node])) }));
 function positionMatch(host, rect, nodes, scale, bypass, edges = true) {
-  if (bypass && host?.options.current.gridEnabled) { host.clearMatches(); return rect; }
+  if (bypass) { host?.clearMatches(); return rect; }
   if (!host) return rect;
   const previous = host.active?.matches || {};
   const result = host.options.current.gridEnabled && host.options.current.enabled && edges
@@ -78,7 +78,7 @@ export function useWorkbenchMovementSnap() {
   // Snap the moving outer edges of a proportional selection. One match chooses
   // one factor for every member; selected modules never become snap targets.
   snap.resize = (rectangle, anchor, corner, factor, nodes, scale, minimum, maximum, bypass) => {
-    if (bypass && host?.options.current.gridEnabled) { host.clearMatches(); return factor; }
+    if (bypass) { host?.clearMatches(); return factor; }
     if (!host) return factor;
     const options = host.options.current, previous = host.active?.matches || {};
     const candidate = scaleWorkbenchRectangle(rectangle, factor, anchor);
@@ -198,7 +198,7 @@ export function useWorkbenchPlacement(node, enabled = true, scale = 1, register 
   const edgeMatch = (axis, side, value, current, bypass, edges = true) => {
     const bounds = exactRectangle(host, node.current) || node.current?.getBoundingClientRect();
     if (!host || !enabled || !bounds) return null;
-    if (bypass && host.options.current.gridEnabled) { host.clearMatches(); return null; }
+    if (bypass) { host.clearMatches(); return null; }
     const delta = axis === 'x' ? bounds.left - current.left * scale : bounds.top - current.top * scale;
     const previous = host.active?.matches[axis];
     const screenValue = value * scale + delta;
@@ -220,7 +220,7 @@ export function useWorkbenchPlacement(node, enabled = true, scale = 1, register 
     position(candidate, current, fallback, bypass) {
       const bounds = exactRectangle(host, node.current) || node.current?.getBoundingClientRect();
       if (!host || !enabled || !bounds) return fallback;
-      if (bypass && host.options.current.gridEnabled) { host.clearMatches(); return fallback; }
+      if (bypass) { host.clearMatches(); return fallback; }
       const dx = bounds.left - current.left * scale, dy = bounds.top - current.top * scale;
       const match = positionMatch(host, { left: candidate.left * scale + dx, top: candidate.top * scale + dy, width: bounds.width, height: bounds.height }, [node.current], scale, bypass, register);
       return { left: match.left === undefined ? fallback.left : (match.left - dx) / scale, top: match.top === undefined ? fallback.top : (match.top - dy) / scale };

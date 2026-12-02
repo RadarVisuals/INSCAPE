@@ -52,7 +52,7 @@ try {
   const menu = () => page.getByRole('menu', { name: 'Workbench commands', exact: true });
   const rootLabels = () => menu().locator(':scope > button').allTextContents();
   await desktop();
-  assert.deepEqual((await rootLabels()).map(s => s.replace('›', '').trim()), ['TOOLS', 'ADD', 'IDENTITY', 'LIBRARY', 'PREVIEW', 'PUBLISH']);
+  assert.deepEqual((await rootLabels()).map(s => s.replace('›', '').trim()), ['TOOLS', 'ADD', 'LIBRARY', 'PREVIEW', 'PUBLISH']);
   // A background Workbench render replaces callback props while the menu is
   // still open. It must not cancel the user's pending submenu hover.
   await page.clock.install();

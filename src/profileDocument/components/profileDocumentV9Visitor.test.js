@@ -42,14 +42,11 @@ test('artwork projection preserves contain, crop remap, swapped dimensions, and 
   assert.equal(transformed.imageRenderRectangle.height, transformed.imageRectangle.width);
 });
 
-test('v9 Visitor retains identity and input ownership', () => {
+test('v9 Visitor delegates profile identity to its header and keeps composition input ownership', () => {
   assert.doesNotMatch(visitor, /LatticeFocusViewer|inspectionVariant="rack"/);
   assert.doesNotMatch(visitor, /gridVisible=\{document\.appearance\.guideMode !== 'NONE'\}/);
-  assert.match(visitor, /IdentityModule/);
-  assert.match(visitor, /identityOnly/);
-  assert.match(visitor, /identityControlRef=\{identityControlRef\}/);
-  assert.match(visitor, /profileDockControlRef/);
-  assert.match(visitor, /returnFocus/);
+  assert.doesNotMatch(visitor, /IdentityModule|identityOnly|identityControlRef|identityWindow|profileDockControlRef/);
+  assert.match(visitor, /renderHeader\?\.\(identityRack\)/);
   assert.match(visitor, /!renderHeader && onReturn\) \|\| onExit/);
   assert.match(visitor, /onReturn && <button onClick=\{onReturn\} type="button">RETURN<\/button>/);
   assert.match(visitorCss, /@media \(max-width: 640px\)[\s\S]*\.visitor-grid-world__dock button \{[^}]*width: 64px;[^}]*min-width: 64px;[^}]*flex-basis: 64px;/);

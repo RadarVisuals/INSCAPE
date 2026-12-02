@@ -109,15 +109,17 @@ test('Writing keeps the viewed identity and opens public content even for the ow
   }
 });
 
-test('Studio opens the last document under verified authority and retains the public return destination when switching works', () => {
+test('Studio home, the manager and an editor keep their own return destinations', () => {
   const studio = route('?view=' + A + '&editor=studio');
   assert.deepEqual(resolveApplicationDestination(studio, owner), { kind: 'workbench', address: A });
   assert.equal(resolveApplicationDestination(studio, signedOut).kind, 'public');
   const profile = route('?view=' + A + '');
   const gallery = route('?view=' + A + '&canvas=1');
   assert.equal(studioOrigin(profile, A), 'Profile');
-  assert.equal(studioOrigin(gallery, A), 'Gallery');
-  assert.equal(studioOrigin(studio, A, 'Profile'), 'Profile');
+  assert.equal(studioOrigin(gallery, A), 'Manage compositions');
+  assert.equal(studioOrigin(route('?view=' + A + '&tab=gallery'), A), 'Gallery');
+  assert.equal(studioOrigin(studio, A, 'Profile'), 'Studio');
+  assert.equal(studioOrigin(route('?view=' + A + '&editor=studio&work=workbench:main'), A, 'Profile'), 'Profile');
   assert.equal(studioOrigin(profile, B), 'Gallery');
   const create = route('?view=' + A + '&editor=studio&new=1');
   assert.equal(resolveApplicationDestination(create, owner).newComposition, true);

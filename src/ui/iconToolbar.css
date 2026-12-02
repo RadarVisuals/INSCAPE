@@ -1,5 +1,5 @@
-/* Shared Studio and Gallery control geometry. Each surface owns its placement. */
-.workbench-toolbar, .gallery-header-toolbar {
+/* Studio toolbar control geometry. */
+.workbench-toolbar {
   --toolbar-target: 32px;
   --toolbar-icon: 16px;
   --toolbar-height: 44px;

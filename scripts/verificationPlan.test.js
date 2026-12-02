@@ -31,3 +31,12 @@ test('four deterministic weighted shards cover every current release suite exact
   for (const args of [['--shard=0/4'], ['--shard=1/3'], ['--shard=1/4', suites[0]], ['--skip=slow']]) assert.throws(() => browserSelection(catalog, args));
   assert.ok(Math.max(...shards.map(shard => shard.estimatedSeconds)) - Math.min(...shards.map(shard => shard.estimatedSeconds)) < 30);
 });
+
+
+test('release verification enforces the same core formatting check as the developer command', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const check = verificationSteps.find(step => step.name === 'format');
+  assert.equal(check.group, 'source');
+  assert.equal('node ' + check.args.join(' '), pkg.scripts['format:check']);
+  assert.equal(pkg.scripts['format:core'], pkg.scripts['format:check'] + ' --write');
+});

@@ -98,5 +98,5 @@ document.addEventListener('input', event => {
   requestAnimationFrame(() => probe.inputPaint.push(performance.now() - start));
 }, true);
 const root = createRoot(document.getElementById('root'));
-root.render(<Boundary profileAddress={profile} reviewStorage={storage} reviewAssets={assets} reviewCategories={[]}
+root.render(<Boundary profileAddress={profile} requestedWorkId={probe.record().activeId} reviewStorage={storage} reviewAssets={assets} reviewCategories={[]}
   reviewActivity={[]} reviewProfile={{ name: 'Filled Workbench performance study' }} />);

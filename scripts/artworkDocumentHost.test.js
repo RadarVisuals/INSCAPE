@@ -8,10 +8,13 @@ function host() {
   const urls = [], revoked = [];
   const parent = { postMessage: data => upward.push(data) };
   const child = { postMessage: data => forwarded.push(JSON.parse(JSON.stringify(data))) };
+  const frame = { contentWindow: child, style: {}, removeAttribute(name) {
+    if (name === 'style') for (const key of Object.keys(this.style)) delete this.style[key];
+  }, addEventListener: (_, callback) => loads.push(callback) };
   const svg = { createElementNS: () => ({}), documentElement: { append() {} } };
   const context = {
     parent, addEventListener: (name, callback) => { listeners[name] = callback; },
-    document: { createElement: () => ({ contentWindow: child, addEventListener: (_, callback) => loads.push(callback) }), body: { append() {} } },
+    document: { createElement: () => frame, body: { append() {} } },
     DOMParser: class { parseFromString() { return svg; } },
     XMLSerializer: class { serializeToString() { return '<svg/>'; } },
     Blob, URL: {
@@ -21,10 +24,27 @@ function host() {
   };
   vm.runInNewContext(ARTWORK_DOCUMENT_HTML.match(/<script>([\s\S]*)<\/script>/)[1], context);
   const send = (data, source = parent) => listeners.message({ source, data });
-  const source = visible => send({ type: 'inscape:artwork-source', svg: '<svg/>', visible });
-  return { send, source, load: () => loads[0](), forwarded, upward, urls, revoked, unload: () => listeners.pagehide() };
+  const source = (visible, options = {}) => send({ type: 'inscape:artwork-source', svg: '<svg/>', visible, ...options });
+  return { send, source, frame, child, load: () => loads[0](), forwarded, upward, urls, revoked, unload: () => listeners.pagehide() };
 }
 const visibility = visible => ({ type: 'inscape:html-artwork-visibility', visible });
+
+test('only the current parent source can project the retained native document', () => {
+  const h = host(), projection = { width: 96, height: 64, matrix: [-2.5, 0, 0, 2.5, 270, -.5] };
+  h.source(true, { sourceId: 7, projection });
+  assert.equal(h.frame.style.width, '96px');
+  assert.equal(h.frame.style.transform, 'matrix(-2.5,0,0,2.5,270,-0.5)');
+  const message = { type: 'inscape:artwork-projection', sourceId: 7, projection: null };
+  h.send(message, h.child); h.send({ ...message, sourceId: 6 });
+  h.send({ ...message, projection: { ...projection, matrix: [NaN, 0, 0, 1, 0, 0] } });
+  assert.equal(h.frame.style.width, '96px');
+  const updated = { ...projection, matrix: [0, -3, 3, 0, 20, 270] };
+  h.send({ ...message, projection: updated });
+  assert.equal(h.frame.style.transform, 'matrix(0,-3,3,0,20,270)');
+  assert.equal(h.urls.length, 1);
+  h.send(message); assert.deepEqual(h.frame.style, {});
+  h.unload(); assert.deepEqual(h.revoked, h.urls);
+});
 test('the latest visibility survives source preparation and child navigation', () => {
   const h = host(); h.send(visibility(true)); h.source(true); h.send(visibility(false));
   h.forwarded.length = 0; h.load(); assert.deepEqual(h.forwarded, [visibility(false)]);

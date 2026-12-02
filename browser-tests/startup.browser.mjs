@@ -10,7 +10,7 @@ import { createPlaywrightRouteController, launchPlaywrightEdge } from './playwri
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const other = '0x1111111111111111111111111111111111111111';
-const ownerStudio = `?owner=${other}&view=${other}&editor=studio`;
+const ownerStudio = `?owner=${other}&view=${other}&editor=studio&work=workbench%3Amain`;
 const screenshotDir = process.env.INSCAPE_BROWSER_OUTPUT || process.env.INSCAPE_STARTUP_SCREENSHOT_DIR;
 
 test('automatic startup and isolated sign-in through the real App', { timeout: 120_000 }, async (t) => {
@@ -160,14 +160,13 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
       assert.equal(await page.locator('main.system-workflow').count(), 0);
       await page.getByRole('button', { name: 'Studio', exact: true }).click();
       try {
-        // rAF may be suspended while the browser retains the outgoing Profile.
+        const resume = page.getByRole('button', { name: 'Continue working' });
+        await resume.waitFor();
+        assert.equal(await page.evaluate(() => window.__startup.leaseRequests.length), 0);
+        assert.equal(await page.locator('main.system-workflow').count(), 0);
+        await resume.click();
         await page.waitForFunction(() => window.__startup.leaseRequests.length > 0, undefined, { polling: 20 });
-        const pending = await startupState();
-        assert.match(pending.editorAccess, /Checking editing access/);
-        assert.equal(pending.opening, 'Opening Studio…');
-        assert.equal(pending.inert, '');
-        assert.equal(pending.ownerMounted, false);
-        assert.equal(await page.getByRole('region', { name: 'Profile editing access' }).count(), 0);
+        assert.equal(await page.locator('main.system-workflow').count(), 0);
       } finally { await page.evaluate(() => window.__startup.releaseEditorLease()); }
       await page.locator('main.system-workflow').waitFor();
     });
@@ -191,11 +190,13 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
         }
         await open(`?owner=${other}&publicationFailure=INVALID_DOCUMENT`);
         await action.click();
-        const panel = page.getByRole('complementary', { name: 'Publish profile' });
+        const panel = page.getByRole('complementary', { name: 'Publish' });
         await panel.getByRole('heading', { name: 'Replace invalid publication' }).waitFor();
         assert.equal(new URL(page.url()).searchParams.get('editor'), 'studio');
         assert.equal(await panel.getByRole('checkbox', { name: /Replace the invalid publication/ }).isChecked(), false);
         assert.equal(await panel.getByRole('button', { name: 'Prepare publication' }).isEnabled(), false);
+        await panel.getByRole('button', { name: 'Close Publication' }).click();
+        await panel.waitFor({ state: 'detached' });
         await page.goBack();
         await action.waitFor();
         await page.goForward();
@@ -241,12 +242,12 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
             if (screenshotDir) await writeFile(resolve(screenshotDir, 'owner-startup-gates.json'), JSON.stringify(evidence, null, 2));
             assert.match(waitingForLease.editorAccess, /Checking editing access/);
             assert.equal(waitingForLease.ownerMounted, false);
-            assert.deepEqual([waitingForLease.opening, waitingForCode.opening], ['Opening Studio…', 'Opening Studio…'],
+            assert.deepEqual([waitingForLease.opening, waitingForCode.opening], ['Opening Editor…', 'Opening Editor…'],
               'Transient editor acquisition must not authorize reveal before the owner runtime mounts');
             assert.equal(waitingForLease.inert, '');
           }
           assert.equal(waitingForCode.veil, false);
-          assert.equal(waitingForCode.opening, mode === 'owner' ? 'Opening Studio…' : 'Opening Profile…');
+          assert.equal(waitingForCode.opening, mode === 'owner' ? 'Opening Editor…' : 'Opening Profile…');
           assert.equal(waitingForCode.inert, '');
           assert.equal(waitingForCode.ownerMounted, false);
           release();
@@ -282,7 +283,7 @@ test('automatic startup and isolated sign-in through the real App', { timeout: 1
         });
         await recovery.getByRole('button', { name: 'Try editing here', exact: true }).click();
         try {
-          await page.locator('.destination-opening').getByText('Opening Studio…').waitFor();
+          await page.locator('.destination-opening').getByText('Opening Editor…').waitFor();
           assert.equal(await page.locator('.application-interface').getAttribute('inert'), '');
           assert.equal(await page.locator('main.system-workflow').count(), 0);
         } finally { await page.evaluate(() => window.releaseRetry()); }

@@ -28,6 +28,19 @@ const REVIEWED_MODULES = Object.freeze({
   },
 });
 
+// The SDK embeds the UP logo as an image data URL. Its default SVG renderer
+// tries to fetch that URL again as a blob and waits forever under our CSP.
+// Keep the scan surface light in both themes and use the embedded logo directly.
+const pairingQrOptions = {
+  margin: 20,
+  backgroundOptions: { color: '#fff' },
+  dotsOptions: { color: '#202322', type: 'square' },
+  cornersSquareOptions: { type: 'square' },
+  cornersDotOptions: { type: 'square' },
+  qrOptions: { errorCorrectionLevel: 'M' },
+  imageOptions: { saveAsBlob: false, margin: 2, imageSize: 0.17 },
+};
+
 export function assertReviewedLuksoWalletModule({ version, file, code }) {
   const reviewed = REVIEWED_MODULES[file];
   const hash = createHash('sha256').update(code.replaceAll('\r\n', '\n')).digest('hex');
@@ -75,10 +88,24 @@ export function narrowLuksoWalletImportsPlugin() {
       if (file === 'dist/chunk-BZO3BROK.js') {
         return { code: `import { deferMobileWallet } from ${helper};\n` + code.replace('walletConnect({', 'deferMobileWallet(walletConnect)({'), map: null };
       }
+      // In the pinned QR view replace its theme-dependent redraw and options
+      // getter. The web component already redraws when its pairing link changes.
+      const qrView = code.indexOf('var QrCodeView = class');
+      const themeUpdate = code.indexOf('  updated(changedProperties) {', qrView);
+      const qrRender = code.indexOf('  render() {', themeUpdate);
+      code = code.slice(0, qrView) + code.slice(qrView, themeUpdate)
+        .replace('this.resolvedFontColor = "";', `this.qrCodeOptions = ${JSON.stringify(pairingQrOptions)};`) + code.slice(qrRender);
       // Remove eager mobile preparation instead of leaving a disabled duplicate.
       // Prepare on selection, then require a fresh tap to launch a ready link.
       const eagerPreparation = '  updated(changedProperties) {\n    super.updated(changedProperties);\n    if (!this.hasPrewarmed && !this._pendingWalletConnect && changedProperties.has("connectors") && this.connectors.length > 0 && this.device?.isMobile) {\n      this.hasPrewarmed = true;\n      this.prewarmWalletConnectUri();\n    }\n  }\n';
       return { code: `import { prepareMobileWalletOnDemand, cancelMobileWalletPreparation } from ${helper};\n` + code
+        // An EIP-6963 connector is already proof of installation. Opening a
+        // store tab here consumes the click needed for the extension prompt.
+        .replace('const storeTab = window.open("", "_blank");', 'const storeTab = connector ? null : window.open("", "_blank");')
+        .replace('const installed = await isUpExtensionInstalled();', 'const installed = connector || await isUpExtensionInstalled();')
+        .replace('await connector.switchChain?.({ chainId: setup.chainId });', `const provider = await connector.getProvider?.();
+              const currentChain = await provider?.request({ method: "eth_chainId" }).catch(() => null);
+              if (Number(currentChain) !== setup.chainId) await connector.switchChain?.({ chainId: setup.chainId });`)
         .replace(eagerPreparation, '')
         .replace('if (this.device?.isMobile) {\n        if (this.prewarmedDeepLink', 'if (this.device?.isMobile) {\n        if (!prepareMobileWalletOnDemand(this)) return;\n        if (this.prewarmedDeepLink')
         .replace('    super.disconnectedCallback();\n    document.removeEventListener("visibilitychange", this._handlePageVisible);', '    super.disconnectedCallback();\n    cancelMobileWalletPreparation(this);\n    document.removeEventListener("visibilitychange", this._handlePageVisible);')

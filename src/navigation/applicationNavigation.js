@@ -89,7 +89,9 @@ export function resolveApplicationDestination(route, authority) {
 export function studioOrigin(previous, address, saved) {
   if (previous?.kind === 'home') return 'Profile';
   if (previous?.kind !== 'profile' || previous.address !== address) return 'Gallery';
-  if (previous.editor) return saved === 'Profile' ? 'Profile' : 'Gallery';
+  if (previous.editor && !previous.workId) return 'Studio';
+  if (previous.editor) return saved || 'Gallery';
+  if (previous.canvas) return 'Manage compositions';
   return previous.gallery || previous.canvas || previous.writing ? 'Gallery' : 'Profile';
 }
 

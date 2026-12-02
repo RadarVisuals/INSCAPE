@@ -94,9 +94,14 @@ async function detachWalletLifecycle() {
   });
 }
 
-async function waitForOwnerShell(label) {
+async function waitForStudioHome(label) {
   try {
-    await page.locator('main.system-workflow:not(.visitor-grid-world)').waitFor({ state: 'attached', timeout: 15_000 });
+    const home = page.getByRole('main', { name: 'Studio', exact: true });
+    await home.waitFor({ state: 'visible', timeout: 15_000 });
+    for (const name of ['Continue working', 'Manage compositions', 'Curate assets', 'View profile']) {
+      assert.equal(await home.getByRole('button', { name, exact: true }).isEnabled(), true);
+    }
+    assert.equal(await page.locator('main.system-workflow:not(.visitor-grid-world)').count(), 0, 'Studio home opens no composition until the owner chooses one');
   } catch (error) {
     const state = await page.evaluate(async () => {
       const { useWalletStore } = await import('/src/store/useWalletStore.js');
@@ -231,13 +236,13 @@ describe('owner/viewed-profile routing through the real App', { concurrency: fal
     await page.locator('.visitor-profile-card').waitFor();
     assert.match(await page.url(), new RegExp(`view=${PROFILE_A}`));
     await workspaceDestination(page, 'Studio');
-    await waitForOwnerShell('Studio did not open the connected owner B');
+    await waitForStudioHome('Studio did not open the connected owner B');
     assert.equal(new URL(page.url()).searchParams.get('view'), PROFILE_B);
     assert.equal(new URL(page.url()).searchParams.get('editor'), 'studio');
 
     await page.goBack(); await page.locator('.visitor-profile-card').waitFor();
     assert.equal(await page.getByRole('button', { name: 'Studio', exact: true }).count(), 0);
-    await page.goForward(); await waitForOwnerShell('Forward did not restore owner B');
+    await page.goForward(); await waitForStudioHome('Forward did not restore owner B');
     assert.equal(new URL(page.url()).searchParams.get('work'), null);
   });
 
@@ -320,11 +325,11 @@ describe('owner/viewed-profile routing through the real App', { concurrency: fal
       await connect.click();
       const studio = page.getByRole('button', { name: 'Studio', exact: true });
       await studio.click();
-      await waitForOwnerShell('Studio from owner profile');
+      await waitForStudioHome('Studio from owner profile');
       await page.goBack();
       await studio.waitFor();
       await page.goForward();
-      await waitForOwnerShell('Studio after browser Forward');
+      await waitForStudioHome('Studio after browser Forward');
       await page.goBack();
       await studio.waitFor();
       const account = page.getByRole('button', { name: / account$/ });

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { FIRST_WORKBENCH_ID } from '../../systemWorkflow/domain/workbenchCollection.js';
 import OwnerSystemWorkflowShell from '../OwnerSystemWorkflowShell.jsx';
 import {
   createOwnerSystemWorkflowReviewStorage,
@@ -11,7 +12,7 @@ import {
 export default function OwnerSystemWorkflowDevelopmentEntrance() {
   const storage = useMemo(createOwnerSystemWorkflowReviewStorage, []);
   return <OwnerSystemWorkflowShell ownerAuthoringEnabled workspaceProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE} viewedProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE}
-    reviewStorage={storage} reviewAssets={OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS} reviewCategories={OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES}
+    requestedWorkId={FIRST_WORKBENCH_ID} reviewStorage={storage} reviewAssets={OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS} reviewCategories={OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES}
     reviewActivity={OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY}
     publishedResolution={{ status: 'UNAVAILABLE' }}
     reviewProfile={{

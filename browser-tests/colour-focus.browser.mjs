@@ -35,7 +35,7 @@ test('Color pointer gestures have no focus box; keyboard focus and cancellation 
       // Start from an editable field, then from a keyboard-focused color target.
       await hex.focus(); await hex.press('ArrowLeft');
       for (const mode of ['field', 'hue']) {
-        const before = await page.evaluate(() => window.savedDraft().shapes[0].color);
+        const before = await page.evaluate(async () => (await window.readCommittedDraft()).shapes[0].color);
         await pointer(mode);
         await panel.screenshot({ path: `${output}/${carbon ? 'carbon-narrow' : 'mist-wide'}-${mode}.png` });
         assert.deepEqual(await focusPaint(picker), noPointerOutline, 'dragging paints no browser or keyboard focus frame');

@@ -9,11 +9,10 @@ const worksPerPage = 6;
 
 // This index reads the supplied owner/public collection. It never switches the
 // editor's active Workbench; only the explicit Edit action may do that.
-export default function CompositionIndex({ onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, selection, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, hiddenRails, onToggleRail, smoothZoom }) {
-  const [expandRequested, setExpanded] = useState(workspaceMemory?.expanded || false);
-  const expanded = !selection && expandRequested;
+export default function CompositionIndex({ selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, hiddenRails, onToggleRail, publishedGallery }) {
+  const [expanded, setExpanded] = useState(workspaceMemory?.expanded || false);
   const railId = useId();
-  const showToggles = onToggleRail && !expanded && !selection && !settings;
+  const showToggles = onToggleRail && !expanded && !settings;
   const hideIndex = Boolean(showToggles && (hiddenRails & 1));
   const hideInfo = Boolean(showToggles && (hiddenRails & 2));
   const railButtons = showToggles && ['index', 'info'].map((rail, index) => {
@@ -91,10 +90,7 @@ export default function CompositionIndex({ onDeleteDraft, onRename, onReorder, i
         <nav className="workbench-overview-list" aria-label="Canvases" ref={listRef}>
           {visibleItems.map((item, index) => {
             const active = selected.id === item.id;
-            if (selection) return <label key={item.id} className="gallery-index-selection">
-              <input type="checkbox" checked={selection.checked.has(item.id)} aria-label={`Select ${item.name}`} onChange={() => selection.toggle(item.id)} />
-              <span>{item.name}</span>
-            </label>;
+            const remove = removeAction?.(item.id);
             if (rename?.id === item.id) return <form key={item.id} className="draft-index-rename" onSubmit={event => {
               event.preventDefault();
               try { onRename(item.id, rename.name.trim()); finishRename(); }
@@ -106,23 +102,27 @@ export default function CompositionIndex({ onDeleteDraft, onRename, onReorder, i
               <button type="button" aria-label="Cancel rename" title="Cancel rename" onClick={finishRename}><X size={14} /></button>
             </form>;
             return <div key={item.id} data-work-id={item.id} className="composition-index-entry">
+              {selection && <input className="manager-work-checkbox" type="checkbox" aria-label={`Select ${item.name}`}
+                checked={selection.ids.includes(item.id)} onChange={() => selection.toggle(item.id)} />}
               <button type="button" data-previewed={active} aria-current={active ? 'page' : undefined}
                 aria-label={`Open ${item.name}`} onClick={() => select(item.id)} onDoubleClick={onRename ? () => beginRename(item) : undefined}>
                 <small>{String(start + index + 1).padStart(2, '0')}</small><span>{item.name}</span>
               </button>
-              {onRename && <VisitorMenu name={`Actions for ${item.name}`} trigger={<Ellipsis size={15} />}>
-                <button type="button" onClick={() => beginRename(item)}>Rename</button>
+              {(onRename || remove) && <VisitorMenu name={`Actions for ${item.name}`} trigger={<Ellipsis size={15} />}>
+                {onRename && <><button type="button" onClick={() => beginRename(item)}>Rename</button>
                 <button type="button" disabled={start + index === 0} onClick={() => move(item, start + index, -1)}>Move up</button>
-                <button type="button" disabled={start + index === items.length - 1} onClick={() => move(item, start + index, 1)}>Move down</button>
-                {onDeleteDraft && <button type="button" disabled={items.length === 1} onClick={() => {
-                  if (!window.confirm('Delete "' + item.name + '" from Studio on this device? Its edit history will also be deleted. Published versions stay online.')) return;
+                <button type="button" disabled={start + index === items.length - 1} onClick={() => move(item, start + index, 1)}>Move down</button></>}
+                {onDeleteDraft && <button type="button" onClick={() => {
                   try {
-                    onDeleteDraft(item.id); setRowError('');
+                    if (!onDeleteDraft(item)) return;
+                    setRowError('');
                     const next = items[start + index + 1] || items[start + index - 1];
+                    if (!next) return;
                     setPage(Math.floor((items.indexOf(next) > start + index ? start + index : start + index - 1) / worksPerPage));
                     restoreRow(next.id);
                   } catch (failure) { setRowError(failure.message); }
                 }}>Delete from Studio</button>}
+                {remove && <button type="button" onClick={event => remove(event.currentTarget.closest('.visitor-menu').firstElementChild)}>Remove from Gallery</button>}
               </VisitorMenu>}
             </div>;
           })}
@@ -136,8 +136,8 @@ export default function CompositionIndex({ onDeleteDraft, onRename, onReorder, i
       </aside>
       <section className="composition-index-main" ref={inspector}>
         {settings ? <section className="composition-index-settings" aria-label="Canvas settings">{settings}</section>
-          : <CanvasExplorer smoothZoom={smoothZoom} railButtons={railButtons} infoId={railId + 'info'} hideInfo={hideInfo} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id}
-            onExpand={selection ? undefined : toggleExpanded} onEdit={selection ? undefined : onEdit} onDetails={onDetails} />}
+          : <CanvasExplorer publishedGallery={publishedGallery} railButtons={railButtons} infoId={railId + 'info'} hideInfo={hideInfo} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id}
+            onExpand={toggleExpanded} onEdit={onEdit} onDetails={onDetails} />}
       </section>
     </div>
   </div>;

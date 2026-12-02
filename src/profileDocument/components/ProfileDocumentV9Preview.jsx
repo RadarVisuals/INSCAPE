@@ -9,7 +9,7 @@ const ProfileOverview = lazy(() => import('./ProfileOverview.jsx'));
 const ProfileDocumentV9Visitor = lazy(() => import('./ProfileDocumentV9Visitor.jsx'));
 
 export default function ProfileDocumentV9Preview({ document: input, entry, account, ownerDestinations,
-  onManageWorks, onNewComposition, onRemoveFromGallery, onEditComposition, onReturnToWorkbench, onExit, onReturn, onConnect,
+  onManageWorks, onNewComposition, onEditComposition, onReturnToWorkbench, onExit, onReturn, onConnect,
   onDisconnect, onOpenOverview, onOpenCanvas, onOpenWriting }) {
   const document = useMemo(() => assertValidProfileDocumentV9(input), [input]);
   const target = useMemo(() => resolvePublicCanvasTarget(document, entry?.target), [document, entry?.target]);
@@ -21,7 +21,7 @@ export default function ProfileDocumentV9Preview({ document: input, entry, accou
     {(overview || gallery || writing)
       ? <ProfileOverview key={document.profile.address} document={document} works={gallery} writing={writing}
           unavailableTarget={unavailableTarget}
-          {...{ account, ownerDestinations, onManageWorks, onNewComposition, onRemoveFromGallery, onEditComposition, onReturnToWorkbench, onOpenOverview,
+          {...{ account, ownerDestinations, onManageWorks, onNewComposition, onEditComposition, onReturnToWorkbench, onOpenOverview,
             onOpenCanvas, onOpenWriting, onReturn, onConnect, onDisconnect }} />
       : <ProfileDocumentV9Visitor key={JSON.stringify([document.profile.address, document.documentId, document.revision, target])}
           document={document} entryTarget={target} onExit={onExit} onReturn={onReturn} onConnect={onConnect}

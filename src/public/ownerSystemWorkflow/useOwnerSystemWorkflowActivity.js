@@ -49,7 +49,7 @@ function useActivitySignals({ active, profileAddress, suspended = false }) {
   const setProfileAddress = useSignalStore(state => state.setProfileAddress);
   const synchronize = useSignalStore(state => state.synchronize);
   const markSeen = useSignalStore(state => state.markSeen);
-  const [identityRevision, setIdentityRevision] = useState(0);
+  const [, setIdentityRevision] = useState(0);
   useEffect(() => {
     setProfileAddress(profileAddress);
   }, [profileAddress, setProfileAddress]);
@@ -68,16 +68,14 @@ function useActivitySignals({ active, profileAddress, suspended = false }) {
       });
     return () => subscriptions.forEach(unsubscribe => unsubscribe());
   }, [active, suspended, history, sourceMode, storeProfile, profileAddress]);
-  const entries = useMemo(
-    () =>
-      (suspended || storeProfile !== profileAddress ? [] : history).map((entry, index) =>
-        normalizeSignal(
-          entry,
-          index,
-          getProfileIdentityCache(entry.sourceMode || sourceMode || 'LIVE').peek(entry.counterparty)
-        )
-      ),
-    [suspended, history, identityRevision, sourceMode, storeProfile, profileAddress]
+  // Cache subscriptions trigger rendering; project their current identities at
+  // that render instead of using a revision as an opaque memo invalidation.
+  const entries = (suspended || storeProfile !== profileAddress ? [] : history).map((entry, index) =>
+    normalizeSignal(
+      entry,
+      index,
+      getProfileIdentityCache(entry.sourceMode || sourceMode || 'LIVE').peek(entry.counterparty)
+    )
   );
   const markRead = useCallback(
     (id = null) => {

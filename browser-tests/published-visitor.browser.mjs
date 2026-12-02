@@ -300,19 +300,6 @@ test('published Image opens the shared inspector and restores focus on return', 
   assert.equal(await source.evaluate(node => node === document.activeElement), true);
 });
 
-test('public Identity remains interactive alongside Images and returns focus on close', async () => {
-  await viewport(1280, 720, false); await navigate();
-  await click('[data-visitor-profile-trigger]');
-  const identityViewer = page.locator('.identity-module aside');
-  await identityViewer.waitFor({ state: 'visible', timeout: 10_000 });
-  assert.equal(await evaluate(`document.querySelectorAll('[data-identity-dossier-source="true"]').length`), 0);
-  assert.match(await identityViewer.innerText(), /Alpha Visitor Fixture/i);
-  assert.equal(await identityViewer.count(), 1);
-  await page.getByRole('button', { name: 'Close Identity' }).click();
-  await identityViewer.waitFor({ state: 'detached' });
-  assert.equal(await page.locator('[data-visitor-profile-trigger]').evaluate(node => node === document.activeElement), true);
-});
-
 test('React StrictMode reuses one factory provider while cleanup, replacement, and recovery stay safe', async () => {
   await navigateProviderFixture();
   await waitFor(`document.querySelector('[data-owner-route="true"]') && window.__providerFixture.factoryCalls() === 1`, 'Strict Mode owner route');

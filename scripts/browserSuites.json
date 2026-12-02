@@ -58,7 +58,7 @@
     {
       "name": "composition-styling",
       "category": "release",
-      "rationale": "Filled Composition typography across reader/editor, header editing, shared Colour and nested touch controls in Composition and Workbench. Also runs against dist with INSCAPE_STYLING_PRODUCTION=1."
+      "rationale": "Workbench shared Colour channels and nested Text controls retain touch target sizes, field typography and contained Inspector layout."
     },
     {
       "name": "mixed-composition",
@@ -69,6 +69,11 @@
       "name": "published-gallery",
       "category": "release",
       "rationale": "Published-only mobile and desktop gallery, wrap, inspection and explicit publication scope."
+    },
+    {
+      "name": "composition-management",
+      "category": "release",
+      "rationale": "Gallery-only publication, bulk selection, local deletion and Start blank with verified publication and persistence boundaries."
     },
     {
       "name": "published-works-editor",
@@ -108,7 +113,7 @@
     {
       "name": "camera-controls",
       "category": "release",
-      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `flat camera and scrollable canvas menu fit ${theme} ${width}Ãƒâ€”${height}`."
+      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `flat camera and scrollable canvas menu fit ${theme} ${width}\u00c3\u0192\u00e2\u20ac\u201d${height}`."
     },
     {
       "name": "context-action-bars",
@@ -228,7 +233,7 @@
     {
       "name": "published-visitor",
       "category": "release",
-      "rationale": "Published Image loads, opens inspection and returns focus. Public Identity, narrow navigation, storage isolation and media recovery remain available."
+      "rationale": "Published Images load, open inspection and return focus. Narrow navigation, provider lifecycle, storage isolation and media recovery remain covered; the retired Identity window is excluded."
     },
     {
       "name": "published-workbench-groups",
@@ -293,7 +298,7 @@
     {
       "name": "workbench-index",
       "category": "release",
-      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `Index stays readable and follows the canvas at 25Ã¢â‚¬â€œ200% (${visitor ? 'Visitor' : 'Owner'}, ${width}px)`."
+      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `Index stays readable and follows the canvas at 25\u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u20ac\u0153200% (${visitor ? 'Visitor' : 'Owner'}, ${width}px)`."
     },
     {
       "name": "workbench-inspection-lock",
@@ -343,7 +348,7 @@
     {
       "name": "workbench-toolbar",
       "category": "release",
-      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `Flat toolbar and menus remain usable at ${width}Ãƒâ€”${height}${touch ? ' touch' : ''}`."
+      "rationale": "Bestaande release-default onverkort behouden. Concrete controle: `Flat toolbar and menus remain usable at ${width}\u00c3\u0192\u00e2\u20ac\u201d${height}${touch ? ' touch' : ''}`."
     },
     {
       "name": "entry-contrast",
@@ -455,12 +460,12 @@
     {
       "name": "design-system-interactions",
       "category": "release",
-      "rationale": "Release: geÃƒÂ¯ntegreerde referentietabs, Color/Text-history, layer-dropvolgorde, zoom en scroll mogen selectie of geometrie niet verstoren."
+      "rationale": "Release: ge\u00c3\u0192\u00c2\u00afntegreerde referentietabs, Color/Text-history, layer-dropvolgorde, zoom en scroll mogen selectie of geometrie niet verstoren."
     },
     {
       "name": "design-system-library",
       "category": "release",
-      "rationale": "Release: de gedeelde Library/sidebar-presentatie heeft eigen interactieve filters, categorieÃƒÂ«n, selectie en fouttoestanden."
+      "rationale": "Release: de gedeelde Library/sidebar-presentatie heeft eigen interactieve filters, categorie\u00c3\u0192\u00c2\u00abn, selectie en fouttoestanden."
     },
     {
       "name": "design-system-workspace",
@@ -470,7 +475,7 @@
     {
       "name": "design-system",
       "category": "release",
-      "rationale": "Release: controleert de levende referentie, tokens, themaÃ¢â‚¬â„¢s, bronviewer en componentcontrols; inventory --check voert deze browserinteracties niet uit."
+      "rationale": "Release: controleert de levende referentie, tokens, thema\u00c3\u00a2\u00e2\u201a\u00ac\u00e2\u201e\u00a2s, bronviewer en componentcontrols; inventory --check voert deze browserinteracties niet uit."
     },
     {
       "name": "destination-panels",
@@ -508,16 +513,6 @@
       "rationale": "Release: verborgen SVG-fallbacklagen mogen niet onnodig rasteriseren; originele pixels en vrijgave blijven noodzakelijk in het actieve artwork-hostpad."
     },
     {
-      "name": "identity-module",
-      "category": "targeted",
-      "rationale": "Gerichte bestaande module-/workflowcontrole; geen functioneel vervangingsbewijs gevonden en daarom behouden. Concreet: expansion preserves the cloud program, clock and top-anchored pattern.",
-      "prerequisites": [
-        "Host: runner_vite.",
-        "INSCAPE_SYSTEM_WORKFLOW_ROOT={origin}",
-        "Lokale fixture-/assetbestanden: browser-tests/fixture.html, browser-tests/published-visitor-fixture.jsx"
-      ]
-    },
-    {
       "name": "image-alignment",
       "category": "targeted",
       "rationale": "Gerichte artwork/Image-regressie voor aanvullende geometrie, pixel- of lifecyclevarianten; expliciet draaien wanneer die grens wijzigt. Concreet: Image world joins survive repeated grabs, pan and continuous zoom.",
@@ -543,7 +538,7 @@
       "prerequisites": [
         "Host: suite_owned_production_server.",
         "Lokale fixture-/assetbestanden: public/assets/actors/abyssal_eye/full.webp",
-        "Een verse, bij dezelfde bron behorende dist/; uitvoeren na build en build-budget, niet vÃƒÂ³ÃƒÂ³r de build.",
+        "Een verse, bij dezelfde bron behorende dist/; uitvoeren na build en build-budget, niet v\u00c3\u0192\u00c2\u00b3\u00c3\u0192\u00c2\u00b3r de build.",
         "Fase: post_build; huidige stap 03 krijgt geen multi-phase runner."
       ]
     },
@@ -605,7 +600,7 @@
     {
       "name": "keeper-screen",
       "category": "release",
-      "rationale": "Release: Keeper is schermruimte, blijft onafhankelijk van camera en deelt ÃƒÂ©ÃƒÂ©n Keeper tussen named Workbenches."
+      "rationale": "Release: Keeper is schermruimte, blijft onafhankelijk van camera en deelt \u00c3\u0192\u00c2\u00a9\u00c3\u0192\u00c2\u00a9n Keeper tussen named Workbenches."
     },
     {
       "name": "layer-thumbnails",
@@ -669,24 +664,13 @@
     {
       "name": "nomad-loading-lifecycle",
       "category": "targeted",
-      "rationale": "Gericht artworkdeliverable: controleert ÃƒÂ©ÃƒÂ©n gegenereerde Nomad-export en GPU-loading/disposal. De export in output/ is geen standaard CI-broninput; dit is geen bewijs dat de test historisch vervallen is.",
+      "rationale": "Gericht artworkdeliverable: controleert \u00c3\u0192\u00c2\u00a9\u00c3\u0192\u00c2\u00a9n gegenereerde Nomad-export en GPU-loading/disposal. De export in output/ is geen standaard CI-broninput; dit is geen bewijs dat de test historisch vervallen is.",
       "prerequisites": [
         "Host: file_export_and_intercepted_origin.",
         "Lokale fixture-/assetbestanden: browser-tests/fixtures/nomad-study.mjs",
-        "output/nomad-loading-2026-10-21/NOMAD-incremental-loading.svg moet expliciet aanwezig en geÃƒÂ¯dentificeerd zijn; bestand wordt op module-import gelezen.",
+        "output/nomad-loading-2026-10-21/NOMAD-incremental-loading.svg moet expliciet aanwezig en ge\u00c3\u0192\u00c2\u00afdentificeerd zijn; bestand wordt op module-import gelezen.",
         "Neem benodigde lokaal ongetrackte fixtures/assets bewust op bij latere bronintegratie; huidige HEAD/CI bevat ze niet: browser-tests/fixtures/nomad-study.mjs",
         "Gegenereerd output/ valt buiten SOURCE_INPUTS en is niet git-tracked; vers gegenereerde CI-checkout heeft dit niet vanzelf."
-      ]
-    },
-    {
-      "name": "owner-lattice-identity",
-      "category": "targeted",
-      "rationale": "Gerichte bestaande module-/workflowcontrole; geen functioneel vervangingsbewijs gevonden en daarom behouden. Concreet: production owner Identity window owns focus, scrolling, details and responsive geometry.",
-      "prerequisites": [
-        "Host: suite_owned_vite.",
-        "INSCAPE_SYSTEM_WORKFLOW_ROOT={origin}",
-        "Lokale fixture-/assetbestanden: browser-tests/browser-test-lifecycle.mjs, browser-tests/fixture.html, browser-tests/playwright-browser-adapter.mjs, browser-tests/published-visitor-fixture.jsx",
-        "Eigen loopbackserver, lifecycle/cleanup en ephemeral poort; de gedeelde runnerserver is hiervoor niet nodig."
       ]
     },
     {
@@ -773,7 +757,7 @@
       "rationale": "Al verplicht als afzonderlijke post-buildstap in verifyRelease.mjs. Catalogiseer als targeted voor exacte inventaris en expliciete CLI, maar behoud de bestaande verplichte verifydekking; niet nogmaals in de dev-defaults uitvoeren.",
       "prerequisites": [
         "Host: suite_owned_production_server.",
-        "Een verse, bij dezelfde bron behorende dist/; uitvoeren na build en build-budget, niet vÃƒÂ³ÃƒÂ³r de build.",
+        "Een verse, bij dezelfde bron behorende dist/; uitvoeren na build en build-budget, niet v\u00c3\u0192\u00c2\u00b3\u00c3\u0192\u00c2\u00b3r de build.",
         "Bestaande mandatory verifyRelease-stap production-startup ongewijzigd na build behouden; targeted betekent hier uitsluitend buiten runner-defaults."
       ]
     },
@@ -1196,7 +1180,7 @@
     {
       "name": "workbench-publication",
       "category": "targeted",
-      "rationale": "Gerichte Workbench-regressie naast de brede releaseflows; aanvullende camera-, window-, selectie- of herstelvarianten niet verwijderen. Concreet: published Workbench restores new Identity content, module layout and session-only interaction.",
+      "rationale": "Published visitor compatibility: saved module geometry survives reload, camera interaction remains session-only, and persisted legacy Identity presentation cannot recreate the retired interface.",
       "prerequisites": [
         "Host: runner_vite.",
         "INSCAPE_SYSTEM_WORKFLOW_ROOT={origin}",
@@ -1231,7 +1215,7 @@
     {
       "name": "workbench-shared-tools",
       "category": "release",
-      "rationale": "Release: Transform en Color delen selectie maar moeten ÃƒÂ©ÃƒÂ©n gebaar opslaan, annuleren, Undo en herstel aan het oorspronkelijke Image/Shape/Text-doel binden."
+      "rationale": "Release: Transform en Color delen selectie maar moeten \u00c3\u0192\u00c2\u00a9\u00c3\u0192\u00c2\u00a9n gebaar opslaan, annuleren, Undo en herstel aan het oorspronkelijke Image/Shape/Text-doel binden."
     },
     {
       "name": "workbench-sidebar",
@@ -1369,7 +1353,7 @@
     {
       "name": "owner-workspace",
       "category": "release",
-      "rationale": "Shared owner frame, contextual menus, bidirectional canvas presentation, retained camera and save guards, reduced motion and narrow viewport behavior."
+      "rationale": "Local manager route isolation, private versus verified Gallery collections, keyboard and focus ownership, portrait camera memory, failed-departure save guards and narrow viewport behavior. Public artwork flights are covered by published-works-editor."
     },
     {
       "name": "composition-tiling",
@@ -1390,6 +1374,11 @@
       "name": "library-panels",
       "category": "release",
       "rationale": "One retained Library instance through toolbar opening, detaching, joining Inspector, sidebar reveal, closure and layout reload in wide/narrow editor views."
+    },
+    {
+      "name": "hook-lifetimes",
+      "category": "release",
+      "rationale": "Real React text-edit, visitor-focus, Keeper-token and Activity-cache lifetimes preserve pending edits, cancel obsolete requests and invalidate cached activity without lint exceptions."
     }
   ]
 }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nomad · Moving card study</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="../profile-pigment/pigment.css">
+  <link rel="stylesheet" href="./flow.css">
+</head>
+<body>
+  <main>
+    <svg class="filter-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="edge-wave" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <feImage x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid meet"/>
+          <feColorMatrix type="matrix" result="wave"/>
+          <feDisplacementMap in="SourceGraphic" in2="wave" xChannelSelector="R" yChannelSelector="G" scale="0"/>
+        </filter>
+      </defs>
+    </svg>
+    <article class="card" aria-labelledby="name">
+      <span class="rim" aria-hidden="true"><i></i></span>
+      <div class="surface">
+        <canvas aria-hidden="true"></canvas>
+        <span class="film-grain" aria-hidden="true"></span>
+        <div class="art"><img class="study-illustration" src="./nomad-artwork.png" alt="Nomad in a windblown cloak"></div>
+        <div class="identity">
+          <h1 id="name">nomad</h1>
+          <div class="rule"></div>
+          <p>I wake in the dust, the wind stirring only the fabric draped around my absence.</p>
+          <ul aria-label="Profile tags"><li>Artist</li><li>Non-fiction</li><li>Self Expression</li></ul>
+        </div>
+      </div>
+    </article>
+    <div class="controls">
+      <button id="reset" type="button">Reset</button>
+      <button id="solo" type="button" aria-pressed="false">View flow</button>
+      <button id="playback" type="button" hidden>Pause motion</button>
+      <button id="copy" type="button">Copy settings</button>
+    </div>
+    <fieldset id="tuning" aria-label="Flow settings">
+      <label for="wander">Sweep → wander<output for="wander"></output><input id="wander" type="range" min="0" max="100" value="55"></label>
+      <label for="curl">Curl<output for="curl"></output><input id="curl" type="range" min="0" max="100" value="65"></label>
+      <label for="speed">Speed<output for="speed"></output><input id="speed" type="range" min="0" max="100" value="35"></label>
+      <label for="softness">Softness<output for="softness"></output><input id="softness" type="range" min="0" max="100" value="60"></label>
+      <label for="smoke">Smoke<output for="smoke"></output><input id="smoke" type="range" min="0" max="100" value="72"></label>
+      <label for="texture">Texture<output for="texture"></output><input id="texture" type="range" min="0" max="100" value="65"></label>
+      <label for="grain">Grain<output for="grain"></output><input id="grain" type="range" min="0" max="100" value="32"></label>
+      <label for="palette">Color mix<output for="palette"></output><input id="palette" type="range" min="0" max="100" value="50"></label>
+      <label for="rim">Rim reflection<output for="rim"></output><input id="rim" type="range" min="0" max="100" value="50"></label>
+      <label for="depth">Avatar depth<output for="depth"></output><input id="depth" type="range" min="0" max="100" value="48"></label>
+      <label for="flutter">Edge flutter<output for="flutter"></output><input id="flutter" type="range" min="0" max="100" value="24"></label>
+    </fieldset>
+    <footer>
+      <span id="source" role="status"></span>
+      <label class="picker">Choose avatar<input type="file" id="avatar-file" data-role="avatar" accept="image/*"></label>
+      <label class="picker">Choose banner<input type="file" id="banner-file" data-role="banner" accept="image/*"></label>
+    </footer>
+    <p id="feedback" role="status"></p>
+  </main>
+  <script type="module" src="./current.js"></script>
+</body>
+</html>

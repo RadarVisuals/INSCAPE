@@ -203,7 +203,7 @@ async function mountArrivalReview(page, visitor) {
     draft.workbench.imageModules = draft.imageModules.map((image, index) => ({ id: image.id, open: true, position: { left: 32, top: 64 + index * 250 } }));
     draft.artworkLayers = draft.imageModules.map(image => image.id);
     draft.workbenchGroups = [{ id: 'workbench-group:arrival-empty', name: 'Arrival empty', memberIds: [] }];
-    localStorage.setItem(window.__motionKey, JSON.stringify(draft));
+    window.__motionSeed(draft);
     if (visitor) {
       const { buildProfileDocumentV9 } = await import('/src/profileDocument/domain/profileDocumentV9Builder.js');
       Object.assign(window.__motionDocument, buildProfileDocumentV9({ systemWorkflowDraft: draft,

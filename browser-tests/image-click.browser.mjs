@@ -30,7 +30,7 @@ for (const visitor of [false, true]) for (const width of [1440, 390]) {
         draft.shapes = []; draft.workbench.shapes = [];
         draft.imageModules = [0, 1].map(index => ({ ...original, id: `image:click-${index}`, name: `Click ${index}`, width: 200, height: 180 }));
         draft.workbench.imageModules = draft.imageModules.map((image, index) => ({ id: image.id, open: true, position: { left: visitor ? 32 : 900, top: (visitor ? 64 : 780) + index * 250 } }));
-        localStorage.setItem(window.__motionKey, JSON.stringify(draft));
+        window.__motionSeed(draft);
         // Visitor reads its publication object, while owner remounts from draft storage.
         if (visitor) {
           const { buildProfileDocumentV9 } = await import('/src/profileDocument/domain/profileDocumentV9Builder.js');

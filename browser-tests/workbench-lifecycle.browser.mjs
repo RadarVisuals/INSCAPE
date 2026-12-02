@@ -1,4 +1,3 @@
-import { editorMenu, editorCommand } from './fixtures/editor-menu.mjs';
 // Regression coverage for the three 2026-09-21 lifecycle audit findings.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,21 +43,21 @@ for (const { theme, width, height } of r12Cases) {
         createRoot(document.getElementById('root')).render(React.createElement(Runtime, { profileAddress,
           reviewStorage: storage, reviewAssets: [], reviewCategories: [], reviewActivity: [], reviewProfile: { name: 'R12 Preview' } }));
       }, theme);
-      const trigger = editorMenu(page, 'Canvas');
-      await page.getByRole('button', { name: 'Inscape menu', exact: true }).waitFor();
-      if (!await trigger.isVisible()) await pointerAction(page, page.locator('.editor-menu-brand[aria-expanded="false"]'));
+      const trigger = page.getByRole('button', { name: 'Preview', exact: true });
       await trigger.waitFor();
       const returnFocus = trigger;
       const before = await page.evaluate(() => readR12Draft());
-      await editorCommand(page, 'Canvas', 'Preview');
-      const visitor = page.locator('.visitor-grid-world');
-      await visitor.waitFor();
+      await pointerAction(page, trigger);
+      const preview = page.getByRole('dialog', { name: 'Composition preview' });
+      await preview.waitFor();
       await page.locator('main.system-workflow[data-previewing]').waitFor({ state: 'attached' });
-      assert.equal(await visitor.locator('p:not([aria-hidden="true"] *):visible').filter({ hasText: /^R12 saved public composition\.$/ }).count(), 1);
+      const passage = preview.locator('p:not([aria-hidden="true"] *):visible').filter({ hasText: /^R12 saved public composition\.$/ });
+      await passage.waitFor();
+      assert.equal(await passage.count(), 1);
       await mkdir(output, { recursive: true });
       await page.screenshot({ path: `${output}/r12-preview-${theme}-${width}x${height}.png` });
-      await pointerAction(page, page.getByRole('button', { name: 'RETURN', exact: true }));
-      await visitor.waitFor({ state: 'detached' });
+      await pointerAction(page, preview.getByRole('button', { name: 'Back to editing', exact: true }));
+      await preview.waitFor({ state: 'detached' });
       await page.locator('main.system-workflow[data-previewing]').waitFor({ state: 'detached' });
       await page.waitForFunction(node => node === document.activeElement, await returnFocus.elementHandle());
       assert.equal(await page.getByRole('textbox', { name: 'Article text', exact: true }).innerText(), 'R12 saved public composition.');
@@ -87,6 +86,7 @@ try {
     const { createRoot } = (await import('/@id/react-dom/client')).default;
     const Runtime = (await import('/src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx')).default;
     const useNavigation = (await import('/src/navigation/useApplicationNavigation.js')).default;
+    const { applicationRouteUrl } = await import('/src/navigation/applicationNavigation.js');
     const { createSystemWorkflowDraftStore } = await import('/src/systemWorkflow/systemWorkflowDraftStore.js');
     const { addTextModule } = await import('/src/text/textSession.js');
     const { createDefaultWorkbenchPresentation, createTextPresentation } = await import('/src/profileDocument/domain/workbenchPresentation.js');
@@ -106,12 +106,14 @@ try {
     window.readDraft = () => createSystemWorkflowDraftStore({ profileAddress, storage }).getDraft();
     await import('/src/inscapeTokens.css'); await import('/src/public/ownerSystemWorkflow/ownerSystemWorkflow.css'); await import('/src/lattice/rendering/latticeMenuSurface.css');
     const props = { profileAddress, reviewStorage: storage, reviewAssets: [], reviewCategories: [], reviewActivity: [], reviewProfile: { name: 'Hygiene audit' } };
+    const workId = store.getWorkbenchId();
+    window.history.replaceState(null, '', applicationRouteUrl(window.location, { kind: 'profile', address: profileAddress, editor: 'canvas', workId }));
     function NavigationFixture() {
       const navigation = useNavigation({ status: 'complete', ownershipVerified: true, profileAddress });
       window.visitAuditProfile = navigation.visitProfile;
       const owner = navigation.destination.kind === 'workbench';
       return owner ? React.createElement(Runtime, { ...props, onVisitProfile: navigation.visitProfile })
-        : React.createElement('button', { onClick: () => navigation.visitProfile(profileAddress) }, 'Return to audit Workbench');
+        : React.createElement('button', { onClick: () => navigation.editWork(profileAddress, workId) }, 'Return to audit Workbench');
     }
     window.mountAudit = () => { window.root = createRoot(document.getElementById('root')); window.root.render(React.createElement(NavigationFixture)); };
     window.mountAudit();
@@ -145,7 +147,8 @@ try {
   await page.route('**/ownerSystemWorkflowPreviewDocument.js*', async route => {
     markRequested(); await release; await route.continue();
   });
-  await editorCommand(page, 'Canvas', 'Preview');
+  const previewTrigger = page.getByRole('button', { name: 'Preview', exact: true });
+  await previewTrigger.click();
   await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(Error('Preview import was not intercepted')), 10000))]);
   await editor.fill('Saved while preview was loading.');
   await page.screenshot({ path: join(shots, 'preview-loading-wide.png') });
@@ -154,14 +157,17 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 });
   releasePreview();
   await page.getByRole('button', { name: 'Dismiss notification' }).filter({ hasText: 'Your work changed while Preview was loading' }).waitFor();
-  assert.equal(await page.locator('.visitor-grid-world').count(), 0, 'stale preparation cannot open');
-  await editorCommand(page, 'Canvas', 'Preview');
+  const preview = page.getByRole('dialog', { name: 'Composition preview' });
+  assert.equal(await preview.count(), 0, 'stale preparation cannot open');
+  await previewTrigger.click();
   await page.locator('main.system-workflow[data-previewing]').waitFor({ state: 'attached' });
-  await page.locator('.visitor-grid-world').waitFor();
+  await preview.waitFor();
   // Text also keeps an inert measuring copy; assert the reader-facing passage.
-  assert.equal(await page.locator('.visitor-grid-world p:not([aria-hidden="true"] *):visible').filter({ hasText: /^Saved while preview was loading\.$/ }).count(), 1);
-  await page.getByRole('button', { name: 'RETURN', exact: true }).click();
-  await editorMenu(page, 'Canvas').waitFor();
+  const passage = preview.locator('p:not([aria-hidden="true"] *):visible').filter({ hasText: /^Saved while preview was loading\.$/ });
+  await passage.waitFor();
+  assert.equal(await passage.count(), 1);
+  await preview.getByRole('button', { name: 'Back to editing', exact: true }).click();
+  await previewTrigger.waitFor();
   assert.deepEqual(errors, []);
 } finally { await browser.close(); }
 });

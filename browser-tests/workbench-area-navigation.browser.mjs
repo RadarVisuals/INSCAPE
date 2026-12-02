@@ -142,7 +142,7 @@ test('the canvas clips outlying artwork without relocating it; Show outside canv
         referenceFrameSize: { width: 240, height: 320 } }));
       const draft = JSON.parse(localStorage.getItem(window.__motionKey));
       draft.workbench.imageModules[0].position = { left: 6200, top: 5100 };
-      localStorage.setItem(window.__motionKey, JSON.stringify(draft));
+      window.__motionSeed(draft);
       const layoutKey = Object.keys(localStorage).find(key => key.startsWith('inscape:workbench:layout:'));
       if (layoutKey) {
         const record = JSON.parse(localStorage.getItem(layoutKey));

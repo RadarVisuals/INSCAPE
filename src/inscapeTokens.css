@@ -220,6 +220,17 @@
 .interface-theme-toggle button[aria-pressed="true"] { background: var(--interface-ink); color: var(--interface-panel); }
 .interface-theme-toggle button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
 
+/* Fade the previous appearance over the complete new frame, including the Gallery light field. */
+:root:active-view-transition-type(interface-theme)::view-transition { pointer-events: none; }
+:root:active-view-transition-type(interface-theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root:active-view-transition-type(interface-theme)::view-transition-old(root) {
+  z-index: 1; mix-blend-mode: normal; animation: interface-theme-fade 280ms ease-in-out both;
+}
+@keyframes interface-theme-fade { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:active-view-transition-type(interface-theme)::view-transition-old(root) { animation-duration: 0s; }
+}
+
 :where(.public-shell, .startveil) :where(button, a[href], input, select, textarea):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;

@@ -6,7 +6,7 @@ import './workbenchOverviewGrid.css';
 
 // Bounded visual cycles, one accessible collection. Nearby compositions warm
 // every visual copy so a wrap never swaps a painted preview for an empty card.
-export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onOpen, onEdit, selection, onManage, selectedId, hostRef: root, cardSize, arranging, onFinishArrange, onReorder, memory, movingCanvasId }) {
+export default function WorkbenchOverviewGrid({ selection, horizontalWrap, items, wrap, onOpen, onEdit, removeAction, onDeleteDraft, onManage, selectedId, hostRef: root, cardSize, arranging, onFinishArrange, onReorder, memory, movingCanvasId }) {
   const cycle = useRef(null), cycleSize = useRef(0), keyboard = useRef(false);
   const [revealed, setRevealed] = useState(null);
   const [repeatRadius, setRepeatRadius] = useState(1);
@@ -16,6 +16,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
   const wrapRequested = wrap && items.length > 1 && !arranging && !selection;
   const horizontal = horizontalWrap && wrapRequested;
   const [overflows, setOverflows] = useState(false);
+  const [preparationSize, setPreparationSize] = useState(0);
   const looping = wrapRequested && (!horizontal || overflows);
   const offset = horizontal ? 'scrollLeft' : 'scrollTop';
   const scrollKey = horizontal ? 'gridHorizontal' : 'grid';
@@ -75,6 +76,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
   useLayoutEffect(() => {
     const measure = () => {
       const host = root.current;
+      setPreparationSize(host[viewport]);
       const size = cycle.current.getBoundingClientRect()[dimension];
       if (!size) return;
       if (horizontal) {
@@ -118,7 +120,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
       // its latest position, then derive visibility across all equivalent copies.
       for (const entry of entries) intersecting.set(entry.target, entry.isIntersecting);
       updateVisible();
-    }, { root: root.current, rootMargin: '160px' });
+    }, { root: root.current, rootMargin: `${preparationSize}px` });
     // The first observer delivery can follow a paint. Seed only the cards in
     // the restored viewport so switching layouts never exposes empty tiles.
     const bounds = root.current.getBoundingClientRect();
@@ -129,7 +131,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
     }
     updateVisible();
     return () => observer.disconnect();
-  }, [items, looping, repeatRadius, root]);
+  }, [items, looping, repeatRadius, root, preparationSize]);
   const normalize = () => {
     const host = root.current, size = cycleSize.current;
     if (memory) memory.scroll = { ...memory.scroll, [scrollKey]: host[offset] - (looping ? size * repeatRadius : 0) };
@@ -166,7 +168,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
     onWheel={() => { keyboard.current = false; setRevealed(null); }} onTouchStart={() => { keyboard.current = false; }} onTouchMove={() => setRevealed(null)}>
     {(looping ? Array.from({ length: repeatRadius * 2 + 1 }, (_, index) => index - repeatRadius) : [0]).map(copy => <div key={copy} ref={copy === 0 ? cycle : undefined}
       className="workbench-overview-cycle" data-gallery-cycle={copy} aria-hidden={copy !== 0 || undefined}>
-      {items.map((item, index) => <GridCard key={item.id} item={item} visible={visibleIds.has(item.id)} duplicate={copy !== 0} selected={selectedId === item.id} moving={movingCanvasId === item.id}
+      {items.map((item, index) => <GridCard selection={selection} key={item.id} item={item} visible={visibleIds.has(item.id)} duplicate={copy !== 0} selected={selectedId === item.id} moving={movingCanvasId === item.id}
         arranging={arranging} index={index} count={items.length} onMove={move} dropTarget={drag?.target === item.id && drag.id !== item.id}
         onDrag={(event, id) => {
           if (event.button !== 0 || !event.isPrimary || dragging.current) return;
@@ -175,7 +177,7 @@ export default function WorkbenchOverviewGrid({ horizontalWrap, items, wrap, onO
           dragging.current = { id, target: id, pointer: event.pointerId, name: item.name, x: event.clientX, y: event.clientY };
           setDrag(dragging.current);
         }}
-        onOpen={onOpen} onEdit={onEdit} selection={selection} onManage={onManage} revealed={revealed === `${copy}:${item.id}`} onReveal={() => setRevealed(`${copy}:${item.id}`)} />)}
+        onOpen={onOpen} onEdit={onEdit} onRemove={removeAction?.(item.id)} onDeleteDraft={onDeleteDraft} onManage={onManage} revealed={revealed === `${copy}:${item.id}`} onReveal={() => setRevealed(`${copy}:${item.id}`)} />)}
     </div>)}
     {drag && <div className="workbench-overview-drag-label" style={{ left: drag.x + 16, top: drag.y + 12 }}>{drag.name}</div>}
     <p className="workbench-overview-announcement" role="status">{announcement}</p>

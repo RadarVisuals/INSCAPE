@@ -6,6 +6,49 @@ const origin = process.env.INSCAPE_TEXT_ROOT || 'http://127.0.0.1:5178';
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`);
 
+test('Alt bypasses movement and resize snapping with the grid enabled or disabled', { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const gridEnabled of [false, true]) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await page.goto(origin + '/browser-tests/workbench-snap-guides-fixture.html');
+      const board = page.locator('[data-workbench-view-id="moving"]');
+      await board.waitFor();
+      await page.evaluate(gridEnabled => {
+        snapFixture.setPreferences({ shortcutSnap: gridEnabled, edgeSnap: false });
+        snapFixture.setMovingActive(true);
+      }, gridEnabled);
+      await settle(page);
+      for (const alt of [false, true]) {
+        const before = await board.boundingBox(), grip = await board.getByLabel('Move Shape window', { exact: true }).boundingBox();
+        const start = { x: grip.x + 30, y: grip.y + grip.height / 2 };
+        if (alt) await page.keyboard.down('Alt');
+        await page.mouse.move(start.x, start.y); await page.mouse.down();
+        // One move probes the nearest line; hysteresis across intermediate
+        // lines is covered by the existing slow-drag case below.
+        await page.mouse.move(start.x + 37, start.y + 29); await page.mouse.up();
+        if (alt) await page.keyboard.up('Alt');
+        await settle(page);
+        const moved = await board.boundingBox();
+        const expected = value => gridEnabled && !alt ? Math.round(value / 24) * 24 : value;
+        near(moved.x, expected(before.x + 37), `movement x with grid=${gridEnabled}, Alt=${alt}`);
+        near(moved.y, expected(before.y + 29), `movement y with grid=${gridEnabled}, Alt=${alt}`);
+      }
+      const before = await board.boundingBox(), resize = await board.locator('[role="separator"].is-se').boundingBox();
+      const start = { x: resize.x + resize.width / 2, y: resize.y + resize.height / 2 };
+      await page.keyboard.down('Alt');
+      await page.mouse.move(start.x, start.y); await page.mouse.down();
+      await page.mouse.move(start.x + 37, start.y + 29, { steps: 4 }); await settle(page);
+      const resized = await board.boundingBox();
+      near(resized.width, before.width + 37, `Alt resize width with grid=${gridEnabled}`);
+      near(resized.height, before.height + 29, `Alt resize height with grid=${gridEnabled}`);
+      assert.equal(await page.locator('.workbench-snap-guides').count(), 0, 'Alt never installs grid feedback');
+      await page.mouse.up(); await page.keyboard.up('Alt'); await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
 for (const width of [1440, 760]) test(`snap guides and release behavior at ${width}px`, { timeout: 90000 }, async () => {
   const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
   try {

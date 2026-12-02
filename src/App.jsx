@@ -1,5 +1,5 @@
 // src/App.jsx
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WorkspaceBrand } from './public/menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from './public/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from './startveil/ProfileSignIn.jsx';
@@ -62,7 +62,9 @@ function App() {
     && normalizeProfileAddress(connectedProfileAddress) === normalizeProfileAddress(verifiedOwnerProfileAddress));
   const ownViewedProfile = canOpenStudio && normalizeProfileAddress(viewedProfileAddress) === normalizeProfileAddress(connectedProfileAddress);
   const publicationAddress = ownViewedProfile ? viewedProfileAddress : null;
-  const [publishedResolution, retryPublishedProfile, acceptConfirmedPublication] = usePublishedProfile(viewedProfileAddress);
+  const studioHome = localOwnerRoute && !destination.worksEditorId && !destination.canvas
+    && !destination.newComposition && !navigation.route.reviewPublication;
+  const [publishedResolution, retryPublishedProfile, acceptConfirmedPublication] = usePublishedProfile(studioHome ? null : viewedProfileAddress);
   // A confirmed publication belongs to the application session: refreshing the
   // owner runtime must not dispose its receipt or success message.
   const publicationProfileRef = useRef(publicationAddress);
@@ -72,9 +74,8 @@ function App() {
     const address = normalizeProfileAddress(result?.document?.profile?.address);
     if (result?.status !== PUBLISHED_PROFILE_STATUS.RESOLVED || !address
       || address !== publicationAddress || address !== publicationProfileRef.current || !acceptConfirmedPublication(result)) return;
-    setPublicationConfirmation({ profileAddress: address, transactionHash: result.transactionHash, ...context });
+    if (!context?.silent) setPublicationConfirmation({ profileAddress: address, transactionHash: result.transactionHash, ...context });
   };
-  const ownerSourceReady = publishedResolution?.status !== PUBLISHED_PROFILE_STATUS.LOADING;
   const accountMetadata = connectedProfileAddress?.toLowerCase() === verifiedOwnerProfileAddress?.toLowerCase() ? walletProfileMetadata : null;
   const connectedProfile = connectedProfileAddress ? {
     address: connectedProfileAddress,
@@ -86,7 +87,7 @@ function App() {
   // continues loading inside that destination. Sign-in is immediately available.
   const route = navigation.route;
   const surface = destination.kind === 'public' ? (destination.target ? 'Composition' : destination.writing ? 'Writing' : destination.canvas ? 'Gallery' : 'Profile')
-    : route.curation ? 'Curation' : route.editor ? 'Studio' : route.canvas ? 'Manage works'
+    : route.curation ? 'Curation' : route.newComposition || route.canvas ? 'Manage compositions' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.motion;
@@ -102,6 +103,16 @@ function App() {
     && readyDestinationKey === destinationKey);
   const opening = revealStage === 'complete' && !standaloneSignInActive && destination.kind !== 'entry'
     && !navigation.motion.journey && !entryDestinationReady;
+  const openingProfile = useRef(false);
+  useLayoutEffect(() => {
+    const wasOpening = openingProfile.current;
+    openingProfile.current = opening && surface === 'Profile';
+    if (!wasOpening || opening || surface !== 'Profile' || !entryDestinationReady
+      || chrome.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const fade = interfaceRef.current?.animate([{ opacity: 0 }, { opacity: 1 }],
+      { duration: 200, easing: 'ease-out' });
+    return () => fade?.cancel();
+  }, [opening, surface, entryDestinationReady, chrome]);
   useEffect(() => {
     if (revealStage !== 'complete' || opening) return;
     const node = interfaceRef.current;
@@ -200,8 +211,9 @@ function App() {
     desktopContextMenuRef.current = handler;
   }, []);
 
-  const ownerWorkspace = localOwnerRoute ? !ownerSourceReady ? <div className="mode-loading" role="status">Resolving owner workspace...</div> : <OwnerRuntimeBoundary
+  const ownerWorkspace = localOwnerRoute ? <OwnerRuntimeBoundary
             requestedWorkId={destination.worksEditorId}
+            departureGuard={navigation.departureGuard}
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
             onOpenGallery={() => navigation.openCanvas(viewedProfileAddress)}
             onManageCompositions={() => navigation.manageCompositions(viewedProfileAddress)}
@@ -226,6 +238,7 @@ function App() {
             interfaceVisible={interfaceVisible}
             registerWorldContextMenu={registerDesktopContextMenu}
             onGalleryOpenChange={setGalleryActive}
+            onRetryPublication={retryPublishedProfile}
             publishedResolution={publishedResolution}
             onPublicationConfirmed={onPublicationConfirmed}
           /> : null;
@@ -272,8 +285,6 @@ function App() {
             onDisconnect={disconnectStandalone}
             onRetry={retryPublishedProfile}
             onReviewReplacement={ownViewedProfile ? () => navigation.openStudio(viewedProfileAddress, { reviewPublication: true }) : undefined}
-            getWalletPublicationContext={publicationAddress ? getWalletPublicationContext : undefined}
-            onPublicationConfirmed={publicationAddress ? onPublicationConfirmed : undefined}
             returnProfileAddress={connectedProfileAddress}
             onReturnToWorkbench={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onEditComposition={ownViewedProfile ? id => navigation.editWork(viewedProfileAddress, id) : undefined}

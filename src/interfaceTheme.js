@@ -19,11 +19,13 @@ export function createInterfaceThemeStore({ storage, target, events } = {}) {
   const listeners = new Set();
   const errors = {};
   let snapshot = { mode: 'dark', palette: 'charcoal', error: null };
-  function refresh() {
+  function refresh(paint = update => update()) {
     snapshot = { ...snapshot, error: errors.mode || errors.palette || null };
     if (target) {
-      target.dataset.interfaceTheme = snapshot.mode;
-      target.dataset.palette = snapshot.palette;
+      paint(() => {
+        target.dataset.interfaceTheme = snapshot.mode;
+        target.dataset.palette = snapshot.palette;
+      });
     }
     listeners.forEach(listener => listener());
   }
@@ -45,20 +47,20 @@ export function createInterfaceThemeStore({ storage, target, events } = {}) {
     refresh();
   }
   events?.addEventListener('storage', sync);
-  function save(name, value) {
+  function save(name, value, paint) {
     try {
       storage.setItem(preferences[name].key, value);
       delete errors[name];
     } catch { errors[name] = 'Appearance changed, but could not be saved on this device. Select it again to retry.'; }
     snapshot = { ...snapshot, [name]: value };
-    refresh();
+    refresh(paint);
   }
   return {
     getSnapshot: () => snapshot,
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
-    setMode(mode) {
+    setMode(mode, paint) {
       if (!preferences.mode.valid(mode)) throw new TypeError('Choose Dark or Light.');
-      save('mode', mode);
+      save('mode', mode, paint);
     },
     setPalette(palette) {
       if (!preferences.palette.valid(palette)) throw new TypeError('Choose an Inscape palette.');
@@ -71,6 +73,20 @@ export function createInterfaceThemeStore({ storage, target, events } = {}) {
 let storage;
 try { storage = globalThis.localStorage; } catch { /* The session still has a usable theme. */ }
 export const interfaceTheme = createInterfaceThemeStore({ storage, target: globalThis.document?.documentElement, events: globalThis.window });
+// Only an explicit appearance change animates. Startup and cross-tab synchronization stay immediate.
+export function changeInterfaceMode(mode) {
+  const active = document.activeViewTransition;
+  if (mode === interfaceTheme.getSnapshot().mode || matchMedia('(prefers-reduced-motion: reduce)').matches
+    || !document.startViewTransition || !globalThis.ViewTransition?.prototype || !('types' in ViewTransition.prototype)
+    || (active && !active.types.has('interface-theme'))) {
+    interfaceTheme.setMode(mode);
+    return;
+  }
+  interfaceTheme.setMode(mode, update => {
+    const transition = document.startViewTransition({ types: ['interface-theme'], update });
+    transition.ready.catch(() => {});
+  });
+}
 export function useInterfaceTheme() {
   return useSyncExternalStore(interfaceTheme.subscribe, interfaceTheme.getSnapshot, interfaceTheme.getSnapshot);
 }

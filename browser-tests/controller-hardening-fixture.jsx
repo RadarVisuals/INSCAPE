@@ -10,7 +10,7 @@ window.hardening = { profile, other, unmount: () => root.unmount() };
 function Fixture() {
   const [address, setAddress] = useState(profile);
   const sharedStore = useMemo(() => createSystemWorkflowDraftStore({ profileAddress: address, storage: createOwnerSystemWorkflowReviewStorage() }), [address]);
-  const controller = useController(address, { sharedStore });
+  const controller = useController(sharedStore);
   Object.assign(window.hardening, { controller, setAddress });
   return <output>{controller.draft.profileAddress}</output>;
 }

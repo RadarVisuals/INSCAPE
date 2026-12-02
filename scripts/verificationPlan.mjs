@@ -8,6 +8,7 @@ export const UNIT_TEST_PATTERNS = Object.freeze(['src/**/*.test.js', 'scripts/**
 export const verificationSteps = Object.freeze([
   { name: 'browser-catalog', group: 'source', args: ['scripts/browserSuiteCatalog.mjs'] },
   { name: 'lint', group: 'source', args: ['scripts/lintSource.mjs'] },
+  { name: 'format', group: 'source', args: ['scripts/formatCore.mjs'] },
   { name: 'typecheck', group: 'source', args: ['typechecks/verify-workbench-contracts.mjs'] },
   // Select the same maintained source roots as npm test, excluding audit exports.
   // CPU-count defaults overload nested Windows ownership inventories under load.

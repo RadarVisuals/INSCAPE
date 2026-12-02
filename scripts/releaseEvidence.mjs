@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { realpathSync } from 'node:fs';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -48,10 +49,14 @@ export async function sourceInventory(root) {
 }
 
 export function gitIdentity(root) {
-  const git = args => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
+  // Browser verification may use a Windows drive alias to keep Vite's imports
+  // inside the checkout. Git reports the physical worktree, so compare and run
+  // against that same location rather than losing its identity through an alias.
+  const physicalRoot = realpathSync.native(root);
+  const git = args => spawnSync('git', ['-C', physicalRoot, ...args], { encoding: 'utf8', windowsHide: true });
   const top = git(['rev-parse', '--show-toplevel']);
   const normalize = value => process.platform === 'win32' ? value.toLowerCase() : value;
-  if (top.status !== 0 || normalize(resolve(top.stdout.trim())) !== normalize(resolve(root)))
+  if (top.status !== 0 || normalize(resolve(top.stdout.trim())) !== normalize(physicalRoot))
     return { commit: null, dirty: null };
   const head = git(['rev-parse', 'HEAD']);
   const status = git(['status', '--porcelain', '-z', '--untracked-files=normal']);

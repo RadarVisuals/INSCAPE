@@ -102,15 +102,15 @@ test('selected owner and Visitor omit the retired upper-world topology', () => {
 
 test('profile destinations mount the owner boundary only for an authorized Workbench', () => {
   const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
-  assert.match(appSource, /localOwnerRoute \? !ownerSourceReady \?[\s\S]*<OwnerRuntimeBoundary/);
+  assert.match(appSource, /localOwnerRoute \? <OwnerRuntimeBoundary/);
   assert.match(appSource, /localOwnerRoute \? ownerWorkspace : <Suspense[^]*?<PublishedProfileBoundary/);
   assert.match(appSource, /ownerAuthoringEnabled = destination\.kind === 'workbench'/);
   assert.doesNotMatch(appSource, /viewingConnectedWorkspace \? <OwnerRuntimeBoundary/);
 });
 
-test('profile restore uses the isolated System Workflow store', () => {
+test('editor controller uses the supplied document store', () => {
   const controllerSource = readFileSync(new URL('./ownerSystemWorkflow/useWorkbenchController.js', import.meta.url), 'utf8');
-  assert.match(controllerSource, /createSystemWorkflowDraftStore\(\{ profileAddress: profile/u);
+  assert.doesNotMatch(controllerSource, /createSystemWorkflowDraftStore/u);
   // Error handling is exercised through the mounted controller in
   // browser-tests/controller-hardening.browser.mjs, not source formatting.
   assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|lattice-production-draft/u);

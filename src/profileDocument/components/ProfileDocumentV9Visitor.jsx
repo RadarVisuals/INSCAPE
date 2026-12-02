@@ -1,9 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { WorkbenchViewProvider, WorkbenchViewControls } from '../../public/ownerSystemWorkflow/WorkbenchView.jsx';
 import WorkbenchCanvasContent from '../../public/ownerSystemWorkflow/WorkbenchCanvasContent.jsx';
 import { useStartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
-import { useProfileContractFacts, useProfileIdentity } from '../../profileIdentity/index.js';
-import LatticeProfileRail from '../../lattice/rendering/LatticeProfileRail.jsx';
+import { useProfileIdentity } from '../../profileIdentity/index.js';
 import { createPublishedIdentityRackViewModel } from './publishedIdentityRackViewModel.js';
 import { SharedDisplayToolsProvider, SharedDisplayToolWindows, SharedDisplayToolsLauncher } from '../../public/ownerSystemWorkflow/SharedDisplayTools.jsx';
 import useOwnerSystemWorkflowLayout from '../../public/ownerSystemWorkflow/useOwnerSystemWorkflowLayout.js';
@@ -12,12 +11,10 @@ import '../../lattice/rendering/latticeMenuSurface.css';
 import '../../public/ownerSystemWorkflow/ownerSystemWorkflow.css';
 import './visitorGridWorld.css';
 
-const IdentityModule = lazy(() => import('../../public/identity/IdentityModule.jsx'));
 const ImageWorkbench = lazy(() => import('../../imageModule/ImageWorkbench.jsx'));
 const ShapeWorkbench = lazy(() => import('../../shapes/ShapeWorkbench.jsx'));
 const KeeperWorkbench = lazy(() => import('../../keeper/KeeperWorkbench.jsx'));
 const TextWorkbench = lazy(() => import('../../text/TextWorkbench.jsx'));
-const compactAddress = (address) => `${address.slice(0, 10)}…${address.slice(-6)}`;
 
 
 export default function ProfileDocumentV9Visitor(props) {
@@ -27,75 +24,27 @@ export default function ProfileDocumentV9Visitor(props) {
 
 function ProfileDocumentV9Session({ document, onExit, onReturn, entryTarget, renderHeader }) {
   useStartupDestinationReady();
-  const rootRef = useRef(null), identityControlRef = useRef(null), profileDockControlRef = useRef(null);
+  const rootRef = useRef(null);
   useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
   const layout = useOwnerSystemWorkflowLayout();
-  const [profileVisible, setProfileVisible] = useState(false);
-  const [identityOpen, setIdentityOpen] = useState(Boolean(document.workbench?.identity.open));
-  const [identityWindow, setIdentityWindow] = useState(document.workbench?.identity.window);
-  const changeIdentityWindow = useCallback(({ left, top, width }) => setIdentityWindow(current =>
-    current?.left === left && current?.top === top && current?.width === width ? current : { left, top, width }), []);
   const profileIdentity = useProfileIdentity(document.profile.address);
-  const profileContractFacts = useProfileContractFacts(document.profile.address, { enabled: identityOpen });
   const identityRack = useMemo(() => createPublishedIdentityRackViewModel({
-    contractFacts: profileContractFacts, document, identity: profileIdentity,
-  }), [document, profileContractFacts, profileIdentity]);
-  const officialIdentity = useMemo(() => ({
-    avatarUrl: identityRack?.profile.avatarUrl || document.profile.cachedIdentity.avatarUrl || null,
-    displayName: identityRack?.profile.displayName || document.profile.cachedIdentity.name
-      || document.identityPresentation.alias || 'UNNAMED PROFILE',
-    secondaryLabel: compactAddress(document.profile.address),
-  }), [document, identityRack]);
+    document, identity: profileIdentity,
+  }), [document, profileIdentity]);
 
-  const closeProfile = useCallback(({ returnFocus = false } = {}) => {
-    setProfileVisible(false);
-    if (returnFocus) queueMicrotask(() => profileDockControlRef.current?.focus({ preventScroll: true }));
-  }, []);
-  const toggleProfile = useCallback(() => {
-    if (profileVisible) closeProfile();
-    else setProfileVisible(true);
-  }, [closeProfile, profileVisible]);
-  useEffect(() => {
-    if (!profileVisible) return undefined;
-    const handlePointerDown = (event) => {
-      if (event.target?.closest?.('.lattice-profile-rail, .identity-module, [data-visitor-profile-trigger]')) return;
-      closeProfile();
-    };
-    const handleEscape = (event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault(); closeProfile({ returnFocus: true });
-    };
-    globalThis.addEventListener?.('pointerdown', handlePointerDown);
-    globalThis.addEventListener?.('keydown', handleEscape);
-    return () => {
-      globalThis.removeEventListener?.('pointerdown', handlePointerDown);
-      globalThis.removeEventListener?.('keydown', handleEscape);
-    };
-  }, [closeProfile, profileVisible]);
-
-  const openIdentityRack = () => { if (identityRack) { setIdentityOpen(true); setProfileVisible(false); } };
   return <main ref={rootRef} tabIndex={-1} className="visitor-grid-world system-workflow" data-workbench data-public-header={renderHeader ? true : undefined} data-layout={layout.mode}
     aria-label="Published INSCAPE composition" data-lattice-menu-surface data-guide-mode={document.appearance?.guideMode}
     >
     {renderHeader?.(identityRack)}
     <WorkbenchViewControls entryTarget={entryTarget} hostRef={rootRef} />
     <SharedDisplayToolWindows readOnly  />
-    {profileVisible && <LatticeProfileRail collapsed entries={[]} identityControlRef={identityControlRef} identityOnly
-      identityExpanded={identityOpen} officialIdentity={officialIdentity} onIdentityActivate={openIdentityRack} />}
     <footer className="visitor-grid-world__dock"><nav aria-label="Published profile navigation">
       <SharedDisplayToolsLauncher readOnly  />
-      <button aria-expanded={document.workbench ? identityOpen : profileVisible} aria-label="Profile" data-visitor-profile-trigger
-        onClick={document.workbench ? () => setIdentityOpen(current => !current) : toggleProfile} ref={profileDockControlRef} type="button">PROFILE</button>
       {((!renderHeader && onReturn) || onExit) && <div className="visitor-grid-world__actions">
         {!renderHeader && onReturn && <button onClick={onReturn} type="button">RETURN</button>}
         {onExit && <button onClick={onExit} type="button">EXIT</button>}
       </div>}
     </nav>{!renderHeader && <strong aria-label="INSCAPE" className="visitor-grid-world__brand"><span aria-hidden="true" /></strong>}</footer>
-    {identityOpen && identityRack && <Suspense fallback={<p role="status">Opening Identity…</p>}>
-      <IdentityModule key={document.profile.address} model={identityRack}
-        initialWindow={identityWindow} onWindowChange={document.workbench ? changeIdentityWindow : undefined}
-        onClose={() => setIdentityOpen(false)} returnFocus={profileDockControlRef.current} />
-    </Suspense>}
     <WorkbenchCanvasContent>
     {document.keeperDocks?.length > 0 && <Suspense fallback={null}>
       <KeeperWorkbench records={document.keeperDocks} profileAddress={document.profile.address}

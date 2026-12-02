@@ -168,13 +168,21 @@ for (const width of [1440, 390]) test(`canvas crops without loss; outside editin
     await imageAt(page, 0).locator('.artwork-svg-status').waitFor({ state: 'detached' }); await settle(page);
     const points = await page.evaluate(() => {
       const image = document.querySelector('.image-module__canvas').getBoundingClientRect();
+      const raster = document.querySelectorAll('.image-module__canvas')[1].getBoundingClientRect();
       const host = document.querySelector('main.system-workflow'), frame = host.getBoundingClientRect();
       const clip = document.querySelector('.workbench-canvas-content').style;
       const number = key => parseFloat(clip.getPropertyValue(`--canvas-${key}`));
+      const canvasRight = frame.left + number('left') + number('width');
+      // Probe the crossing raster itself, away from the midpoint resize handle.
+      // Its DOM rectangle retains the uncropped geometry even when paint clips.
+      const outside = [canvasRight + 8, raster.y + raster.height / 2];
       return { svg: [image.x + image.width / 2, image.y + image.height / 2],
-        outside: [frame.left + number('left') + number('width') + 8, frame.top + number('top') + number('height') / 2],
+        outside, outsideCanvas: outside[0] > canvasRight,
+        withinRaster: outside[0] > raster.left && outside[0] < raster.right
+          && outside[1] > raster.top && outside[1] < raster.bottom,
         background: getComputedStyle(host).backgroundColor.match(/\d+/g).map(Number) };
     });
+    assert.ok(points.outsideCanvas && points.withinRaster, 'pixel probe crosses the raster beyond the authored canvas');
     const screenshot = await page.screenshot({ path: join(output, `clipped-detail-${width}.png`) });
     const painted = await page.evaluate(async ({ data, points }) => {
       const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode();

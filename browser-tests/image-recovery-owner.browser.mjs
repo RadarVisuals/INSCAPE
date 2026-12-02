@@ -28,7 +28,7 @@ test('Owner Image Retry remains reachable beside Image settings on pointer and t
             media: { ...draft.imageModules[0].artwork.asset.media, url: 'https://recovery.test/failed.webp' } } } }];
         draft.workbench.imageModules = [{ id: draft.imageModules[0].id, open: true,
           position: { left: size ? 900 : width > 900 ? 300 : 32, top: size ? 780 : 180 } }];
-        localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+        window.__motionSeed(draft); window.__motionRemount();
       }, { width, size });
       await page.getByRole('status').filter({ hasText: 'Artwork unavailable' }).waitFor();
       const saved = await page.evaluate(() => localStorage.getItem(window.__motionKey));

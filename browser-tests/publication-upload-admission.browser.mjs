@@ -75,7 +75,7 @@ for (const [scenario, width] of [['accepted', 1440], ['accepted', 390], ['refuse
       const page = await browser.newPage({ viewport: { width, height: 900 } }); page.setDefaultTimeout(10_000);
       const errors = []; page.on('pageerror', error => errors.push(error.message));
       const state = await fixture(page, scenario);
-      const rack = page.getByRole('complementary', { name: 'Publish profile' });
+      const rack = page.getByRole('complementary', { name: 'Publish' });
       await page.getByRole('button', { name: 'Prepare publication', exact: true }).click();
       assert.equal(state.requests.length, 0, 'opening and preparing require no request or signature');
       assert.equal(await page.evaluate(() => window.__uploadState.signatures), 0);
@@ -107,11 +107,11 @@ for (const [scenario, width] of [['accepted', 1440], ['accepted', 390], ['refuse
           await page.evaluate(() => window.__approveUpload());
         }
         if (['accepted', 'write-refused', 'service-updated'].includes(scenario)) {
-          await page.getByRole('button', { name: 'Publish to profile', exact: true }).waitFor();
+          await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).waitFor();
           assert.equal(state.uploads, 1);
           assert.equal(state.requests.length, scenario === 'service-updated' ? 3 : 2);
           if (scenario === 'write-refused') {
-            const publish = page.getByRole('button', { name: 'Publish to profile', exact: true });
+            const publish = page.getByRole('button', { name: 'Confirm publication in wallet', exact: true });
             await publish.click();
             await page.waitForFunction(() => window.__uploadState.writes === 1);
             await publish.click();
@@ -122,11 +122,11 @@ for (const [scenario, width] of [['accepted', 1440], ['accepted', 390], ['refuse
         } else if (scenario !== 'unmount') {
           const text = { refused: 'authorization was not completed', 'invalid-profile': 'Universal Profile on LUKSO mainnet', 'profile-change': 'profile, wallet or presentation changed', quota: 'hourly upload limit', 'wrong-cid': 'CID verification failed', 'document-rejected': 'upload service rejected this prepared document' }[scenario];
           await rack.getByRole('status').filter({ hasText: text }).waitFor();
-          assert.equal(await page.getByRole('button', { name: 'Publish to profile', exact: true }).count(), 0);
+          assert.equal(await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).count(), 0);
           if (scenario === 'wrong-cid') {
             state.corrected = true;
             await page.getByRole('button', { name: 'Check uploaded presentation again' }).click();
-            await page.getByRole('button', { name: 'Publish to profile', exact: true }).waitFor();
+            await page.getByRole('button', { name: 'Confirm publication in wallet', exact: true }).waitFor();
             assert.equal(state.requests.length, 2);
             assert.equal(state.uploads, 1);
             assert.equal(await page.evaluate(() => window.__uploadState.signatures), 1);

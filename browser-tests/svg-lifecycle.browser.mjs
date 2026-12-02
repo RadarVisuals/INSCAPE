@@ -1,3 +1,4 @@
+import { observeSvgFirstPaint } from './fixtures/observeSvgFirstPaint.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -315,4 +316,140 @@ test('an unavailable SVG source fails visibly and a new attempt recovers', { tim
     await page.screenshot({ path:`${output}/source-retry-failure.png` }).catch(() => {});
     throw error;
   } finally { await browser.close(); }
+});
+
+test('Gallery first paint is decoded, static and transparent while its live SVG remains isolated and animated', { timeout: 30000 }, async () => {
+  const { browser, page } = await open();
+let release;
+try {
+  await mkdir(output, { recursive: true });
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(observeSvgFirstPaint);
+  await page.addInitScript(() => {
+    window.firstPaintReports = []; window.firstPaintUrls = new Set();
+    const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
+    URL.createObjectURL = blob => { const url = create(blob); window.firstPaintUrls.add(url); return url; };
+    URL.revokeObjectURL = url => { window.firstPaintUrls.delete(url); return revoke(url); };
+    addEventListener('message', event => { if (event.data?.type === 'first-paint-script') window.firstPaintReports.push(event.data); });
+  });
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/.netlify/functions/artwork-document', async route => { await gate; await route.continue(); });
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="240" viewBox="0 0 280 120">
+    <rect x="20" y="10" width="70" height="35" fill="#e73b52"><animate attributeName="fill" values="#e73b52;#3be752;#e73b52" dur="0.5s" repeatCount="indefinite"/></rect>
+    <rect x="110" y="55" width="90" height="45" fill="#e1c9b5" opacity=".5"/>
+    <script><![CDATA[
+      let access = false; try { top.document.body.dataset.leaked = 'true'; access = true; } catch {}
+      top.postMessage({ type: 'first-paint-script', access }, '*');
+    ]]></script></svg>`;
+  const data = `data:image/svg+xml;base64,${Buffer.from(source).toString('base64')}`;
+  await page.goto(`${origin}/browser-tests/svg-lifecycle-fixture.html?first-paint&source=${encodeURIComponent(data)}`, { waitUntil: 'domcontentloaded' });
+  const host = page.getByRole('region', { name: 'Projected host', exact: true });
+  await host.locator('[data-svg-first-paint="ready"]').waitFor();
+  await host.locator('.artwork-svg-host').evaluate(node => { node.parentElement.style.background = 'rgb(23, 49, 71)'; });
+  const viewport = host.locator('.artwork-svg-viewport');
+  const pixels = async name => {
+    const png = await viewport.screenshot({ path: `${output}/${name}.png` });
+    return page.evaluate(async base64 => {
+      const image = new Image(); image.src = `data:image/png;base64,${base64}`; await image.decode();
+      const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
+      return [[40, 40], [130, 130], [240, 180]].map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+    }, png.toString('base64'));
+  };
+  const first = await pixels('first-paint');
+  await page.waitForTimeout(330);
+  const still = await pixels('static-first-paint');
+  assert.deepEqual(first, still, 'The canvas is static, including authored SMIL animation');
+  assert.deepEqual(first[2], [23, 49, 71, 255], 'Transparent artwork preserves its real background');
+  assert.ok(first[1].slice(0, 3).every((value, i) => Math.abs(value - [124, 125, 126][i]) <= 1), 'Alpha is painted once');
+  assert.equal(await host.locator('iframe').getAttribute('data-svg-paint'), 'loading', 'A preview never claims the live document is ready');
+  assert.deepEqual(await page.evaluate(() => window.firstPaintReports), [], 'SVG scripts do not run in the preview');
+  assert.equal(await page.evaluate(() => window.firstPaintUrls.size), 0, 'Static first paint creates no object URLs');
+  assert.deepEqual(await page.evaluate(() => ({
+    sources: [...window.svgFirstPaintPixels.sources].filter(node => node.width && node.height).length,
+    copies: [...window.svgFirstPaintPixels.copies].filter(node => node.width && node.height).length,
+  })), { sources: 1, copies: 2 }, 'Both display copies share one static source snapshot');
+  release();
+  await host.locator('iframe[data-svg-paint="ready"]').waitFor();
+  await host.locator('.artwork-svg-first-paint').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => window.firstPaintReports.length === 3 && window.firstPaintUrls.size === 0);
+  const live = await pixels('live-first-frame');
+  await page.waitForTimeout(160);
+  const animated = await pixels('live-animated');
+  assert.notDeepEqual(live[0], animated[0], 'The live isolated SVG retains its animation');
+  assert.deepEqual(live.slice(1), first.slice(1), 'Native stretch geometry, transparency and alpha match the live document even with a different viewBox aspect ratio');
+  assert.deepEqual(await page.evaluate(() => window.firstPaintReports.map(value => value.access)), [false, false, false]);
+  assert.equal(await page.evaluate(() => document.body.dataset.leaked), undefined);
+  await page.getByRole('button', { name: 'Unmount artwork' }).click();
+  assert.equal(await page.locator('iframe, .artwork-svg-first-paint').count(), 0);
+  assert.equal(await page.evaluate(() => window.firstPaintUrls.size), 0);
+  assert.ok(await page.evaluate(() => [...window.svgFirstPaintPixels.sources, ...window.svgFirstPaintPixels.copies].every(node => node.width === 0 && node.height === 0)), 'Unmount releases every retained backing store');
+  assert.deepEqual(errors, []);
+  const report = { first, still, live, animated, errors, isolatedScripts: 3, bridgeCopies: 2, sharedSourceCanvas: 1, urlsAfterReady: 0, framesAfterUnmount: 0 };
+  await writeFile(`${output}/first-paint.json`, JSON.stringify(report, null, 2));
+} finally { release?.(); await browser.close(); }
+
+});
+
+test('Gallery first-paint readiness belongs to its current A/B/A document and ends on retirement', { timeout: 30000 }, async () => {
+  const { browser, page } = await open();
+  let hold = false, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  try {
+    await page.route(`${origin}/__first_paint_source__`, route => route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' }));
+    await page.route('**/.netlify/functions/artwork-document', async route => {
+      if (hold) await gate;
+      await route.continue().catch(() => {});
+    });
+    await page.addInitScript(observeSvgFirstPaint);
+    await page.goto(`${origin}/__first_paint_source__`);
+    await page.evaluate(async () => {
+      const refresh = (await import('/@react-refresh')).default;
+      refresh.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => type => type; window.__vite_plugin_react_preamble_installed__ = true;
+      const React = (await import('/@id/react')).default;
+      const { createRoot } = (await import('/@id/react-dom/client')).default;
+      const Projected = (await import('/src/artwork/ProjectedSvgArtwork.jsx')).default;
+      const { ArtworkPreparation } = await import('/src/artwork/ArtworkPreparation.jsx');
+      window.firstPaintReady = []; window.firstPaintUrls = new Set();
+      const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
+      URL.createObjectURL = blob => { const url = create(blob); window.firstPaintUrls.add(url); return url; };
+      URL.revokeObjectURL = url => { window.firstPaintUrls.delete(url); return revoke(url); };
+      const sources = Object.fromEntries([['A', '#1b7a89'], ['B', '#c45438']].map(([key, color]) => [key,
+        'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="280" height="240"><rect width="280" height="240" fill="${color}"/></svg>`)]));
+      function Fixture() {
+        const [source, setSource] = React.useState('A'), [mounted, setMounted] = React.useState(true);
+        window.changeFirstPaintSource = setSource; window.mountFirstPaint = setMounted;
+        return React.createElement(ArtworkPreparation.Provider, { value: node => node }, mounted &&
+          React.createElement('div', { style: { position: 'relative', width: 280, height: 240 } },
+            React.createElement(Projected, { src: sources[source], htmlViewport: true, width: 280, height: 240,
+              dimensions: { width: 280, height: 240 }, onReady: () => window.firstPaintReady.push(source) })));
+      }
+      createRoot(document.getElementById('root')).render(React.createElement(Fixture));
+    });
+    await page.locator('iframe[data-svg-paint="ready"]').waitFor();
+    await page.waitForFunction(() => window.firstPaintUrls.size === 0);
+    hold = true;
+    for (const [source, expected] of [['B', [196, 84, 56, 255]], ['A', [27, 122, 137, 255]]]) {
+      await page.evaluate(value => window.changeFirstPaintSource(value), source);
+      await page.locator('iframe[data-svg-paint="loading"]').waitFor({ state: 'attached' });
+      await page.locator('[data-svg-first-paint="ready"]').waitFor();
+      assert.equal(await page.locator('iframe').evaluate(node => getComputedStyle(node).visibility), 'hidden',
+        'The current static paint masks its unready live document');
+      const pixel = await page.locator('[data-svg-first-paint="ready"]').evaluate(node =>
+        [...node.getContext('2d').getImageData(0, 0, 1, 1).data]);
+      assert.deepEqual(pixel, expected, 'The bridge uses the current source, not a revoked previous snapshot');
+      assert.equal(await page.locator('iframe[data-svg-paint="ready"]').count(), 0);
+    }
+    await page.evaluate(() => window.mountFirstPaint(false));
+    await page.waitForFunction(() => window.firstPaintUrls.size === 0 && !document.querySelector('iframe') && [...window.svgFirstPaintPixels.sources, ...window.svgFirstPaintPixels.copies].every(node => node.width === 0 && node.height === 0));
+    await page.evaluate(() => window.mountFirstPaint(true));
+    await page.locator('[data-svg-first-paint="ready"]').waitFor();
+    assert.equal(await page.locator('iframe[data-svg-paint="ready"]').count(), 0, 'Retiring A ends its live readiness');
+    release();
+    await page.locator('iframe[data-svg-paint="ready"]').waitFor();
+    await page.waitForFunction(() => window.firstPaintUrls.size === 0);
+    assert.deepEqual(await page.evaluate(() => window.firstPaintReady), ['A', 'A'], 'Cancelled B never reports ready');
+    await page.evaluate(() => window.mountFirstPaint(false));
+    await page.waitForFunction(() => window.firstPaintUrls.size === 0 && !document.querySelector('iframe') && [...window.svgFirstPaintPixels.sources, ...window.svgFirstPaintPixels.copies].every(node => node.width === 0 && node.height === 0));
+  } finally { release(); await browser.close(); }
 });

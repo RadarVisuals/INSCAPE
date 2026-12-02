@@ -1,0 +1,58 @@
+.card {
+  position: relative;
+  --rim-power: .35;
+}
+.rim {
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  overflow: hidden;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--rim-power);
+  pointer-events: none;
+  z-index: 1;
+}
+.rim i {
+  position: absolute; left: 37%; top: 0; width: 360px; height: 250px;
+  background: radial-gradient(ellipse closest-side, var(--rim-color,#e0b792), transparent 98%);
+  translate: -50% -50%;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .card:hover .rim i { will-change: transform; }
+}
+.surface {
+  background: radial-gradient(ellipse at 32% 28%,var(--static-crest,#664d3c),var(--static-base,#201d1a) 72%);
+}
+.surface::after { background: linear-gradient(90deg, transparent 37%, #090e1017 54%, #090e105c); }
+.film-grain {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url('/assets/visitor/output-dither.png') repeat 0 0 / var(--grain-tile,128px) var(--grain-tile,128px);
+  mix-blend-mode: soft-light; opacity: .32;
+}
+.art { overflow: hidden; filter: var(--cast-shadow,none); }
+.filter-defs { position: absolute; pointer-events: none; }
+@media (prefers-reduced-motion:no-preference) {
+  .art .fluttering { filter: url(#edge-wave); }
+  .art { transition: translate 180ms ease-out; }
+}
+footer { margin: 15px 6px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; color: #b7bfba; font-size: 12px; }
+.picker { position: relative; cursor: pointer; color: #e4e6df; text-decoration: underline; text-underline-offset: 3px; }
+.picker input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.picker:focus-within { outline: 1px solid currentColor; outline-offset: 3px; }
+#feedback { font-size: 12px; margin: 8px 6px; max-width: none; user-select: all; }
+#feedback:empty { display: none; }
+@media (max-width:620px) {
+  .surface::after { background: linear-gradient(0deg,#10141696,transparent 58%); }
+  .identity { background: none; }
+  .controls { flex-wrap: wrap; }
+  .controls button { padding-inline: 8px; }
+  #tuning label { grid-template-columns: 1fr; gap: 2px; }
+  #tuning input { margin-top: 3px; }
+}
+@media (max-width:360px) {
+  .controls { display: grid; grid-template-columns: 1fr 1fr; }
+  #reset { margin: 0; }
+}
+

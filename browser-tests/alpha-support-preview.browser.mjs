@@ -14,7 +14,7 @@ test('publication rack keeps technical support evidence out of the normal path',
     await publishButton.waitFor({ state: 'visible', timeout: 10_000 });
     assert.equal(await publishButton.isEnabled(), true);
     await publishButton.evaluate((button) => button.click());
-    const rack = frame.getByRole('complementary', { name: 'Publish profile' });
+    const rack = frame.getByRole('complementary', { name: 'Publish' });
     await rack.waitFor({ state: 'visible', timeout: 10_000 });
     const support = rack.getByRole('region', { name: 'Alpha support' });
     assert.equal(await support.count(), 0, 'technical support detail appears only after a publication error');

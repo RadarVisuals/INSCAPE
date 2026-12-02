@@ -1,4 +1,6 @@
-import { assertValidSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { assertValidProfileDocumentV9 } from '../profileDocument/domain/profileDocumentV9Validation.js';
+import { publishedWorkbenchCollection } from '../profileDocument/storage/ownerDraftReconciliation.js';
+import { currentStudioDraft } from './domain/studioComposition.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../library/config.js';
 import { textRecoveries, workbenchTextRecovery } from '../text/textEditRecovery.js';
 import { workbenchLayoutKey } from './workbenchLayoutKey.js';
@@ -10,7 +12,7 @@ import { curatedSnapshot } from '../library/curatedSnapshots.js';
 import { validateWorkspaceRows } from '../workspace/validateWorkspaceRows.js';
 import { committedWorkspace, recordExport, restoreWorkspaceRows, workspaceSession } from '../workspace/profileWorkspace.js';
 import { assetIds, equivalent, mergeBackup, visitCanvasReferences } from './workspaceBackupMerge.js';
-import { currentLocalDraft, createWorkbenchCollection, isWorkbenchCollection, assertValidWorkbenchCollection, projectWorkbenchDraft, WORKBENCH_COLLECTION_LIMIT } from './domain/workbenchCollection.js';
+import { currentLocalDraft, createWorkbenchCollection, isWorkbenchCollection, assertValidWorkbenchCollection, projectWorkbenchDraft, MAX_WORKBENCHES, WORKBENCH_COLLECTION_LIMIT } from './domain/workbenchCollection.js';
 
 export const WORKBENCH_BACKUP_TYPE = 'inscape-private-workbench';
 export const WORKBENCH_BACKUP_LIMIT = WORKBENCH_COLLECTION_LIMIT + 2048;
@@ -19,7 +21,7 @@ const keys = ['type', 'version', 'createdAt', 'draft'];
 export function serializeWorkbenchBackup(draft, createdAt = new Date().toISOString()) {
   const collection = isWorkbenchCollection(draft);
   const backup = { type: WORKBENCH_BACKUP_TYPE, version: collection ? 2 : 1, createdAt,
-    draft: collection ? assertValidWorkbenchCollection(draft) : assertValidSystemWorkflowDraft(draft) };
+    draft: collection ? assertValidWorkbenchCollection(draft) : currentStudioDraft(draft) };
   const source = JSON.stringify(backup);
   parseLegacyWorkbenchBackup(source, draft.profileAddress);
   return source;
@@ -36,12 +38,13 @@ export function parseLegacyWorkbenchBackup(source, profile) {
     || typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt)))
     throw new Error('This is not a supported INSCAPE Workbench backup.');
   const candidate = value.draft;
-  const draft = isWorkbenchCollection(candidate) ? assertValidWorkbenchCollection(candidate) : assertValidSystemWorkflowDraft(candidate);
+  const draft = isWorkbenchCollection(candidate) ? assertValidWorkbenchCollection(candidate) : currentStudioDraft(candidate);
   if (draft.profileAddress !== normalizeProfileAddress(profile)) throw new Error('This backup belongs to a different Universal Profile.');
   return { ...value, draft: structuredClone(draft) };
 }
 
 export function summarizeWorkbenchBackup(draft) {
+  if (isWorkbenchCollection(draft) && draft.activeId === null) return 'No local compositions.';
   if (isWorkbenchCollection(draft)) return `${draft.workbenches.length} Workbenches: ${draft.workbenches.map(item => item.name).join(', ')}. Active: ${
     draft.workbenches.find(item => item.id === draft.activeId).name}. ${summarizeWorkbenchBackup(projectWorkbenchDraft(draft))}`;
   return [
@@ -49,7 +52,7 @@ export function summarizeWorkbenchBackup(draft) {
     ['Shapes', draft.shapes?.length || 0],
     ['Keeper docks', draft.keeperDocks?.length || 0],
     ['Groups', draft.workbenchGroups?.length || 0],
-    ['Bento cells', draft.composition?.cells?.length ?? 0],
+    ['Bento cells', draft.cells?.length ?? 0],
   ].map(([name, count]) => `${count} ${name}`).join(' · ');
 }
 
@@ -85,7 +88,7 @@ function finishRestore(storage, profile, layoutIds) {
 }
 
 const workspaceKind = 'inscape-workspace-backup';
-const workspaceBackupVersion = 3;
+const workspaceBackupVersion = 4;
 const recordKinds = ['library', 'workbenches', 'textRecovery'];
 const decoded = rows => Object.fromEntries(recordKinds.map(key => [key, JSON.parse(rows[key])]));
 const encoded = workspace => Object.fromEntries(recordKinds.map(key => [key, workspace[key] === null ? null : JSON.stringify(workspace[key])]));
@@ -112,7 +115,7 @@ function validatePortable(workspace, profile) {
     const ids = new Set(group.workbenches.map(item => item.id));
     for (const id of ids) recoveryContexts.add(profile + '/' + id);
     const view = { profileAddress: profile, entries: group.workbenches.map(item => ({ id: item.id, draft: projectWorkbenchDraft(group, item.id) })) };
-    for (const surface of group.workbenches.map(item => item.content.composition)) {
+    for (const surface of group.workbenches.map(item => item.content)) {
       const [issue] = compositionLinkProblems(surface, view);
       if (issue) throw Error('Unresolved canvas link ' + issue.id + '. ' + issue.reason);
     }
@@ -139,19 +142,31 @@ export function parseWorkbenchBackup(source, profile) {
   let value;
   try { value = JSON.parse(source); } catch { throw Error('Choose a valid INSCAPE Workbench JSON backup.'); }
   if (value?.kind !== workspaceKind) return parseLegacyWorkbenchBackup(source, profile);
-  if (value.schemaVersion !== workspaceBackupVersion) throw Error('Unsupported workspace backup schema version: ' + value.schemaVersion);
+  if (![3, workspaceBackupVersion].includes(value.schemaVersion)) throw Error('Unsupported workspace backup schema version: ' + value.schemaVersion);
   const active = normalizeProfileAddress(profile);
   if (!active || value.chainId !== LUKSO_CHAIN_ID || value.profileAddress !== active)
     throw Error('Open the matching workspace for profile ' + value.profileAddress + ' on chain ' + value.chainId + '.');
-  if (!exactRecord(value, ['kind','schemaVersion','chainId','profileAddress','exportedAt','workspaceRevision','workspace'])
+  const publicationKeys = value.schemaVersion === 4 ? ['publication'] : [];
+  if (publicationKeys.length) {
+    const publication = value.publication;
+    if (publication?.status === 'verified' && exactRecord(publication, ['status', 'document'])) {
+      const document = assertValidProfileDocumentV9(publication.document);
+      if (document.profile.address !== active) throw Error('The publication belongs to a different profile.');
+    } else if (!exactRecord(publication, ['status']) || !['unpublished', 'local-only'].includes(publication.status)) {
+      throw Error('Invalid publication in workspace backup.');
+    }
+  }
+  if (!exactRecord(value, [...publicationKeys, 'kind','schemaVersion','chainId','profileAddress','exportedAt','workspaceRevision','workspace'])
     || !Number.isSafeInteger(value.workspaceRevision) || value.workspaceRevision < 0
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
+  if (value.workspace.workbenches) value.workspace.workbenches = isWorkbenchCollection(value.workspace.workbenches)
+    ? assertValidWorkbenchCollection(value.workspace.workbenches) : createWorkbenchCollection(currentLocalDraft(value.workspace.workbenches));
   validatePortable(value.workspace, value.profileAddress);
   return value;
 }
 
-function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exportedAt) {
+function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exportedAt, publication = { status: 'local-only' }) {
   const workspace = decoded(rows);
   workspace.textRecovery = workbenchTextRecovery(workspace.textRecovery, profileAddress);
   validateWorkspaceRows(encoded(workspace), profileAddress);
@@ -169,7 +184,7 @@ function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exporte
   }
   validatePortable(workspace, profileAddress);
   return JSON.stringify({ kind: workspaceKind, schemaVersion: workspaceBackupVersion, chainId: LUKSO_CHAIN_ID, profileAddress,
-    exportedAt, workspaceRevision, workspace });
+    exportedAt, workspaceRevision, workspace, publication });
 }
 
 export function serializeWorkspaceRecovery(address) {
@@ -180,12 +195,28 @@ export function serializeWorkspaceRecovery(address) {
   return serializeWorkspaceRows(profile, session.rows, session.lastCommittedWorkspaceRevision ?? 0, new Date().toISOString());
 }
 
-export async function exportWorkspaceBackup(address, requestDownload) {
+async function resolveBackupPublication(profile) {
+  const { publishedProfileResolutionStore } = await import('../profileDocument/state/publishedProfileResolutionStore.js');
+  return publishedProfileResolutionStore.resolve(profile);
+}
+
+export async function exportWorkspaceBackup(address, requestDownload, resolvePublication = resolveBackupPublication) {
   const profileAddress = normalizeProfileAddress(address);
+  let resolution;
+  try { resolution = await resolvePublication(profileAddress); } catch { /* Local work can still be exported offline. */ }
+  let publication = { status: 'local-only' };
+  if (!resolution?.busy && resolution?.status === 'RESOLVED') {
+    const document = assertValidProfileDocumentV9(resolution.document);
+    if (document.profile.address !== profileAddress) throw Error('The publication belongs to a different profile.');
+    publication = { status: 'verified', document };
+  } else if (resolution?.status === 'UNAVAILABLE' && !resolution.busy && resolution.address === profileAddress) {
+    publication = { status: 'unpublished' };
+  }
   const base = await committedWorkspace(profileAddress);
   const exportedAt = new Date().toISOString(), workspaceRevision = base.lastCommittedWorkspaceRevision;
-  await requestDownload(serializeWorkspaceRows(profileAddress, base.rows, workspaceRevision, exportedAt));
+  await requestDownload(serializeWorkspaceRows(profileAddress, base.rows, workspaceRevision, exportedAt, publication), publication.status);
   await recordExport(profileAddress, workspaceRevision, exportedAt);
+  return publication.status;
 }
 
 export function workspaceCounts(workspace) {
@@ -215,16 +246,35 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
     catch (error) { if (mode === 'replace' && key === 'workbenches') return [key, null]; throw error; }
   }));
   const incoming = legacy ? { library: null, workbenches: backup.draft, textRecovery: null } : backup.workspace;
+  // Stable per-file IDs keep repeated Merge operations from multiplying conflicts.
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+  const importKey = Array.from(new Uint8Array(digest, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+  const publication = backup.publication?.document;
+  if (publication) {
+    const published = publishedWorkbenchCollection(publication);
+    if (published) {
+      // Normalize optional metadata before comparing a public work with its local draft.
+      for (const work of published.workbenches) {
+        const draft = incoming.workbenches?.workbenches.find(item => item.id === work.id);
+        if (!draft) continue;
+        if (!work.introduction && !Object.hasOwn(draft, 'introduction')) delete work.introduction;
+        if (!work.thumbnailCrop && !Object.hasOwn(draft, 'thumbnailCrop')) delete work.thumbnailCrop;
+      }
+      incoming.workbenches = mergeBackup(incoming, { workbenches: published }, 'published', importKey).workspace.workbenches;
+    }
+  }
   let workspace, stats;
-  if (mode === 'merge') ({ workspace, stats } = mergeBackup({ ...local, textRecovery: workbenchTextRecovery(local.textRecovery, profile) }, incoming));
+  if (mode === 'merge') ({ workspace, stats } = mergeBackup({ ...local, textRecovery: workbenchTextRecovery(local.textRecovery, profile) }, incoming, 'imported', importKey));
   else workspace = legacy ? { ...local, workbenches: backup.draft } : incoming;
   const blocked = legacy && mode === 'replace' && local.textRecovery
     ? 'Resolve pending text before replacing Workbenches from a legacy file, or choose Merge.' : null;
+  if (workspace.workbenches?.workbenches?.length > MAX_WORKBENCHES)
+    throw Error('This restore needs ' + workspace.workbenches.workbenches.length + ' local compositions. Studio can hold ' + MAX_WORKBENCHES + '. Your workspace has not been changed.');
   const rows = encoded(workspace);
   for (const key of recordKinds) if (equivalent(workspace[key], local[key]) && base.rows[key] !== null && local[key] !== null) rows[key] = base.rows[key];
   if (local.workbenches && !isWorkbenchCollection(local.workbenches) && isWorkbenchCollection(workspace.workbenches)) {
     try {
-      const current = assertValidSystemWorkflowDraft(local.workbenches);
+      const current = currentStudioDraft(local.workbenches);
       if (equivalent(current, local.workbenches) && equivalent(createWorkbenchCollection(current), workspace.workbenches))
         rows.workbenches = base.rows.workbenches;
     } catch { /* Explicit Replace can repair an invalid local draft. */ }
@@ -234,14 +284,14 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
     const restored = workspace.workbenches;
     validatePortable({ ...incoming, workbenches: isWorkbenchCollection(restored) ? restored : createWorkbenchCollection(restored) }, profile);
   }
-  else if (mode === 'merge') {
+  else if (mode === 'merge' || publication) {
     validateWorkspaceRows(rows, profile);
     validatePortable({ ...workspace, library: null }, profile);
   }
   await checkCapacity(rows, base.rows);
   Object.freeze(base.rows);
   return Object.freeze({ profile, mode, base: Object.freeze(base), rows: Object.freeze(rows), stats, legacy, blocked,
-    localCounts: workspaceCounts(local), incomingCounts: workspaceCounts(incoming) });
+    localCounts: workspaceCounts(local), incomingCounts: workspaceCounts(incoming), publicationStatus: backup.publication?.status || 'local-only' });
 }
 
 export async function applyWorkspaceRestore(plan, isCurrent) {

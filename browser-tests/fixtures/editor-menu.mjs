@@ -87,7 +87,7 @@ export async function editorDestination(page, name) {
   }
   return trigger;
 }
-export async function editorOverview(page) { await page.getByRole('button', { name: 'Back to Gallery', exact: true }).click(); }
+export async function editorOverview(page) { await page.getByRole('button', { name: 'Back to Manage compositions', exact: true }).click(); }
 export const editSelectedWork = page => page.getByRole('complementary', { name: 'Work details', exact: true }).getByRole('button', { name: /^Edit .+ in Studio$/ }).click();
 export async function choosePointer(page, name, visitor = false) {
   if (visitor) return page.getByRole('button', { name: 'Hand tool', exact: true }).click();

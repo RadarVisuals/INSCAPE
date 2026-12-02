@@ -1,10 +1,19 @@
 # Inscape engineering map
 
-Source-based guide, updated during the 29 October 2026 consolidation. This is an implementation map, not product authority or release approval. Read `AGENTS.md`, [the active contract](INSCAPE_ACTIVE_CONTRACT.md) and [creative intent](INSCAPE_CREATIVE_INTENT.md) first. Check the actual branch and dirty tree; earlier green results do not verify later source.
+Source-based guide, updated during the 2 December 2026 cleanup. This is an implementation map, not product authority or release approval. Read `AGENTS.md`, [the active contract](INSCAPE_ACTIVE_CONTRACT.md) and [creative intent](INSCAPE_CREATIVE_INTENT.md) first. Check the actual branch and dirty tree; earlier green results do not verify later source.
 
 The application checkout is `remediation-2026-10-19-shared-checkpoint/work` inside the saved Inscape project. The parent directory contains supporting evidence and other checkouts. Do not switch to a different checkout or reconstruct the application from historical helper scripts. Preserve unrelated local work and exclude the protected handoff from every read, inventory and snapshot.
 
-The [29 October consolidation plan](audits/2026-10-29/codebase-consolidation/PLAN.md) defines the current bounded work. Its [progress record](audits/2026-10-29/codebase-consolidation/progress.json) links execution evidence and the final report outside the source inventory. The [23 October plan](audits/2026-10-23/code-quality-plan.md) and its progress record describe that earlier round. Local implementation is not automatically committed, pushed, published or deployed.
+The [29 October consolidation plan](audits/2026-10-29/codebase-consolidation/PLAN.md) and [23 October plan](audits/2026-10-23/code-quality-plan.md) describe earlier rounds. Their evidence does not verify the current source. Local implementation is not automatically committed, pushed, published or deployed.
+
+## Hosting the editor from a wireframe
+
+See [the one-tile example](../browser-tests/wireframe-editor.jsx). The tile mounts the real owner boundary only after selection. The example's profile and seed works are local test data.
+
+- Use the current owner's authoring permission for `ownerAuthoringEnabled`, the authorized workspace address for `workspaceProfileAddress`, and the selected profile address for `viewedProfileAddress`. In production these come from the connected session. The example simulates that session.
+- Pass the selected composition ID as `requestedWorkId`. Handle `onEditorDocumentChange` when the editor selects or creates another work. Supply `returnLabel` and `onReturnToWorks` for the return button. The editor checks pending edits and confirms storage before invoking it.
+- The editor entry opens the profile workspace and acquires exclusive editing access. Keep the same browser origin when accessing existing local drafts. A new origin needs a workspace backup and restore. The example uses real IndexedDB for its own test profile.
+- The one-tile example demonstrates local editing. The full app additionally supplies its history departure guard, verified published resolution for published-only recovery, wallet publication context, and publication confirmation callback. See the owner workspace in `src/App.jsx` for those integrations.
 
 ## Follow the owner of the fact
 
@@ -13,14 +22,16 @@ Paths below are relative to the checkout. Files in the public workflow directory
 | Fact or action | Current owner and boundary |
 | --- | --- |
 | Editor authority | `src/systemWorkflow/ProfileEditingBoundary.jsx` and `src/systemWorkflow/profileEditorLease.js`. Runtime's keyed profile and Workbench sessions control lifetime. Window focus never grants write authority. |
+| Opening and leaving one work | `OwnerWorkbenchSession.jsx` opens the requested work ID for the active profile. `useEditorDeparture.js` captures the live layout and confirms storage before leaving the editor. `src/navigation/useApplicationNavigation.js` supplies the return action and handles browser history. |
 | Compositions, saving and Undo | `src/systemWorkflow/systemWorkflowDraftStore.js` and `src/systemWorkflow/domain/workbenchCollection.js`. Activation-scoped interfaces explicitly guard writers; obsolete callbacks cannot acquire a new context. Failed persistence must not become accepted content. |
-| Workbench selection and tool target | `useWorkbenchSelection.js` / `workbenchSelection.js`, shared by Runtime and View. The target is derived from this model. Display placement selection, Text cursor and Library selection are distinct facts. |
-| Selection move and resize | `workbenchMoveOperation.js` and `workbenchResizeOperation.js` prepare the concrete operation used by pointer and keyboard, capture its originating scope/registrations, and expose preview, validity and synchronous commit. `WorkbenchView.jsx` connects selection, geometry and input. Modules supply resize capabilities and interpret their own content; Shape supplies its group scale limits. |
+| Workbench selection and tool target | `useWorkbenchSelection.js` / `workbenchSelection.js`, shared by Runtime and View. The target is derived from this model. Text cursor and Library selection are distinct facts. |
+| Selection move and resize | `workbenchMoveOperation.js` and `workbenchResizeOperation.js` prepare the concrete operation used by pointer and keyboard, capture its originating scope/registrations, and expose preview, validity and synchronous commit. `workbenchSelectionInput.js` attaches and disposes native input handlers; `workbenchTransformCommands.js` connects commands to the scoped operation and commit owners. Modules supply resize capabilities and interpret their own content; Shape supplies its group scale limits. |
+| Host presentation and temporary state | `WorkbenchView.jsx` renders the host, overlays and navigation. `WorkbenchViewProvider.jsx` owns live registries and temporary host state. `WorkbenchViewContext.js` defines their shared contracts; module imports do not load the host renderer. None of these becomes another persistence owner. |
 | Temporary pointer lifetime | `workbenchGestures.js` owns capture, listeners, rollback and completion for selection gestures. `ImageWindow.jsx` handles direct Image drags and nudges. Both paths use `moveWorkbenchSelection.js` for one authored Image move. Groups use the same operation. Resizes commit through `resizeWorkbenchSelection.js`. Visitor movement stays local. |
 | Camera | `WorkbenchCamera.jsx`, `useWorkbenchNavigation.js` and `useWorkbenchCameraMotion.js`. Camera travel does not rewrite authored geometry; returning restores selection through its owner. |
 | Module content and presentation | Image, Text, Shape, Keeper and other retained modules interpret their own content. `workbenchPresentationCapture.js` projects module presentation for capture. Live preview geometry is not another authoring store. |
-| Local layout cache | `useWorkbenchLayoutPersistence.js` / `workbenchLayoutStorage.js`. The cache is scoped to a Workbench and its saved baseline; changed baselines invalidate it. Current shared Display tools use `workbench:tools`; per-Display views retain Grid and lock. |
-| Tool content and availability | `WorkbenchViewContext.js` registers live module tool sources; `WorkbenchSharedTools.jsx` selects capabilities. `sharedDisplayToolRegistry.js` separately owns Display availability/portal tokens. Cleanup checks registration identity. Distinct contracts are retained because their consumers differ. |
+| Local layout cache | `useWorkbenchLayoutPersistence.js` / `workbenchLayoutStorage.js`. The cache is scoped to a Workbench and its saved baseline; changed baselines invalidate it. The retained shared-tool layout key is `workbench:tools`; it does not restore the retired Display module. |
+| Tool content and availability | `WorkbenchViewContext.js` registers live module tool sources; `WorkbenchSharedTools.jsx` selects capabilities. Cleanup checks registration identity. |
 | Library source and organization | `src/library/state/useLibraryStore.js` owns inventory/load generation; `src/library/storage/libraryWorkspacePersistence.js` owns organization persistence; `src/lattice/browser/useBrowserWorkspace.js` owns browser projection and transient selection. Current workspace reads use v9; obsolete version conversion was removed. Receiving modules interpret dropped material. |
 | Preview and publication | `useWorkbenchPreview.js` owns read-only requests. `OwnerSystemWorkflowPublicationRack.jsx` owns explicit canvas/shared-details selection and preparation; `src/profileDocument/domain/canvasPublication.js` combines selected changes with retained public versions. Unknown publication state blocks preparation. `src/profileDocument/state/useProfileDocumentPublication.js` owns the separate publication operation and its verification. Opening or changing the selection does not publish or save a draft. |
 
@@ -31,8 +42,7 @@ The 24 October continuation separates six concrete host responsibilities from Ru
 `prepareWorkbenchPreview.js` prepares the captured preview document while `useWorkbenchPreview.js`
 keeps request cancellation and stale-result rejection; `workbenchCommands.js` dispatches the shared
 toolbar/context-menu commands through existing module sessions; `OwnerWorkbenchModules.jsx`
-mounts the retained modules without adding a DOM wrapper. The seven repeated report-registration
-implementations now share one local helper, preserving Display's distinct null-report semantics.
+mounts the retained modules without adding a DOM wrapper. Report registration shares one local helper.
 
 The subsequent bounded continuation moves publication surface lifetime and focus into
 `useWorkbenchPublicationPanel.js`. `useWorkbenchPresentation.js` owns layout-session
@@ -45,7 +55,15 @@ Selection, authored content, editor authority and persistence retain their exist
 This is a bounded host cleanup, not full independence of all modules. See
 [the 24 October implementation and its build evidence](audits/2026-10-23/runtime-boundaries-2026-10-24.md).
 
-The 29 October selection-operation boundary is checked through `src/contracts/workbench.d.ts` and `tsconfig.contracts.json`: the scoped store, registration/context, capture projection, two operation adapters, gesture lifecycle and two authored commit owners. The mounted resize registry and adapters share one complete target capability; module payloads stay opaque to the host. Negative calls and virtual mutations check the actual exported bodies. Real Image/Text preparers and faulting storage are covered by `workbenchOperationIntegration.test.js`, with UI transitions in `local-workbenches.browser.mjs`. This does not make every module JSX body statically checked. Direct module-window gestures and Grid-placement resize remain outside this extraction.
+The December cleanup gives publication identity lookup to `usePublicationProfile.js`,
+verified publication projections to `workbenchPublicationState.js`, Gallery handoff geometry
+to `useWorkbenchGalleryJourney.js`, and save-retry presentation to `WorkbenchSaveRecovery.jsx`.
+The retired editable Identity window and unreachable Profile panel are removed. Official
+profile identity remains independently resolved; Gallery owns published works. In
+`OwnerWorkbenchSession.jsx`, accepted store generations refresh collection labels while
+activation alone controls editor remounts. Renaming does not replace the active editor.
+
+The selection-operation boundary is checked through `src/contracts/workbench.d.ts` and `tsconfig.contracts.json`: the scoped store, registration/context, capture projection, operation adapters, gesture lifecycle and authored commit owners. The December input/command ports extend this boundary: native selection input has no authored writer, and transform commands receive the scoped writer explicitly. The mounted resize registry and adapters share one complete target capability; module payloads stay opaque to the host. Negative calls and virtual mutations check the actual exported bodies. Real Image/Text preparers and faulting storage are covered by `workbenchOperationIntegration.test.js`, with UI transitions in `local-workbenches.browser.mjs`. This does not make every module JSX body statically checked. Direct module-window gestures and cell-placement resize remain outside this extraction.
 
 ## Two different preference policies remain
 
@@ -59,6 +77,7 @@ Run commands from the application checkout. Use focused unit and browser cases f
 
 ```powershell
 npm run lint
+npm run format:check
 npm run typecheck
 node scripts/runBrowserTests.mjs <suite-name>
 npm run build
@@ -75,7 +94,7 @@ Windows verification resolves one PowerShell executable: `INSCAPE_PROCESS_POWERS
 
 `scripts/runBrowserTests.mjs` records pending/running/final suite states and checks source stability. Its watchdog bounds a suite process; it does not replace test assertions or extend their deadlines. `scripts/verificationProcess.mjs` reuses the existing process-creation identity tracker, with a directly owned Node command held for startup and normal-exit inventory checkpoints. Periodic inventory requests do not accumulate while an observation is pending; explicit startup, completion and stop checkpoints still request fresh observations. `runVerificationTests.mjs` hosts Node's native test runner with the same discovery, process isolation and supported arguments; Node's CLI preload runs in workers rather than its coordinator. This proves cleanup of observed process trees, not an operating-system guarantee for forks that disappear before observation or are created after a prior checkpoint. Source changes during a browser or release run invalidate that run; put logs and final reports outside the source inventory.
 
-`scripts/releaseEvidence.mjs` records allowed source, lockfile and artifact identities while excluding the protected handoff. A passing log without the applicable source identity is historical evidence. `scripts/lint-debt.json` binds each retained hook observation to exact source bytes, location and a reviewed invariant; it is not an automatic suppression baseline. New or changed diagnostics require explanation or repair. Do not increase budgets, weaken assertions or delete current capabilities to obtain a green result.
+`scripts/releaseEvidence.mjs` records allowed source, lockfile and artifact identities while excluding the protected handoff. It resolves Windows drive aliases to the physical checkout for Git identity. A passing log without the applicable source identity is historical evidence. Lint rejects all diagnostics: the former debt file and suppression machinery have been removed. `scripts/formatCore.mjs` checks an explicit set of core files and is part of the source gate; it does not claim whole-repository formatting. Do not increase budgets, weaken assertions or delete current capabilities to obtain a green result.
 
 The founder explicitly approved one measured budget exception during the 29 October consolidation: core JavaScript was 2,686,423 raw / 882,484 gzip bytes after duplicate operation and shortcut wiring was removed. Its gzip allowance changed from 882,000 to 883,000 bytes (+0.11%); the old limit failed and is retained in the evidence. All other limits and checks remain unchanged. See the consolidation plan for this decision and its final evidence pointer.
 

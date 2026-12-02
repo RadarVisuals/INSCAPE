@@ -20,7 +20,7 @@ export function createNamedWorkbenchActions({ store, projection, flushLayout, bu
     if (!projection.value) throw new Error(projection.error || 'The layout is not ready.');
     if (!flushLayout()) throw new Error('The layout could not be saved. Retry its save first.');
     const result = store[command](value, { ...options, workbench: projection.value });
-    if (!result) throw workbenchSaveError(store);
+    if (result === false) throw workbenchSaveError(store);
     return result;
   };
   return {

@@ -5,13 +5,14 @@ import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { OwnerSystemWorkflowMetadataContent } from '../ownerSystemWorkflow/OwnerSystemWorkflowMetadataModule.jsx';
 
-export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, railButtons, infoId, hideInfo, smoothZoom }) {
+export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, railButtons, infoId, hideInfo, publishedGallery }) {
   const host = useRef(null), helpId = useId();
   const [sourceId, setSourceId] = useState('');
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const destinations = useMemo(() => canvasDestinations(selected.draft).filter(item => item.view), [selected.draft]);
   const sources = useMemo(() => canvasArtworkSources(model), [model]);
   const source = sources.find(item => item.id === sourceId);
-  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom });
+  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom: publishedGallery, coverOnOpen: publishedGallery });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -24,11 +25,15 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     </p>}
     <div className="composition-explorer-secondary"><span>{visitorHeader && <small className="gallery-detail-label">Dimensions</small>}{model.area.width} × {model.area.height}{visitorHeader && ' px'}</span>{onDetails && <button type="button" onClick={onDetails}>Edit details</button>}</div>
   </div>;
-  const artworkSources = sources.length > 0 && <details className="composition-explorer-sources"><summary>Artwork sources <span>{sources.length}</span></summary>
+  // Commit the disclosure and its lazy controls together. Native toggle events
+  // arrive later, which can leave an open disclosure without its next Tab stop.
+  const artworkSources = sources.length > 0 && <details className="composition-explorer-sources" open={sourcesOpen}><summary onClick={event => {
+    event.preventDefault(); setSourcesOpen(open => !open);
+  }}>Artwork sources <span>{sources.length}</span></summary>
     <label>Artwork<select aria-label="Artwork source" value={sourceId} onChange={event => setSourceId(event.target.value)}>
       <option value="">Choose a piece</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>
-    {source && <div className="composition-explorer-dossier">{source.dossier ? <OwnerSystemWorkflowMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
+    {sourcesOpen && !hideInfo && source && <div className="composition-explorer-dossier">{source.dossier ? <OwnerSystemWorkflowMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
   </details>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>

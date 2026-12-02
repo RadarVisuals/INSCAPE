@@ -8,7 +8,7 @@ import { addBentoCell } from './fixtures/bento-layout.mjs';
 
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://127.0.0.1:5217';
 const output = process.env.INSCAPE_SCREENSHOT_DIR || '.browser-test-runtime/composition-bento-placement';
-const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const frame = (value, id) => value.workbench.shapes.find(r => r.id === id).window;
 const surface = (page, id) => page.locator(`[data-editor-cell-surface="${id}"]`);
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

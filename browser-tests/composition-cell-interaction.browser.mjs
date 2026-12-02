@@ -9,7 +9,7 @@ import { openSharedTool } from './fixtures/shared-tools.mjs';
 
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://127.0.0.1:5217';
 const output = process.env.INSCAPE_SCREENSHOT_DIR || '.browser-test-runtime/composition-cell-interaction';
-const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const shape = (page, id) => page.locator(`.shape-instance [data-workbench-view-id="${id}"]`);
 
 for (const width of [1440, 900]) test(`Composition preview restores the editor's mixed artwork and selected layer at ${width}px`, async () => {
@@ -68,7 +68,7 @@ async function rectangle(page, from = { x: 300, y: 230 }, to = { x: 780, y: 610 
   await page.locator('main[data-composition-editor]').focus(); await page.keyboard.press('r');
   await page.mouse.move(from.x, from.y); await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 5 }); await page.mouse.up();
-  await page.waitForFunction(ids => window.nativeCompositionFixture.root.getDraft().composition.shapes.some(item => !ids.includes(item.id)), before);
+  await page.waitForFunction(ids => window.nativeCompositionFixture.root.getDraft().shapes.some(item => !ids.includes(item.id)), before);
   return (await composition(page)).shapes.find(item => !before.includes(item.id)).id;
 }
 async function cell(page, from, to) {
@@ -98,7 +98,7 @@ test('double-click enters an unselected and selected cell, then native inner dra
     const childBox = await shape(page, child).boundingBox();
     const x = childBox.x + childBox.width / 2, y = childBox.y + childBox.height / 2;
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 20, { steps: 5 }); await page.mouse.up();
-    await page.waitForFunction(({ id, left }) => window.nativeCompositionFixture.root.getDraft().composition.workbench.shapes.find(item => item.id === id).window.left !== left, { id: child, left: childBefore.left });
+    await page.waitForFunction(({ id, left }) => window.nativeCompositionFixture.root.getDraft().workbench.shapes.find(item => item.id === id).window.left !== left, { id: child, left: childBefore.left });
     assert.deepEqual((await composition(page)).workbench.shapes.find(item => item.id === id).window, before);
     await page.locator('main[data-composition-editor]').focus(); await page.keyboard.press('Escape');
     await back(page).waitFor({ state: 'detached' });
@@ -111,7 +111,7 @@ test('image-covered cells enter on double-click and expose the owning cell setti
   try {
     const id = await cell(page);
     await page.evaluate(async id => {
-      const { root } = window.nativeCompositionFixture, draft = root.getDraft(), value = draft.composition;
+      const { root } = window.nativeCompositionFixture, draft = root.getDraft(), value = draft;
       const { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS: assets } = await import('/src/public/ownerSystemWorkflow/ownerSystemWorkflowDevelopmentFixture.js');
       const { createProfileDocumentV9AssetResolver } = await import('/src/profileDocument/domain/profileDocumentV9Asset.js');
       const asset = createProfileDocumentV9AssetResolver(assets)(assets[0].id), frame = value.workbench.shapes.find(item => item.id === id).window;
@@ -182,7 +182,7 @@ for (const width of [1440, 900]) test(`Merge below aligns unequal rows with artw
     await panel.getByRole('button', { name: 'Close Bento', exact: true }).click();
     await setEditorSidebarOpen(page, false); await closeTools();
     const ids = await page.evaluate(() => {
-      const { root } = window.nativeCompositionFixture, draft = root.getDraft(), value = draft.composition;
+      const { root } = window.nativeCompositionFixture, draft = root.getDraft(), value = draft;
       const frames = [[24, 24, 1000, 260], [1048, 24, 368, 260], [24, 308, 1080, 340],
         [1128, 308, 288, 340], [24, 672, 920, 204], [968, 672, 448, 204]];
       value.cells.forEach((cell, i) => {
@@ -200,7 +200,7 @@ for (const width of [1440, 900]) test(`Merge below aligns unequal rows with artw
     await surface(ids[2]).click(); await page.getByRole('button', { name: '+ Text', exact: true }).click();
     await page.getByRole('textbox', { name: 'Article text', exact: true }).fill('CONTENTS FROM THE LOWER CELL');
     await page.locator('main[data-composition-editor]').focus();
-    await page.waitForFunction(() => JSON.stringify(window.nativeCompositionFixture.root.getDraft().composition.texts).includes('CONTENTS FROM THE LOWER CELL'));
+    await page.waitForFunction(() => JSON.stringify(window.nativeCompositionFixture.root.getDraft().texts).includes('CONTENTS FROM THE LOWER CELL'));
     await back(page).click(); await closeTools();
     const before = await composition(page);
     if (width === 1440) { await surface(ids[0]).focus(); await page.keyboard.press('Shift+F10'); }
@@ -241,6 +241,60 @@ for (const width of [1440, 900]) test(`Merge below aligns unequal rows with artw
     const comparable = value => ({ ...value, workbench: { ...value.workbench,
       shapes: [...value.workbench.shapes].sort((a, b) => a.id.localeCompare(b.id)) } });
     assert.deepEqual(comparable(await composition(page)), comparable(after));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+
+test('cell movement and resizing use Alt as a bypass with grid snapping on or off', { timeout: 90000 }, async () => {
+  const { browser, page, errors } = await setup();
+  try {
+    const id = await cell(page), original = await composition(page);
+    const frame = value => value.workbench.shapes.find(item => item.id === id).window;
+    const surface = page.locator(`[data-editor-cell-surface="${id}"]`);
+    const scale = await page.locator('main.system-workflow').evaluate(node => Number(node.dataset.workbenchCameraScale));
+    const results = {};
+    for (const kind of ['move', 'resize']) {
+      results[kind] = [];
+      for (const [enabled, alt] of [[true, false], [true, true], [false, false], [false, true]]) {
+        await openEditorMenu(page, 'Settings');
+        await page.getByRole('checkbox', { name: 'Grid snapping', exact: true }).setChecked(enabled);
+        await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+        await surface.click();
+        const target = kind === 'move' ? surface : page.getByRole('button', { name: 'Resize cell right', exact: true });
+        const box = await target.boundingBox(), point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        await page.mouse.move(point.x, point.y); await page.mouse.down();
+        if (alt) await page.keyboard.down('Alt');
+        await page.mouse.move(point.x + 11, point.y + (kind === 'move' ? 9 : 0));
+        assert.deepEqual(await composition(page), original, 'cell gesture preview does not save');
+        await page.mouse.up(); if (alt) await page.keyboard.up('Alt');
+        const changed = await composition(page), before = frame(original), after = frame(changed);
+        assert.equal(await page.evaluate(() => window.nativeCompositionFixture.root.whenCommitted()), true, 'completed cell gesture persists');
+        assert.notDeepEqual(after, before, 'the completed gesture changes authored geometry');
+        assert.deepEqual(changed.cells, original.cells, 'cell identity and membership are preserved');
+        if (alt || !enabled) {
+          const expected = kind === 'move'
+            ? { ...before, left: Math.round(before.left + 11 / scale), top: Math.round(before.top + 9 / scale) }
+            : { ...before, width: Math.round(before.width + 11 / scale) };
+          assert.deepEqual(after, expected, 'free adjustment follows the pointer without grid rounding');
+        }
+        results[kind].push(after);
+        await editorCommand(page, 'Edit', 'Undo');
+        assert.deepEqual(await composition(page), original, 'one Undo restores the entire cell operation');
+        await editorCommand(page, 'Edit', 'Redo');
+        assert.deepEqual(await composition(page), changed, 'Redo restores the exact accepted geometry');
+        await editorCommand(page, 'Edit', 'Undo');
+      }
+      const [snapped, enabledAlt, disabled, disabledAlt] = results[kind];
+      assert.notDeepEqual(snapped, disabled, `${kind}: normal enabled grid snapping remains active`);
+      assert.deepEqual(enabledAlt, disabled, `${kind}: Alt bypasses enabled snapping`);
+      assert.deepEqual(disabledAlt, disabled, `${kind}: Alt leaves disabled snapping off`);
+    }
+    await editorCommand(page, 'Edit', 'Redo');
+    const saved = await composition(page);
+    assert.equal(await page.evaluate(() => window.nativeCompositionFixture.root.whenCommitted()), true);
+    await page.reload(); await page.getByRole('toolbar', { name: 'Creation tools', exact: true }).waitFor();
+    assert.deepEqual(await composition(page), saved, 'reload preserves the exact final accepted geometry');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

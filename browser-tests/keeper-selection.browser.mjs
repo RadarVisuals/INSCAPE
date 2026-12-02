@@ -31,7 +31,7 @@ test('Keeper chat retains selection and sends fresh selected Image context only 
         draft.workbench.imageModules = draft.workbench.imageModules.slice(0, 2).map((image, i) => ({ ...image, position: { left: i ? 220 : 30, top: 620 } }));
         draft.keeperDocks = [{ id: 'keeper:selection', name: 'Hex', asset: draft.imageModules[0].artwork.asset, faces: 'right', movement: 'flip', size: 96, visibility: 'PRIVATE' }];
         draft.workbench.keeperDocks = [{ id: 'keeper:selection', position: { left: Math.min(430, width - 130), top: 330 } }];
-        localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__selectionSaved = localStorage.getItem(window.__motionKey);
+        window.__motionSeed(draft); window.__selectionSaved = localStorage.getItem(window.__motionKey);
         window.__motionRemount();
       }, width);
       await resetCameraTestView(page);

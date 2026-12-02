@@ -139,4 +139,4 @@ function editTabWork() {
     ...expected, article: { ...expected.article, title: 'Tab article recovery' },
   }, { message: 'Interrupted', reason: 'write_failed' });
 }
-window.fixture = {mount, mountStudio, seedStudio, wb, editTabWork, nestedLibrary, exportWorkspaceBackup, serializeWorkspaceRecovery, previewWorkspaceRestore, applyWorkspaceRestore, commitWorkspaceRows, openWorkspaceDatabase, profile, second, seed, start, grow, restore, legacy, keys, library, hydrateWorkspace, confirmWorkspaceSaved, workspaceSession};
+window.fixture = {mount, mountStudio, seedStudio, wb, editTabWork, nestedLibrary, exportWorkspaceBackup: (profile, download, resolve = async address => ({ status: 'UNAVAILABLE', address })) => exportWorkspaceBackup(profile, download, resolve), serializeWorkspaceRecovery, previewWorkspaceRestore, applyWorkspaceRestore, commitWorkspaceRows, openWorkspaceDatabase, profile, second, seed, start, grow, restore, legacy, keys, library, hydrateWorkspace, confirmWorkspaceSaved, workspaceSession};

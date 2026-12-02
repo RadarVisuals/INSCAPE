@@ -23,6 +23,10 @@
     "src/systemWorkflow/moveWorkbenchSelection.js",
     "src/systemWorkflow/resizeWorkbenchSelection.js",
     "typechecks/workbench-contracts.ts",
-    "typechecks/workbench-operations.ts"
+    "typechecks/workbench-operations.ts",
+    "typechecks/workbench-input.ts",
+    "src/public/ownerSystemWorkflow/workbenchTransformCommands.js",
+    "src/public/ownerSystemWorkflow/workbenchSelectionInput.js",
+    "src/public/ownerSystemWorkflow/workbenchInputTarget.js"
   ]
 }

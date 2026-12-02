@@ -7,7 +7,7 @@ import { editorCommand } from './fixtures/editor-menu.mjs';
 import { openSharedTool, closeSharedTool } from './fixtures/shared-tools.mjs';
 
 const origin = process.env.INSCAPE_TEST_ROOT, output = process.env.INSCAPE_BROWSER_OUTPUT;
-const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const composition = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const ownerId = 'shape:tiling-top';
 const frameOf = (value, id) => value.workbench[id.startsWith('text:') ? 'texts' : 'shapes'].find(item => item.id === id).window;
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1.5, message + ': ' + actual + ' vs ' + expected);

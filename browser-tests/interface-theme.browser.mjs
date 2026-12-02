@@ -149,8 +149,11 @@ test('curated palettes follow public Profile and Gallery into both editors witho
   await button(page, 'Settings').click();
   assert.equal(await picker.inputValue(), 'oxblood');
   await picker.selectOption('charcoal');
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.composition-explorer-viewport > .workbench-overview-preview')).backgroundColor === 'rgba(16, 16, 16, 0.68)');
+  assert.equal((await palette(page, '.composition-explorer-viewport')).background, 'rgb(20, 20, 20)');
+  assert.equal((await palette(page, '.composition-explorer-viewport .workbench-overview-canvas')).background, 'rgb(23, 23, 23)');
   await picker.selectOption('storm-glass');
+  assert.equal((await palette(page, '.composition-explorer-viewport')).background, 'rgb(35, 44, 55)');
+  assert.equal((await palette(page, '.composition-explorer-viewport .workbench-overview-canvas')).background, 'rgb(40, 50, 63)');
   await open(page, '/browser-tests/workbench-storage-fixture.html?seed=1&shell=1');
   await page.locator('.workbench-layers').waitFor();
   assert.equal(await header.getByRole('combobox').count(), 0);

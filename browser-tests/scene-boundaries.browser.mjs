@@ -53,7 +53,7 @@ for (const width of [1920, 390]) test(`artwork selection, linked content, isolat
     assert.equal(await page.locator('.canvas-gallery-section').evaluate(node => getComputedStyle(node).overflowY), 'visible');
     assert.equal(await page.locator('.canvas-gallery-section .workbench-overview-card').count(), 2);
     assert.equal(await card.evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)');
-    await page.locator('.canvas-gallery-section [data-navigator-object="image:study-0"] svg image').first().waitFor();
+    await page.locator('.canvas-gallery-section [data-layer-id="image:study-0"] [data-media-state="ready"]').first().waitFor();
     await mkdir(output, { recursive: true });
     await page.screenshot({ path: `${output}/${width}-gallery.png` });
     if (width === 390) {

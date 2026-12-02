@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { browserExecutable } from '../scripts/browserEnvironment.mjs';
 import { interceptPublicationBoundary } from './fixtures/publication-boundary.mjs';
-import { publishedCompositionEntries } from '../src/profileDocument/domain/publishedCanvases.js';
+import { publishedCanvasEntries } from '../src/profileDocument/domain/publishedCanvases.js';
 import { editorCommand } from './fixtures/editor-menu.mjs';
 import { openSharedTool } from './fixtures/shared-tools.mjs';
 
@@ -23,23 +23,89 @@ async function zoomIn(page) {
   target);
 }
 
+test('Studio home and manager open without an editor and resume the chosen work after a blocked departure', { timeout: 75000 }, async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const requests = [];
+    page.on('request', request => requests.push(request.url()));
+    const button = name => page.getByRole('button', { name, exact: true });
+    const home = url.replace('&tab=gallery', '&editor=studio') + '&owner=1';
+    await page.goto(home);
+    await button('Continue working').waitFor();
+    await page.goto(home.replace('&editor=studio', '&canvas=1'));
+    await button('Open Anatomy').waitFor();
+    assert.equal(await page.locator('[data-composition-editor], .workbench-canvas-content').count(), 0);
+    assert.equal(requests.some(path => /OwnerSystemWorkflowRuntime[^/]*\.(jsx|js)(\?|$)/.test(path)), false);
+    const original = await page.evaluate(() => window.__galleryStore.readWorkbench('workbench:main'));
+    await button('Open Anatomy').click();
+    await button('Edit Anatomy in Studio').click();
+    const editor = page.locator('.editor-menu-bar[data-document="workbench:anatomy"]');
+    await editor.waitFor();
+    const lock = button('Lock A closer look'), unlock = button('Unlock A closer look');
+    await lock.click();
+    await unlock.waitFor();
+    await page.keyboard.press('Control+z');
+    await lock.waitFor();
+    await page.keyboard.press('Control+Shift+z');
+    await unlock.waitFor();
+    await page.evaluate(() => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key.includes('inscape.system-workflow-draft')) throw new Error('Test storage full');
+        return write.call(this, key, value);
+      };
+      window.restoreTestWrites = () => { Storage.prototype.setItem = write; };
+    });
+    await button('Back to Manage compositions').click();
+    await button('Dismiss notification').waitFor();
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => location.search.includes('work=workbench%3Aanatomy'));
+    await editor.waitFor();
+    await page.evaluate(() => window.restoreTestWrites());
+    await page.goBack();
+    await button('Back to Studio').waitFor();
+    await button('Back to Studio').click();
+    await button('Continue working').waitFor();
+    await page.reload();
+    await button('Continue working').click();
+    await editor.waitFor();
+    await page.reload();
+    await unlock.waitFor();
+    assert.deepEqual(await page.evaluate(() => window.__galleryStore.readWorkbench('workbench:main')), original);
+    await button('Back to Studio').click();
+    await button('Continue working').waitFor();
+  } finally { await browser.close(); }
+});
+
 test('open a published Gallery work missing from Studio beside an existing private draft', { timeout: 45000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await page.addInitScript(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = options => {
+        window.lastRouteMotion = options.types;
+        return start(options);
+      };
+    });
     await page.goto(url + '&owner=1&publishedOnly=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await page.getByRole('button', { name: 'Open Anatomy' }).click();
     assert.equal(await page.evaluate(() => window.__galleryStore.readWorkbench('workbench:anatomy')), null);
     await page.getByRole('button', { name: 'Studio', exact: true }).click();
-    await page.locator('.editor-menu-bar[data-document="workbench:main"]').waitFor();
-    await page.getByRole('button', { name: 'Back to Gallery' }).click();
+    await page.getByRole('button', { name: 'Continue working' }).waitFor();
+    assert.equal(await page.locator('[data-composition-editor]').count(), 0);
+    assert.ok(await page.evaluate(() => window.lastRouteMotion.includes('studio-page')));
+    await page.goBack();
     await page.getByRole('button', { name: 'Open Anatomy' }).click();
     const original = await page.evaluate(() => window.__galleryStore.readWorkbench('workbench:private'));
     await page.getByRole('button', { name: 'Edit Anatomy in Studio' }).click();
     const editor = page.locator('.editor-menu-bar[data-document="workbench:anatomy"]');
     await editor.waitFor();
+    assert.ok(await page.evaluate(() => window.lastRouteMotion.includes('gallery-studio')));
     await page.reload();
     await editor.waitFor();
     assert.deepEqual(await page.evaluate(() => window.__galleryStore.readWorkbench('workbench:private')), original);
@@ -59,22 +125,29 @@ test('open a published Gallery work missing from Studio beside an existing priva
       const focus = document.activeElement.getBoundingClientRect(), bounds = node.getBoundingClientRect();
       return node.contains(document.activeElement) && focus.top >= bounds.top && focus.bottom <= bounds.bottom + 1;
     }));
-    assert.equal(await gallery.evaluate(node => node.scrollHeight - node.clientHeight), 0);
+    assert.equal(await detailsRail.evaluate(node => node.querySelector('.artwork-info-sources summary') === document.activeElement), true,
+      'the chosen source controls are available on the next Tab, without a delayed disclosure render');
+    const sourcesDisclosure = page.locator('.composition-explorer-sources');
+    await sourcesDisclosure.locator(':scope > summary').press('Enter');
+    assert.equal(await sourcesDisclosure.getAttribute('open'), null, 'Enter closes the source disclosure');
+    assert.equal(await sourcesDisclosure.locator('.composition-explorer-dossier').count(), 0, 'closing unmounts source metadata');
+    await sourcesDisclosure.locator(':scope > summary').press('Space');
+    assert.notEqual(await sourcesDisclosure.getAttribute('open'), null, 'Space reopens the source disclosure');
+    await page.getByLabel('Artwork source', { exact: true }).press('Tab');
+    assert.equal(await detailsRail.evaluate(node => node.querySelector('.artwork-info-sources summary') === document.activeElement), true,
+      'reopening restores the selected source and its keyboard path');
+    assert.ok(await gallery.evaluate(node => node.scrollHeight > node.clientHeight));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await button('Wrap around').click();
-    await button('Gallery options').click();
-    await page.getByRole('slider', { name: 'Tile size' }).press('End');
-    await button('Gallery options').click();
     await button('Open Vision').hover({ position: { x: 10, y: 10 } });
     await button('Edit Vision').click();
     await page.locator('.editor-menu-bar[data-document="workbench:main"]').waitFor();
     await button('Back to Gallery').click();
     await page.locator('.workbench-overview-gallery').waitFor();
-    await button('Gallery options').click();
     assert.equal(await button('Wrap around').getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.getByRole('slider', { name: 'Tile size' }).inputValue(), '3');
-    await page.getByRole('radio', { name: 'List view' }).check();
+    assert.equal(await page.getByRole('slider', { name: 'Tile size' }).count(), 0);
+    await page.getByRole('switch', { name: 'Grid view' }).uncheck();
     await button('Edit Vision in Studio').waitFor();
   } finally { await browser.close(); }
 });
@@ -89,7 +162,7 @@ test('published Gallery and Studio move the same canvas from the list, tile and 
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const button = name => page.getByRole('button', { name, exact: true });
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     const flight = async (direction, id) => {
       const handle = await page.waitForFunction(({ direction, id }) => {
         const node = document.querySelector('.owner-canvas-journey');
@@ -115,7 +188,7 @@ test('published Gallery and Studio move the same canvas from the list, tile and 
     assert.equal(enter.from.width, back.to.width);
     assert.ok(await button('Edit Anatomy in Studio').evaluate(node => node === document.activeElement));
     assert.equal(await viewport.getAttribute('data-camera-scale'), originalScale);
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     const copies = page.locator('[data-card-id="workbench:main"]');
     await copies.first().waitFor({ state: 'attached' });
     const copyIndex = await copies.evaluateAll(cards => cards.findLastIndex(card => {
@@ -149,6 +222,54 @@ test('published Gallery and Studio move the same canvas from the list, tile and 
   } finally { await browser.close(); }
 });
 
+test('native Gallery journeys preserve canvas bounds at normal and fractional density', { timeout: 60000 }, async () => {
+  for (const density of [1, 1.25]) {
+    const browser = await chromium.launch({ executablePath: browserExecutable, headless: true, args: [`--force-device-scale-factor=${density}`] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: density, reducedMotion: 'no-preference' });
+      const errors = []; page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await page.goto(url + '&owner=1');
+      await page.getByRole('switch', { name: 'Grid view' }).check();
+      await page.getByRole('button', { name: 'Open Anatomy', exact: true }).click();
+      const canvas = page.locator('.composition-explorer-viewport .workbench-overview-canvas');
+      await canvas.locator('.composition-document-canvas').waitFor();
+      await page.locator('.owner-canvas-journey').waitFor({ state: 'detached' });
+      const before = await canvas.boundingBox();
+      const sampleFlight = async (direction, time) => {
+        const handle = await page.waitForFunction(({ direction, time }) => {
+          const stage = document.querySelector(`.owner-canvas-journey[data-direction="${direction}"]`);
+          if (!stage?.getAnimations().length) return;
+          const animations = stage.getAnimations({ subtree: true });
+          animations.forEach(animation => { animation.pause(); animation.currentTime = time; });
+          const canvas = stage.querySelector('.workbench-overview-canvas');
+          const box = canvas.getBoundingClientRect();
+          return { x: box.x, y: box.y, width: box.width, height: box.height,
+            native: Boolean(canvas.querySelector('.composition-document-canvas')) };
+        }, { direction, time });
+        return handle.jsonValue();
+      };
+      const resume = async () => {
+        await page.evaluate(() => document.getAnimations().forEach(animation => animation.play()));
+        await page.locator('.owner-canvas-journey').waitFor({ state: 'detached' });
+      };
+      const compare = (actual, expected, label) => {
+        assert.equal(actual.native, true);
+        for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(actual[key] - expected[key]) < 1,
+          `${density} ${label} ${key}: ${actual[key]} vs ${expected[key]}`);
+      };
+      await page.getByRole('button', { name: 'Edit Anatomy in Studio', exact: true }).click();
+      compare(await sampleFlight('editor', 0), before, 'departure');
+      await resume();
+      await page.getByRole('button', { name: 'Back to Gallery', exact: true }).click();
+      const returning = await sampleFlight('overview', 649.99);
+      await resume();
+      compare(returning, await canvas.boundingBox(), 'return');
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  }
+});
+
 test('one artwork surface holds the Gallery crop across a cold Studio route mount', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
   let release;
@@ -164,7 +285,7 @@ test('one artwork surface holds the Gallery crop across a cold Studio route moun
     });
     const button = name => page.getByRole('button', { name, exact: true });
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await button('Open Anatomy').click();
     await zoomIn(page);
     const published = page.locator('.composition-explorer-viewport .workbench-overview-canvas');
@@ -213,7 +334,7 @@ test('first Gallery visit to Studio holds the artwork until the editor camera ha
     const button = name => page.getByRole('button', { name, exact: true });
     const flying = page.locator('.owner-canvas-journey[data-direction="editor"]');
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await button('Open Anatomy').click();
     const published = await page.locator('.composition-explorer-viewport .workbench-overview-canvas').boundingBox();
     await button('Edit Anatomy in Studio').click();
@@ -256,7 +377,7 @@ test('Gallery blends a published portrait into a resized, rearranged Studio draf
       assert.equal(await page.getByText('Unpublished studio revision', { exact: true }).count(), 0);
     };
     await page.goto(url + '&owner=1&revised=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await button('Open Anatomy').click();
     await assertPublished();
     const revision = await draft();
@@ -296,7 +417,7 @@ test('Gallery blends a published portrait into a resized, rearranged Studio draf
     assert.deepEqual(saved.imageModules, revision.imageModules);
     assert.deepEqual(saved.workbench.imageModules, revision.workbench.imageModules);
     await page.goto(url + '&revised=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await button('Open Anatomy').click();
     await assertPublished();
     assert.equal(await button('Edit Anatomy in Studio').count(), 0);
@@ -313,7 +434,7 @@ test('Gallery handoff blends exposed draft pixels continuously without dimming u
       page.setDefaultTimeout(8000);
       await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
       await page.goto(url + `&owner=1&theme=${theme}${revised ? '&revised=1' : ''}`);
-      await page.getByRole('radio', { name: 'Grid view' }).check();
+      await page.getByRole('switch', { name: 'Grid view' }).check();
       await page.getByRole('button', { name: 'Open Anatomy', exact: true }).click();
       await page.getByRole('button', { name: 'Edit Anatomy in Studio', exact: true }).click();
       await page.waitForFunction(() => {
@@ -380,7 +501,7 @@ test('reversing a Gallery flight or requesting reduced motion retires the moving
     const button = name => page.getByRole('button', { name, exact: true });
     const flying = page.locator('.owner-canvas-journey');
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await page.locator('.workbench-overview[data-layout="grid"]:not([data-layout-journey])').waitFor();
     await button('Open Anatomy').hover({ position: { x: 10, y: 10 } });
     await button('Edit Anatomy').click();
@@ -407,7 +528,7 @@ test('Gallery shows only published work to its owner and Studio preserves draft 
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(url);
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await page.getByRole('button', { name: 'Open Anatomy' }).click();
     const index = page.getByRole('navigation', { name: 'Canvases', exact: true });
     const editButtons = page.getByRole('button', { name: /^Edit .+ in Studio$/ });
@@ -416,7 +537,7 @@ test('Gallery shows only published work to its owner and Studio preserves draft 
     assert.equal(await page.getByRole('button', { name: 'Gallery actions', exact: true }).count(), 0);
     assert.equal(await index.getByRole('button', { name: 'Open Private experiment' }).count(), 0);
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'List view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).uncheck();
     await page.getByRole('complementary', { name: 'Work details' }).getByRole('button', { name: 'Edit Vision in Studio' }).waitFor();
     assert.equal(await index.getByRole('button', { name: 'Open Private experiment' }).count(), 0);
     await page.getByRole('button', { name: 'Open Anatomy' }).click();
@@ -431,29 +552,23 @@ test('Gallery shows only published work to its owner and Studio preserves draft 
     await editWork.waitFor();
     assert.equal(await editButtons.count(), 1);
     assert.equal(await index.getByRole('button', { name: 'Open Anatomy' }).getAttribute('aria-current'), 'page');
-    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await zoomIn(page);
     const camera = () => page.locator('.composition-explorer-viewport').evaluate(el =>
       [el.dataset.canvasId, el.dataset.cameraScale, el.dataset.cameraX, el.dataset.cameraY]);
     const original = await camera();
     await index.getByRole('button', { name: 'Open Private experiment' }).waitFor();
     const editor = page.locator('.editor-menu-bar[data-document]:visible');
-    const back = page.getByRole('button', { name: 'Back to Gallery', exact: true });
+    const back = page.getByRole('button', { name: 'Back to Studio', exact: true });
     for (const motion of ['no-preference', 'reduce']) {
       await page.emulateMedia({ reducedMotion: motion });
       await editWork.click();
       await editor.waitFor();
       assert.equal(await page.locator('.editor-menu-bar[data-document]').getAttribute('data-document'), 'workbench:anatomy');
       assert.equal(new URL(page.url()).searchParams.get('work'), 'workbench:anatomy');
-      if (motion === 'no-preference') {
-        await page.waitForFunction(() => document.querySelector('.owner-canvas-journey[data-direction="editor"]')?.getAnimations().some(a => a.effect.getTiming().duration === 650));
-      }
-      await page.locator('.owner-canvas-journey').waitFor({ state: 'detached' });
+      assert.equal(await page.locator('.owner-works').count(), 0);
       await editorCommand(page, 'Inscape', 'Manage compositions');
-      if (motion === 'no-preference') {
-        await page.waitForFunction(() => document.querySelector('.owner-canvas-journey[data-direction="overview"]')?.getAnimations().some(a => a.effect.getTiming().duration === 650));
-      }
       await editWork.waitFor();
-      await page.locator('.owner-canvas-journey').waitFor({ state: 'detached' });
+      assert.equal(await editor.count(), 0);
       assert.deepEqual(await camera(), original);
       assert.ok(await editWork.evaluate(el => el === document.activeElement));
       assert.equal(new URL(page.url()).searchParams.get('canvas'), '1');
@@ -462,6 +577,8 @@ test('Gallery shows only published work to its owner and Studio preserves draft 
     await page.getByText('This work has no editable canvas in this workspace.').waitFor();
     assert.equal(await editor.count(), 0);
     await back.click();
+    await page.getByRole('button', { name: 'View profile' }).click();
+    await page.getByRole('button', { name: 'Gallery', exact: true }).click();
     await index.getByRole('button', { name: 'Open Anatomy' }).waitFor();
     assert.equal(await index.getByRole('button', { name: 'Open Private experiment' }).count(), 0);
     assert.deepEqual(errors, []);
@@ -477,8 +594,8 @@ test('rename and reorder a private Studio draft from its index row', async () =>
     await page.goto(url + '&owner=1');
     const button = name => page.getByRole('button', { name, exact: true });
     const rows = page.getByRole('navigation', { name: 'Canvases', exact: true });
-    await button('Gallery actions').click();
-    await button('Manage works').click();
+    await button('Studio').click();
+    await button('Manage compositions').click();
     await button('Actions for Private experiment').click();
     await button('Rename').click();
     const input = rows.getByRole('textbox', { name: 'Composition name' });
@@ -516,7 +633,9 @@ test('create from Profile → Gallery, compose, and reopen the saved local work 
     await page.goto(url.replace('&tab=gallery', '') + '&owner=1');
     await page.getByRole('heading', { name: 'Nomad', exact: true }).waitFor();
     await button('Gallery').click();
-    await button('Gallery actions').click();
+    await button('Studio').click();
+    await button('Manage compositions').click();
+    await button('Published in Gallery').click();
     await button('New composition').click();
     await page.getByLabel('Composition name', { exact: true }).fill(name);
     await button('Create composition').click();
@@ -555,7 +674,7 @@ test('create from Profile → Gallery, compose, and reopen the saved local work 
       };
     });
     await page.goBack();
-    await page.getByText('The document could not be saved. Retry its save first.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Dismiss notification' }).waitFor();
     assert.equal(new URL(page.url()).searchParams.get('work'), id, 'Failed browser Back restores the editor URL');
     await page.locator('.text-window[data-workbench-view-id]').getByText(text, { exact: true }).waitFor();
     await page.evaluate(() => window.allowFixtureSave());
@@ -569,7 +688,7 @@ test('create from Profile → Gallery, compose, and reopen the saved local work 
     await page.locator('.text-window[data-workbench-view-id]').getByText(text, { exact: true }).waitFor();
     assert.equal(await page.locator('.editor-menu-bar[data-document]').getAttribute('data-document'), id);
     await page.goto(url);
-    await page.getByRole('radio', { name: 'List view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).uncheck();
     await index.getByRole('button', { name: 'Open Vision' }).waitFor();
     assert.equal(await selected.count(), 0, 'The saved draft is still private to the owner');
     assert.deepEqual(errors, []);
@@ -585,14 +704,15 @@ test('Studio saves privately, publishes to Gallery, and returns to that composit
     const button = name => page.getByRole('button', { name, exact: true });
     const name = 'Evening study';
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'List view' }).check();
-    await button('Gallery actions').click();
+    await page.getByRole('switch', { name: 'Grid view' }).uncheck();
+    await button('Studio').click();
+    await button('Manage compositions').click();
     await button('New composition').click();
     await page.getByLabel('Composition name').fill(name);
     await button('Create composition').click();
     const editor = page.locator('.editor-menu-bar:visible');
     const local = editor.getByRole('status', { name: 'Saved locally' });
-    await local.getByText('Studio only').waitFor();
+    await local.getByText('Draft on this device').waitFor();
     const id = await editor.getAttribute('data-document');
     await button('Text tool').click();
     await page.mouse.click(720, 240);
@@ -608,7 +728,7 @@ test('Studio saves privately, publishes to Gallery, and returns to that composit
     await editorCommand(page, 'Studio', 'Rename composition');
     await button('Cancel').click();
     await page.reload();
-    await local.getByText('Studio only').waitFor();
+    await local.getByText('Draft on this device').waitFor();
     assert.equal(await editor.getAttribute('data-document'), id);
     await button('Publish').click();
     const candidate = page.getByRole('checkbox', { name: new RegExp(name) });
@@ -616,37 +736,31 @@ test('Studio saves privately, publishes to Gallery, and returns to that composit
     const rows = page.locator('.publication-work');
     assert.equal(await rows.filter({ hasText: /^Bento\s*·\s*First publication/iu }).count(), 0);
     const row = rows.filter({ has: candidate });
-    const gallery = row.getByRole('checkbox', { name: 'Gallery', exact: true });
-    const profile = row.getByRole('checkbox', { name: 'Profile', exact: true });
-    assert.ok(await gallery.isChecked());
-    await profile.check();
-    assert.ok(await gallery.isChecked() && await profile.isChecked());
-    await gallery.uncheck();
-    assert.ok(!await gallery.isChecked() && await profile.isChecked());
-    await gallery.check(); await profile.uncheck();
+    assert.equal(await row.getByRole('checkbox', { name: 'Gallery', exact: true }).count(), 0);
+    assert.equal(await row.getByRole('checkbox', { name: 'Profile', exact: true }).count(), 0);
     assert.ok(await candidate.isChecked(), await page.locator('.owner-lattice-publication-rack__summary').locator('..').innerText());
     assert.ok(await button('Prepare publication').isEnabled(), await page.locator('.owner-lattice-publication-rack__summary').locator('..').innerText());
     await button('Prepare publication').click();
     await button('Make presentation public').click();
-    await button('Publish to profile').waitFor();
+    await button('Confirm publication in wallet').waitFor();
     assert.equal(network.writes, 0);
-    await local.getByText('Studio only').waitFor();
-    await button('Publish to profile').click();
+    await local.getByText('Draft on this device').waitFor();
+    await button('Confirm publication in wallet').click();
     await button('Dismiss publication confirmation').click();
-    await local.getByText('In Gallery', { exact: true }).waitFor();
+    await local.getByText('Published in Gallery', { exact: true }).waitFor();
     assert.equal(network.writes, 1);
     const publicDocument = JSON.parse(network.bytes);
     const published = [publicDocument.canvas, ...publicDocument.canvases].find(entry => entry?.id === id);
-    assert.deepEqual(published.destinations, ['gallery']);
+    assert.equal(Object.hasOwn(published, 'destinations'), false);
     assert.doesNotMatch(network.bytes, /"reception(?:Destinations)?"/iu);
-    await button('Back to Gallery').click();
+    await editorCommand(page, 'Inscape', 'Gallery', 'menuitemcheckbox');
     const selected = button('Edit ' + name + ' in Studio');
     await selected.waitFor();
     await selected.click();
     await editorCommand(page, 'Studio', 'Rename composition');
     await page.getByLabel('Composition name').fill(name + ' II');
     await button('Save name').click();
-    await local.getByText('In Gallery', { exact: true }).waitFor();
+    await local.getByText('Published in Gallery', { exact: true }).waitFor();
     await button('Back to Gallery').click();
     await selected.waitFor();
     await page.reload();
@@ -746,6 +860,7 @@ test('the public header and Studio share one anchor and keep account actions sco
       assert.equal(await menu.getByRole('menuitem', { name: 'Backup' }).count(), 0);
       await page.screenshot({ path: output + '/gallery-menu-' + width + '.png' });
       await menu.getByRole('menuitemcheckbox', { name: 'Studio' }).click();
+      await button('Continue working').click();
       const studio = page.locator('.editor-menu-bar[data-document]:visible');
       await studio.waitFor(); await page.locator('.owner-canvas-journey').waitFor({ state: 'detached' });
       const editorBox = await metrics(studio);
@@ -776,7 +891,7 @@ test('the public header and Studio share one anchor and keep account actions sco
       }
       await page.screenshot({ path: output + '/studio-menu-' + width + '.png' });
       await page.keyboard.press('Escape');
-      await button('Back to Gallery').click();
+      await editorCommand(page, 'Inscape', 'Gallery', 'menuitemcheckbox');
       await expectAvatar('PFP.png');
       await page.close();
     }
@@ -811,8 +926,103 @@ test('unpublished Gallery and Writing remain navigable with creation available t
   } finally { await browser.close(); }
 });
 
+test('manager collection controls keep their position and support creation in either collection', { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  try {
+    for (const [width, publication] of [[1440, ''], [980, '&unpublished=1'], [840, ''], [800, '&unpublished=1']]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+      await page.goto(url.replace('&tab=gallery', '&canvas=1') + '&owner=1' + publication);
+      const group = page.getByRole('group', { name: 'Composition collection' });
+      const positions = () => group.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height];
+      }));
+      const create = group.getByRole('button', { name: 'New composition', exact: true });
+      const name = page.getByLabel('Composition name', { exact: true });
+      await create.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert.deepEqual(await group.getByRole('button').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label') || node.textContent)),
+        ['New composition', 'Published in Gallery', 'Drafts on this device', 'Select works', 'Start blank…']);
+      const original = await positions();
+      for (const collection of ['Published in Gallery', 'Drafts on this device', 'Published in Gallery']) {
+        const tab = group.getByRole('button', { name: collection, exact: true });
+        await tab.press('Enter');
+        assert.equal(await tab.getAttribute('aria-pressed'), 'true');
+        assert.ok(await tab.evaluate(node => node === document.activeElement));
+        assert.deepEqual(await positions(), original);
+        await create.press('Enter');
+        await name.waitFor();
+        await name.press('Escape');
+        await page.waitForFunction(() => document.activeElement?.title === 'New composition');
+        assert.equal(await tab.getAttribute('aria-pressed'), 'true');
+      }
+      if (publication) await page.getByText('No published works in Gallery.', { exact: true }).waitFor();
+      await mkdir(output, { recursive: true });
+      await group.screenshot({ path: output + '/manager-collections-' + width + '.png' });
+      await page.close();
+    }
+  } finally { await browser.close(); }
+});
+
+test('Studio can stay empty across reload and start again with exactly one local composition', { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const button = name => page.getByRole('button', { name, exact: true });
+    const manager = url.replace('&tab=gallery', '&canvas=1') + '&owner=1';
+    const empty = page.getByText('No drafts on this device.', { exact: true });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(manager);
+    for (const name of ['Anatomy', 'Private experiment', 'Vision']) {
+      await button('Actions for ' + name).click();
+      await button('Delete from Studio').click();
+      await page.getByRole('dialog', { name: 'Delete drafts', exact: true }).getByRole('button', { name: 'Delete selected drafts', exact: true }).click();
+    }
+    await empty.waitFor();
+    await page.reload();
+    await empty.waitFor();
+    await button('Published in Gallery').click();
+    await button('Open Vision').waitFor();
+    await button('Drafts on this device').click();
+    await empty.waitFor();
+    await button('New composition').click();
+    await page.getByLabel('Composition name', { exact: true }).fill('After empty');
+    await button('Create composition').click();
+    const editor = page.locator('.editor-menu-bar[data-document]');
+    await editor.waitFor();
+    await page.goto(manager);
+    await button('Open After empty').waitFor();
+    assert.equal(await page.getByRole('navigation', { name: 'Canvases' }).getByRole('button', { name: /^Open / }).count(), 1);
+    await button('Edit After empty in Studio').click();
+    await editor.waitFor();
+    await editorCommand(page, 'Canvas', 'Delete local composition…');
+    await page.getByRole('alertdialog', { name: 'Delete local composition' }).getByRole('button', { name: 'Delete local composition' }).click();
+    await empty.waitFor();
+    await page.goto(manager.replace('&canvas=1', '&editor=studio'));
+    await button('Continue working').click();
+    await empty.waitFor();
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally { await browser.close(); }
+});
+
+async function openPublishedManager(page) {
+  const button = name => page.getByRole('button', { name, exact: true });
+  await button('Studio').click();
+  await button('Manage compositions').click();
+  await button('Published in Gallery').click();
+  const grid = page.getByRole('switch', { name: 'Grid view' });
+  if (await grid.isChecked()) await grid.uncheck();
+}
+
+async function reviewWork(page, name) {
+  await page.getByRole('button', { name: 'Actions for ' + name, exact: true }).click();
+  await page.getByRole('button', { name: 'Remove from Gallery', exact: true }).click();
+}
+
 for (const [title, flag, width, linked] of [
-  ['Vision', 'last-gallery', 1440, false], ['Mixed study', 'mixed', 390, true],
+  ['Vision', 'last-gallery', 1440, false], ['Mixed study', 'mixed', 980, true],
 ]) test('remove ' + title + ' from the published Gallery and keep its Studio draft', { timeout: 45000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
   try {
@@ -825,67 +1035,66 @@ for (const [title, flag, width, linked] of [
     const gallery = url + '&' + flag + '=1';
     const openWork = page.getByRole('button', { name: 'Open ' + title, exact: true });
     const actions = page.getByRole('button', { name: 'Gallery actions', exact: true });
-    const remove = page.getByRole('button', { name: 'Remove from Gallery (1)', exact: true });
     const sheet = page.getByRole('dialog', { name: 'Remove from Gallery', exact: true });
     const draft = () => page.evaluate(() => window.__galleryStore.getBackupSnapshot());
-    const names = document => publishedCompositionEntries(document, 'profile').map(entry => entry.name);
+    const names = document => publishedCanvasEntries(document).map(entry => entry.name);
     for (const reader of ['', '&viewer=1']) {
       await page.goto(gallery + reader);
-      await page.getByRole('radio', { name: 'Grid view' }).check();
+      await page.getByRole('switch', { name: 'Grid view' }).check();
       await openWork.waitFor();
       assert.equal(await actions.count(), 0);
     }
     await page.goto(gallery + '&owner=1');
-    await page.getByRole('radio', { name: 'Grid view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).check();
     await openWork.waitFor();
     const snapshot = await draft();
     const previous = await page.evaluate(() => window.__overviewPublication);
+    await openPublishedManager(page);
     const showRemove = async () => {
-      await actions.click();
-      await page.getByRole('button', { name: 'Select works…', exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Select ' + title, exact: true }).check();
-      await remove.click();
+      await reviewWork(page, title);
       await sheet.waitFor();
       const review = await sheet.innerText();
       assert.ok(review.includes(title));
-      assert.match(review, /local Studio (draft|composition)/i);
-      assert.match(review, linked ? /stays? on Profile|still appear on Profile/i : /leaves? the current publication/i);
+      assert.match(review, /Local drafts stay on this device/i);
+      assert.match(review, /Removed from the current publication/i);
+      assert.doesNotMatch(review, /stays? on Profile|still appear on Profile/i);
     };
     await showRemove();
     await sheet.getByRole('button', { name: 'Cancel', exact: true }).click();
     await sheet.waitFor({ state: 'detached' });
-    assert.ok(await remove.evaluate(node => node === document.activeElement), 'Cancel returns focus to the batch action');
+    await page.waitForFunction(title => document.activeElement?.getAttribute('aria-label') === 'Actions for ' + title, title);
     assert.equal(network.uploads, 0); assert.equal(network.writes, 0);
     assert.deepEqual(await draft(), snapshot);
 
-    await remove.click();
-    const prepare = sheet.getByRole('button', { name: 'Prepare publication', exact: true });
+    await reviewWork(page, title);
+    const prepare = sheet.getByRole('button', { name: 'Prepare removal', exact: true });
     await prepare.waitFor();
     assert.ok(await prepare.isEnabled(), await sheet.innerText());
     await prepare.click();
-    await sheet.getByRole('button', { name: 'Make presentation public', exact: true }).waitFor();
+    await sheet.getByRole('button', { name: 'Upload updated Gallery', exact: true }).waitFor();
     assert.equal(network.uploads, 0); assert.equal(network.writes, 0);
-    await sheet.getByRole('button', { name: 'Make presentation public', exact: true }).click();
-    const submit = sheet.getByRole('button', { name: 'Publish to profile', exact: true });
+    await sheet.getByRole('button', { name: 'Upload updated Gallery', exact: true }).click();
+    const submit = sheet.getByRole('button', { name: 'Confirm removal in wallet', exact: true });
     await submit.waitFor();
     assert.equal(network.uploads, 1); assert.equal(network.writes, 0);
     const next = JSON.parse(network.bytes);
-    assert.deepEqual(publishedCompositionEntries(next, 'gallery'), []);
-    assert.deepEqual(names(next), names(previous));
-    assert.equal(names(next).includes(title), linked);
+    assert.deepEqual(names(next), names(previous).filter(name => name !== title));
     await submit.click();
     const receipt = page.getByLabel('Publication complete');
     await receipt.getByText('Removed from Gallery', { exact: true }).waitFor();
     assert.ok((await receipt.getByRole('status').innerText()).includes(title));
     await receipt.getByRole('button', { name: 'Dismiss publication confirmation' }).click();
-    await page.getByText('No compositions in Gallery yet.', { exact: true }).waitFor();
+    await page.goto(gallery + '&owner=1');
+    if (linked) await page.getByRole('button', { name: 'Open Vision', exact: true }).waitFor();
+    else await page.getByText('No compositions in Gallery yet.', { exact: true }).waitFor();
     assert.equal(network.writes, 1);
     await page.reload();
-    await page.getByText('No compositions in Gallery yet.', { exact: true }).waitFor();
+    if (linked) await page.getByRole('button', { name: 'Open Vision', exact: true }).waitFor();
+    else await page.getByText('No compositions in Gallery yet.', { exact: true }).waitFor();
     assert.deepEqual(await draft(), snapshot);
     await page.getByRole('navigation', { name: 'Profile navigation' }).getByRole('button', { name: 'Profile', exact: true }).click();
     await page.getByRole('heading', { name: 'Nomad', exact: true }).waitFor();
-    assert.equal(await openWork.count(), linked ? 1 : 0);
+    assert.equal(await openWork.count(), 0);
     assert.equal(await actions.count(), 0);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
@@ -898,15 +1107,13 @@ test('a changed verified Gallery stops removal before the wallet write', { timeo
     page.setDefaultTimeout(8000);
     const network = await interceptPublicationBoundary(page, origin);
     await page.goto(url + '&owner=1&bulk=1&changed-publication=1');
-    await page.getByRole('button', { name: 'Gallery actions', exact: true }).click();
-    await page.getByRole('button', { name: 'Select works…', exact: true }).click();
-    await page.getByRole('button', { name: 'Select all', exact: true }).click();
-    await page.getByRole('button', { name: 'Remove from Gallery (3)', exact: true }).click();
+    await openPublishedManager(page);
+    await reviewWork(page, 'Vision');
     const sheet = page.getByRole('dialog', { name: 'Remove from Gallery', exact: true });
     await page.evaluate(() => {
       window.__pausePublicationVerification = () => new Promise(resolve => { window.__finishPublicationVerification = resolve; });
     });
-    for (const label of ['Prepare publication', 'Make presentation public', 'Publish to profile']) {
+    for (const label of ['Prepare removal', 'Upload updated Gallery', 'Confirm removal in wallet']) {
       await sheet.getByRole('button', { name: label, exact: true }).click();
     }
     await page.waitForFunction(() => typeof window.__finishPublicationVerification === 'function');
@@ -919,109 +1126,50 @@ test('a changed verified Gallery stops removal before the wallet write', { timeo
     await sheet.getByText(/Gallery has changed/i).waitFor();
     assert.equal(network.writes, 0);
     await sheet.getByRole('button', { name: 'Cancel', exact: true }).click();
-    const selection = page.getByRole('group', { name: 'Gallery selection', exact: true });
-    await selection.getByRole('button', { name: 'Remove from Gallery (3)' }).waitFor();
-    assert.equal(await page.getByRole('checkbox', { name: 'Select Vision', exact: true }).isChecked(), true);
-    await selection.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Actions for Vision' }).waitFor();
     await page.getByRole('button', { name: 'Open Vision', exact: true }).waitFor();
   } finally { await browser.close(); }
 });
 
-for (const [width, removeEverything] of [[1440, false], [390, true]]) {
-  test('batch removal in the published Gallery at ' + width + 'px uses one publication', { timeout: 50000 }, async () => {
-    const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
-    try {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width === 390, reducedMotion: 'reduce' });
-      page.setDefaultTimeout(10000);
-      const errors = [];
-      page.on('pageerror', error => errors.push(error.message));
-      const network = await interceptPublicationBoundary(page, origin);
-      await page.goto(url + '&bulk=1&owner=1');
-      const button = name => page.getByRole('button', { name, exact: true });
-      const checkbox = name => page.getByRole('checkbox', { name: 'Select ' + name, exact: true });
-      const sheet = page.getByRole('dialog', { name: 'Remove from Gallery', exact: true });
-      const snapshot = () => page.evaluate(() => window.__galleryStore.getBackupSnapshot());
-      await button('Gallery actions').waitFor();
-      await page.getByRole('radio', { name: removeEverything ? 'Grid view' : 'List view' }).check();
-      await page.locator(removeEverything ? '.workbench-overview-gallery' : '.composition-index').waitFor();
-      const before = await snapshot();
-      const original = await page.evaluate(() => window.__overviewPublication);
+test('Manage works removes only the chosen publication, including one without a local draft', async () => {
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const network = await interceptPublicationBoundary(page, origin);
+    await page.goto(url + '&bulk=1&owner=1&publishedOnly=1');
+    const button = name => page.getByRole('button', { name, exact: true });
+    const snapshot = () => page.evaluate(() => window.__galleryStore.getBackupSnapshot());
+    const before = await snapshot();
+    const original = await page.evaluate(() => window.__overviewPublication);
+    assert.equal(await button('Gallery actions').count(), 0);
+    assert.equal(await page.getByRole('checkbox').count(), 0);
+    await openPublishedManager(page);
+    await button('Drafts on this device').click();
+    assert.equal(await button('Open Anatomy').count(), 0);
+    await button('Actions for Private experiment').click();
+    assert.equal(await button('Remove from Gallery').count(), 0);
+    await button('Actions for Vision').click();
+    await button('Remove from Gallery').waitFor();
+    await button('Published in Gallery').click();
+    assert.equal(await button('Open Private experiment').count(), 0);
+    assert.equal(await button('Actions for Profile link').count(), 1);
+    await reviewWork(page, 'Anatomy');
+    const sheet = page.getByRole('dialog', { name: 'Remove from Gallery' });
+    await sheet.getByRole('listitem').waitFor();
+    assert.deepEqual(await sheet.getByRole('listitem').allTextContents(), ['Anatomy Removed from the current publication']);
+    for (const label of ['Prepare removal', 'Upload updated Gallery', 'Confirm removal in wallet']) await sheet.getByRole('button', { name: label, exact: true }).click();
+    await page.getByLabel('Publication complete').getByText('Removed from Gallery', { exact: true }).waitFor();
+    const remaining = JSON.parse(network.bytes);
+    assert.deepEqual(publishedCanvasEntries(remaining).map(item => item.name), ['Vision', 'Bento', 'Profile link']);
+    assert.deepEqual(publishedCanvasEntries(remaining).map(entry => entry.id), publishedCanvasEntries(original).filter(entry => entry.name !== 'Anatomy').map(entry => entry.id));
+    assert.equal(network.writes, 1); assert.equal(network.uploads, 1);
+    await button('Dismiss publication confirmation').click();
+    assert.equal(await button('Open Anatomy').count(), 0);
+    assert.deepEqual(await snapshot(), before);
+  } finally { await browser.close(); }
+});
 
-      await button('Gallery actions').click();
-      await button('Select works…').click();
-      assert.equal(await page.getByRole('checkbox').count(), 3);
-      assert.equal(await checkbox('Private experiment').count(), 0);
-      assert.equal(await checkbox('Profile link').count(), 0);
-      assert.equal(await button('Remove from Gallery (0)').isDisabled(), true);
-      await checkbox('Bento').check();
-      await page.getByRole('radio', { name: !removeEverything ? 'Grid view' : 'List view' }).check();
-      assert.ok(await checkbox('Bento').isChecked());
-      await page.getByRole('radio', { name: removeEverything ? 'Grid view' : 'List view' }).check();
-      assert.ok(await checkbox('Bento').isChecked());
-      await button('Cancel').click();
-      await button('Gallery actions').waitFor();
-      assert.equal(network.writes, 0);
-      assert.deepEqual(await snapshot(), before);
-
-      await button('Gallery actions').click();
-      await button('Select works…').click();
-      await button('Select all').click();
-      for (const name of ['Vision', 'Anatomy', 'Bento']) assert.equal(await checkbox(name).isChecked(), true);
-      await button('Deselect all').click();
-      assert.equal(await button('Remove from Gallery (0)').isDisabled(), true);
-      await button('Select all').click();
-      if (!removeEverything) await checkbox('Anatomy').uncheck();
-      const selected = removeEverything ? ['Vision', 'Anatomy', 'Bento'] : ['Vision', 'Bento'];
-      const remove = button('Remove from Gallery (' + selected.length + ')');
-      await remove.click();
-      const impacts = sheet.getByRole('list', { name: 'Selected works' });
-      await impacts.waitFor();
-      assert.equal(await impacts.getByRole('listitem').count(), selected.length);
-      for (const name of selected) {
-        const item = impacts.getByRole('listitem').filter({ hasText: name });
-        assert.match(await item.innerText(), name === 'Bento' ? /stays on Profile/i : /leaves the current publication/i);
-      }
-      await sheet.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await remove.waitFor();
-      await page.waitForFunction(() => document.activeElement?.textContent.includes('Remove from Gallery'));
-      for (const name of selected) assert.equal(await checkbox(name).isChecked(), true);
-      assert.equal(network.uploads, 0); assert.equal(network.writes, 0);
-      await remove.click();
-      await sheet.getByRole('button', { name: 'Prepare publication', exact: true }).click();
-      await sheet.getByRole('button', { name: 'Make presentation public', exact: true }).click();
-      const publish = sheet.getByRole('button', { name: 'Publish to profile', exact: true });
-      await publish.waitFor();
-      assert.equal(network.uploads, 1); assert.equal(network.writes, 0);
-      const next = JSON.parse(network.bytes);
-      assert.deepEqual(publishedCompositionEntries(next, 'gallery').map(item => item.name), removeEverything ? [] : ['Anatomy']);
-      const retained = document => publishedCompositionEntries(document, 'profile').map(entry => {
-        const { destinations, ...content } = entry; return content;
-      });
-      assert.deepEqual(retained(next), retained(original), 'profile placements retain their published artwork');
-      await publish.click();
-      const receipt = page.getByLabel('Publication complete');
-      await receipt.getByText('Removed from Gallery', { exact: true }).waitFor();
-      const status = receipt.getByRole('status');
-      assert.ok((await status.innerText()).includes(String(selected.length)));
-      assert.deepEqual((await status.getByRole('listitem').allTextContents()).sort(), selected.slice().sort());
-      assert.equal(new URL(await receipt.getByRole('link', { name: 'View Gallery' }).getAttribute('href'), origin).searchParams.get('tab'), 'gallery');
-      assert.match(await receipt.getByRole('link', { name: 'View transaction' }).getAttribute('href'), /\/tx\/0xa{64}$/u);
-      await receipt.getByRole('button', { name: 'Dismiss publication confirmation' }).click();
-      await page.reload();
-      if (removeEverything) await page.getByText('No compositions in Gallery yet.', { exact: true }).waitFor();
-      else await button('Open Anatomy').waitFor();
-      assert.equal(await button('Open Vision').count(), 0);
-      assert.equal(await button('Open Bento').count(), 0);
-      await page.getByRole('navigation', { name: 'Profile navigation' }).getByRole('button', { name: 'Profile' }).click();
-      await button('Open Bento').waitFor(); await button('Open Profile link').waitFor();
-      assert.deepEqual(await snapshot(), before);
-      assert.equal(network.writes, 1); assert.equal(network.uploads, 1);
-      assert.deepEqual(errors, []);
-    } finally { await browser.close(); }
-  });
-}
-
-test('a rejected bulk upload includes the server error code and upload phase in copied support details', { timeout: 30000 }, async () => {
+test('a rejected Gallery removal upload includes the server error code and upload phase in copied support details', { timeout: 30000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
@@ -1037,10 +1185,11 @@ test('a rejected bulk upload includes the server error code and upload phase in 
         body: JSON.stringify({ error: { code: 'UPLOAD_PROFILE_QUOTA', message: providerDetail } }) });
     });
     await page.goto(url + '&bulk=1&owner=1');
-    for (const label of ['Gallery actions', 'Select works…', 'Select all', 'Remove from Gallery (3)']) await page.getByRole('button', { name: label, exact: true }).click();
+    await openPublishedManager(page);
+    await reviewWork(page, 'Vision');
     const sheet = page.getByRole('dialog', { name: 'Remove from Gallery', exact: true });
-    await sheet.getByRole('button', { name: 'Prepare publication', exact: true }).click();
-    await sheet.getByRole('button', { name: 'Make presentation public', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Prepare removal', exact: true }).click();
+    await sheet.getByRole('button', { name: 'Upload updated Gallery', exact: true }).click();
     await sheet.getByText('Help with this error', { exact: true }).click();
     await sheet.getByRole('button', { name: 'COPY DETAILS', exact: true }).click();
     const report = await page.evaluate(() => window.__copiedPublicationReport);
@@ -1064,7 +1213,7 @@ test('Studio Preview opens a single image from Gallery and on direct editor entr
       await route.fulfill({ status: response.statusCode, headers: response.headers, body: response.body });
     });
     await page.goto(url + '&owner=1');
-    await page.getByRole('radio', { name: 'List view' }).check();
+    await page.getByRole('switch', { name: 'Grid view' }).uncheck();
     await button('Edit Vision in Studio').click();
     const play = button('Preview');
     await play.waitFor();
@@ -1074,9 +1223,9 @@ test('Studio Preview opens a single image from Gallery and on direct editor entr
       const editorUrl = page.url();
       await play.click();
       const preview = page.getByRole('dialog', { name: 'Composition preview', exact: true });
-      const artwork = preview.locator('[data-navigator-object="image:study"]');
-      await artwork.locator('svg image').waitFor();
-      assert.equal(await preview.locator('[data-navigator-object]').count(), 1);
+      const artwork = preview.locator('iframe.artwork-svg-document[data-svg-paint="ready"]');
+      await artwork.waitFor();
+      assert.equal(await preview.locator('iframe.artwork-svg-document').count(), 1);
       const pixels = (await artwork.screenshot()).toString('base64');
       assert.ok(await page.evaluate(async png => {
         const image = new Image(); image.src = 'data:image/png;base64,' + png;
@@ -1187,7 +1336,7 @@ test('Studio keeps the outgoing screen until its visible artwork document has pa
       reached(); await blocked;
       await route.fulfill({ headers: ARTWORK_DOCUMENT_HEADERS, body: ARTWORK_DOCUMENT_HTML });
     });
-    await page.getByRole('button', { name: 'Studio', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit Vision in Studio', exact: true }).click();
     const artwork = page.locator('.workbench-canvas-content iframe.artwork-svg-document').first();
     await artwork.waitFor({ state: 'attached' });
     await requested;

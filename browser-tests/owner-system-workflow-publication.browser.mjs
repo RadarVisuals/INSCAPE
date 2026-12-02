@@ -23,7 +23,7 @@ test('System Workflow publication opens the canonical v9 rack without external m
 
     const trigger = page.locator('button[aria-label="Publish"]');
     await trigger.click();
-    const rack = page.getByRole('complementary', { name: 'Publish profile' });
+    const rack = page.getByRole('complementary', { name: 'Publish' });
     await rack.waitFor();
     await page.waitForFunction(() => document.querySelector('.owner-lattice-publication-rack')?.dataset.panelPhase === 'open');
     const presentation = await rack.evaluate((node) => {
@@ -77,7 +77,7 @@ test('System Workflow publication opens the canonical v9 rack without external m
     await rack.getByRole('button', { name: 'Prepare publication' }).click();
     await rack.getByRole('status').filter({ hasText: /ready to be made public/u }).waitFor();
     assert.equal(await rack.getByRole('button', { name: 'Make presentation public' }).isEnabled(), true);
-    assert.equal(await rack.getByRole('button', { name: 'Publish to profile' }).count(), 0,
+    assert.equal(await rack.getByRole('button', { name: 'Confirm publication in wallet' }).count(), 0,
       'the wallet action is not presented before exact-byte verification');
     assert.equal(uploadRequests, 0, 'opening and preparing publication performs no upload');
 

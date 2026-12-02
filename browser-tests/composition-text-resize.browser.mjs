@@ -7,7 +7,7 @@ import { editorCommand } from './fixtures/editor-menu.mjs';
 
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://127.0.0.1:5173';
 const output = '.browser-test-runtime/composition-text-resize';
-const snapshot = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const snapshot = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const frame = value => value.workbench.texts[0].window;
 const near = (a, b, message, tolerance = .001) => assert.ok(Math.abs(a - b) <= tolerance, message + ': ' + a + ' vs ' + b);
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

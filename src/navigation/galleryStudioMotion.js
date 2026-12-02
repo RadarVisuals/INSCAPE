@@ -28,7 +28,7 @@ export function useGalleryStudioMotion(authority) {
     const studio = page => page.kind === 'workbench' && !page.canvas && !page.newComposition;
     let trip = null;
     if (from.address && from.address === to.address) {
-      const entering = gallery(from) && studio(to);
+      const entering = gallery(from) && studio(to) && to.worksEditorId;
       const leaving = studio(from) && gallery(to);
       const origin = entering ? endpoints.current.gallery : leaving ? endpoints.current.editor : null;
       if (origin?.address === from.address) {
@@ -93,7 +93,10 @@ export function useGalleryStudioMotion(authority) {
       ticket.sourceReady = () => { sourcePainted = true; if (editorMounted) ready(); };
       releaseMissingEndpoint = () => { if (!editorMounted) ready(); };
     }
-    const types = handoff ? ['destination-handoff'] : trip.direction === 'overview' ? ['gallery-studio', 'studio-to-gallery'] : ['gallery-studio'];
+    const resumeStudio = from.kind === 'public' && !from.target && studio(to) && !to.worksEditorId && !next.reviewPublication;
+    const returnToProfile = studio(from) && to.kind === 'public' && !to.canvas && !to.writing && !to.target;
+    const types = handoff ? [resumeStudio || returnToProfile ? 'studio-page' : 'destination-handoff'] : trip.direction === 'overview' ? ['gallery-studio', 'studio-to-gallery'] : ['gallery-studio'];
+    if (handoff && publicTabChange && !from.target && !to.target) types.push('public-tabs');
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;
       commit();

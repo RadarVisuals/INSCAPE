@@ -1,11 +1,8 @@
 import { assertValidSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
-import { resolveIdentityCard } from '../profileIdentity/domain/identityCard.js';
 
-const identityDetails = ({ alias, bio, tags, avatar }) => ({ alias, bio, tags, avatar });
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const failure = (code, message) => Object.assign(new Error(message), { code });
 
-// Profile-wide actions never pass through a Display's projected content.
+// Saving the host layout does not edit the composition or shared profile content.
 export function createWorkbenchSession({ store }) {
   const profile = store.getProfileAddress();
   function transact(makeCandidate, options = {}) {
@@ -13,8 +10,7 @@ export function createWorkbenchSession({ store }) {
     const generation = store.getGeneration();
     const candidate = makeCandidate(store.getDraft());
     if (candidate === null) return false;
-    // The Studio cell scope validates its native modules together with their cells during the commit.
-    const document = store.getCells ? candidate : assertValidSystemWorkflowDraft(candidate);
+    const document = assertValidSystemWorkflowDraft(candidate);
     if (!store.commitCompletedOperation(document, { ...options, expectedGeneration: generation })) {
       throw failure('SYSTEM_WORKFLOW_OPERATION_STALE', 'The change could not be saved. Storage may be unavailable or the draft changed in another tab.');
     }
@@ -23,17 +19,6 @@ export function createWorkbenchSession({ store }) {
   return Object.freeze({
     saveWorkbench(workbench) {
       return transact(draft => ({ ...draft, workbench: structuredClone(workbench) }), { recordHistory: false });
-    },
-    setIdentityConfiguration({ expectedDetails, expectedCard, details, card }) {
-      return transact(draft => {
-        const current = draft.identityPresentation;
-        if (!same(identityDetails(current), identityDetails(expectedDetails)) || !same(resolveIdentityCard(current), expectedCard)) {
-          throw failure('SYSTEM_WORKFLOW_IDENTITY_STALE', 'The Identity changed. Reopen the editor before saving.');
-        }
-        if (same(identityDetails(current), identityDetails(details)) && Object.hasOwn(current, 'card') && same(current.card, card)) return null;
-        Object.assign(current, structuredClone(details), { card: structuredClone(card) });
-        return draft;
-      });
     },
   });
 }

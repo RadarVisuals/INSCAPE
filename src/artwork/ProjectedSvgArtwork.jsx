@@ -1,10 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ArtworkSvgDocument from './ArtworkSvgDocument.jsx';
-import { useArtworkPreparation } from './ArtworkPreparation.jsx';
 import { useArtworkGeometry } from './ArtworkGeometry.jsx';
 import { useArtworkVisibility } from './useArtworkVisibility.js';
 import { useRetainedArtwork } from './useRetainedArtwork.js';
+import { useArtworkPreparation } from './ArtworkPreparation.jsx';
+import { useSvgFirstPaint } from './useSvgFirstPaint.js';
+import SvgFirstPaint from './SvgFirstPaint.jsx';
 
 // Each mounted artwork owns its document and keeps it in the same DOM location.
 // Lift supplies temporary projection only; the registry ends with its owner.
@@ -27,7 +29,7 @@ export function projectedSvgArtworkFor(source, src) {
 
 // Geometry belongs to the containing module. One SVG viewport clips the
 // artwork document after applying that module's existing media transform.
-export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, onReady, renderStatus, htmlViewport = false, inspecting = false }) {
+export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, onReady, renderStatus, htmlViewport = false, inspecting = false, title }) {
   const root = useRef(null);
   const media = useRef(null);
   const host = useRef(null);
@@ -37,6 +39,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const [lift, setLift] = useState(null);
   const [sourceViewport, setSourceViewport] = useState(null);
   const viewportRef = useRef(null);
+  const mediaTransform = useRef(null);
   const loaded = useRef(false), liftReady = useRef(null);
   const documentControls = useRef(null);
   const inspectionRequested = useRef(inspecting); inspectionRequested.current = inspecting;
@@ -51,8 +54,10 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   }, [htmlViewport]);
   useLayoutEffect(prepareInspection, [prepareInspection, inspecting]);
   const visible = useArtworkVisibility(htmlViewport ? host : root);
-  const prepared = useArtworkPreparation();
-  const requested = Boolean(visible || prepared || lift);
+  const preparationStatus = useArtworkPreparation();
+  const preparing = Boolean(preparationStatus);
+  const [readySource, setReadySource] = useState(null);
+  const requested = Boolean(visible || lift);
   const retained = useRetainedArtwork(src, requested);
   const measuring = useRef(requested); measuring.current = requested;
   const geometry = useArtworkGeometry();
@@ -68,7 +73,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
       const bounds = root.current.getBoundingClientRect();
       if (root.current.clientWidth > 0 && root.current.clientHeight > 0) {
         const sx = bounds.width / root.current.clientWidth, sy = bounds.height / root.current.clientHeight;
-        const local = new DOMMatrix(getComputedStyle(media.current).transform);
+        const local = new DOMMatrix(mediaTransform.current);
         matrix = { a: local.a * sx, b: local.b * sy, c: local.c * sx, d: local.d * sy };
       }
     }
@@ -97,6 +102,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
     const home = host.current;
     let active = true, target = null;
     loaded.current = false;
+    setReadySource(null);
     documentControls.current = null;
     home.appendChild(paintHost);
     // Composition lifts its complete cell and never uses the editor's individual
@@ -164,7 +170,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
     };
   }, [paintHost, src, htmlViewport]);
   useLayoutEffect(() => {
-    if (!retained) { loaded.current = false; documentControls.current = null; }
+    if (!retained) { loaded.current = false; documentControls.current = null; setReadySource(null); }
     else if (requested) schedulePixelScale();
   }, [retained, requested, schedulePixelScale]);
   const rect = mediaStyle || { left: 0, top: 0, width, height };
@@ -173,29 +179,38 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const fallbackViewport = dimensions?.width > 0 && dimensions?.height > 0 ? dimensions : rect;
   const native = sourceViewport?.src === src ? sourceViewport.viewport : null;
   const viewport = native && Math.max(native.width, native.height) > Math.max(fallbackViewport.width, fallbackViewport.height) ? native : fallbackViewport;
+  const firstPaint = useSvgFirstPaint(src, preparing && readySource !== src, viewport);
   viewportRef.current = viewport;
   const transform = projectionMatrix(rect, viewport);
+  mediaTransform.current = transform;
+  const documentProjection = useMemo(() => {
+    if (!htmlViewport) return null;
+    const { a, b, c, d, e, f } = new DOMMatrix(transform);
+    return { width: viewport.width, height: viewport.height, matrix: [a, b, c, d, e, f] };
+  }, [htmlViewport, viewport.width, viewport.height, transform]);
   // Resize and Lift both project the same native-size foreignObject. The
   // outer SVG only supplies the viewport; opening no longer transfers the
   // transform to a newly promoted, native-size outer SVG layer.
   const svgWidth = lift ? lift.width : width;
   const svgHeight = lift ? lift.height : height;
   useLayoutEffect(schedulePixelScale, [schedulePixelScale, transform, svgWidth, svgHeight, viewport.width, viewport.height]);
-  const content = retained && <ArtworkSvgDocument key={src} src={src} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={renderStatus}
+  const content = retained && <ArtworkSvgDocument key={src} src={src} title={title} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
           onViewport={viewport => setSourceViewport({ src, viewport })} onReady={controls => {
-          documentControls.current = controls; loaded.current = true; schedulePixelScale();
+          documentControls.current = controls; loaded.current = true; setReadySource(src); schedulePixelScale();
           prepareInspection(); liftReady.current?.(); onReady?.();
         }} />;
+  const preview = firstPaint && <SvgFirstPaint snapshot={firstPaint}
+    style={htmlViewport ? { width: viewport.width, height: viewport.height, transform, transformOrigin: '0 0' } : undefined} />;
   // Responsive Composition uses a normal HTML viewport for the isolated iframe.
-  // Its native document size stays fixed while this outer plane scales/clips;
-  // no iframe is embedded inside a changing SVG foreignObject in that path.
+  // The host itself owns the crop. Project its native-size SVG inside that
+  // document: an ancestor crop can leak a mirrored, transformed iframe edge.
   return <span ref={host} className="artwork-svg-host" data-svg-artwork-host>{createPortal(htmlViewport
     ? <div ref={root} className="artwork-svg-viewport" data-interactive-svg>
-      <div ref={media} className="artwork-svg-html-media" style={{ width: viewport.width, height: viewport.height, transform }}>{content}</div>
+      <div ref={media} className="artwork-svg-html-media" style={{ width: svgWidth, height: svgHeight }}>{preview}{content}</div>
     </div>
     : <svg ref={root} className="artwork-svg-viewport" data-interactive-svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} preserveAspectRatio="none">
       <foreignObject ref={media} width={viewport.width} height={viewport.height} transform={transform}>
-        {content}
+        {preview}{content}
       </foreignObject>
     </svg>, paintHost)}</span>;
 }

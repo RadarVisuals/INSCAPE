@@ -83,9 +83,7 @@ test('renaming saves the visible layout and name together, including backup and 
 
 test('deleting a local canvas retains its neighbors, checks pending changes, and only departs after storage accepts it', () => {
   const { root, store, actions, actionsWith, storage, faults, raw } = fixture();
-  const first = store.getWorkbenchId(), before = raw();
-  assert.throws(() => actions.remove(first), /last one/);
-  assert.equal(raw(), before);
+  const first = store.getWorkbenchId();
   const second = actions.create('Study'), third = root.createWorkbench('Another study');
   root.switchWorkbench(second);
   const scope = root.getWorkbenchScope(), remove = actionsWith({ store: scope, projection: { value: scope.getDraft().workbench } }).remove;
@@ -119,14 +117,15 @@ test('a local Bento link to the canvas prevents deletion', () => {
   const added = actions.create('Linked canvas');
   root.switchWorkbench('workbench:main');
   const linked = root.getDraft();
-  linked.composition = createStudioComposition('bento');
-  linked.composition.cells[0].content = 'link:study';
-  linked.composition.links = [{ id: 'link:study', kind: 'source', destination: null,
+  const { version, ...layout } = createStudioComposition('bento');
+  Object.assign(linked, layout);
+  linked.cells[0].content = 'link:study';
+  linked.links = [{ id: 'link:study', kind: 'source', destination: null,
     source: { profileAddress: profile, canvasId: added, moduleId: 'text:study' } }];
   assert.ok(root.commitCompletedOperation(linked, { expectedGeneration: root.getGeneration() }));
   root.switchWorkbench(added);
   const saved = raw();
-  assert.throws(() => root.getWorkbenchScope().deleteWorkbench(added), /links to this canvas/);
+  assert.throws(() => root.getWorkbenchScope().deleteWorkbench(added), /links to these drafts/);
   assert.equal(raw(), saved);
 });
 
@@ -149,7 +148,7 @@ test('creation captures the departing canvas and delayed actions cannot touch it
   actions.create('Studies');
   const accepted = raw(), count = flushes();
   assert.notEqual(root.getWorkbenchId(), first);
-  assert.equal(root.getDraft().texts, undefined);
+  assert.deepEqual(root.getDraft().texts, []);
   assert.deepEqual(JSON.parse(accepted).workbenches[0].content.workbench, projection.value);
   assert.throws(() => actions.rename('Late rename'), /cannot save/);
   assert.throws(() => actions.switchTo(root.getWorkbenchId()), /cannot save/);

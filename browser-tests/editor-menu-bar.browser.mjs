@@ -94,10 +94,16 @@ test('canvas commands retain save failures, rename, dimensions and Undo', { time
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(`${origin}/browser-tests/workbench-storage-fixture.html?seed=1`, { waitUntil: 'domcontentloaded' });
     await choose(page, 'Studio', 'Rename composition');
+    assert.equal(await page.evaluate(() => {
+      window.editorBeforeRename = document.querySelector('main[data-composition-editor]');
+      return Boolean(window.editorBeforeRename);
+    }), true, 'the active editor exists before renaming');
     await page.getByLabel('Composition name', { exact: true }).fill('First canvas');
     await page.getByRole('button', { name: 'Save name', exact: true }).click();
     const documentLabel = editorDocumentTitle(page);
     assert.equal(await documentLabel.textContent(), 'First canvas');
+    assert.equal(await page.evaluate(() => window.editorBeforeRename === document.querySelector('main[data-composition-editor]')), true,
+      'renaming updates collection labels without replacing the active editor');
     const first = await page.evaluate(() => window.guardedStore().getWorkbenchId());
     await choose(page, 'Canvas', '+ New');
     await page.getByLabel('Composition name', { exact: true }).fill('Second canvas');

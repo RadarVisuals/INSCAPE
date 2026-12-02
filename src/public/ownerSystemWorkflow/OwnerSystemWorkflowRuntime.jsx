@@ -1,14 +1,10 @@
+import { browserStorage } from '../../workspace/profileWorkspace.js';
 import { useWorkspaceSaveLabel } from '../../workspace/WorkspaceBoundary.jsx';
 import './ownerSystemWorkflow.css';
 import './displayInstruments.css';
 import '../../lattice/rendering/latticeMenuSurface.css';
 import useWorkbenchPublicationPanel from './useWorkbenchPublicationPanel.js';
 import useWorkbenchPresentation, { useWorkbenchLayoutSession } from './useWorkbenchPresentation.js';
-import { publishedCompositionDestinations } from '../../profileDocument/domain/publishedCanvases.js';
-import CanvasJourney from '../workbenchOverview/CanvasJourney.jsx';
-import { useGalleryStudioEndpoint } from '../../navigation/galleryStudioMotion.js';
-import { workbenchArea } from '../../systemWorkflow/domain/workbenchArea.js';
-import { rememberGalleryView } from '../../navigation/galleryViewMemory.js';
 import OwnerWorkbenchSession from './OwnerWorkbenchSession.jsx';
 import useWorkbenchModuleRegistry from './useWorkbenchModuleRegistry.js';
 import useOwnerWorkbenchLibrary from './useOwnerWorkbenchLibrary.js';
@@ -16,27 +12,13 @@ import prepareWorkbenchPreview from './prepareWorkbenchPreview.js';
 import workbenchCommands from './workbenchCommands.js';
 import OwnerWorkbenchModules from './OwnerWorkbenchModules.jsx';
 import { WorkbenchPlacement } from './WorkbenchPlacement.jsx';
-import { WorkbenchViewProvider, WorkbenchViewControls, useWorkbenchView } from './WorkbenchView.jsx';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { WorkbenchViewProvider, WorkbenchViewControls } from './WorkbenchView.jsx';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import OwnerEditorMenuBar from './OwnerEditorMenuBar.jsx';
 import OwnerWorkspaceMotion from './OwnerWorkspaceMotion.jsx';
-import { workbenchOverviewModel } from '../workbenchOverview/workbenchOverviewModel.js';
-import { createNamedWorkbenchActions } from './namedWorkbenchActions.js';
+import useEditorDeparture from './useEditorDeparture.js';
 import WorkbenchToolDocks from './WorkbenchToolDocks.jsx';
 import { createPortal } from 'react-dom';
-import { useProfileContractFacts, useProfileIdentity } from '../../profileIdentity/index.js';
-import { createProductionIdentityDossierViewModel } from '../identity/productionIdentityDossierViewModel.js';
-import { loadIdentityShortcut, saveIdentityShortcut } from '../identity/useIdentityShortcut.js';
 import {
   SharedDisplayToolsProvider,
   SharedDisplayToolWindows,
@@ -50,6 +32,8 @@ import useDraftUndo from './useDraftUndo.js';
 import OwnerSystemWorkflowPanelLayer from './OwnerSystemWorkflowPanelLayer.jsx';
 import useOwnerSystemWorkflowActivity from './useOwnerSystemWorkflowActivity.js';
 import useWorkbenchController from './useWorkbenchController.js';
+import usePublicationProfile from './usePublicationProfile.js';
+import useWorkbenchGalleryJourney from './useWorkbenchGalleryJourney.js';
 import useWorkbenchSelection from './useWorkbenchSelection.js';
 import useWorkbenchPreview from './useWorkbenchPreview.js';
 import useTextRecovery from '../../text/useTextRecovery.js';
@@ -59,64 +43,23 @@ import useOwnerSystemWorkflowPanels from './useOwnerSystemWorkflowPanels.js';
 import WorkbenchBackupControls from '../../systemWorkflow/WorkbenchBackupControls.jsx';
 import WorkbenchCommandMenu from './WorkbenchCommandMenu.jsx';
 import OwnerWorkbenchToolbar from './OwnerWorkbenchToolbar.jsx';
+import WorkbenchSaveRecovery from './WorkbenchSaveRecovery.jsx';
 
 const OwnerSystemWorkflowPublicationRack = lazy(() => import('./OwnerSystemWorkflowPublicationRack.jsx'));
 const CompositionPreview = lazy(() => import('../workbenchOverview/CompositionPreview.jsx'));
-const IdentityModule = lazy(() => import('../identity/IdentityModule.jsx'));
-const OwnerWorkbenchOverview = lazy(() => import('../workbenchOverview/OwnerWorkbenchOverview.jsx'));
-
-// Reuse the camera/toolbar owner's measured free viewport. Recovery stays
-// reachable above wrapped controls without changing any authored geometry.
-function WorkbenchRecoveryMessages({ children }) {
-  const { toolViewportBottom } = useWorkbenchView();
-  const style = Number.isFinite(toolViewportBottom)
-    ? { '--workbench-recovery-bottom': `max(8px, calc(100dvh - ${toolViewportBottom}px + 8px))` }
-    : undefined;
-  return (
-    <div className="system-workflow__recovery-stack" style={style}>
-      {children}
-    </div>
-  );
-}
-
-function reviewIdentity(profileAddress, fixture) {
-  if (!fixture) return null;
-  return {
-    address: profileAddress,
-    normalizedAddress: profileAddress,
-    name: fixture.name || 'RADAR VISUALS',
-    avatarUrl: fixture.avatarUrl || null,
-    description: fixture.description || null,
-    tags: fixture.tags || [],
-    links: fixture.links || [],
-    profileImageCandidates: fixture.avatarUrl
-      ? [{ kind: 'URL', url: fixture.avatarUrl, width: 96, source: 'DEVELOPMENT_FIXTURE' }]
-      : [],
-    backgroundImageCandidates: [],
-    isUniversalProfile: true,
-    metadataIntegrity: 'UNVERIFIED',
-    status: 'RESOLVED',
-    source: 'DEVELOPMENT_FIXTURE',
-  };
-}
 
 export default function OwnerSystemWorkflowRuntime(props) {
   return <OwnerWorkbenchSession {...props} component={WorkbenchSession} />;
 }
 
 export function WorkbenchSession({
-  connectedProfile,
   getWalletPublicationContext,
-  onConnect,
-  onDisconnect,
   onOpenProfile,
   onOpenWriting,
   onOpenGallery,
   onReturnToWorks,
-  initialNew,
   initialPublicationReview,
   onPublicationReviewOpened,
-  onNewOpened,
   ownerDestinations,
   returnLabel = 'Gallery',
   onOpenWorkbenchOverview,
@@ -137,32 +80,22 @@ export function WorkbenchSession({
   navigatorPosition,
   editorPreferences,
   workbenchPreferenceStore,
-  compositionBackup,
   documentNavigation,
-  overview,
+  saveBeforeRoute,
+  departureGuard,
 }) {
-  const composition = Boolean(sharedStore.getComposition);
-  const workbenchController = useWorkbenchController(profileAddress, { storage: reviewStorage, sharedStore });
+  const workbenchController = useWorkbenchController(sharedStore);
+  const storage = reviewStorage ?? browserStorage();
   const layoutSession = useWorkbenchLayoutSession({
     profileAddress,
     draft: workbenchController.draft,
-    storage: workbenchController.storage,
+    storage,
     workbenchId: sharedStore.getWorkbenchId(),
     cells: sharedStore.getCells?.(),
     restored,
   });
-  const {
-    restoredWorkspace,
-    initialWorkbench,
-    workbenchLayout,
-    changeIdentityWindow,
-    sharedTools,
-    setSharedTools,
-    initialTextTools,
-  } = layoutSession;
-  const pendingText = useTextRecovery(workbenchController.store, profileAddress);
-  const browsing = overview?.active === true;
-  const leavingEditor = overview?.journey?.direction === 'overview';
+  const { restoredWorkspace, sharedTools, setSharedTools, initialTextTools } = layoutSession;
+  const pendingText = useTextRecovery(sharedStore, profileAddress);
   const [commandSearchRequest, setCommandSearchRequest] = useState(null);
   const requestCommandSearch = trigger => setCommandSearchRequest({ trigger });
   const workspaceMotion = useRef(null);
@@ -176,7 +109,6 @@ export function WorkbenchSession({
     },
     [textPreference, editorPreferences]
   );
-  const preferenceError = useSyncExternalStore(editorPreferences.subscribe, editorPreferences.getError);
   const creationBarPreference = editorPreferences.section('creationBar');
   const creationBarVisible =
     useSyncExternalStore(creationBarPreference.subscribe, creationBarPreference.getSnapshot) ?? true;
@@ -189,27 +121,17 @@ export function WorkbenchSession({
     initialTargetId: workbenchController.draft.texts?.some(text => text.id === sharedTools.targetId)
       ? sharedTools.targetId
       : (initialTextTools.targetId ?? sharedTools.targetId),
-    readContent: workbenchController.store.getSnapshot,
+    readContent: sharedStore.getSnapshot,
   });
   const activeModuleId = selectionState.targetId;
   const activateArtwork = selectionState.selectArtwork;
   const modules = useWorkbenchModuleRegistry();
-  const { identity: identityTargetRef, module: moduleTargetsRef } = modules.targets;
+  const { module: moduleTargetsRef } = modules.targets;
   const savedWorkbenchPreferences = useSyncExternalStore(
     workbenchPreferenceStore.subscribe,
     workbenchPreferenceStore.getSnapshot
   );
-  const workbenchPreferences = useMemo(
-    () =>
-      composition
-        ? { ...savedWorkbenchPreferences, gridMode: 'NONE', edgeSnap: false }
-        : savedWorkbenchPreferences,
-    [composition, savedWorkbenchPreferences]
-  );
-  const workbenchPreferenceError = useSyncExternalStore(
-    workbenchPreferenceStore.subscribe,
-    workbenchPreferenceStore.getError
-  );
+  const workbenchPreferences = savedWorkbenchPreferences;
   const setWorkbenchPreferences = workbenchPreferenceStore.update;
   const [notice, setNoticeState] = useState(
     restored
@@ -221,42 +143,20 @@ export function WorkbenchSession({
     () => setNoticeState(current => (current === notice ? null : current)),
     [notice]
   );
-  const previewSession = useWorkbenchPreview(workbenchController.store, setNotice);
+  const previewSession = useWorkbenchPreview(sharedStore, setNotice);
   const { preview, close: closePreview } = previewSession;
   const performHistory = useDraftUndo(
-    workbenchController.store,
-    Boolean(preview) || browsing,
+    sharedStore,
+    Boolean(preview),
     setNotice,
     pendingText.length ? TEXT_RECOVERY_MESSAGE : null
   );
-  const [identityOpen, setIdentityOpen] = useState(() => {
-    if (composition) return false;
-    const mode = loadIdentityShortcut(profileAddress)?.mode;
-    return mode ? mode !== 'closed' : Boolean(initialWorkbench.current?.identity.open);
-  });
-  const identityReturnFocus = useRef(null);
-  const identityPresentationRef = useRef(null);
-  const openIdentity = trigger => {
-    identityReturnFocus.current = trigger || workspaceRef.current;
-    panels.closePanel({ returnFocus: false });
-    if (!identityPresentationRef.current)
-      saveIdentityShortcut(profileAddress, { ...loadIdentityShortcut(profileAddress), mode: 'window' });
-    setIdentityOpen(true);
-    identityPresentationRef.current?.restore();
-  };
   const workspaceRef = useRef(null);
   const workbenchNavigationRef = useRef(null);
   const libraryTrigger = useRef(null);
   const workbenchImageTargetRef = useRef(null);
   const [workspaceMenu, setWorkspaceMenu] = useState(null);
   const layout = useOwnerSystemWorkflowLayout();
-  const fixtureProfile = import.meta.env.DEV ? reviewProfile : null;
-  const liveIdentity = useProfileIdentity(profileAddress, {
-    sourceMode: fixtureProfile ? 'FIXTURE' : 'LIVE',
-  });
-  const contractFacts = useProfileContractFacts(profileAddress, { enabled: !fixtureProfile });
-  const profileIdentity =
-    (import.meta.env.DEV ? reviewIdentity(profileAddress, fixtureProfile) : null) || liveIdentity;
   const panels = useOwnerSystemWorkflowPanels({ blocked: Boolean(preview) });
   const {
     open: publicationOpen,
@@ -278,123 +178,54 @@ export function WorkbenchSession({
     reviewAssets,
     reviewCategories,
   });
-  const { assetsById, resolvedAssets, canonicalRecords, resolveAssetDimensions, libraryData } = library;
+  const { canonicalRecords, resolveAssetDimensions, libraryData } = library;
+  const publicationProfile = usePublicationProfile(profileAddress, reviewProfile);
+  const publishedDocument = ['RESOLVED', 'STALE'].includes(publishedResolution?.status)
+    ? publishedResolution.document
+    : null;
   const { projection: workbenchProjection, persistence: layoutPersistence } = useWorkbenchPresentation({
     profileAddress,
     draft: workbenchController.draft,
-    store: workbenchController.store,
-    storage: workbenchController.storage,
+    store: sharedStore,
+    storage,
     workbenchId: sharedStore.getWorkbenchId(),
     layoutSession,
     modules,
     activeModuleId,
-    identityOpen,
   });
   const workbench = workbenchProjection.value;
-  const saveBeforeDeparture = (browsing = false) => {
-    if (composition) {
-      sharedStore.checkTransition();
-      if (textRecoveries(sharedStore, profileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      if (!workbenchProjection.value)
-        throw new Error(workbenchProjection.error || 'The layout is not ready.');
-      if (!layoutPersistence.flush()) throw new Error('The layout could not be saved. Retry its save first.');
-      if (!workbenchController.saveWorkbench(workbenchProjection.value))
-        throw new Error('The document could not be saved. Retry its save first.');
-      return;
-    }
-    createNamedWorkbenchActions({
-      store: sharedStore,
-      projection: workbenchProjection,
-      flushLayout: layoutPersistence.flush,
-      busy: publicationPresence.present || previewSession.preparing || Boolean(preview),
-    })[browsing ? 'browse' : 'leave']();
-  };
-  const leaveForDestination = (open, browsing = false) => {
-    try {
-      saveBeforeDeparture(browsing);
-      open?.();
-    } catch (error) {
-      setNotice(error.message);
-    }
-  };
-  const showWorkbenchOverview = () => {
-    if (browsing) {
-      panels.closePanel({ returnFocus: false });
-      return;
-    }
-    saveBeforeDeparture(true);
-    panels.closePanel({ returnFocus: false });
-    const draft = { ...workbenchController.draft, workbench };
-    const item = sharedStore.listWorkbenches().find(item => item.id === sharedStore.getWorkbenchId());
-    const source =
-      !composition && item
-        ? workspaceMotion.current?.capture(workbenchOverviewModel(draft), item.name, item.id)
-        : null;
-    onOpenWorkbenchOverview(source);
-  };
+  const { saveBeforeDeparture, afterSave } = useEditorDeparture({
+    store: sharedStore,
+    projection: workbenchProjection,
+    flushLayout: layoutPersistence.flush,
+    busy: publicationPresence.present || previewSession.preparing || Boolean(preview),
+    saveBeforeRoute,
+    departureGuard,
+    setNotice,
+  });
+  const showWorkbenchOverview = afterSave(onOpenWorkbenchOverview);
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
-      saveBeforeDeparture(true);
+      saveBeforeDeparture();
       documentNavigation.select(id);
     }
   };
   const compositionId = documentNavigation?.activeId;
   const resolution = publishedResolution;
-  const verified =
-    !resolution?.busy &&
-    resolution?.status === 'RESOLVED' &&
-    resolution.document?.profile.address === profileAddress;
-  const placements = verified ? publishedCompositionDestinations(resolution.document, compositionId) : [];
-  const inGallery = placements.includes('gallery');
-  const incoming = useGalleryStudioEndpoint(
-    'editor',
-    browsing ? null : profileAddress,
-    id => {
-      if (!inGallery || (id && id !== compositionId)) return null;
-      rememberGalleryView(profileAddress, { selectedId: compositionId });
-      // Only geometry crosses back into the published view. Gallery supplies its verified artwork.
-      const model = { area: workbenchArea(workbench) };
-      const moving = workspaceMotion.current?.captureActive(model, '', compositionId);
-      const frame = moving || workspaceMotion.current?.captureEditor(model, '', compositionId);
-      return (
-        frame && {
-          id: compositionId,
-          frame: frame.frame,
-          paint: frame.paint,
-          fitPublished: !moving,
-          radius: frame.radius,
-          background: frame.background,
-        }
-      );
-    },
+  const { journey, publicationState } = useWorkbenchGalleryJourney({
+    profileAddress,
+    compositionId,
+    resolution,
+    workbench,
+    workspaceMotion,
     workspaceRef,
-    CanvasJourney
-  );
-  const routeJourney = incoming?.source.id === compositionId ? incoming : null;
-  const journey = overview?.journey || routeJourney;
-  const onProfile = placements.includes('profile');
-  const knownEmpty =
-    !resolution?.busy && resolution?.status === 'UNAVAILABLE' && resolution.address === profileAddress;
-  let publicationState = resolution?.busy ? 'Checking publication' : 'Publication unverified';
-  if (verified || knownEmpty) {
-    if (inGallery) publicationState = onProfile ? 'In Gallery and on Profile' : 'In Gallery';
-    else publicationState = onProfile ? 'On Profile' : 'Studio only';
-  }
+  });
   const workspaceDestinations = {
-    Curation: ownerDestinations?.Curation && (() => leaveForDestination(ownerDestinations.Curation)),
-    Profile:
-      onOpenProfile &&
-      (() => {
-        saveBeforeDeparture();
-        onOpenProfile();
-      }),
-    Gallery: onOpenGallery ? () => leaveForDestination(onOpenGallery, true) : showWorkbenchOverview,
-    Writing:
-      onOpenWriting &&
-      (() => {
-        saveBeforeDeparture();
-        onOpenWriting();
-      }),
+    Studio: afterSave(ownerDestinations?.Studio),
+    Curation: afterSave(ownerDestinations?.Curation),
+    Profile: afterSave(onOpenProfile),
+    Gallery: afterSave(onOpenGallery),
+    Writing: afterSave(onOpenWriting),
   };
   const activity = useOwnerSystemWorkflowActivity({
     active: panel === 'activity',
@@ -411,41 +242,12 @@ export function WorkbenchSession({
     const timeout = globalThis.setTimeout(dismissNotice, 4_500);
     return () => globalThis.clearTimeout(timeout);
   }, [noticeMessage, dismissNotice, restoreWarning]);
-  const publishedProfile = ['RESOLVED', 'STALE'].includes(publishedResolution?.status)
-    ? publishedResolution.document?.profile
-    : null;
-  const cachedIdentity =
-    publishedProfile?.address === profileAddress ? publishedProfile.cachedIdentity : null;
-  const profileModel = useMemo(
-    () =>
-      createProductionIdentityDossierViewModel({
-        assetRecords: assetsById,
-        contractFacts,
-        identity: profileIdentity,
-        cachedIdentity,
-        identityPresentation: workbenchController.draft?.identityPresentation,
-      }),
-    [
-      assetsById,
-      contractFacts,
-      workbenchController.draft?.identityPresentation,
-      profileIdentity,
-      cachedIdentity,
-    ]
-  );
-  const publicationProfile = useMemo(
-    () => ({
-      name: profileIdentity?.status === 'RESOLVED' ? profileIdentity.name : null,
-      avatarUrl: profileIdentity?.status === 'RESOLVED' ? profileIdentity.avatarUrl : null,
-    }),
-    [profileIdentity]
-  );
   const previewPresentation = JSON.stringify({ workbench, profile: publicationProfile });
   const livePreviewPresentation = useRef(previewPresentation);
   livePreviewPresentation.current = previewPresentation;
   const openPreview = trigger => {
     if (publicationOpen) closePublication({ returnFocus: false });
-    if (textRecoveries(workbenchController.store, profileAddress).length) {
+    if (textRecoveries(sharedStore, profileAddress).length) {
       setNotice(TEXT_RECOVERY_MESSAGE);
       return;
     }
@@ -455,7 +257,7 @@ export function WorkbenchSession({
         prepareWorkbenchPreview({
           current,
           draft: workbenchController.draft,
-          store: workbenchController.store,
+          store: sharedStore,
           profileAddress,
           workbench,
           projectionError: workbenchProjection.error,
@@ -465,8 +267,7 @@ export function WorkbenchSession({
             id: sharedStore.getWorkbenchId(),
             name: 'Composition',
           },
-          composition: sharedStore.getComposition?.(),
-          publishedDocument: publishedProfile ? resolution.document : null,
+          publishedDocument,
         }),
       () => livePreviewPresentation.current === previewPresentation,
       trigger
@@ -482,13 +283,13 @@ export function WorkbenchSession({
     libraryTrigger.current = trigger?.isConnected ? trigger : workspaceRef.current;
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
-  const instrumentsObscured = panelOccupied || (browsing && !leavingEditor);
+  const instrumentsObscured = panelOccupied;
   const revealInstruments = () => {
     if (publicationOpen) closePublication({ returnFocus: false });
     if (instrumentsObscured) panels.closePanel({ returnFocus: false });
   };
   const { addCommands, runCommand } = workbenchCommands({
-    store: workbenchController.store,
+    store: sharedStore,
     draft: workbenchController.draft,
     profileAddress,
     workspaceRef,
@@ -498,14 +299,12 @@ export function WorkbenchSession({
     revealInstruments,
     changeTool,
     openLibrary,
-    openIdentity,
     openPreview,
     togglePublication,
     setWorkspaceMenu,
-    composition: Boolean(composition),
   });
   const previewing = Boolean(preview);
-  const canvasSuspended = previewing || browsing || leavingEditor;
+  const canvasSuspended = previewing;
   const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved locally');
   const recordStatus = sharedStore.getRecordState().status;
   const commitFailure = useSyncExternalStore(sharedStore.subscribe, sharedStore.getLastCommitFailure);
@@ -523,22 +322,6 @@ export function WorkbenchSession({
           ? committedLabel
           : 'No saved draft';
   const toolbarHidden = previewing || instrumentsObscured || !creationBarVisible;
-  useLayoutEffect(() => {
-    if (!overview?.saveBeforeRoute) return;
-    const ref = overview.saveBeforeRoute;
-    ref.current = () => {
-      try {
-        saveBeforeDeparture(true);
-        return true;
-      } catch (failure) {
-        setNotice(failure.message);
-        return false;
-      }
-    };
-    return () => {
-      ref.current = null;
-    };
-  });
   return (
     <>
       <ContextToolbarProvider target={activeModuleId}>
@@ -559,7 +342,7 @@ export function WorkbenchSession({
               navigatorPosition={navigatorPosition}
               sideDockPreferences={editorPreferences.section('sideDock')}
               key={profileAddress}
-              store={workbenchController.store}
+              store={sharedStore}
               profileAddress={profileAddress}
               presentation={workbench}
               content={workbenchController.draft}
@@ -567,9 +350,9 @@ export function WorkbenchSession({
             >
               <WorkbenchPlacement
                 hostRef={workspaceRef}
-                enabled={workbenchPreferences.edgeSnap && !previewing && !browsing}
-                editable={!previewing && !browsing}
-                gridEnabled={workbenchPreferences.shortcutSnap && !previewing && !browsing}
+                enabled={workbenchPreferences.edgeSnap && !previewing}
+                editable={!previewing}
+                gridEnabled={workbenchPreferences.shortcutSnap && !previewing}
                 gridSpacing={workbenchPreferences.gridSpacing}
                 gap={workbenchPreferences.moduleGap}
               >
@@ -579,15 +362,14 @@ export function WorkbenchSession({
                   aria-hidden={previewing || undefined}
                   className="system-workflow"
                   data-editor-menu
-                  data-overview={browsing || undefined}
                   data-workspace-journey={journey?.direction}
-                  data-gallery-entry={routeJourney?.direction === 'editor' || undefined}
+                  data-gallery-entry={journey?.direction === 'editor' || undefined}
                   data-creation-toolbar={!toolbarHidden || undefined}
-                  data-canvas-context={composition ? 'composition' : 'canvas'}
-                  data-composition-editor={composition ? true : undefined}
+                  data-canvas-context="composition"
+                  data-composition-editor
                   data-layout={layout.mode}
                   onContextMenu={event => {
-                    if (!browsing && event.target === event.currentTarget) {
+                    if (event.target === event.currentTarget) {
                       event.preventDefault();
                       setWorkspaceMenu({ x: event.clientX, y: event.clientY });
                     }
@@ -595,7 +377,6 @@ export function WorkbenchSession({
                   style={{ '--workflow-dock-height': '0px' }}
                   onKeyDown={event => {
                     if (
-                      !browsing &&
                       event.target === event.currentTarget &&
                       (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
                     ) {
@@ -613,7 +394,7 @@ export function WorkbenchSession({
                 >
                   <WorkbenchViewControls
                     bentoLibrary={library}
-                    canvasColor={browsing || previewing ? null : workbenchPreferences.canvasColor}
+                    canvasColor={previewing ? null : workbenchPreferences.canvasColor}
                     gridSnap={workbenchPreferences.shortcutSnap}
                     gridSpacing={workbenchPreferences.gridSpacing}
                     bentoLibraryPreferences={editorPreferences.section('library')}
@@ -628,30 +409,21 @@ export function WorkbenchSession({
                         creationBarVisible={creationBarVisible}
                         onCreationBarChange={creationBarPreference.update}
                         onSearchCommands={
-                          !previewing && !browsing && !instrumentsObscured ? requestCommandSearch : undefined
+                          !previewing && !instrumentsObscured ? requestCommandSearch : undefined
                         }
                         preferences={workbenchPreferences}
                         onPreferencesChange={setWorkbenchPreferences}
-                        history={workbenchController.store.getHistory()}
+                        history={sharedStore.getHistory()}
                         onHistory={performHistory}
                         historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                         navigationRef={workbenchNavigationRef}
                         focusOnMount={focusWorkbench}
-                        hidden={previewing || browsing}
-                        preserveHeaderSpace={leavingEditor}
+                        hidden={previewing}
                         documentNavigation={
                           documentNavigation && { ...documentNavigation, select: selectDocument }
                         }
-                        onReturnToWorks={
-                          returnLabel === 'Profile' && workspaceDestinations.Profile
-                            ? workspaceDestinations.Profile
-                            : onReturnToWorks
-                              ? () => leaveForDestination(onReturnToWorks, true)
-                              : showWorkbenchOverview
-                        }
+                        onReturnToWorks={afterSave(onReturnToWorks) || showWorkbenchOverview}
                         onManageCompositions={showWorkbenchOverview}
-                        initialNew={initialNew}
-                        onNewOpened={onNewOpened}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
                         onPublish={togglePublication}
@@ -668,20 +440,17 @@ export function WorkbenchSession({
                     hostRef={workspaceRef}
                     frameCanvas
                     showHandTool={false}
-                    disabled={previewing || browsing}
-                    exiting={leavingEditor}
+                    disabled={previewing}
                     creationToolbarVisible={!toolbarHidden}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                   />
                   <OwnerWorkbenchToolbar
-                    beginFirstCell={documentNavigation?.beginFirstCell}
                     shapePreference={editorPreferences.section('lastShape')}
                     searchRequest={commandSearchRequest}
-                    searchEnabled={!previewing && !browsing && !instrumentsObscured}
+                    searchEnabled={!previewing && !instrumentsObscured}
                     onRevealCreationTools={() => {
                       if (!creationBarVisible) creationBarPreference.update(true);
                     }}
-                    showIdentity={!composition}
                     onOpenSharedTool={section => changeTool({ type: 'open', tab: 'Inspector', section })}
                     hostRef={workspaceRef}
                     artworkLayersOpen={artworkLayersOpen}
@@ -694,10 +463,9 @@ export function WorkbenchSession({
                     onPreferencesChange={change =>
                       setWorkbenchPreferences(current => ({ ...current, ...change }))
                     }
-                    hidden={toolbarHidden || browsing}
-                    exiting={leavingEditor && !toolbarHidden}
+                    hidden={toolbarHidden}
                     onHistory={performHistory}
-                    history={workbenchController.store.getHistory()}
+                    history={sharedStore.getHistory()}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                     onNotice={setNotice}
                   />
@@ -716,7 +484,6 @@ export function WorkbenchSession({
                   <ContextToolbar hidden={Boolean(preview) || instrumentsObscured} />
                   <WorkbenchToolDocks
                     controller={toolDocks}
-                    libraryOnly={browsing && !leavingEditor}
                     returnFocusRefs={{ Library: libraryTrigger }}
                     libraryProps={{
                       preferenceStore: editorPreferences.section('library'),
@@ -724,7 +491,6 @@ export function WorkbenchSession({
                       moduleAssetTargetRef: moduleTargetsRef,
                       workspaceRef,
                       placementScope: profileAddress,
-                      authoringLocked: browsing,
                       categoryCommands: library.categoryCommands,
                       data: { ...libraryData, onOpenCuration: workspaceDestinations.Curation },
                       resolveAssetDimensions,
@@ -743,10 +509,10 @@ export function WorkbenchSession({
                   />
                   <OwnerWorkbenchModules
                     reducedMotion={layout.reducedMotion}
-                    workbenchController={workbenchController}
+                    store={sharedStore}
+                    draft={workbenchController.draft}
                     profileAddress={profileAddress}
                     modules={modules}
-                    initialWorkbench={initialWorkbench}
                     restoredWorkspace={restoredWorkspace}
                     preferences={workbenchPreferences}
                     selectionState={selectionState}
@@ -755,122 +521,41 @@ export function WorkbenchSession({
                     workbenchNavigationRef={workbenchNavigationRef}
                     keeperDockPositions={keeperDockPositions}
                     suspended={canvasSuspended}
-                    exiting={leavingEditor}
                   />
                   <OwnerSystemWorkflowPanelLayer
                     activity={activity}
-                    onDisconnect={onDisconnect}
                     profileAddress={profileAddress}
 
                     backupControls={
-                      composition ? (
-                        compositionBackup
-                      ) : (
-                        <WorkbenchBackupControls
-                          store={workbenchController.store}
-                          storage={workbenchController.storage}
-                          recoveryPending={pendingText.length > 0}
-                          getDraft={() => {
-                            if (!workbench)
-                              throw Error(
-                                workbenchProjection.error || 'The current layout is not ready. Try again.'
-                              );
-                            return { ...workbenchController.store.getDraft(), workbench };
-                          }}
-                          onRestored={warning => {
-                            layoutPersistence.discard();
-                            onDraftRestored(warning);
-                          }}
-                        />
-                      )
+                      <WorkbenchBackupControls
+                        store={sharedStore}
+                        storage={storage}
+                        recoveryPending={pendingText.length > 0}
+                        getDraft={() => {
+                          if (!workbench)
+                            throw Error(
+                              workbenchProjection.error || 'The current layout is not ready. Try again.'
+                            );
+                          return { ...sharedStore.getDraft(), workbench };
+                        }}
+                        onRestored={warning => {
+                          layoutPersistence.discard();
+                          onDraftRestored(warning);
+                        }}
+                      />
                     }
                     workbenchPreferences={workbenchPreferences}
-                    canvasGuides={!composition}
+                    canvasGuides
                     onWorkbenchPreferencesChange={change =>
                       setWorkbenchPreferences(current => ({ ...current, ...change }))
                     }
                     onClose={() => panels.closePanel()}
-                    onOpenProfile={onOpenProfile && (() => leaveForDestination(onOpenProfile))}
-                    onOpenIdentity={event => {
-                      openIdentity(
-                        event.currentTarget
-                          .closest('.system-workflow')
-                          ?.querySelector('[data-system-workflow-panel-trigger][aria-label="Profile"]')
-                      );
-                    }}
                     panels={panels}
-                    profileIdentity={profileIdentity}
-                    profileModel={profileModel}
                   />
-                  {!browsing && identityOpen && profileModel && (
-                    <Suspense fallback={<p role="status">Opening Identity…</p>}>
-                      <IdentityModule
-                        key={profileAddress}
-                        model={profileModel}
-
-                        presentationRef={identityPresentationRef}
-                        onDisconnect={onDisconnect}
-                        initialWindow={workbenchLayout.identity.window}
-                        onWindowChange={changeIdentityWindow}
-                        assetTargetRef={identityTargetRef}
-                        avatar={workbenchController.draft.identityPresentation.avatar}
-                        onSave={workbenchController.saveIdentity}
-                        customAvatar={
-                          workbenchController.draft.identityPresentation.avatar.mode === 'inscape'
-                        }
-                        portraitChoices={resolvedAssets.filter(
-                          asset => asset.placeable !== false && (asset.originalImageUrl || asset.imageUrl)
-                        )}
-                        returnFocus={identityReturnFocus.current}
-                        onClose={() => setIdentityOpen(false)}
-                      />
-                    </Suspense>
-                  )}
-                  {(browsing || overview?.journey?.direction === 'editor') && (
-                    <Suspense
-                      fallback={
-                        <p className="owner-overview-loading" role="status">
-                          Opening Gallery…
-                        </p>
-                      }
-                    >
-                      <OwnerWorkbenchOverview
-                        store={overview.store}
-                        preferences={workbenchPreferenceStore}
-                        view={overview.view}
-                        onViewChange={overview.onViewChange}
-                        onEdit={(id, source) =>
-                          overview.onEdit(
-                            id,
-                            (source &&
-                              workspaceMotion.current?.captureActive(source.model, source.name, id)) ||
-                              source
-                          )
-                        }
-                        profileModel={profileModel}
-                        account={connectedProfile}
-                        ownerDestinations={ownerDestinations}
-                        onConnect={onConnect}
-                        onDisconnect={onDisconnect}
-                        onOpenWriting={onOpenWriting}
-                        onOpenGallery={onOpenGallery}
-                        onOpenProfile={onOpenProfile && (() => onOpenProfile())}
-                        workspace={{
-                          memory: overview.memory,
-                          exiting: !browsing,
-                          entering: leavingEditor,
-                          returning: overview.returning,
-                          movingCanvasId: overview.journey?.source.id,
-                        }}
-                      />
-                    </Suspense>
-                  )}
                   <OwnerWorkspaceMotion
-                    editing={!browsing}
                     hostRef={workspaceRef}
                     motionRef={workspaceMotion}
                     journey={journey}
-                    onComplete={overview?.onJourneyComplete}
                   />
                   {noticeMessage && (
                     <button
@@ -893,7 +578,6 @@ export function WorkbenchSession({
                           ...(workbenchController.draft.shapes?.length
                             ? [{ id: 'shapes', label: 'SHAPES' }]
                             : []),
-                          ...(!composition ? [{ id: 'identity', label: 'IDENTITY' }] : []),
                           { id: 'library', label: 'LIBRARY' },
                           { id: 'preview', label: 'PREVIEW' },
                           { id: 'publish', label: 'PUBLISH' },
@@ -923,39 +607,13 @@ export function WorkbenchSession({
                       {TEXT_RECOVERY_MESSAGE}
                     </p>
                   )}
-                  <WorkbenchRecoveryMessages>
-                    {previewSession.preparing && (
-                      <p className="system-workflow__layout-notice" role="status">
-                        Preparing preview…{' '}
-                        <button type="button" onClick={() => closePreview()}>
-                          Cancel preview
-                        </button>
-                      </p>
-                    )}
-                    {(layoutPersistence.error || preferenceError || workbenchPreferenceError) && (
-                      <div className="system-workflow__layout-notice" role="alert">
-                        {[
-                          [layoutPersistence.error, layoutPersistence.retry, 'Save current layout'],
-                          [preferenceError, editorPreferences.retry, 'Save current editor preferences'],
-                          [
-                            workbenchPreferenceError,
-                            workbenchPreferenceStore.retry,
-                            'Save current Workbench preferences',
-                          ],
-                        ].map(
-                          ([message, retry, label]) =>
-                            message && (
-                              <div key={label}>
-                                {message}{' '}
-                                <button type="button" onClick={retry}>
-                                  {label}
-                                </button>
-                              </div>
-                            )
-                        )}
-                      </div>
-                    )}
-                  </WorkbenchRecoveryMessages>
+                  <WorkbenchSaveRecovery
+                    layoutPersistence={layoutPersistence}
+                    editorPreferences={editorPreferences}
+                    workbenchPreferences={workbenchPreferenceStore}
+                    preparingPreview={previewSession.preparing}
+                    onCancelPreview={() => closePreview()}
+                  />
                   {publicationPresence.present && (
                     <Suspense fallback={null}>
                       <OwnerSystemWorkflowPublicationRack

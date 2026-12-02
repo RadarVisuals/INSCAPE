@@ -21,7 +21,7 @@ for (const width of [1440, 390]) test(`Image activation preserves pointer/keyboa
       draft.imageModules = [0, 1].map(index => ({ ...original, id: `image:activation-${index}`, name: `Activation ${index}`,
         width: 200, height: 180 }));
       draft.workbench.imageModules = draft.imageModules.map((image, index) => ({ id: image.id, open: true, position: { left: 900, top: 780 + index * 250 } }));
-      localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+      window.__motionSeed(draft); window.__motionRemount();
     });
     const windows = page.locator('.image-module__window'), first = windows.first(), second = windows.nth(1);
     await first.waitFor(); await settle(page);

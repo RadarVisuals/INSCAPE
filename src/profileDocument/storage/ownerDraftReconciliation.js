@@ -1,9 +1,8 @@
-import { restoreCompositionEditorDocument } from '../../composition/compositionEditorDocument.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { reconcileSystemWorkflowDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
 import { assertValidProfileDocumentV9 } from '../domain/profileDocumentV9Validation.js';
-import { canvasDocument, publishedCanvasEntries } from '../domain/publishedCanvases.js';
-import { createWorkbenchCollection, appendWorkbench } from '../../systemWorkflow/domain/workbenchCollection.js';
+import { canvasDocument, canvasDetails, publishedCanvasEntries } from '../domain/publishedCanvases.js';
+import { createEmptyWorkbenchCollection, createWorkbenchCollection, appendWorkbench } from '../../systemWorkflow/domain/workbenchCollection.js';
 
 export { reconcileSystemWorkflowDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
 
@@ -18,10 +17,25 @@ function matchingDocument(documentInput, profileAddress) {
 }
 
 function restoreCanvasDraft(document, entry) {
-  // Links were verified against the whole publication, not this canvas alone.
-  const { composition, ...content } = canvasDocument(document, entry);
-  const draft = createOwnerDraftFromPublishedProfile(content);
-  return composition ? { ...draft, composition: restoreCompositionEditorDocument(composition) } : draft;
+  // Keep the full verified link context while selecting the work to restore.
+  return createOwnerDraftFromPublishedProfile({ ...canvasDocument(document, entry), canvas: canvasDetails(entry),
+    canvases: publishedCanvasEntries(document).filter(item => item.id !== entry.id) });
+}
+
+// The caller supplies an already validated publication for this profile.
+export function publishedWorkbenchCollection(document) {
+  if (document.canvas === null) return null;
+  const entries = publishedCanvasEntries(document);
+  const first = restoreCanvasDraft(document, entries[0]);
+  let collection = createWorkbenchCollection(first);
+  const { id, name, introduction, thumbnailCrop } = entries[0];
+  Object.assign(collection.workbenches[0], { id, name, introduction, thumbnailCrop });
+  for (const entry of entries.slice(1)) {
+    collection = appendWorkbench(collection, entry.id, entry.name, restoreCanvasDraft(document, entry),
+      { introduction: entry.introduction, thumbnailCrop: entry.thumbnailCrop });
+  }
+  collection.activeId = id;
+  return collection;
 }
 
 export function openStudioWorkbench(store, id, resolution) {
@@ -40,7 +54,7 @@ export function openStudioWorkbench(store, id, resolution) {
     if (localIds.has(key) || !entry) continue;
     const { name, introduction, thumbnailCrop } = entry;
     recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCanvasDraft(document, entry) });
-    for (const link of entry.content.composition?.links || []) {
+    for (const link of (entry.content.composition || entry.content).links || []) {
       for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})]) {
         if (ref?.profileAddress === document.profile.address) required.add(ref.canvasId);
       }
@@ -61,23 +75,15 @@ export function reconcileOwnerDraftWithPublishedProfile({ document: documentInpu
   if (document.canvas) {
     // An existing local draft remains authoritative. Only an absent local record
     // is initialized from the complete public collection, never its first canvas.
-    const entries = publishedCanvasEntries(document);
-    const first = restoreCanvasDraft(document, entries[0]);
-    let collection = createWorkbenchCollection(first);
-    const { id, name, introduction, thumbnailCrop } = document.canvas;
-    Object.assign(collection.workbenches[0], { id, name, introduction, thumbnailCrop });
-    const firstId = document.canvas.id;
-    collection.activeId = firstId;
-    for (const entry of entries.slice(1)) {
-      collection = appendWorkbench(collection, entry.id, entry.name, restoreCanvasDraft(document, entry),
-        { introduction: entry.introduction, thumbnailCrop: entry.thumbnailCrop });
-    }
-    collection.activeId = firstId;
+    const collection = publishedWorkbenchCollection(document);
     const saved = store.restoreBackup(collection, { expectedGeneration: store.getGeneration() });
     return Object.freeze({ status: saved ? 'HYDRATED_FROM_PUBLISHED' : 'HYDRATION_FAILED' });
   }
   const importedDraft = createOwnerDraftFromPublishedProfile(document);
-  const saved = store.commitCompletedOperation(importedDraft, { expectedGeneration: store.getGeneration() });
+  const options = { expectedGeneration: store.getGeneration() };
+  const saved = document.canvas === null
+    ? store.restoreBackup(createEmptyWorkbenchCollection(importedDraft), options)
+    : store.restoreBackup(createWorkbenchCollection(importedDraft), options);
   return Object.freeze({ status: saved ? 'HYDRATED_FROM_PUBLISHED' : 'HYDRATION_FAILED',
     ...(saved ? {} : { reason: store.getLastCommitFailure?.() }) });
 }

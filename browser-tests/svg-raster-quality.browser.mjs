@@ -256,7 +256,7 @@ test('live group spreading, item focus and pointer pan retain SVG pixel density 
     await page.evaluate(() => {
       const draft = JSON.parse(localStorage.getItem(window.__motionKey));
       draft.workbenchGroups = [{ id: 'workbench-group:svg', name: 'SVG study', memberIds: ['image:motion-0', 'image:motion-1'], position: { left: 80, top: 240 } }];
-      localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+      window.__motionSeed(draft); window.__motionRemount();
     });
     const source = page.locator('.image-module__canvas').first();
     await source.locator('.artwork-svg-document').waitFor({ state: 'attached' });

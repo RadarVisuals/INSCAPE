@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core';
 import { browserExecutable } from '../scripts/browserEnvironment.mjs';
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://localhost:5173';
 const output = '.verification/composition-tiling';
-const snapshot = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+const snapshot = page => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
 const world = (value, id) => value.workbench.shapes.find(item => item.id === id).window;
 const surface = (page, id) => page.locator('[data-editor-cell-surface="' + id + '"]');
 async function setup(extra = '') {

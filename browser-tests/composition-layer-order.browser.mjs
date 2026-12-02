@@ -16,7 +16,8 @@ async function openGallery(page) {
   const trigger = page.getByRole('button', { name: 'Inscape menu', exact: true });
   await trigger.click();
   await page.getByRole('menuitemcheckbox', { name: 'Gallery', exact: true }).click();
-  await page.getByRole('radio', { name: 'List view' }).check();
+  await page.getByRole('switch', { name: 'Grid view' }).uncheck();
+  await page.getByRole('button', { name: 'Open Layer parity', exact: true }).click();
 }
 test('Composition canvas follows the theme through transparent artwork without changing authored colours or saved data', { timeout: 90000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
@@ -35,9 +36,9 @@ test('Composition canvas follows the theme through transparent artwork without c
       const root = window.compositionLayerFixture.root, draft = root.getDraft();
       // An unset frame fill follows the shared environment. Explicit frame
       // colours are authored overrides and are covered by the frame-colour suite.
-      const composition = { ...draft.composition, surface: null, shapes: draft.composition.shapes.map(shape =>
+      const composition = { ...draft, surface: null, shapes: draft.shapes.map(shape =>
         shape.id === 'shape:cell' ? { ...shape, opacity: 0 } : shape) };
-      if (!root.commitCompletedOperation({ ...draft, composition }, { expectedGeneration: root.getGeneration(), recordHistory: false })) throw new Error('Could not seed transparency');
+      if (!root.commitCompletedOperation(composition, { expectedGeneration: root.getGeneration(), recordHistory: false })) throw new Error('Could not seed transparency');
       return composition;
     });
     for (const mode of ['dark', 'light']) {
@@ -78,7 +79,7 @@ test('Composition canvas follows the theme through transparent artwork without c
       await checkTheme('dark', `public-${width}`);
       await checkTheme('light', `public-${width}`);
     }
-    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     for (const key of ['surface', 'shapes', 'imageModules', 'texts', 'cells', 'artworkLayers']) assert.deepEqual(after[key], before[key]);
   } finally { await browser.close(); }
 });
@@ -109,8 +110,8 @@ test('Composition opens and returns Home centred without moving authored geometr
     await page.getByRole('toolbar', { name: 'Creation tools', exact: true }).waitFor();
     const before = await page.evaluate(() => {
       const root = window.compositionLayerFixture.root, draft = root.getDraft();
-      const composition = { ...draft.composition, workbench: { ...draft.composition.workbench, area: { left: 31, top: 240, width: 947, height: 575 } } };
-      if (!root.commitCompletedOperation({ ...draft, composition }, { expectedGeneration: root.getGeneration(), recordHistory: false })) throw new Error('Could not seed off-origin canvas');
+      const composition = { ...draft, workbench: { ...draft.workbench, area: { left: 31, top: 240, width: 947, height: 575 } } };
+      if (!root.commitCompletedOperation(composition, { expectedGeneration: root.getGeneration(), recordHistory: false })) throw new Error('Could not seed off-origin canvas');
       return composition;
     });
     await page.reload();
@@ -150,7 +151,7 @@ test('Composition opens and returns Home centred without moving authored geometr
       await gallery.locator('.composition-document-canvas [data-cell-id]').first().waitFor();
       assert.ok((await gallery.boundingBox()).width > 0);
     }
-    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     for (const key of ['area', 'shapes', 'imageModules', 'texts']) assert.deepEqual(after.workbench[key], before.workbench[key]);
     assert.deepEqual(after.artworkLayers, before.artworkLayers);
     assert.deepEqual(errors, []);
@@ -207,7 +208,7 @@ test('Composition Editor, preview and public reader preserve interleaved global 
     const nativeText = await textPaint(page, true);
     const nativeRotatedText = await textPaint(page, true, 'text:rotated');
     assert.notEqual(nativeRotatedText.transform, 'none');
-    const before = await page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const before = await page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     assert.equal(await page.locator('[data-workbench-view-id="text:private"]').count(), 1);
     await mkdir(output, { recursive: true });
     await page.screenshot({ path: `${output}/editor.png` });
@@ -234,7 +235,7 @@ test('Composition Editor, preview and public reader preserve interleaved global 
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.activeElement?.textContent === 'Open canvas');
-    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const after = await page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     const composition = ({ workbench, ...document }) => ({ ...document, workbench: Object.fromEntries(
       ['area', 'shapes', 'imageModules', 'texts'].map(key => [key, workbench[key]])) });
     assert.deepEqual(composition(after), composition(before), 'viewing does not reorder, reparent or reposition saved content');
@@ -252,9 +253,9 @@ test('Composition preview excludes private cells and their otherwise public laye
     await page.getByRole('toolbar', { name: 'Creation tools' }).waitFor();
     const expected = await page.evaluate(() => {
       const { root } = window.compositionLayerFixture, draft = root.getDraft();
-      draft.composition.shapes.find(shape => shape.id === 'shape:cell').visibility = 'PRIVATE';
+      draft.shapes.find(shape => shape.id === 'shape:cell').visibility = 'PRIVATE';
       if (!root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() })) throw Error('Could not set cell visibility');
-      return root.getDraft().composition;
+      return root.getDraft();
     });
     await editorCommand(page, 'Canvas', 'Preview');
     const preview = page.getByRole('dialog', { name: 'Composition preview', exact: true });
@@ -263,7 +264,7 @@ test('Composition preview excludes private cells and their otherwise public laye
       assert.equal(await preview.locator(`[data-cell-id="${id}"], [data-layer-id="${id}"]`).count(), 0, id);
     }
     await preview.getByRole('button', { name: 'Back to editing' }).click();
-    assert.deepEqual(await page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition), expected);
+    assert.deepEqual(await page.evaluate(() => window.compositionLayerFixture.root.getDraft()), expected);
   } finally { await browser.close(); }
 });
 
@@ -274,7 +275,7 @@ test('Studio authors linked multilayer slides; swiping either public cell change
     page.setDefaultTimeout(8000);
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(`${origin}/browser-tests/composition-layer-order-fixture.html?session=${crypto.randomUUID()}`);
-    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     const layers = await openSharedTool(page, 'Layers');
     await layers.getByRole('button', { name: 'Select Artwork cell', exact: true }).click();
     const inspector = await openSharedTool(page, 'Inspector');
@@ -350,7 +351,6 @@ test('Studio authors linked multilayer slides; swiping either public cell change
     assert.equal(await cell.getAttribute('data-slide'), '1');
     await page.getByRole('button', { name: 'Back to editing', exact: true }).click();
     await openGallery(page);
-    await page.getByRole('button', { name: 'Open Layer parity', exact: true }).click();
     await source.waitFor();
     await page.setViewportSize({ width: 390, height: 850 });
     await source.scrollIntoViewIfNeeded();
@@ -477,7 +477,7 @@ test('rightward and downward swipes advance a linked three-slide sequence in aut
     await page.goto(`${origin}/browser-tests/composition-layer-order-fixture.html?session=${crypto.randomUUID()}`);
     await page.evaluate(() => {
       const { root } = window.compositionLayerFixture, draft = root.getDraft();
-      for (const [i, cell] of draft.composition.cells.entries()) {
+      for (const [i, cell] of draft.cells.entries()) {
         cell.swipeLink = 'swipe:directions';
         cell.slides = [[], []];
         cell.swipeDirection = i === 0 ? 'right' : 'down';
@@ -530,7 +530,7 @@ test('an upcoming image stays mounted and tracks fractional positions through a 
     await page.goto(`${origin}/browser-tests/composition-layer-order-fixture.html?session=${crypto.randomUUID()}`);
     await page.evaluate(() => {
       const { root } = window.compositionLayerFixture, draft = root.getDraft();
-      const [art, source] = draft.composition.cells;
+      const [art, source] = draft.cells;
       art.swipeLink = source.swipeLink = 'swipe:test';
       art.slides = [['text:nomad'], ['image:art'], [], [], []];
       source.slides = [[], [], [], [], []];
@@ -610,13 +610,13 @@ test('Layers thumbnails and locks work for free and cell artwork after reload', 
     await page.goto(`${origin}/browser-tests/composition-layer-order-fixture.html?session=${crypto.randomUUID()}`);
     await page.evaluate(() => {
       const { root } = window.compositionLayerFixture, draft = root.getDraft();
-      const frame = draft.composition.workbench.shapes.find(shape => shape.id === 'shape:overlay').window;
+      const frame = draft.workbench.shapes.find(shape => shape.id === 'shape:overlay').window;
       Object.assign(frame, { left: 500, top: 790 });
       if (!root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() })) throw Error('Could not position the test shape');
     });
     let layers = await openSharedTool(page, 'Layers');
     const button = name => layers.getByRole('button', { name, exact: true });
-    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     const before = await saved();
     await button('Lock White overlay').click();
     await button('Select White overlay').click();
@@ -656,7 +656,7 @@ for (const width of [1440, 900]) test(`Layers selects and ungroups an entire com
     await page.goto(`${origin}/browser-tests/composition-layer-order-fixture.html?session=${crypto.randomUUID()}`);
     const layers = await openSharedTool(page, 'Layers');
     const button = name => layers.getByRole('button', { name, exact: true });
-    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     const before = await saved();
     if (await button('Expand Artwork cell').count()) await button('Expand Artwork cell').click();
     await button('Select Layered artwork').click();
@@ -791,10 +791,10 @@ test('a free shape and two cells share canvas selection, Layers transfers and du
     page.setDefaultTimeout(8000);
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.goto(origin + '/browser-tests/composition-layer-order-fixture.html?session=' + crypto.randomUUID());
-    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft().composition);
+    const saved = () => page.evaluate(() => window.compositionLayerFixture.root.getDraft());
     const id = 'shape:overlay', cell = 'shape:cell';
     await page.evaluate(() => {
-      const root = window.compositionLayerFixture.root, draft = root.getDraft(), doc = draft.composition;
+      const root = window.compositionLayerFixture.root, draft = root.getDraft(), doc = draft;
       const boxes = { 'shape:cell': [480, 240, 250, 230], 'shape:source': [800, 240, 250, 230], 'shape:overlay': [460, 560, 90, 70] };
       doc.shapes = doc.shapes.filter(shape => boxes[shape.id]);
       doc.workbench.shapes = doc.workbench.shapes.filter(shape => boxes[shape.id]).map(shape => {

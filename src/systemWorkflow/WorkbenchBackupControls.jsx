@@ -13,6 +13,8 @@ export default function WorkbenchBackupControls({ store, storage, getDraft = () 
   const live = useRef(null), request = useRef(0);
   const profile = store.getProfileAddress();
   const downloadJson = useJsonDownload(store);
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const native = authoredStorage(storage) !== storage;
   const workspaceState = useWorkspaceStatus(profile);
   live.current = { store, getDraft, onRestored, disabled };
@@ -24,14 +26,17 @@ export default function WorkbenchBackupControls({ store, storage, getDraft = () 
   const backupDraft = () => store.getBackupSnapshot?.(live.current.getDraft()) ?? live.current.getDraft();
   const currentBase = () => { try { return JSON.stringify(backupDraft()); } catch { return null; } };
   const collection = store.isCollection?.();
-  const downloadFile = source => {
-    if (live.current.store !== store || live.current.disabled) throw Error('The active workspace changed.');
-    downloadJson(source, `inscape-${native ? 'workspace' : 'workbench'}-${profile.slice(2, 10)}.json`);
+  const downloadFile = (source, coverage) => {
+    if (!mounted.current || live.current.store !== store || live.current.disabled) throw Error('The active workspace changed.');
+    downloadJson(source, `inscape-${native ? (coverage === 'local-only' ? 'workspace-local-only' : 'workspace') : 'workbench'}-${profile.slice(2, 10)}.json`);
   };
   const download = async () => {
     if (disabled) return;
     try {
-      if (native) await exportWorkspaceBackup(profile, downloadFile);
+      if (native) {
+        const coverage = await exportWorkspaceBackup(profile, downloadFile);
+        if (coverage === 'local-only') { setMessage('Local workspace downloaded. The public Gallery could not be verified and is missing from this file.'); return; }
+      }
       else downloadFile(serializeWorkbenchBackup(backupDraft()));
       setMessage('Backup download requested. Check your browser’s downloads.');
     } catch (error) { setMessage(error.message || 'The backup could not be created.'); }
@@ -94,7 +99,7 @@ export default function WorkbenchBackupControls({ store, storage, getDraft = () 
       ? 'Saved on this device' : workspaceState?.status === 'saving' ? 'Saving workspace' : 'Workspace storage needs attention'}
       {workspaceState?.lastExportedAt && ' · Last exported ' + new Date(workspaceState.lastExportedAt).toLocaleString()}
       {workspaceState?.lastExportedRevision !== workspaceState?.authoredRevision && (workspaceState?.lastExportedAt ? ' · Changes since last export' : ' · No export yet')}</p>}
-    {native ? <p>Includes your curated Library, Workbenches, articles and recovery copies. Artwork uses media references. Keep this file private.</p> : <p>A private file of {collection ? 'all your local compositions and shared Keeper settings' : 'your complete saved composition'}, including private modules and artwork references. Media files, wallet credentials, Library caches and interface preferences are not included. Keep this file private.</p>}
+    {native ? <p>Includes your local workspace and the verified public Gallery and Profile. Artwork uses media references. Keep this file private.</p> : <p>A private file of {collection ? 'all your local compositions and shared Keeper settings' : 'your complete saved composition'}, including private modules and artwork references. Media files, wallet credentials, Library caches and interface preferences are not included. Keep this file private.</p>}
     {native && ['memory', 'unsaved'].includes(workspaceState?.status) ? <WorkspaceRecoveryButton key={profile} profile={profile} disabled={disabled} /> : store.getRecordState().status !== 'corrupt' && <button className="workflow-tactile-control" type="button" disabled={disabled} onClick={download}>{native ? 'Download workspace backup' : collection ? 'Download all Workbenches' : 'Download Workbench backup'}</button>}
     <label>Open Workbench backup<input type="file" accept=".json,application/json" aria-label="Open Workbench backup" disabled={disabled || (!native && recoveryPending)}
       onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) void read(file); }} /></label>
@@ -111,6 +116,7 @@ export default function WorkbenchBackupControls({ store, storage, getDraft = () 
     {reading && <p role="status">Opening backup…</p>}
     {pending?.plan && <div className="workbench-backup__preview">
       <strong>{pending.plan.legacy ? 'Workbench-only backup' : 'Workspace backup'} · {profile}</strong>
+      {!pending.plan.legacy && <p>{pending.plan.publicationStatus === 'verified' ? 'Published works are recovered locally. Different published versions are kept as separate drafts.' : pending.plan.publicationStatus === 'unpublished' ? 'This profile had no publication at export.' : 'This file contains the local workspace only.'}</p>}
       <p>On this device: {pending.plan.localCounts}. In file: {pending.plan.incomingCounts}.</p>
 
       {pending.plan.mode === 'replace' ? <p>{pending.plan.legacy ? 'Replaces local Workbenches and their articles.' :

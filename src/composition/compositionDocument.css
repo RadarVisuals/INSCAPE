@@ -1,6 +1,6 @@
 .composition-document-viewport { flex: none; width: 100%; min-width: 0; margin-block: auto; }
 .composition-document-canvas { position: relative; flex: none; width: 100%; min-width: 0; margin-inline: auto; overflow: hidden; isolation: isolate; background: color-mix(in srgb, var(--composition-frame-fill, var(--interface-environment)) var(--composition-frame-fill-opacity, 100%), transparent); }
-.composition-document-canvas[data-show-frame] { outline: 1px solid color-mix(in srgb, var(--composition-frame-line, color-mix(in srgb, currentColor 6%, transparent)) var(--composition-frame-line-opacity, 100%), transparent); outline-offset: -1px; }
+.composition-document-canvas[data-show-frame] { outline: var(--composition-frame-outline-width, 1px) solid color-mix(in srgb, var(--composition-frame-line, color-mix(in srgb, currentColor 6%, transparent)) var(--composition-frame-line-opacity, 100%), transparent); outline-offset: calc(-1 * var(--composition-frame-outline-width, 1px)); }
 .composition-document-layer, .composition-document-cell { position: absolute; box-sizing: border-box; min-width: 0; isolation: isolate; }
 /* ShapeSurface owns the fill boundary; clipping it again compounds fractional
    edge alpha. Content keeps its independent rounded scroll clip below. */
@@ -44,10 +44,10 @@
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse var(--glow-size) at var(--glow-edge), rgb(255 255 255 / .7), transparent);
 }
-.composition-swipe-glow[data-advance="left"] { --glow-size: 4px 38%; --glow-edge: right center; }
-.composition-swipe-glow[data-advance="right"] { --glow-size: 4px 38%; --glow-edge: left center; }
-.composition-swipe-glow[data-advance="up"] { --glow-size: 38% 4px; --glow-edge: center bottom; }
-.composition-swipe-glow[data-advance="down"] { --glow-size: 38% 4px; --glow-edge: center top; }
+.composition-swipe-glow[data-advance="left"] { --glow-size: var(--composition-glow-width, 4px) 38%; --glow-edge: right center; }
+.composition-swipe-glow[data-advance="right"] { --glow-size: var(--composition-glow-width, 4px) 38%; --glow-edge: left center; }
+.composition-swipe-glow[data-advance="up"] { --glow-size: 38% var(--composition-glow-width, 4px); --glow-edge: center bottom; }
+.composition-swipe-glow[data-advance="down"] { --glow-size: 38% var(--composition-glow-width, 4px); --glow-edge: center top; }
 @media (any-hover: hover) {
   .composition-cell-group:hover:not(:active, [data-swiping]) > .composition-swipe-glow { opacity: 1; }
 }

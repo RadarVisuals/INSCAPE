@@ -4,10 +4,11 @@ import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../systemWorkflow/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
+import { useArticleFlow } from '../text/TextFrame.jsx';
 import { textAppearance, textOutputStyle, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shapes/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
-import { compositionPaintLayout } from './compositionPaintLayout.js';
+import { compositionPaintLayout, compositionPaintRectangle, projectCompositionLayout } from './compositionPaintLayout.js';
 import { CompositionImage } from './CompositionImage.jsx';
 import { compositionModuleWindow, compositionResponsiveLayout, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js';
@@ -18,9 +19,9 @@ import './compositionDocument.css';
 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 
-const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow }) {
+const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow, flow, flowIndex, paintScale = 1 }) {
   if (!item) return null;
-  if (id.startsWith('shape:')) return <ShapeSurface record={item} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
+  if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
     hideOutline={Boolean(background && visibleCompositionInnerLines(composition.innerLines))} />;
   if (id.startsWith('image:')) {
     const anchor = compositionMemberAnchor(cell, [id]);
@@ -29,7 +30,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
   const transform = item.article.appearance?.transform;
-  const excerpt = cell && !transform?.quarterTurns && !transform?.mirrorX && !transform?.mirrorY;
+  const excerpt = cell && !flow && !item.pagination && !transform?.quarterTurns && !transform?.mirrorX && !transform?.mirrorY;
   return <>
     {appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 1px ${appearance.color}` }} />}
@@ -37,14 +38,38 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
       clipBounds={cell.clipContent === false ? undefined : { left: cell.window.left - rect.left, top: cell.window.top - rect.top,
         right: cell.window.left + cell.window.width - rect.left, bottom: cell.window.top + cell.window.height - rect.top }} />
     : <div className="text-module-body" style={textOutputStyle(article, rect)}>
-      <TextContentPage article={article} defaultOverflow="clip" />
+      <TextContentPage article={article} paginated={!flow && item.pagination === 'pages'} flow={flow} flowIndex={flowIndex} defaultOverflow={cell ? 'clip' : 'scroll'} />
     </div>}
   </>;
 });
 
+// Continuations share one article and the same measured flow as Studio. Their
+// authored frames remain separate windows; the public reader stores no copies.
+function TextLayers({ record, composition, rect, sourceRect, projectFrame, render }) {
+  const presentation = composition.workbench.texts.find(item => item.id === record.id);
+  const frames = presentation.frames || [];
+  const flow = useArticleFlow(record.article, [record.id, ...frames.map(frame => frame.id)]);
+  if (!rect) return null;
+  const scale = rect.width / presentation.window.width;
+  const contentScale = sourceRect.width / presentation.window.width;
+  return <>{render(rect, record.id, frames.length ? flow : undefined, 0, sourceRect)}
+    {frames.map(({ id, window }, index) => {
+      const source = {
+      left: sourceRect.left + (window.left - presentation.window.left) * contentScale,
+      top: sourceRect.top + (window.top - presentation.window.top) * contentScale,
+      width: window.width * contentScale, height: window.height * contentScale,
+      };
+      return render(projectFrame ? projectFrame(source) : {
+        left: rect.left + (window.left - presentation.window.left) * scale,
+        top: rect.top + (window.top - presentation.window.top) * scale,
+        width: window.width * scale, height: window.height * scale,
+      }, id, flow, index + 1, source);
+    })}</>;
+}
+
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
-export default function CompositionDocumentCanvas({ composition, width, onOpenSource }) {
+export default function CompositionDocumentCanvas({ composition, width, onOpenSource, layoutWidth, paintScale = 1 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
@@ -64,7 +89,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
   }, [measureOrigin]);
   // CSS can constrain a requested preview width to the available window.
   // Project into the actual host rather than the unconstrained slider value.
-  const viewportWidth = measured;
+  const viewportWidth = layoutWidth ?? measured;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
@@ -76,7 +101,9 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
     return { owner: composition, items: { ...items, [id]: measurement } };
   }), [composition]);
   const textReadouts = readouts.owner === composition ? readouts.items : {};
-  const projected = useMemo(() => viewportWidth > 0 ? compositionResponsiveLayout(composition, viewportWidth) : null, [composition, viewportWidth]);
+  const world = useMemo(() => viewportWidth > 0 ? compositionResponsiveLayout(composition, viewportWidth) : null, [composition, viewportWidth]);
+  const worldCells = useMemo(() => new Map(world?.cells.map(cell => [cell.id, cell]) || []), [world]);
+  const projected = useMemo(() => projectCompositionLayout(world, paintScale), [world, paintScale]);
   useLayoutEffect(measureOrigin, [projected, measureOrigin]);
   const layout = useMemo(() => compositionPaintLayout(projected, globalThis.devicePixelRatio || 1, origin), [projected, origin]);
   const innerLines = visibleCompositionInnerLines(composition.innerLines);
@@ -99,8 +126,12 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
   const records = useMemo(() => new Map([...composition.imageModules, ...composition.texts, ...composition.shapes]
     .map(item => [item.id, item])), [composition]);
   const record = id => records.get(id);
-  const renderLayer = (id, cell, slide = null, inactive = false) => {
-    const original = layout.windows[id];
+  const projectFrame = source => {
+    const rect = { left: source.left * paintScale, top: source.top * paintScale,
+      width: source.width * paintScale, height: source.height * paintScale };
+    return layout.gap > 0 ? rect : compositionPaintRectangle(rect, globalThis.devicePixelRatio || 1, origin);
+  };
+  const paintLayer = (id, cell, slide = null, inactive = false, original = layout.windows[id], frameId = id, flow, flowIndex, sourceRect = world.windows[id]) => {
     if (!original) return null;
     const parent = cell?.window, text = id.startsWith('text:');
     const article = text && record(id)?.article;
@@ -112,17 +143,30 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
       && rect.left + rect.width <= parent.left + parent.width - corner
       && rect.top + rect.height <= parent.top + parent.height - corner;
     const local = parent ? { ...rect, left: rect.left - parent.left, top: rect.top - parent.top } : rect;
-    return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
+    const localText = text && paintScale !== 1;
+    const contentRect = localText ? sourceRect : rect;
+    const worldCell = worldCells.get(cell?.id);
+    const clip = parent && !inside && (slide != null || cell.clipContent !== false)
+      ? localText ? editorCellClip(worldCell.window, sourceRect, worldCell.radius || 0) : editorCellClip(parent, rect, corner)
+      : undefined;
+    return <div key={frameId} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={frameId} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
+        ...(localText && { width: sourceRect.width, height: sourceRect.height, transformOrigin: '0 0', transform: `scale(${paintScale})` }),
         ...(slide != null && { '--layer-slide': slide }),
-        '--workbench-content-width': `${rect.width}px`, '--workbench-paint-width': `${rect.width}px`, '--workbench-paint-height': `${rect.height}px`, '--workbench-content-scale': 1,
-        clipPath: parent && !inside && (slide != null || cell.clipContent !== false) ? editorCellClip(parent, rect, corner) : undefined }}><LayerContent id={id} item={record(id)} cell={cell} rect={rect} composition={composition} reportOverflow={reportOverflow} /></div>;
+        '--workbench-content-width': `${contentRect.width}px`, '--workbench-paint-width': `${contentRect.width}px`, '--workbench-paint-height': `${contentRect.height}px`, '--workbench-content-scale': 1,
+        clipPath: clip }}><LayerContent paintScale={paintScale}
+          id={id} item={record(id)} cell={paintScale === 1 ? cell : worldCells.get(cell?.id)} rect={contentRect}
+          composition={composition} reportOverflow={reportOverflow} flow={flow} flowIndex={flowIndex} /></div>;
   };
+  const renderLayer = (id, cell, slide, inactive) => id.startsWith('text:')
+    ? <TextLayers key={id} record={record(id)} composition={composition} rect={layout.windows[id]} sourceRect={world.windows[id]} projectFrame={paintScale !== 1 ? projectFrame : undefined}
+      render={(rect, frameId, flow, flowIndex, sourceRect) => paintLayer(id, cell, slide, inactive, rect, frameId, flow, flowIndex, sourceRect)} />
+    : paintLayer(id, cell, slide, inactive);
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Composition layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame !== false || undefined}
-      style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1), '--composition-frame-fill': composition.surface || undefined, '--composition-frame-fill-opacity': `${(composition.surfaceOpacity ?? 1) * 100}%`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
+      style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1), '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-fill': composition.surface || undefined, '--composition-frame-fill-opacity': `${(composition.surfaceOpacity ?? 1) * 100}%`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
       {layout && layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
@@ -154,8 +198,12 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
-              <div className="composition-document-cell-surface" style={surfaceStyle}><LayerContent id={cell.id} item={record(cell.id)} cell={cell} background composition={composition} /></div>
-              {visible(0) && link && <div inert={active !== 0 ? '' : undefined} className="composition-document-cell-content" style={{ padding: cell.contentLayout?.padding ?? 24,
+              <div className="composition-document-cell-surface" style={surfaceStyle}><LayerContent paintScale={paintScale}
+                id={cell.id} item={record(cell.id)} cell={paintScale === 1 ? cell : worldCells.get(cell.id)} rect={frame} background composition={composition} /></div>
+              {visible(0) && link && <div inert={active !== 0 ? '' : undefined} className="composition-document-cell-content" style={{
+                ...(paintScale !== 1 && { width: frame.width / paintScale, height: frame.height / paintScale,
+                  right: 'auto', bottom: 'auto', borderRadius: worldCells.get(cell.id).radius || 0,
+                  transformOrigin: '0 0', transform: `scale(${paintScale})` }), padding: cell.contentLayout?.padding ?? 24,
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
@@ -169,8 +217,9 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain} scale={layout.scale}
               style={{ zIndex: order.length + 2 }} />
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
-              style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color }}
-              onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell, ids, source: event.currentTarget }); }}>
+              style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
+                ...(paintScale !== 1 && { right: 16 * paintScale, bottom: 16 * paintScale, transformOrigin: 'bottom right', transform: `scale(${paintScale})` }) }}
+              onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell: paintScale === 1 ? cell : worldCells.get(cell.id), ids, source: event.currentTarget }); }}>
               <span className="composition-read-dots" aria-hidden="true"><span /><span /><span /></span>
             </button>}
           </div>;

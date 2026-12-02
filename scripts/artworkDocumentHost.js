@@ -1,4 +1,5 @@
 import { prepareRasterArtwork } from '../src/artwork/prepareRasterArtwork.js';
+import { artworkDocumentProjection } from '../src/artwork/artworkDocumentProjection.js';
 
 // An opaque-origin document for self-contained SVG artwork. Network access is
 // restricted to the two public LUKSO RPCs used by the supported artwork.
@@ -74,8 +75,22 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent;color-scheme:normal}iframe{display:block}</style>
 </head><body><script>
 (() => {
-  let url, frame, density, visibility;
+  let url, frame, density, visibility, sourceId, projection;
+  const readProjection = ${artworkDocumentProjection.toString()};
+  const applyProjection = () => {
+    if (!frame) return;
+    if (!projection) { frame.removeAttribute('style'); return; }
+    Object.assign(frame.style, { position: 'absolute', left: '0', top: '0',
+      width: projection.width + 'px', height: projection.height + 'px',
+      transformOrigin: '0 0', transform: 'matrix(' + projection.matrix.join(',') + ')' });
+  };
   addEventListener('message', event => {
+    if (event.source === parent && event.data?.type === 'inscape:artwork-projection') {
+      if (!Number.isSafeInteger(sourceId) || event.data.sourceId !== sourceId) return;
+      const value = readProjection(event.data.projection);
+      if (value !== undefined) { projection = value; applyProjection(); }
+      return;
+    }
     if (event.source === frame?.contentWindow && event.data?.type === 'inscape:artwork-prepared'
       && Number.isSafeInteger(event.data.requestId)) {
       parent.postMessage({ type: 'inscape:artwork-prepared', requestId: event.data.requestId }, '*'); return;
@@ -92,6 +107,8 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     if (event.source !== parent || event.data?.type !== 'inscape:artwork-source'
       || typeof event.data.svg !== 'string' || event.data.svg.length > 8 * 1024 * 1024 || url) return;
     visibility ||= { type: 'inscape:html-artwork-visibility', visible: event.data.visible !== false };
+    sourceId = event.data.sourceId;
+    projection = readProjection(event.data.projection);
     const svg = new DOMParser().parseFromString(event.data.svg, 'image/svg+xml');
     const preparation = svg.createElementNS('http://www.w3.org/2000/svg', 'script');
     preparation.textContent = ${JSON.stringify(`(${prepareSvgInspection.toString()})(${prepareRasterArtwork.toString()});`)};
@@ -107,6 +124,7 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
       parent.postMessage({type:'inscape:artwork-loaded'}, '*');
     }, {once:true});
     frame.src = url;
+    applyProjection();
     document.body.append(frame);
   });
   addEventListener('pagehide', () => { if (url) URL.revokeObjectURL(url); });

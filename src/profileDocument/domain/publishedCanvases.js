@@ -1,9 +1,10 @@
+import { COMPOSITION_LAYOUT_KEYS } from '../../composition/compositionEditorDocument.js';
 import { hasAllowedKeys } from '../../recordValidation.js';
 import { FIRST_WORKBENCH_ID, MAX_WORKBENCHES, assertWorkbenchName, assertWorkbenchIntroduction, assertThumbnailCrop } from '../../systemWorkflow/domain/workbenchCollection.js';
 
 // The root is the entry canvas. Additional canvases contain composition facts
 // only; profile identity, and Keeper have one owner at the root.
-export const CANVAS_CONTENT_KEYS = ['workbench', 'texts', 'imageModules', 'shapes', 'workbenchGroups', 'workbenchIndex', 'artworkLayers', 'composition'];
+export const CANVAS_CONTENT_KEYS = ['workbench', 'texts', 'imageModules', 'shapes', 'workbenchGroups', 'workbenchIndex', 'artworkLayers', 'composition', ...COMPOSITION_LAYOUT_KEYS];
 export function canvasContent(document) {
   return Object.fromEntries(CANVAS_CONTENT_KEYS.filter(key => Object.hasOwn(document, key)).map(key => [key, structuredClone(document[key])]));
 }
@@ -15,35 +16,12 @@ export function publishedCanvasEntries(document) {
   if (document.canvas === null) return [];
   return [{ ...canvasDetails(document.canvas || { id: FIRST_WORKBENCH_ID, name: 'Canvas' }), content: canvasContent(document) }, ...(document.canvases || [])];
 }
-export const publicationDestinations = Object.freeze(['gallery', 'profile']);
-export function validPublicationDestinations(value) {
-  return Array.isArray(value) && value.length > 0 && value.length <= publicationDestinations.length
-    && value.every((target, index) => publicationDestinations.includes(target) && value.indexOf(target) === index);
-}
-// Read placement from publication metadata without cloning any artwork into Studio.
-export function publishedCompositionDestinations(document, id) {
-  if (document.canvas === null) return [];
-  const first = document.canvas || { id: FIRST_WORKBENCH_ID };
-  const entry = first.id === id ? first : document.canvases?.find(item => item.id === id);
-  return entry ? entry.destinations || ['gallery'] : [];
-}
-
-// A receipt recovered after reload has no Studio selection. Use the placements
-// in its verified document. A details-only Studio publication opens Profile.
-export function publicationViewDestination(document, selectedIds) {
-  const ids = selectedIds ?? [
-    ...(document.canvas === null ? [] : [document.canvas?.id || FIRST_WORKBENCH_ID]),
-    ...(document.canvases || []).map(entry => entry.id),
-  ];
-  return ids.some(id => {
-    const placements = publishedCompositionDestinations(document, id);
-    return placements.includes('gallery') && !placements.includes('profile');
-  }) ? 'gallery' : 'profile';
-}
-
-export function publishedCompositionEntries(document, destination) {
-  const entries = publishedCanvasEntries(document).map(item => ({ ...item, destinations: item.destinations || ['gallery'] }));
-  return destination ? entries.filter(item => item.destinations.includes(destination)) : entries;
+// Existing verified publications may still carry placement metadata. It has no
+// display meaning: every published composition belongs to Gallery. Newly built
+// publications omit it; validation still accepts the founder's live documents.
+function validPublicationDestinations(value) {
+  return Array.isArray(value) && value.length > 0 && value.length <= 2
+    && value.every((target, index) => ['gallery', 'profile'].includes(target) && value.indexOf(target) === index);
 }
 export function canvasDocument(document, entry) {
   const shared = Object.fromEntries(Object.entries(document).filter(([key]) => !CANVAS_CONTENT_KEYS.includes(key) && !['canvas', 'canvases'].includes(key)));

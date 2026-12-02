@@ -41,7 +41,9 @@ window.__imageTest = {
     systemWorkflowDraft: window.__imageTest.draft() }),
 };
 const root = createRoot(document.getElementById('root'));
-const render = () => root.render(<OwnerSystemWorkflowShell ownerAuthoringEnabled
+// This Library harness opens its seeded composition explicitly; Studio home
+// routing is covered separately by the owner-navigation fixtures.
+const render = () => root.render(<OwnerSystemWorkflowShell ownerAuthoringEnabled requestedWorkId="workbench:main"
   workspaceProfileAddress={profile} viewedProfileAddress={profile} reviewStorage={storage}
   reviewAssets={fixtures} reviewCategories={folders} reviewProfile={{ name: 'Image selection fixture' }} />);
 window.__imageTest.replaceCover = (url) => {

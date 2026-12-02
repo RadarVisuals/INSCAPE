@@ -4,9 +4,9 @@
   "systemVersion": "1.0.0",
   "note": "Generated from production and design-system reference CSS. Reference roles are preview-only. Values remain CSS expressions, with selector and media scopes; this is not a DTCG interchange file. Runtime custom properties and local overrides are included and are not automatically public design tokens.",
   "counts": {
-    "files": 99,
-    "definitions": 844,
-    "names": 447
+    "files": 96,
+    "definitions": 833,
+    "names": 443
   },
   "sources": [
     {
@@ -732,7 +732,7 @@
     {
       "path": "src/artwork/artworkSvg.css",
       "role": "Local",
-      "sha256": "f96ccc8519d80d19198b6c3aee9cb4491f50c9947f3b2abb4b82878d585d21b9",
+      "sha256": "92ae9cbfa2f9b7a25eee5a74f7260082f4afd20c281811b54648bc76d1c0e830",
       "definitions": [],
       "references": [
         "--workflow-ink",
@@ -890,7 +890,7 @@
     {
       "path": "src/composition/compositionDocument.css",
       "role": "Composition viewer",
-      "sha256": "03ef856638b5ac9dd9812667964774eb08b91f3fd8e82923082f5b0f00a01b45",
+      "sha256": "a991deff7644a016e89d6ba9f93db6c949f0f7061b58361844ec15f8c4bb73be",
       "definitions": [
         {
           "name": "--text-stack-height",
@@ -943,12 +943,14 @@
         },
         {
           "name": "--glow-size",
-          "value": "4px 38%",
+          "value": "var(--composition-glow-width, 4px) 38%",
           "scope": [
             ".composition-swipe-glow[data-advance=\"left\"]"
           ],
           "line": 47,
-          "references": []
+          "references": [
+            "--composition-glow-width"
+          ]
         },
         {
           "name": "--glow-edge",
@@ -961,12 +963,14 @@
         },
         {
           "name": "--glow-size",
-          "value": "4px 38%",
+          "value": "var(--composition-glow-width, 4px) 38%",
           "scope": [
             ".composition-swipe-glow[data-advance=\"right\"]"
           ],
           "line": 48,
-          "references": []
+          "references": [
+            "--composition-glow-width"
+          ]
         },
         {
           "name": "--glow-edge",
@@ -979,12 +983,14 @@
         },
         {
           "name": "--glow-size",
-          "value": "38% 4px",
+          "value": "38% var(--composition-glow-width, 4px)",
           "scope": [
             ".composition-swipe-glow[data-advance=\"up\"]"
           ],
           "line": 49,
-          "references": []
+          "references": [
+            "--composition-glow-width"
+          ]
         },
         {
           "name": "--glow-edge",
@@ -997,12 +1003,14 @@
         },
         {
           "name": "--glow-size",
-          "value": "38% 4px",
+          "value": "38% var(--composition-glow-width, 4px)",
           "scope": [
             ".composition-swipe-glow[data-advance=\"down\"]"
           ],
           "line": 50,
-          "references": []
+          "references": [
+            "--composition-glow-width"
+          ]
         },
         {
           "name": "--glow-edge",
@@ -1020,6 +1028,8 @@
         "--composition-frame-fill-opacity",
         "--composition-frame-line",
         "--composition-frame-line-opacity",
+        "--composition-frame-outline-width",
+        "--composition-glow-width",
         "--glow-edge",
         "--glow-size",
         "--interface-environment",
@@ -1043,14 +1053,16 @@
     {
       "path": "src/composition/editorCells.css",
       "role": "Local",
-      "sha256": "03aac30b77b7eb709696b5e3395c97ed757ea1ba33a4e065f2e52926165557e2",
+      "sha256": "ad5e1f31bfcd03d520a4449fabbfaf69a8dbeed8e2e1d68fd62a073c4c16604c",
       "definitions": [],
       "references": [
         "--tactile-edge",
+        "--tactile-face",
         "--tactile-ink",
         "--workbench-content-scale",
         "--workflow-ink",
-        "--workflow-type-control"
+        "--workflow-type-control",
+        "--workspace-navigation-top"
       ]
     },
     {
@@ -1079,7 +1091,7 @@
     {
       "path": "src/index.css",
       "role": "Local",
-      "sha256": "7340b42e8ddb20dbbde7c8fe0b45f070b616b3a03f0353c3bb87ade42756edd2",
+      "sha256": "0cb8777fe595ab49bba30aaf2b5141c5856a6a24262ffe91473bc78c3b766796",
       "definitions": [],
       "references": [
         "--bg-color",
@@ -1093,7 +1105,7 @@
     {
       "path": "src/inscapeTokens.css",
       "role": "Foundation",
-      "sha256": "f2f528bf51a6fd785131bd6c9b2fbac605d8935bed48f4667efb6fe8d2dbd152",
+      "sha256": "0baeb3863fede3df9a9e630518adcd2fed168cd93426b67feae02877806bd48a",
       "definitions": [
         {
           "name": "--font-creation-toolbar",
@@ -2975,7 +2987,7 @@
             "@media (prefers-reduced-motion: reduce)",
             ":root"
           ],
-          "line": 238,
+          "line": 249,
           "references": []
         },
         {
@@ -2985,7 +2997,7 @@
             "@media (prefers-reduced-motion: reduce)",
             ":root"
           ],
-          "line": 238,
+          "line": 249,
           "references": []
         },
         {
@@ -2995,7 +3007,7 @@
             "@media (prefers-reduced-motion: reduce)",
             ":root"
           ],
-          "line": 238,
+          "line": 249,
           "references": []
         }
       ],
@@ -3365,49 +3377,6 @@
       ]
     },
     {
-      "path": "src/lattice/rendering/latticeProfileRail.css",
-      "role": "Local",
-      "sha256": "010cd0d03031845ce42647d8281af51362f511d629a3ed345b929a64f7a434ec",
-      "definitions": [
-        {
-          "name": "--rail-width",
-          "value": "244px",
-          "scope": [
-            ".lattice-profile-rail"
-          ],
-          "line": 2,
-          "references": []
-        },
-        {
-          "name": "--rail-width",
-          "value": "48px",
-          "scope": [
-            ".lattice-profile-rail[data-collapsed]"
-          ],
-          "line": 18,
-          "references": []
-        },
-        {
-          "name": "--rail-width",
-          "value": "300px",
-          "scope": [
-            ".lattice-profile-rail[data-identity-only]"
-          ],
-          "line": 20,
-          "references": []
-        }
-      ],
-      "references": [
-        "--lattice-menu-faint",
-        "--lattice-menu-ink",
-        "--lattice-menu-line",
-        "--lattice-menu-muted",
-        "--lattice-menu-panel",
-        "--lattice-menu-selected",
-        "--rail-width"
-      ]
-    },
-    {
       "path": "src/library/curation.css",
       "role": "Local",
       "sha256": "0b3dc3259f3f50ee09ae44b2a1f1b1a9a23ebef4573c49ea3db2e1dc986e9d00",
@@ -3517,11 +3486,10 @@
     {
       "path": "src/profileDocument/components/publishedCompositions.css",
       "role": "Local",
-      "sha256": "9f7bf0ff076068a69a684333167c019a5e70eae8e08d3a256b44c06c8f0f1fed",
+      "sha256": "48b16bf772d0cd4395b8aaf483cf0310d163e889a8cdbd26aad586bb82954218",
       "definitions": [],
       "references": [
         "--font-interface",
-        "--interface-environment",
         "--spread-heading",
         "--spread-muted"
       ]
@@ -3601,7 +3569,7 @@
     {
       "path": "src/profileDocument/components/visitorGridWorld.css",
       "role": "Local",
-      "sha256": "7da3f2e76fa58005d650f702e60b2479dc808b370d835126a05db07595d99170",
+      "sha256": "e46a8d160aa6e366dd572bda851ee07a0a23442a65713d2754c13d26d9918f9a",
       "definitions": [
         {
           "name": "--visitor-grid-surface",
@@ -3709,7 +3677,7 @@
             "@media (max-width: 640px)",
             ".visitor-grid-world[data-workbench]:has(> .visitor-grid-world__dock .visitor-grid-world__actions)"
           ],
-          "line": 44,
+          "line": 43,
           "references": []
         },
         {
@@ -3719,7 +3687,7 @@
             "@media (max-width: 640px)",
             ".visitor-grid-world[data-workbench]:has(> .visitor-grid-world__dock .visitor-grid-world__actions)"
           ],
-          "line": 44,
+          "line": 43,
           "references": []
         },
         {
@@ -3728,7 +3696,7 @@
           "scope": [
             ".visitor-grid-world[data-public-header]"
           ],
-          "line": 51,
+          "line": 50,
           "references": [
             "--workspace-header-height"
           ]
@@ -3749,7 +3717,7 @@
     {
       "path": "src/profileDocument/components/visitorProfile.css",
       "role": "Local",
-      "sha256": "def24d8cc1507842eb56441cb8760120963c37923f6d758476b3e7ddac925592",
+      "sha256": "35eb0648ea86b78e94892a0fe214fc06d40bb2bb9dacb062b2155cd3f1e86bf8",
       "definitions": [
         {
           "name": "--field-tint",
@@ -4238,7 +4206,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 56,
+          "line": 58,
           "references": [
             "--field-high"
           ]
@@ -4249,7 +4217,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 56,
+          "line": 58,
           "references": [
             "--field-low"
           ]
@@ -4260,7 +4228,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 57,
+          "line": 59,
           "references": [
             "--palette-ink"
           ]
@@ -4271,7 +4239,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 57,
+          "line": 59,
           "references": [
             "--palette-ink"
           ]
@@ -4282,7 +4250,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 58,
+          "line": 60,
           "references": [
             "--palette-ink",
             "--palette-canvas"
@@ -4294,7 +4262,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 59,
+          "line": 61,
           "references": [
             "--spread-body"
           ]
@@ -4305,7 +4273,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 59,
+          "line": 61,
           "references": [
             "--palette-ink",
             "--palette-canvas"
@@ -4317,7 +4285,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 60,
+          "line": 62,
           "references": [
             "--palette-ink",
             "--palette-canvas"
@@ -4329,7 +4297,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 61,
+          "line": 63,
           "references": [
             "--spread-secondary"
           ]
@@ -4340,7 +4308,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 61,
+          "line": 63,
           "references": [
             "--spread-secondary"
           ]
@@ -4351,7 +4319,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 62,
+          "line": 64,
           "references": [
             "--palette-glass"
           ]
@@ -4362,7 +4330,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 62,
+          "line": 64,
           "references": [
             "--palette-ink",
             "--palette-glass"
@@ -4374,7 +4342,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 63,
+          "line": 65,
           "references": [
             "--palette-glass"
           ]
@@ -4385,7 +4353,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 63,
+          "line": 65,
           "references": [
             "--palette-glass"
           ]
@@ -4396,7 +4364,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 64,
+          "line": 66,
           "references": [
             "--palette-glass",
             "--palette-accent"
@@ -4408,7 +4376,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 65,
+          "line": 67,
           "references": [
             "--palette-glass"
           ]
@@ -4419,7 +4387,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 66,
+          "line": 68,
           "references": [
             "--card-light",
             "--card-material",
@@ -4432,7 +4400,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 67,
+          "line": 69,
           "references": [
             "--palette-ink"
           ]
@@ -4443,7 +4411,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 67,
+          "line": 69,
           "references": [
             "--palette-accent"
           ]
@@ -4454,7 +4422,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 68,
+          "line": 70,
           "references": [
             "--palette-accent",
             "--palette-glass"
@@ -4466,7 +4434,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 69,
+          "line": 71,
           "references": [
             "--palette-ink"
           ]
@@ -4477,7 +4445,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal']) .visitor-publication"
           ],
-          "line": 69,
+          "line": 71,
           "references": [
             "--palette-ink"
           ]
@@ -4488,7 +4456,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal'])[data-interface-theme='dark'] .visitor-publication"
           ],
-          "line": 72,
+          "line": 74,
           "references": [
             "--palette-canvas"
           ]
@@ -4499,7 +4467,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal'])[data-interface-theme='light'] .visitor-publication"
           ],
-          "line": 75,
+          "line": 77,
           "references": [
             "--palette-glass"
           ]
@@ -4510,7 +4478,7 @@
           "scope": [
             ":root[data-palette]:not([data-palette='charcoal'])[data-interface-theme='light'] .visitor-publication"
           ],
-          "line": 76,
+          "line": 78,
           "references": [
             "--palette-glass",
             "--palette-ink"
@@ -4523,7 +4491,7 @@
             "@media (max-width: 1250px)",
             ".visitor-publication:has(.visitor-toolbar-slot:not(:empty))"
           ],
-          "line": 110,
+          "line": 112,
           "references": []
         },
         {
@@ -4532,7 +4500,7 @@
           "scope": [
             ".visitor-profile-card .visitor-profile-body"
           ],
-          "line": 171,
+          "line": 189,
           "references": []
         },
         {
@@ -4541,7 +4509,7 @@
           "scope": [
             ".visitor-profile-card .visitor-profile-body"
           ],
-          "line": 171,
+          "line": 189,
           "references": [
             "--inner-rim"
           ]
@@ -4586,118 +4554,6 @@
         "--spread-secondary",
         "--spread-tab",
         "--workspace-header-height"
-      ]
-    },
-    {
-      "path": "src/public/identity/identityCardContent.css",
-      "role": "Local",
-      "sha256": "e3021a7ab3cb6ad6244fd7ba8ed9b14d1a7401b59c7b47878d9d69736440fd73",
-      "definitions": [
-        {
-          "name": "--identity-capacity",
-          "value": "5",
-          "scope": [
-            ".identity-module__fields"
-          ],
-          "line": 17,
-          "references": []
-        },
-        {
-          "name": "--identity-count",
-          "value": "min(var(--identity-columns, 2), var(--identity-capacity))",
-          "scope": [
-            ".identity-module__fields"
-          ],
-          "line": 17,
-          "references": [
-            "--identity-columns",
-            "--identity-capacity"
-          ]
-        },
-        {
-          "name": "--identity-capacity",
-          "value": "4",
-          "scope": [
-            "@container (max-width: 799px)",
-            ".identity-module__fields"
-          ],
-          "line": 27,
-          "references": []
-        },
-        {
-          "name": "--identity-capacity",
-          "value": "3",
-          "scope": [
-            "@container (max-width: 639px)",
-            ".identity-module__fields"
-          ],
-          "line": 28,
-          "references": []
-        },
-        {
-          "name": "--identity-capacity",
-          "value": "2",
-          "scope": [
-            "@container (max-width: 479px)",
-            ".identity-module__fields"
-          ],
-          "line": 29,
-          "references": []
-        },
-        {
-          "name": "--identity-capacity",
-          "value": "1",
-          "scope": [
-            "@container (max-width: 359px)",
-            ".identity-module__fields"
-          ],
-          "line": 30,
-          "references": []
-        }
-      ],
-      "references": [
-        "--control-radius",
-        "--identity-capacity",
-        "--identity-columns",
-        "--identity-count",
-        "--tool-control-height",
-        "--tool-field-font-size",
-        "--tool-icon-target",
-        "--tool-touch-target",
-        "--workflow-border",
-        "--workflow-border-strong",
-        "--workflow-hover",
-        "--workflow-ink",
-        "--workflow-muted",
-        "--workflow-panel",
-        "--workflow-type-body",
-        "--workflow-type-control",
-        "--workflow-type-display",
-        "--workflow-type-panel-body",
-        "--workflow-type-technical"
-      ]
-    },
-    {
-      "path": "src/public/identity/identityModule.css",
-      "role": "Local",
-      "sha256": "77a4b1cfd5130131c9f974664a38968195021d8747bfed437b87dd2b158ac427",
-      "definitions": [],
-      "references": [
-        "--workflow-border",
-        "--workflow-border-strong",
-        "--workflow-hover",
-        "--workflow-ink",
-        "--workflow-muted",
-        "--workflow-panel",
-        "--workflow-type-body",
-        "--workflow-type-control",
-        "--workflow-type-display",
-        "--workflow-type-panel-body",
-        "--workflow-type-panel-heading",
-        "--workflow-type-technical",
-        "--workflow-window-chrome-radius",
-        "--workflow-window-overlay",
-        "--workflow-window-selector"
       ]
     },
     {
@@ -5095,7 +4951,7 @@
     {
       "path": "src/public/ownerLatticePublicationRack.css",
       "role": "Publication",
-      "sha256": "cd97b83b5401d1b1d0a19b866c91d73f716ca8e7557b9564aa79e30143c2e3a8",
+      "sha256": "858764190540be44927b6d1b4fcd8a421c7f2ced6698baa53fe6826aadc18384",
       "definitions": [
         {
           "name": "--destination-width",
@@ -5256,7 +5112,7 @@
     {
       "path": "src/public/ownerSystemWorkflow/editorMenuBar.css",
       "role": "Local",
-      "sha256": "d3cf297f7925fa2bd313a7f66f6833729a4381f6f8be467f5a6cfe1f589f4a12",
+      "sha256": "b00d453d9e3410341ed13c69959d37f246d465a63d1f45d0a5f33ce794784b3d",
       "definitions": [
         {
           "name": "--editor-workspace-radius",
@@ -6125,7 +5981,7 @@
     {
       "path": "src/public/ownerSystemWorkflow/ownerSystemWorkflow.css",
       "role": "Workflow",
-      "sha256": "ae8ad2ff6ad062f24ae0470ad12a7db3d38508c87c4de7055949f2e0890e65d9",
+      "sha256": "f4edb49297b8e3a25c68ab1eaae20942f39ed2836662f463b10c44f74ffbbc74",
       "definitions": [
         {
           "name": "--study-surface",
@@ -6164,7 +6020,7 @@
           "name": "--study-surface",
           "value": "var(--editor-surround)",
           "scope": [
-            ".system-workflow[data-editor-menu]:not([data-overview])"
+            ".system-workflow[data-editor-menu]"
           ],
           "line": 21,
           "references": [
@@ -6209,7 +6065,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 233,
+          "line": 232,
           "references": []
         },
         {
@@ -6218,7 +6074,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 234,
+          "line": 233,
           "references": [
             "--workflow-window-chrome-radius"
           ]
@@ -6229,7 +6085,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 235,
+          "line": 234,
           "references": [
             "--workflow-window-chrome-gutter"
           ]
@@ -6240,7 +6096,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 236,
+          "line": 235,
           "references": [
             "--workflow-rail-height"
           ]
@@ -6251,7 +6107,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 237,
+          "line": 236,
           "references": []
         },
         {
@@ -6260,7 +6116,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 238,
+          "line": 237,
           "references": []
         },
         {
@@ -6269,7 +6125,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 239,
+          "line": 238,
           "references": [
             "--workflow-window-chrome-shadow-inset"
           ]
@@ -6280,7 +6136,7 @@
           "scope": [
             ".system-workflow__detached-window"
           ],
-          "line": 240,
+          "line": 239,
           "references": [
             "--workflow-window-chrome-shadow-height"
           ]
@@ -6291,7 +6147,7 @@
           "scope": [
             ":root[data-interface-theme=\"light\"] .system-workflow__detached-window-surface"
           ],
-          "line": 302,
+          "line": 301,
           "references": []
         },
         {
@@ -6300,7 +6156,7 @@
           "scope": [
             ":root[data-interface-theme=\"light\"] .system-workflow__detached-window-surface"
           ],
-          "line": 303,
+          "line": 302,
           "references": []
         },
         {
@@ -6309,7 +6165,7 @@
           "scope": [
             ".system-workflow[data-layout=\"narrow\"]"
           ],
-          "line": 327,
+          "line": 326,
           "references": []
         }
       ],
@@ -6591,7 +6447,7 @@
     {
       "path": "src/public/ownerSystemWorkflow/workbenchDestinationPanel.css",
       "role": "Destinations",
-      "sha256": "2351b03a81b1279a701b3e69313935610364bcd6d68344b149ed6fae3a2ade15",
+      "sha256": "bed75ee73ec7c9dafcc1ae66694737086331b327cf21eae57e8219863785c5c0",
       "definitions": [
         {
           "name": "--destination-inset",
@@ -6702,22 +6558,13 @@
           ]
         },
         {
-          "name": "--destination-width",
-          "value": "300px",
-          "scope": [
-            ".system-workflow__profile"
-          ],
-          "line": 36,
-          "references": []
-        },
-        {
           "name": "--destination-target",
           "value": "44px",
           "scope": [
             "@media (max-width: 520px), (pointer: coarse)",
             ".workbench-destination-panel.workbench-tool-panel"
           ],
-          "line": 50,
+          "line": 38,
           "references": []
         }
       ],
@@ -6729,7 +6576,6 @@
         "--destination-top",
         "--destination-width",
         "--font-interface",
-        "--font-technical",
         "--tactile-disabled",
         "--tactile-edge",
         "--tactile-face",
@@ -9586,7 +9432,7 @@
     {
       "path": "src/public/workbenchOverview/visitorWorksList.css",
       "role": "Local",
-      "sha256": "7635ed0adfefa0b3fb0485f72ca2a71634b2e83a37fb1c33bb156eced2628232",
+      "sha256": "5dea5dbf2306bb709fa38832cc50040e069285a17234da9d6babe0f99e6b8b59",
       "definitions": [
         {
           "name": "--gallery-toolbar-inset",
@@ -9594,7 +9440,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 35,
+          "line": 16,
           "references": [
             "--spread-height"
           ]
@@ -9605,7 +9451,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 36,
+          "line": 17,
           "references": []
         },
         {
@@ -9614,7 +9460,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 37,
+          "line": 18,
           "references": [
             "--works-rail",
             "--works-gap"
@@ -9626,7 +9472,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 38,
+          "line": 19,
           "references": []
         },
         {
@@ -9635,7 +9481,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 39,
+          "line": 20,
           "references": []
         },
         {
@@ -9644,7 +9490,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header][data-layout='list']"
           ],
-          "line": 42,
+          "line": 23,
           "references": []
         },
         {
@@ -9653,7 +9499,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header][data-layout='list']"
           ],
-          "line": 43,
+          "line": 24,
           "references": []
         },
         {
@@ -9663,7 +9509,7 @@
             "@media (max-width: 959px)",
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 166,
+          "line": 142,
           "references": []
         },
         {
@@ -9673,7 +9519,7 @@
             "@media (max-width: 700px)",
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 171,
+          "line": 147,
           "references": []
         },
         {
@@ -9683,43 +9529,44 @@
             "@media (max-width: 700px)",
             ".workbench-overview[data-visitor-header]"
           ],
-          "line": 171,
+          "line": 147,
           "references": []
         },
         {
-          "name": "--gallery-stage-height",
-          "value": "calc(100dvh - var(--spread-height) - 24px - var(--gallery-tools-height, 0px))",
+          "name": "--viewer-ratio",
+          "value": "clamp(.8, calc(var(--gallery-work-ratio) * 1.15), 4 / 3)",
           "scope": [
             ".workbench-overview[data-published-gallery][data-layout='list']"
           ],
-          "line": 188,
+          "line": 163,
+          "references": [
+            "--gallery-work-ratio"
+          ]
+        },
+        {
+          "name": "--viewer-height",
+          "value": "min(84dvh, calc(100dvh - var(--spread-height) - 52px),\n    calc((100vw - 16px - 2 * (var(--works-rail) + var(--works-gap))) / var(--viewer-ratio)))",
+          "scope": [
+            ".workbench-overview[data-published-gallery][data-layout='list']"
+          ],
+          "line": 164,
           "references": [
             "--spread-height",
-            "--gallery-tools-height"
-          ]
-        },
-        {
-          "name": "--rails-and-gaps",
-          "value": "calc(2 * (var(--works-rail) + var(--works-gap)))",
-          "scope": [
-            ".workbench-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-index-body"
-          ],
-          "line": 192,
-          "references": [
             "--works-rail",
-            "--works-gap"
+            "--works-gap",
+            "--viewer-ratio"
           ]
         },
         {
-          "name": "--maximum",
-          "value": "calc(var(--gallery-stage-height) - 36px)",
+          "name": "--viewer-width",
+          "value": "calc(var(--viewer-height) * var(--viewer-ratio))",
           "scope": [
-            "@media (min-width: 701px)",
-            ".workbench-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport"
+            ".workbench-overview[data-published-gallery][data-layout='list']"
           ],
-          "line": 212,
+          "line": 166,
           "references": [
-            "--gallery-stage-height"
+            "--viewer-height",
+            "--viewer-ratio"
           ]
         }
       ],
@@ -9728,22 +9575,16 @@
         "--card-edge",
         "--card-inner-edge",
         "--editor-accent",
-        "--editor-field",
+        "--editor-control-radius",
         "--editor-ink",
-        "--editor-line",
         "--editor-muted",
-        "--editor-on-accent",
         "--editor-panel",
         "--editor-selection",
         "--gallery-gutter",
-        "--gallery-height-fill",
         "--gallery-mat",
-        "--gallery-stage-height",
         "--gallery-toolbar-inset",
-        "--gallery-tools-height",
-        "--gallery-width-fraction",
-        "--maximum",
-        "--rails-and-gaps",
+        "--gallery-work-ratio",
+        "--interface-environment",
         "--spread-body",
         "--spread-heading",
         "--spread-height",
@@ -9751,14 +9592,9 @@
         "--spread-muted",
         "--spread-panel",
         "--spread-secondary",
-        "--toolbar-column-gap",
-        "--toolbar-height",
-        "--toolbar-icon",
-        "--toolbar-key-radius",
-        "--toolbar-padding-block",
-        "--toolbar-padding-inline",
-        "--toolbar-radius",
-        "--toolbar-target",
+        "--viewer-height",
+        "--viewer-ratio",
+        "--viewer-width",
         "--works-gap",
         "--works-label-height",
         "--works-rail",
@@ -9768,7 +9604,7 @@
     {
       "path": "src/public/workbenchOverview/workbenchOverview.css",
       "role": "Local",
-      "sha256": "11004aaa7f3f1e0a3474c20dc5dd69f20f27a3e900726e56ccc37883489b3757",
+      "sha256": "edfd269b29fb8118cdb3cb3da0b9da8e7476212373ccc9d4d8286fc8c58e0e1d",
       "definitions": [
         {
           "name": "--overview-ease",
@@ -9864,7 +9700,7 @@
           "scope": [
             ":root:active-view-transition-type(studio-to-gallery)"
           ],
-          "line": 29,
+          "line": 24,
           "references": []
         },
         {
@@ -9873,7 +9709,7 @@
           "scope": [
             ".workbench-overview-navigation"
           ],
-          "line": 49,
+          "line": 43,
           "references": [
             "--interface-panel"
           ]
@@ -9885,7 +9721,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 100,
+          "line": 92,
           "references": [
             "--interface-panel"
           ]
@@ -9897,7 +9733,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 100,
+          "line": 92,
           "references": []
         },
         {
@@ -9907,16 +9743,7 @@
             "@media (prefers-reduced-transparency: reduce)",
             ".workbench-overview, .workbench-overview-navigation"
           ],
-          "line": 100,
-          "references": []
-        },
-        {
-          "name": "--gallery-tools-height",
-          "value": "48px",
-          "scope": [
-            ".workbench-overview[data-visitor-header][data-selecting]"
-          ],
-          "line": 108,
+          "line": 92,
           "references": []
         }
       ],
@@ -9924,12 +9751,12 @@
         "--control-radius",
         "--control-shell-radius",
         "--control-target-touch",
+        "--editor-selection",
         "--font-interface",
         "--font-technical",
         "--gallery-detail-space",
         "--gallery-gutter",
         "--gallery-toolbar-inset",
-        "--gallery-tools-height",
         "--interface-environment",
         "--interface-hover",
         "--interface-ink",
@@ -9946,10 +9773,8 @@
         "--space-1",
         "--space-2",
         "--space-3",
-        "--spread-body",
         "--spread-heading",
         "--spread-height",
-        "--spread-line",
         "--spread-muted",
         "--spread-panel",
         "--studio-chrome-exchange",
@@ -9960,14 +9785,13 @@
         "--tactile-muted",
         "--tactile-well",
         "--workspace-header-height",
-        "--workspace-navigation-top",
-        "--workspace-sage"
+        "--workspace-navigation-top"
       ]
     },
     {
       "path": "src/public/workbenchOverview/workbenchOverviewGrid.css",
       "role": "Local",
-      "sha256": "57da1c388838c1882ef0349c799da6e957119a9058a1ef83cfc39f41a74a8c83",
+      "sha256": "0f099362ed53c99398e4287e0e34e43bf07328eb828fe80d42a228ceb6e1ee32",
       "definitions": [
         {
           "name": "--gallery-columns",
@@ -9976,7 +9800,7 @@
             "@media (max-width: 1600px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)"
           ],
-          "line": 39,
+          "line": 42,
           "references": []
         },
         {
@@ -9986,7 +9810,7 @@
             "@media (max-width: 1000px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)"
           ],
-          "line": 42,
+          "line": 45,
           "references": []
         },
         {
@@ -9996,7 +9820,7 @@
             "@media (max-width: 520px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)"
           ],
-          "line": 50,
+          "line": 53,
           "references": []
         },
         {
@@ -10005,7 +9829,7 @@
           "scope": [
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"1\"]"
           ],
-          "line": 53,
+          "line": 56,
           "references": []
         },
         {
@@ -10014,7 +9838,7 @@
           "scope": [
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"1\"]"
           ],
-          "line": 53,
+          "line": 56,
           "references": []
         },
         {
@@ -10023,7 +9847,7 @@
           "scope": [
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"3\"]"
           ],
-          "line": 54,
+          "line": 57,
           "references": []
         },
         {
@@ -10032,7 +9856,7 @@
           "scope": [
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"3\"]"
           ],
-          "line": 54,
+          "line": 57,
           "references": []
         },
         {
@@ -10042,7 +9866,7 @@
             "@media (max-width: 1600px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"1\"]"
           ],
-          "line": 67,
+          "line": 70,
           "references": []
         },
         {
@@ -10052,7 +9876,7 @@
             "@media (max-width: 1000px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"1\"]"
           ],
-          "line": 68,
+          "line": 71,
           "references": []
         },
         {
@@ -10062,7 +9886,7 @@
             "@media (max-width: 1000px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"3\"]"
           ],
-          "line": 68,
+          "line": 71,
           "references": []
         },
         {
@@ -10072,7 +9896,7 @@
             "@media (max-width: 520px)",
             ":is(.workbench-overview-gallery, .canvas-gallery-section)[data-card-size=\"1\"]"
           ],
-          "line": 69,
+          "line": 72,
           "references": []
         },
         {
@@ -10081,7 +9905,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] .workbench-overview-gallery"
           ],
-          "line": 78,
+          "line": 81,
           "references": []
         },
         {
@@ -10090,7 +9914,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] [data-card-size=\"1\"]"
           ],
-          "line": 79,
+          "line": 82,
           "references": []
         },
         {
@@ -10099,7 +9923,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] [data-card-size=\"3\"]"
           ],
-          "line": 80,
+          "line": 83,
           "references": []
         },
         {
@@ -10108,7 +9932,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] .workbench-overview-cycle"
           ],
-          "line": 82,
+          "line": 85,
           "references": []
         },
         {
@@ -10117,7 +9941,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] [data-horizontal] .workbench-overview-cycle"
           ],
-          "line": 91,
+          "line": 94,
           "references": [
             "--tile-size"
           ]
@@ -10128,7 +9952,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] .workbench-overview-card"
           ],
-          "line": 98,
+          "line": 101,
           "references": []
         },
         {
@@ -10137,7 +9961,7 @@
           "scope": [
             ".workbench-overview[data-visitor-header] .workbench-overview-card"
           ],
-          "line": 99,
+          "line": 102,
           "references": []
         }
       ],
@@ -10157,7 +9981,10 @@
         "--tactile-face",
         "--tactile-well",
         "--tile-gap",
-        "--tile-size"
+        "--tile-size",
+        "--workflow-ink",
+        "--workflow-panel",
+        "--workflow-type-technical"
       ]
     },
     {
@@ -10503,7 +10330,7 @@
     {
       "path": "src/ui/iconSwitch.css",
       "role": "Local",
-      "sha256": "e6eee840bc217aeb2b0243385e3ba05e5c996b97ca2a1973a978a76a3b968442",
+      "sha256": "9486e1d3d68d09fd457e6995f11d768bc5476b5c46d9ef5368c9fee7cbb0c2be",
       "definitions": [],
       "references": [
         "--interface-ink",
@@ -10514,13 +10341,13 @@
     {
       "path": "src/ui/iconToolbar.css",
       "role": "Local",
-      "sha256": "5c51d6e40dc06fc3a34a7d8a9d2c50aaa5ce89db5c608fe5999f4b9931ab2e6d",
+      "sha256": "5c16ce65f3a43d5c6c4a89832e678ba3218cf39696329369cdf6f163351269ae",
       "definitions": [
         {
           "name": "--toolbar-target",
           "value": "32px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 3,
           "references": []
@@ -10529,7 +10356,7 @@
           "name": "--toolbar-icon",
           "value": "16px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 4,
           "references": []
@@ -10538,7 +10365,7 @@
           "name": "--toolbar-height",
           "value": "44px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 5,
           "references": []
@@ -10547,7 +10374,7 @@
           "name": "--toolbar-column-gap",
           "value": "2px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 6,
           "references": []
@@ -10556,7 +10383,7 @@
           "name": "--toolbar-padding-block",
           "value": "6px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 7,
           "references": []
@@ -10565,7 +10392,7 @@
           "name": "--toolbar-padding-inline",
           "value": "6px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 8,
           "references": []
@@ -10574,7 +10401,7 @@
           "name": "--toolbar-radius",
           "value": "11px",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 9,
           "references": []
@@ -10583,7 +10410,7 @@
           "name": "--toolbar-key-radius",
           "value": "calc(var(--toolbar-radius) - var(--toolbar-padding-inline))",
           "scope": [
-            ".workbench-toolbar, .gallery-header-toolbar"
+            ".workbench-toolbar"
           ],
           "line": 10,
           "references": [

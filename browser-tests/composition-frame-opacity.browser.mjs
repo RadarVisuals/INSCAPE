@@ -13,7 +13,7 @@ for (const width of [1440, 900]) test(`frame line opacity uses the colour contro
     await page.route('https://api.universalprofile.cloud/image/**', route => route.fulfill({ path: 'public/assets/actors/skull_reaper/full.webp' }));
     await page.goto(`${origin}/browser-tests/composition-native-editor-fixture.html?tiling=1&session=${crypto.randomUUID()}`);
     await page.getByRole('group', { name: 'Artwork bento cell', exact: true }).waitFor();
-    const saved = () => page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+    const saved = () => page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
     const before = await saved();
     await openEditorMenu(page, 'Bento');
     const panel = page.getByRole('dialog', { name: 'Bento settings', exact: true });

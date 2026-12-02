@@ -27,7 +27,7 @@ test('compact groups move and cancel independently, open live members, return, u
         draft.workbench.imageModules[0].position = { left: 48, top: 240 };
         draft.workbench.imageModules[1].position = { left: 220, top: 400 };
         draft.workbenchGroups = [{ id: 'workbench-group:chapter', name: 'Chapter one', memberIds: ['image:motion-0', 'image:motion-1'] }];
-        localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+        window.__motionSeed(draft); window.__motionRemount();
       });
       await navigateWorkbench(page, 'groups');
       const panel = page.locator('.workbench-groups');
@@ -94,7 +94,7 @@ test('mixed groups preserve live editors and saved geometry through reading, ins
         draft.texts = draft.texts.filter(text => text.id === 'text:overflow');
         draft.workbench.texts = draft.workbench.texts.filter(text => text.id === 'text:overflow');
         draft.workbenchGroups = [{ id: 'workbench-group:mixed', name: 'Mixed study', memberIds: ['image:motion-0', 'text:overflow', 'shape:motion'], position: { left: 80, top: 300 } }];
-        localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+        window.__motionSeed(draft); window.__motionRemount();
       });
       const stack = page.locator('[data-workbench-stack]'); await stack.waitFor();
       await page.waitForFunction(() => document.querySelector('[data-workbench-view-id="text:overflow"] .tiptap'));
@@ -165,7 +165,7 @@ test('spatial stack drops clear hidden selection and named routes restore item a
         { id: 'workbench-group:a', name: 'First route', memberIds: ['image:motion-1'], position: { left: 500, top: 240 } },
         { id: 'workbench-group:b', name: 'Second route', memberIds: ['image:motion-2'], position: { left: 800, top: 240 } },
       ];
-      localStorage.setItem(window.__motionKey, JSON.stringify(draft)); window.__motionRemount();
+      window.__motionSeed(draft); window.__motionRemount();
     });
     const stack = page.locator('[data-workbench-stack="workbench-group:a"]'); await stack.waitFor();
     await hideWorkspaceSidebar(page);

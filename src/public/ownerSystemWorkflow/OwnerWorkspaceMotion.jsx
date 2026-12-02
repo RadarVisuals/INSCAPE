@@ -1,11 +1,10 @@
 import { observeInitialArtwork } from '../../navigation/initialArtworkPaint.js';
 import { useStartupDestinationReady } from '../../startveil/StartupDestinationContext.jsx';
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useState } from 'react';
 import { GalleryStudioMotion, useGalleryStudioDestination } from '../../navigation/galleryStudioMotion.js';
 import { fitCanvasRegion } from '../workbenchOverview/fitCanvasRegion.js';
 import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
-import CanvasJourney from '../workbenchOverview/CanvasJourney.jsx';
-import { captureOverviewCanvas, overviewCanvasNode } from '../workbenchOverview/overviewCanvasFrame.js';
+import { captureOverviewCanvas } from '../workbenchOverview/overviewCanvasFrame.js';
 import '../workbenchOverview/workbenchOverview.css';
 
 // The camera and the lazy artwork modules have separate lifecycles. Release the
@@ -23,25 +22,15 @@ function useStudioEntryPaint(hostRef, fitted) {
 
 // A temporary read-only paint surface joins the two existing views. It never
 // changes the editor camera, authored geometry, or the overview's crop.
-export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, journey, onComplete }) {
+export default function OwnerWorkspaceMotion({ hostRef, motionRef, journey }) {
   const { getCamera, entryFramed } = useWorkbenchCamera();
-  const entryPainted = useStudioEntryPaint(hostRef, editing && entryFramed);
+  const entryPainted = useStudioEntryPaint(hostRef, entryFramed);
   useStartupDestinationReady(entryPainted);
-  const surface = useRef(null);
   const routeMotion = useContext(GalleryStudioMotion);
   const publicSurface = routeMotion?.surface;
   useLayoutEffect(() => {
-    if (journey?.direction !== 'overview') return;
-    // Retain the actual outgoing windows for their fade, but remove their input
-    // authority immediately. The editor's navigation hooks are disabled too.
-    const tools = [...hostRef.current.querySelectorAll('[data-workbench-toolbar], .workbench-tool-panel, .workbench-tool-window, .workbench-side-dock, .workbench-view-controls')]
-      .map(node => ({ node, inert: node.inert }));
-    tools.forEach(({ node }) => { node.inert = true; });
-    return () => tools.forEach(({ node, inert }) => { node.inert = inert; });
-  }, [journey, hostRef]);
-  useLayoutEffect(() => {
     const captureActive = (model, name, id) => {
-      const active = publicSurface?.current || surface.current;
+      const active = publicSurface?.current;
       return active?.dataset.canvasId === id ? captureOverviewCanvas(active, model, name, id) : null;
     };
     const capture = (model, name, id) => {
@@ -54,7 +43,7 @@ export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, jour
       return { model, name, id, frame, radius: 0, background: 'var(--interface-environment)',
         paint: { scale: camera.scale, left: 0, top: 0 } };
     };
-    motionRef.current = { capture: (...args) => captureActive(...args) || capture(...args), captureEditor: capture, captureActive };
+    motionRef.current = { captureEditor: capture, captureActive };
     return () => { motionRef.current = null; };
   }, [getCamera, hostRef, motionRef, publicSurface]);
   const routeTrip = journey?.address ? journey : null;
@@ -69,10 +58,5 @@ export default function OwnerWorkspaceMotion({ editing, hostRef, motionRef, jour
     return { frame, paint: fitCanvasRegion(source.model.area, source.model.area, frame, 0), radius: 0,
       background: getComputedStyle(hostRef.current).backgroundColor };
   }, layers);
-  if (routeTrip) return null;
-  return <CanvasJourney journey={journey} hostRef={hostRef} surface={surface} onComplete={onComplete}
-    targetReady={journey?.direction !== 'editor' || entryPainted}
-    resolveTarget={source => journey.direction === 'overview'
-      ? captureOverviewCanvas(overviewCanvasNode(hostRef.current, source.id), source.model, source.name, source.id)
-      : motionRef.current?.captureEditor(source.model, source.name, source.id)} />;
+  return null;
 }

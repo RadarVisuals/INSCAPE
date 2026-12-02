@@ -32,7 +32,7 @@ export function keeperArtworkPreview(src, { signal, document = globalThis.docume
       try {
         // Reuse the Library's bounded SVG reader for gateways serving SVG as
         // application/xml. The resulting blob still loads only as an inert image.
-        const { svgPreview } = await import('../public/ownerSystemWorkflow/LibraryArtworkImage.jsx');
+        const { svgPreview } = await import('../artwork/svgSource.js');
         const blob = await svgPreview(url.href, controller.signal);
         if (complete) return;
         objectUrl = URL.createObjectURL(blob); image.src = objectUrl;

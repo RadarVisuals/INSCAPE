@@ -125,6 +125,58 @@ test('mobile runtime loads only after explicit choice on desktop and phone, and 
   } finally { await browser?.close(); await new Promise(resolveClose => server.httpServer.close(resolveClose)); }
 });
 
+test('desktop WalletConnect paints the pairing QR and its logo under the production CSP', { timeout: 45000 }, async () => {
+  const server = await preview({ root, build: { outDir: productionDirectory }, preview: { host: '127.0.0.1', port: 0 } });
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+  const pairing = '8febd0195a6ba006cf99abd9c152dec0724c783281fcc85a8b8a3914717ed177@2'
+    + '?relay-protocol=irn&symKey=ac534cf9cd676a42bbe66730b58fc91dd9504256e50678c21e870382e155d350';
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    for (const theme of ['dark', 'light']) {
+      const page = await browser.newPage({ colorScheme: theme, reducedMotion: 'reduce' });
+      page.setDefaultTimeout(6000);
+      await page.addInitScript(mode => {
+        localStorage.setItem('inscape:interface-theme', mode);
+        window.qrViolations = [];
+        document.addEventListener('securitypolicyviolation', event => window.qrViolations.push(event.effectiveDirective));
+      }, theme);
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+      await page.routeWebSocket('**/*', socket => socket.close());
+      const response = await page.goto(origin);
+      assert.ok(response.headers()['content-security-policy']);
+      await page.getByRole('button', { name: 'Connect profile', exact: true }).click();
+      const modal = page.locator('connect-modal'), view = modal.locator('connection-view');
+      const choose = view.getByText('Wallet Connect to the UP! App', { exact: true });
+      await choose.waitFor();
+      // Only the relay/provider is simulated. Exercise the SDK's display_uri
+      // handler, deep link conversion, modal navigation and real SVG renderer.
+      await view.evaluate(node => {
+        const listeners = new Map();
+        node.walletConnectConnector.connect = () => new Promise(() => {});
+        node.walletConnectConnector.getProvider = async () => ({
+          on: (name, listener) => listeners.set(name, listener),
+          off: name => listeners.delete(name),
+        });
+        window.deliverPairing = uri => listeners.get('display_uri')?.(uri);
+      });
+      await choose.click();
+      await page.evaluate(uri => window.deliverPairing(uri), 'wc:' + pairing);
+      const qr = modal.locator('lukso-qr-code');
+      await qr.locator('.qr-code-container svg image').waitFor({ state: 'attached' });
+      assert.equal(await qr.evaluate(node => node.value), 'io.universaleverything.universalprofiles://wallet-connect/' + pairing);
+      assert.ok(await qr.locator('svg [id^="clip-path-dot-color-"] > *').count() > 1000, 'The pairing code must have visible modules');
+      assert.deepEqual(await page.evaluate(() => window.qrViolations), []);
+      await mkdir(output, { recursive: true });
+      await qr.screenshot({ path: resolve(output, `wallet-pairing-qr-${theme}.png`) });
+      await page.close();
+    }
+  } finally {
+    await browser?.close();
+    await new Promise(done => server.httpServer.close(done));
+  }
+});
+
 test('built mobile SDK preserves one pending pairing, its approval toast and cancellation recovery', { timeout: 30000 }, async () => {
   const report = await analyzeProductionBuild(productionDirectory);
   const server = await preview({ root, build: { outDir: productionDirectory }, preview: { host: '127.0.0.1', port: 0, open: false } });
@@ -387,6 +439,66 @@ test('built wallet connects, restores, follows account and chain changes, and di
   }
 });
 
+test('Connect profile keeps the installed extension in the active tab and can retry a declined account request', { timeout: 60000 }, async () => {
+  const server = await preview({ root, build: { outDir: productionDirectory }, preview: { host: '127.0.0.1', port: 0 } });
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(10000);
+    await page.addInitScript(installTestExtension, false);
+    await page.routeWebSocket('**/*', socket => socket.close());
+    await page.route('**/*', route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin === origin) return route.continue();
+      if (url.hostname !== 'rpc.mainnet.lukso.network' || request.method() !== 'POST') return route.abort();
+      const body = request.postDataJSON();
+      const reply = ({ id, method, params }) => ({ id, jsonrpc: '2.0',
+        result: method === 'eth_getCode' ? '0x6000' : method === 'eth_chainId' ? '0x2a'
+          : params?.[0]?.data?.startsWith('0x01ffc9a7') ? '0x' + '0'.repeat(63) + '1'
+          : '0x' + '0'.repeat(62) + '20' + '0'.repeat(64) });
+      return route.fulfill({ json: Array.isArray(body) ? body.map(reply) : reply(body) });
+    });
+    await page.goto(origin);
+    await page.evaluate(() => {
+      const probe = window.__walletProbe;
+      probe.accountAttempts = 0;
+      const request = window.lukso.request.bind(window.lukso);
+      window.lukso.request = async (payload) => {
+        if (payload.method === 'wallet_requestPermissions') throw Object.assign(new Error('Unsupported'), { code: 4200 });
+        if (payload.method === 'eth_requestAccounts') {
+          probe.accountAttempts++;
+          if (!navigator.userActivation.isActive) throw new Error('Extension needs an active user gesture');
+          if (probe.accountAttempts === 1) throw Object.assign(new Error('User rejected the request'), { code: 4001 });
+        }
+        return request(payload);
+      };
+    });
+    const popups = [];
+    page.on('popup', popup => popups.push(popup));
+    await page.getByRole('button', { name: 'Connect profile', exact: true }).click();
+    const extension = page.locator('connect-modal').getByText('Browser Extension', { exact: true });
+    await extension.waitFor();
+    const error = page.waitForEvent('console', message => message.text().includes('[standalone-wallet-connect]'));
+    await extension.click();
+    const message = (await error).text();
+    assert.equal(popups.length, 0, 'An installed UP extension should never open a store tab');
+    assert.match(message, /reject/i);
+    assert.equal(await page.evaluate(() => window.__walletProbe.requests.includes('wallet_switchEthereumChain')), false);
+    assert.equal(await page.locator('.visitor-profile-card').count(), 0);
+    await page.evaluate(() => window.__walletProbe.chainId = '0x1');
+    await extension.click();
+    await page.getByText('You have no published work on Inscape yet.', { exact: true }).waitFor();
+    await page.locator('.startveil').waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => window.__walletProbe.accountAttempts), 2);
+    assert.equal(await page.evaluate(() => window.__walletProbe.requests.filter(method => method === 'wallet_switchEthereumChain').length), 1);
+  } finally {
+    await browser?.close();
+    await new Promise(done => server.httpServer.close(done));
+  }
+});
+
 test('restored production routes wait for the authorized destination and paint its first layout', { timeout: 90000 }, async () => {
   const server = await preview({ root, build: { outDir: productionDirectory }, preview: { host: '127.0.0.1', port: 0 } });
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
@@ -423,11 +535,12 @@ test('restored production routes wait for the authorized destination and paint i
       return route.fulfill({ json: Array.isArray(rpc) ? responses : responses[0] });
     });
     for (const [query, label, selector] of [
-      ['editor=studio', 'Studio', 'main.system-workflow[data-editor-menu]:not([data-overview])'],
+      ['editor=studio', 'Studio', 'main[aria-label="Studio"]'],
+      ['editor=studio&work=workbench%3Amain', 'Editor', 'main.system-workflow[data-editor-menu]'],
       ['tab=writing', 'Writing', '.published-writing'],
       ['tab=gallery', 'Gallery', '.published-work-list'],
       ['tab=curation', 'Curation', '.curation-panels'],
-      ['canvas=1', 'Manage works', '.owner-works'],
+      ['canvas=1', 'Manage compositions', '.owner-works'],
     ]) {
       const verifying = new Promise(resolve => { reached = resolve; });
       blocked = new Promise(resolve => { resume = resolve; });
@@ -440,7 +553,7 @@ test('restored production routes wait for the authorized destination and paint i
       await page.locator(selector).first().waitFor();
       await page.locator('.destination-opening').waitFor({ state: 'detached' });
       assert.deepEqual(await page.evaluate(() => window.unexpectedPaint), []);
-      if (label === 'Studio') {
+      if (label === 'Editor') {
         // Model a compositor that still owns the outgoing frame when the command runs.
         await page.evaluate(() => {
           const start = document.startViewTransition.bind(document);

@@ -1,8 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getOfficialProfileUrl, LSP3_METADATA_LIMITS, normalizeLsp3Identity, PROFILE_IDENTITY_STATUS, selectProfileAvatar } from './profileIdentity.js';
+import { getOfficialProfileUrl, LSP3_METADATA_LIMITS, normalizeLsp3Identity, PROFILE_IDENTITY_STATUS, selectProfileAvatar, selectProfilePortraitUrl } from './profileIdentity.js';
 
 const ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
+
+test('the card uses the smallest adequate LSP3 portrait for its square crop, then the best remaining URL', () => {
+  const image = (name, width, height) => ({ url: 'https://images.test/' + name, width, height });
+  const { profileImageCandidates, avatarUrl } = normalizeLsp3Identity(ADDRESS, {
+    profileImage: [
+      image('large', 1024, 1024), image('wide', 1600, 320), { address: ADDRESS, tokenId: '4' },
+      image('thumbnail', 96, 96), image('medium', 640, 640), image('unsized'),
+    ],
+  });
+  const pick = (pixels, failed) => selectProfilePortraitUrl(profileImageCandidates, pixels, failed);
+  assert.equal(avatarUrl, 'https://images.test/thumbnail');
+  assert.equal(pick(560), 'https://images.test/medium');
+  assert.equal(pick(1120), 'https://images.test/large');
+  assert.equal(pick(1120, ['https://images.test/large']), 'https://images.test/medium');
+  assert.equal(selectProfilePortraitUrl([{ kind: 'TOKEN_REFERENCE' }], 560), undefined);
+  assert.equal(selectProfilePortraitUrl([profileImageCandidates.at(-1)], 560), 'https://images.test/unsized');
+});
 
 test('normalizes canonical addresses and public LSP3 text', () => {
   const identity = normalizeLsp3Identity(ADDRESS.toUpperCase().replace('0X', '0x'), {

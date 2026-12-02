@@ -69,13 +69,14 @@ test('an unpublished corrupt draft exposes backup recovery without deleting the 
   try {
     const page = await browser.newPage(); await open(page); await page.locator('aside.text-window').waitFor();
     const draft = await page.evaluate(() => window.savedDraft());
+    const expected = await page.evaluate(() => window.activeArtworkDraft());
     await page.evaluate(() => window.externalWorkbenchWrite('{broken'));
     await page.reload(); await page.getByRole('heading', { name: 'Local workspace could not be opened' }).waitFor();
     assert.equal(await page.evaluate(() => window.committedRaw()), '{broken');
     const panel = page.getByRole('region', { name: 'Workbench backup', exact: true });
     await upload(panel, JSON.stringify({ type: 'inscape-private-workbench', version: 1, createdAt: new Date().toISOString(), draft }));
     await panel.getByRole('button', { name: 'Confirm Replace' }).click();
-    await page.locator('aside.text-window').waitFor(); assert.deepEqual(await page.evaluate(() => window.savedDraft()), draft);
+    await page.locator('aside.text-window').waitFor(); assert.deepEqual(await page.evaluate(() => window.savedDraft()), expected);
   } finally { await browser.close(); }
 });
 
@@ -135,16 +136,20 @@ test('an existing free canvas adopts Bento cells in Studio and restores its orig
     await editorMenu(page).waitFor();
     const activeId = await page.locator('.editor-menu-bar').getAttribute('data-document');
     const before = await page.evaluate(() => window.savedDraft());
+    const editorHost = await page.locator('main.system-workflow').elementHandle();
+    const sameEditor = async () => assert.equal(await editorHost.evaluate(node =>
+      node.isConnected && node === document.querySelector('main.system-workflow')), true,
+    'first/last cell changes keep the original editor host mounted');
     const choose = async (group, name) => (await openEditorMenu(page, group)).getByRole('menuitem', { name, exact: true }).click();
     const inspect = async native => {
       await page.waitForFunction(enabled => {
         const record = window.savedDraft();
         const content = record.workbenches?.find(item => item.id === record.activeId)?.content || record;
-        return Boolean(content.composition) === enabled;
+        return Boolean(content.cells?.length) === enabled;
       }, native);
       const record = await page.evaluate(() => window.savedDraft());
       const content = record.workbenches?.find(item => item.id === record.activeId)?.content || record;
-      const draft = native ? content.composition : content;
+      const draft = content;
       assert.deepEqual(draft.texts, before.texts);
       assert.deepEqual(draft.imageModules, before.imageModules);
       assert.deepEqual(draft.workbench.texts, before.workbench.texts);
@@ -157,12 +162,24 @@ test('an existing free canvas adopts Bento cells in Studio and restores its orig
       await page.mouse.move(920, 480, { steps: 8 });
     };
     await choose('Canvas', 'Add cell'); await draw();
-    await page.locator('.workbench-creation-ghost').waitFor();
+    try { await page.locator('[data-bento-draw-preview]').waitFor(); }
+    catch (error) {
+      await mkdir(output, { recursive: true });
+      await page.screenshot({ path: path.join(output, 'first-cell-gesture-failure.png') });
+      await writeFile(path.join(output, 'first-cell-gesture-failure.json'), JSON.stringify(await page.evaluate(() => ({
+        body: document.body.innerText,
+        startTarget: document.elementFromPoint(760, 300)?.outerHTML,
+        host: document.querySelector('main.system-workflow')?.dataset,
+        draft: window.activeArtworkDraft(),
+      })), null, 2));
+      throw error;
+    }
     await page.keyboard.press('Escape'); await page.mouse.up();
     assert.deepEqual(await page.evaluate(() => window.savedDraft()), before);
     await page.getByRole('button', { name: 'Cell tool', exact: true }).click();
     await draw(); await page.mouse.up();
     const placed = await inspect(true);
+    await sameEditor();
     assert.equal(placed.cells.length, 1);
     const [cell] = placed.cells;
     assert.deepEqual(cell.members, []);
@@ -180,9 +197,9 @@ test('an existing free canvas adopts Bento cells in Studio and restores its orig
     await page.waitForFunction(() => {
       const record = window.savedDraft();
       const content = record.workbenches?.find(item => item.id === record.activeId)?.content || record;
-      return content.composition?.cells[0].members.includes('image:gesture');
+      return content.cells[0].members.includes('image:gesture');
     });
-    const moved = (await current()).composition;
+    const moved = (await current());
     assert.deepEqual(moved.imageModules, before.imageModules);
     assert.deepEqual(moved.workbench.texts, before.workbench.texts);
     assert.notDeepEqual(moved.workbench.imageModules[0].position, placed.workbench.imageModules[0].position);
@@ -190,12 +207,14 @@ test('an existing free canvas adopts Bento cells in Studio and restores its orig
     await page.waitForFunction(() => {
       const record = window.savedDraft();
       const content = record.workbenches?.find(item => item.id === record.activeId)?.content || record;
-      return content.composition?.cells[0].members.length === 0;
+      return content.cells[0].members.length === 0;
     });
     assert.deepEqual(await inspect(true), placed);
     await choose('Edit', 'Undo'); await inspect(false);
+    await sameEditor();
     await page.reload(); await editorMenu(page).waitFor(); await inspect(false);
-    assert.equal((await current()).composition, undefined);
+    assert.deepEqual((await current()).cells, []);
+    assert.equal(Object.hasOwn(await current(), 'composition'), false);
 
     await choose('Canvas', 'Add cell'); await draw(); await page.mouse.up();
     const redrawn = await inspect(true);
@@ -228,7 +247,7 @@ test('Studio creates one named Bento with free artwork and cell content, then re
       const record = window.savedDraft();
       return record.workbenches.find(item => item.id === record.activeId);
     });
-    const original = await active(); assert.ok(original.content.composition.cells.length > 1);
+    const original = await active(); assert.ok(original.content.cells.length > 1);
     await studio.focus(); await page.keyboard.press('r');
     const draw = await studio.evaluate(main => {
       for (let y = 160; y < innerHeight - 160; y += 20) for (let x = 320; x < innerWidth - 300; x += 20) {
@@ -243,9 +262,9 @@ test('Studio creates one named Bento with free artwork and cell content, then re
     await page.mouse.move(draw.x + 120, draw.y + 90, { steps: 8 }); await page.mouse.up();
     await page.waitForFunction(before => {
       const record = window.savedDraft();
-      return record.workbenches.find(item => item.id === record.activeId).content.composition.shapes.length > before;
-    }, original.content.composition.shapes.length);
-    const free = (await active()).content.composition.shapes.find(shape => !original.content.composition.shapes.some(cell => cell.id === shape.id));
+      return record.workbenches.find(item => item.id === record.activeId).content.shapes.length > before;
+    }, original.content.shapes.length);
+    const free = (await active()).content.shapes.find(shape => !original.content.shapes.some(cell => cell.id === shape.id));
     await studio.focus(); await page.keyboard.press('v');
     const cell = await page.locator('[data-editor-cell-surface]').evaluateAll(nodes => nodes.find(node => {
       const r = node.getBoundingClientRect();
@@ -257,7 +276,7 @@ test('Studio creates one named Bento with free artwork and cell content, then re
     await page.getByRole('textbox', { name: 'Article text', exact: true }).fill('A closed loop');
     await studio.focus();
     await page.waitForFunction(() => JSON.stringify(window.savedDraft()).includes('A closed loop'));
-    const mixed = (await active()).content.composition;
+    const mixed = (await active()).content;
     assert.ok(mixed.shapes.some(shape => shape.id === free.id));
     assert.equal(mixed.cells.some(entry => entry.members.includes(free.id)), false);
     assert.ok(mixed.cells.find(entry => entry.id === cell).members.includes(mixed.texts[0].id));
@@ -271,7 +290,7 @@ test('Studio creates one named Bento with free artwork and cell content, then re
     const restored = await active();
     assert.equal(restored.id, original.id);
     assert.equal(restored.name, 'Mixed work');
-    assert.deepEqual(restored.content.composition, mixed);
+    assert.deepEqual(restored.content, mixed);
     await page.reload(); await studio.waitFor();
     assert.equal((await active()).id, original.id);
     assert.deepEqual(errors, []);
@@ -279,25 +298,36 @@ test('Studio creates one named Bento with free artwork and cell content, then re
 });
 
 
-test('a newly created Canvas opens its full module tools and can undo the transition in Studio', { timeout: 90000 }, async () => {
+test('Canvas has all module tools before its first cell, after it and after Undo', { timeout: 90000 }, async () => {
   const browser = await chromium.launch({ executablePath: browserExecutable, headless: true });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await open(page);
     await createStudioDocument(page, 'canvas', 'Module study');
     const native = page.locator('main[data-composition-editor]');
     await native.waitFor();
-    const id = await activeEditorDocument(page);
-    await editorCommand(page, 'Canvas', 'Use canvas modules');
-    await native.waitFor({ state: 'detached' });
+    const host = await native.elementHandle(), id = await activeEditorDocument(page);
+    const groupCommand = async () => {
+      const tools = await openEditorMenu(page, 'Tools');
+      await tools.getByRole('menuitem', { name: 'Groups', exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+    };
+    await groupCommand();
+    await editorCommand(page, 'Canvas', 'Add cell');
+    await page.mouse.move(300, 400); await page.mouse.down();
+    await page.mouse.move(600, 600, { steps: 8 }); await page.mouse.up();
+    await page.waitForFunction(() => { const saved = window.savedDraft();
+      return saved.workbenches.find(item => item.id === saved.activeId).content.cells.length === 1; });
+    assert.equal(await host.evaluate(node => node.isConnected), true);
     assert.equal(await activeEditorDocument(page), id);
-    const tools = await openEditorMenu(page, 'Tools');
-    await tools.getByRole('menuitem', { name: 'Groups', exact: true }).waitFor();
-    await page.keyboard.press('Escape');
+    await groupCommand();
     await editorCommand(page, 'Edit', 'Undo');
-    await native.waitFor();
+    await page.waitForFunction(() => { const saved = window.savedDraft();
+      return saved.workbenches.find(item => item.id === saved.activeId).content.cells.length === 0; });
+    assert.equal(await host.evaluate(node => node.isConnected), true);
     assert.equal(await activeEditorDocument(page), id);
+    await groupCommand();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });

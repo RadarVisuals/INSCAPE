@@ -1,19 +1,32 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, GripVertical } from 'lucide-react';
 import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
+import { ArtworkPreparation } from '../../artwork/ArtworkPreparation.jsx';
 
-export default function WorkbenchOverviewCard({ item, duplicate, selected, visible, onOpen, onEdit, selection, onManage, revealed, onReveal, arranging, index, count, onMove, onDrag, dropTarget, moving }) {
+export default function WorkbenchOverviewCard({ selection, item, duplicate, selected, visible, onOpen, onEdit, onRemove, onDeleteDraft, onManage, revealed, onReveal, arranging, index, count, onMove, onDrag, dropTarget, moving }) {
   const host = useRef(null);
   const [information, setInformation] = useState(false);
+  const [recoveryHost, setRecoveryHost] = useState(null);
+  const preparationStatus = useCallback((node, status, retry, title) => recoveryHost && createPortal(
+    <span className="workbench-overview-artwork-status" role="status" data-artwork-loading={status === 'loading' || undefined}
+      onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
+      {status === 'loading' ? 'Loading artwork…' : <>{title} unavailable.<button type="button" tabIndex={duplicate ? -1 : 0} aria-label={`Retry ${title}`} onClick={event => {
+        // Retry removes its control. Keep keyboard focus on this same card.
+        if (document.activeElement === event.currentTarget) host.current?.querySelector('.workbench-overview-card-open')?.focus({ preventScroll: true });
+        retry();
+      }}>Retry artwork</button></>}
+    </span>, recoveryHost), [recoveryHost, duplicate]);
   return <article className="workbench-overview-card" ref={host} data-revealed={revealed || undefined} data-card-id={item.id} data-drop-target={dropTarget || undefined}
     data-canvas-journey-target={moving || undefined}
     onPointerLeave={event => { if (event.pointerType === 'mouse' && !host.current.matches(':has(:focus-visible)')) setInformation(false); }}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setInformation(false); }}>
-    {visible && <WorkbenchOverviewPreview model={item.model} name={item.name} thumbnail crop={item.thumbnailCrop} />}
-    {selection ? <label className="gallery-card-selection" data-checked={selection.checked.has(item.id) || undefined}>
-      <span><input type="checkbox" tabIndex={duplicate ? -1 : 0} checked={selection.checked.has(item.id)}
-        aria-label={`Select ${item.name}`} onChange={() => selection.toggle(item.id)} />{item.name}</span>
-    </label> : <><button type="button" className="workbench-overview-card-open" disabled={arranging} tabIndex={duplicate ? -1 : 0}
+    {selection && !duplicate && <label className="manager-card-selection"><input type="checkbox" aria-label={`Select ${item.name}`}
+      checked={selection.ids.includes(item.id)} onChange={() => selection.toggle(item.id)} />{item.name}</label>}
+    {visible && <ArtworkPreparation.Provider value={preparationStatus}>
+      <WorkbenchOverviewPreview model={item.model} name={item.name} thumbnail crop={item.thumbnailCrop} />
+    </ArtworkPreparation.Provider>}
+    <button type="button" className="workbench-overview-card-open" disabled={arranging} tabIndex={duplicate ? -1 : 0}
       data-workbench-id={item.id} data-previewed={!duplicate && selected} onClick={event => {
         if (event.nativeEvent.pointerType === 'touch' && !revealed) { onReveal(); return; }
         onOpen(item.id, event.currentTarget);
@@ -24,6 +37,7 @@ export default function WorkbenchOverviewCard({ item, duplicate, selected, visib
         <button type="button" className="workbench-overview-card-view" tabIndex={duplicate ? -1 : 0}
           onClick={event => onOpen(item.id, event.currentTarget)}>View</button>
         {onEdit && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onEdit(item.id, host.current)} aria-label={`Edit ${item.name}`}>Edit</button>}
+        {onRemove && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onRemove(host.current.querySelector('.workbench-overview-card-open'))}>Remove from Gallery</button>}
         {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'crop', event.currentTarget)} aria-label={`Crop ${item.name}`}>Crop</button>}
         <button type="button" tabIndex={duplicate ? -1 : 0} aria-expanded={information} onClick={() => setInformation(!information)}
           aria-label={`Information for ${item.name}`}>Information</button>
@@ -31,8 +45,10 @@ export default function WorkbenchOverviewCard({ item, duplicate, selected, visib
       {information && <div className="workbench-overview-card-information">
         {item.introduction && <p>{item.introduction}</p>}
         {onManage && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={event => onManage(item.id, 'details', event.currentTarget)}>Edit details</button>}
+        {onDeleteDraft && <button type="button" tabIndex={duplicate ? -1 : 0} onClick={() => onDeleteDraft(item)}>Delete from Studio</button>}
       </div>}
-    </div></>}
+    </div>
+    <div className="workbench-overview-artwork-recovery" ref={setRecoveryHost} inert={arranging ? '' : undefined} />
     {arranging && <div className="workbench-overview-card-arrange">
       <span>{item.name}</span>
       <div><button type="button" aria-label={`Move ${item.name} earlier`} disabled={index === 0} onClick={() => onMove(item.id, -1)}><ArrowLeft size={16} /></button>

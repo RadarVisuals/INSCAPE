@@ -14,11 +14,30 @@ export type WindowId = SelectionId;
 /** Activation is a single module or no module; selection can contain several windows. */
 export type ModuleActivation = ModuleId | null;
 export type WorkbenchSelection = SelectionId[];
-export interface Position { left: number; top: number }
-export interface Frame extends Position { width: number; height: number }
-export interface ImagePresentation { id: ImageId; open: boolean; position: Position }
-export interface ShapePresentation { id: ShapeId; open: boolean; window: Frame }
-export interface TextPresentation { id: TextId; open: boolean; window: Frame; frames?: { id: TextFrameId; window: Frame }[] }
+export interface Position {
+  left: number;
+  top: number;
+}
+export interface Frame extends Position {
+  width: number;
+  height: number;
+}
+export interface ImagePresentation {
+  id: ImageId;
+  open: boolean;
+  position: Position;
+}
+export interface ShapePresentation {
+  id: ShapeId;
+  open: boolean;
+  window: Frame;
+}
+export interface TextPresentation {
+  id: TextId;
+  open: boolean;
+  window: Frame;
+  frames?: { id: TextFrameId; window: Frame }[];
+}
 export interface WorkbenchPresentation {
   lockedLayerIds?: string[];
   version: number;
@@ -39,11 +58,24 @@ export interface WorkflowDraft {
   [domainField: string]: unknown;
 }
 export interface WorkbenchCollection {
-  type: 'inscape-local-workbenches'; version: number; profileAddress: string;
-  activeId: WorkbenchId; shared: unknown;
-  workbenches: { id: WorkbenchId; name: string; introduction?: string; thumbnailCrop?: ThumbnailCrop | null; content: unknown }[];
+  type: 'inscape-local-workbenches';
+  version: number;
+  profileAddress: string;
+  activeId: WorkbenchId | null;
+  shared: unknown;
+  workbenches: {
+    id: WorkbenchId;
+    name: string;
+    introduction?: string;
+    thumbnailCrop?: ThumbnailCrop | null;
+    content: unknown;
+  }[];
 }
-export interface ThumbnailCrop { x: number; y: number; zoom: number }
+export interface ThumbnailCrop {
+  x: number;
+  y: number;
+  zoom: number;
+}
 export type WorkbenchBackup = WorkflowDraft | WorkbenchCollection;
 export interface DraftStorage {
   getItem(key: string): string | null;
@@ -55,18 +87,27 @@ export interface CommitOptions {
   historyLabel?: string;
   recordHistory?: boolean;
   historyPresentation?: WorkbenchPresentation;
-  historyComposition?: unknown;
+  cellReconciliation?: { resizeContents?: boolean; preserveMemberAnchors?: boolean; moveContents?: boolean };
 }
-export interface RestoreOptions { expectedGeneration?: number; expectedFingerprint?: string }
+export interface RestoreOptions {
+  expectedGeneration?: number;
+  expectedFingerprint?: string;
+}
 export type SaveResult = boolean;
 export type Release = () => void;
 export type TransitionGuard = () => string | null;
-export interface RecordState { status: 'absent' | 'valid' | 'corrupt' | 'unavailable'; reason?: string; fingerprint?: string; issues?: unknown[] }
+export interface RecordState {
+  status: 'absent' | 'valid' | 'corrupt' | 'unavailable';
+  reason?: string;
+  fingerprint?: string;
+  issues?: unknown[];
+}
 /** Current unreadable snapshots throw. An old scope created without a draft can retain null. */
 export interface WorkbenchScope {
   whenCommitted?(): boolean | Promise<boolean>;
   hasWriteAccess(): boolean;
   isCurrent(): boolean;
+  release?(): void;
   getProfileAddress(): string;
   getWorkbenchId(): WorkbenchId;
   getSnapshot(): WorkflowDraft | null;
@@ -87,39 +128,88 @@ export interface WorkbenchScope {
   commitCompletedOperation(candidate: WorkflowDraft, options?: CommitOptions): SaveResult;
   /** Composition capability: new native layers and their cell membership commit together. Does not change editing focus. */
   commitInCell?(cellId: ShapeId, candidate: WorkflowDraft, options?: CommitOptions): SaveResult;
-  retryCompletedOperation(createCandidate: (draft: WorkflowDraft) => WorkflowDraft | null | false, options?: CommitOptions): SaveResult;
+  retryCompletedOperation(
+    createCandidate: (draft: WorkflowDraft) => WorkflowDraft | null | false,
+    options?: CommitOptions
+  ): SaveResult;
   restoreBackup(candidate: WorkbenchBackup, options?: RestoreOptions): SaveResult;
-  createWorkbench(name: string, options?: { workbench?: WorkbenchPresentation; layout?: 'canvas' | 'bento'; generateId?: () => string }): WorkbenchId | false;
-  deleteWorkbench(id: WorkbenchId): WorkbenchId | false;
+  createWorkbench(
+    name: string,
+    options?: { workbench?: WorkbenchPresentation; layout?: 'canvas' | 'bento'; generateId?: () => string }
+  ): WorkbenchId | false;
+  deleteWorkbench(id: WorkbenchId): WorkbenchId | null | false;
   switchWorkbench(id: WorkbenchId, options?: { workbench?: WorkbenchPresentation }): SaveResult;
   renameWorkbench(name: string, options?: { workbench?: WorkbenchPresentation }): SaveResult;
-  leaveWorkbench(value?: undefined, options?: { workbench?: WorkbenchPresentation; retainEditor?: boolean }): SaveResult;
+  leaveWorkbench(
+    value?: undefined,
+    options?: { workbench?: WorkbenchPresentation; retainEditor?: boolean }
+  ): SaveResult;
 }
 /** Mounted editor/visitor windows are reached only after the readable-draft boundary. */
 export interface MountedWorkbenchStore extends WorkbenchScope {
   getSnapshot(): WorkflowDraft;
   getDraft(): WorkflowDraft;
 }
-interface ArtworkMenuEntry { id: string; label: string; disabled?: boolean; reason?: string }
-export interface ArtworkMenuCommand extends ArtworkMenuEntry { run: () => void; children?: never }
-export interface ArtworkMenuGroup extends ArtworkMenuEntry { children: ArtworkMenuCommand[]; run?: never }
+interface ArtworkMenuEntry {
+  id: string;
+  label: string;
+  disabled?: boolean;
+  reason?: string;
+}
+export interface ArtworkMenuCommand extends ArtworkMenuEntry {
+  run: () => void;
+  children?: never;
+}
+export interface ArtworkMenuGroup extends ArtworkMenuEntry {
+  children: ArtworkMenuCommand[];
+  run?: never;
+}
 export type ArtworkMenuAction = ArtworkMenuCommand | ArtworkMenuGroup;
 export interface ToolSource {
   cellFill?: ReactNode;
   color?: ReactNode;
-  shape?: (tools: { section: (name: string, children: ReactNode, title?: string, open?: boolean) => ReactNode; transform: ReactNode; position: ReactNode; information: ReactNode }) => ReactNode;
+  shape?: (tools: {
+    section: (name: string, children: ReactNode, title?: string, open?: boolean) => ReactNode;
+    transform: ReactNode;
+    position: ReactNode;
+    information: ReactNode;
+  }) => ReactNode;
   image?: (tools: { transform: ReactNode; position: ReactNode; information: ReactNode }) => ReactNode;
-  text?: (tools: { transform: ReactNode; color: ReactNode; position: ReactNode; information: ReactNode }) => ReactNode;
-  cell?: (tools: { section: (name: string, children: ReactNode, title?: string, open?: boolean) => ReactNode; requestedSection?: string; request?: number; historyBlocked?: string | null }) => ReactNode;
-  actions?: { disabled?: boolean; duplicate: { disabled?: boolean; reason?: string; run: () => void }; items?: ArtworkMenuAction[] };
+  text?: (tools: {
+    transform: ReactNode;
+    color: ReactNode;
+    position: ReactNode;
+    information: ReactNode;
+  }) => ReactNode;
+  cell?: (tools: {
+    section: (name: string, children: ReactNode, title?: string, open?: boolean) => ReactNode;
+    requestedSection?: string;
+    request?: number;
+    historyBlocked?: string | null;
+  }) => ReactNode;
+  actions?: {
+    disabled?: boolean;
+    duplicate: { disabled?: boolean; reason?: string; run: () => void };
+    items?: ArtworkMenuAction[];
+  };
 }
-export interface ViewTransform { scale: number; x: number; y: number; frame?: Frame; gridScale?: number; cellRadius?: number }
+export interface ViewTransform {
+  scale: number;
+  x: number;
+  y: number;
+  frame?: Frame;
+  gridScale?: number;
+  cellRadius?: number;
+}
 export type ResizeLayoutKey = 'texts' | 'imageModules' | 'shapes';
 /** The registration hook and operation adapters use the same complete capability. */
 export type ResizeTarget = WorkbenchResizeTarget;
 export interface WorkbenchActionsValue {
   registerArtworkOpener?(id: ModuleId, action: MutableRefObject<() => void>): Release;
-  registerInspection?(id: ModuleId, action: MutableRefObject<(source?: HTMLElement) => boolean | void>): Release;
+  registerInspection?(
+    id: ModuleId,
+    action: MutableRefObject<(source?: HTMLElement) => boolean | void>
+  ): Release;
 }
 export interface WorkbenchViewGeometry {
   scale: number;
@@ -167,16 +257,25 @@ export interface CapturePresentationInput {
   savedShapePresentations?: ShapePresentation[];
 }
 export type CapturePresentationResult =
-  | { value: WorkbenchPresentation; error: null }
-  | { value: null; error: string };
+  { value: WorkbenchPresentation; error: null } | { value: null; error: string };
 
-export interface Vector { x: number; y: number }
-export interface WorkbenchBounds { left: number; top: number; right: number; bottom: number }
+export interface Vector {
+  x: number;
+  y: number;
+}
+export interface WorkbenchBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 export type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
 export type ArrowKey = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 export type WorkbenchTransforms = Partial<Record<WindowId, ViewTransform>>;
 export type SetWorkbenchTransforms = Dispatch<SetStateAction<WorkbenchTransforms>>;
-export type FrameRegistration = MutableRefObject<Frame | null> & { move?: ((position: Position) => void) | null };
+export type FrameRegistration = MutableRefObject<Frame | null> & {
+  move?: ((position: Position) => void) | null;
+};
 /** Visitor inputs cannot carry an authored writer, including through a wider object. */
 export interface VisitorOperationOrigin {
   kind: 'visitor';
@@ -260,10 +359,12 @@ export interface ResizeTargetCapabilities {
   resizeCorner?: (frame: Frame, corner: ResizeCorner, delta: Vector, bypass: boolean) => Frame;
   constrainFrame?: (frame: Frame, options: { edge: ResizeCorner; bounds: WorkbenchBounds }) => Frame;
 }
-export type WorkbenchResizeTarget = ResizeTargetCapabilities & ResizeContentExpectation & (
-  | { minimumSize: number; minimumWidth?: number; minimumHeight?: number }
-  | { minimumSize?: number; minimumWidth: number; minimumHeight: number }
-);
+export type WorkbenchResizeTarget = ResizeTargetCapabilities &
+  ResizeContentExpectation &
+  (
+    | { minimumSize: number; minimumWidth?: number; minimumHeight?: number }
+    | { minimumSize?: number; minimumWidth: number; minimumHeight: number }
+  );
 /** The adapter checks enabled, writer identity and profile before using this refinement. */
 export type AuthoredResizeTarget = WorkbenchResizeTarget & { store: MountedWorkbenchStore };
 export interface ResizeOperationInput {
@@ -277,8 +378,17 @@ export interface ResizeOperationInput {
     cameraOffset: Vector;
     moduleScale(id: WindowId): number;
     areaBounds(): WorkbenchBounds;
-    snapResize(rectangle: Frame, anchor: Vector, corner: ResizeCorner, factor: number,
-      nodes: readonly HTMLElement[], scale: number, minimum: number, maximum: number, bypass: boolean): number;
+    snapResize(
+      rectangle: Frame,
+      anchor: Vector,
+      corner: ResizeCorner,
+      factor: number,
+      nodes: readonly HTMLElement[],
+      scale: number,
+      minimum: number,
+      maximum: number,
+      bypass: boolean
+    ): number;
   };
   transforms: WorkbenchTransforms;
   corner: ResizeCorner;
@@ -297,6 +407,8 @@ export interface WorkbenchResizeOperation {
 export type GestureStartEvent = Pick<PointerEvent, 'button' | 'pointerId' | 'clientX' | 'clientY'>;
 export interface GestureMoveInput {
   captureTarget?: HTMLElement;
+  /** Native focus owner, distinct from pointer capture; restored only on valid Escape cancellation. */
+  focusTarget?: HTMLElement;
   nodes: readonly HTMLElement[];
   beforeTransforms: WorkbenchTransforms;
   valid?: () => boolean;
@@ -305,7 +417,8 @@ export interface GestureMoveInput {
   previewDrop(event: PointerEvent): void;
   commitDrop(event: PointerEvent): boolean;
 }
-export type GestureResizeInput = Pick<WorkbenchResizeOperation, 'beforeTransforms' | 'valid' | 'commit'> & {
+export type GestureResizeInput = Pick<WorkbenchResizeOperation, 'beforeTransforms' | 'valid'> & {
+  commit(pointer: PointerEvent): boolean;
   preview(delta: Vector, bypass?: boolean, push?: boolean): void;
   onFinish?(): void;
 };
@@ -333,4 +446,145 @@ export interface WorkbenchGestures<Selection> {
   beginMove(event: GestureStartEvent, operation: GestureMoveInput): boolean;
   beginResize(event: GestureStartEvent, operation: GestureResizeInput): boolean;
   beginMarquee(event: GestureStartEvent, operation: GestureMarqueeInput<Selection>): boolean;
+}
+
+/** Host input sees selection intent and geometry, never a draft writer. */
+export type ArtworkGroupId = `composition:${string}`;
+export interface ArtworkLayerGroup {
+  id: ArtworkGroupId;
+  children: ModuleId[];
+  stackPosition?: Position;
+}
+export type ArtworkLayer = ModuleId | ArtworkLayerGroup;
+export interface SelectionSnapshot {
+  ids: WindowId[];
+  mode?: string;
+  blockId?: ArtworkGroupId | null;
+}
+export interface WorkbenchSelectionView extends WorkbenchViewGeometry {
+  content: WorkflowDraft;
+  layers: ArtworkLayer[];
+  selection: WindowId[];
+  selectionMode: string;
+  moduleSelectionBounds: boolean;
+  editingBlockId: ArtworkGroupId | null;
+  interactionTool: string;
+  presentationTransforms: WorkbenchTransforms;
+  setSelection: Dispatch<SetStateAction<WindowId[]>>;
+  selectArtwork(id: WindowId): void;
+  selectLayers(ids: WindowId[], additive?: boolean, blockId?: ArtworkGroupId): void;
+  focusModule(id: WindowId): void;
+  enterBlock(id: ArtworkGroupId): void;
+  leaveBlock(select?: boolean): void;
+  captureSelection(): SelectionSnapshot;
+  inspections: Map<WindowId, MutableRefObject<((source?: HTMLElement) => boolean | void) | null>>;
+}
+export interface SelectionInputView extends WorkbenchSelectionView {
+  /** Only presence is inspected by input routing; commits go through commands. */
+  store?: Pick<MountedWorkbenchStore, 'isCurrent'>;
+}
+export interface WorkbenchCell {
+  id: ShapeId;
+  members: ModuleId[];
+}
+export interface WorkbenchCellSelection {
+  cells: WorkbenchCell[];
+  editingCellId: ShapeId | null;
+  enterCell(id: ShapeId): void;
+  leaveCell(select?: boolean): void;
+}
+export interface TransformCellStore extends MountedWorkbenchStore {
+  duplicateLayers(
+    ids: WindowId[],
+    delta: Vector,
+    destination: ShapeId | null | undefined,
+    expectedGeneration: number,
+    presentation: WorkbenchPresentation
+  ): WindowId[];
+  setEditingCell(id: ShapeId | null): boolean;
+}
+export interface TransformCellContext extends WorkbenchCellSelection {
+  store: TransformCellStore;
+  moveLayers(
+    ids: WindowId[],
+    target: ShapeId | null,
+    generation: number,
+    presentation: WorkbenchPresentation,
+    options: { offsets: Partial<Record<WindowId, Vector>> }
+  ): void;
+}
+export interface TransformCommandView extends WorkbenchViewGeometry {
+  store?: MountedWorkbenchStore;
+  profileAddress: string;
+  content: WorkflowDraft;
+  layers: ArtworkLayer[];
+  selection: WindowId[];
+  editingBlockId: ArtworkGroupId | null;
+  frames: Map<WindowId, FrameRegistration>;
+  resizeTargets: Map<WindowId, MutableRefObject<WorkbenchResizeTarget | null>>;
+  hiddenModuleIds: WindowId[];
+  editorHiddenIds: WindowId[];
+  getPresentation(): WorkbenchPresentation;
+  setTransforms: SetWorkbenchTransforms;
+  selectLayers(ids: WindowId[]): void;
+  groupDrop: NonNullable<MountedWorkbenchViewValue['groupDrop']>;
+}
+export interface WorkbenchInputNavigation {
+  canGoBack: boolean;
+  goBack(): boolean;
+  isPanning(): boolean;
+  hasCapturedPointer(): boolean;
+}
+export interface WorkbenchTransformNavigation {
+  getCamera(): { scale: number; offset: Vector };
+  isPanning(): boolean;
+}
+export interface WorkbenchMovementSnap {
+  (candidate: Frame, nodes: readonly HTMLElement[], scale: number, bypass: boolean): Partial<Position>;
+  begin(event: PointerEvent | KeyboardEvent, nodes: readonly HTMLElement[]): void;
+  rectangle(nodes: readonly HTMLElement[]): Frame | null;
+  resize: ResizeOperationInput['geometry']['snapResize'];
+}
+export interface WorkbenchTransformCommands {
+  beginDuplicate(event: PointerEvent): boolean;
+  beginMove(event: PointerEvent, ids?: WindowId[]): void;
+  moveByKey(event: KeyboardEvent, current: TransformCommandView, ids: WindowId[], step: number): void;
+  beginResize(event: PointerEvent, corner: ResizeCorner): void;
+  resizeByKey(event: KeyboardEvent, corner: ResizeCorner): void;
+}
+export interface WorkbenchTransformCommandInput {
+  readView(): TransformCommandView;
+  readCells(): TransformCellContext | null;
+  getHost(): HTMLElement | null;
+  gestures: WorkbenchGestures<SelectionSnapshot>;
+  navigation: WorkbenchTransformNavigation;
+  snap: WorkbenchMovementSnap;
+  workspaceBounds(): WorkbenchBounds;
+  areaBounds(): WorkbenchBounds;
+  canvasArea(): Frame;
+  selectionBounds(): Frame | null;
+  selectedIds(): WindowId[];
+  dropTarget: MutableRefObject<HTMLElement | null>;
+  reportError(message: string): void;
+  previewMarquee(frame: Frame | null): void;
+}
+export interface WorkbenchSelectionInputCommands extends Pick<
+  WorkbenchTransformCommands,
+  'beginDuplicate' | 'beginMove'
+> {
+  navigation: WorkbenchInputNavigation;
+  moveByKey(event: KeyboardEvent, ids: WindowId[], step: number): void;
+  pick(event: PointerEvent): boolean;
+}
+export interface WorkbenchSelectionInput {
+  host: HTMLElement;
+  events?: Pick<Window, 'addEventListener' | 'removeEventListener'>;
+  readView(): SelectionInputView;
+  readCells(): WorkbenchCellSelection | null;
+  readCommands(): WorkbenchSelectionInputCommands;
+  gestures: WorkbenchGestures<SelectionSnapshot>;
+  locked: boolean;
+  focusModules(ids: WindowId[], toggle?: boolean): boolean;
+  inspectionTarget: MutableRefObject<WindowId | null>;
+  clusterDrag: MutableRefObject<((event: PointerEvent, cellId: ShapeId) => void) | null>;
 }

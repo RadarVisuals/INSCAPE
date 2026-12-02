@@ -63,7 +63,7 @@ test('the single checkbox saves, undoes and reloads through the existing Composi
   await page.route('https://raw.githubusercontent.com/**',route=>route.fulfill({path:'public/assets/actors/skull_reaper/full.webp'}));
   await page.goto(`${origin}/browser-tests/composition-native-editor-fixture.html?tiling=1&session=${crypto.randomUUID()}`);
   await page.getByRole('group',{name:'Upper text bento cell',exact:true}).waitFor();
-  const before=await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft().composition);
+  const before=await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft());
   const open=async()=>{
    await page.locator('[data-editor-cell-surface="shape:tiling-top"]').click({ position: { x: 12, y: 12 } });
    const inspector = await openSharedTool(page, 'Inspector');
@@ -73,15 +73,15 @@ test('the single checkbox saves, undoes and reloads through the existing Composi
   };
   await open(); const checkbox=page.getByRole('checkbox',{name:'Single-line text',exact:true});
   await checkbox.check();
-  const after=await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft().composition);
+  const after=await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft());
   assert.equal(after.cells.find(c=>c.id==='shape:tiling-top').singleLine,true);
   assert.deepEqual(after.workbench,before.workbench);assert.deepEqual(after.texts,before.texts);
   await editorCommand(page,'Edit','Undo');assert.equal(await checkbox.isChecked(),false);
-  assert.deepEqual(await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft().composition),before);
+  assert.deepEqual(await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft()),before);
   await editorCommand(page,'Edit','Redo');assert.equal(await checkbox.isChecked(),true);
   await page.screenshot({path:`${output}/single-line-checkbox.png`});
   await page.reload();await page.getByRole('group',{name:'Upper text bento cell',exact:true}).waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft().composition),after);
+  assert.deepEqual(await page.evaluate(()=>window.nativeCompositionFixture.root.getDraft()),after);
   await open();assert.equal(await checkbox.isChecked(),true);
  } finally {await browser.close();}
 });

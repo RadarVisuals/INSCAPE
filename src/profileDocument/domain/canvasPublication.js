@@ -1,9 +1,8 @@
 import { compositionArtworkFields } from '../../systemWorkflow/domain/retiredInterfaceAppearance.js';
 import { FIRST_WORKBENCH_ID, isWorkbenchCollection, createWorkbenchCollection, projectWorkbenchDraft } from '../../systemWorkflow/domain/workbenchCollection.js';
-import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
+import { buildProfileDocumentV9Candidate } from './profileDocumentV9Builder.js';
 import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
-import { CANVAS_CONTENT_KEYS, canvasContent, canvasDetails, canvasDocument, publishedCanvasEntries, publishedCompositionEntries, validPublicationDestinations } from './publishedCanvases.js';
-import { projectCompositionEditorDocument, validCompositionEditorDocument } from '../../composition/compositionEditorDocument.js';
+import { CANVAS_CONTENT_KEYS, canvasContent, canvasDetails, canvasDocument, publishedCanvasEntries } from './publishedCanvases.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
@@ -29,38 +28,33 @@ const canonical = value => JSON.stringify(value, function (key, item) {
 });
 export function canvasPublicationCandidates({ record, assetRecords, profile }) {
   const collection = isWorkbenchCollection(record) ? record : createWorkbenchCollection(record);
-  const build = draft => buildProfileDocumentV9({ systemWorkflowDraft: draft, profileAddress: collection.profileAddress,
+  const build = draft => buildProfileDocumentV9Candidate({ systemWorkflowDraft: draft, profileAddress: collection.profileAddress,
     profileIdentity: profile, assetRecords });
   const candidates = collection.workbenches.map(item => {
     try {
-      const { composition, ...draft } = projectWorkbenchDraft(collection, item.id);
-      const document = build(draft);
+      const document = build(projectWorkbenchDraft(collection, item.id));
       const content = canvasContent(document);
-      if (composition) {
-        if (composition.version !== 3 || !validCompositionEditorDocument(composition)) throw new Error('Invalid Studio composition.');
-        content.composition = projectCompositionEditorDocument(composition);
-      }
       return { ...canvasDetails(item), content, document };
     } catch (error) { return { ...canvasDetails(item), error: error.message }; }
   });
   return candidates;
 }
-export function canvasPublicationChanges(candidates, previous, placements = {}) {
-  const published = previous ? publishedCompositionEntries(previous) : [];
+export function canvasPublicationChanges(candidates, previous) {
+  const published = previous ? publishedCanvasEntries(previous) : [];
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
-    const destinations = placements[entry.id] ?? before?.destinations ?? ['gallery'];
-    return { id: entry.id, name: entry.name, destinations, error, first: !before,
-      changed: Boolean(error) || canonical(before) !== canonical({ ...entry, destinations }) };
+    return { id: entry.id, name: entry.name, error, first: !before,
+      changed: Boolean(error) || canonical(before && { ...canvasDetails(before), content: before.content, destinations: undefined }) !== canonical(entry) };
   });
 }
 function omitUnusedDecoration(document) {
+  for (const entry of [document.canvas, ...(document.canvases || [])]) if (entry) delete entry.destinations;
   for (const content of [document, ...(document.canvases || []).map(entry => entry.content)]) {
     if (content.composition) content.composition = compositionArtworkFields(content.composition);
   }
   return document;
 }
-export function buildCanvasPublication({ candidates, selectedIds, includeShared, placements = {}, previousDocument, exportedAt = new Date() }) {
+export function buildCanvasPublication({ candidates, selectedIds, includeShared, previousDocument, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocumentV9(previousDocument) : null;
   if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed composition or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
@@ -74,9 +68,7 @@ export function buildCanvasPublication({ candidates, selectedIds, includeShared,
   const entries = previous ? publishedCanvasEntries(previous) : [];
   for (const { document, ...entry } of selected) {
     const index = entries.findIndex(item => item.id === entry.id);
-    const destinations = placements[entry.id] ?? entries[index]?.destinations ?? ['gallery'];
-    if (!validPublicationDestinations(destinations)) throw new Error('Choose Gallery, Profile or both for ' + entry.name + '.');
-    const next = { ...entry, destinations };
+    const next = entry;
     if (index < 0) entries.push(next); else entries[index] = next;
   }
   if (!entries.length && previous?.canvas !== null) throw new Error('Select a composition for the first publication.');
@@ -95,12 +87,11 @@ export function buildGalleryRemoval(previousVerifiedDocument, workIds, exportedA
   const ids = Array.isArray(workIds) ? workIds : [workIds];
   const selection = new Set(ids);
   if (!selection.size || selection.size !== ids.length) throw new Error('Select one or more distinct Gallery works.');
-  const selected = publishedCompositionEntries(document, 'gallery').filter(item => selection.has(item.id));
+  const selected = publishedCanvasEntries(document).filter(item => selection.has(item.id));
   if (selected.length !== selection.size) throw new Error('A selected work is no longer in the published Gallery.');
 
-  const removed = new Set(selected.filter(item => !item.destinations.includes('profile')).map(item => item.id));
+  const removed = selection;
   const survivingCanvases = (document.canvases || []).filter(item => !removed.has(item.id));
-  for (const item of survivingCanvases) if (selection.has(item.id)) item.destinations = ['profile'];
   if (document.canvases) document.canvases = survivingCanvases;
   if (removed.has(document.canvas?.id || FIRST_WORKBENCH_ID)) {
     // Only the root work stores its artwork directly on the v9 envelope.
@@ -114,8 +105,6 @@ export function buildGalleryRemoval(previousVerifiedDocument, workIds, exportedA
     } else {
       document.canvas = null;
     }
-  } else if (document.canvas && selection.has(document.canvas.id)) {
-    document.canvas.destinations = ['profile'];
   }
 
   document.revision++;
@@ -126,7 +115,7 @@ export function buildGalleryRemoval(previousVerifiedDocument, workIds, exportedA
     const blockers = error.errors?.filter(issue => issue.code === 'unavailable_composition_link');
     if (blockers?.length) {
       const names = [...new Set(blockers.map(issue => issue.compositionName))].map(name => '“' + name + '”').join(', ');
-      throw new Error('Removing this selection would break published links in ' + names + '. Update those links or keep their target works on Profile.');
+      throw new Error('Removing this selection would break published links in ' + names + '. Remove those linked works together, or update their links first.');
     }
     throw error;
   }

@@ -16,6 +16,46 @@ async function withPage(run) {
   } finally { await browser.close(); }
 }
 
+test('an empty Studio survives IndexedDB reload, backup replacement and merging a work into it', () => withPage(async page => {
+  const saved = await page.evaluate(async () => {
+    const { hydrateWorkspace } = await import('/src/workspace/profileWorkspace.js');
+    const { createSystemWorkflowDraftStore } = await import('/src/systemWorkflow/systemWorkflowDraftStore.js');
+    const { exportWorkspaceBackup } = await import('/src/systemWorkflow/workbenchBackup.js');
+    await hydrateWorkspace(fixture.profile);
+    const store = createSystemWorkflowDraftStore({ profileAddress: fixture.profile, storage: localStorage, startEmpty: true });
+    const backup = async () => {
+      let file;
+      await exportWorkspaceBackup(fixture.profile, text => { file = text; }, async () => null);
+      return file;
+    };
+    const id = store.createWorkbench('Only work');
+    if (!await store.whenCommitted()) throw Error('Creation was not saved');
+    const populated = await backup();
+    if (store.deleteWorkbench(id, { fromManager: true }) !== null || !await store.whenCommitted()) throw Error('Deletion was not saved');
+    return { empty: await backup(), populated, id };
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!window.fixture);
+  const result = await page.evaluate(async ({ empty, populated }) => {
+    const { hydrateWorkspace } = await import('/src/workspace/profileWorkspace.js');
+    const { createSystemWorkflowDraftStore } = await import('/src/systemWorkflow/systemWorkflowDraftStore.js');
+    const { previewWorkspaceRestore, applyWorkspaceRestore } = await import('/src/systemWorkflow/workbenchBackup.js');
+    await hydrateWorkspace(fixture.profile);
+    const store = createSystemWorkflowDraftStore({ profileAddress: fixture.profile, storage: localStorage });
+    const list = () => store.listWorkbenches().map(item => item.id);
+    const reloaded = list();
+    const restore = async (file, mode) => {
+      await applyWorkspaceRestore(await previewWorkspaceRestore(file, fixture.profile, mode), () => true);
+      store.reload();
+    };
+    await restore(populated, 'merge');
+    const merged = [list(), store.getWorkbenchId()];
+    await restore(empty, 'replace');
+    return { reloaded, merged, replaced: list(), active: store.getWorkbenchId() };
+  }, saved);
+  assert.deepEqual(result, { reloaded: [], merged: [[saved.id], saved.id], replaced: [], active: null });
+}));
+
 test('legacy work is verified, grows beyond 5 MiB and survives reload and backup restore', () => withPage(async page => {
   const legacy = await page.evaluate(() => fixture.seed());
   const before = await page.evaluate(() => fixture.start());
@@ -268,7 +308,8 @@ test('offline restore into empty origin storage preserves a complete portable wo
   assert.equal(copy.workspace.library.folders[1].parentId, copy.workspace.library.folders[0].id);
   assert.equal(copy.workspace.library.curatedImageSelections.length, 2);
   assert.equal(copy.workspace.workbenches.workbenches.length, 2);
-  assert.equal(copy.schemaVersion, 3);
+  assert.equal(copy.schemaVersion, 4);
+  assert.deepEqual(copy.publication, { status: 'unpublished' });
   for (const record of [copy.workspace.workbenches]) {
     for (const { content } of record.workbenches || [{ content: record }]) {
       assert.equal('grids' in content || 'displays' in content, false);
@@ -301,6 +342,50 @@ test('offline restore into empty origin storage preserves a complete portable wo
     await tab.reload(); await tab.waitForFunction(() => !!window.fixture);
     assert.deepEqual(await tab.evaluate(() => fixture.start()), result.active);
   } finally { await clean.close(); }
+}));
+
+test('one backup restores published-only work and keeps a different Studio draft offline', () => withPage(async page => {
+  const result = await page.evaluate(async () => {
+    fixture.seed({ pendingRecovery: false }); await fixture.start();
+    const { buildCanvasPublication, canvasPublicationCandidates } = await import('/src/profileDocument/domain/canvasPublication.js');
+    const record = fixture.wb().getBackupSnapshot();
+    const publicRecord = structuredClone(record);
+    publicRecord.workbenches[0].name = 'Published first';
+    publicRecord.workbenches[1].id = publicRecord.activeId = 'workbench:online';
+    publicRecord.workbenches[1].name = 'Gallery only';
+    const document = buildCanvasPublication({ candidates: canvasPublicationCandidates({ record: publicRecord,
+      assetRecords: [], profile: { name: 'Test' } }), selectedIds: publicRecord.workbenches.map(item => item.id), includeShared: true });
+    const exportWith = async resolve => {
+      let file;
+      await fixture.exportWorkspaceBackup(fixture.profile, value => { file = JSON.parse(value); }, resolve);
+      return file;
+    };
+    const file = await exportWith(async () => ({ status: 'RESOLVED', document }));
+    const failed = await exportWith(async () => { throw Error('offline'); });
+    const old = { ...file, schemaVersion: 3 }; delete old.publication;
+    const legacy = await fixture.previewWorkspaceRestore(JSON.stringify(old), fixture.profile);
+    const wrong = structuredClone(file); wrong.publication.document.profile.address = fixture.second;
+    let rejected = false;
+    try { await fixture.previewWorkspaceRestore(JSON.stringify(wrong), fixture.profile); } catch { rejected = true; }
+    fixture.wb().createWorkbench('Newer local work');
+    await fixture.confirmWorkspaceSaved(fixture.profile);
+    const restore = async mode => {
+      const plan = await fixture.previewWorkspaceRestore(JSON.stringify(file), fixture.profile, mode);
+      await fixture.applyWorkspaceRestore(plan, () => true);
+      return fixture.wb().listWorkbenches().map(item => item.name);
+    };
+    return { document, saved: file.publication.document, failed: failed.publication, rejected,
+      legacy: legacy.publicationStatus, merged: await restore('merge'), again: await restore('merge'), replaced: await restore('replace') };
+  });
+  assert.deepEqual(result.saved, result.document);
+  assert.deepEqual(result.again, result.merged);
+  assert.deepEqual(result.failed, { status: 'local-only' });
+  assert.ok(result.rejected); assert.equal(result.legacy, 'local-only');
+  for (const names of [result.merged, result.replaced]) {
+    for (const work of ['Workbench 1', 'Second', 'Gallery only', 'Published first (published)']) assert.ok(names.includes(work), names);
+  }
+  assert.ok(result.merged.includes('Newer local work'));
+  assert.ok(!result.replaced.includes('Newer local work'));
 }));
 
 test('preview rejects corrupt backups; merge preserves the local article and copies a conflicting Workbench', () => withPage(async page => {
@@ -433,7 +518,7 @@ test('Studio cells, free layers and canvas links survive a downloaded backup, Me
   assert.deepEqual(Object.keys(file.workspace).sort(), ['library', 'textRecovery', 'workbenches']);
   assert.doesNotMatch(source, /"reception(?:Recovery)?"|"branding"/iu);
   const works = file.workspace.workbenches.workbenches;
-  const work = works.find(item => item.name === 'The Last one').content.composition;
+  const work = works.find(item => item.name === 'The Last one').content;
   assert.equal(works.length, 2);
   assert.equal(work.cells[0].members[0], work.imageModules[0].id);
   assert.equal(work.cells[1].content, work.links[0].id);
@@ -463,7 +548,7 @@ test('Studio cells, free layers and canvas links survive a downloaded backup, Me
     await open(); await page.evaluate(() => fixture.mountStudio());
     await page.locator('.editor-menu-bar[data-document="workbench:last"]').waitFor();
     await page.locator('[data-editor-cell-surface]').first().waitFor();
-    assert.deepEqual(await page.evaluate(() => fixture.wb().getDraft().composition), work);
+    assert.deepEqual(await page.evaluate(() => fixture.wb().getBackupSnapshot().workbenches.find(item => item.id === 'workbench:last').content), work);
     await editorCommand(page, 'Studio', 'New composition');
     await page.getByLabel('Composition name', { exact: true }).fill('After backup');
     await page.getByRole('button', { name: 'Create composition' }).click();
@@ -474,7 +559,7 @@ test('Studio cells, free layers and canvas links survive a downloaded backup, Me
     await page.getByLabel('Starting layout').selectOption('bento');
     await page.getByRole('button', { name: 'Create composition' }).click();
     await page.locator('[data-editor-cell-surface]').first().waitFor();
-    const newBento = await page.evaluate(() => fixture.wb().getDraft().composition);
+    const newBento = await page.evaluate(() => fixture.wb().getDraft());
     assert.ok(newBento.cells.length > 0);
     assert.equal(await page.evaluate(() => fixture.confirmWorkspaceSaved(fixture.profile)), true);
     await open(); await restore('Merge');

@@ -13,10 +13,12 @@ export async function mountGridMotionFixture(page, { origin, visitor = false, he
     const React = (await import('/@id/react')).default, { createRoot } = (await import('/@id/react-dom/client')).default;
     const fixture = await import('/src/public/ownerSystemWorkflow/ownerSystemWorkflowDevelopmentFixture.js');
     const { systemWorkflowDraftKey } = await import('/src/systemWorkflow/systemWorkflowDraftStore.js');
+    const { currentStudioDraft } = await import('/src/systemWorkflow/domain/studioComposition.js');
+    const { reconcileArtworkLayers } = await import('/src/systemWorkflow/domain/artworkLayers.js');
     const { createDefaultWorkbenchPresentation } = await import('/src/profileDocument/domain/workbenchPresentation.js');
     const profile = `0x${'1'.repeat(40)}`, key = systemWorkflowDraftKey(profile);
     const storage = fixture.createOwnerSystemWorkflowReviewStorage();
-    const draft = JSON.parse(storage.getItem(key));
+    let draft = JSON.parse(storage.getItem(key));
     let assets = heavy ? [...fixture.OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS] : fixture.OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS.map(asset => ({ ...asset, imageUrl: 'https://motion.invalid/motion-artwork.png', originalImageUrl: 'https://motion.invalid/motion-artwork.png', thumbnailUrl: 'https://motion.invalid/motion-artwork.png', previewSrc: 'https://motion.invalid/motion-artwork.png', src: 'https://motion.invalid/motion-artwork.png' }));
     if (artwork) assets = assets.map(asset => ({ ...asset, imageUrl: artwork.url, originalImageUrl: artwork.url,
       thumbnailUrl: artwork.url, previewSrc: artwork.url, src: artwork.url,
@@ -89,7 +91,17 @@ export async function mountGridMotionFixture(page, { origin, visitor = false, he
     }
     for (const key of ['imageModules', 'texts', 'shapes', 'keeperDocks']) for (const item of draft[key] || [])
       if (privateModuleIds.includes(item.id)) item.visibility = 'PRIVATE';
+    if (!visitor) {
+      draft = currentStudioDraft(draft);
+    }
     localStorage.setItem(key, JSON.stringify(draft)); window.__motionSaved = localStorage.getItem(key); window.__motionKey = key;
+    // Explicit setup-only reseeding may replace records. Keep its authored order
+    // consistent just as completed edits do; ordinary remount never changes bytes.
+    window.__motionSeed = candidate => {
+      const previous = JSON.parse(localStorage.getItem(key));
+      const next = visitor ? candidate : currentStudioDraft(reconcileArtworkLayers(previous, candidate));
+      localStorage.setItem(key, JSON.stringify(next));
+    };
     await import('/src/index.css');
     await import('/src/inscapeTokens.css');
     await import('/src/public/ownerSystemWorkflow/ownerSystemWorkflow.css');

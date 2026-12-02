@@ -17,7 +17,7 @@ const prefix = `composition-layer-order:${new URLSearchParams(location.search).g
 const storage = { getItem: key => localStorage.getItem(prefix + key), setItem: (key, value) => localStorage.setItem(prefix + key, value), removeItem: key => localStorage.removeItem(prefix + key) };
 const root = createSystemWorkflowDraftStore({ profileAddress, storage });
 const article = (title, text) => ({ ...createArticle(title), content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } });
-if (!root.getDraft().composition?.shapes?.length) {
+if (!root.getDraft().shapes?.length) {
   let composition = createCompositionEditorDocument();
   const rectangle = (id, color, name) => ({ id: `shape:${id}`, name, color, opacity: 1, visibility: 'PUBLIC' });
   composition.shapes = [rectangle('cell', '#101111', 'Artwork cell'),
@@ -49,7 +49,8 @@ if (!root.getDraft().composition?.shapes?.length) {
     workbench: { ...createDefaultWorkbenchPresentation(), texts: [{ id: 'text:source', open: true, window: { left: 100, top: 100, width: 500, height: 300 } }] } },
     { expectedGeneration: root.getGeneration(), recordHistory: false })) throw Error('Could not save source canvas');
   root.createWorkbench('Layer parity', { layout: 'canvas', generateId: () => 'layers' });
-  if (!root.commitCompletedOperation({ ...root.getDraft(), composition }, { expectedGeneration: root.getGeneration(), recordHistory: false }))
+  const { version, ...content } = composition;
+  if (!root.commitCompletedOperation({ ...root.getDraft(), ...content }, { expectedGeneration: root.getGeneration(), recordHistory: false }))
     throw Error('Could not save layered work');
 }
 window.compositionLayerFixture = { root, theme: interfaceTheme };
@@ -60,7 +61,7 @@ function Fixture() {
     reviewAssets={assets} reviewCategories={[]} reviewActivity={[]} reviewProfile={{ name: 'Layer parity' }} />
     : <ProfileOverview works document={buildCanvasPublication({
       candidates: canvasPublicationCandidates({ record: root.getBackupSnapshot(), assetRecords: assets, profile: { name: 'Layer parity' } }),
-      selectedIds: ['workbench:layers','workbench:main'], placements: { 'workbench:layers': ['gallery'], 'workbench:main': ['profile'] }, includeShared: true,
+      selectedIds: ['workbench:layers','workbench:main'], includeShared: true,
     })} />;
 }
 createRoot(document.getElementById('root')).render(<Fixture />);

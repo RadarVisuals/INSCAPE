@@ -6,7 +6,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { browserExecutable } from '../scripts/browserEnvironment.mjs';
-import { openSharedTool } from './fixtures/shared-tools.mjs';
 
 const origin = process.env.INSCAPE_TEST_ORIGIN || 'http://127.0.0.1:5217';
 const output = process.env.INSCAPE_BROWSER_OUTPUT || '.browser-test-runtime/local-workbenches';
@@ -49,10 +48,8 @@ async function create(page, name) {
 async function write(page, text) {
   const editor = page.getByRole('textbox', { name: 'Article text', exact: true });
   if (!await editor.isVisible()) {
-    await page.locator('aside.text-window').focus();
-    const tools = await openSharedTool(page, 'Text');
-    const edit = tools.getByRole('button', { name: 'Edit text', exact: true });
-    if (await edit.count()) await edit.click();
+    // A title-only Article reveals its empty body when its page receives focus.
+    await page.getByRole('textbox', { name: 'Article title', exact: true }).focus();
   }
   await editor.fill(text);
   await editorMenu(page, 'Canvas').focus();
@@ -83,7 +80,7 @@ test('canvas deletion confirms the named local work, permits cancel and opens th
     assert.deepEqual(after.workbenches, original.workbenches.filter(item => item.id !== original.activeId));
     assert.equal(await activeEditorDocument(page), after.activeId);
     const menu = await openEditorMenu(page, 'Canvas');
-    assert.ok(await menu.getByRole('menuitem', { name: 'Delete local composition…' }).isDisabled());
+    assert.equal(await menu.getByRole('menuitem', { name: 'Delete local composition…' }).isDisabled(), false);
   } finally { await browser.close(); }
 });
 
@@ -293,7 +290,7 @@ test('named local Workbenches keep separate content and canvas geometry through 
     assert.deepEqual((await current(page)).texts, a.texts);
     const beforeReview = await record(page);
     await editorDestination(page, 'Publish');
-    const publication = page.getByRole('complementary', { name: 'Publish profile' });
+    const publication = page.getByRole('complementary', { name: 'Publish' });
     await publication.waitFor();
     assert.equal(await publication.getByRole('checkbox', { name: /Lunar Desert/ }).isChecked(), true);
     assert.equal(await publication.getByRole('checkbox', { name: /Studies/ }).isChecked(), false);
@@ -332,7 +329,7 @@ test('multi-Workbench publication review selects the active canvas and changes s
     const saved = await record(page), requests = [];
     page.on('request', request => { if (/pin-profile-document|ipfs|rpc/.test(request.url())) requests.push(request.url()); });
     await editorDestination(page, 'Publish');
-    const publication = page.getByRole('complementary', { name: 'Publish profile' });
+    const publication = page.getByRole('complementary', { name: 'Publish' });
     await publication.waitFor();
     const original = publication.getByRole('checkbox', { name: /Workbench 1/ });
     const second = publication.getByRole('checkbox', { name: /Private second Workbench/ });

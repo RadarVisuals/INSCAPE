@@ -126,7 +126,6 @@ test('desktop owner index keeps browsing separate from activation and save failu
     await failWrites(page, false);
     await page.getByRole('button', { name: 'Save details', exact: true }).click();
     await page.getByRole('heading', { name: 'Lunar Desert', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Composition actions' }).click();
     await page.getByRole('button', { name: 'New composition', exact: true }).click();
     await page.getByLabel('Composition name', { exact: true }).fill('Studies');
     await page.getByRole('button', { name: 'Create composition', exact: true }).click();
@@ -141,10 +140,15 @@ test('desktop owner index keeps browsing separate from activation and save failu
     await editSelectedWork(page);
     assert.match(await page.getByRole('alert').innerText(), /Could not save/);
     assert.equal(await page.evaluate(() => JSON.stringify(window.savedDraft())), saved);
+    await page.getByRole('heading', { name: 'Composition unavailable', exact: true }).waitFor();
+    assert.equal(await page.locator('.editor-menu-bar[data-document], [contenteditable="true"]').count(), 0, 'a failed activation exposes no editable composition');
     await failWrites(page, false);
+    await page.getByRole('button', { name: 'Back to Manage compositions', exact: true }).click();
+    await page.getByRole('button', { name: 'Open Lunar Desert', exact: true }).click();
+    assert.equal(await page.evaluate(() => JSON.stringify(window.savedDraft())), saved, 'returning and browsing after a failed activation preserve the exact saved collection');
     await editSelectedWork(page);
     await page.locator('aside.text-window').waitFor();
-    assert.equal(await page.evaluate(() => window.savedDraft().activeId), originalId);
+    assert.equal(await page.evaluate(async () => (await window.readCommittedDraft()).activeId), originalId);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await editorOverview(page);
     await page.getByRole('heading', { name: 'Lunar Desert', exact: true }).waitFor();
@@ -193,7 +197,9 @@ test('the Studio manager edits the selected composition and preserves the others
     await page.locator('.editor-menu-bar[data-document]').waitFor();
     assert.equal(await page.getByRole('alert').count(), 0, 'returning reacquires the selected composition without losing the editor lease');
     await editorOverview(page);
-    await page.locator('.composition-index').waitFor();
+    await page.locator('.workbench-overview-gallery').waitFor();
+    assert.equal(await page.getByRole('switch', { name: 'Grid view', exact: true }).isChecked(), true, 'a new narrow manager defaults to Grid');
+    assert.equal(await page.locator('.editor-menu-bar[data-document]').count(), 0, 'the manager disposes its editor after returning');
     assert.deepEqual(await page.evaluate(() => window.savedDraft().workbenches), before.workbenches);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

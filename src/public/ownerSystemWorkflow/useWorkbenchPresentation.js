@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { loadWorkbenchLayout } from './workbenchLayoutStorage.js';
 import useWorkbenchLayoutPersistence from './useWorkbenchLayoutPersistence.js';
 import { restoreSharedTools } from './sharedDisplayToolsState.js';
@@ -10,7 +10,9 @@ import { captureWorkbenchPresentation } from './workbenchPresentationCapture.js'
 // backup discards the old layout cache; module and selection owners stay separate.
 export function useWorkbenchLayoutSession({ profileAddress, draft, storage, workbenchId, cells, restored }) {
   const [restoredWorkspace] = useState(() =>
-    restored ? { layout: null, views: {} } : loadWorkbenchLayout(profileAddress, draft, storage, workbenchId, cells)
+    restored
+      ? { layout: null, views: {} }
+      : loadWorkbenchLayout(profileAddress, draft, storage, workbenchId, cells)
   );
   const [sharedTools, setSharedTools] = useState(() => restoreSharedTools(restoredWorkspace.views));
   const [initialTextTools] = useState(() =>
@@ -21,25 +23,15 @@ export function useWorkbenchLayoutSession({ profileAddress, draft, storage, work
     )
   );
   const initialWorkbench = useRef(restoredWorkspace.layout || draft.workbench || null);
-  const [workbenchLayout, setWorkbenchLayout] = useState(() => {
-    const { area, lockedLayerIds, ...layout } = initialWorkbench.current || createDefaultWorkbenchPresentation();
+  const [workbenchLayout] = useState(() => {
+    const { area, lockedLayerIds, ...layout } =
+      initialWorkbench.current || createDefaultWorkbenchPresentation();
     return layout;
   });
-  const changeIdentityWindow = useCallback(
-    ({ left, top, width }) =>
-      setWorkbenchLayout(current => {
-        const window = { left, top, width };
-        return JSON.stringify(window) === JSON.stringify(current.identity.window)
-          ? current
-          : { ...current, identity: { ...current.identity, window } };
-      }),
-    []
-  );
   return {
     restoredWorkspace,
     initialWorkbench,
     workbenchLayout,
-    changeIdentityWindow,
     sharedTools,
     setSharedTools,
     initialTextTools,
@@ -57,7 +49,6 @@ export default function useWorkbenchPresentation({
   layoutSession,
   modules,
   activeModuleId,
-  identityOpen,
 }) {
   const { restoredWorkspace, workbenchLayout, sharedTools } = layoutSession;
   const { views: textViews, presentations: textPresentations } = modules.text;
@@ -71,7 +62,7 @@ export default function useWorkbenchPresentation({
           ...(draft.workbench?.lockedLayerIds ? { lockedLayerIds: draft.workbench.lockedLayerIds } : {}),
           ...(draft.workbench?.area ? { area: draft.workbench.area } : {}),
         },
-        identityOpen,
+        identityOpen: false,
         texts: draft.texts,
         textPresentations,
         imageModules: draft.imageModules,
@@ -85,7 +76,6 @@ export default function useWorkbenchPresentation({
       draft.workbench?.area,
       draft.workbench?.lockedLayerIds,
       workbenchLayout,
-      identityOpen,
       draft.texts,
       textPresentations,
       draft.imageModules,

@@ -5,7 +5,7 @@
 /**
  * @template Selection
  * @typedef {{beforeTransforms?: WorkbenchTransforms, beforeSelection?: Selection,
- * valid(): boolean, preview(pointer: PointerEvent): void, commit(pointer: PointerEvent): boolean, onFinish?(): void}} GestureOperation
+ * valid(): boolean, preview(pointer: PointerEvent): void, commit(pointer: PointerEvent): boolean, onFinish?(): void, focusTarget?: HTMLElement}} GestureOperation
  */
 /**
  * @template Selection
@@ -87,7 +87,11 @@ export function createWorkbenchGestures({
     current.escape = key => {
       if (key.key !== 'Escape' || active !== current) return;
       key.preventDefault(); key.stopPropagation(); cancel();
-      host.focus({ preventScroll: true });
+      const target = current.focusTarget;
+      // Pointer capture belongs to the host; keyboard cancellation returns to
+      // the initiating module only while its operation still owns live nodes.
+      if (target?.isConnected && current.valid() && host.contains(target)) target.focus({ preventScroll: true });
+      else host.focus({ preventScroll: true });
     };
     active = current;
     events.addEventListener('pointermove', current.move, true);
@@ -109,11 +113,11 @@ export function createWorkbenchGestures({
       if (!active || active.host.hasPointerCapture(active.pointerId)) return null;
       const pointerId = active.pointerId; cancel(); return pointerId;
     },
-    beginMove(event, { nodes, beforeTransforms, preview, commit, previewDrop, commitDrop, captureTarget, valid = () => true }) {
+    beginMove(event, { nodes, beforeTransforms, preview, commit, previewDrop, commitDrop, captureTarget, focusTarget, valid = () => true }) {
       const origin = { x: event.clientX, y: event.clientY };
       /** @type {WorkbenchTransforms | null} */ let moved = null;
       return start(event, {
-        beforeTransforms, valid: () => nodes.every(node => node.isConnected) && valid(),
+        beforeTransforms, focusTarget, valid: () => nodes.every(node => node.isConnected) && valid(),
         preview: pointer => {
           moved = preview({ x: pointer.clientX - origin.x, y: pointer.clientY - origin.y }, pointer.altKey);
           previewDrop(pointer);

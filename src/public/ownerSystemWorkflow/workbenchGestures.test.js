@@ -194,3 +194,65 @@ test('resize completion releases operation resources once on commit, failure, ca
     f.gestures.cancel(); assert.equal(finished, 1, reason); f.clean();
   }
 });
+
+test('resize adapters receive the final pointer-up event after capture is released', () => {
+  const f = fixture();
+  let committed;
+  f.gestures.beginResize(f.event, {
+    beforeTransforms: f.original,
+    valid: () => true,
+    preview() {},
+    commit: finalPointer => {
+      assert.equal(f.host.hasPointerCapture(finalPointer.pointerId), false);
+      committed = finalPointer;
+      return true;
+    },
+  });
+  f.events.emit('pointermove', { clientX: 30, clientY: 40 });
+  const finalPointer = f.events.emit('pointerup', { clientX: 80, clientY: 90 });
+  assert.equal(committed, finalPointer);
+  f.clean();
+});
+
+
+test('Escape returns focus to the initiating module after rollback without changing pointer capture ownership', () => {
+  const f = fixture(), target = { isConnected: true, focused: 0, focus() { this.focused++; } };
+  f.host.contains = value => value === target;
+  assert.equal(f.move({ focusTarget: target }), true);
+  assert.equal(f.host.hasPointerCapture(1), true);
+  const lateFinish = [...f.events.listeners.get('pointerup')][0];
+  f.events.emit('pointermove', { clientX: 90 });
+  const event = f.events.emit('keydown', { key: 'Escape' });
+  assert.equal(event.prevented, true); assert.equal(event.stopped, true);
+  assert.equal(target.focused, 1); assert.equal(f.host.focused, 0);
+  assert.equal(f.state.transforms, f.original);
+  lateFinish({ pointerId: 1 }); f.events.emit('pointerup');
+  assert.equal(f.state.attempts, 0); assert.deepEqual(f.state.history, []);
+  f.clean();
+});
+
+for (const reason of ['invalid operation', 'detached target', 'outside host'])
+  test(`Escape focus falls back to the capture host for ${reason}`, () => {
+    const f = fixture(), target = { isConnected: true, focused: 0, focus() { this.focused++; } };
+    let valid = true;
+    f.host.contains = value => value === target;
+    f.move({ focusTarget: target, valid: () => valid });
+    f.events.emit('pointermove', { clientX: 90 });
+    if (reason === 'invalid operation') valid = false;
+    if (reason === 'detached target') target.isConnected = false;
+    if (reason === 'outside host') f.host.contains = () => false;
+    f.events.emit('keydown', { key: 'Escape' });
+    assert.equal(target.focused, 0); assert.equal(f.host.focused, 1);
+    assert.equal(f.state.transforms, f.original); assert.equal(f.state.attempts, 0);
+    f.clean();
+  });
+
+for (const reason of ['blur', 'pointercancel'])
+  test(`${reason} never restores module focus into a different interaction`, () => {
+    const f = fixture(), target = { isConnected: true, focus() { assert.fail('non-keyboard cancellation must not restore focus'); } };
+    f.host.contains = value => value === target;
+    f.move({ focusTarget: target }); f.events.emit('pointermove', { clientX: 90 });
+    f.events.emit(reason); f.events.emit('pointerup');
+    assert.equal(f.host.focused, 0); assert.equal(f.state.attempts, 0);
+    assert.equal(f.state.transforms, f.original); f.clean();
+  });

@@ -3,17 +3,19 @@ import useWorkbenchPan from '../ownerSystemWorkflow/useWorkbenchPan.js';
 import { zoomWorkbenchCamera } from '../ownerSystemWorkflow/workbenchViewScale.js';
 import { interpolateWorkbenchCamera, restoreWorkbenchCamera, workbenchDestinationCamera } from '../ownerSystemWorkflow/workbenchNavigation.js';
 
+const galleryHome = Symbol('gallery home');
+
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
-export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom }) {
+export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen }) {
   const [camera, setCamera] = useState(null), [destinationId, setDestinationId] = useState(memory.current?.destinationId ?? null);
-  const live = useRef(null), size = useRef(null), motion = useRef(null), fitTarget = useRef(memory.current ? memory.current.fitTarget : 'all');
+  const live = useRef(null), size = useRef(null), motion = useRef(null), fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, disabled };
   const commit = useCallback(next => {
     if (!next) return;
     live.current = next; setCamera(next);
-    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, destinationId: fitTarget.current === 'all' ? null : fitTarget.current };
+    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, destinationId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
   }, [memory]);
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
   const fit = useCallback(region => workbenchDestinationCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
@@ -36,6 +38,12 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (!next.width || !next.height || next.width === size.current?.width && next.height === size.current?.height) return;
       stop();
       const previous = size.current || memory.current?.size; size.current = next;
+      if (fitTarget.current === galleryHome) {
+        const area = latest.current.area;
+        const scale = Math.max(next.width / area.width, next.height / area.height);
+        commit(workbenchDestinationCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
+        return;
+      }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
       const saved = live.current || memory.current?.camera;
       commit(region ? fit(region) : saved ? restoreWorkbenchCamera(saved, previous, next) : fit(latest.current.area));

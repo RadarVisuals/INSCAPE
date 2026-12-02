@@ -49,6 +49,8 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     const scroll = node?.closest('.workbench-overview-gallery')?.getBoundingClientRect();
     const visible = bounds && bounds.right > (scroll?.left ?? 0) && bounds.left < (scroll?.right ?? window.innerWidth) && bounds.bottom > (scroll?.top ?? 0) && bounds.top < (scroll?.bottom ?? window.innerHeight);
     const host = root.current;
+    // Opening the published viewer carries the artwork out of its tile; the destination owns the mat.
+    if (source && next.layout === 'list' && host.hasAttribute('data-published-gallery')) source.background = 'transparent';
     const motion = source && visible && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const depart = () => {
       previousLanding.current = null;
@@ -90,11 +92,11 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
         node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         return null;
       }
-    }
-    if (destination.current !== node) {
-      destination.current?.removeAttribute('data-layout-flight-target');
-      destination.current = node;
-      node.setAttribute('data-layout-flight-target', '');
+      if (destination.current !== node) {
+        destination.current?.removeAttribute('data-layout-flight-target');
+        destination.current = node;
+        node.setAttribute('data-layout-flight-target', '');
+      }
     }
     const target = captureOverviewCanvas(node, model, selected.name, selected.id);
     if (scroller && target) {

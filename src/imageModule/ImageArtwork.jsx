@@ -70,7 +70,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     onDoubleClick: event => event.stopPropagation(),
     onKeyDown: event => event.stopPropagation(),
   }), recoveryHost) : null;
-  if (svg) return <ProjectedSvgArtwork src={src} width={rectangle.width} height={rectangle.height}
+  if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
     dimensions={media} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
   return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
     <image ref={raster} href={status === 'ready' || !preview ? src : preview.url} x={image.left} y={image.top} width={image.width} height={image.height}

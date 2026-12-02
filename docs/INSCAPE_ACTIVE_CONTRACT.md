@@ -12,6 +12,33 @@ Read the current focus and product map first, then the affected detailed
 section. Section dates identify decisions, not today's release status. Execution
 history belongs in dated audits; check the current checkout and CI for status.
 
+## Gallery-only works and starting blank (founder decision, 2026-12-02)
+
+Profile presents identity only. Remove composition cards, links and placement
+controls from Profile. Gallery is the only publication destination for works.
+All works in the verified public document belong to Gallery, including the
+founder's existing publications carrying former Profile placement metadata.
+That metadata is ignored on read and omitted on the next explicit publication.
+It must never hide works from management or preserve them after removal.
+This supersedes earlier Profile/Gallery placement decisions.
+
+Manage compositions names its two collections Published in Gallery and Drafts
+on this device, with counts and a short explanation. Both support selection,
+Select all, and removal of multiple works. Start blank reviews all published
+works and all local drafts, removes the publication through the existing wallet
+flow, then deletes local compositions and their history after confirmed saving.
+An unverified publication or failed save must not be reported as empty or done.
+Profile identity, wallet assets and source artwork Library remain independent.
+Empty Studio survives reload without recreating a default composition.
+
+## Studio entrance and document editor (2026-11-27)
+
+Studio opens an owner-only start page. Continue working opens the active work
+by its ID. Manage compositions owns the private collection and Curate assets
+opens Curation. Opening Studio or its manager does not mount a canvas editor.
+A direct work link opens that document under the existing profile and
+write-access checks. The public card and final Studio design are separate work.
+
 ## Profile and Studio compositions (founder decision, 2026-11-24)
 
 Profile opens directly with the artist's Universal Profile information and
@@ -21,6 +48,11 @@ candidate and recovery data are retired. This supersedes all earlier Reception
 directions. Canvas and Bento remain ordinary Studio compositions with the
 same editor, Gallery/Profile destinations, and offline JSON backup and restore.
 Preserve current work when loading a workspace containing retired profile data.
+
+The public profile card uses the artist's LSP3 profile image URLs. Choose a
+variant for the rendered portrait size and display density on both published
+and unpublished profiles. The artist's asset inventory is independent of this
+portrait.
 
 ## Current cleanup and entry points (founder decision, 2026-11-23)
 
@@ -5942,3 +5974,17 @@ the text origin. The toolbar aligns with the frame's left edge where the
 viewport allows. Its grip moves the frame and its ellipsis opens the inspector.
 Studio derives editability from the editing context. An older saved reading
 preference cannot prevent typing in a free text box.
+
+### Workspace backup and Gallery management (2026-12-01)
+
+A workspace export includes local authored work and the verified public document for the
+same profile in one file. Media are referenced by URL. An export that cannot verify the
+publication is explicitly marked local-only. Merge preserves local additions and conflicts.
+Replace restores the file on this device. Both recover published works as editable local
+compositions and leave live publication to an explicit owner action.
+
+Manage compositions separates Published and Local drafts. Remove from Gallery applies to
+one work in its actions menu, including a published work with no local draft. Delete from
+Studio applies to the local draft, including the last one. An explicitly empty Studio has no active
+composition, survives reload and keeps its shared profile data. The next creation adds one work.
+The Gallery toolbar controls viewing and grid behaviour.

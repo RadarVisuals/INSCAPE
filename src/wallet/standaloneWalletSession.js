@@ -18,7 +18,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
     connectors: { eoa: false },
     storage: { key: STANDALONE_WALLET_STORAGE_KEY },
     onClose: () => onSignInClose?.(),
-    onError: (event) => onError?.(event?.detail || new Error('Universal Profile connection failed.'))
+    onError: (event) => onError?.(event?.detail?.error || new Error('Universal Profile connection failed.'))
   });
 
   const syncTheme = () => connector.setTheme(interfaceTheme.getSnapshot().mode);

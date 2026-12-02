@@ -23,7 +23,8 @@ async function prepareEditor() {
   if (!Runtime) Runtime = (await import('../src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx')).default;
   if (!store) {
     store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
-    if (!store.commitCompletedOperation({ ...store.getDraft(), composition: structuredClone(composition) },
+    const { version, ...content } = composition;
+    if (!store.commitCompletedOperation({ ...store.getDraft(), ...structuredClone(content) },
       { expectedGeneration: store.getGeneration(), historyLabel: 'Seed isolated performance workload' })) throw Error('Performance seed rejected');
   }
 }
@@ -31,7 +32,7 @@ function Fixture() {
   const [mode, setMode] = useState('reader');
   window.compositionPerf = {
     kind, count: composition.cells.length,
-    snapshot: () => structuredClone(store?.getDraft().composition || composition),
+    snapshot: () => structuredClone(store?.getDraft() || composition),
     async mount(next) {
       if (!['none', 'reader', 'editor'].includes(next)) throw Error('Invalid fixture mode');
       if (next === 'editor') await prepareEditor();

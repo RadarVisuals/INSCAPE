@@ -1,4 +1,7 @@
 import { sharedToolPanel } from './fixtures/shared-tools.mjs';
+import { resetCameraTestView } from './fixtures/workbench-camera-test.mjs';
+import { editorCommand, setEditorSidebarOpen } from './fixtures/editor-menu.mjs';
+import { undockWindow } from './fixtures/undock-window.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
@@ -42,6 +45,9 @@ async function mount(page, visitor = false, fractional = false) {
   }
   await page.route(`${origin}/__view_scale__`, route => route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' }));
   await page.goto(`${origin}/__view_scale__`);
+  // Visitor canvas paint captures its palette when mounted, so install the
+  // contrasting fixture surface before mounting, not behind its painted canvas.
+  if (fractional) await page.addStyleTag({ content: 'main, .system-workflow__workbench { background: rgb(0,255,0) !important; background-image: none !important; }' });
   await page.evaluate(async ({ visitor, fractional }) => {
     const refresh = (await import('/@react-refresh')).default;
     refresh.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => type => type;
@@ -72,13 +78,16 @@ async function mount(page, visitor = false, fractional = false) {
       // after shrinking to 60%; limit clamping is covered independently.
       draft.workbench.texts = [{ ...createTextPresentation('text:zoom'), window: { left: 100, top: 100, width: 360, height: 450 } }];
       if (fractional) {
-        draft.workbench.texts[0].window = { left: 100.3, top: 100.7, width: 360.3, height: 450.3 };
-        draft.workbench.shapes[0].window = { left: 460.6, top: 100.7, width: 800.4, height: 450.3 };
+        draft.surface = '#00ff00'; draft.backgroundColor = '#00ff00';
+        // The fixed editor header must stay above the complete join at 13% zoom.
+        draft.workbench.texts[0].window = { left: 100.3, top: 450.7, width: 360.3, height: 450.3 };
+        draft.workbench.shapes[0].window = { left: 460.6, top: 450.7, width: 800.4, height: 450.3 };
       }
       if (!store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration() }) || !await store.whenCommitted()) throw Error('Fixture failed');
       localStorage.setItem(`inscape:workbench:preferences:${profileAddress}`, JSON.stringify({ gridMode: 'NONE', surfaceId: 'graphite', shortcutSnap: false, edgeSnap: true }));
     }
     window.readZoomDraft = () => createSystemWorkflowDraftStore({ profileAddress, storage: localStorage }).getDraft();
+    window.whenZoomSaved = () => store.whenCommitted();
     await import('/src/inscapeTokens.css'); await import('/src/public/ownerSystemWorkflow/ownerSystemWorkflow.css'); await import('/src/lattice/rendering/latticeMenuSurface.css');
     const root = createRoot(document.getElementById('root'));
     if (visitor) {
@@ -89,7 +98,7 @@ async function mount(page, visitor = false, fractional = false) {
       root.render(React.createElement(Visitor, { document }));
     } else {
       const Runtime = (await import('/src/public/ownerSystemWorkflow/OwnerSystemWorkflowReconciliationBoundary.jsx')).default;
-      root.render(React.createElement(Runtime, { profileAddress, reviewStorage: localStorage,
+      root.render(React.createElement(Runtime, { profileAddress, requestedWorkId: store.getWorkbenchId(), reviewStorage: localStorage,
         reviewAssets: fixture.OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS, reviewCategories: [], reviewActivity: [], reviewProfile: { name: 'Zoom review' } }));
     }
   }, { visitor, fractional });
@@ -99,9 +108,26 @@ async function mount(page, visitor = false, fractional = false) {
   // default desktop Layers companion. Its own reachability has separate checks.
   if (!visitor && await page.getByRole('button', { name: 'Close Workbench Layers' }).count())
     await page.getByRole('button', { name: 'Close Workbench Layers' }).click();
-  if (!visitor) await page.locator('.editor-menu-brand[aria-expanded="true"]').click();
+  if (!visitor) await setEditorSidebarOpen(page, false);
+  const navigator = page.locator('.workbench-navigator');
+  await undockWindow(page, navigator);
+  // Docking retained the tall sidebar frame. Use its actual resize and move
+  // controls to leave every artwork probe unobstructed while zoom stays usable.
+  const navBox = await navigator.boundingBox(), resize = await navigator.locator('[data-edge="se"]').boundingBox();
+  await page.mouse.move(resize.x + resize.width / 2, resize.y + resize.height / 2); await page.mouse.down();
+  await page.mouse.move(navBox.x + 210, navBox.y + 180, { steps: 4 }); await page.mouse.up();
+  const navGrip = await navigator.getByRole('button', { name: 'Move Navigator window', exact: true }).boundingBox();
+  const placed = await navigator.boundingBox();
+  await page.mouse.move(navGrip.x + 30, navGrip.y + navGrip.height / 2); await page.mouse.down();
+  await page.mouse.move(navGrip.x + 30 + 1100 - placed.x, navGrip.y + navGrip.height / 2 + 720 - placed.y, { steps: 4 }); await page.mouse.up();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
+  await resetCameraTestView(page);
+  if (!visitor) {
+    await page.getByLabel('Move Text window', { exact: true }).focus();
+    await page.getByRole('button', { name: 'Open text inspector', exact: true }).click();
+    await sharedToolPanel(page).waitFor();
+  }
 }
 
 async function zoomToHalf(page) {
@@ -134,7 +160,7 @@ async function measure(page) {
     const range = document.createRange(); range.selectNodeContents(paragraph);
     return {
       board: rect(document.querySelector('aside.shape-window')), text: rect(text),
-      dock: rect(document.querySelector('.workbench-sidebar, .visitor-grid-world__dock')),
+      dock: rect(document.querySelector('.editor-menu-bar, .visitor-grid-world__dock')),
       lines: [...range.getClientRects()].map(rectangle => ({ x: rectangle.x, y: rectangle.y, width: rectangle.width, height: rectangle.height })),
       scroll: [text.querySelector('.text-module-scroll').clientWidth, text.querySelector('.text-module-scroll').scrollHeight],
     };
@@ -149,13 +175,11 @@ test('fractional adjoining windows leave no painted seam while zooming and scrol
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor, reducedMotion: 'reduce' });
       await mount(page, visitor, true);
       if (!visitor) {
-        await page.getByRole('button', { name: 'Read', exact: true }).focus(); await page.keyboard.press('Enter');
-        await sharedToolPanel(page).waitFor({ state: 'detached' });
         await closeSelectionTools(page);
+        await page.mouse.click(1000, 970);
         await page.locator('main').first().focus();
       }
-      // A contrasting Workbench exposes even a partially transparent raster gap.
-      await page.addStyleTag({ content: 'main, .system-workflow__workbench { background: rgb(0,255,0) !important; background-image: none !important; }' });
+      // The fixture's authored canvas colour exposes even a partially transparent raster gap.
       await page.mouse.move(1400, 900);
       const board = page.locator('aside.shape-window');
       for (let step = 0; step < 8; step++) {
@@ -168,7 +192,13 @@ test('fractional adjoining windows leave no painted seam while zooming and scrol
         const png = await page.screenshot({ path: `${output}/seam-pixel-probe.png` });
         // The left edge can move under the fixed sidebar at low camera zoom.
         // Keep the contrast point beneath the composition's visible middle.
-        const probe = { x: Math.floor((t.x + b.x + b.width) / 2), y: Math.floor(Math.max(b.y + b.height, t.y + t.height) + 12) };
+        const probe = await page.evaluate(({ x, y }) => {
+          for (const dy of [12, 45, 80]) for (const dx of [0, 60, -60]) {
+            const point = { x: Math.floor(x + dx), y: Math.floor(y + dy) };
+            if (document.elementFromPoint(point.x, point.y)?.matches('main.system-workflow, .system-workflow__workbench')) return point;
+          }
+          throw new Error('The seam fixture must leave a contrasting canvas point unobstructed');
+        }, { x: (t.x + b.x + b.width) / 2, y: Math.max(b.y + b.height, t.y + t.height) });
         const hits = await page.evaluate(({ clip, probe }) => {
           const describe = node => ({ tag: node?.tagName, className: node?.className, label: node?.getAttribute('aria-label') });
           const overlay = '[data-system-workflow-overlay], .visitor-grid-world__dock, .workbench-navigator';
@@ -223,9 +253,10 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
       await zoomToHalf(page);
       assert.deepEqual(await tools.boundingBox(), before, 'Text tools retain their size and position');
       await page.getByRole('slider', { name: 'Workbench zoom', exact: true }).fill('100');
-      await page.getByRole('button', { name: 'Fit canvas in view' }).click(); await settle(page);
-      await page.getByRole('button', { name: 'Read', exact: true }).focus(); await page.keyboard.press('Enter');
+      await resetCameraTestView(page);
       await closeSelectionTools(page);
+      await page.mouse.click(1000, 970);
+      await page.locator('main').first().focus();
     }
     for (const [name, viewport] of [['wide', { width: 1440, height: 1000 }], ['narrow', { width: 390, height: 844 }]]) {
       await page.setViewportSize(viewport); await page.waitForTimeout(350);
@@ -243,7 +274,7 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
       assert.equal(await page.evaluate(() => JSON.stringify({ ...localStorage })), storage, 'zoom writes no content or local layout');
       await page.screenshot({ path: `${output}/workbench-scale-${visitor ? 'visitor' : 'owner'}-${name}-50.png` });
       const host = page.locator('main').first(); await host.focus(); await page.keyboard.press('Control+0'); await settle(page);
-      await page.getByRole('button', { name: 'Fit canvas in view' }).click(); await settle(page);
+      await resetCameraTestView(page);
       assert.deepEqual(await measure(page), before, 'reset restores exact composition');
     }
     // Give proportional resizing its own wide composition. The narrow viewport
@@ -255,9 +286,9 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
     await mount(page, visitor);
     if (!visitor) {
-      await page.getByRole('button', { name: 'Read', exact: true }).focus(); await page.keyboard.press('Enter');
-      await sharedToolPanel(page).waitFor({ state: 'detached' });
       await closeSelectionTools(page);
+      await page.mouse.click(1000, 970);
+      await page.locator('main').first().focus();
     }
     const board = page.locator('aside.shape-window');
     const original = await measure(page);
@@ -312,17 +343,19 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     if (visitor) assert.equal(await page.evaluate(() => JSON.stringify({ ...localStorage })), savedBeforeMove, 'Visitor movement cannot save the maker arrangement');
     else {
       const shown = await measure(page);
-      // Local workspace persistence is debounced; wait for the exact final
-      // positions rather than mistaking a two-frame preview for a saved layout.
+      // Studio movement saves authored geometry through the current draft.
+      // Wait for the exact final positions rather than accepting a preview.
       await page.waitForFunction(({ board, text }) => {
-        const key = Object.keys(localStorage).find(key => key.startsWith('inscape:workbench:layout:v1:'));
-        const layout = key && JSON.parse(localStorage.getItem(key)).layout;
+        const layout = window.readZoomDraft().workbench;
         return layout && Math.abs(layout.shapes[0].window.left - board.x) <= 1 && Math.abs(layout.shapes[0].window.top - board.y) <= 1
           && Math.abs(layout.texts[0].window.left - text.x) <= 1 && Math.abs(layout.texts[0].window.top - text.y) <= 1;
       }, shown);
-      assert.notEqual(await page.evaluate(() => JSON.stringify({ ...localStorage })), savedBeforeMove, 'owner group movement persists window positions');
+      assert.equal(await page.evaluate(() => window.whenZoomSaved()), true, 'owner geometry completes durable workspace saving');
+      assert.notDeepEqual((await page.evaluate(() => window.readZoomDraft())).workbench, draftAfterResize.workbench, 'owner group movement changes authored geometry');
     }
-    assert.deepEqual(await page.evaluate(() => window.readZoomDraft()), draftAfterResize, 'movement changes local layout without rewriting authored content');
+    const draftAfterMove = await page.evaluate(() => window.readZoomDraft());
+    assert.deepEqual(visitor ? draftAfterMove : { ...draftAfterMove, workbench: draftAfterResize.workbench },
+      draftAfterResize, 'movement preserves authored content outside owner geometry');
     await selection.focus(); const beforeNudge = await measure(page); await page.keyboard.press('Shift+ArrowRight');
     closeTo((await measure(page)).board.x - beforeNudge.board.x, 10, 'keyboard moves group in screen pixels');
     const beforeCancel = await measure(page);
@@ -353,7 +386,7 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     await selection.waitFor();
     await page.locator('main').first().focus(); await page.keyboard.press('Escape'); await selection.waitFor({ state: 'detached' });
     await page.locator('main').first().focus(); await page.keyboard.press('Control+0'); await page.keyboard.press('Escape'); await settle(page);
-    await page.getByRole('button', { name: 'Fit canvas in view' }).click(); await settle(page);
+    await resetCameraTestView(page);
     // Selecting Text does not change the scope of camera zoom.
     await page.getByLabel('Move Text window', { exact: true }).focus(); await page.keyboard.press('Shift+Enter');
     await page.getByRole('group', { name: '1 selected Workbench modules', exact: true }).waitFor();
@@ -361,11 +394,14 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     await page.locator('aside.text-window').dispatchEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true }); await settle(page);
     closeTo((await board.boundingBox()).width, untouched.width * Math.exp(-.3), 'wheel zoom includes unselected modules');
     await page.locator('main').first().focus(); await page.keyboard.press('Control+0'); await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Fit canvas in view' }).click(); await settle(page);
+    await resetCameraTestView(page);
     await zoomToHalf(page);
-    for (const name of ['Move Text window', 'Move Shape window']) {
-      await page.getByLabel(name, { exact: true }).focus(); await page.keyboard.press('Shift+Enter');
-    }
+    // Inactive native headers are hidden. Establish the scaled pair through the
+    // canvas, as above; keyboard membership is checked on its active header.
+    const halfModules = await measure(page);
+    await page.mouse.move(halfModules.board.x + halfModules.board.width + 20, halfModules.board.y + halfModules.board.height + 20); await page.mouse.down();
+    await page.mouse.move(halfModules.text.x - 20, halfModules.text.y - 20, { steps: 5 }); await page.mouse.up();
+    await selection.waitFor();
     const halfStart = await measure(page);
     await page.mouse.move(halfStart.board.x + 40, halfStart.board.y + 40); await page.mouse.down();
     await page.mouse.move(halfStart.board.x + 60, halfStart.board.y + 50); await page.mouse.up(); await settle(page);
@@ -373,12 +409,29 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     await page.keyboard.press('Escape');
     // Deselecting a shrunk group must not restore the old unscaled drag limits.
     for (const name of ['Move Text window', 'Move Shape window']) {
-      const moveHeader = page.getByLabel(name, { exact: true }), headerBox = await moveHeader.boundingBox();
-      const module = name === 'Move Text window' ? 'text' : 'board', beforeFreeMove = await measure(page);
-      await moveHeader.focus();
-      await page.keyboard.down('Alt'); await page.mouse.move(headerBox.x + 35, headerBox.y + headerBox.height / 2); await page.mouse.down();
-      await page.mouse.move(headerBox.x + 635, headerBox.y + headerBox.height / 2, { steps: 5 }); await page.mouse.up(); await page.keyboard.up('Alt'); await settle(page);
+      const module = name === 'Move Text window' ? 'text' : 'board';
+      let start;
+      if (visitor) {
+        // Published Shapes have no native authoring header. Select the single
+        // module through the canvas and move its temporary selection surface.
+        const rect = (await measure(page))[module];
+        // Stay outside the native corner's generous resize hit target.
+        await page.mouse.move(rect.x + rect.width + 30, rect.y + rect.height + 30); await page.mouse.down();
+        await page.mouse.move(rect.x - 30, rect.y - 30, { steps: 4 }); await page.mouse.up();
+        await page.getByRole('group', { name: '1 selected Workbench modules', exact: true }).waitFor();
+        start = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      } else {
+        await page.locator(module === 'text' ? 'aside.text-window' : 'aside.shape-window').click({ position: { x: 50, y: 50 } });
+        const moveHeader = page.getByLabel(name, { exact: true });
+        await moveHeader.focus(); await settle(page);
+        const headerBox = await moveHeader.boundingBox();
+        start = { x: headerBox.x + 5, y: headerBox.y + headerBox.height / 2 };
+      }
+      const beforeFreeMove = await measure(page);
+      await page.keyboard.down('Alt'); await page.mouse.move(start.x, start.y); await page.mouse.down();
+      await page.mouse.move(start.x + 600, start.y, { steps: 5 }); await page.mouse.up(); await page.keyboard.up('Alt'); await settle(page);
       closeTo((await measure(page))[module].x - beforeFreeMove[module].x, 600, `resized ${module} uses available screen space`);
+      await page.locator('main').first().focus(); await page.keyboard.press('Escape');
     }
     const text = page.locator('aside.text-window'), header = page.getByLabel('Move Text window', { exact: true });
     await header.focus(); await settle(page);
@@ -387,6 +440,8 @@ for (const visitor of [false, true]) test(`${visitor ? 'Visitor' : 'Owner'} sepa
     await page.mouse.move(h.x + 25, h.y + h.height / 2 + 20, { steps: 5 }); await page.mouse.up(); await page.keyboard.up('Alt');
     const moved = await text.boundingBox(); closeTo(moved.x - start.x, 20, 'drag follows pointer x'); closeTo(moved.y - start.y, 20, 'drag follows pointer y');
     if (!visitor) {
+      // Enable the shared snapping host for this edge-capture scenario.
+      await editorCommand(page, 'View', 'Snap to grid', 'menuitemcheckbox');
       // At 50%, move Text to the Display's visible right edge. Edge snapping
       // operates on screen rectangles, then returns logical window coordinates.
       await header.focus(); await settle(page);

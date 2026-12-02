@@ -38,21 +38,21 @@ test('fixed Composition text saves update miniatures without remeasuring the Nav
     await page.getByRole('group', { name: 'Upper text bento cell', exact: true }).press('Enter');
     const body = page.locator('[contenteditable="true"][aria-label="Article text"]');
     await body.press('Control+Home'); await page.evaluate(() => document.fonts.ready); await settle(page);
-    const before = await page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+    const before = await page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
     const beforeCamera = await camera(page), text = 'navigator typing performance 01';
     await page.evaluate(() => { window.navigatorViewportReads = 0; });
     await page.keyboard.type(text, { delay: 10 }); await settle(page);
     assert.equal(await page.evaluate(() => window.navigatorViewportReads), 0, 'text-only updates do not read viewport CSS');
-    const saved = await page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition);
+    const saved = await page.evaluate(() => window.nativeCompositionFixture.root.getDraft());
     assert.ok(JSON.stringify(saved.texts).includes(text), 'each edit still reaches the draft');
     assert.deepEqual(saved.workbench, before.workbench, 'fixed text editing preserves authored geometry');
     assert.deepEqual(await camera(page), beforeCamera, 'typing does not move the camera');
     assert.ok((await page.locator('[data-navigator-object^="text:"]').allTextContents()).some(value => value.includes(text)), 'the miniature remains live');
     await page.getByRole('button', { name: 'Back to cells', exact: true }).click();
     await editorCommand(page, 'Edit', 'Undo');
-    assert.notDeepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition), saved);
+    assert.notDeepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft()), saved);
     await editorCommand(page, 'Edit', 'Redo');
-    assert.deepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition), saved);
+    assert.deepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft()), saved);
     const scene = page.locator('.navigator-scene'), originalProjection = await scene.getAttribute('style');
     await sidebar.click(); await page.setViewportSize({ width: 900, height: 800 }); await settle(page);
     assert.notEqual(await scene.getAttribute('style'), originalProjection, 'host/inset changes refresh the map');
@@ -61,7 +61,7 @@ test('fixed Composition text saves update miniatures without remeasuring the Nav
     const beforePan = await camera(page);
     await page.getByRole('button', { name: 'Navigate Workbench', exact: true }).press('ArrowRight'); await settle(page);
     assert.notEqual((await camera(page)).x, beforePan.x, 'Navigator keyboard movement still pans');
-    assert.deepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft().composition), saved, 'navigation never authors content');
+    assert.deepEqual(await page.evaluate(() => window.nativeCompositionFixture.root.getDraft()), saved, 'navigation never authors content');
     await mkdir(output, { recursive: true }); await page.screenshot({ path: `${output}/composition-text-navigation.png` });
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

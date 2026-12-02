@@ -53,7 +53,7 @@ export default function OwnerSystemWorkflowSettings({ profileAddress: profile, o
     {workbenchPreferences && <section className="system-workflow__settings-section system-workflow__settings-theme"><header><strong>Workbench</strong><span>Local to this device</span></header>
       <CheckControl checked={workbenchPreferences.shortcutSnap} label="Grid snapping"
         onChange={(shortcutSnap) => onWorkbenchPreferencesChange({ shortcutSnap })} />
-      <p>Hold Alt while dragging to temporarily switch grid snapping on or off.</p>
+      <p>Hold Alt while dragging to temporarily skip snapping.</p>
       {canvasGuides && <>
       <label><span>Grid style</span><OwnerSystemWorkflowSelectMenu flat label="Workbench grid style"  onChange={(gridMode) => onWorkbenchPreferencesChange({ gridMode })} options={guideOptions} value={workbenchPreferences.gridMode} /></label>
       <label><span>Grid color</span><span className="system-workflow__settings-color"><input aria-label="Workbench grid color" onChange={(event) => onWorkbenchPreferencesChange({ gridColor: event.target.value })} type="color" value={workbenchPreferences.gridColor || workbenchGridColorPreview(mode)} /><button disabled={!workbenchPreferences.gridColor} onClick={() => onWorkbenchPreferencesChange({ gridColor: null })} type="button">Auto</button></span></label>

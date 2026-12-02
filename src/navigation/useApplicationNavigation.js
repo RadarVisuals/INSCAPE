@@ -6,28 +6,46 @@ import { useGalleryStudioMotion } from './galleryStudioMotion.js';
 export default function useApplicationNavigation(authority) {
   const [route, setRoute] = useState(() => readApplicationRoute(window.location));
   const current = useRef(route);
+  const departureGuard = useRef(null);
   const disconnecting = useRef(false);
   const motion = useGalleryStudioMotion(authority);
   const { changeRoute } = motion;
   const destination = resolveApplicationDestination(route, authority);
 
+  const historyIndex = useRef(window.history.state?.inscapeIndex ?? 0);
+  const restoringIndex = useRef(null);
   const navigate = useCallback((next, { replace = false, profileParent = null, worksParent = null } = {}) => {
     const previous = current.current;
     const origin = next.editor ? studioOrigin(previous, next.address, window.history.state?.inscapeStudioOrigin) : null;
     current.current = next;
+    if (!replace) historyIndex.current++;
     window.history[replace ? 'replaceState' : 'pushState'](
-      { inscapeProfileParent: profileParent, inscapeWorksParent: worksParent, inscapeStudioOrigin: origin, ...(next.curation && { inscapeCurationParent: true }) }, '',
+      { inscapeIndex: historyIndex.current, inscapeProfileParent: profileParent, inscapeWorksParent: worksParent, inscapeStudioOrigin: origin, ...(next.curation && { inscapeCurationParent: true }) }, '',
       applicationRouteUrl(window.location, next));
     changeRoute(previous, next, setRoute);
   }, [changeRoute]);
   useEffect(() => {
-    const sync = () => {
+    let request = 0;
+    const sync = async () => {
+      const ticket = ++request;
       const previous = current.current, next = readApplicationRoute(window.location);
+      const index = window.history.state?.inscapeIndex ?? 0;
+      if (restoringIndex.current === index) { restoringIndex.current = null; return; }
+      if (previous.workId && previous.workId !== next.workId && departureGuard.current) {
+        const allowed = await departureGuard.current();
+        if (ticket !== request || current.current !== previous) return;
+        if (!allowed) {
+          restoringIndex.current = historyIndex.current;
+          window.history.go(historyIndex.current - index);
+          return;
+        }
+      }
+      historyIndex.current = index;
       current.current = next;
       changeRoute(previous, next, setRoute);
     };
     window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
+    return () => { request++; window.removeEventListener('popstate', sync); };
   }, [changeRoute]);
 
   const visitProfile = useCallback((address, { returnToConnectedProfile = false } = {}) => {
@@ -50,7 +68,7 @@ export default function useApplicationNavigation(authority) {
   }, []);
   const consumeNewComposition = useCallback(() => {
     if (!current.current.newComposition) return;
-    const { newComposition, ...next } = current.current;
+    const next = { kind: 'profile', address: current.current.address, canvas: true };
     navigate(next, { replace: true, worksParent: window.history.state?.inscapeWorksParent });
   }, [navigate]);
   const manageCompositions = useCallback(address => {
@@ -80,13 +98,13 @@ export default function useApplicationNavigation(authority) {
     navigate({ kind: 'profile', address: normalized, target },
       { profileParent: normalized });
   }, [navigate]);
-  const editWork = useCallback((address, workId, { replace = false } = {}) => {
-    const next = { kind: 'profile', address: normalizeProfileAddress(address), editor: 'canvas', workId };
+  const editWork = useCallback((address, workId, { replace = false, reviewPublication = false } = {}) => {
+    const next = { kind: 'profile', address: normalizeProfileAddress(address), editor: 'canvas', workId, ...(reviewPublication && { reviewPublication: true }) };
     if (!workId || resolveApplicationDestination(next, authority).worksEditorId !== workId) return;
     const previous = current.current;
-    const switching = Boolean(previous.editor) && previous.address === next.address;
+    const switching = Boolean(previous.workId) && previous.address === next.address;
     if (switching && previous.workId === workId) return;
-    const fromWorks = previous.gallery && !previous.target && previous.address === next.address;
+    const fromWorks = (previous.gallery || previous.canvas || previous.editor === 'studio') && !previous.target && previous.address === next.address;
     const hasWorksParent = (!replace && fromWorks) || (switching && window.history.state?.inscapeWorksParent === next.address);
     navigate(next, { replace: replace || switching, worksParent: hasWorksParent ? next.address : null });
   }, [authority, navigate]);
@@ -94,6 +112,8 @@ export default function useApplicationNavigation(authority) {
     const normalized = normalizeProfileAddress(address);
     if (!normalized || (current.current.gallery && !current.current.target && current.current.address === normalized)) return;
     if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
+    else if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' }, { replace: true });
+    else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Manage compositions') navigate({ kind: 'profile', address: normalized, canvas: true }, { replace: true });
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Profile') navigate({ kind: 'profile', address: normalized }, { replace: true });
     else navigate({ kind: 'profile', address: normalized, gallery: true }, { replace: Boolean(current.current.editor) });
   }, [navigate]);
@@ -119,6 +139,6 @@ export default function useApplicationNavigation(authority) {
       if (success && current.current === origin && next !== origin) navigate(next, { replace: true });
     };
   }, [authority, navigate]);
-  const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Gallery';
-  return { motion, route, destination, openCuration, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
+  const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Studio';
+  return { departureGuard, motion, route, destination, openCuration, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
 }

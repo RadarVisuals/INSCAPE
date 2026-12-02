@@ -24,7 +24,7 @@ async function fixture(page, visitor) {
     // the first Image above the viewport. Keep both test targets in that view.
     draft.workbench.imageModules = draft.imageModules.map((image, index) => ({ id: image.id, open: true,
       position: { left: visitor ? 32 : 900, top: (visitor ? 64 : 780) + index * 250 } }));
-    localStorage.setItem(window.__motionKey, JSON.stringify(draft));
+    window.__motionSeed(draft);
     if (visitor) {
       const { buildProfileDocumentV9 } = await import('/src/profileDocument/domain/profileDocumentV9Builder.js');
       Object.assign(window.__motionDocument, buildProfileDocumentV9({ systemWorkflowDraft: draft,

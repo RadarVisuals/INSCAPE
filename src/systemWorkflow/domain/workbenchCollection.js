@@ -1,6 +1,7 @@
+import { currentStudioDraft } from './studioComposition.js';
 import { isRecord as object, hasExactKeys as exact } from '../../recordValidation.js';
 import { withoutRetiredInterfaceAppearance } from './retiredInterfaceAppearance.js';
-import { assertValidSystemWorkflowDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './systemWorkflowDraft.js';
+import { assertValidSystemWorkflowDraft, createBlankWorkbenchDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './systemWorkflowDraft.js';
 
 export const WORKBENCH_COLLECTION_TYPE = 'inscape-local-workbenches';
 export const FIRST_WORKBENCH_ID = 'workbench:main';
@@ -61,10 +62,15 @@ export function projectWorkbenchDraft(collection, id = collection.activeId) {
     ...item.content, ...shared, appearance: { ...item.content.appearance } };
 }
 
+/** @returns {import('../../contracts/workbench.js').WorkbenchCollection} */
+export function createEmptyWorkbenchCollection(draft) {
+  return { type: WORKBENCH_COLLECTION_TYPE, version: 1, profileAddress: draft.profileAddress,
+    activeId: null, shared: sharedProfileFields(draft), workbenches: [] };
+}
+
 export function createWorkbenchCollection(draft) {
-  const value = assertValidSystemWorkflowDraft(draft), { shared, content } = splitDraft(value);
-  return { type: WORKBENCH_COLLECTION_TYPE, version: 1, profileAddress: value.profileAddress,
-    activeId: FIRST_WORKBENCH_ID, shared, workbenches: [{ id: FIRST_WORKBENCH_ID, name: 'Workbench 1', content }] };
+  const value = currentStudioDraft(draft);
+  return appendWorkbench(createEmptyWorkbenchCollection(value), FIRST_WORKBENCH_ID, 'Workbench 1', value);
 }
 
 export function replaceWorkbenchDraft(collection, id, draft) {
@@ -82,16 +88,21 @@ export function appendWorkbench(collection, id, name, draft, details = {}) {
   return { ...collection, activeId: id, workbenches: [...collection.workbenches, { id, name, content, ...details }] };
 }
 
-export function removeActiveWorkbench(collection, id, { fromManager = false } = {}) {
-  if ((!fromManager && id !== collection.activeId) || !collection.workbenches.some(item => item.id === id)) throw new Error('Reopen the canvas you want to delete.');
-  if (collection.workbenches.length === 1) throw new Error('Create another canvas before deleting the last one.');
-  const links = collection.workbenches.filter(item => item.id !== id).flatMap(item => item.content.composition?.links || []);
-  const refersToCanvas = ref => ref?.profileAddress === collection.profileAddress && ref.canvasId === id;
-  if (links.some(link => [link.destination, link.source].some(refersToCanvas)))
-    throw new Error('Remove the links to this canvas in the Bento editor first.');
-  const index = collection.workbenches.findIndex(item => item.id === id);
-  const workbenches = collection.workbenches.filter(item => item.id !== id);
-  return { ...collection, workbenches, activeId: id === collection.activeId ? workbenches[Math.min(index, workbenches.length - 1)].id : collection.activeId };
+export function removeWorkbenches(collection, ids) {
+  const selected = new Set(ids);
+  if (!selected.size || selected.size !== ids.length
+    || ids.some(id => !collection.workbenches.some(item => item.id === id)))
+    throw new Error('The selected drafts have changed. Review the collection again.');
+  const workbenches = collection.workbenches.filter(item => !selected.has(item.id));
+  const refersToRemoved = ref => ref?.profileAddress === collection.profileAddress && selected.has(ref.canvasId);
+  for (const item of workbenches) {
+    const links = (item.content.composition || item.content).links || [];
+    if (links.some(link => [link.destination, link.source, link.controller, ...Object.values(link.sources || {})].some(refersToRemoved)))
+      throw new Error('Remove the links to these drafts first, or select the linked drafts together.');
+  }
+  const index = collection.workbenches.findIndex(item => item.id === collection.activeId);
+  return { ...collection, workbenches, activeId: selected.has(collection.activeId)
+    ? (workbenches[Math.min(index, workbenches.length - 1)]?.id ?? null) : collection.activeId };
 }
 
 export function assertValidWorkbenchCollection(input) {
@@ -99,9 +110,9 @@ export function assertValidWorkbenchCollection(input) {
     || !isWorkbenchCollection(input) || input.version !== 1
     || !object(input.shared)
     || !Object.keys(input.shared).every(key => ['identityPresentation', 'keeperDocks', 'menuSurfaceId', 'reception'].includes(key))
-    || !Array.isArray(input.workbenches) || !input.workbenches.length || input.workbenches.length > MAX_WORKBENCHES)
+    || !Array.isArray(input.workbenches) || input.workbenches.length > MAX_WORKBENCHES)
     throw new Error('Invalid local Workbench collection.');
-  const ids = new Set();
+  const ids = new Set(), workbenches = [];
   for (const item of input.workbenches) {
     if (!exact(item, ['id', 'name', 'content', ...['introduction', 'thumbnailCrop'].filter(key => Object.hasOwn(item || {}, key))]) || !validId(item.id) || ids.has(item.id)
       || !validWorkbenchName(item.name) || !object(item.content)
@@ -111,10 +122,12 @@ export function assertValidWorkbenchCollection(input) {
     if (Object.hasOwn(item, 'introduction')) assertWorkbenchIntroduction(item.introduction);
     if (Object.hasOwn(item, 'thumbnailCrop')) assertThumbnailCrop(item.thumbnailCrop);
     ids.add(item.id);
-    assertValidSystemWorkflowDraft(projectWorkbenchDraft(input, item.id));
+    const { content } = splitDraft(currentStudioDraft(projectWorkbenchDraft(input, item.id)));
+    workbenches.push({ ...item, content });
   }
-  if (!ids.has(input.activeId)) throw new Error('The active Workbench is unavailable.');
-  const collection = withoutRetiredInterfaceAppearance({ ...input, shared: sharedProfileFields(input.shared) });
+  if (!workbenches.length) assertValidSystemWorkflowDraft({ ...createBlankWorkbenchDraft(input.profileAddress), ...sharedProfileFields(input.shared) });
+  if (workbenches.length ? !ids.has(input.activeId) : input.activeId !== null) throw new Error('The active Workbench is unavailable.');
+  const collection = withoutRetiredInterfaceAppearance({ ...input, shared: sharedProfileFields(input.shared), workbenches });
   if (new TextEncoder().encode(JSON.stringify(collection)).length > WORKBENCH_COLLECTION_LIMIT)
     throw new Error('The local Workbenches exceed the storage limit.');
   return collection;

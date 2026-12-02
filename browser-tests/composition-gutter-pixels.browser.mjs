@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { browserExecutable } from '../scripts/browserEnvironment.mjs';
-import { openEditorMenu, editorMenu, setEditorSidebarOpen } from './fixtures/editor-menu.mjs';
+import { openEditorMenu, editorCommand, setEditorSidebarOpen } from './fixtures/editor-menu.mjs';
 const origin = process.env.INSCAPE_TEST_ROOT || 'http://127.0.0.1:5217';
 const output = process.env.INSCAPE_SCREENSHOT_DIR || '.browser-test-runtime/composition-gutter-pixels';
 test('small positive Bento gutters retain fractional coverage at different zooms and camera phases', { timeout:90000 }, async () => {
@@ -19,13 +19,20 @@ test('small positive Bento gutters retain fractional coverage at different zooms
     await panel.getByLabel('Columns',{exact:true}).fill('2'); await panel.getByLabel('Rows',{exact:true}).fill('1');
     await panel.getByRole('button',{name:/^(Create Bento|Replace layout)$/}).click();
     await panel.getByRole('button',{name:'Close Bento',exact:true}).click(); await setEditorSidebarOpen(page,false);
+    // Fractional alpha coverage needs a uniform backdrop; editor grid guides
+    // have independent pixels and are not part of the authored gutter.
+    await editorCommand(page,'Edit','Settings');
+    const settings=page.getByRole('dialog',{name:'Settings',exact:true});
+    await settings.getByRole('button',{name:/Workbench grid style/}).click();
+    await page.getByRole('option',{name:'None',exact:true}).click();
+    await settings.getByRole('button',{name:'Close Settings',exact:true}).click();
     const closes=page.locator('.workbench-tool-dock').getByRole('button',{name:/^Close /});
     while(await closes.count())await closes.first().click();
     const settle=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await mkdir(output,{recursive:true});
     for(const mode of ['editor','reader']) for(const opacity of [1,.25]) for(const gap of [0,1,4]) {
       await page.evaluate(({gap,opacity})=>{
-        const {root}=window.nativeCompositionFixture,draft=root.getDraft(),value=draft.composition;
+        const {root}=window.nativeCompositionFixture,draft=root.getDraft(),value=draft;
         value.workbench.area={left:0,top:0,width:1000,height:600}; value.bento={gap,padding:0};
         value.cells.forEach((cell,i)=>{
           value.workbench.shapes.find(r=>r.id===cell.id).window={left:i*(400+gap),top:0,width:400,height:200};
@@ -79,7 +86,7 @@ test('small positive Bento gutters retain fractional coverage at different zooms
     // Rounded corners and the existing opacity/grain group must survive the
     // rectangle renderer replacement in both hosts.
     await page.evaluate(()=>{
-      const {root}=window.nativeCompositionFixture,draft=root.getDraft(),value=draft.composition;
+      const {root}=window.nativeCompositionFixture,draft=root.getDraft(),value=draft;
       value.cells[0].radius=24;value.cells[0].grainOverContent=false;value.shapes.find(r=>r.id===value.cells[0].id).grain=.4;
       if(!root.commitCompletedOperation(draft,{expectedGeneration:root.getGeneration()}))throw Error('Cannot seed rounded fill');
       document.getElementById('gutter-reader').style.display='none';

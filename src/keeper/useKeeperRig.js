@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { readSvgArtwork } from '../public/ownerSystemWorkflow/LibraryArtworkImage.jsx';
+import { readSvgArtwork } from '../artwork/svgSource.js';
 import { KEEPER_RIG_LIMITS, parseKeeperRig } from './keeperRig.js';
 
 export function useKeeperRig(src, enabled, attempt) {

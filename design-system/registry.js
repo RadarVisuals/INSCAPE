@@ -404,14 +404,14 @@ export const components = [
     status: 'Production',
   },
   {
-    id: 'identity',
-    name: 'Identity',
-    kind: 'Module',
-    material: 'Bevel',
-    source: 'src/public/identity/IdentityModule.jsx',
+    id: 'profile',
+    name: 'Profile',
+    kind: 'Surface',
+    material: 'Public presentation',
+    source: 'src/profileDocument/components/VisitorProfile.jsx',
     contract:
-      'Trusted profile header, authored presentation and optional animated background have different owners. Save / Cancel is an explicit edit session.',
-    evidence: 'browser-tests/editor-menu-bar.browser.mjs',
+      'The current Profile presents the artist’s identity. Published compositions belong to Gallery; account and address tools belong to the shared header.',
+    evidence: 'browser-tests/published-gallery.browser.mjs',
     status: 'Production',
   },
   {

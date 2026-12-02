@@ -37,7 +37,7 @@ test('vector-editor SVG declarations load without fetching DTDs; custom entities
       '<svg xmlns="http://www.w3.org/2000/svg"><broken></svg>',
     ];
     const results = await page.evaluate(async documents => {
-      const { readSvgArtwork, svgPreview } = await import('/src/public/ownerSystemWorkflow/LibraryArtworkImage.jsx');
+      const { readSvgArtwork, svgPreview } = await import('/src/artwork/svgSource.js');
       const values = [];
       for (const text of documents) {
         const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
@@ -107,5 +107,119 @@ test('the deployed artwork host runs SVG scripts with isolated storage, parent a
       page.locator('iframe').evaluate(frame => frame.remove()),
     ]);
     assert.equal(page.frames().length, 1, 'closing the host disposes the artwork document');
+  } finally { await browser.close(); }
+});
+
+test('host crop updates preserve the native SVG document and reject stale or untrusted projection messages', { timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.route(`${origin}/__artwork_projection__`, route => route.fulfill({ contentType: 'text/html', body: '<main>Projection</main>' }));
+    await page.route(`${origin}/.netlify/functions/artwork-document`, async route => {
+      const response = await handler();
+      await route.fulfill({ status: response.statusCode, headers: response.headers, body: response.body });
+    });
+    await page.goto(`${origin}/__artwork_projection__`);
+    const mount = sourceId => page.evaluate(async sourceId => {
+      document.querySelector('iframe')?.remove();
+      const frame = document.createElement('iframe'); frame.sandbox = 'allow-scripts';
+      frame.style.cssText = 'width:271px;height:270px;border:0';
+      frame.src = '/.netlify/functions/artwork-document';
+      const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+      document.body.append(frame); await loaded;
+      frame.contentWindow.postMessage({ type: 'inscape:artwork-source', sourceId,
+        projection: { width: 96, height: 64, matrix: [-2.5, 0, 0, 2.5, 271, -.5] },
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 96 64"><path fill="#347ca8" opacity=".5" d="M0 0H96V64H0Z"/></svg>' }, '*');
+    }, sourceId);
+    await mount(7);
+    let host = await (await page.locator('iframe').elementHandle()).contentFrame();
+    await host.locator('iframe').waitFor();
+    let artwork = host.childFrames()[0]; await artwork.locator('path').waitFor();
+    const source = artwork.url();
+    assert.deepEqual(await artwork.evaluate(() => [innerWidth, innerHeight]), [96, 64]);
+    await page.evaluate(() => {
+      const target = document.querySelector('iframe').contentWindow;
+      for (let i = 0; i < 10; i++) target.postMessage({ type: 'inscape:artwork-projection', sourceId: 7,
+        projection: { width: 96, height: 64, matrix: [0, -3, 3, 0, i, 271] } }, '*');
+      target.postMessage({ type: 'inscape:artwork-projection', sourceId: 6, projection: null }, '*');
+      target.postMessage({ type: 'inscape:artwork-projection', sourceId: 7, projection: { width: 0, height: 64, matrix: [1, 0, 0, 1, 0, 0] } }, '*');
+    });
+    await host.waitForFunction(() => getComputedStyle(document.querySelector('iframe')).transform === 'matrix(0, -3, 3, 0, 9, 271)');
+    await artwork.evaluate(() => parent.postMessage({ type: 'inscape:artwork-projection', sourceId: 7, projection: null }, '*'));
+    await host.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await host.locator('iframe').evaluate(node => getComputedStyle(node).transform), 'matrix(0, -3, 3, 0, 9, 271)');
+    assert.equal(artwork.url(), source);
+    assert.equal(host.childFrames()[0], artwork, 'projection never replaces the live artwork');
+    assert.deepEqual(await artwork.evaluate(() => [innerWidth, innerHeight]), [96, 64]);
+    await mount(8);
+    host = await (await page.locator('iframe').elementHandle()).contentFrame();
+    await host.locator('iframe').waitFor(); artwork = host.childFrames()[0]; await artwork.locator('path').waitFor();
+    await page.evaluate(() => document.querySelector('iframe').contentWindow.postMessage({ type: 'inscape:artwork-projection', sourceId: 7, projection: null }, '*'));
+    await host.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await host.locator('iframe').evaluate(node => getComputedStyle(node).transform), 'matrix(-2.5, 0, 0, 2.5, 271, -0.5)');
+    assert.notEqual(artwork.url(), source, 'a replacement source owns a new isolated document');
+  } finally { await browser.close(); }
+});
+
+test('SVG source reading preserves inline fallback, split UTF-8, document guards and cancellation', { timeout: 30000 }, async () => {
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.route(`${origin}/__svg_reader__`, route => route.fulfill({ contentType: 'text/html', body: '<main>SVG reader</main>' }));
+    await page.goto(`${origin}/__svg_reader__`);
+    const result = await page.evaluate(async () => {
+      const { readSvgArtwork } = await import('/src/artwork/svgSource.js');
+      const drawing = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text>café 🖼</text></svg>';
+      const inline = 'data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(drawing)));
+      const originalFetch = window.fetch, calls = [];
+      let cancelled = 0;
+      try {
+        window.fetch = (...args) => { calls.push(args[0]); return originalFetch(...args); };
+        const direct = (await readSvgArtwork(inline)).querySelector('text').textContent;
+        const inlineFetches = calls.length;
+        const scripted = drawing.replace('</svg>', '<script>window.readerShouldNotExecute = true;</script></svg>');
+        const fallback = await readSvgArtwork('data:image/svg+xml;base64,' + btoa(String.fromCharCode(...new TextEncoder().encode(scripted))));
+        const escaped = await readSvgArtwork('data:image/svg+xml,' + encodeURIComponent(drawing));
+        const fallbackFetches = calls.length;
+        const split = new TextEncoder().encode('\uFEFF' + drawing);
+        window.fetch = async () => ({ ok: true, headers: new Headers(), body: { getReader() {
+          let index = 0;
+          return { read: async () => index === split.length ? { done: true } : { done: false, value: split.slice(index, ++index) },
+            cancel: async () => { cancelled++; } };
+        } } });
+        const network = (await readSvgArtwork('https://artwork.invalid/split.svg')).querySelector('text').textContent;
+        const declaration = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">';
+        const results = [];
+        for (const text of [declaration + drawing, '<!DOCTYPE svg [<!ENTITY x "expanded">]>' + drawing, '<svg xmlns="wrong"/>']) {
+          window.fetch = async () => new Response(text);
+          try { results.push({ valid: true, doctype: Boolean((await readSvgArtwork('https://artwork.invalid/document.svg')).ownerDocument.doctype) }); }
+          catch { results.push({ valid: false }); }
+        }
+        window.fetch = async () => ({ ok: true, headers: new Headers(), body: { getReader() {
+          return { read: async () => ({ done: false, value: new Uint8Array(8 * 1024 * 1024 + 1) }), cancel: async () => { cancelled++; } };
+        } } });
+        let tooLarge;
+        try { await readSvgArtwork('https://artwork.invalid/large.svg'); } catch (error) { tooLarge = error.message; }
+        const aborted = new AbortController(); aborted.abort();
+        let abortInline, abortNetwork, earlyFetches = 0;
+        window.fetch = () => { earlyFetches++; throw Error('Must not fetch'); };
+        try { await readSvgArtwork(inline, aborted.signal); } catch (error) { abortInline = error.name; }
+        try { await readSvgArtwork('https://artwork.invalid/aborted.svg', aborted.signal); } catch (error) { abortNetwork = error.name; }
+        const duringRead = new AbortController();
+        window.fetch = async () => ({ ok: true, headers: new Headers(), body: { getReader() {
+          return { read: async () => { duringRead.abort(); return { done: true }; }, cancel: async () => { cancelled++; } };
+        } } });
+        let abortBody;
+        try { await readSvgArtwork('https://artwork.invalid/body.svg', duringRead.signal); } catch (error) { abortBody = error.name; }
+        return { direct, inlineFetches, fallbackFetches, fallbackScript: Boolean(fallback.querySelector('script')),
+          escaped: escaped.querySelector('text').textContent, network, results, tooLarge, cancelled,
+          abortInline, abortNetwork, abortBody, earlyFetches, executed: Boolean(window.readerShouldNotExecute) };
+      } finally { window.fetch = originalFetch; }
+    });
+    assert.deepEqual(result, {
+      direct: 'café 🖼', inlineFetches: 0, fallbackFetches: 2, fallbackScript: true, escaped: 'café 🖼', network: 'café 🖼',
+      results: [{ valid: true, doctype: false }, { valid: false }, { valid: false }], tooLarge: 'SVG too large', cancelled: 3,
+      abortInline: 'AbortError', abortNetwork: 'AbortError', abortBody: 'AbortError', earlyFetches: 0, executed: false,
+    });
   } finally { await browser.close(); }
 });
