@@ -13,7 +13,7 @@ test('production owner entrypoint excludes development runtimes and prototype de
   assert.match(selection, /import\(['"]\.\/OwnerSystemWorkflowShell\.jsx['"]\)/);
   assert.doesNotMatch(loader, /selectOwnerRuntimeImporter|MODUL8R|\bLATTICE\b|\bLEGACY\b/u);
   assert.match(isolation, /OwnerSystemWorkflowShell\.jsx/);
-  assert.match(productionBuild, /src\/public\/OwnerSystemWorkflowShell\.jsx/);
+  assert.match(productionBuild, /src\/studio\/OwnerSystemWorkflowShell\.jsx/);
   assert.match(main, /import\.meta\.env\.DEV[\s\S]*\/development\/owner\/system-workflow/);
   const names = (await readdir(new URL('./editor/', import.meta.url)))
     .filter(name => /\.(?:js|jsx)$/.test(name) && !name.endsWith('.test.js') && name !== 'OwnerSystemWorkflowDevelopmentEntrance.jsx');

@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
-const publicDirectories = [new URL('../profile/', import.meta.url), new URL('../gallery/', import.meta.url)];
+// The former src/public tree: editor host, gallery and menus.
+const publicDirectories = ['../studio/editor/', '../gallery/', './menus/'].map((path) => new URL(path, import.meta.url));
 
 function sourceFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

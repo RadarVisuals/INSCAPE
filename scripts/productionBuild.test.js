@@ -111,7 +111,7 @@ test('Composition route costs deduplicate startup and shared files and exclude u
     const publicKey = 'src/profile/ProfileOverview.jsx';
     const editorKey = 'src/studio/editor/OwnerSystemWorkflowRuntime.jsx';
     manifest['C:/work/' + publicKey] = { file: 'assets/public.js', imports: ['_shared.js'], css: ['assets/app-route.css'] };
-    manifest['gallery-facade'] = { src: 'R:\\work\\src\\profileDocument\\components\\PublishedCanvasGallery.jsx', file: 'assets/reader.js' };
+    manifest['gallery-facade'] = { src: 'R:\\work\\src\\profile\\PublishedCanvasGallery.jsx', file: 'assets/reader.js' };
     manifest[editorKey] = { file: 'assets/editor.js', imports: ['_shared.js'] };
     for (const name of ['public', 'reader', 'editor']) await writeFile(resolve(root, 'assets', name + '.js'), name);
     const routes = await measureWorkspaceRoutes(root, manifest, new Set(['index.html', '_shared.js']));

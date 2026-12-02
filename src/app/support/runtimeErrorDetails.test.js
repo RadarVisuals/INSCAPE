@@ -20,7 +20,7 @@ test('runtime evidence identifies render/update/stack failures without copying a
 
 test('development details retain source names and line numbers but omit URLs, query values and credentials', () => {
   const error = new Error('Maximum update depth exceeded token=private');
-  error.stack = 'Error: Maximum update depth exceeded\n    at Reader (http://localhost:5173/src/composition/CompositionDocumentCanvas.jsx?t=signature-private:52:9)\n    at remote (https://private.example/data?secret=hidden)';
+  error.stack = 'Error: Maximum update depth exceeded\n    at Reader (http://localhost:5173/src/studio/composition/CompositionDocumentCanvas.jsx?t=signature-private:52:9)\n    at remote (https://private.example/data?secret=hidden)';
   const details = developmentErrorDetails(error);
   assert.match(details, /Maximum update depth exceeded/);
   assert.match(details, /CompositionDocumentCanvas.jsx:52:9/);

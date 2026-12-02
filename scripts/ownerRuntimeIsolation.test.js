@@ -10,7 +10,7 @@ test('production graph accepts owner modules reachable only through a dynamic ch
   const graph = createOwnerRuntimeGraph({
     'entry.js': chunk('entry.js', { entry: true }),
     'wallet.js': chunk('wallet.js', { modules: { [`/repo/${STANDALONE_WALLET_SOURCE}`]: {} } }),
-    'system-workflow.js': chunk('system-workflow.js', { modules: { 'C:\\repo\\src\\public\\OwnerSystemWorkflowShell.jsx': {} } })
+    'system-workflow.js': chunk('system-workflow.js', { modules: { 'C:\\repo\\src\\studio\\OwnerSystemWorkflowShell.jsx': {} } })
   });
   assert.deepEqual(graph.leaks, []);
   assert.equal(graph.ownerChunks[0].file, 'system-workflow.js');
@@ -20,7 +20,7 @@ test('production graph accepts owner modules reachable only through a dynamic ch
 test('wallet identity survives a merged chunk name and Windows module paths', () => {
   const graph = createOwnerRuntimeGraph({
     'entry.js': chunk('entry.js', { entry: true }),
-    'owner.js': chunk('owner.js', { modules: { '/repo/src/public/OwnerSystemWorkflowShell.jsx': {} } }),
+    'owner.js': chunk('owner.js', { modules: { '/repo/src/studio/OwnerSystemWorkflowShell.jsx': {} } }),
     'chains-abc.js': chunk('chains-abc.js', { modules: {
       'C:\\repo\\src\\wallet\\standaloneWalletSession.js': {}, '/repo/node_modules/viem/chains.js': {},
     } }),
@@ -32,7 +32,7 @@ test('wallet identity survives a merged chunk name and Windows module paths', ()
 test('wallet absence, ambiguity and static loading fail independently of owner isolation', () => {
   const bundle = {
     'entry.js': chunk('entry.js', { entry: true }),
-    'owner.js': chunk('owner.js', { modules: { '/repo/src/public/OwnerSystemWorkflowShell.jsx': {} } }),
+    'owner.js': chunk('owner.js', { modules: { '/repo/src/studio/OwnerSystemWorkflowShell.jsx': {} } }),
   };
   assert.throws(() => assertOwnerRuntimeGraph(createOwnerRuntimeGraph(bundle)), /missing the standalone wallet source/);
   const wallet = (file) => chunk(file, { modules: { [`/repo/${STANDALONE_WALLET_SOURCE}`]: {} } });
@@ -48,18 +48,18 @@ test('wallet absence, ambiguity and static loading fail independently of owner i
 test('production graph rejects owner modules in the initial static entry closure', () => {
   const graph = createOwnerRuntimeGraph({
     'entry.js': chunk('entry.js', { entry: true, imports: ['owner.js'] }),
-    'owner.js': chunk('owner.js', { modules: { '/repo/src/signals/state/useSignalStore.js': {} } })
+    'owner.js': chunk('owner.js', { modules: { '/repo/src/keeper/signals/state/useSignalStore.js': {} } })
   });
   assert.throws(() => assertOwnerRuntimeGraph(graph), /entry\.js -> owner\.js/);
 });
 
 test('Composition readers cannot pull the editor or owner Library through a shared chunk', () => {
-  for (const reader of ['profileDocument/components/ProfileOverview']) {
+  for (const reader of ['profile/ProfileOverview']) {
     const graph = createOwnerRuntimeGraph({
       'entry.js': chunk('entry.js', { entry: true }),
       'about.js': chunk('about.js', { imports: ['shared.js'], modules: { ['/repo/src/' + reader + '.jsx']: {} } }),
       'shared.js': chunk('shared.js', { imports: ['editor.js'] }),
-      'editor.js': chunk('editor.js', { modules: { '/repo/src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx': {} } }),
+      'editor.js': chunk('editor.js', { modules: { '/repo/src/studio/editor/OwnerSystemWorkflowRuntime.jsx': {} } }),
     });
     assert.throws(() => assertOwnerRuntimeGraph(graph), /about\.js -> editor\.js/);
   }
