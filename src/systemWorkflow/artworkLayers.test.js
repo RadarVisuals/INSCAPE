@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { layersDraft, layersProfile as profile } from '../../browser-tests/fixtures/artwork-layers.js';
+import { layersDraft, layersProfile as profile } from './artworkLayers.fixture.js';
 import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
 import { artworkLayers, layerIds, validArtworkLayers, reorderArtwork } from './domain/artworkLayers.js';
 import { editArtworkLayers } from './artworkLayerSession.js';

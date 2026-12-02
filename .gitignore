@@ -2,10 +2,11 @@ node_modules/
 dist/
 .env
 .DS_Store
-.edge-codex/
-.edge-*/
-.browser-test-profile*/
-.browser-test-runtime*/
 
-dist-design-system/
+# Tijdelijke bestanden van tools en tests horen niet in de repo.
+*.log
 .verification/
+.browser-test-*/
+.edge-*/
+output/
+undefined/

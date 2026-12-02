@@ -7,7 +7,7 @@ import { parseKeeperDialogue } from './keeperDialogue.js';
 import { loadKeeperDialogue } from './loadKeeperDialogue.js';
 import { createLsp8CollectionMetadataResolver } from '../library/data/lsp8TokenMetadataResolver.js';
 
-const dialogue = JSON.parse(await readFile(new URL('../../browser-tests/fixtures/keeper-dialogue.v1.txt', import.meta.url), 'utf8'));
+const dialogue = JSON.parse(await readFile(new URL('./keeperDialogue.fixture.json', import.meta.url), 'utf8'));
 const asset = { chainId: 42, tokenStandard: 'LSP8', contractAddress: `0x${'1'.repeat(40)}`, tokenId: `0x${'0'.repeat(63)}4` };
 const hash = value => ({ method: 'keccak256(bytes)', data: keccak256(toBytes(value)) });
 const attachment = { url: 'ipfs://dialogue/keeper-dialogue.v1.txt', fileType: 'text/plain', verification: hash(JSON.stringify(dialogue)) };

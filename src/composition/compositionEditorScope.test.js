@@ -14,7 +14,7 @@ import { editArtworkLayers } from '../systemWorkflow/artworkLayerSession.js';
 import { layerIds, layerMembers } from '../systemWorkflow/domain/artworkLayers.js';
 import { validCompositionArtwork as validComposition, projectCompositionEditorDocument as projectComposition } from './compositionEditorDocument.js';
 import { addTextModule, saveTextModuleResult, changeTextFrames } from '../text/textSession.js';
-import { createCompositionExample } from '../../design-system/lab/compositionExample.js';
+import { createCompositionExample } from './compositionExample.js';
 import { editWorkbenchGroups } from '../systemWorkflow/workbenchGroupSession.js';
 import { openWorkbenchIndex } from '../systemWorkflow/workbenchIndexSession.js';
 import { addImageModule } from '../imageModule/imageModuleSession.js';

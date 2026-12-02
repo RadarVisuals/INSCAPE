@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validCompositionEditorDocument as validComposition, projectCompositionEditorDocument as projectComposition, restoreCompositionEditorDocument as restoreComposition } from './compositionEditorDocument.js';
-import { createCompositionExample } from '../../design-system/lab/compositionExample.js';
+import { createCompositionExample } from './compositionExample.js';
 import { createCompositionEditorDocument, compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells,
   compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { setCompositionCellMemberAnchor, setCompositionCellClip } from './compositionBento.js';

@@ -1,5 +1,5 @@
 // src/App.jsx
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WorkspaceBrand } from './public/menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from './public/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from './startveil/ProfileSignIn.jsx';
@@ -20,15 +20,10 @@ import { normalizeProfileAddress } from './library/config.js';
 const CurationPage = lazy(() => import('./library/CurationPage.jsx'));
 const PublishedProfileBoundary = lazy(() => import('./profileDocument/components/PublishedProfileBoundary.jsx'));
 const PublicationConfirmation = lazy(() => import('./public/PublicationConfirmation.jsx'));
-const CreepsMetadataRecoveryPanel = import.meta.env.DEV
-  ? lazy(() => import('./recovery/CreepsMetadataRecoveryPanel.jsx'))
-  : null;
 
 function App() {
   const desktopContextMenuRef = useRef(null);
   const standaloneWalletSessionRef = useRef(null);
-  const creepsMetadataRecoveryRoute = useMemo(() => import.meta.env.DEV
-    && window.location.pathname.replace(/\/+$/, '') === '/development/creeps-recovery', []);
   const openingMenu = useRef(null);
   const [readyDestinationKey, setReadyDestinationKey] = useState(null);
   const interfaceRef = useRef(null);
@@ -242,12 +237,6 @@ function App() {
             publishedResolution={publishedResolution}
             onPublicationConfirmed={onPublicationConfirmed}
           /> : null;
-
-  if (creepsMetadataRecoveryRoute && CreepsMetadataRecoveryPanel) return <Suspense
-    fallback={<div className="mode-loading">Opening CREEPS recovery control…</div>}
-  >
-    <CreepsMetadataRecoveryPanel onRequestSignIn={requestStandaloneSignIn} />
-  </Suspense>;
 
   return (
     <GalleryStudioMotion.Provider value={navigation.motion}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>

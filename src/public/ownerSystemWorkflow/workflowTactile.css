@@ -1,6 +1,5 @@
 /* Shared dark material. Opt in on the surface; add workflow-tactile-control
-   to native buttons. Geometry stays with the consuming component.
-   Reference and state contract: INSCAPE_ACTIVE_CONTRACT.md, Tactile interface. */
+   to native buttons. Geometry stays with the consuming component. */
 [data-workflow-material="tactile"] {
   color-scheme: inherit;
   --tactile-surface: var(--color-surface-subtle);

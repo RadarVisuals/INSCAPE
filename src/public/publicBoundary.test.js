@@ -111,7 +111,5 @@ test('profile destinations mount the owner boundary only for an authorized Workb
 test('editor controller uses the supplied document store', () => {
   const controllerSource = readFileSync(new URL('./ownerSystemWorkflow/useWorkbenchController.js', import.meta.url), 'utf8');
   assert.doesNotMatch(controllerSource, /createSystemWorkflowDraftStore/u);
-  // Error handling is exercised through the mounted controller in
-  // browser-tests/controller-hardening.browser.mjs, not source formatting.
   assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|lattice-production-draft/u);
 });

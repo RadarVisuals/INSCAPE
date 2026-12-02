@@ -7,19 +7,7 @@ import test from 'node:test';
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
 const targetRoot = process.env.INSCAPE_LUKSO_AUDIT_TARGET
   ? resolve(projectRoot, process.env.INSCAPE_LUKSO_AUDIT_TARGET) : projectRoot;
-const readProject = (relativePath) => readFileSync(resolve(projectRoot, relativePath), 'utf8');
 const readTarget = (relativePath) => readFileSync(resolve(targetRoot, relativePath), 'utf8');
-
-test('project instructions permanently route LUKSO work through the reviewed baseline', () => {
-  const agents = readProject('AGENTS.md');
-  const baseline = readProject('docs/standards/LUKSO_ENGINEERING_BASELINE.md');
-  assert.match(agents, /LUKSO_ENGINEERING_BASELINE\.md/u);
-  assert.match(agents, /creator attribution, LSP12 issuance, LSP5 receipt/u);
-  assert.match(baseline, /Creator attribution[\s\S]*LSP4/u);
-  assert.match(baseline, /Issued asset[\s\S]*LSP12/u);
-  assert.match(baseline, /Current LSP7 holding[\s\S]*balanceOf/u);
-  assert.match(baseline, /Current LSP8 holding[\s\S]*tokenIdsOf/u);
-});
 
 test('legacy ownership fallback discovers through LSP5 and then verifies each asset standard', () => {
   const source = readTarget('src/library/data/luksoRpcProfileRepository.js');

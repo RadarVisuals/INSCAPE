@@ -8,7 +8,7 @@ import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addImageModule, saveImageModule } from '../imageModule/imageModuleSession.js';
-import { createCompositionExample } from '../../design-system/lab/compositionExample.js';
+import { createCompositionExample } from './compositionExample.js';
 import { addShape, editShape } from '../shapes/shapeSession.js';
 import { restoreCompositionEditorDocument } from './compositionEditorDocument.js';
 import { compositionCellMerge, mergeCompositionCells } from './compositionCellStructure.js';
