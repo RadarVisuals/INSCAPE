@@ -1,5 +1,5 @@
-import { parseCanonicalAssetId } from '../profileDocument/domain/assetReference.js';
-import { isValidPublishedAssetUrl } from '../profileDocument/domain/publishedAssetUrl.js';
+import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
+import { isValidPublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import { normalizeProfileAddress } from './config.js';
 import { createStableAssetId } from './domain/normalizeProfileAsset.js';
 

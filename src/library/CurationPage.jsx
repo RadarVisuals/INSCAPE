@@ -1,18 +1,18 @@
-import { useStartupDestinationReady } from '../startveil/StartupDestinationContext.jsx';
-import WorkspaceBoundary from '../workspace/WorkspaceBoundary.jsx';
+import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
+import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
 import { saveMissingSnapshots } from './curatedSnapshots.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ToolPanel from '../ui/ToolPanel.jsx';
-import LibraryWorkspace from '../public/ownerSystemWorkflow/OwnerSystemWorkflowLibraryWorkspace.jsx';
-import { WorkspaceBrand } from '../public/menus/WorkspaceHeader.jsx';
+import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
+import { WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
 import { ArrowLeft } from 'lucide-react';
 import { useLibraryStore } from './state/useLibraryStore.js';
-import { createOwnerLatticeCategoryCommands } from '../public/useOwnerLatticeBrowser.js';
-import { parseCanonicalAssetId } from '../profileDocument/domain/assetReference.js';
+import { createOwnerLatticeCategoryCommands } from './useOwnerLatticeBrowser.js';
+import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets } from './curationStore.js';
-import '../public/ownerSystemWorkflow/ownerSystemWorkflow.css';
+import '../studio/editor/ownerSystemWorkflow.css';
 import './curation.css';
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {

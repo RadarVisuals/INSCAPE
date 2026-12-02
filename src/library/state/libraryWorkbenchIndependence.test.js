@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../../systemWorkflow/systemWorkflowDraftStore.js';
-import { FIRST_WORKBENCH_ID } from '../../systemWorkflow/domain/workbenchCollection.js';
-import { addTextModule, saveTextModule } from '../../text/textSession.js';
-import { createProfileDocumentV9AssetResolver } from '../../profileDocument/domain/profileDocumentV9Asset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../public/ownerSystemWorkflow/ownerSystemWorkflowDevelopmentFixture.js';
+import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
+import { addTextModule, saveTextModule } from '../../studio/text/textSession.js';
+import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../studio/editor/ownerSystemWorkflowDevelopmentFixture.js';
 
 test('one Library reference in two Text modules keeps authored text independent across Workbenches and reload', () => {
   const profile = `0x${'a'.repeat(40)}`, records = new Map();

@@ -1,8 +1,8 @@
 export const OWNER_RUNTIME_MODULES = [
-  '/src/public/OwnerSystemWorkflowShell.jsx',
+  '/src/studio/OwnerSystemWorkflowShell.jsx',
   '/src/library/state/useLibraryStore.js',
-  '/src/signals/state/useSignalStore.js',
-  '/src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx'
+  '/src/keeper/signals/state/useSignalStore.js',
+  '/src/studio/editor/OwnerSystemWorkflowRuntime.jsx'
 ];
 export const STANDALONE_WALLET_SOURCE = 'src/wallet/standaloneWalletSession.js';
 const normalize = (id) => id.replaceAll('\\', '/');
@@ -19,7 +19,7 @@ export function createOwnerRuntimeGraph(bundle) {
   if (walletChunks.length > 1) throw new Error('The production graph contains multiple standalone wallet source chunks');
   const entryChunks = Object.values(chunks).filter((chunk) => chunk.isEntry);
   const readerChunks = Object.values(chunks).filter(chunk => Object.keys(chunk.modules).some(id =>
-    normalize(id).endsWith('/src/profileDocument/components/ProfileOverview.jsx')));
+    normalize(id).endsWith('/src/profile/ProfileOverview.jsx')));
   const staticFiles = (entry) => {
     const visited = new Set();
     const visit = (fileName) => {

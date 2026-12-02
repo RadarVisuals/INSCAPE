@@ -1,4 +1,4 @@
-import { isValidPublishedAssetUrl } from '../../profileDocument/domain/publishedAssetUrl.js';
+import { isValidPublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { imageResourceIdentity, isInlineImageIdentity } from '../data/resolveContentUrl.js';
 
 export const LIBRARY_WORKSPACE_VERSION = 9;

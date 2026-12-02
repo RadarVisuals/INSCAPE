@@ -1,7 +1,7 @@
 import { recoverAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { LSP0_ERC165_INTERFACE_ID } from '../../src/library/config.js';
-import { createCanonicalPublication } from '../../src/profileDocument/domain/profileDocumentPublication.js';
+import { createCanonicalPublication } from '../../src/publication/domain/profileDocumentPublication.js';
 import { createUploadChallenge, createProfileSignatureVerifier, readUploadPolicy } from '../../netlify/lib/publicationUploadAuth.mjs';
 
 export const UPLOAD_TEST_ORIGIN = 'https://inscape.example';

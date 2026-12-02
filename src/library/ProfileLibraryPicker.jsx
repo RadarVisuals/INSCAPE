@@ -1,8 +1,8 @@
 import { createPortal } from 'react-dom';
-import { useWorkbenchArea } from '../public/ownerSystemWorkflow/WorkbenchAreaContext.jsx';
+import { useWorkbenchArea } from '../studio/editor/WorkbenchAreaContext.jsx';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import LibraryWorkspace from '../public/ownerSystemWorkflow/OwnerSystemWorkflowLibraryWorkspace.jsx';
-import ToolPanel from '../public/ownerSystemWorkflow/WorkbenchToolPanel.jsx';
+import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
+import ToolPanel from '../studio/editor/WorkbenchToolPanel.jsx';
 import './profileLibraryPicker.css';
 
 const subscribeNone = () => () => {};

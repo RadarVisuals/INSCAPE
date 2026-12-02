@@ -8,7 +8,7 @@ import { IPFS_GATEWAY_URL, LIBRARY_PAGE_SIZE, LUKSO_CHAIN_ID, LUKSO_RPC_FALLBACK
 import { normalizeProfileAsset } from '../domain/normalizeProfileAsset.js';
 import { resolveContentUrl } from './resolveContentUrl.js';
 import { decodeVerifiedOnchainJsonDataUri } from './onchainDataUri.js';
-import { parseCanonicalAssetId } from '../../profileDocument/domain/assetReference.js';
+import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 import { decodeMetadataPointer, decodeStoredNumber, decodeTokenIdForMetadata } from './lspMetadataDecoding.js';
 
 const LSP5_RECEIVED_ASSETS_SCHEMA = [{

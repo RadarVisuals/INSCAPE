@@ -19,9 +19,9 @@ test('legacy ownership fallback discovers through LSP5 and then verifies each as
 });
 
 test('issued, creator-attributed and currently held relationships remain separate', async () => {
-  const facts = readTarget('src/profileIdentity/data/luksoProfileContractRepository.js');
-  const creations = readTarget('src/creations/data/luksoCreationsRepository.js');
-  const normalized = readTarget('src/creations/domain/normalizeCreation.js');
+  const facts = readTarget('src/profile/identity/data/luksoProfileContractRepository.js');
+  const creations = readTarget('src/library/creations/data/luksoCreationsRepository.js');
+  const normalized = readTarget('src/library/creations/domain/normalizeCreation.js');
   assert.match(facts, /LSP12IssuedAssets\.json/u);
   assert.match(facts, /readRegisterLength\(lsp12Schema\.find\(s => s\.name === 'LSP12IssuedAssets\[\]'\)\.key/u);
   assert.doesNotMatch(facts, /\.getData\(\s*['"]LSP(?:5Received|12Issued)Assets\[\]/u);
@@ -30,7 +30,7 @@ test('issued, creator-attributed and currently held relationships remain separat
   assert.doesNotMatch(creations, /\bHold\s*\(/u);
   for (const field of ['viewedProfileIsCreator', 'creatorAttributionLevel', 'ownershipKnown',
     'isOwnedByViewedProfile', 'currentOwnerAddress']) assert.match(normalized, new RegExp(`\\b${field}\\b`, 'u'));
-  const { projectLibraryAssetUnion } = await import(pathToFileURL(resolve(targetRoot, 'src/lattice/browser/libraryAssetUnion.js')).href);
+  const { projectLibraryAssetUnion } = await import(pathToFileURL(resolve(targetRoot, 'src/library/browser/libraryAssetUnion.js')).href);
   const profileAddress = '0x1111111111111111111111111111111111111111';
   const contractAddress = '0x2222222222222222222222222222222222222222';
   const [created] = projectLibraryAssetUnion({ profileAddress, createdAssets: [{
@@ -44,9 +44,9 @@ test('issued, creator-attributed and currently held relationships remain separat
 
 test('metadata dossiers require provenance and do not convert creator evidence into owner authority', () => {
   const owned = readTarget('src/library/domain/normalizeProfileAsset.js');
-  const created = readTarget('src/creations/domain/normalizeCreation.js');
-  const publishedAsset = readTarget('src/profileDocument/domain/profileDocumentV9Asset.js');
-  const dossier = readTarget('src/profileDocument/components/profileDocumentV9AssetDossier.js');
+  const created = readTarget('src/library/creations/domain/normalizeCreation.js');
+  const publishedAsset = readTarget('src/publication/domain/profileDocumentV9Asset.js');
+  const dossier = readTarget('src/profile/profileDocumentV9AssetDossier.js');
   assert.match(owned, /fieldProvenance/u);
   assert.match(created, /fieldProvenance/u);
   assert.match(publishedAsset, /fieldProvenance\?\.creators/u);

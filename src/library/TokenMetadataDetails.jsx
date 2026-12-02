@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LUKSO_CHAIN_ID } from './config.js';
-import { parseCanonicalAssetId } from '../profileDocument/domain/assetReference.js';
+import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 
 function readableToken(id, standard) {
   const identity = standard === 'LSP8' && parseCanonicalAssetId(id);

@@ -1,8 +1,8 @@
 import { disconnect as disconnectWagmi, getConnection, reconnect, watchConnection } from '@wagmi/core';
 import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
-import { resolveStandaloneUniversalProfile } from '../store/universalProfileValidation.js';
+import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
-import { interfaceTheme } from '../interfaceTheme.js';
+import { interfaceTheme } from '../app/theme/interfaceTheme.js';
 import { STANDALONE_WALLET_STORAGE_KEY } from './standaloneWalletLoader.js';
 
 export const isEmbeddedApplication = () => typeof window !== 'undefined' && window.parent !== window;

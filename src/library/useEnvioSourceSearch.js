@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { luksoEnvioProfileRepository } from './data/luksoEnvioProfileRepository.js';
-import { luksoCreationsRepository } from '../creations/data/luksoCreationsRepository.js';
+import { luksoCreationsRepository } from './creations/data/luksoCreationsRepository.js';
 import { envioSourceFilters } from './data/envioSourceFilters.js';
-import { projectLibraryAssetUnion } from '../lattice/browser/libraryAssetUnion.js';
+import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
 
 export default function useEnvioSourceSearch(profile, criteria, enabled) {
   const { query = '', collection = 'all', relationship = 'all' } = criteria;

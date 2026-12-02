@@ -1,4 +1,4 @@
-import { intersectsViewport } from '../navigation/initialArtworkPaint.js';
+import { intersectsViewport } from '../app/navigation/initialArtworkPaint.js';
 import { useEffect, useState } from 'react';
 import { useArtworkGeometry } from './ArtworkGeometry.jsx';
 

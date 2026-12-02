@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyWorkspace } from '../domain/libraryWorkspace.js';
 import { loadLibraryWorkspace } from '../storage/libraryWorkspaceStorage.js';
-import { createOwnerLatticeCategoryCommands } from '../../public/useOwnerLatticeBrowser.js';
+import { createOwnerLatticeCategoryCommands } from '../useOwnerLatticeBrowser.js';
 import { flushLibraryWorkspace, resetLibraryStoreForTests, useLibraryStore } from './useLibraryStore.js';
-import { adaptLatticeProductionBrowserData } from '../../lattice/browser/latticeProductionBrowserAdapter.js';
-import { categoryMembershipState } from '../../lattice/browser/browserWorkspaceModel.js';
+import { adaptLatticeProductionBrowserData } from '../browser/latticeProductionBrowserAdapter.js';
+import { categoryMembershipState } from '../browser/browserWorkspaceModel.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const OTHER_PROFILE = '0x2222222222222222222222222222222222222222';

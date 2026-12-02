@@ -1,5 +1,5 @@
-import { hasExactKeys as exact } from '../recordValidation.js';
-import { validateProfileDocumentV9Asset } from '../profileDocument/domain/profileDocumentV9Asset.js';
+import { hasExactKeys as exact } from '../app/recordValidation.js';
+import { validateProfileDocumentV9Asset } from '../publication/domain/profileDocumentV9Asset.js';
 import { validKeeperSwim } from './keeperSwim.js';
 
 export const MAX_KEEPER_DOCKS = 4;

@@ -1,4 +1,4 @@
-import { hasExactKeys } from '../recordValidation.js';
+import { hasExactKeys } from '../app/recordValidation.js';
 // One set of bounds/defaults for authored settings, tools and the motion model.
 export const KEEPER_SWIM_FIELDS = Object.freeze({
   speed: { label: 'Swim speed', unit: 'px/s', min: 80, max: 900, step: 10, default: 420 },

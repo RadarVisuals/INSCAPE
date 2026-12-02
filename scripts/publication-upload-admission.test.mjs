@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../src/systemWorkflow/domain/systemWorkflowDraft.js';
-import { PROFILE_PUBLICATION_FORMAT } from '../src/profileDocument/domain/constants.js';
-import { buildProfileDocumentV9 } from '../src/profileDocument/domain/profileDocumentV9Builder.js';
+import { createEmptySystemWorkflowDraft } from '../src/studio/saving/domain/systemWorkflowDraft.js';
+import { PROFILE_PUBLICATION_FORMAT } from '../src/publication/domain/constants.js';
+import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
 import { readUploadPolicy } from '../netlify/lib/publicationUploadAuth.mjs';
 import { createUploadQuota } from '../netlify/lib/publicationUploadQuota.mjs';

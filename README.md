@@ -20,14 +20,28 @@ npm run build      # productiebuild in dist/
 
 ## Waar staat wat
 
-| Map | Inhoud |
-| --- | --- |
-| `src/` | De app zelf (React) |
-| `netlify/` | Serverfuncties: veilig uploaden naar IPFS via Pinata |
-| `public/` | Lettertypes en vaste afbeeldingen |
-| `docs/` | Deploy-instructies, LUKSO-regels en alpha-support |
-| `scripts/` | Build-hulpjes |
-| `browser-tests/` | Tests die de app in een echte browser bedienen |
+```
+src/
+  app/          App, navigatie, menu's, thema, alpha-support
+  profile/      profielkaart en profielpagina
+  gallery/      gepubliceerde scapes bekijken
+  studio/
+    editor/     de canvas-editor
+    saving/     opslaan, ongedaan maken, back-up, lokale drafts
+    composition/  image/  text/  shape/  colour/
+  library/      library, curation en de asset-browser
+  artwork/      kunstwerken tekenen (SVG, rasters)
+  publication/  publiceren naar IPFS en het Universal Profile
+  keeper/       Keeper en zijn signalen
+  wallet/       inloggen met je Universal Profile
+  signIn/       het inlogscherm
+  ui/           gedeelde knoppen, iconen en vensters
+  types/        typebeschrijvingen voor de editor
+netlify/        serverfuncties: veilig uploaden naar IPFS via Pinata
+public/         lettertypes en vaste afbeeldingen
+docs/           deployen, LUKSO-regels, alpha-support
+scripts/        build-hulpjes
+```
 
 ## Online zetten
 

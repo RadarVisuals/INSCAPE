@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, Settings2, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { WorkbenchWindow } from '../public/ownerSystemWorkflow/DisplayInstrumentWindow.jsx';
-import WorkbenchUtilityPanel from '../public/ownerSystemWorkflow/WorkbenchUtilityPanel.jsx';
-import { removeWorkbenchModule } from '../systemWorkflow/removeWorkbenchModule.js';
-import { resolvePublishedAssetUrl } from '../profileDocument/domain/publishedAssetUrl.js';
+import { WorkbenchWindow } from '../studio/editor/DisplayInstrumentWindow.jsx';
+import WorkbenchUtilityPanel from '../studio/editor/WorkbenchUtilityPanel.jsx';
+import { removeWorkbenchModule } from '../studio/saving/removeWorkbenchModule.js';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import { resolveLibraryImageAsset } from '../library/resolveLibraryImageAsset.js';
 import { KEEPER_DOCK_SIZE, KEEPER_SIZE, keeperSize, keeperMovement } from './keeper.js';
 import { saveKeeperDock } from './keeperSession.js';
 import { useKeeperMotion } from './useKeeperMotion.js';
-import { useWorkbenchActions, useWorkbenchView } from '../public/ownerSystemWorkflow/WorkbenchViewContext.js';
+import { useWorkbenchActions, useWorkbenchView } from '../studio/editor/WorkbenchViewContext.js';
 import { useKeeperRig } from './useKeeperRig.js';
 import { KeeperRigArtwork } from './KeeperRigArtwork.jsx';
 import { KeeperSwimControls } from './KeeperSwimControls.jsx';
-import useWorkbenchUtilityWindow from '../public/ownerSystemWorkflow/useWorkbenchUtilityWindow.js';
+import useWorkbenchUtilityWindow from '../studio/editor/useWorkbenchUtilityWindow.js';
 import KeeperDockContent from './KeeperDockContent.jsx';
 import { KeeperConversation } from './KeeperConversation.jsx';
 import { keeperSwim } from './keeperSwim.js';
-import '../public/ownerSystemWorkflow/displayInstruments.css';
-import '../public/ownerSystemWorkflow/workbenchSharedTools.css';
+import '../studio/editor/displayInstruments.css';
+import '../studio/editor/workbenchSharedTools.css';
 import './keeper.css';
 
 function KeeperDock({ record, index, initialPresentation, store, profileAddress, hostRef, registerTarget,

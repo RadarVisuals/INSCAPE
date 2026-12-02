@@ -1,7 +1,7 @@
 import { LUKSO_CHAIN_ID, LUKSO_INDEXER_URL, IPFS_GATEWAY_URL, LIBRARY_PAGE_SIZE, normalizeProfileAddress } from '../config.js';
 import { normalizeProfileAsset } from '../domain/normalizeProfileAsset.js';
 import { metadataImages, metadataFiles } from './metadataImages.js';
-import { parseCanonicalAssetId } from '../../profileDocument/domain/assetReference.js';
+import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 
 // Official HTTP API: https://docs.lukso.network/tools/apis/indexer-api/
 // Hold/Token/Asset fields checked against the mainnet schema on 2026-10-31.

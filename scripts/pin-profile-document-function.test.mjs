@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../src/systemWorkflow/domain/systemWorkflowDraft.js';
-import { buildProfileDocumentV9 } from '../src/profileDocument/domain/profileDocumentV9Builder.js';
-import { createStudioComposition } from '../src/systemWorkflow/domain/studioComposition.js';
-import { createWorkbenchCollection } from '../src/systemWorkflow/domain/workbenchCollection.js';
-import { buildCanvasPublication, buildGalleryRemoval, canvasPublicationCandidates, resolvePublicationBaseline } from '../src/profileDocument/domain/canvasPublication.js';
-import { canonicalSerializeProfileDocumentV9 } from '../src/profileDocument/domain/profileDocumentV9Serialization.js';
+import { createEmptySystemWorkflowDraft } from '../src/studio/saving/domain/systemWorkflowDraft.js';
+import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
+import { createStudioComposition } from '../src/studio/saving/domain/studioComposition.js';
+import { createWorkbenchCollection } from '../src/studio/saving/domain/workbenchCollection.js';
+import { buildCanvasPublication, buildGalleryRemoval, canvasPublicationCandidates, resolvePublicationBaseline } from '../src/publication/domain/canvasPublication.js';
+import { canonicalSerializeProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Serialization.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
 import { memoryQuotaStore, uploadTestPolicy, uploadTestChallenge, uploadTestVerifier, UPLOAD_TEST_NOW, UPLOAD_TEST_SIGNER } from './fixtures/publicationUpload.mjs';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { libraryPreviewCandidates, libraryPreviewUrl, libraryFileFormat } from './libraryImagePreview.js';
-import { assetForPlacement } from '../../systemWorkflow/domain/placementMedia.js';
+import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 import { imageHeaderDimensions, readImageHeaderDimensions } from './imageHeaderDimensions.js';
 
 const original = 'https://api.universalprofile.cloud/image/QmArtwork/character.webp';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useProfileIdentity } from '../profileIdentity/state/useProfileIdentity.js';
-import LibraryArtworkImage from '../public/ownerSystemWorkflow/LibraryArtworkImage.jsx';
+import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
+import LibraryArtworkImage from '../studio/editor/LibraryArtworkImage.jsx';
 
 export default function AccountAvatar({ account, model, children }) {
   const [failed, setFailed] = useState([]);

@@ -1,5 +1,5 @@
 import { LUKSO_CHAIN_ID } from '../library/config.js';
-import { parseCanonicalAssetId } from '../profileDocument/domain/assetReference.js';
+import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 
 const text = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';
 const traitValue = value => ['string', 'number', 'boolean'].includes(typeof value) ? String(value).slice(0, 400) : '';

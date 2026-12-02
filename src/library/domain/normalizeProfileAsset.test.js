@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStableAssetId, normalizeProfileAsset } from './normalizeProfileAsset.js';
-import { buildProfileDocumentV9Asset, validateProfileDocumentV9Asset } from '../../profileDocument/domain/profileDocumentV9Asset.js';
-import { createProfileDocumentV9AssetDossier } from '../../profileDocument/components/profileDocumentV9AssetDossier.js';
+import { buildProfileDocumentV9Asset, validateProfileDocumentV9Asset } from '../../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentV9AssetDossier } from '../../profile/profileDocumentV9AssetDossier.js';
 
 const owner = '0xf3c189819fd5b042f692983bfbfd57ab607ee709';
 const contract = '0x1111111111111111111111111111111111111111';

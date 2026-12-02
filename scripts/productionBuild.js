@@ -431,7 +431,7 @@ function entryKey(manifest) {
 }
 
 function ownerKey(manifest) {
-  const ownerPaths = ['src/public/OwnerSystemWorkflowShell.jsx'];
+  const ownerPaths = ['src/studio/OwnerSystemWorkflowShell.jsx'];
   const key = Object.keys(manifest).find((candidate) => ownerPaths.some((path) => normalize(candidate).endsWith(`/${path}`)
     || normalize(candidate) === path)) || Object.keys(manifest).find((candidate) => {
     const record = manifest[candidate];
@@ -462,9 +462,9 @@ function cssFiles(manifest, keys) {
 // remain excluded until opened; aggregate core budgets still cover all of them.
 export async function measureWorkspaceRoutes(outputDirectory, manifest, initialKeys, ownerRuntimeGraph) {
   const routes = {
-    publicAbout: 'src/profileDocument/components/ProfileOverview.jsx',
-    publicGallery: 'src/profileDocument/components/PublishedCanvasGallery.jsx',
-    studioEditing: 'src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx',
+    publicAbout: 'src/profile/ProfileOverview.jsx',
+    publicGallery: 'src/profile/PublishedCanvasGallery.jsx',
+    studioEditing: 'src/studio/editor/OwnerSystemWorkflowRuntime.jsx',
   };
   const startupJs = new Set([...initialKeys].map(key => manifest[key].file));
   const startupCss = new Set(cssFiles(manifest, initialKeys));
@@ -621,7 +621,7 @@ export function productionBuildHygienePlugin() {
 }
 
 export function diagnosticsEnvironmentPlugin() {
-  const selectedSource = readFileSync(resolve(process.cwd(), 'src/public/ownerRuntimeSelected.js'), 'utf8');
+  const selectedSource = readFileSync(resolve(process.cwd(), 'src/studio/ownerRuntimeSelected.js'), 'utf8');
   const ownerRuntimeSelection = selectedSource.match(/OWNER_RUNTIME_SELECTION\s*=\s*'([^']+)'/u)?.[1];
   if (ownerRuntimeSelection !== 'SYSTEM_WORKFLOW') {
     throw new TypeError(`Unsupported owner runtime build selection: ${String(ownerRuntimeSelection)}`);

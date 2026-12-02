@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Settings2, X } from 'lucide-react';
-import { useWorkbenchView } from '../public/ownerSystemWorkflow/WorkbenchViewContext.js';
+import { useWorkbenchView } from '../studio/editor/WorkbenchViewContext.js';
 
 const KeeperAIConversation = import.meta.env.DEV ? lazy(() => import('./KeeperAIConversation.jsx')) : null;
 

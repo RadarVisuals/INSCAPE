@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../src/systemWorkflow/domain/systemWorkflowDraft.js';
-import { buildProfileDocumentV9 } from '../src/profileDocument/domain/profileDocumentV9Builder.js';
-import { createProfileDocumentV9AssetResolver } from '../src/profileDocument/domain/profileDocumentV9Asset.js';
-import { uploadProfileDocument } from '../src/profileDocument/storage/profileDocumentUploadClient.js';
+import { createEmptySystemWorkflowDraft } from '../src/studio/saving/domain/systemWorkflowDraft.js';
+import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
+import { createProfileDocumentV9AssetResolver } from '../src/publication/domain/profileDocumentV9Asset.js';
+import { uploadProfileDocument } from '../src/publication/storage/profileDocumentUploadClient.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/public/ownerSystemWorkflow/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/studio/editor/ownerSystemWorkflowDevelopmentFixture.js';
 import { memoryQuotaStore, uploadTestContext, uploadTestPolicy, uploadTestVerifier,
   UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from './fixtures/publicationUpload.mjs';
 

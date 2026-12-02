@@ -1,4 +1,4 @@
-import { isRecord as record, hasExactKeys as keys } from '../recordValidation.js';
+import { isRecord as record, hasExactKeys as keys } from '../app/recordValidation.js';
 export const KEEPER_DIALOGUE_FORMAT = 'inscape.keeper-dialogue';
 export const KEEPER_DIALOGUE_MAX_BYTES = 256 * 1024;
 const id = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/u.test(value) && !['__proto__', 'constructor', 'prototype'].includes(value);

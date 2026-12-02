@@ -1,6 +1,6 @@
-import { createProfileDocumentV9AssetResolver } from '../profileDocument/domain/profileDocumentV9Asset.js';
-import { resolvePublishedAssetUrl } from '../profileDocument/domain/publishedAssetUrl.js';
-import { decodeOwnerSystemWorkflowAssetDimensions } from '../public/ownerSystemWorkflow/ownerSystemWorkflowAssetDimensions.js';
+import { createProfileDocumentV9AssetResolver } from '../publication/domain/profileDocumentV9Asset.js';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { decodeOwnerSystemWorkflowAssetDimensions } from '../studio/editor/ownerSystemWorkflowAssetDimensions.js';
 
 // Canonical source metadata belongs to Library; each receiving module adds its
 // own placement/behavior only after resolution. No cache or extra saved copy.

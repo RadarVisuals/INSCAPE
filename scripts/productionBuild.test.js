@@ -9,9 +9,9 @@ import { analyzeProductionBuild, assertNoProhibitedProductionArtifacts, assertSa
 
 const removeTree = (path) => rm(path, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
 
-const graph = (leaks = []) => ({ ownerModules: ['/src/public/OwnerSystemWorkflowShell.jsx'], entries: [{ file: 'assets/app-a.js' }],
+const graph = (leaks = []) => ({ ownerModules: ['/src/studio/OwnerSystemWorkflowShell.jsx'], entries: [{ file: 'assets/app-a.js' }],
   standaloneWallet: { source: 'src/wallet/standaloneWalletSession.js', file: 'assets/wallet-a.js' },
-  ownerChunks: [{ file: 'assets/system-workflow-a.js', modules: ['/src/public/OwnerSystemWorkflowShell.jsx'] }], leaks });
+  ownerChunks: [{ file: 'assets/system-workflow-a.js', modules: ['/src/studio/OwnerSystemWorkflowShell.jsx'] }], leaks });
 
 async function fixture(root, suffix = 'a') {
   await mkdir(resolve(root, '.vite'), { recursive: true }); await mkdir(resolve(root, 'assets'), { recursive: true });
@@ -22,7 +22,7 @@ async function fixture(root, suffix = 'a') {
     '_standalone-wallet.js': { file: `assets/wallet-${suffix}.js`, name: 'standaloneWalletSession', isDynamicEntry: true,
       imports: ['_shared.js'], dynamicImports: ['_wallet-icon.js'] },
     '_wallet-icon.js': { file: `assets/wallet-icon-${suffix}.js` },
-    'src/public/OwnerSystemWorkflowShell.jsx': { file: `assets/system-workflow-${suffix}.js`, isDynamicEntry: true, imports: ['_shared.js'], css: [`assets/system-workflow-${suffix}.css`] },
+    'src/studio/OwnerSystemWorkflowShell.jsx': { file: `assets/system-workflow-${suffix}.js`, isDynamicEntry: true, imports: ['_shared.js'], css: [`assets/system-workflow-${suffix}.css`] },
   };
   await writeFile(resolve(root, '.vite/manifest.json'), JSON.stringify(manifest));
   const runtimeGraph = graph();
@@ -108,8 +108,8 @@ test('Composition route costs deduplicate startup and shared files and exclude u
   try {
     await fixture(root, 'route');
     const manifest = JSON.parse(await readFile(resolve(root, '.vite/manifest.json'), 'utf8'));
-    const publicKey = 'src/profileDocument/components/ProfileOverview.jsx';
-    const editorKey = 'src/public/ownerSystemWorkflow/OwnerSystemWorkflowRuntime.jsx';
+    const publicKey = 'src/profile/ProfileOverview.jsx';
+    const editorKey = 'src/studio/editor/OwnerSystemWorkflowRuntime.jsx';
     manifest['C:/work/' + publicKey] = { file: 'assets/public.js', imports: ['_shared.js'], css: ['assets/app-route.css'] };
     manifest['gallery-facade'] = { src: 'R:\\work\\src\\profileDocument\\components\\PublishedCanvasGallery.jsx', file: 'assets/reader.js' };
     manifest[editorKey] = { file: 'assets/editor.js', imports: ['_shared.js'] };
@@ -137,8 +137,8 @@ test('manifest classification accepts Vite internal owner facade keys after a ne
     await fixture(root, 'facade');
     const manifestPath = resolve(root, '.vite/manifest.json');
     const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-    manifest['_OwnerSystemWorkflowShell-facade.js'] = manifest['src/public/OwnerSystemWorkflowShell.jsx'];
-    delete manifest['src/public/OwnerSystemWorkflowShell.jsx'];
+    manifest['_OwnerSystemWorkflowShell-facade.js'] = manifest['src/studio/OwnerSystemWorkflowShell.jsx'];
+    delete manifest['src/studio/OwnerSystemWorkflowShell.jsx'];
     await writeFile(manifestPath, JSON.stringify(manifest));
     const report = await analyzeProductionBuild(root);
     assert.equal(report.ownerJavaScript.length, 1);

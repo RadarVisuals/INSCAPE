@@ -1,8 +1,8 @@
 import { getStore } from '@netlify/blobs';
 import { UploadServiceError } from './publicationUploadAuth.mjs';
 import { normalizeProfileAddress } from '../../src/library/config.js';
-import { isValidCid } from '../../src/profileDocument/domain/cidValidation.js';
-import { PROFILE_DOCUMENT_LIMITS } from '../../src/profileDocument/domain/constants.js';
+import { isValidCid } from '../../src/publication/domain/cidValidation.js';
+import { PROFILE_DOCUMENT_LIMITS } from '../../src/publication/domain/constants.js';
 
 export function publicationQuotaStore(signal) {
   return getStore({ name: 'inscape-publication-uploads', consistency: 'strong',

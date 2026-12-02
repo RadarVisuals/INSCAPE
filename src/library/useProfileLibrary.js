@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { curatedAssetIds, curatedDisplayAssets, curatedImages } from './curationStore.js';
-import useOwnerLatticeBrowser from '../public/useOwnerLatticeBrowser.js';
-import useOwnerSystemWorkflowDevelopmentAuthorities from '../public/ownerSystemWorkflow/useOwnerSystemWorkflowDevelopmentAuthorities.js';
+import useOwnerLatticeBrowser from './useOwnerLatticeBrowser.js';
+import useOwnerSystemWorkflowDevelopmentAuthorities from '../studio/editor/useOwnerSystemWorkflowDevelopmentAuthorities.js';
 import {
   decodeOwnerSystemWorkflowAssetDimensions,
   ownerSystemWorkflowDecodedAsset,
-} from '../public/ownerSystemWorkflow/ownerSystemWorkflowAssetDimensions.js';
+} from '../studio/editor/ownerSystemWorkflowAssetDimensions.js';
 
 function assetMap(assets, records) {
   const map = new Map();

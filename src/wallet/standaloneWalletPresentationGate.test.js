@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const sessionSource = readFileSync(new URL('./standaloneWalletSession.js', import.meta.url), 'utf8');
-const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8');
+const appSource = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 
 test('standalone sign-in reports an explicit modal close signal', () => {
   assert.match(sessionSource, /onClose: \(\) => onSignInClose\?\.\(\)/);

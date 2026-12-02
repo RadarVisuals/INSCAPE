@@ -3,7 +3,7 @@ import test from 'node:test';
 import { encodeDataSourceWithHash } from '@erc725/erc725.js';
 import { keccak256 } from 'viem';
 import { createLuksoRpcProfileRepository } from './luksoRpcProfileRepository.js';
-import { createLsp8CollectionMetadataResolver } from '../../creations/data/lsp8CollectionMetadataResolver.js';
+import { createLsp8CollectionMetadataResolver } from '../creations/data/lsp8CollectionMetadataResolver.js';
 
 const profile = '0x84841412e9f66e360c6da5f9dba11b8e88d87ea8';
 const lsp8 = '0x1111111111111111111111111111111111111111';

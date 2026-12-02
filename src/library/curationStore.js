@@ -1,5 +1,5 @@
-import { projectLibraryDisplayAsset } from '../lattice/browser/latticeProductionBrowserAdapter.js';
-import { parseCanonicalAssetId } from '../profileDocument/domain/assetReference.js';
+import { projectLibraryDisplayAsset } from './browser/latticeProductionBrowserAdapter.js';
+import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 import { imageResourceIdentity } from './data/resolveContentUrl.js';
 import { setFolderImage, setFolderAssets } from './domain/libraryWorkspace.js';
 

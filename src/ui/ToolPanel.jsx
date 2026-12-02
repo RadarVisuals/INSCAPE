@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { clampOwnerSystemWorkflowWindowPosition, resizeWorkbenchWindow, WORKBENCH_RESIZE_EDGES } from '../public/ownerSystemWorkflow/ownerSystemWorkflowWindowGeometry.js';
-import '../public/ownerSystemWorkflow/workbenchToolPanel.css';
+import { clampOwnerSystemWorkflowWindowPosition, resizeWorkbenchWindow, WORKBENCH_RESIZE_EDGES } from '../studio/editor/ownerSystemWorkflowWindowGeometry.js';
+import '../studio/editor/workbenchToolPanel.css';
 
 // Screen-only tool chrome. Artwork, camera, selection and saving stay with callers.
 export default function ToolPanel({ label, title, titleContent, moveLabel, headerContent, headerActions, children, onClose, active = false, zIndex = active ? 85 : 84, onActivate, chrome, className = '', frame, onFrameChange: setFrame, panelRef, closeLabel, onMoveStart, onMove, onMoveEnd, minimumWidth = 280, minimumHeight = 240, topBoundaryRef, boundsRef, navigationTop = 0, fitContentHeight = false, preservePreferredFrame = false, resizable = true, hidden = false, edgeMargin = 8, resizeEdges, deferFrameChange, floatingFrame, ...surfaceProps }) {

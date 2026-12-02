@@ -1,10 +1,10 @@
 import { keccak256 } from 'viem';
-import { PROFILE_DOCUMENT_LIMITS } from '../../src/profileDocument/domain/constants.js';
-import { createProfileDocumentV9Filename, isCanonicalProfileDocumentV9Bytes } from '../../src/profileDocument/domain/profileDocumentV9Serialization.js';
-import { parseProfileDocumentV9Json } from '../../src/profileDocument/domain/profileDocumentV9Validation.js';
-import { isValidCid } from '../../src/profileDocument/domain/cidValidation.js';
-import { PUBLICATION_UPLOAD_PATH } from '../../src/profileDocument/domain/uploadAuthorization.js';
-import { isLocalPublicationOrigin } from '../../src/profileDocument/domain/publicationOrigin.js';
+import { PROFILE_DOCUMENT_LIMITS } from '../../src/publication/domain/constants.js';
+import { createProfileDocumentV9Filename, isCanonicalProfileDocumentV9Bytes } from '../../src/publication/domain/profileDocumentV9Serialization.js';
+import { parseProfileDocumentV9Json } from '../../src/publication/domain/profileDocumentV9Validation.js';
+import { isValidCid } from '../../src/publication/domain/cidValidation.js';
+import { PUBLICATION_UPLOAD_PATH } from '../../src/publication/domain/uploadAuthorization.js';
+import { isLocalPublicationOrigin } from '../../src/publication/domain/publicationOrigin.js';
 import { FUNCTION_RESPONSE_SECURITY_HEADERS } from '../../scripts/productionSecurityPolicy.js';
 import { UploadServiceError, readUploadPolicy, createUploadChallenge, verifyUploadAuthorization, createProfileSignatureVerifier } from '../lib/publicationUploadAuth.mjs';
 import { publicationQuotaStore, createUploadQuota } from '../lib/publicationUploadQuota.mjs';

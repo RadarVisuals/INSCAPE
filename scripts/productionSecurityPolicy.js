@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { localPublicationServiceOrigin } from '../src/profileDocument/domain/publicationOrigin.js';
+import { localPublicationServiceOrigin } from '../src/publication/domain/publicationOrigin.js';
 
 export const NETLIFY_HEADERS_FILE = '_headers';
 

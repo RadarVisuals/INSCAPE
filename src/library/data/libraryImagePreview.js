@@ -1,5 +1,5 @@
 import { UP_IMAGE_SERVICE_URL } from '../config.js';
-import { resolvePublishedAssetUrl } from '../../profileDocument/domain/publishedAssetUrl.js';
+import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 
 export function libraryFileFormat(url, fileType) {
   const mime = String(fileType || '').split(';')[0].toLowerCase();

@@ -1,10 +1,10 @@
-import { authoredStorage, hydrateWorkspace, workspaceSession } from '../../workspace/profileWorkspace.js';
+import { authoredStorage, hydrateWorkspace, workspaceSession } from '../../studio/saving/workspace/profileWorkspace.js';
 import { saveMissingSnapshots } from '../curatedSnapshots.js';
 import { create } from 'zustand';
 import { createLibraryInventoryActions } from './libraryInventoryActions.js';
 import { normalizeProfileAddress } from '../config.js';
-import { useWalletStore } from '../../store/useWalletStore.js';
-import { developmentLog } from '../../diagnostics.js';
+import { useWalletStore } from '../../wallet/useWalletStore.js';
+import { developmentLog } from '../../app/diagnostics.js';
 import {
   createFolder,
   createCategorySection,

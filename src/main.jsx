@@ -1,9 +1,9 @@
 // src/main.jsx
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App.jsx';
-import './index.css';
-import './interfaceTheme.js';
+import App from './app/App.jsx';
+import './app/theme/index.css';
+import './app/theme/interfaceTheme.js';
 
 if (import.meta.env.PROD) {
   window.addEventListener('vite:preloadError', (event) => {
@@ -16,7 +16,7 @@ const developmentPath = window.location.pathname.replace(/\/+$/, '');
 const systemWorkflowDevelopmentRoute = import.meta.env.DEV
   && developmentPath === '/development/owner/system-workflow';
 const OwnerSystemWorkflowDevelopmentEntrance = import.meta.env.DEV
-  ? React.lazy(() => import('./public/ownerSystemWorkflow/OwnerSystemWorkflowDevelopmentEntrance.jsx'))
+  ? React.lazy(() => import('./studio/editor/OwnerSystemWorkflowDevelopmentEntrance.jsx'))
   : null;
 
 const developmentEntrance = systemWorkflowDevelopmentRoute && OwnerSystemWorkflowDevelopmentEntrance

@@ -2,8 +2,8 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createPublicClient, hashMessage, http } from 'viem';
 import { lukso } from 'viem/chains';
 import { ERC165_ABI, LUKSO_CHAIN_ID, LUKSO_RPC_URL, LSP0_ERC165_INTERFACE_ID } from '../../src/library/config.js';
-import { PROFILE_PUBLICATION_FORMAT } from '../../src/profileDocument/domain/constants.js';
-import { assertUploadPermit, uploadAuthorizationMessage, UPLOAD_AUTH_LIFETIME_MS } from '../../src/profileDocument/domain/uploadAuthorization.js';
+import { PROFILE_PUBLICATION_FORMAT } from '../../src/publication/domain/constants.js';
+import { assertUploadPermit, uploadAuthorizationMessage, UPLOAD_AUTH_LIFETIME_MS } from '../../src/publication/domain/uploadAuthorization.js';
 
 export class UploadServiceError extends Error {
   constructor(code, message, status = 503, retryAfter = null) { super(message); Object.assign(this, { code, status, retryAfter }); }
