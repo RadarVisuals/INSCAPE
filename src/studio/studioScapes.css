@@ -311,3 +311,6 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-overview .studio-scape-thumbnail { transition: none; }
 }
+
+/* Width and height side by side under the canvas size choice. */
+.studio-dialog .composition-start-size { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

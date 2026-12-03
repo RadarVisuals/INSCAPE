@@ -37,6 +37,7 @@
 .editor-menu-form, .editor-menu-error { box-sizing: border-box; width: 100%; padding: 12px; margin: 0; border: 1px solid var(--tactile-edge); border-radius: var(--editor-control-radius); background: var(--tactile-face); }
 .editor-menu-form { display: grid; gap: 12px; }
 .editor-menu-form label { display: grid; gap: 6px; }
+.editor-menu-form .composition-start-size { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .editor-menu-form :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--tactile-edge); background: var(--tactile-well); color: inherit; font: inherit; }
 .editor-menu-form > div { display: flex; gap: 8px; }
 .editor-menu-form button, .editor-menu-error button { padding: 8px 12px; border: 1px solid var(--tactile-edge); background: var(--tactile-face); color: inherit; font: inherit; }

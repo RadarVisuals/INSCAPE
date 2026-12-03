@@ -194,8 +194,8 @@ export default function StudioOverview({
           <CompositionDetailsForm
             creating
             onCancel={closeDialog}
-            onSave={({ name, layout }) => {
-              const id = store.createComposition(name, { layout });
+            onSave={({ name, layout, size }) => {
+              const id = store.createComposition(name, { layout, size });
               if (!id) throw compositionSaveError(store);
               openEditor(id);
             }}

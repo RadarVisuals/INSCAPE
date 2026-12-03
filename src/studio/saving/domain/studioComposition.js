@@ -5,17 +5,19 @@ import { applyCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS } from '../../compo
 import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
 import { assertValidStudioDraft, createBlankCompositionDraft } from './studioDraft.js';
-import { DEFAULT_CANVAS_AREA } from './canvasArea.js';
+import { CANVAS_START_SIZES, validCanvasArea } from './canvasArea.js';
 
-export function createStudioComposition(layout) {
+export function createStudioComposition(layout, size = CANVAS_START_SIZES.landscape) {
+  const area = { left: 0, top: 0, width: size?.width, height: size?.height };
+  if (!validCanvasArea(area)) throw new Error('Use a canvas size of whole pixels between 1 and 16384.');
   const blank = createCompositionEditorDocument();
-  if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, COMPOSITION_LAYOUT_DEFAULTS, 1));
+  if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
   if (layout !== 'canvas') throw new Error('Choose Canvas or Bento.');
-  return { ...blank, canvas: { ...blank.canvas, area: { ...DEFAULT_CANVAS_AREA } } };
+  return { ...blank, canvas: { ...blank.canvas, area } };
 }
 
-export function createStudioDraft(profileAddress, layout = 'canvas') {
-  const { version, ...content } = createStudioComposition(layout);
+export function createStudioDraft(profileAddress, layout = 'canvas', size) {
+  const { version, ...content } = createStudioComposition(layout, size);
   return { ...createBlankCompositionDraft(profileAddress), ...content };
 }
 

@@ -1,6 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import CompositionStartLayout from '../../ui/CompositionStartLayout.jsx';
+import CompositionStartSize from '../../ui/CompositionStartSize.jsx';
+import { CANVAS_START_SIZES } from '../saving/domain/canvasArea.js';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
@@ -39,6 +41,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
   const [form, setForm] = useState(null), [name, setName] = useState('');
   const [startLayout, setStartLayout] = useState('canvas');
+  const [startSize, setStartSize] = useState(() => ({ ...CANVAS_START_SIZES.landscape }));
   const [error, setError] = useState(''), [sizeOpen, setSizeOpen] = useState(false);
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
@@ -130,9 +133,10 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       {(form === 'new' || form === 'rename') && <form role="dialog" aria-label={form === 'new' ? 'New composition' : 'Rename composition'} className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
         onSubmit={event => { event.preventDefault(); if (perform(() => {
-          if (form === 'new') documentNavigation.create(name.trim(), startLayout);
+          if (form === 'new') documentNavigation.create(name.trim(), startLayout, startSize);
           else documentNavigation.rename(name.trim());
         })) closeForm(); }}>
+        {form === 'new' && <CompositionStartSize value={startSize} onChange={setStartSize} />}
         {form === 'new' && <CompositionStartLayout value={startLayout} onChange={setStartLayout} />}
         <label>Composition name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
         <div><button type="submit">{form === 'new' ? 'Create composition' : 'Save name'}</button><button type="button" onClick={closeForm}>Cancel</button></div>

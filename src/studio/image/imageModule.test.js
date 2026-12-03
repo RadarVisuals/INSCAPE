@@ -106,7 +106,7 @@ test('Image duplication rejects stale, wrong-profile and failed saves without a 
   const id = duplicateImageModule(f.store, profile, record, { position: { left: 7990, top: 7990 } });
   const after = f.store.getDraft(), copy = after.imageModules.find(item => item.id === id);
   assert.equal(copy.visibility, 'PRIVATE'); assert.equal(copy.artwork, null);
-  assert.deepEqual(after.canvas.imageModules.find(item => item.id === id).position, { left: 1992 - copy.width, top: 3992 - copy.height });
+  assert.deepEqual(after.canvas.imageModules.find(item => item.id === id).position, { left: 1912 - copy.width, top: 1072 - copy.height });
   assert.deepEqual(after.canvas.imageModules.find(item => item.id === record.id), before.canvas.imageModules[0], 'duplicating preserves the saved source placement');
 });
 

@@ -182,7 +182,7 @@ test('Text creation saves default and requested space positions atomically', () 
   const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: canvas });
   const draft = f.store.getDraft();
   assert.deepEqual(draft.canvas.texts[0], canvas.texts[0], 'existing live layout survives creation');
-  assert.deepEqual(draft.canvas.texts[1], { id, open: true, frame: { left: 1272, top: 930.25, width: 720, height: 680 } });
+  assert.deepEqual(draft.canvas.texts[1], { id, open: true, frame: { left: 1192, top: 392, width: 720, height: 680 } });
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, draft.canvas);
   const edge = addTextModule(f.store, profile, { position: { left: 7990, top: -100 } });

@@ -273,11 +273,11 @@ export function createStudioDraftStore({
         ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, layout?: 'canvas' | 'bento', generateId?: () => string}} [options] */
-    createComposition(name, { canvas: canvas, layout, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, layout?: 'canvas' | 'bento', size?: { width: number, height: number }, generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, layout, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
       const collection = withCurrentLayout(canvas);
-      const fresh = createStudioDraft(activeProfileAddress, layout);
+      const fresh = createStudioDraft(activeProfileAddress, layout, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
       const next = appendComposition(collection, id, name, fresh);
