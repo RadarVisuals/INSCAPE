@@ -21,7 +21,7 @@ function stream(bytes) {
 }
 
 function repositoryFor(document) {
-  const text = document?.version === 9 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
+  const text = document?.version === 10 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
   const bytes = new TextEncoder().encode(text);
   const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
   return createLuksoPublishedProfileRepository({
@@ -31,11 +31,11 @@ function repositoryFor(document) {
   });
 }
 
-test('default resolver consumes exact v9 bytes while preserving profile authority and routing behavior', async () => {
+test('default resolver consumes exact bytes while preserving profile authority and routing behavior', async () => {
   const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
   const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
-    profileIdentity: { name: 'Resolved v9' }, studioDraft: draft,
+    profileIdentity: { name: 'Resolved' }, studioDraft: draft,
   });
   const result = await repositoryFor(document).resolve(PROFILE);
   assert.equal(result.status, PUBLISHED_PROFILE_STATUS.RESOLVED);
@@ -49,15 +49,15 @@ test('default resolver consumes exact v9 bytes while preserving profile authorit
   assert.equal(mismatchResult.errorCode, 'PROFILE_MISMATCH');
 });
 
-test('v9 resolver parser rejects every hash-valid v1-v8 shape without migration', async () => {
-  for (let version = 1; version <= 8; version += 1) {
+test('resolver rejects every hash-valid v1-v9 shape without migration', async () => {
+  for (let version = 1; version <= 9; version += 1) {
     const result = await repositoryFor({ documentType: 'OS_UNDERNEATH_PROFILE', version }).resolve(PROFILE);
     assert.equal(result.status, PUBLISHED_PROFILE_STATUS.INVALID);
     assert.equal(result.errorCode, 'INVALID_DOCUMENT');
   }
 });
 
-test('v9 resolver rejects hash-valid formatted and reordered documents as noncanonical', async () => {
+test('resolver rejects hash-valid formatted and reordered documents as noncanonical', async () => {
   const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
@@ -79,7 +79,7 @@ test('v9 resolver rejects hash-valid formatted and reordered documents as noncan
   }
 });
 
-test('v9 resolver rejects hash-valid UTF-8 BOM-prefixed canonical JSON bytes', async () => {
+test('resolver rejects hash-valid UTF-8 BOM-prefixed canonical JSON bytes', async () => {
   const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
