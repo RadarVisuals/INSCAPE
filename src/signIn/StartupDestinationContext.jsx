@@ -17,17 +17,17 @@ export function StartupDestinationReady() {
 }
 
 export function StartupReloadButton() {
-  return <button className="published-profile-retry" type="button" onClick={() => window.location.reload()}>RELOAD</button>;
+  return <button className="published-profile-retry" type="button" onClick={() => window.location.reload()}>Reload</button>;
 }
 
-export function StartupDestinationFailure({ title = 'WORLD COULD NOT BE OPENED', children }) {
+export function StartupDestinationFailure({ title = 'Inscape could not be opened', children }) {
   return <main className="published-profile-status" data-published-focus-fallback tabIndex={-1}
     data-menu-surface  aria-label={title}>
     <StartupDestinationReady />
     <section className="published-profile-status__card" role="alert">
-      <header><span>INSCAPE</span><h1>{title}</h1></header>
+      <header><h1>{title}</h1></header>
       <div className="published-profile-status__body">
-        <p>The interface could not finish loading. Reload to try again.</p>
+        <p>Something went wrong while loading. Reloading usually fixes it.</p>
         <div className="published-profile-actions"><StartupReloadButton /></div>
         {children}
       </div>

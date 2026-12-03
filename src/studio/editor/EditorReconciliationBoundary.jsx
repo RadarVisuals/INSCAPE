@@ -119,30 +119,11 @@ function ReconciliationSession(props) {
   if (waiting || state === 'LOADING') return null;
   if (state === 'ERROR')
     return (
-      <StartupDestinationFailure title="Local workspace could not be opened">
-        <p>The saved drafts could not be read. They have not been replaced.</p>
-        <p>
-          Details: {failure?.code}
-          {failure?.reason ? ` / ${failure.reason}` : ''}
-        </p>
-        {failure?.issues?.map((issue, index) => (
-          <p key={index}>
-            {issue.path}: {issue.code}
-            {issue.message ? ` — ${issue.message}` : ''}
-          </p>
-        ))}
-        {failure?.store && (
-          <StudioBackupControls
-            store={failure.store}
-            storage={reviewStorage ?? globalThis.localStorage}
-            onRestored={warning => {
-              if (!warning) reopen();
-            }}
-          />
-        )}
+      <StartupDestinationFailure title="Your local drafts could not be opened">
+        <p>The drafts saved in this browser could not be read, for example because they come from an older version of Inscape. Nothing has been overwritten.</p>
         {failure?.fingerprint && (
           <>
-            <p>Discard this profile’s unreadable local drafts. Published scapes stay online.</p>
+            <p>Start fresh by removing this profile’s unreadable drafts. Everything you published stays online.</p>
             <button
               className="published-profile-retry"
               type="button"
@@ -152,11 +133,33 @@ function ReconciliationSession(props) {
                 setResetting(true);
               }}
             >
-              {resetting ? 'RESETTING…' : 'RESET LOCAL DRAFT AND RELOAD'}
+              {resetting ? 'Resetting…' : 'Reset local drafts and reload'}
             </button>
           </>
         )}
         {resetError && <p role="alert">{resetError}</p>}
+        {failure?.store && (
+          <StudioBackupControls
+            store={failure.store}
+            storage={reviewStorage ?? globalThis.localStorage}
+            onRestored={warning => {
+              if (!warning) reopen();
+            }}
+          />
+        )}
+        <details className="published-profile-details">
+          <summary>Technical details</summary>
+          <code>
+            {failure?.code}
+            {failure?.reason ? ` / ${failure.reason}` : ''}
+          </code>
+          {failure?.issues?.map((issue, index) => (
+            <code key={index}>
+              {issue.path}: {issue.code}
+              {issue.message ? ` — ${issue.message}` : ''}
+            </code>
+          ))}
+        </details>
       </StartupDestinationFailure>
     );
   if (props.canvasOverviewRequested || props.initialNew)

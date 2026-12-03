@@ -16,16 +16,16 @@ const emptyEntries = [];
 const emptySnapshot = { entries: emptyEntries };
 
 const STATUS_COPY = Object.freeze({
-  CONTEXT_REQUIRED: ['PROFILE CONTEXT REQUIRED', 'Open the installed app from a Universal Profile, or provide an explicit profile address while developing locally.'],
-  LOADING: ['RESOLVING PUBLISHED PROFILE', 'Reading and verifying the profile document.'],
-  UNAVAILABLE: ['PROFILE UNAVAILABLE', 'This Universal Profile has not published an INSCAPE profile document.'],
-  INVALID: ['INVALID PUBLISHED PROFILE', 'The published pointer or document could not be verified.'],
-  ERROR: ['PROFILE TEMPORARILY UNAVAILABLE', 'The public network or content gateway could not be reached.']
+  CONTEXT_REQUIRED: ['Which profile?', 'Open Inscape from a Universal Profile, or add a profile address to the link while developing.'],
+  LOADING: ['Opening profile…', 'Reading and checking the published profile.'],
+  UNAVAILABLE: ['Nothing published yet', 'This Universal Profile has not published anything on Inscape.'],
+  INVALID: ['This publication can’t be read', 'The published profile could not be verified. It may come from an older version of Inscape. Publishing again from Studio replaces it.'],
+  ERROR: ['Profile temporarily unavailable', 'The LUKSO network or the IPFS gateway could not be reached. Try again in a moment.']
 });
 
 function RetryButton({ state, onRetry }) {
   return <button type="button" className="published-profile-retry" onClick={onRetry} disabled={state?.busy}
-    aria-disabled={state?.busy} aria-busy={state?.busy}>{state?.busy ? 'RETRYING…' : 'RETRY'}</button>;
+    aria-disabled={state?.busy} aria-busy={state?.busy}>{state?.busy ? 'Trying again…' : 'Try again'}</button>;
 }
 
 function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
@@ -35,11 +35,11 @@ function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
     data-published-focus-fallback tabIndex="-1" aria-label="Published profile status">
     {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && <StartupDestinationReady />}
     <section className="published-profile-status__card" role="status" aria-busy={state?.busy}>
-      <header><span>PUBLIC PROFILE</span><h1>{title}</h1></header>
+      <header><h1>{title}</h1></header>
       <div className="published-profile-status__body">
         <p>{message}</p><code>{state?.address}</code>
         <div className="published-profile-actions">
-          {onReviewReplacement && <button type="button" onClick={onReviewReplacement}>Review replacement in Studio</button>}
+          {onReviewReplacement && <button type="button" onClick={onReviewReplacement}>Publish again from Studio</button>}
           {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && state?.status !== 'CONTEXT_REQUIRED' && <RetryButton state={state} onRetry={onRetry} />}
         </div>
         {supportRequired && <AlphaSupportPanel
@@ -49,7 +49,6 @@ function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
           phase="PUBLISHED_PROFILE_RESOLUTION" providerCategory="RPC_OR_IPFS_GATEWAY"
           profileAddress={state.address} routeClass="PUBLISHED_VISITOR"  />}
       </div>
-      <footer><span>INSCAPE / PUBLIC WORLD</span><span>{state?.status || 'ERROR'}</span></footer>
     </section>
   </main>;
 }

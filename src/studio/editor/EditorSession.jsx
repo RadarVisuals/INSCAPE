@@ -153,7 +153,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   if (openingError) return <main className="published-profile-status" data-published-focus-fallback tabIndex={-1}>
     <StartupDestinationReady />
     <section className="published-profile-status__card">
-      <header><span>INSCAPE</span><h1>Scape unavailable</h1></header>
+      <header><h1>Scape unavailable</h1></header>
       <div className="published-profile-status__body">
         <p role="alert">{openingError}</p>
         <button type="button" className="published-profile-retry" onClick={props.onReturnToWorks || props.onManageCompositions}>Back to {props.returnLabel || 'Studio'}</button>

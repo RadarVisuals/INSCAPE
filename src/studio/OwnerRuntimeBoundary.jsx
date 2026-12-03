@@ -24,7 +24,7 @@ export class OwnerRuntimeErrorBoundary extends Component {
 
   render() {
     if (this.state.error) {
-      return <StartupDestinationFailure title="The owner workspace could not be loaded.">
+      return <StartupDestinationFailure title="Studio could not be opened">
         <AlphaSupportPanel compact code={ALPHA_SUPPORT_CODES.UNEXPECTED_APPLICATION_ERROR}
           phase="OWNER_RUNTIME" routeClass="OWNER" error={this.state.error}
           developmentDetails={import.meta.env.DEV ? developmentErrorDetails(this.state.error) : undefined} />

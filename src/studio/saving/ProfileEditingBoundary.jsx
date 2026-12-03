@@ -26,7 +26,7 @@ function EditingSession({ profileAddress, children, onView, viewLabel = 'View pu
   return <main className="published-profile-status" data-menu-surface >
     {!loading && <StartupDestinationReady />}
     <section className="published-profile-status__card" data-editor-lease-loading={loading || undefined} aria-label="Profile editing access">
-      <header><span>INSCAPE</span><h1>{loading ? 'Checking editing access…' : 'This tab is view-only'}</h1></header>
+      <header><h1>{loading ? 'Checking editing access…' : 'This tab is view-only'}</h1></header>
       <div className="published-profile-status__body">
         <p role="status">{status === 'busy'
           ? 'This profile is being edited in another tab. Close that editor or leave Studio before editing here.'
@@ -34,7 +34,7 @@ function EditingSession({ profileAddress, children, onView, viewLabel = 'View pu
             : status === 'released' ? 'Editing access was released when you left this page. Try editing here again.'
               : status === 'unavailable' ? 'The browser could not reserve editing access. Try again.'
             : 'Editing requires browser support for exclusive access. Use a supported browser on localhost or HTTPS, then try again.'}</p>
-        <p>No local draft has been replaced. Viewing a published workspace shows its last published version, not private edits.</p>
+        <p>No local draft has been replaced. Viewing shows the last published version, not your private edits.</p>
         <div className="published-profile-actions">
           {!loading && <button type="button" className="published-profile-retry" onClick={({ currentTarget: button }) => {
             // The recovery button is about to unmount. Keep keyboard focus in
