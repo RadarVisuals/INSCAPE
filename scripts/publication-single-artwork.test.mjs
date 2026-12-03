@@ -43,5 +43,8 @@ test('local single-artwork Image publishes through challenge, signature and host
   assert.deepEqual(responses, [{ status: 200, origin }, { status: 201, origin }]);
   assert.equal(result.cid, CID);
   assert.equal(uploadedBytes, result.artifact.text);
-  assert.deepEqual(JSON.parse(uploadedBytes).compositions[0].content.imageModules[0].artwork, document.compositions[0].content.imageModules[0].artwork);
+  const image = JSON.parse(uploadedBytes).compositions[0].layers.find(layer => layer.type === 'image');
+  const artwork = document.compositions[0].content.imageModules[0].artwork;
+  assert.deepEqual({ id: image.artworkId, crop: image.crop, transform: image.transform, media: image.asset.media, asset: image.asset.id },
+    { id: artwork.id, crop: artwork.crop, transform: artwork.transform, media: artwork.asset.media, asset: artwork.asset.stableAssetId });
 });

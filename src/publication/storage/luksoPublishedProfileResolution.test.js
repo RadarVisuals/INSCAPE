@@ -21,7 +21,7 @@ function stream(bytes) {
 }
 
 function repositoryFor(document) {
-  const text = document?.version === 11 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
+  const text = document?.documentType === 'inscape.profile' ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
   const bytes = new TextEncoder().encode(text);
   const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
   return createLuksoPublishedProfileRepository({
