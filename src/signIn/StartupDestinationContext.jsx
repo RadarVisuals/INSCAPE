@@ -38,8 +38,6 @@ export function StartupDestinationFailure({ title = 'Inscape could not be opened
 export class StartupDestinationBoundary extends Component {
   state = { error: null };
   static getDerivedStateFromError(error) { return { error: error || new Error('Unknown error') }; }
-  componentDidCatch(error, info) { this.setState({ where: String(info?.componentStack || '').trim().split('\n').slice(0, 6).join('\n') }); }
-
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
@@ -48,8 +46,6 @@ export class StartupDestinationBoundary extends Component {
       <details className="published-profile-details">
         <summary>Technical details</summary>
         <code>{String(error.name || 'Error')}: {String(error.message || '').slice(0, 300)}</code>
-        <code style={{ whiteSpace: 'pre-wrap' }}>{String(error.stack || '').split('\n').slice(0, 6).join('\n')}</code>
-        {this.state.where && <code style={{ whiteSpace: 'pre-wrap' }}>{this.state.where}</code>}
       </details>
     </StartupDestinationFailure>;
   }
