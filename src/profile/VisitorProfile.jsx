@@ -22,7 +22,7 @@ function ProfileCardPortrait({ identity, officialProfile }) {
     const measure = () => setPixels(Math.ceil(node.getBoundingClientRect().width * window.devicePixelRatio));
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(node, { box: 'device-pixel-content-box' });
+    observer.observe(node);
     window.addEventListener('resize', measure);
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
