@@ -64,8 +64,8 @@ test('resolver rejects hash-valid formatted and reordered documents as noncanoni
     studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
   const file = JSON.parse(canonicalSerializeProfileDocument(document));
-  const { version, ...rest } = file;
-  for (const text of [JSON.stringify(file, null, 2), JSON.stringify({ ...rest, version })]) {
+  const { assets, ...rest } = file;
+  for (const text of [JSON.stringify(file, null, 2), JSON.stringify({ ...rest, assets })]) {
     assert.notEqual(text, canonicalSerializeProfileDocument(document));
     const bytes = new TextEncoder().encode(text);
     const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
