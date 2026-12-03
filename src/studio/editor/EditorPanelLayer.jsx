@@ -9,9 +9,9 @@ function PanelPresence({ children, id, panels }) {
   return (
     <div
       aria-hidden={!state.present || undefined}
-      className="system-workflow__panel-presence"
+      className="studio__panel-presence"
       data-panel-phase={state.phase}
-      data-system-workflow-panel={id}
+      data-studio-panel={id}
       onTransitionEnd={event => {
         if (event.propertyName === 'opacity') panels.completePanelTransition(id);
       }}
@@ -52,7 +52,7 @@ export default function EditorPanelLayer({
             aria-label="Backup"
             data-workflow-material="tactile"
             data-workflow-finish="flat"
-            className="space-tool-panel system-workflow__settings system-workflow__motion-panel"
+            className="space-tool-panel studio__settings studio__motion-panel"
             inert={show('backup').phase === 'closing' ? '' : undefined}
           >
             <header className="space-tool-panel-header">
@@ -66,7 +66,7 @@ export default function EditorPanelLayer({
                 <X />
               </button>
             </header>
-            <div className="system-workflow__settings-body">
+            <div className="studio__settings-body">
               {backupControls &&
                 cloneElement(backupControls, { disabled: show('backup').phase === 'closing' })}
             </div>

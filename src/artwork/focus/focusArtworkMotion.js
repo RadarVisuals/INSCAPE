@@ -1,15 +1,15 @@
-export const LATTICE_PRODUCTION_FOCUS_OPENING_MS = 460;
+export const FOCUS_OPENING_MS = 460;
 
 // One clock for Editor artwork inspection and whole-cell reading. Returning
 // resumes the last painted pose, including an interrupted opening.
-export function animateLatticeProductionFocus({ from, to, reducedMotion, paint, complete, env = globalThis }) {
+export function animateFocus({ from, to, reducedMotion, paint, complete, env = globalThis }) {
   let frame, disposed = false;
   const start = env.performance.now();
   if (reducedMotion) { paint(to); complete?.(); return () => {}; }
   const tick = now => {
     if (disposed) return;
-    const elapsed = Math.min(1, Math.max(0, (now - start) / LATTICE_PRODUCTION_FOCUS_OPENING_MS));
-    paint(from + (to - from) * latticeProductionFocusOpeningProgress(elapsed));
+    const elapsed = Math.min(1, Math.max(0, (now - start) / FOCUS_OPENING_MS));
+    paint(from + (to - from) * focusOpeningProgress(elapsed));
     if (elapsed < 1) frame = env.requestAnimationFrame(tick);
     else if (complete) frame = env.requestAnimationFrame(() => { if (!disposed) complete(); });
   };
@@ -53,13 +53,13 @@ const solveCurveTime = (progress, x1, x2) => {
   return time;
 };
 
-export function latticeProductionFocusOpeningProgress(progress) {
+export function focusOpeningProgress(progress) {
   const clamped = clampUnit(progress);
   if (clamped === 0 || clamped === 1) return clamped;
   return curve(solveCurveTime(clamped, 0.4, 0.2), 0, 1);
 }
 
-export function interpolateLatticeProductionFocusRectangle(start, end, progress) {
+export function interpolateFocusRectangle(start, end, progress) {
   const amount = clampUnit(progress);
   return {
     left: start.left + ((end.left - start.left) * amount),
@@ -69,7 +69,7 @@ export function interpolateLatticeProductionFocusRectangle(start, end, progress)
   };
 }
 
-export function localizeLatticeProductionFocusRectangle(rectangle, container) {
+export function localizeFocusRectangle(rectangle, container) {
   return {
     left: rectangle.left - container.left,
     top: rectangle.top - container.top,
@@ -85,20 +85,20 @@ const renderRectangle = (rectangle, projection) => projection.swapped ? {
   height: rectangle.width,
 } : rectangle;
 
-export function projectLatticeProductionFocusMediaMotion(placement, dimensions, motion) {
+export function projectFocusMediaMotion(placement, dimensions, motion) {
   const projection = projectStudioTransform(placement.transform, dimensions, placement.crop);
   const sourceOpening = motion.sourceRectangle;
   const sourceVisual = projectArtworkInRectangle(placement, sourceOpening, dimensions).imageRenderRectangle;
   const targetOpening = motion.focusedRectangle;
   const targetVisual = fitNativeMediaRectangle(targetOpening, projection.dimensions);
-  const screenRectangle = interpolateLatticeProductionFocusRectangle(
+  const screenRectangle = interpolateFocusRectangle(
     sourceVisual,
     renderRectangle(targetVisual, projection),
     motion.progress,
   );
   return Object.freeze({
     css: projection.css,
-    rectangle: Object.freeze(localizeLatticeProductionFocusRectangle(
+    rectangle: Object.freeze(localizeFocusRectangle(
       screenRectangle,
       motion.currentRectangle,
     )),
@@ -106,4 +106,4 @@ export function projectLatticeProductionFocusMediaMotion(placement, dimensions, 
 }
 import { projectStudioTransform } from '../../studio/saving/studioTransform.js';
 import { projectArtworkInRectangle } from './focusProjection.js';
-import { fitNativeMediaRectangle } from './focusGeometry.js';
+import { fitNativeMediaRectangle } from '../mediaRectangle.js';

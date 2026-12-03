@@ -201,7 +201,7 @@ export default function SpaceToolbar({
     aria-controls={popup === name ? popupId : undefined} onClick={event => toggle(name, event)} {...props}><CommandIcon icon={icon} /></button>;
 
   if (hidden && popup !== 'commands') return null;
-  return <div ref={rootRef} className="space-toolbar" data-space-toolbar data-system-workflow-overlay
+  return <div ref={rootRef} className="space-toolbar" data-space-toolbar data-studio-overlay
     data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
     {popup && <section ref={popupRef} id={popupId} className="space-toolbar__popup" data-popup={popup} role="dialog" aria-label={title} onKeyDown={navigatePopup}>
       {popup === 'commands' && <div className="space-toolbar__search">

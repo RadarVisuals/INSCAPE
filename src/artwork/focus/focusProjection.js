@@ -1,8 +1,8 @@
 import { placementMediaRectangle } from './placementMediaRectangle.js';
 import { projectStudioTransform } from '../../studio/saving/studioTransform.js';
-import { projectStudioPlacement as projectLatticeProductionPlacement } from '../../studio/saving/studioViewportProjection.js';
-export { projectLatticeProductionPlacement };
-import { projectLatticePixelRectangle, projectLatticeRasterBleedRectangle } from './pixelGeometry.js';
+import { projectStudioPlacement as projectFocusPlacement } from '../../studio/saving/studioViewportProjection.js';
+export { projectFocusPlacement };
+import { projectPixelRectangle, projectRasterBleedRectangle } from './pixelGeometry.js';
 import { projectDisplayPlacementRectangle } from './displayPaintGeometry.js';
 
 export function projectArtworkInRectangle(placement, footprint, mediaDimensions, pixelSnapped = false) {
@@ -29,7 +29,7 @@ export function projectArtworkInRectangle(placement, footprint, mediaDimensions,
   // A fixed-pixel enlargement here changes its relative crop when a scaled
   // animation hands back to layout. Only the pixel-snapped projection needs
   // compensation for independently rounded native-ratio edges.
-  const rasterRectangle = pixelSnapped ? projectLatticeRasterBleedRectangle(imageRectangle, footprint) : imageRectangle;
+  const rasterRectangle = pixelSnapped ? projectRasterBleedRectangle(imageRectangle, footprint) : imageRectangle;
   const imageRenderRectangle = transformed.swapped ? {
     left: rasterRectangle.left + ((rasterRectangle.width - rasterRectangle.height) / 2),
     top: rasterRectangle.top + ((rasterRectangle.height - rasterRectangle.width) / 2),
@@ -45,12 +45,12 @@ export function projectArtworkInRectangle(placement, footprint, mediaDimensions,
   });
 }
 
-export function projectLatticeProductionArtwork(placement, field, mediaDimensions, displayScale) {
+export function projectFocusArtwork(placement, field, mediaDimensions, displayScale) {
   return projectArtworkInRectangle(placement, displayScale === undefined
-    ? projectLatticeProductionPlacement(placement, field)
+    ? projectFocusPlacement(placement, field)
     : projectDisplayPlacementRectangle(placement, field, displayScale), mediaDimensions);
 }
 
-export function projectLatticeProductionPixelArtwork(placement, field, mediaDimensions) {
-  return projectArtworkInRectangle(placement, projectLatticePixelRectangle(placement, field), mediaDimensions, true);
+export function projectFocusPixelArtwork(placement, field, mediaDimensions) {
+  return projectArtworkInRectangle(placement, projectPixelRectangle(placement, field), mediaDimensions, true);
 }

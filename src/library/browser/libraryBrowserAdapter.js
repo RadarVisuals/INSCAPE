@@ -24,7 +24,7 @@ function resolveBrowserPreviewUrl(value) {
   }
 }
 
-export function adaptLatticeProductionBrowserAsset(asset, profileAddress, acceptCreated = false) {
+export function adaptLibraryBrowserAsset(asset, profileAddress, acceptCreated = false) {
   const ownerAddress = normalizeProfileAddress(asset?.ownerAddress);
   const identity = parseCanonicalAssetId(asset?.id);
   const createdForProfile = acceptCreated && Boolean(creatorRelationshipForProfile(asset, profileAddress));
@@ -76,7 +76,7 @@ export function projectLibraryDisplayAsset(asset, identity) {
   };
 }
 
-export function adaptLatticeProductionBrowserData({
+export function adaptLibraryBrowserData({
   assets,
   error = null,
   profileAddress,
@@ -104,7 +104,7 @@ export function adaptLatticeProductionBrowserData({
   let rejectedAssetCount = 0;
   const seen = new Set();
   for (const candidate of Array.isArray(assets) ? assets : []) {
-    const accepted = adaptLatticeProductionBrowserAsset(candidate, profile);
+    const accepted = adaptLibraryBrowserAsset(candidate, profile);
     if (!accepted || seen.has(accepted.stableAssetId)) {
       rejectedAssetCount += 1;
       continue;

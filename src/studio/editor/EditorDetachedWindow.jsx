@@ -27,14 +27,14 @@ const EditorDetachedWindow = forwardRef(function EditorDetachedWindow({
   title,
   titleContent,
 }, ref) {
-  const rootClassName = `system-workflow__detached-window${className ? ` ${className}` : ''}`;
-  const contentClassName = `system-workflow__detached-window-surface${surfaceClassName ? ` ${surfaceClassName}` : ''}`;
+  const rootClassName = `studio__detached-window${className ? ` ${className}` : ''}`;
+  const contentClassName = `studio__detached-window-surface${surfaceClassName ? ` ${surfaceClassName}` : ''}`;
   const header = <header ref={headerRef} style={compactContent ? { display: 'none' } : undefined}
-    className={`system-workflow__detached-window-titlebar${objectToolbar ? ' editor-object-toolbar space-tool-controls' : ''}`}
+    className={`studio__detached-window-titlebar${objectToolbar ? ' editor-object-toolbar space-tool-controls' : ''}`}
     data-workflow-material={objectToolbar ? 'tactile' : undefined} data-workflow-finish={objectToolbar ? 'flat' : undefined}
     data-workflow-palette={objectToolbar ? 'editor' : undefined} {...headerPointerProps}>
     {titleContent ?? <strong title={title}>{title}</strong>}
-    <span className="system-workflow__detached-window-controls">{controls}</span>
+    <span className="studio__detached-window-controls">{controls}</span>
   </header>;
   return <Element aria-label={ariaLabel} className={rootClassName} data-workflow-material={['tactile', 'flat'].includes(chrome) ? 'tactile' : undefined} data-workflow-finish={chrome === 'flat' ? 'flat' : undefined} data-window-active={active || undefined} data-space-pan={spacePan || undefined} data-space-view-id={viewId} data-window-chrome={chrome}  data-detached-window data-floating ref={ref} style={style}>
     {background}

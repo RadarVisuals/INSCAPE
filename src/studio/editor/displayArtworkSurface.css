@@ -11,7 +11,7 @@
   object-view-box: var(--display-media-viewbox);
 }
 
-.lattice-production-placement__opening:has(.display-artwork-surface),
-.lattice-production-focus-artwork:has(.display-artwork-surface),
-.lattice-production-focus-artwork__opening:has(.display-artwork-surface) { overflow: visible; }
+.focus-placement__opening:has(.display-artwork-surface),
+.focus-artwork:has(.display-artwork-surface),
+.focus-artwork__opening:has(.display-artwork-surface) { overflow: visible; }
 }

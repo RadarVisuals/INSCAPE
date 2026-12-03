@@ -3,17 +3,17 @@ import { FIRST_COMPOSITION_ID } from '../saving/domain/compositionCollection.js'
 import EditorShell from '../EditorShell.jsx';
 import {
   createEditorReviewStorage,
-  OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY,
-  OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
-  OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES,
-  OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE,
+  STUDIO_REVIEW_ACTIVITY,
+  STUDIO_REVIEW_ASSETS,
+  STUDIO_REVIEW_CATEGORIES,
+  STUDIO_REVIEW_PROFILE,
 } from './editorDevelopmentFixture.js';
 
 export default function EditorDevelopmentEntrance() {
   const storage = useMemo(createEditorReviewStorage, []);
-  return <EditorShell ownerAuthoringEnabled workspaceProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE} viewedProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE}
-    requestedWorkId={FIRST_COMPOSITION_ID} reviewStorage={storage} reviewAssets={OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS} reviewCategories={OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES}
-    reviewActivity={OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY}
+  return <EditorShell ownerAuthoringEnabled workspaceProfileAddress={STUDIO_REVIEW_PROFILE} viewedProfileAddress={STUDIO_REVIEW_PROFILE}
+    requestedWorkId={FIRST_COMPOSITION_ID} reviewStorage={storage} reviewAssets={STUDIO_REVIEW_ASSETS} reviewCategories={STUDIO_REVIEW_CATEGORIES}
+    reviewActivity={STUDIO_REVIEW_ACTIVITY}
     publishedResolution={{ status: 'UNAVAILABLE' }}
     reviewProfile={{
       name: 'RADAR VISUALS',

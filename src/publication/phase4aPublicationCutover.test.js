@@ -31,7 +31,7 @@ test('active upload, CID, resolver, and Visitor boundaries are v9-only with no p
   assert.match(resolver, /NON_CANONICAL_DOCUMENT/);
   assert.doesNotMatch(resolver, /documentParser/);
   assert.match(activeVisitor, /ProfileDocumentPreview/);
-  assert.doesNotMatch(activeVisitor, /VisitorLatticeWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
+  assert.doesNotMatch(activeVisitor, /VisitorWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
   for (const text of [publisher, resolver, uploadClient, uploadFunction, activeVisitor]) {
     assert.doesNotMatch(text, /OSUnderneathProfileDocument|4a5b4ddee4f353a47d88a0ad908a9ff0bee45f7d31158b2d79ddafd15817cb4e/);
   }
@@ -46,6 +46,6 @@ test('prepared publication UI reuses canonical v9 upload, CID, wallet, and read-
   assert.match(systemPublicationUi, /publication\.publish\(\)/);
   assert.match(systemPublicationUi, /confirmed\?\.result\?\.document/);
   assert.doesNotMatch(systemPublicationUi, /buildProfileDocumentV8|canonicalSerializeProfileDocument\(|version 8/i);
-  assert.match(runtimeSelector, /OWNER_RUNTIME_SELECTION = 'SYSTEM_WORKFLOW'/);
+  assert.match(runtimeSelector, /OWNER_RUNTIME_SELECTION = 'EDITOR'/);
   assert.match(runtimeSelector, /import\('\.\/EditorShell\.jsx'\)/);
 });

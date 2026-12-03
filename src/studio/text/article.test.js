@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createArticle, assertArticle, validTextModules, ARTICLE_ALIGNMENTS, textAppearance } from './domain/article.js';
-import { displayTextArticle } from '../saving/domain/displayText.js';
 import { addTextModule, saveTextModule } from './textSession.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
@@ -207,9 +206,6 @@ test('new Text has a visible background while saved transparent and legacy artic
   const legacy = createArticle(); delete legacy.appearance;
   assertArticle(legacy); assert.equal(textAppearance(legacy).frame, true);
   assert.equal(textAppearance(legacy).background, '#101111');
-  const display = displayTextArticle({ content: 'Existing Display label', font: 'sora', size: 20, color: '#ffffff', alignment: 'left', bold: false, italic: false });
-  assert.equal(display.appearance.background, null);
-  assert.equal(display.appearance.compact, true);
 });
 
 test('title size is optional and survives draft, publication and restore independently of body size', () => {

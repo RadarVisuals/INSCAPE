@@ -14,7 +14,7 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
   const transactionUrl = /^0x[0-9a-f]{64}$/i.test(transactionHash || '')
     ? `${lukso.blockExplorers.default.url}/tx/${transactionHash}` : null;
   return createPortal(<CameraPointPanel title={removed ? 'Removed from Gallery' : 'Published successfully'} onClose={onClose} closeLabel="Dismiss publication confirmation"
-    className="publication-confirmation system-workflow__token-scope" data-lattice-menu-surface
+    className="publication-confirmation studio__token-scope" data-menu-surface
     aria-label="Publication complete">
     <div className="camera-point-body">
     <div role="status" aria-live="polite" aria-atomic="true">

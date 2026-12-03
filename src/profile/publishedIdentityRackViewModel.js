@@ -14,7 +14,7 @@ function publishedAvatarAsset(identityPresentation) {
 }
 
 export function createPublishedIdentityRackViewModel({ contractFacts, document, identity, locationLike = globalThis.location } = {}) {
-  const publishedPresentation = document?.identityPresentation || document?.lattice?.identityPresentation;
+  const publishedPresentation = document?.identityPresentation;
   if (!publishedPresentation) return null;
   const identityPresentation = {
     ...publishedPresentation,

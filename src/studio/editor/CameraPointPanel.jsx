@@ -8,7 +8,7 @@ import './cameraPointPanel.css';
 export default function CameraPointPanel({ title, onClose, closeLabel = `Close ${title}`, closeDisabled,
   className = '', children, ...props }) {
   return <aside aria-label={title} {...props}
-    className={`space-tool-panel camera-point-panel system-workflow__token-scope system-workflow__motion-panel ${className}`}
+    className={`space-tool-panel camera-point-panel studio__token-scope studio__motion-panel ${className}`}
     data-workflow-material="tactile" data-workflow-finish="flat">
     <header className="space-tool-panel-header"><h2>{title}</h2>
       <button type="button" className="space-tool-panel-close" aria-label={closeLabel} title={closeLabel}

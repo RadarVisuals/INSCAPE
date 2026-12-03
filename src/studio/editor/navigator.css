@@ -2,7 +2,7 @@
   width: calc(100% - 20px); height: 85px; margin: 10px; padding: 0; border: 1px solid var(--tactile-edge); border-radius: var(--tactile-radius-control); background: var(--tactile-well); overflow: hidden; }
 .navigator-map[data-dragging] { cursor: grabbing; }
 .navigator-map[aria-disabled] { cursor: default; }
-.navigator-map:focus, .system-workflow .navigator-map[data-pointer-focus]:focus, .ds-studio .navigator-map[data-pointer-focus]:focus { outline: none; }
+.navigator-map:focus, .studio .navigator-map[data-pointer-focus]:focus, .ds-studio .navigator-map[data-pointer-focus]:focus { outline: none; }
 .navigator-map:not([data-pointer-focus]):focus-visible { outline: 2px solid var(--tactile-ink); outline-offset: 2px; }
 .navigator-map-view { position: absolute; box-sizing: border-box; transform: translate(-50%, -50%); border: 1px solid var(--tactile-accent); pointer-events: none; }
 .navigator-miniature { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

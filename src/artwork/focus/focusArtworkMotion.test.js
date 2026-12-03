@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  LATTICE_PRODUCTION_FOCUS_OPENING_MS,
-  projectLatticeProductionFocusMediaMotion,
+  FOCUS_OPENING_MS,
+  projectFocusMediaMotion,
 } from './focusArtworkMotion.js';
 
 test('production focus artwork retains the accepted opening duration', () => {
-  assert.equal(LATTICE_PRODUCTION_FOCUS_OPENING_MS, 460);
+  assert.equal(FOCUS_OPENING_MS, 460);
 });
 
 test('one focus geometry projection preserves rotated media ratio for the entire handoff', () => {
@@ -15,7 +15,7 @@ test('one focus geometry projection preserves rotated media ratio for the entire
     mat: { enabled: false, color: '#090a0a', inset: { top: 0, right: 0, bottom: 0, left: 0 } },
     transform: { quarterTurns: 1, mirrorX: false, mirrorY: false },
   };
-  const rectangles = [0, 0.2, 0.5, 0.8, 1].map((progress) => projectLatticeProductionFocusMediaMotion(
+  const rectangles = [0, 0.2, 0.5, 0.8, 1].map((progress) => projectFocusMediaMotion(
     placement,
     { width: 800, height: 400 },
     {

@@ -6,13 +6,13 @@ const failure = (code, message) => Object.assign(new Error(message), { code });
 export function createSpaceSession({ store }) {
   const profile = store.getProfileAddress();
   function transact(makeCandidate, options = {}) {
-    if (store.getProfileAddress() !== profile) throw failure('SYSTEM_WORKFLOW_OPERATION_STALE', 'This profile is no longer active.');
+    if (store.getProfileAddress() !== profile) throw failure('STUDIO_OPERATION_STALE', 'This profile is no longer active.');
     const generation = store.getGeneration();
     const candidate = makeCandidate(store.getDraft());
     if (candidate === null) return false;
     const document = assertValidStudioDraft(candidate);
     if (!store.commitCompletedOperation(document, { ...options, expectedGeneration: generation })) {
-      throw failure('SYSTEM_WORKFLOW_OPERATION_STALE', 'The change could not be saved. Storage may be unavailable or the draft changed in another tab.');
+      throw failure('STUDIO_OPERATION_STALE', 'The change could not be saved. Storage may be unavailable or the draft changed in another tab.');
     }
     return true;
   }

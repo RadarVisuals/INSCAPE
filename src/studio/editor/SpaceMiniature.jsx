@@ -4,7 +4,7 @@ import ShapeSurface from '../shape/ShapeSurface.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/focus/focusGeometry.js';
+import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
 import ArticleView from '../text/ArticleView.jsx';
 import { articleFlowSlice } from '../text/articleFlow.js';
 import { textWindowStyle, textOutputStyle } from '../text/domain/article.js';

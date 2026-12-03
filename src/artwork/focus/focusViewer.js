@@ -1,4 +1,4 @@
-export const DEFAULT_LATTICE_FOCUS_VIEWER_CONFIG = Object.freeze({
+export const DEFAULT_FOCUS_VIEWER_CONFIG = Object.freeze({
   horizontalMargin: 48,
   verticalMargin: 40,
   verticalArtworkScale: 0.72,
@@ -31,7 +31,7 @@ export function focusViewerPresentationDimensions(entry) {
     : dimensions;
 }
 
-export function focusedViewerRectangle(originRectangle, viewport, config = DEFAULT_LATTICE_FOCUS_VIEWER_CONFIG) {
+export function focusedViewerRectangle(originRectangle, viewport, config = DEFAULT_FOCUS_VIEWER_CONFIG) {
   const origin = normalizeViewerRectangle(originRectangle, 'originRectangle');
   const viewportWidth = finitePositive(Number(viewport?.width), 'viewport.width');
   const viewportHeight = finitePositive(Number(viewport?.height), 'viewport.height');

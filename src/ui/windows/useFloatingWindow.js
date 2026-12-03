@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  LATTICE_FLOATING_WINDOW_RESIZE_STEP,
+  FLOATING_WINDOW_RESIZE_STEP,
   clampFloatingWindowPosition,
   clampFloatingWindowSize,
   initialFloatingWindowPosition,
@@ -17,7 +17,7 @@ export const readFloatingWindowViewport = () => ({
   width: globalThis.innerWidth || 1280,
 });
 
-export const LATTICE_FLOATING_WINDOW_MOVE_CLICK_THRESHOLD = 3;
+export const FLOATING_WINDOW_MOVE_CLICK_THRESHOLD = 3;
 
 export function captureFloatingWindowPointer(event) {
   event.currentTarget.setPointerCapture(event.pointerId);
@@ -80,7 +80,7 @@ export default function useFloatingWindow({
     event.preventDefault();
     event.stopPropagation();
     captureFloatingWindowPointer(event);
-    const rack = event.currentTarget.closest('[data-lattice-chrome]');
+    const rack = event.currentTarget.closest('[data-chrome]');
     markFloatingWindowResizing(rack, true);
     resizeGestureRef.current = {
       point: { x: event.clientX, y: event.clientY }, position: windowPosition, rack, size: windowSize,
@@ -109,7 +109,7 @@ export default function useFloatingWindow({
     event.preventDefault();
     event.stopPropagation();
     captureFloatingWindowPointer(event);
-    const rack = event.currentTarget.closest('[data-lattice-chrome]');
+    const rack = event.currentTarget.closest('[data-chrome]');
     markFloatingWindowResizing(rack, true);
     resizeGestureRef.current = {
       axis: 'width', point: { x: event.clientX, y: event.clientY }, position: windowPosition, rack, size: windowSize,
@@ -131,7 +131,7 @@ export default function useFloatingWindow({
     const direction = event.key === 'ArrowLeft' ? -1 : 1;
     const nextSize = resizeFloatingWindowRightEdge(
       windowSize,
-      direction * LATTICE_FLOATING_WINDOW_RESIZE_STEP,
+      direction * FLOATING_WINDOW_RESIZE_STEP,
       viewport,
     );
     event.preventDefault();
@@ -159,7 +159,7 @@ export default function useFloatingWindow({
     event.stopPropagation();
     globalThis.clearTimeout(suppressMoveClickTimeoutRef.current);
     suppressMoveClickRef.current = false;
-    const rectangle = event.currentTarget.closest('[data-lattice-chrome]')?.getBoundingClientRect();
+    const rectangle = event.currentTarget.closest('[data-chrome]')?.getBoundingClientRect();
     moveGestureRef.current = {
       allowInteractiveTarget,
       moved: false,
@@ -177,7 +177,7 @@ export default function useFloatingWindow({
       x: event.clientX - gesture.point.x,
       y: event.clientY - gesture.point.y,
     };
-    if (Math.abs(delta.x) + Math.abs(delta.y) > LATTICE_FLOATING_WINDOW_MOVE_CLICK_THRESHOLD) {
+    if (Math.abs(delta.x) + Math.abs(delta.y) > FLOATING_WINDOW_MOVE_CLICK_THRESHOLD) {
       gesture.moved = true;
     }
     setWindowPosition(moveFloatingWindow(gesture.position, {

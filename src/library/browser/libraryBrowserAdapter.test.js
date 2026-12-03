@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyWorkspace } from '../domain/libraryWorkspace.js';
-import { adaptLatticeProductionBrowserAsset, adaptLatticeProductionBrowserData } from './libraryBrowserAdapter.js';
+import { adaptLibraryBrowserAsset, adaptLibraryBrowserData } from './libraryBrowserAdapter.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const OTHER_PROFILE = '0x2222222222222222222222222222222222222222';
@@ -39,7 +39,7 @@ test('real Browser adaptation validates owner scope, canonical identity, media, 
     tables: { placements: [{ id: 'legacy-placement' }] },
   };
   const before = structuredClone(workspace);
-  const result = adaptLatticeProductionBrowserData({
+  const result = adaptLibraryBrowserData({
     assets: [asset()], profileAddress: PROFILE, progress: { resolved: 1, total: 1 }, status: 'ready', workspace,
   });
 
@@ -67,13 +67,13 @@ test('real Browser adaptation validates owner scope, canonical identity, media, 
 
 test('placement eligibility allows bounded on-demand browser decoding when metadata dimensions are unresolved', () => {
   const workspace = createEmptyWorkspace(PROFILE);
-  const missingDimensions = adaptLatticeProductionBrowserData({
+  const missingDimensions = adaptLibraryBrowserData({
     assets: [asset({ imageWidth: null })], profileAddress: PROFILE, workspace,
   }).assets[0];
-  const missingMedia = adaptLatticeProductionBrowserData({
+  const missingMedia = adaptLibraryBrowserData({
     assets: [asset({ thumbnailUrl: null, imageUrl: null, originalImageUrl: null })], profileAddress: PROFILE, workspace,
   }).assets[0];
-  const unsupportedMedia = adaptLatticeProductionBrowserData({
+  const unsupportedMedia = adaptLibraryBrowserData({
     assets: [asset({ mediaType: 'video' })], profileAddress: PROFILE, workspace,
   }).assets[0];
   assert.equal(missingDimensions.placeable, true);
@@ -85,7 +85,7 @@ test('placement eligibility allows bounded on-demand browser decoding when metad
 });
 
 test('preview candidates retain the original metadata URL as fallback after an indexer-derived source', () => {
-  const adapted = adaptLatticeProductionBrowserAsset(asset({
+  const adapted = adaptLibraryBrowserAsset(asset({
     thumbnailUrl: 'https://indexer.example/image/stale',
     imageUrl: 'https://indexer.example/image/stale',
     originalImageUrl: 'https://indexer.example/image/stale',
@@ -102,7 +102,7 @@ test('preview candidates retain the original metadata URL as fallback after an i
 
 test('browser-blocked public IPFS gateways collapse onto the configured canonical gateway', () => {
   const cid = 'bafybeih6feccail34eyaqq6lpa45h66iquxcrrdxp7sxpnu3prrc2xfo4a';
-  const adapted = adaptLatticeProductionBrowserAsset(asset({
+  const adapted = adaptLibraryBrowserAsset(asset({
     thumbnailUrl: `https://ipfs.io/ipfs/${cid}/image.webp`,
     imageUrl: `https://dweb.link/ipfs/${cid}/image.webp`,
     originalImageUrl: `https://ipfs.io/ipfs/${cid}/image.webp`,
@@ -115,7 +115,7 @@ test('browser-blocked public IPFS gateways collapse onto the configured canonica
 
 test('a collection token preview remains visible but cannot masquerade as placeable collection media', () => {
   const tokenId = `0x${'0'.repeat(63)}1`;
-  const preview = adaptLatticeProductionBrowserAsset(asset({ isCollection: true, collectionPreviewTokenId: tokenId }), PROFILE);
+  const preview = adaptLibraryBrowserAsset(asset({ isCollection: true, collectionPreviewTokenId: tokenId }), PROFILE);
   assert.equal(preview.previewSrc, 'https://assets.example/thumbnail.webp');
   assert.equal(preview.collectionPreviewTokenId, tokenId);
   assert.equal(preview.mediaType, 'image');
@@ -131,7 +131,7 @@ test('missing, malformed, duplicate, and cross-profile records fail closed witho
     folders: [{ id: 'category-a', name: 'Category A', assetIds: [ASSET_ID, 'unresolved'], public: false,
       createdAt: 1, updatedAt: 2 }],
   };
-  const result = adaptLatticeProductionBrowserData({
+  const result = adaptLibraryBrowserData({
     assets: [
       asset(),
       asset(),
@@ -149,7 +149,7 @@ test('missing, malformed, duplicate, and cross-profile records fail closed witho
 });
 
 test('wrong-profile workspace rejects its complete data boundary', () => {
-  const result = adaptLatticeProductionBrowserData({
+  const result = adaptLibraryBrowserData({
     assets: [asset()],
     profileAddress: PROFILE,
     workspace: createEmptyWorkspace(OTHER_PROFILE),
@@ -162,10 +162,10 @@ test('wrong-profile workspace rejects its complete data boundary', () => {
 test('created-only acceptance is explicit and requires strong profile-address provenance', () => {
   const created = asset({ ownerAddress: null, viewedProfileIsCreator: true, creatorAttributionLevel: 'contract',
     creators: [{ address: PROFILE }], ownershipKnown: true, isOwnedByViewedProfile: false });
-  assert.equal(adaptLatticeProductionBrowserAsset(created, PROFILE), null);
-  assert.equal(adaptLatticeProductionBrowserAsset(created, PROFILE, true).stableAssetId, ASSET_ID);
-  assert.equal(adaptLatticeProductionBrowserAsset({ ...created, creatorAttributionLevel: 'authored' }, PROFILE, true), null);
-  assert.equal(adaptLatticeProductionBrowserAsset({ ...created, creators: [{ address: OTHER_PROFILE }] }, PROFILE, true), null);
+  assert.equal(adaptLibraryBrowserAsset(created, PROFILE), null);
+  assert.equal(adaptLibraryBrowserAsset(created, PROFILE, true).stableAssetId, ASSET_ID);
+  assert.equal(adaptLibraryBrowserAsset({ ...created, creatorAttributionLevel: 'authored' }, PROFILE, true), null);
+  assert.equal(adaptLibraryBrowserAsset({ ...created, creators: [{ address: OTHER_PROFILE }] }, PROFILE, true), null);
 });
 
 test('collection-derived acceptance requires explicit parent creator provenance', () => {
@@ -174,9 +174,9 @@ test('collection-derived acceptance requires explicit parent creator provenance'
     creators: [{ address: OTHER_PROFILE }], viewedProfileIsCollectionCreator: true,
     collectionCreatorAttributionLevel: 'contract', collectionCreators: [{ address: PROFILE }],
   });
-  assert.equal(adaptLatticeProductionBrowserAsset(collectionChild, PROFILE), null);
-  assert.equal(adaptLatticeProductionBrowserAsset(collectionChild, PROFILE, true).stableAssetId, ASSET_ID);
-  assert.equal(adaptLatticeProductionBrowserAsset({ ...collectionChild,
+  assert.equal(adaptLibraryBrowserAsset(collectionChild, PROFILE), null);
+  assert.equal(adaptLibraryBrowserAsset(collectionChild, PROFILE, true).stableAssetId, ASSET_ID);
+  assert.equal(adaptLibraryBrowserAsset({ ...collectionChild,
     collectionCreators: [{ address: OTHER_PROFILE }] }, PROFILE, true), null);
 });
 
@@ -185,13 +185,13 @@ test('Library chooses a small initial variant while placement keeps the original
   const input = asset({ imageGroups: [{ index: 0, variants: [180, 320, 640, 1024, 1800]
     .map(width => ({ width, url: 'https://assets.example/' + width + '.webp' })) }] });
   const before = structuredClone(input);
-  const result = adaptLatticeProductionBrowserAsset(input, PROFILE);
+  const result = adaptLibraryBrowserAsset(input, PROFILE);
   assert.equal(result.previewSrc, 'https://assets.example/180.webp');
   assert.equal(result.previewCandidates[0], result.previewSrc);
   assert.equal(result.src, input.originalImageUrl);
   assert.equal(result.width, 1200);
   assert.deepEqual(input, before);
-  const small = adaptLatticeProductionBrowserAsset(asset({ imageGroups: [{ variants: [
+  const small = adaptLibraryBrowserAsset(asset({ imageGroups: [{ variants: [
     { width: 180, url: 'https://assets.example/180.webp' },
     { width: 320, url: 'https://assets.example/320.webp' },
   ] }] }), PROFILE);

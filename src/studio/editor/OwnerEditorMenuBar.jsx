@@ -103,7 +103,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
     ],
   };
-  return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-system-workflow-overlay data-space-selection-tools>
+  return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-studio-overlay data-space-selection-tools>
     <header className="workspace-header editor-menu-bar" data-document={activeId} ref={node => { bar.current = node; navigationRef.current = node; }}>
       <div className="editor-menu-start">
         {!hidden && <WorkspaceBrand key={activeId} current="Studio" trigger={trigger} groups={commands}

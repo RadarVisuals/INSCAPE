@@ -1,7 +1,7 @@
-.system-workflow[data-creation-toolbar] { --space-toolbar-clearance: 60px; --space-toolbar-offset: 12px; }
+.studio[data-creation-toolbar] { --space-toolbar-clearance: 60px; --space-toolbar-offset: 12px; }
 @media (max-height: 540px) {
   /* Keep the creation toolbar compact on short desktop windows. */
-  .system-workflow[data-creation-toolbar] { --space-toolbar-offset: 0px; }
+  .studio[data-creation-toolbar] { --space-toolbar-offset: 0px; }
 }
 .space-view-controls { position: fixed; z-index: 82; right: calc(12px + var(--space-right-dock-width, 0px)); bottom: calc(var(--workflow-dock-height, 40px) + 8px); display: flex; gap: 2px; flex-wrap: wrap; max-width: calc(100% - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px) - 24px); padding: calc(var(--control-inset) - 1px); border: 1px solid var(--tactile-edge); border-radius: var(--control-shell-radius); background: var(--tactile-face); color: var(--tactile-ink); font: var(--workflow-type-control);
   --view-control-target: var(--control-target-toolbar);
@@ -24,7 +24,7 @@
 .space-selection__handle.is-ne { left: 100%; top: 0; cursor: nesw-resize; }
 .space-selection__handle.is-sw { left: 0; top: 100%; cursor: nesw-resize; }
 .space-selection__handle.is-se { left: 100%; top: 100%; cursor: nwse-resize; }
-.system-workflow .space-selection__handle:focus { outline: none; }
+.studio .space-selection__handle:focus { outline: none; }
 .space-selection__handle:focus-visible::after { background: #fff; border-color: #111313; }
 
 /* A journey projects high-resolution live modules, just as Display Lift does.
@@ -35,11 +35,11 @@
 /* Translate only explicit workspace surfaces. The dock and
    viewport menus retain their screen coordinates. Compensate native zoom. */
 [data-space-panned] [data-space-pan] { translate: calc(var(--space-pan-x, 0px) / var(--space-pan-scale, 1)) calc(var(--space-pan-y, 0px) / var(--space-pan-scale, 1)); }
-.system-workflow[data-space-pan-ready], .system-workflow[data-space-pan-ready] * { cursor: grab !important; }
-.system-workflow[data-space-panning], .system-workflow[data-space-panning] * { cursor: grabbing !important; user-select: none; }
+.studio[data-space-pan-ready], .studio[data-space-pan-ready] * { cursor: grab !important; }
+.studio[data-space-panning], .studio[data-space-panning] * { cursor: grabbing !important; user-select: none; }
 
-.system-workflow[data-space-hand],
-.system-workflow[data-space-hand] :is(.system-workflow__space, [data-space-view-id], [data-space-module], .image-module__canvas, [data-space-selectable], .image-module__resize) { cursor: grab; }
+.studio[data-space-hand],
+.studio[data-space-hand] :is(.studio__space, [data-space-view-id], [data-space-module], .image-module__canvas, [data-space-selectable], .image-module__resize) { cursor: grab; }
 
 .space-move-error { position: fixed; z-index: 85; box-sizing: border-box; left: calc(var(--space-left-dock-width, 0px) + 12px); bottom: calc(var(--workflow-dock-height, 40px) + 52px); max-width: calc(100% - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px) - 24px); background: var(--workflow-panel); color: var(--workflow-ink); border: 1px solid var(--workflow-border); padding: 8px; font: var(--workflow-type-control); }
 .space-object-preview { position: fixed; z-index: 89; pointer-events: none; box-sizing: border-box; border: 1px solid #fff; outline: 1px solid #111313; }

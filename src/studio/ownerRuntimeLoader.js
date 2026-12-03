@@ -4,7 +4,7 @@ import {
 } from './ownerRuntimeSelected.js';
 
 export const OWNER_RUNTIME = Object.freeze({
-  SYSTEM_WORKFLOW: 'SYSTEM_WORKFLOW',
+  EDITOR: 'EDITOR',
 });
 
 export { OWNER_RUNTIME_SELECTION };

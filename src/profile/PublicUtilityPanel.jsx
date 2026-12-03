@@ -28,7 +28,7 @@ export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
     node.showModal();
     return () => node.close();
   }, []);
-  return <dialog ref={dialog} data-system-workflow-panel className="public-utility-panel system-workflow__token-scope"
+  return <dialog ref={dialog} data-studio-panel className="public-utility-panel studio__token-scope"
     data-workflow-material="tactile" data-workflow-finish="flat" aria-label={titles[panel]}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>

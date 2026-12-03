@@ -381,7 +381,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     {replacementActive && <Suspense fallback={<p role="status">Opening Library…</p>}><LibraryPicker library={library}
       label="Choose replacement image" selectionAction={artwork ? 'Replace image' : 'Use image'} placementScope={replacement}
       placementTargetRef={replacementTarget} onClose={closeReplacement} /></Suspense>}
-    {error && activeTarget !== record.id && <button type="button" className="workflow-tactile-control system-workflow__notice" role="alert" onClick={() => onActivate?.(record.id)}>{error}</button>}
+    {error && activeTarget !== record.id && <button type="button" className="workflow-tactile-control studio__notice" role="alert" onClick={() => onActivate?.(record.id)}>{error}</button>}
     {inspect && artwork && !inactive && <ImageLift source={source.current} entry={liftEntry} reducedMotion={reducedMotion} onClose={() => setInspect(false)}
       status={<span ref={setInspectionRecoveryHost} />} />}
   </div>;

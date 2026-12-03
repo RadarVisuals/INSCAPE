@@ -19,8 +19,8 @@
 @keyframes text-page-turn { from { opacity: .25; transform: rotateY(-90deg); } to { opacity: 1; transform: rotateY(0); } }
 @media (prefers-reduced-motion: reduce) { .text-page-turn[data-turn] { animation: none; } }
 .text-windows { color: var(--workflow-ink); font: var(--workflow-type-control); }
-.text-windows .system-workflow__instrument-window { z-index: var(--text-z, 46); }
-.text-windows .system-workflow__instrument-window > .system-workflow__instrument-content { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.text-windows .studio__instrument-window { z-index: var(--text-z, 46); }
+.text-windows .studio__instrument-window > .studio__instrument-content { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .text-module-body { position: relative; min-height: 0; height: 100%; display: flex; flex-direction: column; }
 .text-window > [data-content-move] { cursor: grab; }
 .text-window > [data-content-move]:active { cursor: grabbing; }
@@ -95,29 +95,29 @@
 .text-artwork-editor.ProseMirror-selectednode { outline: 2px solid var(--workflow-ink); }
 .text-artwork-editor label { font: 12px/1.4 'Inscape IBM Plex Sans Condensed'; margin-top: 6px; }
 .text-windows .text-window--read { grid-template-rows: minmax(0, 1fr); }
-.text-window--read > .system-workflow__instrument-content { height: 100%; flex: 1; }
-.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar {
+.text-window--read > .studio__instrument-content { height: 100%; flex: 1; }
+.text-windows .space-window--external-controls[data-window-chrome] > .studio__detached-window-titlebar {
   opacity: 0; pointer-events: none;
 }
 /* Bridge the toolbar gap plus the toolbar border, overlapping the frame edge so
    fractional zoom and pointer rounding cannot break the hover path. */
-.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar::after { content: ''; position: absolute; inset: 100% -1px auto; height: calc(var(--space-controls-gap, 28px) + 2px); }
-.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below] { bottom: auto; top: calc(100% + var(--space-controls-gap, 28px)); }
-.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below]::after { top: auto; bottom: 100%; }
-.text-windows .space-window--external-controls:is(:hover, :focus-within)[data-window-chrome] > .system-workflow__detached-window-titlebar,
-.text-windows .space-window-controls[data-window-chrome] > .system-workflow__detached-window-titlebar,
-.text-windows[data-text-tools-open] > .text-window > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
+.text-windows .space-window--external-controls[data-window-chrome] > .studio__detached-window-titlebar::after { content: ''; position: absolute; inset: 100% -1px auto; height: calc(var(--space-controls-gap, 28px) + 2px); }
+.text-windows .space-window--external-controls[data-window-chrome] > .studio__detached-window-titlebar[data-controls-below] { bottom: auto; top: calc(100% + var(--space-controls-gap, 28px)); }
+.text-windows .space-window--external-controls[data-window-chrome] > .studio__detached-window-titlebar[data-controls-below]::after { top: auto; bottom: 100%; }
+.text-windows .space-window--external-controls:is(:hover, :focus-within)[data-window-chrome] > .studio__detached-window-titlebar,
+.text-windows .space-window-controls[data-window-chrome] > .studio__detached-window-titlebar,
+.text-windows[data-text-tools-open] > .text-window > .studio__detached-window-titlebar { opacity: 1; pointer-events: auto; }
 .text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
 .text-window[data-window-active] > .text-window-bounds { opacity: 1; }
 /* Text owns this selection finish; the shared window keeps all resize hit areas. */
-.text-window > .system-workflow__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
-.text-window > .system-workflow__detached-window-resize:focus-visible::after { background: var(--editor-accent); outline: 2px solid var(--workflow-panel); outline-offset: 1px; }
-@media (hover: none) { .text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; } }
+.text-window > .studio__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
+.text-window > .studio__detached-window-resize:focus-visible::after { background: var(--editor-accent); outline: 2px solid var(--workflow-panel); outline-offset: 1px; }
+@media (hover: none) { .text-windows .space-window--external-controls[data-window-chrome] > .studio__detached-window-titlebar { opacity: 1; pointer-events: auto; } }
 @media (max-width: 600px) { .text-document, .text-editor-page { --text-automatic-padding: 16px; padding: var(--text-automatic-padding); } }
 .text-windows .text-window[data-window-chrome] { --detached-window-gutter: 0px; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
-.text-windows .text-window[data-window-chrome] > .system-workflow__instrument-content { border-radius: inherit; }
+.text-windows .text-window[data-window-chrome] > .studio__instrument-content { border-radius: inherit; }
 .text-windows .text-window[data-window-chrome]::before, .text-windows .text-window[data-window-chrome]::after { display: none; }
-.text-windows .text-window[data-window-chrome]:has(.text-save-error) > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
+.text-windows .text-window[data-window-chrome]:has(.text-save-error) > .studio__detached-window-titlebar { opacity: 1; pointer-events: auto; }
 .text-save-error { border: 1px solid currentColor; background: var(--workflow-panel); color: var(--workflow-ink); }
 .text-transfer-preview { position: fixed; z-index: 10000; pointer-events: none; border: 1px dashed #ffffff; box-shadow: 0 0 0 1px #101111; box-sizing: border-box; }
 .text-transfer-preview span { position: absolute; left: 0; top: 0; color: #ffffff; background: #101111; padding: 4px 8px; font: 12px 'Inscape IBM Plex Sans Condensed'; }

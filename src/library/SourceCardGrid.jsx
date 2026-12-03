@@ -9,7 +9,7 @@ export default function SourceCardGrid({ cells, renderCell, ...props }) {
   const [window, setWindow] = useState({ start: 0, end: 48, top: 0, bottom: 0 });
   useLayoutEffect(() => {
     const node = grid.current,
-      root = node.closest('.lattice-browser-results');
+      root = node.closest('.library-browser-results');
     function measure() {
       const cell = node.firstElementChild;
       if (!cell || !root) return;

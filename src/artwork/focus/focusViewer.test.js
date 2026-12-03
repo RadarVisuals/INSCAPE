@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  DEFAULT_LATTICE_FOCUS_VIEWER_CONFIG,
+  DEFAULT_FOCUS_VIEWER_CONFIG,
   focusViewerPresentationDimensions,
   focusedViewerRectangle,
   normalizeViewerRectangle,

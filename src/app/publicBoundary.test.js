@@ -112,5 +112,5 @@ test('profile destinations mount the owner boundary only for an authorized space
 test('editor controller uses the supplied document store', () => {
   const controllerSource = readFileSync(new URL('../studio/editor/useSpaceController.js', import.meta.url), 'utf8');
   assert.doesNotMatch(controllerSource, /createStudioDraftStore/u);
-  assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|lattice-production-draft/u);
+  assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|focus-draft/u);
 });

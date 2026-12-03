@@ -17,7 +17,7 @@
 .editor-save-status { display: grid; justify-items: end; padding-inline: 4px; color: var(--editor-ink); font-size: 11px; line-height: 1.15; }
 .editor-save-status span:first-child { display: inline-flex; align-items: center; gap: 3px; }
 .editor-save-status span + span { color: var(--editor-muted); font-size: 10px; }
-.system-workflow[data-editor-menu] { --editor-workspace-radius: 12px; }
+.studio[data-editor-menu] { --editor-workspace-radius: 12px; }
 /* One hairline owns the workspace boundary. Attached sides are square and
    flush; exposed sides retain the inset shell and its rounded corners. */
 .editor-workspace-frame { position: fixed; z-index: 79; pointer-events: none; box-sizing: border-box;
@@ -29,8 +29,8 @@
 .editor-workspace-frame[data-docked-right] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 /* Destination windows remain below the measured header after retiring the
    navigation sidebar. Their content and lifetimes still belong to panels. */
-.system-workflow[data-editor-menu] .system-workflow__panel-presence { z-index: 90; }
-.system-workflow[data-editor-menu] .system-workflow__workspace-window:not([data-library-embedded]) { top: calc(var(--workspace-navigation-top, var(--workspace-header-height)) + 4px); left: 12px; max-width: calc(100vw - 24px); min-width: 0; }
+.studio[data-editor-menu] .studio__panel-presence { z-index: 90; }
+.studio[data-editor-menu] .studio__workspace-window:not([data-library-embedded]) { top: calc(var(--workspace-navigation-top, var(--workspace-header-height)) + 4px); left: 12px; max-width: calc(100vw - 24px); min-width: 0; }
 .editor-menu-feedback { position: absolute; top: 100%; left: 8px; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - var(--workspace-header-height)); overflow-y: auto; }
 .editor-menu-form, .editor-menu-error { box-sizing: border-box; width: 100%; padding: 12px; margin: 0; border: 1px solid var(--tactile-edge); border-radius: var(--editor-control-radius); background: var(--tactile-face); }
 .editor-menu-form { display: grid; gap: 12px; }
@@ -42,7 +42,7 @@
 @media (max-width: 900px) {
   .editor-menu-start { gap: 10px; }
   .editor-header-actions { gap: 8px; }
-  .system-workflow[data-editor-menu] .system-workflow__workspace-window:not([data-library-embedded]) { bottom: 12px; max-height: calc(100dvh - 60px); }
+  .studio[data-editor-menu] .studio__workspace-window:not([data-library-embedded]) { bottom: 12px; max-height: calc(100dvh - 60px); }
 }
 @media (max-width: 600px) {
   .editor-menu-bar { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: 30px 14px; gap: 0 2px; align-content: center; }

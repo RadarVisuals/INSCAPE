@@ -19,7 +19,7 @@ import { reconcileStudioDraftFromProfileDocument } from './profileDocumentReconc
 import { compositionDocument } from './publishedCompositions.js';
 const first = doc => compositionDocument(doc, doc.compositions[0]);
 import { createOwnerDraftFromPublishedProfile } from '../storage/ownerDraftReconciliation.js';
-import { SYSTEM_WORKFLOW_LIMITS } from '../../studio/saving/domain/studioDraft.js';
+import { STUDIO_LIMITS } from '../../studio/saving/domain/studioDraft.js';
 import { isValidIdentityCard, resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -182,8 +182,8 @@ test('v9 validation is exact, v9-only, quantity bounded, and rejects private or 
 
 test('v9 raw byte boundary accepts 512 KiB and rejects limit plus one', () => {
   const value = document();
-  assert.equal(validateProfileDocument(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes }).valid, true);
-  assert.ok(validateProfileDocument(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes + 1 }).errors
+  assert.equal(validateProfileDocument(value, { rawSize: STUDIO_LIMITS.maxJsonBytes }).valid, true);
+  assert.ok(validateProfileDocument(value, { rawSize: STUDIO_LIMITS.maxJsonBytes + 1 }).errors
     .some(({ code }) => code === 'document_too_large'));
 });
 

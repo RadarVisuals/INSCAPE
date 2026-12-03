@@ -17,7 +17,7 @@ export function EditorSidebarEditor({ dialog, entityLabel = 'item', onCancel, on
     if (value) onConfirm(value);
   };
   return <form aria-label={`${dialog.type.startsWith('rename') ? 'Rename' : 'Create'} ${entityLabel}`}
-    className="system-workflow__sidebar-editor" data-error={dialog.error || undefined} onSubmit={submit}>
+    className="studio__sidebar-editor" data-error={dialog.error || undefined} onSubmit={submit}>
     <input aria-invalid={dialog.error ? 'true' : undefined} aria-label={`${entityLabel} name`} maxLength="80"
       onChange={(event) => setName(event.target.value)} onKeyDown={(event) => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancel(); }
@@ -27,7 +27,7 @@ export function EditorSidebarEditor({ dialog, entityLabel = 'item', onCancel, on
 }
 
 export function EditorSidebarDeleteConfirmation({ entityLabel, name, onCancel, onConfirm }) {
-  return <div aria-label={`Delete ${entityLabel} ${name}`} className="system-workflow__sidebar-delete" role="alertdialog">
+  return <div aria-label={`Delete ${entityLabel} ${name}`} className="studio__sidebar-delete" role="alertdialog">
     <span>Delete {name}?</span>
     <button aria-label={`Cancel deleting ${name}`} onClick={onCancel} title="Cancel" type="button">
       <X aria-hidden="true" size={13} />
@@ -42,12 +42,12 @@ export function EditorWorkspaceShell({ children, className, label, phase, placin
   return <section aria-hidden={phase === 'closing' || undefined} aria-label={label}
     data-library-rail={Boolean(rail) || undefined} data-library-chrome data-library-embedded={embedded || undefined} data-library-header={Boolean(header) || undefined}
     data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette={palette}
-    className={`system-workflow__workspace-window system-workflow__browser-workspace system-workflow__motion-panel ${className}`}
+    className={`studio__workspace-window studio__browser-workspace studio__motion-panel ${className}`}
     data-placing={placing || undefined} style={style}
     inert={phase === 'closing' ? '' : undefined}>
     {header}
-    <div className="system-workflow__browser-body">{children}</div>
-    {rail && <footer className="system-workflow__local-rail">{rail}</footer>}
+    <div className="studio__browser-body">{children}</div>
+    {rail && <footer className="studio__local-rail">{rail}</footer>}
     {resizeHandle}
   </section>;
 }

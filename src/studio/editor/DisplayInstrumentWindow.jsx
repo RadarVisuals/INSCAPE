@@ -299,7 +299,7 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
   };
   const pointerProps = { onPointerMove: move, onPointerUp: () => finish(), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
   return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} spacePan={transformed && !anchored}
-    className={`system-workflow__instrument-window ${externalControls ? 'space-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
+    className={`studio__instrument-window ${externalControls ? 'space-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
     objectToolbar={objectToolbar} headerRef={setHeader} renderChrome={externalControlsHost ? (bar, handles) => createPortal(<div className={externalControlsClassName}>
       <div ref={externalControlNode} className={`space-window--external-controls space-window-controls ${className}`} data-window-chrome={chrome}>{bar}{handles}{frameControls}</div>
     </div>, externalControlsHost) : undefined}
@@ -316,14 +316,14 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
       ...(anchored ? { left: painted.left, top: painted.top, width: painted.width, height: painted.height }
         : transformed ? spaceViewStyle(camera.scale, surfaceFrame.left, surfaceFrame.top, surfaceFrame.width, surfaceFrame.height, camera.x, camera.y, offset, cssPixelSurface, subpixelEdges) : {}), ...compact?.style }}
     resizeHandles={canResize && !surfacePreviewFrame && SPACE_RESIZE_EDGES.filter(([edge]) => resizableWidth || ['n', 's'].includes(edge)).map(([edge, name]) =>
-      <div key={edge} className={`system-workflow__detached-window-resize is-${edge}`} data-resize-edge={externalControlsHost ? edge : undefined}
+      <div key={edge} className={`studio__detached-window-resize is-${edge}`} data-resize-edge={externalControlsHost ? edge : undefined}
         aria-label={edge === 'se' ? `Resize ${label} window` : !resizableWidth && edge === 's' ? `Resize ${label} height` : `Resize ${label} from ${name}`}
         role="separator" tabIndex={0} aria-orientation={['w', 'e'].includes(edge) ? 'vertical' : 'horizontal'}
         aria-valuenow={Math.round(['w', 'e'].includes(edge) ? current.width : current.height)}
         aria-valuetext={`${Math.round(current.width)} by ${Math.round(current.height)} pixels`}
         style={spaceResizeControl(edge, painted, viewport, globalThis.devicePixelRatio || 1)} onKeyDown={event => key(event, edge)}
         onPointerDown={event => begin(event, 'resize', edge)} {...pointerProps} />)}
-    surfaceClassName="system-workflow__instrument-content">
+    surfaceClassName="studio__instrument-content">
     {fitContent ? <div ref={measuredContent}>{children}</div> : children}
   </EditorDetachedWindow>;
 }
@@ -334,7 +334,7 @@ export default function DisplayInstrumentWindow({ children, instrument, onClose,
     width={320} resizable={false} fitContent fitContentFromTop initialHeight={480} minimumHeight={96}
     initialX={layout?.left ?? 18} initialY={layout?.top ?? (instrument === 'metadata' ? 260 : 24)}
     onLayoutChange={onLayoutChange}
-    controls={<button aria-label={`Close ${label}`} className="workflow-tactile-control system-workflow__window-cap"
+    controls={<button aria-label={`Close ${label}`} className="workflow-tactile-control studio__window-cap"
       onClick={onClose} type="button"><X /></button>}>
     <div onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); onClose(); } }}>{children}</div>
   </SpaceWindow>;

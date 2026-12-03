@@ -3,7 +3,7 @@ import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { studioDraftKey } from '../saving/studioDraftStore.js';
 
-export const OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE = '0x1111111111111111111111111111111111111111';
+export const STUDIO_REVIEW_PROFILE = '0x1111111111111111111111111111111111111111';
 
 const REVISION = '226945490a3598b99ddb654f0b15c230348f866e';
 const RAW_ROOT = `https://raw.githubusercontent.com/RadarVisuals/INSCAPE/${REVISION}/public`;
@@ -38,13 +38,13 @@ export const fixtureAsset = ({ token, name, source, width, height, collectionNam
     placeable: true,
     owned,
     created,
-    creators: [{ address: OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE, name: 'RADAR VISUALS' }],
+    creators: [{ address: STUDIO_REVIEW_PROFILE, name: 'RADAR VISUALS' }],
     fieldProvenance: { creators: { source: 'LUKSO INDEXER / LSP4 CREATORS', scope: 'tokenId' } },
     attributes: [],
   });
 };
 
-export const OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS = Object.freeze([
+export const STUDIO_REVIEW_ASSETS = Object.freeze([
   fixtureAsset({ token: 1, name: 'ABYSSAL STUDY', source: '/assets/actors/abyssal_eye/full.webp', width: 2000, height: 2000, owned: true, created: true }),
   fixtureAsset({ token: 2, name: 'SKULL REAPER', source: '/assets/actors/skull_reaper/full.webp', width: 2000, height: 2000, owned: true, created: true }),
   fixtureAsset({ token: 3, name: 'MOUNTAIN SIGNAL I', source: '/assets/stage/mountains/mountain_01.webp', width: 2000, height: 2000, owned: true }),
@@ -54,12 +54,12 @@ export const OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS = Object.freeze([
   fixtureAsset({ token: 7, name: 'MOON PURPLE', source: '/assets/stage/backdrops/backdrop_moonpurple.webp', width: 4636, height: 2000, collectionName: 'CHROMATIC FIELDS', owned: true, created: true }),
 ]);
 
-export const OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES = Object.freeze([
-  { id: 'portfolio', name: 'PORTFOLIO', public: true, assetIds: [OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[0].id, OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[1].id, OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[6].id] },
-  { id: 'field-notes', name: 'FIELD NOTES', public: false, assetIds: [OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[2].id, OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[3].id] },
+export const STUDIO_REVIEW_CATEGORIES = Object.freeze([
+  { id: 'portfolio', name: 'PORTFOLIO', public: true, assetIds: [STUDIO_REVIEW_ASSETS[0].id, STUDIO_REVIEW_ASSETS[1].id, STUDIO_REVIEW_ASSETS[6].id] },
+  { id: 'field-notes', name: 'FIELD NOTES', public: false, assetIds: [STUDIO_REVIEW_ASSETS[2].id, STUDIO_REVIEW_ASSETS[3].id] },
 ]);
 
-export const OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY = Object.freeze([
+export const STUDIO_REVIEW_ACTIVITY = Object.freeze([
   { id: 'activity-1', type: 'ASSET_RECEIVED', title: 'ASSET RECEIVED', counterparty: 'SIGNAL ARCHIVE', timestamp: '2M', read: false },
   { id: 'activity-2', type: 'NEW_FOLLOWER', title: 'NEW FOLLOWER', counterparty: 'SURFACE UNIT', timestamp: '18M', read: false },
   { id: 'activity-3', type: 'LYX_RECEIVED', title: 'LYX RECEIVED', counterparty: '0.42 LYX', timestamp: '1H', read: true },
@@ -71,16 +71,16 @@ export const OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY = Object.freeze([
 ]);
 
 export function createEditorReviewStorage() {
-  const draft = createEmptyStudioDraft(OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE, { generateId: () => 'home' });
+  const draft = createEmptyStudioDraft(STUDIO_REVIEW_PROFILE, { generateId: () => 'home' });
   draft.imageModules = [0, 3].map(index => {
-    const asset = OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[index];
+    const asset = STUDIO_REVIEW_ASSETS[index];
     return { id: 'image:review-' + index, name: asset.name, width: 160, height: 160, visibility: 'PUBLIC',
       artwork: { id: 'artwork:review-' + index, asset: buildProfileDocumentAsset(asset, asset.id), crop: null,
         transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } };
   });
   draft.canvas = { ...createDefaultCanvasLayout(), imageModules: draft.imageModules.map(({ id }, index) =>
     ({ id, open: true, position: { left: 240 + index * 200, top: 160 } })) };
-  const values = new Map([[studioDraftKey(OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE), JSON.stringify(draft)]]);
+  const values = new Map([[studioDraftKey(STUDIO_REVIEW_PROFILE), JSON.stringify(draft)]]);
   let writeCount = 0;
   return {
     getItem: (key) => values.get(key) ?? null,

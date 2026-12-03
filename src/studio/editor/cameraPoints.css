@@ -6,10 +6,10 @@
   --tactile-ink: var(--editor-ink);
   pointer-events: auto;
 }
-.camera-points__window > .system-workflow__instrument-content { overflow: auto; overscroll-behavior: contain; }
-.camera-points__window .system-workflow__detached-window-controls > button { background: transparent; box-shadow: none; }
-.camera-points__window .system-workflow__detached-window-controls > button:hover { background: var(--tactile-hover); }
-.camera-points__window :is(header, .system-workflow__window-cap):focus-visible {
+.camera-points__window > .studio__instrument-content { overflow: auto; overscroll-behavior: contain; }
+.camera-points__window .studio__detached-window-controls > button { background: transparent; box-shadow: none; }
+.camera-points__window .studio__detached-window-controls > button:hover { background: var(--tactile-hover); }
+.camera-points__window :is(header, .studio__window-cap):focus-visible {
   outline: 2px solid var(--tactile-ink); outline-offset: -2px;
 }
 .camera-points__body, .camera-points__list, .camera-points__list ol { display: grid; gap: 6px; min-width: 0; }
@@ -59,11 +59,11 @@
 .camera-points__options select { flex: 1; min-width: 0; background: var(--editor-field); }
 .camera-points__options input { margin: 0; }
 .camera-points__strip[data-window-chrome="flat"] { grid-template-rows: minmax(0, 1fr); }
-.camera-points__strip > .system-workflow__detached-window-titlebar {
+.camera-points__strip > .studio__detached-window-titlebar {
   --detached-window-titlebar-height: 100%; --detached-window-titlebar-padding: 4px;
   box-sizing: border-box; border: 0; border-radius: inherit;
 }
-.camera-points__strip > .system-workflow__instrument-content { display: none; }
+.camera-points__strip > .studio__instrument-content { display: none; }
 .camera-points__strip header > svg { flex: none; width: 14px; color: var(--editor-muted); }
 .camera-points__numbers { flex: 1; display: flex; align-items: center; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .camera-points__numbers button { width: 28px; height: 26px; background: var(--editor-field); font-variant-numeric: tabular-nums; }

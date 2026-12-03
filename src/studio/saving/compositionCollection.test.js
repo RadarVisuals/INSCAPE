@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { FIRST_COMPOSITION_ID, projectCompositionDraft, assertValidCompositionCollection } from './domain/compositionCollection.js';
-import { SYSTEM_WORKFLOW_LIMITS, validateStudioDraft } from './domain/studioDraft.js';
+import { STUDIO_LIMITS, validateStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
 import { addTextModule } from '../text/textSession.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
@@ -13,7 +13,7 @@ import { serializeStudioBackup, parseStudioBackup, restoreStudioBackup } from '.
 import { loadSpaceLayout, saveSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { bindTextWindowRecovery, retainTextRecovery, clearTextRecovery, textRecoveries, textRecoveryScope } from '../text/textEditRecovery.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
+import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 import { acquireProfileEditor } from './profileEditorLease.js';
 
 const profile = `0x${'a'.repeat(40)}`;
@@ -185,7 +185,7 @@ test('shared changes still validate the byte limit of an inactive full space', (
   }];
   full.canvas.texts = full.texts.map((text, i) => createTextPresentation(text.id, i));
   full.artworkLayers = full.texts.map(text => text.id);
-  const remaining = SYSTEM_WORKFLOW_LIMITS.maxJsonBytes - 32 - new TextEncoder().encode(JSON.stringify(full)).length;
+  const remaining = STUDIO_LIMITS.maxJsonBytes - 32 - new TextEncoder().encode(JSON.stringify(full)).length;
   assert.ok(remaining > 0 && remaining < 20000);
   full.texts[0].article.content.content[0].content[0].text += 'a'.repeat(remaining);
   assert.ok(store.commitCompletedOperation(full, { expectedGeneration: store.getGeneration() }));

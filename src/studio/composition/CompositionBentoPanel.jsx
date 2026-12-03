@@ -113,7 +113,7 @@ export default function CompositionBentoPanel({ composition, onClose, run, gener
   return <ToolPanel title="Bento" label="Bento settings" closeLabel="Close Bento" chrome="flat"
     frame={frame} onFrameChange={setFrame} onClose={onClose} navigationTop={navigationTop}
     minimumWidth={290} fitContentHeight className="composition-bento-panel space-tool-controls"
-    role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-space-selection-tools data-system-workflow-overlay
+    role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-space-selection-tools data-studio-overlay
     onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
     <div className="composition-bento-modes" role="group" aria-label="Bento task">
       <Control disabled={empty} aria-pressed={mode === 'current'} onClick={() => { cancelPreview(); setMode('current'); }}>Current grid</Control>

@@ -228,7 +228,7 @@ export default function SpaceToolDocks({ controller, hidden, navigationRef, hist
   };
   const menuPane = menu && toolPane(layout, menu.tab);
   const menuGroup = menu && layout.groups.find(group => group.panes.includes(menuPane));
-  return <div data-system-workflow-overlay data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat" data-lattice-menu-surface >
+  return <div data-studio-overlay data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat" data-menu-surface >
     {!hidden && layout.groups.map(group => {
       const visiblePanes = group.panes.filter(pane => visibleTabs(pane).length);
       if (!visiblePanes.length) return null;
@@ -277,7 +277,7 @@ export default function SpaceToolDocks({ controller, hidden, navigationRef, hist
     {SPACE_TOOL_TABS.map(tab => createPortal(tab === 'Layers'
       ? <SpaceLayers open={isVisible(tab)} hidden={hidden || libraryOnly} onOpen={() => dispatch({ type: 'open', tab })}
           historyBlocked={historyBlocked} hostRef={hostRef} />
-      : tab === 'Library' ? libraryMounted.current && <div className="space-library-content" data-system-workflow-panel="library"
+      : tab === 'Library' ? libraryMounted.current && <div className="space-library-content" data-studio-panel="library"
           onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); close(tab); } }}>
           <LibraryWorkspace {...libraryProps} embedded resizable={false} phase={isVisible(tab) ? 'open' : 'closed'} open={isVisible(tab)} />
         </div>

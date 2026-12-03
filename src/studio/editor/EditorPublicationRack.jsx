@@ -31,7 +31,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     return buildGalleryRemoval(document, ids, exportedAt);
   }, [document, ids, props.profileAddress]);
   return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}>
-    {() => <section className="owner-lattice-publication-rack__summary">
+    {() => <section className="publication-rack__summary">
       <p>{entries.length === 1 ? 'This scape will be removed from Gallery.' : `${entries.length} scapes will be removed from Gallery in one publication.`}</p>
       <ul aria-label="Selected scapes" className="gallery-removal-selection">{entries.map(entry =>
         <li key={entry.id}><strong>{entry.name}</strong> <span>Removed from the current publication</span></li>)}</ul>
@@ -93,7 +93,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
-      {store && replacementAvailable && <section className="owner-lattice-publication-rack__summary">
+      {store && replacementAvailable && <section className="publication-rack__summary">
         <h3>Replace invalid publication</h3>
         <p>The published document cannot be opened. You can publish a replacement from your local work.
           The replacement includes only the scapes you select below, your local profile details and shared Keeper. Scapes missing from this list cannot be recovered from the invalid publication.</p>
@@ -101,7 +101,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
           onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} />{' '}
           Replace the invalid publication with my selected local content</label>
       </section>}
-      {store && !noSavedReplacement && <section className="owner-lattice-publication-rack__summary">
+      {store && !noSavedReplacement && <section className="publication-rack__summary">
         <h3>Publish to Gallery</h3><p>Published scapes appear in Gallery. Drafts stay on this device until you publish them.</p>
         <fieldset disabled={disabled}><legend>Publication scope</legend>
           {changes.map(item => <div className="publication-work" role="group" aria-label={item.name} key={item.id}>
@@ -116,7 +116,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
         </fieldset>
         <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No scapes'}{publishShared ? ' · profile details included' : ''}</p>
       </section>}
-      <section className="owner-lattice-publication-rack__summary">
+      <section className="publication-rack__summary">
         <h3>What goes live</h3>
         <p>Your public images, text and shapes, scape layout, Keeper content and profile details.</p>
         <h3>What stays private</h3>
@@ -318,8 +318,8 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   };
   return <CameraPointPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
     closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
-    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="owner-lattice-publication-rack"
-    data-lattice-chrome data-lattice-menu-surface data-panel-phase={phase} onKeyDown={event => {
+    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="publication-rack"
+    data-chrome data-menu-surface data-panel-phase={phase} onKeyDown={event => {
       if (event.key !== 'Escape') return;
       if (galleryRemoval) { event.preventDefault(); event.stopPropagation(); }
       close();
@@ -329,11 +329,11 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     <div className="camera-point-body">
     {children(busy || operationPhase === 'PUBLISHED')}
     {draftState.error && <section><p role="alert">{draftState.error}</p></section>}
-    {!busy && recovery.blocked && <section className="owner-lattice-publication-rack__recovery">
+    {!busy && recovery.blocked && <section className="publication-rack__recovery">
       <h3>Previous publication</h3>
       <p role="status">{recovery.message}</p>
-      {recovery.record?.transactionHash && <small className="owner-lattice-publication-rack__hash">Transaction: {recovery.record.transactionHash}</small>}
-      <div className="owner-lattice-publication-rack__rail">
+      {recovery.record?.transactionHash && <small className="publication-rack__hash">Transaction: {recovery.record.transactionHash}</small>}
+      <div className="publication-rack__rail">
         {['PUBLISHED', 'FAILED'].includes(recovery.status)
           ? <button type="button" className="camera-point-action" onClick={() => {
             const acknowledged = recovery.acknowledge();
@@ -347,11 +347,11 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
           : <button type="button" className="camera-point-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
       </div>
     </section>}
-    <section className="owner-lattice-publication-rack__status-copy">
+    <section className="publication-rack__status-copy">
       {statusMessage && <p role="status">{statusMessage}</p>}
       <small>{galleryRemoval ? 'Removal updates your public Gallery. Uploading the update requires a wallet signature, then a transaction confirmation. Previous public IPFS copies may still exist.' : 'Making the presentation public stores it permanently. Upload access requires a wallet signature; updating your publication then requires a transaction confirmation.'}</small>
     </section>
-    {showSupport && <section className="owner-lattice-publication-rack__support">
+    {showSupport && <section className="publication-rack__support">
       <details><summary>Help with this error</summary><AlphaSupportPanel compact
         code={supportIssue?.code || publication.supportCode || ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST}
         phase={supportIssue?.phase || (publication.supportCode === ALPHA_SUPPORT_CODES.CID_VERIFICATION_FAILED
@@ -361,9 +361,9 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
          /></details>
     </section>}
     </div>
-    <footer className="owner-lattice-publication-rack__rail">
+    <footer className="publication-rack__rail">
       {galleryRemoval && <button type="button" className="camera-point-action" disabled={busy} onClick={close}>Cancel</button>}
-      <button type="button" className="owner-lattice-publication-rack__publish camera-point-action"
+      <button type="button" className="publication-rack__publish camera-point-action"
         disabled={busy || rejectedSnapshot || operationPhase === 'PUBLISHED' || recovery.blocked || Boolean(draftState.error) || Boolean(publication.transactionHash && publication.error)}
         onClick={action}>{buttonLabel}</button>
     </footer>

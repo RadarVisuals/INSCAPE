@@ -1,4 +1,4 @@
-import { fitNativeMediaRectangle } from './focusGeometry.js';
+import { fitNativeMediaRectangle } from '../mediaRectangle.js';
 import { projectCroppedMediaRectangle } from './focusCrop.js';
 
 // A free resize retains the original fitting frame, then scales that image

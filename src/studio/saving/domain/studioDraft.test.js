@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildProfileDocumentAsset } from '../../../publication/domain/profileDocumentAsset.js';
 import {
-  SYSTEM_WORKFLOW_DRAFT_VERSION,
-  SYSTEM_WORKFLOW_LIMITS,
+  STUDIO_DRAFT_VERSION,
+  STUDIO_LIMITS,
   createEmptyStudioDraft,
   createStudioGridId,
   validateStudioDraft,
@@ -13,7 +13,7 @@ const PROFILE = '0x1111111111111111111111111111111111111111';
 const createDraft = () => createEmptyStudioDraft(PROFILE, { generateId: () => 'home-uuid' });
 test('draft starts without retired Lattice fields', () => {
   const draft = createDraft();
-  assert.equal(draft.draftVersion, SYSTEM_WORKFLOW_DRAFT_VERSION);
+  assert.equal(draft.draftVersion, STUDIO_DRAFT_VERSION);
   for (const key of ['artboard', 'geometry', 'appearance']) assert.equal(Object.hasOwn(draft, key), false);
   assert.equal(Object.hasOwn(draft, 'grids'), false);
   assert.equal(validateStudioDraft(draft).valid, true);
@@ -42,7 +42,7 @@ test('Grid IDs use bounded injected randomness and never timestamp fallback', ()
   }), 'grid:fresh');
   assert.throws(
     () => createStudioGridId([], { generateId: () => 'bad value' }),
-    { code: 'SYSTEM_WORKFLOW_ID_CANDIDATE_INVALID' },
+    { code: 'STUDIO_ID_CANDIDATE_INVALID' },
   );
 });
 
@@ -60,9 +60,9 @@ test('draft size validation still accepts the exact byte ceiling for native imag
       transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }));
   const bytes = () => Buffer.byteLength(JSON.stringify(draft));
   const second = draft.imageModules[1].artwork.asset;
-  second.media.url = imageUrl(190000 + 3 * Math.floor((SYSTEM_WORKFLOW_LIMITS.maxJsonBytes - bytes()) / 4));
-  second.description = 'x'.repeat(SYSTEM_WORKFLOW_LIMITS.maxJsonBytes - bytes());
-  assert.equal(bytes(), SYSTEM_WORKFLOW_LIMITS.maxJsonBytes);
+  second.media.url = imageUrl(190000 + 3 * Math.floor((STUDIO_LIMITS.maxJsonBytes - bytes()) / 4));
+  second.description = 'x'.repeat(STUDIO_LIMITS.maxJsonBytes - bytes());
+  assert.equal(bytes(), STUDIO_LIMITS.maxJsonBytes);
   assert.equal(validateStudioDraft(draft).valid, true);
   second.description += 'x';
   assert.ok(validateStudioDraft(draft).errors.some(error => error.code === 'draft_too_large'));

@@ -1,6 +1,6 @@
 import { createStudioCropSession, setStudioCropZoom } from '../saving/studioCrop.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/focus/focusGeometry.js';
+import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
 import { projectStudioTransform } from '../saving/studioTransform.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,8 +15,8 @@ import { reconcileStudioDraftFromProfileDocument } from '../../publication/domai
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
-import { projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
+import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
+import { projectFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 const profile = `0x${'1'.repeat(40)}`;
 const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
@@ -232,7 +232,7 @@ test('bounds reject malformed content and inspection preserves authored data', (
   assert.match(imageFocusEntry(ipfsSide).media.src, /art\.png$/u);
   assert.equal(Object.hasOwn(entry.placement, 'mat'), false);
   for (const progress of [0, .5, 1]) {
-    const result = projectLatticeProductionFocusMediaMotion(entry.placement, entry.focusDimensions, { sourceRectangle: source, focusedRectangle: { ...source, width: 600, height: 600 }, currentRectangle: source, progress });
+    const result = projectFocusMediaMotion(entry.placement, entry.focusDimensions, { sourceRectangle: source, focusedRectangle: { ...source, width: 600, height: 600 }, currentRectangle: source, progress });
     assert.ok(Object.values(result.rectangle).every(Number.isFinite));
   }
 });

@@ -123,14 +123,14 @@ export default function SpaceCanvasControls({ hostRef, navigation, historyBlocke
   const leftVisible = verticalVisible(left), rightVisible = verticalVisible(right);
   const topVisible = horizontalVisible(top), bottomVisible = horizontalVisible(bottom);
   const handle = (edge, style, label) => <button key={edge} type="button" className={`space-canvas-edge is-${edge}`} style={style}
-    aria-label={label} title={`${label} · Arrow keys: 10 px · Shift: 100 px · Alt: 1 px`} data-system-workflow-overlay
+    aria-label={label} title={`${label} · Arrow keys: 10 px · Shift: 100 px · Alt: 1 px`} data-studio-overlay
     onPointerDown={event => begin(event, edge)} onPointerMove={move}
     onPointerUp={event => { if (drag.current?.id === event.pointerId) finish(); }}
     onPointerCancel={() => finish(true)} onLostPointerCapture={() => finish(true)} onKeyDown={event => resizeByKey(event, edge)} />;
   return <>
     {controlledOpen === undefined && <button ref={trigger} type="button" className="workflow-tactile-control" aria-label="Canvas size" title="Canvas size"
       aria-expanded={open} disabled={blocked} onClick={() => { if (open) close(); else { view.setInteractionTool('select'); setOpen(true); setError(''); } }}><Frame /></button>}
-    {open && <div ref={panel} className="space-canvas-tools" data-menu={controlledOpen !== undefined || undefined} data-system-workflow-overlay role="group" aria-label="Canvas size controls">
+    {open && <div ref={panel} className="space-canvas-tools" data-menu={controlledOpen !== undefined || undefined} data-studio-overlay role="group" aria-label="Canvas size controls">
       <div className="space-canvas-tools__heading"><strong>Canvas</strong><output aria-label="Canvas dimensions">{area.width} × {area.height}</output>
         <button className="workflow-tactile-control" type="button" aria-label="Close canvas size" onClick={close}><X /></button></div>
       <CanvasSizeFields area={area} revision={view.store.getGeneration()} disabled={blocked} onApply={commit} />

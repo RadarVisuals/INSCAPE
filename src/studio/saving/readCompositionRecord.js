@@ -11,7 +11,7 @@ import { validateStudioDraft } from './domain/studioDraft.js';
 /** @typedef {import('../../types/studio.js').RecordState} RecordState */
 /** @typedef {{draft: WorkflowDraft | null, record?: CompositionCollection, raw?: string | null, state: RecordState}} LoadedDraft */
 
-export const SYSTEM_WORKFLOW_RECORD_STATUS = Object.freeze({
+export const STUDIO_RECORD_STATUS = Object.freeze({
   ABSENT: 'absent',
   VALID: 'valid',
   CORRUPT: 'corrupt',
@@ -52,7 +52,7 @@ export function readCompositionRecord(raw, profile, readLayout) {
       record = assertValidCompositionCollection(record);
       if (record.profileAddress !== profile) throw new Error('Profile mismatch');
       return { raw, record, draft: record.activeId === null ? null : projectCompositionDraft(record),
-        state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.VALID }) };
+        state: Object.freeze({ status: STUDIO_RECORD_STATUS.VALID }) };
     }
     // The removed Identity subtitle may exist in drafts written by the editor.
     // Discard only that obsolete property; all remaining data is still validated.
@@ -66,11 +66,11 @@ export function readCompositionRecord(raw, profile, readLayout) {
     if (draft) return {
       raw,
       draft,
-      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.VALID }),
+      state: Object.freeze({ status: STUDIO_RECORD_STATUS.VALID }),
     };
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'STUDIO_LAYOUT_UNAVAILABLE') return { raw, draft: null,
-      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE, reason: 'layout_read_failed', issues: [{ path: 'canvas', code: error.code, message: error.message }] }) };
+      state: Object.freeze({ status: STUDIO_RECORD_STATUS.UNAVAILABLE, reason: 'layout_read_failed', issues: [{ path: 'canvas', code: error.code, message: error.message }] }) };
     if (error instanceof Error && 'code' in error && error.code === 'STUDIO_DOCUMENT_CONFLICT') issues = [{ path: '$', code: error.code, message: error.message }];
     // Corruption is represented below without exposing the stored bytes.
   }
@@ -78,7 +78,7 @@ export function readCompositionRecord(raw, profile, readLayout) {
     raw,
     draft: null,
     state: Object.freeze({
-      status: SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT,
+      status: STUDIO_RECORD_STATUS.CORRUPT,
       reason,
       issues,
       fingerprint: keccak256(stringToHex(String(raw))),

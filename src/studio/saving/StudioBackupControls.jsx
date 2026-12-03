@@ -93,7 +93,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     live.current.onRestored?.(warning);
     if (warning) setMessage(warning);
   };
-  return <section className="studio-backup system-workflow__settings-section" aria-label="Studio backup">
+  return <section className="studio-backup studio__settings-section" aria-label="Studio backup">
     <header><strong>{native ? 'Workspace backup' : 'Studio backup'}</strong></header>
     {native && <p role="status">{workspaceState?.status === 'ready'
       ? 'Saved on this device' : workspaceState?.status === 'saving' ? 'Saving workspace' : 'Workspace storage needs attention'}

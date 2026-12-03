@@ -146,7 +146,7 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
   const modeLabel = isStrip ? 'Expand camera points' : 'Show compact camera points';
   const dockable = owner && !isStrip;
   const modeControl = <button type="button" ref={modeButton} aria-label={modeLabel} title={modeLabel}
-    className={dockable ? 'space-tool-panel-close' : 'system-workflow__window-cap'}
+    className={dockable ? 'space-tool-panel-close' : 'studio__window-cap'}
     disabled={!index.points.length} onClick={() => { returnToModeButton.current = true; setCompact(!isStrip); }}>
     {isStrip ? <List /> : <Minimize2 />}
   </button>;
@@ -159,9 +159,9 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
     ? <SpaceToolPanel dockId="Camera points" title="Camera points" label="Camera points" role="complementary" moveLabel="Move camera points window"
         onClose={toggle} closeLabel="Close camera points" headerActions={modeControl} panelRef={panelRoot}
         chrome="flat" className="camera-points__editor space-utility-panel space-editor-panel"
-        data-camera-points="true" data-system-workflow-panel="index" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
+        data-camera-points="true" data-studio-panel="index" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
         frame={frame} onFrameChange={commitFrame} minimumWidth={240} minimumHeight={180} commitFloatingFrameOnRelease>{list}</SpaceToolPanel>
-    : <div ref={panelRoot} className="camera-points" data-system-workflow-panel="index" data-camera-points="true">
+    : <div ref={panelRoot} className="camera-points" data-studio-panel="index" data-camera-points="true">
     <SpaceWindow key={isStrip ? 'strip' : 'panel'} label="Camera points" title="Camera points" viewportBottom={globalThis.innerHeight - 8}
       chrome="flat" className={`space-tool-window camera-points__window${isStrip ? ' camera-points__strip' : ''}`}
       registerView={false} preserveAuthoredLayout width={frame.width} initialHeight={frame.height} initialX={frame.left} initialY={frame.top}
@@ -175,7 +175,7 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
       </> : <strong>Camera points</strong>}
       controls={<>
         {modeControl}
-        {!isStrip && <button type="button" aria-label="Close camera points" title="Close camera points" className="system-workflow__window-cap" onClick={toggle}><X /></button>}
+        {!isStrip && <button type="button" aria-label="Close camera points" title="Close camera points" className="studio__window-cap" onClick={toggle}><X /></button>}
       </>}>
       {list}
     </SpaceWindow>

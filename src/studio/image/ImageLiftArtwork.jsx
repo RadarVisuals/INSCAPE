@@ -2,14 +2,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FocusArtwork from '../../artwork/focus/FocusArtwork.jsx';
 import { displayLiftRectangle } from '../editor/displayLiftGeometry.js';
-import { interpolateLatticeProductionFocusRectangle, animateLatticeProductionFocus,
-  projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
+import { interpolateFocusRectangle, animateFocus,
+  projectFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { renderedStudioCssTransform } from '../saving/studioTransform.js';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
 
 const svgProjection = (entry, geometry, progress) => {
-  const rectangle = interpolateLatticeProductionFocusRectangle(geometry.sourceRectangle, geometry.focusedRectangle, progress);
-  const media = projectLatticeProductionFocusMediaMotion(entry.placement, entry.focusDimensions, { ...geometry, currentRectangle: rectangle, progress });
+  const rectangle = interpolateFocusRectangle(geometry.sourceRectangle, geometry.focusedRectangle, progress);
+  const media = projectFocusMediaMotion(entry.placement, entry.focusDimensions, { ...geometry, currentRectangle: rectangle, progress });
   return { rectangle, viewport: geometry.viewport,
     mediaStyle: { ...media.rectangle, left: media.rectangle.left + rectangle.left,
       top: media.rectangle.top + rectangle.top, transform: renderedStudioCssTransform(media) } };
@@ -115,14 +115,14 @@ export default function ImageLiftArtwork({ scene, source, entry, closing, reduce
       }
       else setProgress(value);
     };
-    return animateLatticeProductionFocus({ from: progressRef.current, to: closing ? 0 : 1, reducedMotion,
+    return animateFocus({ from: progressRef.current, to: closing ? 0 : 1, reducedMotion,
       paint: paintProgress, complete: closing ? () => completeRef.current() : undefined });
   }, [closing, reducedMotion, entry, ready, geometry, host, liveSvg]);
 
   if (!geometry || !host) return null;
-  const currentRectangle = interpolateLatticeProductionFocusRectangle(
+  const currentRectangle = interpolateFocusRectangle(
     geometry.sourceRectangle, geometry.focusedRectangle, progress);
-  return createPortal(<div aria-hidden="true" className="system-workflow__lift-artwork"
+  return createPortal(<div aria-hidden="true" className="studio__lift-artwork"
     ref={artworkRef} style={{ ...(liveSvg ? { left: 0, top: 0, ...geometry.viewport } : currentRectangle), visibility: ready || liveSvg ? 'visible' : 'hidden' }}>
     {!liveSvg && <FocusArtwork entry={entry} onArtworkReady={() => setReady(true)} motion={{ ...geometry, currentRectangle, progress }} />}
   </div>, host);

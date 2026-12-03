@@ -4,7 +4,7 @@ import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js'
 import { FIRST_COMPOSITION_ID } from '../../studio/saving/domain/compositionCollection.js';
 import { addTextModule, saveTextModule } from '../../studio/text/textSession.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../studio/editor/editorDevelopmentFixture.js';
+import { STUDIO_REVIEW_ASSETS as sources } from '../../studio/editor/editorDevelopmentFixture.js';
 
 test('one Library reference in two Text modules keeps authored text independent across Compositions and reload', () => {
   const profile = `0x${'a'.repeat(40)}`, records = new Map();

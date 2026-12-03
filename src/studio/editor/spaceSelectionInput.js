@@ -40,7 +40,7 @@ export function attachSpaceSelectionInput({
     const { navigation, moveByKey } = readCommands();
     if (
       eventTarget.closest?.(
-        '[data-canvas-group-tools], [data-space-selection-tools], [data-space-layers], [data-system-workflow-panel], .workspace-header'
+        '[data-canvas-group-tools], [data-space-selection-tools], [data-space-layers], [data-studio-panel], .workspace-header'
       )
     )
       return;
@@ -223,7 +223,7 @@ export function attachSpaceSelectionInput({
       event.defaultPrevented ||
       !host.contains(eventTarget) ||
       eventTarget.closest?.(
-        'input, textarea, select, [contenteditable="true"], [data-space-selection-tools], [data-system-workflow-panel], .workspace-header'
+        'input, textarea, select, [contenteditable="true"], [data-space-selection-tools], [data-studio-panel], .workspace-header'
       )
     )
       return;
@@ -276,7 +276,7 @@ export function attachSpaceSelectionInput({
     const module = target.closest?.('[data-space-view-id]');
     // Host controls keep their current
     // target. Only an artwork or the canvas background changes selection.
-    const background = eventTarget === host || eventTarget.matches?.('.system-workflow__space');
+    const background = eventTarget === host || eventTarget.matches?.('.studio__space');
     if (!module && !background) return;
     const viewId = registeredSpaceId(readView().entries, module?.getAttribute('data-space-view-id'));
     if ((module && !viewId) || (viewId && readView().presentationTransforms[viewId])) return;

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  projectLatticeProductionArtwork,
-  projectLatticeProductionPixelArtwork,
-  projectLatticeProductionPlacement,
+  projectFocusArtwork,
+  projectFocusPixelArtwork,
+  projectFocusPlacement,
 } from './focusProjection.js';
 
 const CONTRACT = '0x2222222222222222222222222222222222222222';
@@ -19,14 +19,14 @@ const placement = {
 
 test('placement, native ratio and crop share the same cell field and opening', () => {
   const field = { cellSize: 40, width: 1280, height: 720, left: 0, top: 0 };
-  assert.deepEqual(projectLatticeProductionPlacement(placement, field), {
+  assert.deepEqual(projectFocusPlacement(placement, field), {
     left: 160, top: 120, width: 320, height: 240,
   });
-  const native = projectLatticeProductionArtwork(placement, field, { width: 1600, height: 900 });
+  const native = projectFocusArtwork(placement, field, { width: 1600, height: 900 });
   assert.deepEqual(native.imageRectangle, { left: 160, top: 150, width: 320, height: 180 });
 
   const croppedPlacement = { ...placement, crop: { x: 0.5, y: 0.5, zoom: 1 } };
-  const cropped = projectLatticeProductionArtwork(croppedPlacement, field, { width: 900, height: 1600 });
+  const cropped = projectFocusArtwork(croppedPlacement, field, { width: 900, height: 1600 });
   assert.equal(cropped.imageRectangle.width, 320);
   assert.ok(cropped.imageRectangle.height > cropped.mediaOpeningRectangle.height);
   assert.deepEqual(cropped.imageRenderRectangle, cropped.imageRectangle);
@@ -44,7 +44,7 @@ test('fractional viewport full-bleed raster projection preserves canonical geome
     crop: { x: 0.5, y: 0.5, zoom: 1 },
     transform: { quarterTurns: 1, mirrorX: true, mirrorY: false },
   };
-  const artwork = projectLatticeProductionPixelArtwork(squarePlacement, field, { width: 150, height: 150 });
+  const artwork = projectFocusPixelArtwork(squarePlacement, field, { width: 150, height: 150 });
   assert.equal(Number.isInteger(artwork.footprint.left), true);
   assert.equal(Number.isInteger(artwork.footprint.top), true);
   assert.deepEqual(artwork.imageRectangle, artwork.mediaOpeningRectangle);
@@ -57,10 +57,10 @@ test('fractional viewport full-bleed raster projection preserves canonical geome
 
 test('resize changes projection only and never authored placement data', () => {
   const authored = structuredClone(placement);
-  const first = projectLatticeProductionPlacement(placement,
+  const first = projectFocusPlacement(placement,
     { cellSize: 40, width: 1280, height: 720, left: 0, top: 0 });
   const secondCell = 390 / 32;
-  const second = projectLatticeProductionPlacement(placement,
+  const second = projectFocusPlacement(placement,
     { cellSize: secondCell, width: 390, height: 18 * secondCell, left: 0, top: (844 - (18 * secondCell)) / 2 });
   assert.notDeepEqual(first, second);
   assert.deepEqual(placement, authored);
@@ -70,7 +70,7 @@ test('resize changes projection only and never authored placement data', () => {
 test('continuous media projection is scale invariant across the animated-to-layout handoff', () => {
   for (const quarterTurns of [0, 1, 2, 3]) for (const crop of [null, { x: .2, y: .8, zoom: 1 }, { x: .5, y: .5, zoom: 2 }]) {
     const item = { ...placement, crop, transform: { quarterTurns, mirrorX: true, mirrorY: false } };
-    const project = scale => projectLatticeProductionArtwork(item,
+    const project = scale => projectFocusArtwork(item,
       { cellSize: 18.731 * scale, left: 0, top: 0 }, { width: 1600, height: 900 }).imageRenderRectangle;
     const original = project(1);
     for (const scale of [.25, 4]) {

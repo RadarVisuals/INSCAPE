@@ -5,7 +5,7 @@ import { createEmptyStudioDraft, validateStudioDraft } from '../saving/domain/st
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { buildCompositionDocument, countCompositionDocumentAssets } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
+import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 const profileAddress = `0x${'1'.repeat(40)}`;
 const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
 const record = index => ({ id: `image:audit-${index}`, name: 'Audit image', width: 4096, height: 32, visibility: 'PUBLIC',

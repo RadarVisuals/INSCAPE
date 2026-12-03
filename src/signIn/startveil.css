@@ -37,7 +37,7 @@
   mask: url('/assets/brand/inscape-wordmark.svg') center / contain no-repeat;
 }
 .startveil__intro-wordmark { width: 100%; aspect-ratio: 8 / 1; }
-.startveil__intro small { color: var(--lattice-menu-muted); font: var(--lattice-window-type-label); letter-spacing: .14em; }
+.startveil__intro small { color: var(--menu-muted); font: var(--window-type-label); letter-spacing: .14em; }
 
 .startveil { transition: opacity var(--startveil-reveal-duration, 200ms) ease-out; }
 .startveil[data-exiting] { opacity: 0; pointer-events: none; }

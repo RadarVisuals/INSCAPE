@@ -91,9 +91,9 @@
 [data-workflow-menu][data-workflow-finish='flat'] {
   --workflow-selection: var(--tactile-selected, var(--tactile-hover));
   --workflow-active-vertical: var(--workflow-menu-marker, inset 2px 0 0 var(--tactile-ink));
-  --lattice-menu-ink: var(--tactile-ink);
-  --lattice-menu-muted: var(--tactile-muted);
-  --lattice-menu-line: var(--tactile-edge);
+  --menu-ink: var(--tactile-ink);
+  --menu-muted: var(--tactile-muted);
+  --menu-line: var(--tactile-edge);
   background: var(--tactile-face); color: var(--tactile-ink); border-color: var(--tactile-edge);
   border-radius: var(--workflow-menu-radius, var(--control-shell-radius)); padding: 3px; box-shadow: none;
 }

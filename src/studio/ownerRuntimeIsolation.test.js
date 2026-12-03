@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const PROFILE_A = '0x1111111111111111111111111111111111111111';
 const PROFILE_B = '0x2222222222222222222222222222222222222222';
 const OWNER_RUNTIME_PAIRINGS = Object.freeze({
-  SYSTEM_WORKFLOW: './EditorShell.jsx',
+  EDITOR: './EditorShell.jsx',
 });
 
 function selectedRuntimePair(source) {
@@ -55,15 +55,15 @@ test('cold application entry cannot statically reach the owner shell or Library 
   const loaderSource = readFileSync(resolve(here, 'ownerRuntimeLoader.js'), 'utf8');
   const selectedSource = readFileSync(resolve(here, 'ownerRuntimeSelected.js'), 'utf8');
   const selected = selectedRuntimePair(selectedSource);
-  assert.deepEqual(selected, { selection: 'SYSTEM_WORKFLOW', modulePath: './EditorShell.jsx' });
+  assert.deepEqual(selected, { selection: 'EDITOR', modulePath: './EditorShell.jsx' });
   assert.doesNotMatch(`${loaderSource}\n${selectedSource}`, /Owner(?:Modul8r|Lattice)Shell|ModuleGridShell|MODUL8R|LATTICE|LEGACY/u);
 });
 
 test('build selector accepts only the System Workflow runtime pairing', () => {
-  assert.deepEqual(selectedRuntimePair("export const OWNER_RUNTIME_SELECTION = 'SYSTEM_WORKFLOW';\nconst load = () => import('./EditorShell.jsx');"),
-    { selection: 'SYSTEM_WORKFLOW', modulePath: './EditorShell.jsx' });
+  assert.deepEqual(selectedRuntimePair("export const OWNER_RUNTIME_SELECTION = 'EDITOR';\nconst load = () => import('./EditorShell.jsx');"),
+    { selection: 'EDITOR', modulePath: './EditorShell.jsx' });
   assert.throws(() => selectedRuntimePair("const OWNER_RUNTIME_SELECTION = 'MODUL8R'; import('../public/OwnerModul8rShell.jsx')"), /mismatched/);
-  assert.throws(() => selectedRuntimePair("const OWNER_RUNTIME_SELECTION = 'SYSTEM_WORKFLOW'; import('../public/OwnerLatticeShell.jsx')"), /mismatched/);
+  assert.throws(() => selectedRuntimePair("const OWNER_RUNTIME_SELECTION = 'EDITOR'; import('../public/OwnerShell.jsx')"), /mismatched/);
 });
 
 test('cold visitor authority states perform no owner persistence operations and never request the owner chunk', async () => {

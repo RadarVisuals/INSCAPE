@@ -1,7 +1,7 @@
 // Responsive viewing only: authored desktop frames and image crops stay intact.
 import { projectStudioTransform } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/focusGeometry.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/mediaRectangle.js';
 import { compositionMemberAnchor, editorCellWindow } from './editorCellGeometry.js';
 import { inferCompositionTiling, tilingBounds } from './compositionTiling.js';
 const frame = (value, id) => editorCellWindow(value.canvas, id, value);

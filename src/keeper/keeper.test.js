@@ -15,7 +15,7 @@ import { canvasGroupModules } from '../studio/saving/domain/canvasGroups.js';
 import { loadSpaceLayout, saveSpaceLayout } from '../studio/editor/spaceLayoutStorage.js';
 import { resolveLibraryImageAsset } from '../library/resolveLibraryImageAsset.js';
 import { resolveImageLibraryArtwork } from '../studio/image/imageLibraryArtwork.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../studio/editor/editorDevelopmentFixture.js';
+import { STUDIO_REVIEW_ASSETS as assets } from '../studio/editor/editorDevelopmentFixture.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;

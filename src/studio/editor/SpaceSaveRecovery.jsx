@@ -23,9 +23,9 @@ export default function SpaceSaveRecovery({
     ? { '--space-recovery-bottom': `max(8px, calc(100dvh - ${toolViewportBottom}px + 8px))` }
     : undefined;
   return (
-    <div className="system-workflow__recovery-stack" style={style}>
+    <div className="studio__recovery-stack" style={style}>
       {preparingPreview && (
-        <p className="system-workflow__layout-notice" role="status">
+        <p className="studio__layout-notice" role="status">
           Preparing preview…{' '}
           <button type="button" onClick={onCancelPreview}>
             Cancel preview
@@ -33,7 +33,7 @@ export default function SpaceSaveRecovery({
         </p>
       )}
       {recoveries.length > 0 && (
-        <div className="system-workflow__layout-notice" role="alert">
+        <div className="studio__layout-notice" role="alert">
           {recoveries.map(([message, retry, label]) => (
             <div key={label}>
               {message}{' '}

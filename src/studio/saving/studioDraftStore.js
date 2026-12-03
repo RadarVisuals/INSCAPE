@@ -9,7 +9,7 @@ import { createStudioDraft, currentStudioDraft } from './domain/studioCompositio
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
-import { readCompositionRecord, SYSTEM_WORKFLOW_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
+import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistory.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
@@ -28,10 +28,10 @@ import {
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
-export const SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION = 2;
-export const SYSTEM_WORKFLOW_DRAFT_KEY_PREFIX =
-  `inscape.compositions.v${SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION}:`;
-export { SYSTEM_WORKFLOW_RECORD_STATUS } from './readCompositionRecord.js';
+export const STUDIO_DRAFT_STORAGE_VERSION = 2;
+export const STUDIO_DRAFT_KEY_PREFIX =
+  `inscape.compositions.v${STUDIO_DRAFT_STORAGE_VERSION}:`;
+export { STUDIO_RECORD_STATUS } from './readCompositionRecord.js';
 
 /** @param {string} code @param {string} message */
 function storeError(code, message) {
@@ -47,7 +47,7 @@ function requireProfileAddress(profileAddress) {
 
 /** @param {unknown} profileAddress */
 export function studioDraftKey(profileAddress) {
-  return `${SYSTEM_WORKFLOW_DRAFT_KEY_PREFIX}${requireProfileAddress(profileAddress)}`;
+  return `${STUDIO_DRAFT_KEY_PREFIX}${requireProfileAddress(profileAddress)}`;
 }
 
 /** @template T @param {T} value @param {WeakSet<object>} [seen] @returns {T} */
@@ -140,20 +140,20 @@ export function createStudioDraftStore({
   const load = (profile) => {
     if (!storage?.getItem) return {
       draft: null,
-      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE, reason: 'storage_unavailable' }),
+      state: Object.freeze({ status: STUDIO_RECORD_STATUS.UNAVAILABLE, reason: 'storage_unavailable' }),
     };
     let raw;
     try { raw = storage.getItem(studioDraftKey(profile)); }
     catch {
       return {
         draft: null,
-        state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE, reason: 'storage_read_failed' }),
+        state: Object.freeze({ status: STUDIO_RECORD_STATUS.UNAVAILABLE, reason: 'storage_read_failed' }),
       };
     }
     if (raw === null) return {
       raw,
       ...(startEmpty ? { record: deepFreeze(createEmptyCompositionCollection(createBlankCompositionDraft(profile))), draft: null } : { draft: createEmpty(profile) }),
-      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.ABSENT }),
+      state: Object.freeze({ status: STUDIO_RECORD_STATUS.ABSENT }),
     };
     const loaded = readCompositionRecord(raw, profile, (draft, id) => {
       const cached = loadSpaceLayout(profile, draft, storage, id);
@@ -212,9 +212,9 @@ export function createStudioDraftStore({
     getSnapshot() {
       if (!currentDraft) {
         if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
-        const unavailable = /** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE;
+        const unavailable = /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.UNAVAILABLE;
         throw storeError(
-          unavailable ? 'SYSTEM_WORKFLOW_STORAGE_UNAVAILABLE' : 'SYSTEM_WORKFLOW_DRAFT_CORRUPT',
+          unavailable ? 'STUDIO_STORAGE_UNAVAILABLE' : 'STUDIO_DRAFT_CORRUPT',
           unavailable ? 'Canonical System Workflow storage is unavailable' : 'Canonical System Workflow storage is corrupt',
         );
       }
@@ -404,12 +404,12 @@ export function createStudioDraftStore({
       activation++;
       generation += 1;
       notify();
-      return /** @type {RecordState} */ (recordState).status !== SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE;
+      return /** @type {RecordState} */ (recordState).status !== STUDIO_RECORD_STATUS.UNAVAILABLE;
     },
 
     /** @param {{expectedFingerprint?: string, profileAddress?: string}} [options] */
     resetCorruptDraft({ expectedFingerprint, profileAddress: confirmedProfileAddress } = {}) {
-      if (!writeAccess() || /** @type {RecordState} */ (recordState).status !== SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT
+      if (!writeAccess() || /** @type {RecordState} */ (recordState).status !== STUDIO_RECORD_STATUS.CORRUPT
         || confirmedProfileAddress !== activeProfileAddress
         || expectedFingerprint !== /** @type {RecordState} */ (recordState).fingerprint
         || !storage?.removeItem || !storageStillCurrent()) return false;
@@ -419,7 +419,7 @@ export function createStudioDraftStore({
       currentDraft = createEmpty(activeProfileAddress);
       currentRecord = currentDraft;
       acceptedRaw = null;
-      recordState = Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.ABSENT });
+      recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.ABSENT });
       generation += 1;
       activation++;
       notify();
@@ -454,8 +454,8 @@ export function createStudioDraftStore({
     getLastCommitFailure() { return lastCommitFailure; },
     /** @param {unknown} candidate @param {import('../../types/studio.js').RestoreOptions} [options] */
     restoreBackup(candidate, { expectedGeneration, expectedFingerprint } = {}) {
-      if (/** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE
-        || (/** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT && expectedFingerprint !== /** @type {RecordState} */ (recordState).fingerprint)) return false;
+      if (/** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.UNAVAILABLE
+        || (/** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.CORRUPT && expectedFingerprint !== /** @type {RecordState} */ (recordState).fingerprint)) return false;
       if (isCompositionCollection(candidate)) {
         if (expectedGeneration !== generation) return false;
         return persistCollection(candidate, { changeContext: true, restore: true });
@@ -474,7 +474,7 @@ export function createStudioDraftStore({
     retryCompletedOperation(createCandidate, options = {}) {
       const loaded = load(activeProfileAddress);
       if (!loaded.draft) {
-        return reject(loaded.state.status === SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT ? 'corrupt' : 'read_failed');
+        return reject(loaded.state.status === STUDIO_RECORD_STATUS.CORRUPT ? 'corrupt' : 'read_failed');
       }
       if (isCompositionCollection(loaded.record) !== isCompositionCollection(currentRecord)
         || isCompositionCollection(loaded.record) && /** @type {CompositionCollection} */ (loaded.record).activeId !== compositionId()) {
@@ -533,7 +533,7 @@ export function createStudioDraftStore({
     currentRecord = deepFreeze(reuseUnchanged(currentRecord, next));
     currentDraft = next.activeId === null ? null : deepFreeze(reuseUnchanged(currentDraft, projectCompositionDraft(currentRecord)));
     acceptedRaw = raw;
-    recordState = Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.VALID });
+    recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
     generation++;
     lastCommitFailure = null;
     notify();
@@ -608,7 +608,7 @@ export function createStudioDraftStore({
       acceptedRaw = raw;
       currentDraft = deepFreeze(draft);
       currentRecord = deepFreeze(reuseUnchanged(currentRecord, nextRecord));
-      recordState = Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.VALID });
+      recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
       generation += 1;
       lastCommitFailure = null;
       acceptHistory?.();

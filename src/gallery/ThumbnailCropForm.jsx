@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { normalizeCropForMask } from '../artwork/focus/focusCrop.js';
-import { createStudioCropPanGesture, updateStudioCropPanGesture, SYSTEM_WORKFLOW_DEFAULT_CROP } from '../studio/saving/studioCrop.js';
+import { createStudioCropPanGesture, updateStudioCropPanGesture, STUDIO_DEFAULT_CROP } from '../studio/saving/studioCrop.js';
 import './thumbnailCrop.css';
 
 export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCancel }) {
@@ -13,7 +13,7 @@ export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCa
     return { left: 0, top: 0, width, height };
   };
   const update = value => setCrop(normalizeCropForMask(value, mask(), model.area));
-  const value = crop || SYSTEM_WORKFLOW_DEFAULT_CROP;
+  const value = crop || STUDIO_DEFAULT_CROP;
   return <form className="space-thumbnail-crop" onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancel(); }
   }} onSubmit={event => { event.preventDefault(); try { onSave(crop); } catch (failure) { setError(failure.message); } }}>

@@ -18,7 +18,7 @@ const LABELS = { cell: 'Cell', 'camera-points': 'Camera points', text: 'Text', i
   'shape-grid': 'Grid' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
-const OVERLAYS = '[data-space-toolbar],[data-system-workflow-overlay],[data-system-workflow-panel],[data-shared-display-tools],[data-shared-text-tools],[data-context-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
+const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],[data-context-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
 const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 
 // Adapts Studio commands to the toolbar. It does not own module content,
@@ -173,7 +173,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
     <SpaceToolbar shapePreference={shapePreference} activeTool={view.interactionTool} onToolChange={chooseTool} onOpenCommandSearch={openCommandSearch} actions={actions} addCommands={addCommands}
       shapeCommands={shapeCommands} layers={layers} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
       onOpenLibrary={trigger => { chooseTool('select'); onOpenLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
-    {!hidden && creating && <p className="space-creation-hint" role="status" data-system-workflow-overlay>
+    {!hidden && creating && <p className="space-creation-hint" role="status" data-studio-overlay>
       {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
     </p>}
     {!hidden && ghost && <div className="space-creation-ghost" style={ghost} aria-hidden="true" />}

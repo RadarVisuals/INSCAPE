@@ -1,7 +1,7 @@
-.studio-backup { display: grid; gap: 10px; min-width: 0; color: var(--workflow-ink, var(--lattice-menu-ink)); font: 400 11px/1.5 var(--font-interface); }
+.studio-backup { display: grid; gap: 10px; min-width: 0; color: var(--workflow-ink, var(--menu-ink)); font: 400 11px/1.5 var(--font-interface); }
 .studio-backup.studio-backup p { margin: 0; padding: 0; color: inherit; font: inherit; letter-spacing: normal; overflow-wrap: anywhere; }
 .studio-backup label, .studio-backup__preview { display: grid; gap: 10px; min-width: 0; }
 .studio-backup input[type="file"] { width: 100%; min-width: 0; font: inherit; }
-.studio-backup button, .studio-backup input::file-selector-button { appearance: none; border: 1px solid var(--workflow-border-strong, var(--lattice-menu-line-strong)); background: var(--workflow-panel, var(--lattice-menu-panel)); color: inherit; font: inherit; cursor: pointer; white-space: normal; min-height: 32px; padding: 6px 10px; text-align: left; }
+.studio-backup button, .studio-backup input::file-selector-button { appearance: none; border: 1px solid var(--workflow-border-strong, var(--menu-line-strong)); background: var(--workflow-panel, var(--menu-panel)); color: inherit; font: inherit; cursor: pointer; white-space: normal; min-height: 32px; padding: 6px 10px; text-align: left; }
 .studio-backup button:focus-visible, .studio-backup input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .studio-backup button:disabled { opacity: .5; cursor: default; }

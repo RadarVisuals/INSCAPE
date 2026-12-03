@@ -32,8 +32,8 @@ function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, rende
     document, identity: profileIdentity,
   }), [document, profileIdentity]);
 
-  return <main ref={rootRef} tabIndex={-1} className="visitor-grid-world system-workflow" data-space data-public-header={renderHeader ? true : undefined} data-layout={layout.mode}
-    aria-label="Published INSCAPE scape" data-lattice-menu-surface data-guide-mode={document.appearance?.guideMode}
+  return <main ref={rootRef} tabIndex={-1} className="visitor-grid-world studio" data-space data-public-header={renderHeader ? true : undefined} data-layout={layout.mode}
+    aria-label="Published INSCAPE scape" data-menu-surface data-guide-mode={document.appearance?.guideMode}
     >
     {renderHeader?.(identityRack)}
     <SpaceViewControls entryTarget={entryTarget} hostRef={rootRef} />

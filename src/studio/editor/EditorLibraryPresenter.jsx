@@ -26,7 +26,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
   </span>;
   if (!source) return <span>Media unavailable</span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
-    alt="" aria-hidden="true" className="lattice-browser-asset__decoded-image"
+    alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
     decoding="async" draggable="false" loading="lazy" onError={() => {
       if (candidateIndex + 1 < candidates.length) setCandidateIndex(candidateIndex + 1);
       else { setCandidateIndex(candidates.length); workspace.markAssetUnavailable(id); }
@@ -52,11 +52,11 @@ function LibraryNavigationButton({ active, categoryId, count, draggable = false,
 }
 
 function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
-  if (!assets.length) return <p className="lattice-browser-status">{emptyLabel}</p>;
+  if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
     Number(workspace.assetSize) || BROWSER_ASSET_SIZE.DEFAULT));
-  const gridProps = {className:'lattice-browser-assets', 'data-labels':workspace.hideLabels ? 'hidden' : 'visible',
+  const gridProps = {className:'library-browser-assets', 'data-labels':workspace.hideLabels ? 'hidden' : 'visible',
     'data-size':'grid', style:{'--library-tile-size':size + 'px'},
     onKeyDown(event) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
@@ -68,7 +68,7 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
       const curated = workspace.selectedCategory ? (workspace.selectedCategory.imageSelections || []).filter(entry => entry.assetId === id)
         : workspace.curationRole === 'destination' || workspace.curatedPicker ? workspace.curatedImages?.get(id) || [] : [];
       if (curated.length && !asset.missingSnapshot) return curated.map(({ url }, index) =>
-        <div className="system-workflow__library-item" data-library-asset-id={id} key={`${id}:${url}`}>
+        <div className="studio__library-item" data-library-asset-id={id} key={`${id}:${url}`}>
           <ImageChoice asset={asset} choice={{ ...libraryImageChoices(asset).find(choice => choice.sources.includes(url)), sources: [url], originalImageUrl: url, imageUrl: url }} number={index + 1} onActivate={onImageActivate}
             onPointerDown={onPointerDown} workspace={workspace} onContext={onContext} />
         </div>);
@@ -82,8 +82,8 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
       const files = (asset.fileAttachments || asset.assetRecord?.fileAttachments || []).filter(file => resolvePublishedAssetUrl(file.url));
       const imageCount = choices.length;
       const expanded = expandedImageIds.has(id);
-      return [<div className="system-workflow__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={isSelected}
-        className="lattice-browser-asset" data-collection={opensCollection || undefined}
+      return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={isSelected}
+        className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection} key={id}
         onClick={(event) => opensCollection ? onActivate?.(event, asset) : workspace.selectAsset(id, event)}
@@ -95,25 +95,25 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         onKeyDown={(event) => { if (event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10') {
           event.preventDefault(); event.stopPropagation(); onContext?.(event, asset);
         } }} type="button">
-        <span className="lattice-browser-asset__media">
+        <span className="library-browser-asset__media">
           {workspace.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} />}
           <LazyLibraryArtwork asset={asset} id={id} workspace={workspace} />
         </span>
-        {!workspace.hideLabels && <span className="lattice-browser-asset__record"><strong>{librarySourceLabel(asset) || id}</strong>
+        {!workspace.hideLabels && <span className="library-browser-asset__record"><strong>{librarySourceLabel(asset) || id}</strong>
           {asset.collection && <small>{asset.collection}</small>}
-          {relationships.length > 0 && <span className="lattice-browser-asset__relationships">
+          {relationships.length > 0 && <span className="library-browser-asset__relationships">
             {relationships.map((relationship) => <small key={relationship}>{relationship}</small>)}
           </span>}
         </span>}
       </button>
-        {(imageCount > 1 || files.length > 0) && <button className="system-workflow__library-images-trigger" type="button"
+        {(imageCount > 1 || files.length > 0) && <button className="studio__library-images-trigger" type="button"
           data-library-images-for={id} aria-expanded={expanded}
           title={`${expanded ? 'Fold' : 'Show'} ${imageCount} images in Library`}
           aria-label={`${expanded ? 'Fold' : 'Show'} ${imageCount} images of ${asset.title || id}`}
           onClick={() => onToggleImages(id)}>
           {imageCount}</button>}
       </div>, ...(expanded ? choices.slice(workspace.curationRole ? 0 : 1).map((choice, index) =>
-        <div className="system-workflow__library-item" key={id + ':' + choice.sources.join('|')}>
+        <div className="studio__library-item" key={id + ':' + choice.sources.join('|')}>
           <ImageChoice asset={asset} choice={choice} number={index + (workspace.curationRole ? 1 : 2)} onActivate={onImageActivate}
             onPointerDown={onPointerDown} workspace={workspace} onContext={onContext} />
         </div>) : []), ...(expanded ? files.map(file => <a className="library-file-card" key={file.url}
@@ -346,7 +346,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     const children = categories.filter(folder => folder.parentId === categoryId);
     const collapsed = collapsedSections.has('folder:' + categoryId);
     const naming = workspace.dialog?.type === 'create-category' && workspace.dialog.parentId === categoryId;
-    return <div className="system-workflow__library-tree-category" data-nested={sectionId || category.parentId ? true : undefined}
+    return <div className="studio__library-tree-category" data-nested={sectionId || category.parentId ? true : undefined}
       data-active={active || undefined} key={category.id}
       data-tree-drop={treeDrop?.id === category.id ? treeDrop.kind : undefined}
       onDragOver={event => { if (organizationDrag?.tree?.kind !== 'category') return;
@@ -415,7 +415,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
                 {deleting ? <EditorSidebarDeleteConfirmation entityLabel="section" name={section.name}
                   onCancel={closeDialog} onConfirm={confirmDeleteDialog} />
                   : editing ? <EditorSidebarEditor dialog={workspace.dialog} entityLabel="section"
-                    onCancel={closeDialog} onConfirm={confirmDialog} /> : <><button className="system-workflow__library-section-toggle" title={section.name} aria-expanded={!collapsed}
+                    onCancel={closeDialog} onConfirm={confirmDialog} /> : <><button className="studio__library-section-toggle" title={section.name} aria-expanded={!collapsed}
                     draggable={!data.curatedPicker}
                     onClick={() => setCollapsedSections((current) => { const next = new Set(current);
                       if (next.has(section.id)) next.delete(section.id); else next.add(section.id); return next; })}
@@ -426,7 +426,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
                     <span>{collapsed ? <ChevronRight aria-hidden="true" size={12} /> : <ChevronDown aria-hidden="true" size={12} />}
                       <b>{section.name}</b></span>
                   </button>
-                  <button type="button" className="system-workflow__library-section-add"
+                  <button type="button" className="studio__library-section-add"
                     aria-label={`Add folder to ${section.name}`} title="Add folder"
                     disabled={!categoryCommands?.createCategory}
                     onClick={event => openCreateDialog(event, 'category', section.id)}>
@@ -442,23 +442,23 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     </header>}
     {workspace.dialog?.type === 'create-category' && !workspace.dialog.sectionId && !workspace.dialog.parentId
       && <EditorSidebarEditor dialog={workspace.dialog} entityLabel="folder" onCancel={closeDialog} onConfirm={confirmDialog} />}
-    <div className="lattice-browser-category-list system-workflow__library-tree">
+    <div className="library-browser-category-list studio__library-tree">
       {rootCategoryIds.map(id => renderCategory(id))}
           {(organization.sections || []).map((section) => {
             const collapsed = collapsedSections.has(section.id);
-            return <section className="system-workflow__library-section" data-collapsed={collapsed || undefined}
+            return <section className="studio__library-section" data-collapsed={collapsed || undefined}
               data-tree-drop={treeDrop?.id === section.id ? 'section' : undefined} key={section.id}
               onDragOver={event => { if (!organizationDrag?.tree) return; event.preventDefault(); event.stopPropagation(); setTreeDrop({ id: section.id, kind: 'section' }); }}
               onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setTreeDrop(null); }} onDrop={(event) => acceptTreeDrop(event,
                 organizationDrag?.tree?.kind === 'section' ? { kind: 'section', beforeId: section.id } : { sectionId: section.id })}>
               {sectionHeader(section)}
-              {!collapsed && <div className="system-workflow__library-section-children">
+              {!collapsed && <div className="studio__library-section-children">
                 {workspace.dialog?.type === 'create-category' && workspace.dialog.sectionId === section.id
                   && <EditorSidebarEditor dialog={workspace.dialog} entityLabel="folder"
                     onCancel={closeDialog} onConfirm={confirmDialog} />}
                 {section.categoryIds.map((id) => renderCategory(id, section.id))}
                 {!section.categoryIds.length && organizationDrag?.tree?.kind === 'category'
-                  && <span className="system-workflow__library-section-empty">Drop folder here</span>}
+                  && <span className="studio__library-section-empty">Drop folder here</span>}
               </div>}
             </section>;
           })}
@@ -474,13 +474,13 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   };
   const [newAnchor, setNewAnchor] = useState(null);
   const newTrigger = useRef(null);
-  const navigation = <nav aria-label="Browser navigation" className="lattice-browser-sidebar" onKeyDown={navigationKeys}>
+  const navigation = <nav aria-label="Browser navigation" className="library-browser-sidebar" onKeyDown={navigationKeys}>
     {data.curationRole === 'destination' && <div className="curation-new">
       <button type="button" ref={newTrigger} aria-haspopup="menu" aria-expanded={Boolean(newAnchor)} onClick={() => {
         const box = newTrigger.current.getBoundingClientRect();
         setNewAnchor(newAnchor ? null : { x: box.left, y: box.bottom });
       }}>+ New <ChevronDown size={12} style={{ rotate: newAnchor ? '180deg' : undefined }} /></button>
-      {newAnchor && createPortal(<RackMenu preferredWidth={128} className="system-workflow__token-scope library-new-menu" label="New Library item" palette="editor" anchor={newAnchor}
+      {newAnchor && createPortal(<RackMenu preferredWidth={128} className="studio__token-scope library-new-menu" label="New Library item" palette="editor" anchor={newAnchor}
         commands={[{ id: 'section', label: 'Section' }, { id: 'category', label: 'Folder' }]}
         returnFocus={newTrigger.current} onClose={() => setNewAnchor(null)} onCommand={kind => {
           setNewAnchor(null); openCreateDialog({ currentTarget: newTrigger.current }, kind);
@@ -500,7 +500,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       {!compact && folderTree}
     </>}
   </nav>;
-  return <div className="system-workflow__library-presenter" data-navigation={compact ? 'icons' : 'names'} onKeyDown={(event) => {
+  return <div className="studio__library-presenter" data-navigation={compact ? 'icons' : 'names'} onKeyDown={(event) => {
     if (event.key !== 'Escape') return;
     if (workspace.dialog) { event.stopPropagation(); closeDialog(); }
     else if (contextMenu) { event.stopPropagation(); closeContextMenu(); }
@@ -509,9 +509,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   }}>
     <LibraryBrowseControls curationRole={data.curationRole} workspace={workspace} onCreate={openCreateDialog}
       canCreateFolder={Boolean(categoryCommands?.createCategory)} canCreateSection={Boolean(categoryCommands?.createSection)} />
-    <div className="lattice-browser-panel" ref={panelRef} style={{ '--lattice-browser-sidebar-width': `${workspace.sidebarWidth}px` }}>
+    <div className="library-browser-panel" ref={panelRef} style={{ '--library-browser-sidebar-width': `${workspace.sidebarWidth}px` }}>
       {data.curationRole !== 'source' && <>{navigation}
-      <button aria-label="Resize Browser navigation" className="lattice-browser-sidebar-resize"
+      <button aria-label="Resize Browser navigation" className="library-browser-sidebar-resize"
         disabled={compact || Boolean(workspace.dialog)}
         onLostPointerCapture={workspace.sidebarResize.finish} onPointerCancel={workspace.sidebarResize.finish}
         onPointerDown={workspace.sidebarResize.begin} onPointerMove={workspace.sidebarResize.update}
@@ -519,37 +519,37 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       {compact && foldersOpen && <div className="library-folder-drop-picker" role="dialog" aria-label="File artwork into folder" style={dropPickerBounds} onKeyDown={navigationKeys}>
         {folderTree}
       </div>}
-      <main data-curation-folder={data.curationRole === 'destination' ? workspace.selectedCategory?.id || '' : undefined} aria-label={viewLabel} className="lattice-browser-results" ref={resultsRef} onScroll={event => {
+      <main data-curation-folder={data.curationRole === 'destination' ? workspace.selectedCategory?.id || '' : undefined} aria-label={viewLabel} className="library-browser-results" ref={resultsRef} onScroll={event => {
         const node = event.currentTarget;
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
         {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
-          <p className="lattice-browser-notice" role="status">{data.remoteSearch
+          <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
             : (workspace.hasActiveFilters || data.collectionContext || data.sourceMode === 'RPC' ? 'Search loaded items / ' : '')
               + workspace.viewAssetCount + ' loaded'}
             {data.hasMore && <button type="button" disabled={data.loadingMore} onClick={data.onLoadMore}>Load more</button>}
           </p>}
-        {data.curationRole !== 'source' && data.hasMore && <p className="lattice-browser-notice">{assets.length} assets loaded</p>}
-        {dropFeedback && <div className="lattice-browser-notice" data-error role="status">{dropFeedback}</div>}
-        {data.persistenceError && <div className="lattice-browser-notice" data-error role="alert">{data.persistenceError}</div>}
+        {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
+        {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
+        {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
         {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
-        {data.collectionContext && <div className="lattice-browser-notice" role="status">
+        {data.collectionContext && <div className="library-browser-notice" role="status">
           Created / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
-        {data.error && <div className="lattice-browser-notice" data-error role="status">{data.error}</div>}
+        {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
         {!data.collectionContext && data.error && data.onRetry
-          && <button className="lattice-browser-notice" disabled={data.status === 'loading'}
+          && <button className="library-browser-notice" disabled={data.status === 'loading'}
             onClick={data.onRetry} type="button">Retry assets</button>}
         {data.collectionContext && data.error && data.onRetryCollection
-          && <button className="lattice-browser-notice" onClick={data.onRetryCollection} type="button">Retry collection</button>}
-        {data.createdError && <div className="lattice-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}</div>}
+          && <button className="library-browser-notice" onClick={data.onRetryCollection} type="button">Retry collection</button>}
+        {data.createdError && <div className="library-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}</div>}
         {data.createdError && data.onRetryCreated
-          && <button className="lattice-browser-notice" onClick={data.onRetryCreated} type="button">Retry created works</button>}
-        {data.createdStatus === 'loading' && <p className="lattice-browser-notice" role="status">Loading created {data.createdProgress?.resolved || 0} / {data.createdProgress?.total || 0}</p>}
-        {data.collectionContext && data.status === 'loading' && <p className="lattice-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
+          && <button className="library-browser-notice" onClick={data.onRetryCreated} type="button">Retry created works</button>}
+        {data.createdStatus === 'loading' && <p className="library-browser-notice" role="status">Loading created {data.createdProgress?.resolved || 0} / {data.createdProgress?.total || 0}</p>}
+        {data.collectionContext && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
         <div className="library-breadcrumbs" aria-label="Library location">
           {folderHome || breadcrumbs.length ? <><button type="button" onClick={() => selectBuiltIn({ kind: BROWSER_VIEW_KINDS.FOLDERS, id: null })}>Folders</button>
           {breadcrumbs.length ? breadcrumbs.map(folder => <span key={folder.id}><span aria-hidden="true">/</span><button type="button"
@@ -562,9 +562,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           : <EditorSidebarEditor dialog={workspace.dialog} entityLabel={workspace.dialog.type.includes('section') ? 'section' : 'folder'} onCancel={closeDialog} onConfirm={confirmDialog} />)}
         {folderHome ? <>
           {folderTiles(visibleFolders.filter(folder => rootCategoryIds.includes(folder.id)))}
-          {(organization.sections || []).map(section => <section className="system-workflow__library-section" key={section.id}>{sectionHeader(section)}
+          {(organization.sections || []).map(section => <section className="studio__library-section" key={section.id}>{sectionHeader(section)}
             {!collapsedSections.has(section.id) && folderTiles(visibleFolders.filter(folder => section.categoryIds.includes(folder.id)))}</section>)}
-          {!categories.length && <p className="lattice-browser-status">Create a folder, then drag artwork into it from All Assets.</p>}
+          {!categories.length && <p className="library-browser-status">Create a folder, then drag artwork into it from All Assets.</p>}
         </> : <>{visibleFolders.length > 0 && folderTiles(visibleFolders)}<LibraryResults assets={related} emptyLabel={data.curationRole === 'destination' && !workspace.hasActiveFilters && !data.curatedCount && !related.length && data.status !== 'loading' && !data.persistenceError && !data.error ? 'Drop works here' : emptyLabel} onActivate={onAssetActivate} onImageActivate={onImageActivate}
           expandedImageIds={expandedImageIds} onToggleImages={toggleImages}
           onContext={openAssetContext} onPointerDown={beginOrganizationDrag}
@@ -578,7 +578,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       label={contextMenu.kind === 'category' ? 'Category commands' : contextMenu.kind === 'section' ? 'Section commands' : 'NFT category membership'}
        onClose={() => closeContextMenu()} onCommand={handleContextCommand}
       returnFocus={contextMenu.trigger} studioOverlay />, document.body)}
-    {categoryDrag && createPortal(<div aria-hidden="true" className="system-workflow__library-drag-ghost"
+    {categoryDrag && createPortal(<div aria-hidden="true" className="studio__library-drag-ghost"
       data-valid={categoryDrag.categoryId ? true : undefined}
       style={{ left: categoryDrag.point.x, top: categoryDrag.point.y }}>{categoryDrag.assetIds.length} assets</div>, document.body)}
   </div>;

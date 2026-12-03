@@ -1,8 +1,8 @@
 /* Space creation feedback; independent of toolbar appearance. */
-.system-workflow[data-creation-tool="text"] {
+.studio[data-creation-tool="text"] {
   cursor: text;
 }
-.system-workflow:is([data-creation-tool="shape"], [data-creation-tool="shape-grid"], [data-creation-tool="cell"]) { cursor: crosshair; }
+.studio:is([data-creation-tool="shape"], [data-creation-tool="shape-grid"], [data-creation-tool="cell"]) { cursor: crosshair; }
 .space-creation-hint {
   position: fixed;
   z-index: 83;

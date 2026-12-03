@@ -1,20 +1,20 @@
-export const SYSTEM_WORKFLOW_TRANSFORM_OPERATIONS = Object.freeze({
+export const STUDIO_TRANSFORM_OPERATIONS = Object.freeze({
   ROTATE: 'ROTATE',
   MIRROR_HORIZONTAL: 'MIRROR_HORIZONTAL',
   MIRROR_VERTICAL: 'MIRROR_VERTICAL',
 });
 
-const operations = new Set(Object.values(SYSTEM_WORKFLOW_TRANSFORM_OPERATIONS));
+const operations = new Set(Object.values(STUDIO_TRANSFORM_OPERATIONS));
 // Shared by independent artwork modules; placement geometry stays module-owned.
 export function transformArtwork(input, operation) {
   if (!operations.has(operation)) throw new TypeError('Unknown artwork transform');
   const transform = { ...input };
-  if (operation === SYSTEM_WORKFLOW_TRANSFORM_OPERATIONS.ROTATE) {
+  if (operation === STUDIO_TRANSFORM_OPERATIONS.ROTATE) {
     transform.quarterTurns = (transform.quarterTurns + 1) % 4;
     // Mirrors are screen-axis operations (CSS scale precedes rotate). Rotate
     // their axes too so mirrored members follow the artwork's clockwise turn.
     [transform.mirrorX, transform.mirrorY] = [transform.mirrorY, transform.mirrorX];
-  } else if (operation === SYSTEM_WORKFLOW_TRANSFORM_OPERATIONS.MIRROR_HORIZONTAL) {
+  } else if (operation === STUDIO_TRANSFORM_OPERATIONS.MIRROR_HORIZONTAL) {
     transform.mirrorX = !transform.mirrorX;
   } else {
     transform.mirrorY = !transform.mirrorY;

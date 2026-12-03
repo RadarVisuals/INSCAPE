@@ -48,9 +48,9 @@
 .space-image-inspector { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .image-inspector-transforms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .image-module__error { font: var(--workflow-type-control); }
-.system-workflow__lift-artwork { position: absolute; z-index: 35; pointer-events: none; }
+.studio__lift-artwork { position: absolute; z-index: 35; pointer-events: none; }
 .image-lift { position: fixed; inset: 0; z-index: 200; background: rgb(0 0 0 / calc(.65 * var(--inspection-lift-progress, 0))); }
 .image-module__window[data-svg-inspection] { z-index: 201; pointer-events: none; }
 .image-module__window:is([data-svg-inspection], [data-suspended]) > :is(.image-module__bounds, .image-module__resize, .image-module__inspect, .image-module__close) { visibility: hidden; }
-.image-lift-return, .system-workflow > .image-lift-return { position: fixed; right: 16px; top: 16px; z-index: 202; padding: 10px; border: 1px solid currentColor; color: #e7e3d9; background: #171717; font: 400 11px/1.4 "Inscape Sora", sans-serif; cursor: pointer; }
+.image-lift-return, .studio > .image-lift-return { position: fixed; right: 16px; top: 16px; z-index: 202; padding: 10px; border: 1px solid currentColor; color: #e7e3d9; background: #171717; font: 400 11px/1.4 "Inscape Sora", sans-serif; cursor: pointer; }
 @media (hover: none) { .image-module__inspect, .image-module__close { opacity: 1; pointer-events: auto; } }

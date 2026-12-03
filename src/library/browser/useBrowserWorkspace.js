@@ -138,7 +138,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   const beginSidebarResize = (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
-    sidebarResizeGestureRef.current = { pointerId: event.pointerId, startWidth: event.currentTarget.parentElement?.querySelector('.lattice-browser-sidebar')?.getBoundingClientRect().width || sidebarWidth, startX: event.clientX, maximum: Math.max(160, (event.currentTarget.parentElement?.getBoundingClientRect().width || 520) - 120) };
+    sidebarResizeGestureRef.current = { pointerId: event.pointerId, startWidth: event.currentTarget.parentElement?.querySelector('.library-browser-sidebar')?.getBoundingClientRect().width || sidebarWidth, startX: event.clientX, maximum: Math.max(160, (event.currentTarget.parentElement?.getBoundingClientRect().width || 520) - 120) };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
   const updateSidebarResize = (event) => {

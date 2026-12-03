@@ -65,8 +65,8 @@ button.canvas-group-stack__grip:active:not(:disabled) { cursor: grabbing; }
 .canvas-group-stack__print:only-child { left: calc(50% - 37.5px); transform: rotate(-3deg); }
 .canvas-group-stack__print img { position: absolute; left: -12px; top: -7px; width: 97px; height: 97px; max-width: none; object-fit: contain; pointer-events: none; }
 .canvas-group-stack[data-drop-target] { border-color: var(--editor-accent); box-shadow: inset 0 0 0 1px var(--editor-accent); }
-.canvas-group-stack[data-drop-target], .system-workflow__placement-preview[data-stack-drop] { container-type: inline-size; }
-.canvas-group-stack[data-drop-target]::after, .system-workflow__placement-preview[data-stack-drop]::after {
+.canvas-group-stack[data-drop-target], .studio__placement-preview[data-stack-drop] { container-type: inline-size; }
+.canvas-group-stack[data-drop-target]::after, .studio__placement-preview[data-stack-drop]::after {
   content: '+'; position: absolute; right: 6%; bottom: 8%; display: grid; place-items: center; width: 12.2cqi; aspect-ratio: 1;
   border-radius: 50%; color: var(--editor-on-accent); background: var(--editor-accent); font: 500 8cqi/1 var(--font-interface); pointer-events: none;
 }
@@ -82,7 +82,7 @@ button.canvas-group-stack__grip:active:not(:disabled) { cursor: grabbing; }
 .canvas-group-browsing label { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .canvas-group-browsing select { min-width: 0; width: min(180px, 40vw); border: 1px solid var(--workflow-border); border-radius: 0; padding: 6px; color: inherit; background: var(--workflow-panel); font: inherit; }
 .canvas-group-browsing button:disabled { opacity: .4; cursor: default; }
-[data-canvas-group-presented] :is(.system-workflow__board-resize-handle, .system-workflow__composition-lock-controls) { display: none; }
+[data-canvas-group-presented] :is(.studio__board-resize-handle, .studio__composition-lock-controls) { display: none; }
 
 .canvas-group-browsing select:focus-visible, .canvas-group-browsing button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 

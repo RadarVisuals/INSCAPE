@@ -109,9 +109,9 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     const active = { target: placementTargetRef?.current, dimensions: editorAssetDimensions(asset), lastPointer: null,
       moduleTarget: moduleAssetTargetRef?.current,
       pointerId: event.pointerId, moved: false, source: event.currentTarget };
-    const library = event.currentTarget.closest('.system-workflow__library');
+    const library = event.currentTarget.closest('.studio__library');
     const overLibraryNavigation = (pointerEvent) => {
-      return [...(library?.querySelectorAll('.lattice-browser-sidebar, .library-folder-drop-picker') || [])].some(node => {
+      return [...(library?.querySelectorAll('.library-browser-sidebar, .library-folder-drop-picker') || [])].some(node => {
         const bounds = node.getBoundingClientRect();
         return pointerEvent.clientX >= bounds.left && pointerEvent.clientX <= bounds.right
           && pointerEvent.clientY >= bounds.top && pointerEvent.clientY <= bounds.bottom;
@@ -271,11 +271,11 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   };
   useEffect(() => { cleanup(); setDropFeedback(null); }, [placementContext]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; cleanup(); }; }, []);
-  return <EditorWorkspaceShell className={`system-workflow__library system-workflow__library-editor space-editor-panel ${className}`} label={label} phase={phase}
-    header={header || (onClose && <header className="space-tool-panel-header system-workflow__library-header"><span>Library</span>
+  return <EditorWorkspaceShell className={`studio__library studio__library-editor space-editor-panel ${className}`} label={label} phase={phase}
+    header={header || (onClose && <header className="space-tool-panel-header studio__library-header"><span>Library</span>
       <button type="button" className="space-tool-panel-close" aria-label="Close Library" onClick={onClose}><X /></button></header>)} embedded={embedded} palette="editor"
     style={libraryWidth === null ? undefined : { '--workflow-library-width': `${libraryWidth}px` }}
-    resizeHandle={resizable && <button aria-label="Resize Library" className="system-workflow__library-resize" type="button"
+    resizeHandle={resizable && <button aria-label="Resize Library" className="studio__library-resize" type="button"
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -292,7 +292,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         setLibraryWidth(clampWidth(event.key === 'Home' ? 300 : event.key === 'End' ? window.innerWidth
           : width + (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 80 : 20)));
       }} />}
-    placing={placing} rail={selectionAction ? <button type="button" className="workflow-tactile-control system-workflow__library-selection-action"
+    placing={placing} rail={selectionAction ? <button type="button" className="workflow-tactile-control studio__library-selection-action"
         disabled={authoringLocked || !selectionEnabled || !selectedAsset}
         onClick={() => { if (selectedAsset) activate(selectedAsset); }}>{selectionAction}</button> : null}
     >
@@ -308,7 +308,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
           setImageSelection(media ? { assetId: id, ownerContext: data.ownerContext, media } : null);
         }
       } }} />
-    {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="system-workflow__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
+    {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="studio__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
       {dragPreview.kind !== 'stack' && sourceFor(dragPreview.asset) && <img alt="" src={sourceFor(dragPreview.asset)} />}
       <span>{dragPreview.label || (dragPreview.kind === 'space-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
     </div>, workspaceRef?.current || document.body)}

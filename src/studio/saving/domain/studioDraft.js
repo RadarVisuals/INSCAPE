@@ -14,24 +14,24 @@ import { validImageModules } from '../../image/imageModule.js';
 import { validTextModules } from '../../text/domain/article.js';
 import { validShapes } from '../../shape/shapes.js';
 import { validKeeperDocks, keeperReferenceCount } from '../../../keeper/keeper.js';
-import { SYSTEM_WORKFLOW_GRID_PRECISION, isStudioGridCoordinate } from './gridCoordinates.js';
+import { STUDIO_GRID_PRECISION, isStudioGridCoordinate } from './gridCoordinates.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../../artwork/focus/focusCrop.js';
-export { SYSTEM_WORKFLOW_GRID_PRECISION, isStudioGridCoordinate, quantizeStudioGridCoordinate } from './gridCoordinates.js';
+export { STUDIO_GRID_PRECISION, isStudioGridCoordinate, quantizeStudioGridCoordinate } from './gridCoordinates.js';
 
-export const SYSTEM_WORKFLOW_DRAFT_VERSION = 4;
-export const SYSTEM_WORKFLOW_WORLD_BOUNDS = Object.freeze({
+export const STUDIO_DRAFT_VERSION = 4;
+export const STUDIO_WORLD_BOUNDS = Object.freeze({
   minimumColumn: -4096,
   minimumRow: -4096,
   maximumColumn: 4096,
   maximumRow: 4096,
   maximumSpan: 512,
 });
-export const SYSTEM_WORKFLOW_VISIBILITY = Object.freeze({ PUBLIC: 'PUBLIC', PRIVATE: 'PRIVATE' });
-export const SYSTEM_WORKFLOW_GUIDE_MODES = Object.freeze(['LINES', 'DOTS', 'NONE']);
-export const SYSTEM_WORKFLOW_LABEL_ANCHORS = Object.freeze([
+export const STUDIO_VISIBILITY = Object.freeze({ PUBLIC: 'PUBLIC', PRIVATE: 'PRIVATE' });
+export const STUDIO_GUIDE_MODES = Object.freeze(['LINES', 'DOTS', 'NONE']);
+export const STUDIO_LABEL_ANCHORS = Object.freeze([
   'top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right',
 ]);
-export const SYSTEM_WORKFLOW_LIMITS = Object.freeze({
+export const STUDIO_LIMITS = Object.freeze({
   ...PROFILE_DOCUMENT_LIMITS,
 });
 
@@ -51,7 +51,7 @@ function operationError(code, message) {
 
 function defaultRandomId() {
   if (typeof globalThis.crypto?.randomUUID !== 'function') {
-    throw operationError('SYSTEM_WORKFLOW_ID_GENERATOR_UNAVAILABLE', 'Secure ID generation is unavailable');
+    throw operationError('STUDIO_ID_GENERATOR_UNAVAILABLE', 'Secure ID generation is unavailable');
   }
   return globalThis.crypto.randomUUID();
 }
@@ -59,28 +59,28 @@ function defaultRandomId() {
 // The retired presentation slot must never become an ordinary public scene.
 export function isStudioGridId(id) {
   return typeof id === 'string' && id !== 'grid:world-cover'
-    && GRID_ID.test(id) && id.length <= SYSTEM_WORKFLOW_LIMITS.maxIdLength;
+    && GRID_ID.test(id) && id.length <= STUDIO_LIMITS.maxIdLength;
 }
 
 export function createStudioGridId(usedIdsInput = [], { generateId = defaultRandomId } = {}) {
   const usedIds = new Set(usedIdsInput);
   if (typeof generateId !== 'function') {
-    throw operationError('SYSTEM_WORKFLOW_ID_GENERATOR_INVALID', 'A secure Grid ID generator is required');
+    throw operationError('STUDIO_ID_GENERATOR_INVALID', 'A secure Grid ID generator is required');
   }
   for (let attempt = 1; attempt <= 32; attempt += 1) {
     let token;
     try { token = generateId(attempt); }
     catch (error) {
-      if (error?.code === 'SYSTEM_WORKFLOW_ID_GENERATOR_UNAVAILABLE') throw error;
-      throw operationError('SYSTEM_WORKFLOW_ID_GENERATION_FAILED', 'Secure Grid ID generation failed');
+      if (error?.code === 'STUDIO_ID_GENERATOR_UNAVAILABLE') throw error;
+      throw operationError('STUDIO_ID_GENERATION_FAILED', 'Secure Grid ID generation failed');
     }
     const candidate = `grid:${String(token || '')}`;
     if (!isStudioGridId(candidate)) {
-      throw operationError('SYSTEM_WORKFLOW_ID_CANDIDATE_INVALID', 'Grid ID generator returned an invalid candidate');
+      throw operationError('STUDIO_ID_CANDIDATE_INVALID', 'Grid ID generator returned an invalid candidate');
     }
     if (!usedIds.has(candidate)) return candidate;
   }
-  throw operationError('SYSTEM_WORKFLOW_ID_EXHAUSTED', 'No unused Grid ID was found within the bounded search');
+  throw operationError('STUDIO_ID_EXHAUSTED', 'No unused Grid ID was found within the bounded search');
 }
 
 export function createEmptyStudioIdentityPresentation() {
@@ -95,10 +95,10 @@ export function createEmptyStudioIdentityPresentation() {
 
 export function createBlankCompositionDraft(profileAddress) {
   const profile = normalizeProfileAddress(profileAddress);
-  if (!profile) throw operationError('SYSTEM_WORKFLOW_PROFILE_INVALID', 'A valid profile address is required');
+  if (!profile) throw operationError('STUDIO_PROFILE_INVALID', 'A valid profile address is required');
   return {
     profileAddress: profile,
-    draftVersion: SYSTEM_WORKFLOW_DRAFT_VERSION,
+    draftVersion: STUDIO_DRAFT_VERSION,
     identityPresentation: createEmptyStudioIdentityPresentation(),
   };
 }
@@ -135,14 +135,14 @@ function validateIdentity(value, fail) {
 export function isValidStudioPlacementGeometry(value) {
   return isStudioGridCoordinate(value?.column)
     && isStudioGridCoordinate(value?.row)
-    && isStudioGridCoordinate(value?.columnSpan) && value.columnSpan >= 1 / SYSTEM_WORKFLOW_GRID_PRECISION
-    && isStudioGridCoordinate(value?.rowSpan) && value.rowSpan >= 1 / SYSTEM_WORKFLOW_GRID_PRECISION
-    && value.columnSpan <= SYSTEM_WORKFLOW_WORLD_BOUNDS.maximumSpan
-    && value.rowSpan <= SYSTEM_WORKFLOW_WORLD_BOUNDS.maximumSpan
-    && value.column >= SYSTEM_WORKFLOW_WORLD_BOUNDS.minimumColumn
-    && value.row >= SYSTEM_WORKFLOW_WORLD_BOUNDS.minimumRow
-    && value.column + value.columnSpan <= SYSTEM_WORKFLOW_WORLD_BOUNDS.maximumColumn
-    && value.row + value.rowSpan <= SYSTEM_WORKFLOW_WORLD_BOUNDS.maximumRow;
+    && isStudioGridCoordinate(value?.columnSpan) && value.columnSpan >= 1 / STUDIO_GRID_PRECISION
+    && isStudioGridCoordinate(value?.rowSpan) && value.rowSpan >= 1 / STUDIO_GRID_PRECISION
+    && value.columnSpan <= STUDIO_WORLD_BOUNDS.maximumSpan
+    && value.rowSpan <= STUDIO_WORLD_BOUNDS.maximumSpan
+    && value.column >= STUDIO_WORLD_BOUNDS.minimumColumn
+    && value.row >= STUDIO_WORLD_BOUNDS.minimumRow
+    && value.column + value.columnSpan <= STUDIO_WORLD_BOUNDS.maximumColumn
+    && value.row + value.rowSpan <= STUDIO_WORLD_BOUNDS.maximumRow;
 }
 
 export function validateStudioDraft(input) {
@@ -156,7 +156,7 @@ export function validateStudioDraft(input) {
     return { valid: false, errors, value: null };
   }
   if (!normalizeProfileAddress(input.profileAddress) || input.profileAddress !== input.profileAddress.toLowerCase()) fail('profileAddress', 'invalid_profile_address', 'Invalid profile address');
-  if (input.draftVersion !== SYSTEM_WORKFLOW_DRAFT_VERSION) fail('draftVersion', 'unsupported_draft_version', 'Unsupported draft version');
+  if (input.draftVersion !== STUDIO_DRAFT_VERSION) fail('draftVersion', 'unsupported_draft_version', 'Unsupported draft version');
   validateIdentity(input.identityPresentation, fail);
   if (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(input, key)) && !validCompositionArtwork(input))
     fail('cells', 'invalid_composition', 'Invalid Studio cells or artwork');
@@ -177,9 +177,9 @@ export function validateStudioDraft(input) {
   if (Object.hasOwn(input, 'canvas') && !isValidCanvasLayout(input.canvas, Array.isArray(input.cells) ? input.cells : [])) fail('canvas', 'invalid_canvas', 'Invalid canvas');
   const allReferences = keeperReferenceCount(input.companions) + compositionReferenceCount(input)
     + (input.identityPresentation?.avatar?.stableAssetId ? 1 : 0);
-  if (allReferences > SYSTEM_WORKFLOW_LIMITS.maxTotalAssetReferences) fail('$', 'too_many_asset_references', 'Too many asset references');
+  if (allReferences > STUDIO_LIMITS.maxTotalAssetReferences) fail('$', 'too_many_asset_references', 'Too many asset references');
   try {
-    if (textEncoder.encode(JSON.stringify(input)).byteLength > SYSTEM_WORKFLOW_LIMITS.maxJsonBytes) {
+    if (textEncoder.encode(JSON.stringify(input)).byteLength > STUDIO_LIMITS.maxJsonBytes) {
       fail('$', 'draft_too_large', 'Draft exceeds the byte limit');
     }
   } catch {

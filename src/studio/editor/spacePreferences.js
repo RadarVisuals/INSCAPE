@@ -1,5 +1,5 @@
 import {
-  SYSTEM_WORKFLOW_GUIDE_MODES,
+  STUDIO_GUIDE_MODES,
 } from '../saving/domain/studioDraft.js';
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
 
@@ -34,7 +34,7 @@ export function normalizeSpacePreferences(value) {
     gridSpacing: Number.isFinite(source.gridSpacing) && source.gridSpacing >= 8 && source.gridSpacing <= 512 ? source.gridSpacing : 24,
     canvasColor: validHexColor(source.canvasColor) ? source.canvasColor.toLowerCase() : null,
     gridColor: validHexColor(source.gridColor) ? source.gridColor.toLowerCase() : null,
-    gridMode: SYSTEM_WORKFLOW_GUIDE_MODES.includes(source.gridMode) ? source.gridMode : DEFAULT_SPACE_PREFERENCES.gridMode,
+    gridMode: STUDIO_GUIDE_MODES.includes(source.gridMode) ? source.gridMode : DEFAULT_SPACE_PREFERENCES.gridMode,
     shortcutSnap: typeof source.shortcutSnap === 'boolean' ? source.shortcutSnap : DEFAULT_SPACE_PREFERENCES.shortcutSnap,
   });
 }

@@ -14,7 +14,7 @@ test('production owner entrypoint excludes development runtimes and prototype de
   assert.doesNotMatch(loader, /selectOwnerRuntimeImporter|MODUL8R|\bLATTICE\b|\bLEGACY\b/u);
   assert.match(isolation, /EditorShell\.jsx/);
   assert.match(productionBuild, /src\/studio\/EditorShell\.jsx/);
-  assert.match(main, /import\.meta\.env\.DEV[\s\S]*\/development\/owner\/system-workflow/);
+  assert.match(main, /import\.meta\.env\.DEV[\s\S]*\/development\/owner\/studio/);
   const names = (await readdir(new URL('./editor/', import.meta.url)))
     .filter(name => /\.(?:js|jsx)$/.test(name) && !name.endsWith('.test.js') && name !== 'EditorDevelopmentEntrance.jsx');
   const sources = await Promise.all([read('./EditorShell.jsx'), ...names.map(name => read('./editor/' + name))]);

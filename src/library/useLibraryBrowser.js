@@ -3,7 +3,7 @@ import { createCollectionTokensStore } from './creations/state/useCollectionToke
 import { createCreationsStore } from './creations/state/useCreationsStore.js';
 import { normalizeProfileAddress } from './config.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
-import { adaptLatticeProductionBrowserData } from './browser/libraryBrowserAdapter.js';
+import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
 
@@ -154,7 +154,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     void useCollectionTokensStore.getState().load(profile, record);
     return true;
   };
-  const adapted = useMemo(() => adaptLatticeProductionBrowserData({ assets: ownedAssets, profileAddress: profile,
+  const adapted = useMemo(() => adaptLibraryBrowserData({ assets: ownedAssets, profileAddress: profile,
     workspace: profileReady ? owned.workspace : null, status: owned.status, progress: owned.progress,
     error: owned.error || owned.liveError }), [ownedAssets, profile, profileReady, owned.workspace, owned.status, owned.progress, owned.error, owned.liveError]);
   const hasMore = activeCollection ? collection.hasMore : category ? categoryLimit < category.assetIds.length

@@ -3,7 +3,7 @@ export function clearEditorDocumentSelection() {
   if (selection?.rangeCount) selection.removeAllRanges();
 }
 
-const POINTER_FOCUS_ATTRIBUTE = 'data-system-workflow-pointer-focus';
+const POINTER_FOCUS_ATTRIBUTE = 'data-studio-pointer-focus';
 
 export function markEditorPointerFocus(node) {
   if (!node) return;

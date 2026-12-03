@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { projectLatticeProductionArtwork } from '../artwork/focus/focusProjection.js';
+import { projectFocusArtwork } from '../artwork/focus/focusProjection.js';
 
 const app = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 const boundary = readFileSync(new URL('./PublishedProfileBoundary.jsx', import.meta.url), 'utf8');
@@ -20,7 +20,7 @@ const field = { left: 0, top: 0, cellSize: 10 };
 
 test('production routing now delegates only to the exact v9 Preview and Visitor boundary', () => {
   assert.match(production, /ProfileDocumentPreview/);
-  assert.doesNotMatch(production, /VisitorLatticeWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
+  assert.doesNotMatch(production, /VisitorWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
   assert.match(preview, /assertValidProfileDocument\(input\)/);
   assert.match(preview, /lazy\(\(\) => import\('\.\/ProfileDocumentVisitor\.jsx'\)\)/);
 });
@@ -31,11 +31,11 @@ test('published Visitor does not restore the obsolete global resident handoff', 
 });
 
 test('artwork projection preserves contain, crop remap, swapped dimensions, and render-rectangle transforms', () => {
-  const native = projectLatticeProductionArtwork(placement(), field, { width: 1600, height: 900 });
+  const native = projectFocusArtwork(placement(), field, { width: 1600, height: 900 });
   assert.equal(native.imageRectangle.width, 80);
   assert.equal(native.imageRectangle.height, 45);
   assert.equal(native.imageRectangle.top, 37.5);
-  const transformed = projectLatticeProductionArtwork(placement({ crop: { x: 0.2, y: 0.8, zoom: 2 },
+  const transformed = projectFocusArtwork(placement({ crop: { x: 0.2, y: 0.8, zoom: 2 },
     transform: { quarterTurns: 1, mirrorX: true, mirrorY: false } }), field, { width: 900, height: 1600 });
   assert.equal(transformed.imageTransform, 'scale(-1, 1) rotate(90deg)');
   assert.equal(transformed.imageRenderRectangle.width, transformed.imageRectangle.height);

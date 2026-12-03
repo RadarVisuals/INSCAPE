@@ -1,4 +1,4 @@
-export const LATTICE_FLOATING_WINDOW_RESIZE_STEP = 24;
+export const FLOATING_WINDOW_RESIZE_STEP = 24;
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 
@@ -45,7 +45,7 @@ export function resizeFloatingWindowByKey(
   size,
   key,
   viewport,
-  step = LATTICE_FLOATING_WINDOW_RESIZE_STEP,
+  step = FLOATING_WINDOW_RESIZE_STEP,
 ) {
   const delta = {
     ArrowDown: { x: 0, y: step / 2 },

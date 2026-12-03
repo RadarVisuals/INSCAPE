@@ -80,7 +80,7 @@ export default function ProfileStrip({ address, account, model, accountStrip, on
         : <VisitorPortrait src={official?.avatarUrl} className="visitor-avatar" />}
       {!accountStrip && <span className="strip-name">{name}</span>}<ChevronDown size={11} aria-hidden="true" />
     </button>
-    <section className="strip-drawer system-workflow__token-scope" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" id={id} ref={drawer} popover="auto" aria-label={name + ' profile details'}>
+    <section className="strip-drawer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" id={id} ref={drawer} popover="auto" aria-label={name + ' profile details'}>
       {view === 'details' ? <>
         {accountStrip && <strong>{name}</strong>}
         <div className="strip-identity-row">

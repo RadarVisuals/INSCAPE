@@ -40,7 +40,7 @@ test('gap feedback describes the actual participating edges and retains identity
   assert.equal(modulePositionMatch(rect, [], 104, first.matches).matches.x, undefined);
 });
 
-test('grid feedback stays on the visible lattice while holding an active grid line', () => {
+test('grid feedback stays on the visible grid while holding an active grid line', () => {
   const first = gridEdgeMatch('x', 'left', 100);
   assert.equal(first.value, 96);
   assert.equal(gridEdgeMatch('x', 'left', 113, 0, 24, first).value, 96);

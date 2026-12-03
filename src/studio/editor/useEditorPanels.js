@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
-export const OWNER_SYSTEM_WORKFLOW_PANEL_IDS = Object.freeze(['activity', 'backup', 'settings']);
+export const EDITOR_PANEL_IDS = Object.freeze(['activity', 'backup', 'settings']);
 
 const reducedMotionPreferred = () =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -81,7 +81,7 @@ export default function useEditorPanels({ blocked = false } = {}) {
   );
   const openPanel = useCallback(
     (panelId, trigger = null) => {
-      if (blocked || !OWNER_SYSTEM_WORKFLOW_PANEL_IDS.includes(panelId)) return;
+      if (blocked || !EDITOR_PANEL_IDS.includes(panelId)) return;
       cancelFocusReturn();
       if (trigger) triggers.current.set(panelId, trigger);
       pendingFocus.current = null;
@@ -123,10 +123,10 @@ export default function useEditorPanels({ blocked = false } = {}) {
         blocked ||
         !activePanel ||
         event.defaultPrevented ||
-        event.target?.closest?.('[data-system-workflow-panel-trigger], [data-system-workflow-overlay]')
+        event.target?.closest?.('[data-studio-panel-trigger], [data-studio-overlay]')
       )
         return;
-      if (event.target?.closest?.('[data-system-workflow-panel]')) return;
+      if (event.target?.closest?.('[data-studio-panel]')) return;
       closePanel({ panelId: activePanel });
     };
     globalThis.addEventListener?.('keydown', onKeyDown);

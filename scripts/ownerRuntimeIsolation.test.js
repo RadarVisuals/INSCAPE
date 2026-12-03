@@ -10,10 +10,10 @@ test('production graph accepts owner modules reachable only through a dynamic ch
   const graph = createOwnerRuntimeGraph({
     'entry.js': chunk('entry.js', { entry: true }),
     'wallet.js': chunk('wallet.js', { modules: { [`/repo/${STANDALONE_WALLET_SOURCE}`]: {} } }),
-    'system-workflow.js': chunk('system-workflow.js', { modules: { 'C:\\repo\\src\\studio\\EditorShell.jsx': {} } })
+    'studio.js': chunk('studio.js', { modules: { 'C:\\repo\\src\\studio\\EditorShell.jsx': {} } })
   });
   assert.deepEqual(graph.leaks, []);
-  assert.equal(graph.ownerChunks[0].file, 'system-workflow.js');
+  assert.equal(graph.ownerChunks[0].file, 'studio.js');
   assert.doesNotThrow(() => assertOwnerRuntimeGraph(graph));
 });
 

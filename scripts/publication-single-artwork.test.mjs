@@ -5,7 +5,7 @@ import { buildProfileDocument } from '../src/publication/domain/profileDocumentB
 import { createProfileDocumentAssetResolver } from '../src/publication/domain/profileDocumentAsset.js';
 import { uploadProfileDocument } from '../src/publication/storage/profileDocumentUploadClient.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/studio/editor/editorDevelopmentFixture.js';
+import { STUDIO_REVIEW_ASSETS } from '../src/studio/editor/editorDevelopmentFixture.js';
 import { memoryQuotaStore, uploadTestContext, uploadTestPolicy, uploadTestVerifier,
   UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from './fixtures/publicationUpload.mjs';
 
@@ -14,8 +14,8 @@ const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 test('local single-artwork Image publishes through challenge, signature and hosted upload without rewriting bytes', async () => {
   const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const asset = createProfileDocumentAssetResolver(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
-    { compactContentReference: false })(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[0].id);
+  const asset = createProfileDocumentAssetResolver(STUDIO_REVIEW_ASSETS,
+    { compactContentReference: false })(STUDIO_REVIEW_ASSETS[0].id);
   draft.imageModules = [{ id: 'image:publication', name: 'Artwork', width: 400, height: 400,
     visibility: 'PUBLIC', artwork: { id: 'artwork:publication', asset, crop: null,
       transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }];

@@ -18,17 +18,17 @@
 .visitor-grid-world[data-surface="mist"] { --visitor-grid-surface: #c9c6bd; --visitor-grid-ink: #111313; }
 .visitor-grid-world[data-surface="paper"] { --visitor-grid-surface: #d8d4ca; --visitor-grid-ink: #111313; }
 /* Match the owner dock layer so independent module windows cannot cover navigation. */
-.visitor-grid-world__dock { position: fixed; z-index: 100; inset: auto 0 0; height: var(--visitor-dock-height); display: grid; grid-template-columns: minmax(0, 1fr) 112px; overflow: hidden; border-top: 1px solid var(--lattice-menu-line); color: var(--lattice-menu-ink); background: var(--lattice-menu-panel); }
+.visitor-grid-world__dock { position: fixed; z-index: 100; inset: auto 0 0; height: var(--visitor-dock-height); display: grid; grid-template-columns: minmax(0, 1fr) 112px; overflow: hidden; border-top: 1px solid var(--menu-line); color: var(--menu-ink); background: var(--menu-panel); }
 .visitor-grid-world__dock > nav { min-width: 0; display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; }
 .visitor-grid-world__dock > nav::-webkit-scrollbar { display: none; }
-.visitor-grid-world__dock button { position: relative; width: 104px; min-width: 0; min-height: 0; padding: 0 12px; flex: 0 1 104px; border: 0; color: var(--lattice-menu-muted); background: transparent; cursor: pointer; font: 500 11px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 500; letter-spacing: .035em; text-transform: uppercase; }
-.visitor-grid-world__dock button:is(:hover, :focus-visible) { outline: 0; color: var(--lattice-menu-ink); background: var(--lattice-menu-selected); }
-.visitor-grid-world__dock button[aria-expanded="true"] { color: var(--lattice-menu-ink); background: var(--lattice-menu-selected); }
-.visitor-grid-world__dock button[aria-expanded="true"]::before { position: absolute; z-index: 2; top: -1px; right: -1px; left: -1px; height: 4px; background: var(--lattice-menu-ink); content: ''; }
+.visitor-grid-world__dock button { position: relative; width: 104px; min-width: 0; min-height: 0; padding: 0 12px; flex: 0 1 104px; border: 0; color: var(--menu-muted); background: transparent; cursor: pointer; font: 500 11px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 500; letter-spacing: .035em; text-transform: uppercase; }
+.visitor-grid-world__dock button:is(:hover, :focus-visible) { outline: 0; color: var(--menu-ink); background: var(--menu-selected); }
+.visitor-grid-world__dock button[aria-expanded="true"] { color: var(--menu-ink); background: var(--menu-selected); }
+.visitor-grid-world__dock button[aria-expanded="true"]::before { position: absolute; z-index: 2; top: -1px; right: -1px; left: -1px; height: 4px; background: var(--menu-ink); content: ''; }
 .visitor-grid-world__dock button:disabled { cursor: default; opacity: .3; }
 .visitor-grid-world[data-space] .visitor-grid-world__dock button { width: auto; min-width: max-content; flex: 0 0 auto; padding-inline: 12px; font: 500 11px/1 "Inscape Sora", sans-serif; white-space: nowrap; }
 .visitor-grid-world__actions { display: flex; align-items: stretch; }
-.visitor-grid-world__brand { box-sizing: border-box; width: 112px; padding: 0 14px; display: grid; place-items: center; color: var(--lattice-menu-ink); }
+.visitor-grid-world__brand { box-sizing: border-box; width: 112px; padding: 0 14px; display: grid; place-items: center; color: var(--menu-ink); }
 .visitor-grid-world__brand > span { width: 150%; aspect-ratio: 8 / 1; display: block; translate: -15px 0; background: currentColor; -webkit-mask: url('/assets/brand/inscape-wordmark.svg') center / contain no-repeat; mask: url('/assets/brand/inscape-wordmark.svg') center / contain no-repeat; }
 
 @media (max-width: 640px) {
@@ -44,7 +44,7 @@
   }
   .visitor-grid-world[data-space] .visitor-grid-world__dock > nav { flex-wrap: wrap; }
   .visitor-grid-world[data-space] .visitor-grid-world__dock > nav > button { height: 41px; }
-  .visitor-grid-world[data-space] .visitor-grid-world__actions { flex: 0 0 100%; height: 42px; justify-content: flex-end; box-sizing: border-box; border-top: 1px solid var(--lattice-menu-line); }
+  .visitor-grid-world[data-space] .visitor-grid-world__actions { flex: 0 0 100%; height: 42px; justify-content: flex-end; box-sizing: border-box; border-top: 1px solid var(--menu-line); }
 }
 
 .visitor-grid-world[data-public-header] { --workspace-navigation-top: var(--workspace-header-height); }

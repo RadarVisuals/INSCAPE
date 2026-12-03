@@ -10,7 +10,7 @@ const HISTORY_FILTERS = ['ALL', 'UNREAD', 'ASSETS', 'LYX', 'SOCIAL'];
 const displayFilter = value => value === 'LYX' ? value : `${value.charAt(0)}${value.slice(1).toLowerCase()}`;
 
 function ActivityFeedback({ activity, empty }) {
-  return <div className="system-workflow__activity-feedback">
+  return <div className="studio__activity-feedback">
     {activity.status === 'loading' && <p role="status">{empty ? 'Syncing LUKSO activity…' : 'Refreshing activity…'}</p>}
     {activity.partialError && <p role="status">Partial on-chain data · {activity.partialError}</p>}
     {activity.persistenceError && <p role="alert">{activity.persistenceError}
@@ -60,7 +60,7 @@ export default function EditorActivity({ activity, onClose, phase }) {
   const closing = phase === 'closing' || expanded && historyPresence.phase === 'closing';
   const Surface = expanded ? 'section' : 'aside';
   return <Surface aria-hidden={closing || undefined} aria-label={expanded ? 'Full activity history' : 'Activity notifications'}
-    className={`space-tool-panel activity-panel system-workflow__activity-${expanded ? 'history' : 'drawer'} system-workflow__motion-panel`}
+    className={`space-tool-panel activity-panel studio__activity-${expanded ? 'history' : 'drawer'} studio__motion-panel`}
     data-workflow-material="tactile" data-workflow-finish="flat"
     data-panel-phase={expanded ? historyPresence.phase : undefined} inert={closing ? '' : undefined}
     onTransitionEnd={event => { if (expanded && event.propertyName === 'transform') historyPresence.completeTransition(); }}>

@@ -6,7 +6,7 @@ import { createCompositionEditorDocument, compositionModuleWindow, withCompositi
   compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { setCompositionCellMemberAnchor, setCompositionCellClip } from './compositionBento.js';
 import { compositionMemberAnchor, editorCellPreviewTransforms } from './editorCellGeometry.js';
-import { fitNativeMediaRectangle } from '../../artwork/focus/focusGeometry.js';
+import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
 import { progressiveCompositionFrames } from './compositionResponsiveImages.js';
 
 test('six columns wrap progressively while a vertical pair stays together and saved geometry remains unchanged', () => {

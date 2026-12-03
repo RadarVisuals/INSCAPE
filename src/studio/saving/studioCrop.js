@@ -6,10 +6,10 @@ import {
 } from '../../artwork/focus/focusCrop.js';
 import { projectStudioTransform, unprojectStudioCrop } from './studioTransform.js';
 
-export const SYSTEM_WORKFLOW_CROP_DEAD_ZONE = 10;
-export const SYSTEM_WORKFLOW_CROP_MIN_ZOOM = 1;
-export const SYSTEM_WORKFLOW_CROP_MAX_ZOOM = 4;
-export const SYSTEM_WORKFLOW_DEFAULT_CROP = Object.freeze({ x: 0.5, y: 0.5, zoom: 1 });
+export const STUDIO_CROP_DEAD_ZONE = 10;
+export const STUDIO_CROP_MIN_ZOOM = 1;
+export const STUDIO_CROP_MAX_ZOOM = 4;
+export const STUDIO_DEFAULT_CROP = Object.freeze({ x: 0.5, y: 0.5, zoom: 1 });
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
 
@@ -19,7 +19,7 @@ function cropError(code, message) {
 
 function requirePoint(point) {
   if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_POINT_INVALID', 'Crop authoring requires a finite pointer point');
+    throw cropError('STUDIO_CROP_POINT_INVALID', 'Crop authoring requires a finite pointer point');
   }
   return point;
 }
@@ -28,18 +28,18 @@ function requireMedia(media) {
   if (!media || typeof media.stableAssetId !== 'string'
     || !Number.isSafeInteger(media.width) || media.width <= 0
     || !Number.isSafeInteger(media.height) || media.height <= 0) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_MEDIA_INVALID', 'Crop authoring requires canonical media identity and native dimensions');
+    throw cropError('STUDIO_CROP_MEDIA_INVALID', 'Crop authoring requires canonical media identity and native dimensions');
   }
   return { stableAssetId: media.stableAssetId, width: media.width, height: media.height };
 }
 
-function exactCrop(value, minimumZoom = SYSTEM_WORKFLOW_CROP_MIN_ZOOM) {
+function exactCrop(value, minimumZoom = STUDIO_CROP_MIN_ZOOM) {
   return exact(value, ['x', 'y', 'zoom'])
     && Number.isFinite(value.x) && value.x >= 0 && value.x <= 1
     && Number.isFinite(value.y) && value.y >= 0 && value.y <= 1
     && Number.isFinite(value.zoom)
     && value.zoom >= minimumZoom
-    && value.zoom <= SYSTEM_WORKFLOW_CROP_MAX_ZOOM;
+    && value.zoom <= STUDIO_CROP_MAX_ZOOM;
 }
 
 export function sameStudioCrop(left, right) {
@@ -53,22 +53,22 @@ export function studioCropMask(placement) {
   const rowSpan = placement?.rowSpan;
   if (!isStudioGridCoordinate(columnSpan) || columnSpan <= 0
     || !isStudioGridCoordinate(rowSpan) || rowSpan <= 0) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_GEOMETRY_INVALID', 'Crop authoring requires positive grid-native placement geometry');
+    throw cropError('STUDIO_CROP_GEOMETRY_INVALID', 'Crop authoring requires positive grid-native placement geometry');
   }
   return { left: 0, top: 0, width: placement.mediaFrameRatio === undefined ? columnSpan : rowSpan * placement.mediaFrameRatio, height: rowSpan };
 }
 
-export function createStudioCropSession(placement, mediaInput, maskInput, { minimumZoom = SYSTEM_WORKFLOW_CROP_MIN_ZOOM, fit } = {}) {
+export function createStudioCropSession(placement, mediaInput, maskInput, { minimumZoom = STUDIO_CROP_MIN_ZOOM, fit } = {}) {
   const media = requireMedia(mediaInput);
   const mask = maskInput || studioCropMask(placement);
   const startCrop = placement?.crop === null ? null : { ...placement.crop };
   if (!(startCrop === null || exactCrop(startCrop, minimumZoom))) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_START_INVALID', 'Crop authoring requires a canonical starting crop');
+    throw cropError('STUDIO_CROP_START_INVALID', 'Crop authoring requires a canonical starting crop');
   }
   const projected = projectStudioTransform(
     placement?.transform,
     media,
-    startCrop || SYSTEM_WORKFLOW_DEFAULT_CROP,
+    startCrop || STUDIO_DEFAULT_CROP,
   );
   let visualCrop = projected.crop;
   if (startCrop === null && fit) {
@@ -101,11 +101,11 @@ export function createStudioCropPanGesture(session, pointInput) {
 export function updateStudioCropPanGesture(
   gesture,
   pointInput,
-  deadZone = SYSTEM_WORKFLOW_CROP_DEAD_ZONE,
+  deadZone = STUDIO_CROP_DEAD_ZONE,
 ) {
   const point = requirePoint(pointInput);
   if (!Number.isFinite(deadZone) || deadZone < 0) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_DEAD_ZONE_INVALID', 'Crop authoring requires a non-negative pointer dead zone');
+    throw cropError('STUDIO_CROP_DEAD_ZONE_INVALID', 'Crop authoring requires a non-negative pointer dead zone');
   }
   const delta = { x: point.x - gesture.origin.x, y: point.y - gesture.origin.y };
   const activated = gesture.activated || Math.hypot(delta.x, delta.y) >= deadZone;
@@ -139,7 +139,7 @@ export function finishStudioCropPanGesture(gesture, { cancelled = false } = {}) 
 export function nudgeStudioCrop(crop, mediaInput, mask, delta) {
   const media = requireMedia(mediaInput);
   if (!delta || !Number.isFinite(delta.x) || !Number.isFinite(delta.y)) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_DELTA_INVALID', 'Crop keyboard pan requires a finite normalized delta');
+    throw cropError('STUDIO_CROP_DELTA_INVALID', 'Crop keyboard pan requires a finite normalized delta');
   }
   const normalized = normalizeCropForMask(crop, mask, media);
   const bounds = cropFocusBounds(mask, media, normalized.zoom);
@@ -150,12 +150,12 @@ export function nudgeStudioCrop(crop, mediaInput, mask, delta) {
   };
 }
 
-export function setStudioCropZoom(crop, mediaInput, mask, zoomInput, minimumZoom = SYSTEM_WORKFLOW_CROP_MIN_ZOOM) {
+export function setStudioCropZoom(crop, mediaInput, mask, zoomInput, minimumZoom = STUDIO_CROP_MIN_ZOOM) {
   const media = requireMedia(mediaInput);
   if (!Number.isFinite(zoomInput)) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_ZOOM_INVALID', 'Crop zoom must be finite');
+    throw cropError('STUDIO_CROP_ZOOM_INVALID', 'Crop zoom must be finite');
   }
-  const zoom = clamp(zoomInput, minimumZoom, SYSTEM_WORKFLOW_CROP_MAX_ZOOM);
+  const zoom = clamp(zoomInput, minimumZoom, STUDIO_CROP_MAX_ZOOM);
   return normalizeCropForMask({ ...crop, zoom }, mask, media);
 }
 
@@ -169,10 +169,10 @@ export function reframeStudioCropForMask(crop, mediaInput, previousMask, nextMas
   const targetScale = renderedScale ?? (previousBounds.renderedSize.width / media.width);
   if (!Number.isFinite(targetScale) || targetScale <= 0
     || !Number.isFinite(originDelta?.x) || !Number.isFinite(originDelta?.y)) {
-    throw cropError('SYSTEM_WORKFLOW_CROP_REFRAME_INVALID', 'Crop reframing requires finite scale and placement displacement');
+    throw cropError('STUDIO_CROP_REFRAME_INVALID', 'Crop reframing requires finite scale and placement displacement');
   }
   const coverScale = Math.max(nextMask.width / media.width, nextMask.height / media.height);
-  const zoom = clamp(targetScale / coverScale, SYSTEM_WORKFLOW_CROP_MIN_ZOOM, SYSTEM_WORKFLOW_CROP_MAX_ZOOM);
+  const zoom = clamp(targetScale / coverScale, STUDIO_CROP_MIN_ZOOM, STUDIO_CROP_MAX_ZOOM);
   const nextBounds = cropFocusBounds(nextMask, media, zoom);
   const previousLeft = previousMask.left + (previousMask.width / 2) - (normalized.x * previousBounds.renderedSize.width);
   const previousTop = previousMask.top + (previousMask.height / 2) - (normalized.y * previousBounds.renderedSize.height);

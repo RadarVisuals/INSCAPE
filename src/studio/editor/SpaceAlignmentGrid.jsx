@@ -87,6 +87,6 @@ export function SpaceGridPattern({ color, mode, offset, scale, subscribeCameraPa
     current.current = { ...current.current, ...camera }; repaint.current?.();
   }), [subscribeCameraPaint]);
   if (mode === 'NONE') return null;
-  return <canvas ref={node} aria-hidden="true" className="lattice-pixel-grid" data-guide-spacing={cellSize * scale}
+  return <canvas ref={node} aria-hidden="true" className="pixel-grid" data-guide-spacing={cellSize * scale}
     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 0, display: 'block', pointerEvents: 'none', color: color || 'var(--study-grid)' }} />;
 }

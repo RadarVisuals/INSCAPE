@@ -4,7 +4,7 @@ import { createEmptyWorkspace } from '../domain/libraryWorkspace.js';
 import { loadLibraryWorkspace } from '../storage/libraryWorkspaceStorage.js';
 import { createLibraryCategoryCommands } from '../useLibraryBrowser.js';
 import { flushLibraryWorkspace, resetLibraryStoreForTests, useLibraryStore } from './useLibraryStore.js';
-import { adaptLatticeProductionBrowserData } from '../browser/libraryBrowserAdapter.js';
+import { adaptLibraryBrowserData } from '../browser/libraryBrowserAdapter.js';
 import { categoryMembershipState } from '../browser/browserWorkspaceModel.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -25,7 +25,7 @@ test('a chosen image narrows a whole asset, persists independently, and removes 
   assert.equal(commands.setCategoryImage(id, ASSET_ID, first, true), false);
   assert.equal(commands.setCategoryImage(id, ASSET_ID, second, true), true);
   const loaded = loadLibraryWorkspace(storage, PROFILE).workspace;
-  const category = adaptLatticeProductionBrowserData({ profileAddress: PROFILE, workspace: loaded }).categories[0];
+  const category = adaptLibraryBrowserData({ profileAddress: PROFILE, workspace: loaded }).categories[0];
   assert.deepEqual(category.assetIds, [ASSET_ID]);
   assert.deepEqual(category.imageSelections, [{ assetId: ASSET_ID, url: first }, { assetId: ASSET_ID, url: second }]);
   assert.equal(categoryMembershipState(category, [ASSET_ID], first), 'all');

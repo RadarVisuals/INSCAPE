@@ -68,12 +68,12 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
         disabled: !onPanel, run: source => onPanel(id, source) })),
   ];
   return <><button type="button" ref={trigger} className="workspace-brand" aria-label="Inscape menu" title="Inscape menu"
-    aria-haspopup="menu" aria-expanded={Boolean(menu)} data-system-workflow-panel-trigger
+    aria-haspopup="menu" aria-expanded={Boolean(menu)} data-studio-panel-trigger
     onClick={() => menu ? setMenu(null) : open(false)}
     onKeyDown={event => {
       if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); open(event.key === 'ArrowUp'); }
     }}>{logo}<ChevronDown size={12} aria-hidden="true" /></button>
-    {menu && <RackMenu label="Inscape menu" className="workspace-command-menu system-workflow__token-scope" palette="editor"
+    {menu && <RackMenu label="Inscape menu" className="workspace-command-menu studio__token-scope" palette="editor"
       studioOverlay viewportSubmenus {...menu} commands={commands} menuBarRef={trigger} returnFocus={trigger.current}
       onClose={() => setMenu(null)} getSubmenuCommands={id => sections[id]}
       onCommand={id => {

@@ -39,7 +39,7 @@ export default function PortalStartveil({ portal = false, onConnect, ready: dest
     style={{ '--startveil-reveal-duration': `${reducedMotion ? 0 : shortened ? STARTVEIL_RETURN_REVEAL_MS : STARTVEIL_REVEAL_MS}ms` }}
     data-portal={portal || undefined} data-ready={ready || undefined}
     data-reduced-motion={reducedMotion || undefined} data-sequence={shortened ? 'short' : 'full'}
-    data-state={state} data-exiting={exiting || undefined} data-lattice-menu-surface >
+    data-state={state} data-exiting={exiting || undefined} data-menu-surface >
     {portal && ready ? <ProfileSignIn onConnect={onConnect} /> : intro}
     <span aria-live="polite" className="startveil__status">
       {exiting ? 'Opening INSCAPE.' : portal && ready ? 'Connect your profile to continue.'

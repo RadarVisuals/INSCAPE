@@ -8,7 +8,7 @@
   height: min(480px, calc(100dvh - var(--activity-top) - 12px));
   box-shadow: none;
 }
-.activity-panel.system-workflow__activity-history {
+.activity-panel.studio__activity-history {
   width: min(700px, calc(100vw - var(--activity-inset) - 12px));
   height: min(660px, calc(100dvh - var(--activity-top) - 12px));
 }
@@ -39,10 +39,10 @@
 .activity-actions { flex: none; display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--tactile-edge); }
 .activity-actions button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--activity-target); padding: 6px 10px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); background: transparent; }
 .activity-actions button:first-child { margin-right: auto; }
-.activity-panel .system-workflow__activity-feedback:empty { display: none; }
-.activity-panel .system-workflow__activity-feedback p { margin: 0; padding: 12px 0; color: var(--tactile-muted); line-height: 1.5; overflow-wrap: anywhere; }
-.activity-panel .system-workflow__activity-feedback [role='alert'] { color: var(--tactile-ink); }
-.activity-panel .system-workflow__activity-feedback button { display: block; min-height: var(--activity-target); margin-top: 8px; padding: 6px 10px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); background: transparent; }
+.activity-panel .studio__activity-feedback:empty { display: none; }
+.activity-panel .studio__activity-feedback p { margin: 0; padding: 12px 0; color: var(--tactile-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.activity-panel .studio__activity-feedback [role='alert'] { color: var(--tactile-ink); }
+.activity-panel .studio__activity-feedback button { display: block; min-height: var(--activity-target); margin-top: 8px; padding: 6px 10px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); background: transparent; }
 @media (max-width: 520px), (pointer: coarse) {
   .activity-panel.space-tool-panel { --activity-target: 44px; }
   .activity-panel .space-tool-panel-header { min-height: 52px; }

@@ -21,7 +21,7 @@ export default function LibraryBrowseControls({ workspace, onCreate, canCreateFo
   return <div className="library-browse-controls" ref={root} onKeyDown={event => {
     if (event.key === 'Escape' && menu) { event.preventDefault(); event.stopPropagation(); close(true); }
   }}>
-    <label className="system-workflow__workspace-search"><Search size={14} aria-hidden="true" />
+    <label className="studio__workspace-search"><Search size={14} aria-hidden="true" />
       <input type="search" aria-label="Search" placeholder="Search assets" value={workspace.query} onChange={event => workspace.setQuery(event.target.value)} /></label>
     <div className="library-browse-actions">
       {curationRole === 'source' && !workspace.collectionContext && <select aria-label="Inventory relationship"
@@ -43,12 +43,12 @@ export default function LibraryBrowseControls({ workspace, onCreate, canCreateFo
         {['icons', 'names'].map(mode => <button key={mode} type="button" aria-pressed={workspace.navigationMode === mode}
           onClick={() => workspace.setNavigationMode(mode)}>{mode === 'icons' ? 'Icons' : 'Names'}</button>)}
       </div></>}
-      <label className="system-workflow__workspace-labels"><input type="checkbox" checked={!workspace.hideLabels} onChange={event => workspace.setHideLabels(!event.target.checked)} /><span>Labels</span></label>
+      <label className="studio__workspace-labels"><input type="checkbox" checked={!workspace.hideLabels} onChange={event => workspace.setHideLabels(!event.target.checked)} /><span>Labels</span></label>
       <label className="library-thumbnail-size"><span>Size <output>{workspace.assetSize} px</output></span><input aria-label="Card size" type="range"
         min={workspace.assetSizeBounds.MINIMUM} max={workspace.assetSizeBounds.MAXIMUM} value={workspace.assetSize}
         onChange={event => workspace.setAssetSize(Number(event.target.value))} /></label>
     </div>}
-    {menu?.kind === 'new' && createPortal(<RackMenu preferredWidth={128} className="system-workflow__token-scope library-new-menu" label="New Library item" palette="editor" anchor={menu.anchor} returnFocus={newButton.current}
+    {menu?.kind === 'new' && createPortal(<RackMenu preferredWidth={128} className="studio__token-scope library-new-menu" label="New Library item" palette="editor" anchor={menu.anchor} returnFocus={newButton.current}
       commands={[{ id: 'category', label: 'Folder', disabled: !canCreateFolder }, { id: 'section', label: 'Section', disabled: !canCreateSection }]}
       onClose={() => setMenu(null)} onCommand={kind => { setMenu(null); onCreate({ currentTarget: newButton.current }, kind); }} />, document.body)}
   </div>;

@@ -1,4 +1,4 @@
-export const SYSTEM_WORKFLOW_DEFAULT_VIEW = Object.freeze({
+export const STUDIO_DEFAULT_VIEW = Object.freeze({
   horizontalAnchor: 0.5,
   verticalAnchor: 0.5,
   zoomMode: 'CONTAIN_REFERENCE',
@@ -15,7 +15,7 @@ export function projectStudioPlacement(placement, field) {
   });
 }
 
-export function projectStudioViewport(geometry, viewport, view = SYSTEM_WORKFLOW_DEFAULT_VIEW) {
+export function projectStudioViewport(geometry, viewport, view = STUDIO_DEFAULT_VIEW) {
   if (!Number.isSafeInteger(geometry?.columns) || geometry.columns < 1
     || !Number.isSafeInteger(geometry?.rows) || geometry.rows < 1) {
     throw new TypeError('Projection requires positive integer geometry');

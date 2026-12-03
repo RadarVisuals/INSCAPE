@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from './domain/studioDraft.js';
 import {
-  SYSTEM_WORKFLOW_RECORD_STATUS,
+  STUDIO_RECORD_STATUS,
   createStudioDraftStore,
   studioDraftKey,
 } from './studioDraftStore.js';
@@ -53,7 +53,7 @@ test('drafts written with the removed subtitle still open and save without losin
   const raw = JSON.stringify(original);
   const storage = memoryStorage({ [studioDraftKey(PROFILE_A)]: raw });
   const store = createStore(storage);
-  assert.equal(store.getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.VALID);
+  assert.equal(store.getRecordState().status, STUDIO_RECORD_STATUS.VALID);
   const clean = structuredClone(original); delete clean.identityPresentation.card.subtitle;
   const expected = currentStudioDraft(clean);
   assert.deepEqual(store.getDraft(), expected);
@@ -64,7 +64,7 @@ test('drafts written with the removed subtitle still open and save without losin
   assert.deepEqual(createStore(storage).getDraft(), expected);
   const invalid = structuredClone(original); invalid.identityPresentation.card.background.type = 'invalid';
   const invalidStorage = memoryStorage({ [studioDraftKey(PROFILE_A)]: JSON.stringify(invalid) });
-  assert.equal(createStore(invalidStorage).getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT);
+  assert.equal(createStore(invalidStorage).getRecordState().status, STUDIO_RECORD_STATUS.CORRUPT);
   assert.equal(invalidStorage.activity.removes, 0);
 });
 
@@ -116,9 +116,9 @@ test('corrupt canonical records block authoring and require exact explicit recov
   const storage = memoryStorage({ [key]: '{not-json' });
   const store = createStore(storage);
   const corrupt = store.getRecordState();
-  assert.equal(corrupt.status, SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT);
+  assert.equal(corrupt.status, STUDIO_RECORD_STATUS.CORRUPT);
   assert.match(corrupt.fingerprint, /^0x[0-9a-f]{64}$/u);
-  assert.throws(() => store.getDraft(), { code: 'SYSTEM_WORKFLOW_DRAFT_CORRUPT' });
+  assert.throws(() => store.getDraft(), { code: 'STUDIO_DRAFT_CORRUPT' });
   assert.equal(store.commitCompletedOperation(createEmptyStudioDraft(PROFILE_A, {
     generateId: () => 'candidate',
   }), {
@@ -146,7 +146,7 @@ test('corrupt canonical records block authoring and require exact explicit recov
     profileAddress: PROFILE_A,
   }), true);
   assert.equal(storage.records.has(key), false);
-  assert.equal(store.getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.ABSENT);
+  assert.equal(store.getRecordState().status, STUDIO_RECORD_STATUS.ABSENT);
   assert.equal(storage.activity.writes, 0);
 });
 
@@ -154,11 +154,11 @@ test('read and write failures fail closed without changing the accepted generati
   const unreadableStorage = memoryStorage();
   unreadableStorage.failures.read = true;
   const unreadable = createStore(unreadableStorage);
-  assert.equal(unreadable.getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE);
-  assert.throws(() => unreadable.getDraft(), { code: 'SYSTEM_WORKFLOW_STORAGE_UNAVAILABLE' });
+  assert.equal(unreadable.getRecordState().status, STUDIO_RECORD_STATUS.UNAVAILABLE);
+  assert.throws(() => unreadable.getDraft(), { code: 'STUDIO_STORAGE_UNAVAILABLE' });
   unreadableStorage.failures.read = false;
   assert.equal(unreadable.reload(), true);
-  assert.equal(unreadable.getRecordState().status, SYSTEM_WORKFLOW_RECORD_STATUS.ABSENT);
+  assert.equal(unreadable.getRecordState().status, STUDIO_RECORD_STATUS.ABSENT);
 
   const storage = memoryStorage();
   const store = createStore(storage);

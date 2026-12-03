@@ -1,16 +1,16 @@
 const finitePositive = (value) => Number.isFinite(value) && value > 0;
 
-export const snapLatticePixelBoundary = (value) => Math.round(value);
+export const snapPixelBoundary = (value) => Math.round(value);
 
-export function projectLatticePixelBoundary(field, axis, coordinate) {
+export function projectPixelBoundary(field, axis, coordinate) {
   const origin = axis === 'column' ? field?.left : axis === 'row' ? field?.top : NaN;
   if (!Number.isFinite(origin) || !finitePositive(field?.cellSize) || !Number.isFinite(coordinate)) {
     throw new TypeError('Pixel projection requires a canonical field, axis, and coordinate');
   }
-  return snapLatticePixelBoundary(origin + coordinate * (axis === 'row' ? field.rowSize ?? field.cellSize : field.cellSize));
+  return snapPixelBoundary(origin + coordinate * (axis === 'row' ? field.rowSize ?? field.cellSize : field.cellSize));
 }
 
-export function createLatticePixelBoundaryPositions(field, axis, interval, limit, strokeWidth = 1) {
+export function createPixelBoundaryPositions(field, axis, interval, limit, strokeWidth = 1) {
   if (!field || !finitePositive(interval) || !finitePositive(limit)) return [];
   const origin = axis === 'column' ? field.left : axis === 'row' ? field.top : NaN;
   if (!Number.isFinite(origin) || !finitePositive(field.cellSize)) return [];
@@ -21,12 +21,12 @@ export function createLatticePixelBoundaryPositions(field, axis, interval, limit
   const lastIndex = Math.floor((limit - origin) / spacing);
   const positions = [];
   for (let index = firstIndex; index <= lastIndex; index += 1) {
-    positions.push(projectLatticePixelBoundary(field, axis, index * interval) + strokeOffset);
+    positions.push(projectPixelBoundary(field, axis, index * interval) + strokeOffset);
   }
   return [...new Set(positions)];
 }
 
-export function createLatticePixelGuideBounds(field, inset = 0) {
+export function createPixelGuideBounds(field, inset = 0) {
   if (!Number.isFinite(field?.left) || !Number.isFinite(field?.top)
     || !finitePositive(field?.referenceWidth) || !finitePositive(field?.referenceHeight)
     || !Number.isFinite(inset) || inset < 0
@@ -39,11 +39,11 @@ export function createLatticePixelGuideBounds(field, inset = 0) {
   });
 }
 
-export function projectLatticePixelRectangle(geometry, field) {
-  const left = projectLatticePixelBoundary(field, 'column', geometry.column);
-  const top = projectLatticePixelBoundary(field, 'row', geometry.row);
-  const right = projectLatticePixelBoundary(field, 'column', geometry.column + geometry.columnSpan);
-  const bottom = projectLatticePixelBoundary(field, 'row', geometry.row + geometry.rowSpan);
+export function projectPixelRectangle(geometry, field) {
+  const left = projectPixelBoundary(field, 'column', geometry.column);
+  const top = projectPixelBoundary(field, 'row', geometry.row);
+  const right = projectPixelBoundary(field, 'column', geometry.column + geometry.columnSpan);
+  const bottom = projectPixelBoundary(field, 'row', geometry.row + geometry.rowSpan);
   return Object.freeze({ left, top, width: right - left, height: bottom - top });
 }
 
@@ -58,7 +58,7 @@ const RASTER_EDGE_TOLERANCE = 1 + 1e-7;
 // the rendered image by a whole pixel during an otherwise fractional resize.
 const rasterEdgeCoverage = (left, right) => Math.max(0, 1 - Math.abs(left - right) / RASTER_EDGE_TOLERANCE);
 
-export function projectLatticeRasterBleedRectangle(rectangle, opening, bleed = 1) {
+export function projectRasterBleedRectangle(rectangle, opening, bleed = 1) {
   if (!rectangle || !opening || !finitePositive(rectangle.width) || !finitePositive(rectangle.height)
     || !finitePositive(opening.width) || !finitePositive(opening.height)
     || !Number.isFinite(rectangle.left) || !Number.isFinite(rectangle.top)

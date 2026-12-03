@@ -14,7 +14,7 @@ if (import.meta.env.PROD) {
 
 const developmentPath = window.location.pathname.replace(/\/+$/, '');
 const studioDevelopmentRoute = import.meta.env.DEV
-  && developmentPath === '/development/owner/system-workflow';
+  && developmentPath === '/development/owner/studio';
 const EditorDevelopmentEntrance = import.meta.env.DEV
   ? React.lazy(() => import('./studio/editor/EditorDevelopmentEntrance.jsx'))
   : null;

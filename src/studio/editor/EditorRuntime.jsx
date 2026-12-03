@@ -339,7 +339,7 @@ export function SpaceSession({
                   tabIndex={-1}
                   ref={workspaceRef}
                   aria-hidden={previewing || undefined}
-                  className="system-workflow"
+                  className="studio"
                   data-editor-menu
                   data-workspace-journey={journey?.direction}
                   data-gallery-entry={journey?.direction === 'editor' || undefined}
@@ -364,7 +364,7 @@ export function SpaceSession({
                     }
                   }}
                   data-chrome-noise={spacePreferences.chromeNoise ? 'on' : 'off'}
-                  data-lattice-menu-surface
+                  data-menu-surface
 
                   data-reduced-motion={layout.reducedMotion || undefined}
 
@@ -537,7 +537,7 @@ export function SpaceSession({
                   {noticeMessage && (
                     <button
                       aria-label="Dismiss notification"
-                      className="system-workflow__notice"
+                      className="studio__notice"
                       type="button"
                       onClick={dismissNotice}
                     >
@@ -579,7 +579,7 @@ export function SpaceSession({
                       document.body
                     )}
                   {pendingText.length > 0 && (
-                    <p className="system-workflow__recovery-notice" role="alert">
+                    <p className="studio__recovery-notice" role="alert">
                       {TEXT_RECOVERY_MESSAGE}
                     </p>
                   )}

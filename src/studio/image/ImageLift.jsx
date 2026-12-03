@@ -11,7 +11,7 @@ export default function ImageLift({ source, entry, reducedMotion, onClose, statu
   const liveSvg = projectedSvgArtworkFor(source, entry.media.src);
   // Use the same stacking context as the retained Image window. The artwork
   // stays above the backdrop without elevating the rest of the Space.
-  const overlayHost = source?.closest('.system-workflow') || document.body;
+  const overlayHost = source?.closest('.studio') || document.body;
   useLayoutEffect(() => {
     if (!liveSvg) return undefined;
     const window = source.closest('.image-module__window');

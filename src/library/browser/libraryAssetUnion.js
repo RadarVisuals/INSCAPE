@@ -2,7 +2,7 @@ import { imageResourceIdentity } from '../data/resolveContentUrl.js';
 import { normalizeProfileAddress } from '../config.js';
 import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 import { creatorRelationshipForProfile } from '../creations/domain/creatorRelationship.js';
-import { adaptLatticeProductionBrowserAsset } from './libraryBrowserAdapter.js';
+import { adaptLibraryBrowserAsset } from './libraryBrowserAdapter.js';
 
 const present = (value) => value !== null && value !== undefined && value !== '';
 
@@ -62,7 +62,7 @@ export function projectLibraryAssetUnion({ createdAssets = [], ownedAssets = [],
   const profile = normalizeProfileAddress(profileAddress);
   const ownedById = new Map();
   for (const asset of ownedAssets || []) {
-    const projected = adaptLatticeProductionBrowserAsset(asset, profile);
+    const projected = adaptLibraryBrowserAsset(asset, profile);
     if (projected && !ownedById.has(projected.stableAssetId)) ownedById.set(projected.stableAssetId, asset);
   }
   const createdById = new Map();
@@ -78,7 +78,7 @@ export function projectLibraryAssetUnion({ createdAssets = [], ownedAssets = [],
   }).filter(Boolean);
   const assets = records.map((record) => {
     const created = createdById.has(record.id);
-    const projected = adaptLatticeProductionBrowserAsset(record, profile, created);
+    const projected = adaptLibraryBrowserAsset(record, profile, created);
     const isOwnedByViewedProfile = record.ownershipKnown === true ? record.isOwnedByViewedProfile ?? null : null;
     return projected ? { ...projected, assetRecord: record, created, owned: isOwnedByViewedProfile === true,
       creatorRelationship: created ? creatorRelationshipForProfile(record, profile) : null,

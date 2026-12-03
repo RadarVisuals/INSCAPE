@@ -25,7 +25,7 @@ test('explicit checked and mixed commands preserve their complete visible labels
 
 test('cascade menus wait for pointer intent and close their flyout when the pointer leaves', () => {
   assert.match(desktopMenu, /onFocus=\{\(\) => \{ if \(depth > 0\) openSubmenu\(depth, command, true\); \}\}/);
-  assert.match(desktopMenu, /SYSTEM_WORKFLOW_ROW_HEIGHT = 38/);
+  assert.match(desktopMenu, /STUDIO_ROW_HEIGHT = 38/);
 });
 
 test('active production context-menu callers use RackMenu instead of styling DesktopMenu directly', () => {
@@ -40,7 +40,7 @@ test('active production context-menu callers use RackMenu instead of styling Des
 test('shared RÄCK faceplates are opaque, contiguous, theme-token inherited, and visibly active', () => {
   assert.match(styles, /\.rack-menu-surface \{[^}]*display: grid;[^}]*border: 1px solid var\(--rack-menu-line-strong\)/s);
   assert.match(styles, /background: var\(--rack-menu-panel\)/);
-  assert.match(styles, /--rack-menu-panel: var\(--lattice-menu-panel, var\(--color-surface-overlay\)\)/);
+  assert.match(styles, /--rack-menu-panel: var\(--menu-panel, var\(--color-surface-overlay\)\)/);
   assert.match(styles, /grid-template-columns: 12px minmax\(0, 1fr\) 10px/);
   assert.match(styles, /\.rack-menu-command-surface\.desktop-menu \{[^}]*pointer-events: auto;/s);
   assert.match(styles, /\.rack-menu-command-surface\.desktop-menu button i \{[^}]*width: 3px;[^}]*height: 3px;/s);

@@ -177,7 +177,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
       backgroundPress.current = false;
       if (dismiss) backToTiles();
     } : undefined}
-    data-published-gallery={published || undefined} style={published ? { '--gallery-work-ratio': model.area.width / model.area.height } : undefined} className="composition-overview system-workflow__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
+    data-published-gallery={published || undefined} style={published ? { '--gallery-work-ratio': model.area.width / model.area.height } : undefined} className="composition-overview studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
      data-layout={view.layout} data-layout-journey={layoutFlight.journey?.direction} data-visitor-header={visitorHeader || undefined}>
     {publishedToolbar}
     {visitorHeader && !published && <div className="gallery-layout-toolbar" inert={presentation ? '' : undefined}>{collectionControls(editing || arranging)}

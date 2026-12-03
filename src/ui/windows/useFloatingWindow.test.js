@@ -51,7 +51,7 @@ test('headless hook owns viewport clamping, cancellation paths and the stable pu
   assert.match(source, /clampFloatingWindowPosition\(position, nextSize, nextViewport\)/);
   assert.match(source, /pointerId !== event\.pointerId/);
   assert.match(source, /allowInteractiveTarget = false/);
-  assert.match(source, /LATTICE_FLOATING_WINDOW_MOVE_CLICK_THRESHOLD/);
+  assert.match(source, /FLOATING_WINDOW_MOVE_CLICK_THRESHOLD/);
   assert.match(source, /event\.type === 'pointerup'/);
   assert.match(source, /suppressMoveClickRef\.current = false/);
   assert.match(source, /releaseFloatingWindowPointer\(event\)/);

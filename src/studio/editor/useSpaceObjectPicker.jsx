@@ -6,7 +6,7 @@ import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
-const controls = 'input,textarea,select,[contenteditable="true"],button:not([data-space-selectable]),a,[role="separator"],[data-space-toolbar],[data-space-selection-tools],[data-system-workflow-panel],[data-context-tools],[role="menu"],[data-immersive]';
+const controls = 'input,textarea,select,[contenteditable="true"],button:not([data-space-selectable]),a,[role="separator"],[data-space-toolbar],[data-space-selection-tools],[data-studio-panel],[data-context-tools],[role="menu"],[data-immersive]';
 
 const noSubscription = () => () => {}, noSnapshot = () => 0;
 const order = [['front', 'Bring to front'], ['forward', 'Move forward'], ['backward', 'Move backward'], ['back', 'Send to back']];

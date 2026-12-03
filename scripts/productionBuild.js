@@ -117,7 +117,7 @@ export const PRODUCTION_BUDGETS = Object.freeze({
   // Phase 7 adds the lazy owner-only Identity RÄCK; Phase 7.5 adds its compact,
   // shared-theme Keeper context controls. Keep both isolated from initial CSS
   // and deliberately close to the measured owner-only output.
-  // Shared lattice navigation styles now have one authority for owner Preview
+  // Shared navigation styles now have one authority for owner Preview
   // and the visitor runtime; keep the raw ceiling while measuring the split CSS.
   // Visitor Identity reuses the existing MODULE RACK and theme-token CSS. The
   // raw ceiling remains unchanged; this allowance measures the shared split.
@@ -623,7 +623,7 @@ export function productionBuildHygienePlugin() {
 export function diagnosticsEnvironmentPlugin() {
   const selectedSource = readFileSync(resolve(process.cwd(), 'src/studio/ownerRuntimeSelected.js'), 'utf8');
   const ownerRuntimeSelection = selectedSource.match(/OWNER_RUNTIME_SELECTION\s*=\s*'([^']+)'/u)?.[1];
-  if (ownerRuntimeSelection !== 'SYSTEM_WORKFLOW') {
+  if (ownerRuntimeSelection !== 'EDITOR') {
     throw new TypeError(`Unsupported owner runtime build selection: ${String(ownerRuntimeSelection)}`);
   }
   return {

@@ -87,7 +87,7 @@ export default function CompositionRemovalReview({
   return (
     <dialog
       ref={dialog}
-      className="public-utility-panel system-workflow__token-scope"
+      className="public-utility-panel studio__token-scope"
       data-workflow-material="tactile"
       data-workflow-finish="flat"
       aria-label={title}

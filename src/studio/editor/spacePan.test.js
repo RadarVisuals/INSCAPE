@@ -4,7 +4,7 @@ import { spacePanIntent } from './useSpacePan.js';
 
 function fixture() {
   const body = {}, control = { closest: () => null, matches: () => false };
-  const canvas = { closest: () => null, matches: selector => selector.includes('.system-workflow__space') };
+  const canvas = { closest: () => null, matches: selector => selector.includes('.studio__space') };
   let hovered = canvas;
   const host = {
     ownerDocument: { body }, contains: node => [canvas, host].includes(node),

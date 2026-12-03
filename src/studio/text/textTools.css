@@ -98,7 +98,7 @@
   .space-text-inspector .text-toolbar-icons { grid-template-columns: repeat(auto-fit, minmax(var(--tool-touch-target, 44px), 1fr)); }
   .space-text-inspector label:has(> input[type=checkbox]) { min-height: var(--tool-touch-target, 44px); }
 }
-.bento-text-toolbar, .editor-object-toolbar .system-workflow__detached-window-controls:has(> .bento-text-toolbar) { display: contents; }
+.bento-text-toolbar, .editor-object-toolbar .studio__detached-window-controls:has(> .bento-text-toolbar) { display: contents; }
 .editor-object-toolbar:has(.bento-text-toolbar) { gap: 2px; }
 .editor-object-toolbar .bento-text-font { flex: none; width: auto; max-width: 15ch; gap: 4px; }
 .bento-text-font > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

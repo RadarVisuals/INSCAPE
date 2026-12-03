@@ -16,7 +16,7 @@ export default function StudioPublishDialog({ store, profileAddress, resolution,
   const studioDraft = useMemo(() => store.getDraft(), [store]);
   const profile = usePublicationProfile(profileAddress);
   const selection = useMemo(() => initialSelectedIds || store.listCompositions().map(item => item.id), [initialSelectedIds, store]);
-  return <dialog ref={dialog} className="public-utility-panel system-workflow__token-scope" data-workflow-material="tactile"
+  return <dialog ref={dialog} className="public-utility-panel studio__token-scope" data-workflow-material="tactile"
     data-workflow-finish="flat" aria-label="Publish" onCancel={event => { event.preventDefault(); onClose(); }}>
     <EditorPublicationRack
       store={store}

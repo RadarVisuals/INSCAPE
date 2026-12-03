@@ -97,7 +97,7 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     curationRole: 'destination', curatedCount: ids.length,
     curatedImages: images, onCurationAction: (items, folder, url, urls) => change('remove', items, null, url, urls), onReorder: (items, before) => change('reorder', items, before) };
   // The Library shares the Studio's room: same field, same header, same rooms.
-  return <div className="curation-page visitor-publication system-workflow__token-scope">
+  return <div className="curation-page visitor-publication studio__token-scope">
     <VisitorLightField />
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}

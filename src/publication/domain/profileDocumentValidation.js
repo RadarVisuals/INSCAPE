@@ -10,7 +10,7 @@ import { validArtworkLayers } from '../../studio/saving/domain/artworkLayers.js'
 import { validPublishedCanvasGroups } from './publishedCanvasGroups.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import {
-  SYSTEM_WORKFLOW_LIMITS,
+  STUDIO_LIMITS,
 } from '../../studio/saving/domain/studioDraft.js';
 import {
   INSCAPE_PROFILE_DOCUMENT_TYPE,
@@ -36,7 +36,7 @@ const safeText = (value, maximum, { empty = true } = {}) => typeof value === 'st
   && (empty || value.length > 0)
   && value.length <= maximum
   && !/[\u0000-\u001f\u007f]/u.test(value);
-const safeId = (value) => safeText(value, SYSTEM_WORKFLOW_LIMITS.maxIdLength, { empty: false }) && ID.test(value);
+const safeId = (value) => safeText(value, STUDIO_LIMITS.maxIdLength, { empty: false }) && ID.test(value);
 const safeInteger = (value, minimum = 0) => Number.isSafeInteger(value) && value >= minimum;
 const validIsoTime = (value) => {
   if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return false;
@@ -50,7 +50,7 @@ function depth(value, current = 0) {
   if (value.documentType === ARTICLE_TYPE) {
     try { assertArticle(value); return current; } catch { /* Report invalid trees through normal validation. */ }
   }
-  if (current > SYSTEM_WORKFLOW_LIMITS.maxDepth) return current;
+  if (current > STUDIO_LIMITS.maxDepth) return current;
   return Object.values(value).reduce((maximum, child) => Math.max(maximum, depth(child, current + 1)), current);
 }
 
@@ -106,11 +106,11 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   const fail = (path, code, message) => errors.push({ path, code, message });
   let measuredSize = rawSize;
   try { measuredSize ??= new TextEncoder().encode(JSON.stringify(input)).byteLength; } catch { measuredSize = Infinity; }
-  if (measuredSize > SYSTEM_WORKFLOW_LIMITS.maxJsonBytes) fail('$', 'document_too_large', `Document exceeds ${SYSTEM_WORKFLOW_LIMITS.maxJsonBytes} bytes`);
+  if (measuredSize > STUDIO_LIMITS.maxJsonBytes) fail('$', 'document_too_large', `Document exceeds ${STUDIO_LIMITS.maxJsonBytes} bytes`);
   // Each composition is validated as a complete composition document below.
   // The list itself must not consume a composition's depth budget.
   const depthInput = record(input) ? Object.fromEntries(Object.entries(input).filter(([key]) => key !== 'compositions')) : input;
-  if (depth(depthInput) > SYSTEM_WORKFLOW_LIMITS.maxDepth) fail('$', 'excessive_depth', 'Document nesting is too deep');
+  if (depth(depthInput) > STUDIO_LIMITS.maxDepth) fail('$', 'excessive_depth', 'Document nesting is too deep');
   if (envelope ? !allowedKeys(input, [...DOCUMENT_KEYS, 'compositions'], ['companions'])
     : !allowedKeys(input, DOCUMENT_KEYS, ['companions', ...COMPOSITION_CONTENT_KEYS])) {
     fail('$', 'unexpected_fields', 'Document contains unexpected or missing fields');
@@ -133,7 +133,7 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   if (!allowedKeys(cached, ['address'], ['name', 'avatarUrl'])
     || normalizeProfileAddress(cached?.address) !== address || cached?.address !== address
     || Object.hasOwn(cached || {}, 'name') && !safeText(cached.name, 80, { empty: false })
-    || Object.hasOwn(cached || {}, 'avatarUrl') && !(safeText(cached.avatarUrl, SYSTEM_WORKFLOW_LIMITS.maxUrlLength, { empty: false }) && isValidPublishedAssetUrl(cached.avatarUrl))) {
+    || Object.hasOwn(cached || {}, 'avatarUrl') && !(safeText(cached.avatarUrl, STUDIO_LIMITS.maxUrlLength, { empty: false }) && isValidPublishedAssetUrl(cached.avatarUrl))) {
     fail('profile.cachedIdentity', 'invalid_identity', 'Invalid cached public identity fallback');
   }
   validateIdentity(input.identityPresentation, fail);
@@ -154,7 +154,7 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   if (Object.hasOwn(input, 'canvas') && !isValidCanvasLayout(input.canvas, Array.isArray(input.cells) ? input.cells : [], { published: true })) fail('canvas', 'invalid_canvas', 'Invalid public canvas');
   const documentAssetReferences = (input.identityPresentation?.avatar?.asset ? 1 : 0)
     + keeperReferenceCount(input.companions) + compositionReferenceCount(input);
-  if (documentAssetReferences > SYSTEM_WORKFLOW_LIMITS.maxTotalAssetReferences) {
+  if (documentAssetReferences > STUDIO_LIMITS.maxTotalAssetReferences) {
     fail('$', 'too_many_asset_references', 'Too many total asset references');
   }
   if (envelope) validatePublishedCompositions(input, document => validateDocument(document, {}, false), fail);
@@ -186,8 +186,8 @@ export function assertValidCompositionDocument(input) {
 export function parseProfileDocumentJson(raw) {
   if (typeof raw !== 'string') throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_json', message: 'Imported document must be JSON text' }]);
   const size = new TextEncoder().encode(raw).byteLength;
-  if (size > SYSTEM_WORKFLOW_LIMITS.maxJsonBytes) {
-    throw new ProfileDocumentValidationError([{ path: '$', code: 'document_too_large', message: `Document exceeds ${SYSTEM_WORKFLOW_LIMITS.maxJsonBytes} bytes` }]);
+  if (size > STUDIO_LIMITS.maxJsonBytes) {
+    throw new ProfileDocumentValidationError([{ path: '$', code: 'document_too_large', message: `Document exceeds ${STUDIO_LIMITS.maxJsonBytes} bytes` }]);
   }
   let input;
   try { input = JSON.parse(raw); } catch {

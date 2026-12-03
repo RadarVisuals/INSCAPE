@@ -39,8 +39,8 @@ export default function ArticleFocusWriting({ children, active, onClose, editor,
   useLayoutEffect(() => () => { mount.remove(); }, [mount]);
   return <>
     <div ref={slot} className="text-focus-slot" />
-    {createPortal(<dialog ref={dialog} className={'text-focus-dialog text-windows system-workflow__token-scope '+className} role="dialog" aria-modal="true" aria-label="Focus writing"
-      data-lattice-menu-surface
+    {createPortal(<dialog ref={dialog} className={'text-focus-dialog text-windows studio__token-scope '+className} role="dialog" aria-modal="true" aria-label="Focus writing"
+      data-menu-surface
       onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
       onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}
       onKeyDown={event => {

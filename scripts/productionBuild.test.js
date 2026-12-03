@@ -11,7 +11,7 @@ const removeTree = (path) => rm(path, { recursive: true, force: true, maxRetries
 
 const graph = (leaks = []) => ({ ownerModules: ['/src/studio/EditorShell.jsx'], entries: [{ file: 'assets/app-a.js' }],
   standaloneWallet: { source: 'src/wallet/standaloneWalletSession.js', file: 'assets/wallet-a.js' },
-  ownerChunks: [{ file: 'assets/system-workflow-a.js', modules: ['/src/studio/EditorShell.jsx'] }], leaks });
+  ownerChunks: [{ file: 'assets/studio-a.js', modules: ['/src/studio/EditorShell.jsx'] }], leaks });
 
 async function fixture(root, suffix = 'a') {
   await mkdir(resolve(root, '.vite'), { recursive: true }); await mkdir(resolve(root, 'assets'), { recursive: true });
@@ -22,14 +22,14 @@ async function fixture(root, suffix = 'a') {
     '_standalone-wallet.js': { file: `assets/wallet-${suffix}.js`, name: 'standaloneWalletSession', isDynamicEntry: true,
       imports: ['_shared.js'], dynamicImports: ['_wallet-icon.js'] },
     '_wallet-icon.js': { file: `assets/wallet-icon-${suffix}.js` },
-    'src/studio/EditorShell.jsx': { file: `assets/system-workflow-${suffix}.js`, isDynamicEntry: true, imports: ['_shared.js'], css: [`assets/system-workflow-${suffix}.css`] },
+    'src/studio/EditorShell.jsx': { file: `assets/studio-${suffix}.js`, isDynamicEntry: true, imports: ['_shared.js'], css: [`assets/studio-${suffix}.css`] },
   };
   await writeFile(resolve(root, '.vite/manifest.json'), JSON.stringify(manifest));
   const runtimeGraph = graph();
   runtimeGraph.standaloneWallet.file = `assets/wallet-${suffix}.js`;
   await writeFile(resolve(root, 'owner-runtime-graph.json'), JSON.stringify(runtimeGraph));
   for (const file of [`app-${suffix}.js`, `shared-${suffix}.js`, `wallet-${suffix}.js`, `wallet-icon-${suffix}.js`,
-    `system-workflow-${suffix}.js`, `app-${suffix}.css`, `system-workflow-${suffix}.css`])
+    `studio-${suffix}.js`, `app-${suffix}.css`, `studio-${suffix}.css`])
     await writeFile(resolve(root, 'assets', file), file.repeat(3));
   await writeFile(resolve(root, 'assets/public.webp'), 'asset');
 }
@@ -142,7 +142,7 @@ test('manifest classification accepts Vite internal owner facade keys after a ne
     await writeFile(manifestPath, JSON.stringify(manifest));
     const report = await analyzeProductionBuild(root);
     assert.equal(report.ownerJavaScript.length, 1);
-    assert.equal(report.ownerJavaScript[0].file, 'assets/system-workflow-facade.js');
+    assert.equal(report.ownerJavaScript[0].file, 'assets/studio-facade.js');
   } finally { await removeTree(root); }
 });
 
@@ -338,11 +338,11 @@ test('production pruning excludes development-only prototype assets', () => {
 });
 
 test('manifest classification recognizes the sole System Workflow production owner entry', async () => {
-  const root = resolve(tmpdir(), `underneath-budget-system-workflow-${process.pid}`);
+  const root = resolve(tmpdir(), `underneath-budget-studio-${process.pid}`);
   try {
-    await fixture(root, 'system-workflow');
+    await fixture(root, 'studio');
     const report = await analyzeProductionBuild(root);
-    assert.equal(report.ownerJavaScript[0].file, 'assets/system-workflow-system-workflow.js');
+    assert.equal(report.ownerJavaScript[0].file, 'assets/studio-studio.js');
   } finally { await removeTree(root); }
 });
 

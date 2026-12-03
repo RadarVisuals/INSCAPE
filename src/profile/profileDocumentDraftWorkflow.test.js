@@ -16,7 +16,7 @@ test('Studio opens the selected composition in its read-only viewer', () => {
 test('System Workflow persistence uses the profile-isolated draft v4 store', () => {
   assert.match(reconciliationSource, /createStudioDraftStore/u);
   assert.match(controllerSource, /createSpaceSession/u);
-  assert.doesNotMatch(controllerSource, /lattice-production-draft|profileDocumentStorage|useProfileDocumentStore/u);
+  assert.doesNotMatch(controllerSource, /focus-draft|profileDocumentStorage|useProfileDocumentStore/u);
 });
 
 test('owner entry opens local drafts without restoring published scapes automatically', () => {

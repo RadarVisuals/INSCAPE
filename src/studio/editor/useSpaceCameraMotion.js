@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LATTICE_PRODUCTION_FOCUS_OPENING_MS, latticeProductionFocusOpeningProgress } from '../../artwork/focus/focusArtworkMotion.js';
+import { FOCUS_OPENING_MS, focusOpeningProgress } from '../../artwork/focus/focusArtworkMotion.js';
 import { interpolateSpaceCamera } from './spaceNavigation.js';
 import { createSpaceCameraSurfaceMotion } from './spaceCameraSurfaceMotion.js';
 import { spacePanCoast } from './spaceInertia.js';
@@ -62,7 +62,7 @@ export default function useSpaceCameraMotion(camera, hostRef, entries) {
       motion.started ??= performance.now();
       const elapsed = Math.max(0, Math.min(motion.duration, time - motion.started));
       if (elapsed === motion.duration) { finish(motion); return; }
-      const progress = latticeProductionFocusOpeningProgress(elapsed / motion.duration);
+      const progress = focusOpeningProgress(elapsed / motion.duration);
       previewCamera(motion.at ? motion.at(elapsed) : interpolateSpaceCamera(motion.start, motion.end, progress), progress);
       motion.frame = requestAnimationFrame(tick);
     };
@@ -71,7 +71,7 @@ export default function useSpaceCameraMotion(camera, hostRef, entries) {
   const start = useCallback((end, { onComplete, isCurrent, origins, destinations } = {}) => {
     stop(true);
     const motion = { kind: 'travel', start: getCamera(), end, onComplete, isCurrent, origins, destinations,
-      duration: LATTICE_PRODUCTION_FOCUS_OPENING_MS, frame: null, started: null };
+      duration: FOCUS_OPENING_MS, frame: null, started: null };
     if (preference?.matches) { active.current = motion; finish(motion); return; }
     run(motion);
   }, [getCamera, preference, stop, finish, run]);

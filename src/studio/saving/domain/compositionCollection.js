@@ -1,12 +1,12 @@
 import { currentStudioDraft } from './studioComposition.js';
 import { isRecord as object, hasExactKeys as exact } from '../../../app/recordValidation.js';
-import { assertValidStudioDraft, createBlankCompositionDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './studioDraft.js';
+import { assertValidStudioDraft, createBlankCompositionDraft, STUDIO_DRAFT_VERSION, STUDIO_LIMITS } from './studioDraft.js';
 
 export const COMPOSITION_COLLECTION_TYPE = 'inscape-local-compositions';
 export const FIRST_COMPOSITION_ID = 'composition:main';
 export const MAX_COMPOSITIONS = 30;
 export const MAX_COMPOSITION_INTRODUCTION = 280;
-export const COMPOSITION_COLLECTION_LIMIT = MAX_COMPOSITIONS * SYSTEM_WORKFLOW_LIMITS.maxJsonBytes;
+export const COMPOSITION_COLLECTION_LIMIT = MAX_COMPOSITIONS * STUDIO_LIMITS.maxJsonBytes;
 export const validCompositionName = name => typeof name === 'string' && name === name.trim()
   && name.length > 0 && name.length <= 64 && !/[\u0000-\u001f\u007f]/u.test(name);
 export function assertCompositionName(name) {
@@ -48,7 +48,7 @@ export function projectCompositionDraft(collection, id = collection.activeId) {
   const item = collection.compositions.find(item => item.id === id);
   if (!item) throw new Error('This scape is unavailable.');
   const shared = sharedProfileFields(collection.shared);
-  return { profileAddress: collection.profileAddress, draftVersion: SYSTEM_WORKFLOW_DRAFT_VERSION,
+  return { profileAddress: collection.profileAddress, draftVersion: STUDIO_DRAFT_VERSION,
     ...item.content, ...shared };
 }
 
