@@ -4,8 +4,8 @@ import { createStudioDraft } from './domain/studioComposition.js';
 import { assertValidStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileStudioDraftFromProfileDocumentV9 as restore } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument as restore } from '../../publication/domain/profileDocumentReconciliation.js';
 import { slideOf } from '../composition/cellSlides.js';
 
 const profile = '0x' + 'a'.repeat(40);
@@ -30,7 +30,7 @@ function fixture() {
   draft.canvas.lockedLayerIds = ['text:private'];
   return assertValidStudioDraft(draft);
 }
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft });
 
 test('publication excludes private cells and their contents; local recovery retains their records, layout and links', () => {
   const draft = fixture(), before = structuredClone(draft), document = publish(draft);

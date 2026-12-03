@@ -97,7 +97,7 @@ test('System Workflow routing contains no legacy Gallery destination controls', 
 
 test('selected owner and Visitor omit the retired upper-world topology', () => {
   const ownerSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
-  const visitorSource = readFileSync(new URL('../profile/ProfileDocumentV9Visitor.jsx', import.meta.url), 'utf8');
+  const visitorSource = readFileSync(new URL('../profile/ProfileDocumentVisitor.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(`${ownerSource}\n${visitorSource}`, /UpperWorldSurface|SpatialLevelNavigation|upper-world/u);
 });
 

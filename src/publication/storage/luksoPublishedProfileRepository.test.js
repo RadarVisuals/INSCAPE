@@ -4,8 +4,8 @@ import test from 'node:test';
 import { encodeDataSourceWithHash, encodeKeyName } from '@erc725/erc725.js';
 import { encodeFunctionResult, keccak256 } from 'viem';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
-import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
+import { canonicalSerializeProfileDocument } from '../domain/profileDocumentSerialization.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../domain/constants.js';
 import { INSCAPE_PROFILE_DOCUMENT_KEY, INSCAPE_PROFILE_DOCUMENT_KEY_NAME } from '../domain/inscapeProfileDocumentKey.js';
 import {
@@ -19,13 +19,13 @@ const PROFILE_B = '0x2222222222222222222222222222222222222222';
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 function documentFor(address = PROFILE_A) {
-  return buildProfileDocumentV9({ profileAddress: address, assetRecords: [],
+  return buildProfileDocument({ profileAddress: address, assetRecords: [],
     profileIdentity: { name: 'Published profile' }, documentId: 'profile:published', revision: 1,
     createdAt: 1, exportedAt: 2,
     studioDraft: createEmptyStudioDraft(address, { generateId: () => 'home' }) });
 }
 
-const canonicalBytes = (document = documentFor()) => new TextEncoder().encode(canonicalSerializeProfileDocumentV9(document));
+const canonicalBytes = (document = documentFor()) => new TextEncoder().encode(canonicalSerializeProfileDocument(document));
 
 const streamResponse = (chunks, options = {}) => new Response(new ReadableStream({ start(controller) {
   for (const chunk of chunks) controller.enqueue(chunk); controller.close();
@@ -246,12 +246,12 @@ test('successful attempts clear timers and exhausted timeout is bounded', async 
 test('published rendering sources cannot access local workspace, signals, runtime windows, or persistence', () => {
   const boundary = readFileSync(new URL('../../profile/PublishedProfileBoundary.jsx', import.meta.url), 'utf8');
   const preview = readFileSync(new URL('../../profile/PublishedProfileDocumentPreview.jsx', import.meta.url), 'utf8');
-  const visitor = readFileSync(new URL('../../profile/ProfileDocumentV9Visitor.jsx', import.meta.url), 'utf8');
+  const visitor = readFileSync(new URL('../../profile/ProfileDocumentVisitor.jsx', import.meta.url), 'utf8');
   const sources = `${boundary}\n${preview}\n${visitor}`;
   for (const forbidden of ['useLibraryStore', 'useSignalStore', 'localStorage', 'runtimeWindow', 'profileDocumentStorage', 'ModuleGridShell']) {
     assert.equal(sources.includes(forbidden), false, forbidden);
   }
-  assert.match(preview, /ProfileDocumentV9Preview/);
+  assert.match(preview, /ProfileDocumentPreview/);
   assert.match(boundary, /className="published-profile-retry"/);
   assert.match(boundary, /aria-busy=\{state\?\.busy\}/);
   assert.match(boundary, /state\?\.status !== PUBLISHED_PROFILE_STATUS\.LOADING/);

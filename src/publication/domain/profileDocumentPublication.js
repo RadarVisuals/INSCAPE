@@ -3,11 +3,11 @@ import { keccak256 } from 'viem';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { isValidCid } from './cidValidation.js';
 import {
-  canonicalSerializeProfileDocumentV9,
-  createProfileDocumentV9Filename,
-  profileDocumentV9ContentFingerprint,
-} from './profileDocumentV9Serialization.js';
-import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
+  canonicalSerializeProfileDocument,
+  createProfileDocumentFilename,
+  profileDocumentContentFingerprint,
+} from './profileDocumentSerialization.js';
+import { assertValidProfileDocument } from './profileDocumentValidation.js';
 
 export const PROFILE_DOCUMENT_PUBLICATION_STATUS = Object.freeze({
   READY: 'READY', VERIFYING_CID: 'VERIFYING_CID', CID_VERIFIED: 'CID_VERIFIED',
@@ -32,18 +32,18 @@ function deepFreeze(value) {
 }
 
 export function createCanonicalPublication(snapshot) {
-  const document = deepFreeze(assertValidProfileDocumentV9(snapshot));
-  const text = canonicalSerializeProfileDocumentV9(document);
+  const document = deepFreeze(assertValidProfileDocument(snapshot));
+  const text = canonicalSerializeProfileDocument(document);
   const bytes = new TextEncoder().encode(text);
-  return Object.freeze({ document, text, bytes, hash: keccak256(bytes), filename: createProfileDocumentV9Filename(document) });
+  return Object.freeze({ document, text, bytes, hash: keccak256(bytes), filename: createProfileDocumentFilename(document) });
 }
 
 export function canonicalPublicationHash(snapshot) {
-  return keccak256(new TextEncoder().encode(canonicalSerializeProfileDocumentV9(snapshot)));
+  return keccak256(new TextEncoder().encode(canonicalSerializeProfileDocument(snapshot)));
 }
 
 export function publicationContentFingerprint(document) {
-  return keccak256(new TextEncoder().encode(profileDocumentV9ContentFingerprint(document)));
+  return keccak256(new TextEncoder().encode(profileDocumentContentFingerprint(document)));
 }
 
 export function encodeProfileDocumentVerifiableUri(ipfsUri, hash) {

@@ -4,8 +4,8 @@ import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { addTextModule, saveTextModuleResult } from './textSession.js';
 import { validTextModules } from './domain/article.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation, isValidWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 
 test('16 paginated Text modules and their windows save, reload, publish and restore without dropping articles', () => {
   const entries = new Map(), storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
@@ -25,10 +25,10 @@ test('16 paginated Text modules and their windows save, reload, publish and rest
   assert.deepEqual(createStudioDraftStore({ profileAddress, storage }).getDraft(), draft);
   assert.throws(() => addTextModule(store, profileAddress), /At most 16/);
   assert.deepEqual(store.getDraft(), draft, 'attempting a seventeenth module preserves saved work');
-  const document = buildProfileDocumentV9({ studioDraft: draft, profileAddress, assetRecords: [] });
+  const document = buildCompositionDocument({ studioDraft: draft, profileAddress, assetRecords: [] });
   assert.equal(document.texts.length, 16);
   assert.equal(document.canvas.texts.length, 16);
-  const restored = reconcileStudioDraftFromProfileDocumentV9(document, draft);
+  const restored = reconcileStudioDraftFromProfileDocument(document, draft);
   assert.deepEqual(restored.texts, draft.texts);
   assert.deepEqual(restored.canvas.texts, draft.canvas.texts);
   restored.texts.forEach((item, index) => assert.match(JSON.stringify(item.article), new RegExp(`Ending ${index + 1}`)));

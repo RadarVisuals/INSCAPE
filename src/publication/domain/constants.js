@@ -1,8 +1,8 @@
 export const INSCAPE_PROFILE_DOCUMENT_TYPE = 'INSCAPE_PROFILE';
-export const INSCAPE_PROFILE_DOCUMENT_VERSION = 9;
+export const INSCAPE_PROFILE_DOCUMENT_VERSION = 10;
 
 // Update the service capability whenever the canonical upload format changes incompatibly.
-export const PROFILE_PUBLICATION_FORMAT = 'v9-studio-publication-5';
+export const PROFILE_PUBLICATION_FORMAT = 'v10-compositions-1';
 
 export const PROFILE_DOCUMENT_PUBLICATION_VERSIONS = Object.freeze([
   INSCAPE_PROFILE_DOCUMENT_VERSION,

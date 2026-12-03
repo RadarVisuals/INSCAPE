@@ -7,12 +7,12 @@ import { validCompositionLinks } from './compositionLinks.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench, projectWorkbenchDraft } from '../../studio/saving/domain/workbenchCollection.js';
 import { createArticle } from '../../studio/text/domain/article.js';
-import { canvasPublicationCandidates, buildCanvasPublication } from './canvasPublication.js';
-import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
+import { compositionPublicationCandidates, buildCompositionPublication } from './compositionPublication.js';
+import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { serializeWorkbenchBackup, parseWorkbenchBackup } from '../../studio/saving/workbenchBackup.js';
 const profile = '0x' + '1'.repeat(40);
-const source = (moduleId = 'text:story', canvasId = 'composition:second') => ({ profileAddress: profile, compositionId: canvasId, moduleId });
+const source = (moduleId = 'text:story', compositionId = 'composition:second') => ({ profileAddress: profile, compositionId, moduleId });
 const link = () => ({ id: 'link:story', kind: 'source', source: source(), destination: null });
 const withLink = () => {
   const draft = createEmptyStudioDraft(profile, { generateId: () => 'first' });
@@ -30,8 +30,8 @@ const withLink = () => {
   record.activeId = record.compositions[0].id;
   return record;
 };
-const publish = (record, selectedIds, previousDocument = null, includeShared = true) => buildCanvasPublication({
-  candidates: canvasPublicationCandidates({ record, assetRecords: [], profile: {} }), selectedIds, previousDocument, includeShared });
+const publish = (record, selectedIds, previousDocument = null, includeShared = true) => buildCompositionPublication({
+  candidates: compositionPublicationCandidates({ record, assetRecords: [], profile: {} }), selectedIds, previousDocument, includeShared });
 
 test('links validate exact bounded references and preserve unresolved local sources for repair', () => {
   const value = withLink().compositions[0].content;
@@ -48,13 +48,13 @@ test('assembled publication blocks missing/private sources without automatically
   assert.throws(() => publish(record, ['composition:main']), /Linked content/);
   assert.deepEqual(record, before);
   const publicDocument = publish(record, ['composition:main', 'composition:second']);
-  assert.deepEqual(publicDocument.links, record.compositions[0].content.links);
+  assert.deepEqual(publicDocument.compositions[0].content.links, record.compositions[0].content.links);
   record.compositions[1].content.texts[0].visibility = 'PRIVATE';
   assert.throws(() => publish(record, ['composition:second'], publicDocument, false), /Linked content/);
   // Retained public content remains the authority when its local revision is excluded.
-  assert.deepEqual(publish(record, [], publicDocument).canvases, publicDocument.canvases);
-  const corrupt = structuredClone(publicDocument); corrupt.links[0].source.profileAddress = '0x' + '2'.repeat(40);
-  assert.throws(() => assertValidProfileDocumentV9(corrupt), /Linked content/);
+  assert.deepEqual(publish(record, [], publicDocument).compositions, publicDocument.compositions);
+  const corrupt = structuredClone(publicDocument); corrupt.compositions[0].content.links[0].source.profileAddress = '0x' + '2'.repeat(40);
+  assert.throws(() => assertValidProfileDocument(corrupt), /Linked content/);
 });
 test('publication rejects links to a retired Display controller', () => {
   const record = withLink(), composition = record.compositions[0].content;

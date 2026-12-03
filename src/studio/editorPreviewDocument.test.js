@@ -5,9 +5,9 @@ import {
   buildEditorPublicationDocument,
   buildEditorPreviewDocument,
 } from './editorPreviewDocument.js';
-import { buildProfileDocumentV9Asset } from '../publication/domain/profileDocumentV9Asset.js';
+import { buildProfileDocumentAsset } from '../publication/domain/profileDocumentAsset.js';
 import { createCanonicalPublication } from '../publication/domain/profileDocumentPublication.js';
-import { canonicalSerializeProfileDocumentV9 } from '../publication/domain/profileDocumentV9Serialization.js';
+import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
 import { imageDropGeometry } from './image/imageDropGeometry.js';
 import {
   editorAssetDimensions,
@@ -46,9 +46,9 @@ test('publication preparation freezes the exact canonical v9 bytes consumed by P
     studioDraft,
   });
   const artifact = createCanonicalPublication(prepared);
-  assert.equal(artifact.document.version, 9);
-  assert.equal(artifact.text, canonicalSerializeProfileDocumentV9(prepared));
-  assert.deepEqual(artifact.bytes, new TextEncoder().encode(canonicalSerializeProfileDocumentV9(prepared)));
+  assert.equal(artifact.document.version, 10);
+  assert.equal(artifact.text, canonicalSerializeProfileDocument(prepared));
+  assert.deepEqual(artifact.bytes, new TextEncoder().encode(canonicalSerializeProfileDocument(prepared)));
 
   const next = buildEditorPublicationDocument({
     assetRecords: [], exportedAt: 3, previousDocument: prepared, profile: { name: 'Resident' },
@@ -65,7 +65,7 @@ test('publication preparation freezes the exact canonical v9 bytes consumed by P
 
 function imageRecord(asset, index = 0) {
   return { id: 'image:preview-' + index, name: asset.name, width: 300, height: 300, visibility: 'PUBLIC',
-    artwork: { id: 'artwork:preview-' + index, asset: buildProfileDocumentV9Asset(asset, asset.id),
+    artwork: { id: 'artwork:preview-' + index, asset: buildProfileDocumentAsset(asset, asset.id),
       crop: null, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } };
 }
 
@@ -94,7 +94,7 @@ test('decoded source dimensions drive drag geometry, placement, and published as
 test('missing dimensions remain unknown through owner and v9 projection', () => {
   const unknownAsset = { ...asset(), imageWidth: null, imageHeight: null };
   assert.equal(editorAssetDimensions(unknownAsset), null);
-  assert.deepEqual(buildProfileDocumentV9Asset(unknownAsset, ASSET).media, {
+  assert.deepEqual(buildProfileDocumentAsset(unknownAsset, ASSET).media, {
     url: unknownAsset.imageUrl, width: null, height: null, type: 'image',
   });
 });
@@ -115,7 +115,7 @@ test('compact artwork references keep source dimensions and the public avatar re
   };
   onchainAsset.id = `42:${onchainAsset.contractAddress}:${onchainAsset.tokenId}`;
   const studioDraft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const compact = buildProfileDocumentV9Asset(onchainAsset, onchainAsset.id);
+  const compact = buildProfileDocumentAsset(onchainAsset, onchainAsset.id);
   assert.deepEqual(compact.media, {
     url: null, reference: onchainAsset.contentReference, width: 768, height: 768, type: 'image',
   });

@@ -4,7 +4,7 @@ import { exact } from '../../studio/text/domain/article.js';
 const id = (value, prefix) => typeof value === 'string' && new RegExp(`^${prefix}:[A-Za-z0-9_-]{1,80}$`, 'u').test(value);
 export function validPresentationReference(value, destination = false) {
   const optional = destination ? ['destinationId'] : [];
-  const required = destination ? ['profileAddress', 'canvasId'] : ['profileAddress', 'canvasId', 'moduleId'];
+  const required = destination ? ['profileAddress', 'compositionId'] : ['profileAddress', 'compositionId', 'moduleId'];
   return exact(value, required, optional)
     && /^0x[0-9a-f]{40}$/u.test(value.profileAddress) && id(value.compositionId, 'composition')
     && (destination ? !Object.hasOwn(value, 'destinationId') || id(value.destinationId, 'camera-point')
@@ -28,7 +28,7 @@ export function compositionLinkProblems(composition, snapshot) {
   const source = ref => {
     const draft = entry(ref)?.draft;
     if (!draft) return false;
-    const native = draft.composition || draft;
+    const native = draft;
     const image = native.imageModules?.find(item => item.id === ref.moduleId);
     if (image) return Boolean(image.artwork);
     const text = native.texts?.find(item => item.id === ref.moduleId);

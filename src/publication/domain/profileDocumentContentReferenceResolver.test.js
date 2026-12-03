@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { encodeDataSourceWithHash } from '@erc725/erc725.js';
 import { keccak256 } from 'viem';
-import { buildProfileDocumentV9Asset } from './profileDocumentV9Asset.js';
-import { resolveProfileDocumentV9ContentReference } from './profileDocumentV9ContentReferenceResolver.js';
+import { buildProfileDocumentAsset } from './profileDocumentAsset.js';
+import { resolveProfileDocumentContentReference } from './profileDocumentContentReferenceResolver.js';
 
 const CONTRACT = '0x3983151e0442906000dab83c8b1cf3f2d2535f82';
 const TOKEN_ID = '0x00000000000000000000000085bc3f6772107468dd9edf194f114b0c8c66eb71';
@@ -23,7 +23,7 @@ function fixture() {
   const metadataUrl = `data:application/json;charset=UTF-8,${encodeURIComponent(json)}`;
   const verification = { method: 'keccak256(utf8)', data: keccak256(bytes(json)) };
   const encoded = encodeDataSourceWithHash(verification, metadataUrl);
-  const asset = buildProfileDocumentV9Asset({
+  const asset = buildProfileDocumentAsset({
     id: ID, chainId: 42, contractAddress: CONTRACT, tokenId: TOKEN_ID, standard: 'LSP8',
     name: 'Burnt Pix', description: '', imageUrl: svgUrl, imageWidth: 150, imageHeight: 150,
     creators: [], attributes: [], contentReference: {
@@ -36,7 +36,7 @@ function fixture() {
 test('compact v9 content reference resolves direct LSP4 metadata and verifies its nested SVG', async () => {
   const { asset, encoded, svgUrl } = fixture();
   const calls = [];
-  const resolved = await resolveProfileDocumentV9ContentReference(asset, { client: {
+  const resolved = await resolveProfileDocumentContentReference(asset, { client: {
     readContract: async (request) => { calls.push(request); return encoded; },
   } });
   assert.equal(resolved.src, svgUrl);
@@ -48,11 +48,11 @@ test('compact v9 content reference fails closed on changed metadata or nested me
   const { asset, encoded } = fixture();
   const wrongReference = structuredClone(asset);
   wrongReference.media.reference.verification.data = `0x${'11'.repeat(32)}`;
-  assert.equal(await resolveProfileDocumentV9ContentReference(wrongReference,
+  assert.equal(await resolveProfileDocumentContentReference(wrongReference,
     { client: { readContract: async () => encoded } }), null);
 
   const broken = encodeDataSourceWithHash(asset.media.reference.verification,
     'data:application/json;charset=UTF-8,%7B%22LSP4Metadata%22%3A%7B%7D%7D');
-  assert.equal(await resolveProfileDocumentV9ContentReference(asset,
+  assert.equal(await resolveProfileDocumentContentReference(asset,
     { client: { readContract: async () => broken } }), null);
 });

@@ -2,8 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import EditorPublicationRack from '../studio/editor/EditorPublicationRack.jsx';
 import WorkbenchDestinationPanel from '../studio/editor/WorkbenchDestinationPanel.jsx';
 import { workbenchSaveError } from '../studio/editor/namedWorkbenchActions.js';
-import { publishedCanvasEntries } from '../publication/domain/publishedCanvases.js';
-import { canonicalSerializeProfileDocumentV9 } from '../publication/domain/profileDocumentV9Serialization.js';
+import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
+import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
 import '../profile/publicUtilityPanel.css';
 
 // The publication owns online removal; the draft store owns one atomic local
@@ -65,7 +65,7 @@ export default function CompositionRemovalReview({
         ? {
             document: request.document,
             ids: request.ids,
-            entries: publishedCanvasEntries(request.document)
+            entries: publishedCompositions(request.document)
               .filter(entry => request.ids.includes(entry.id))
               .map(({ id, name }) => ({ id, name })),
             async verifyBaseline() {
@@ -75,8 +75,8 @@ export default function CompositionRemovalReview({
               if (latest?.status !== 'RESOLVED' || latest.busy || !latest.document)
                 throw new Error('The latest publication could not be verified. Close this review and retry.');
               if (
-                canonicalSerializeProfileDocumentV9(latest.document) !==
-                canonicalSerializeProfileDocumentV9(request.document)
+                canonicalSerializeProfileDocument(latest.document) !==
+                canonicalSerializeProfileDocument(request.document)
               )
                 throw new Error('Gallery has changed. Close this review and select the works again.');
             },
@@ -103,7 +103,7 @@ export default function CompositionRemovalReview({
           getWalletPublicationContext={getWalletPublicationContext}
           onClose={onClose}
           onPublished={(result, context) => {
-            const remaining = new Set(publishedCanvasEntries(result.document).map(entry => entry.id));
+            const remaining = new Set(publishedCompositions(result.document).map(entry => entry.id));
             const allRemoved = request.ids.every(id => !remaining.has(id));
             onPublicationConfirmed(
               result,

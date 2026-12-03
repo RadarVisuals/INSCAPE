@@ -12,8 +12,8 @@ import { addShape } from '../shape/shapeSession.js';
 import { addTextModule } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
 import { editWorkbenchGroups } from './workbenchGroupSession.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 const profile = `0x${'3'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false;
@@ -87,9 +87,9 @@ test('live layout capture, publication and restoration retain canvas size withou
   const draft = store.getDraft();
   assert.deepEqual(draft.texts, before.texts); assert.deepEqual(draft.canvas.texts, before.canvas.texts);
   assert.equal(draft.canvas.shapes[0].window.left, 1000);
-  const doc = buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
+  const doc = buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
   assert.deepEqual(doc.canvas.area, { left: -200, top: 300, width: 3200, height: 1800 });
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).canvas.area, doc.canvas.area);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).canvas.area, doc.canvas.area);
   assert.ok(resize(store, { ...doc.canvas.area, left: -100 }), 'changing only the origin is saved');
   assert.equal(store.getDraft().canvas.area.left, -100);
   assert.deepEqual(store.getDraft().shapes, draft.shapes);
@@ -145,9 +145,9 @@ test('negative artwork positions remain recoverable through save, publication, r
   draft.canvas.shapes[0].window.top = -80;
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration(), historyLabel: 'Move across canvas edge' }));
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().canvas, draft.canvas);
-  const doc = buildProfileDocumentV9({ profileAddress: profile, studioDraft: store.getDraft(), assetRecords: [] });
+  const doc = buildCompositionDocument({ profileAddress: profile, studioDraft: store.getDraft(), assetRecords: [] });
   assert.deepEqual(doc.canvas.shapes[0].window, draft.canvas.shapes[0].window);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, store.getDraft()).canvas.shapes, draft.canvas.shapes);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, store.getDraft()).canvas.shapes, draft.canvas.shapes);
   resize(store, { width: 256, height: 256 });
   assert.deepEqual(store.getDraft().canvas.shapes, draft.canvas.shapes);
   assert.deepEqual(fitWorkbenchArea([draft.canvas.shapes[0].window]), draft.canvas.shapes[0].window);

@@ -1,11 +1,11 @@
 import { createStudioDraft } from './domain/studioComposition.js';
 import { createArticle } from '../text/domain/article.js';
-import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 export const layersProfile = `0x${'1'.repeat(40)}`;
 export function layersDraft() {
   const draft = createStudioDraft(layersProfile);
-  const asset = createProfileDocumentV9AssetResolver(assets, { compactContentReference: false })(assets[0].id);
+  const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
   const side = id => ({ id: `artwork:${id}`, asset: structuredClone(asset), crop: { x: .4, y: .5, zoom: 1 }, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } });
   draft.imageModules = ['body', 'eyes'].map((id, index) => ({ id: `image:${id}`, name: index ? 'Eyes' : 'Body', width: 260, height: 220,
     artwork: side(`${id}-1`), visibility: 'PUBLIC' }));

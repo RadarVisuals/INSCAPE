@@ -1,4 +1,4 @@
-import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
+import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { publishedWorkbenchCollection } from '../../publication/storage/ownerDraftReconciliation.js';
 import { currentStudioDraft } from './domain/studioComposition.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
@@ -150,7 +150,7 @@ export function parseWorkbenchBackup(source, profile) {
   if (publicationKeys.length) {
     const publication = value.publication;
     if (publication?.status === 'verified' && exactRecord(publication, ['status', 'document'])) {
-      const document = assertValidProfileDocumentV9(publication.document);
+      const document = assertValidProfileDocument(publication.document);
       if (document.profile.address !== active) throw Error('The publication belongs to a different profile.');
     } else if (!exactRecord(publication, ['status']) || !['unpublished', 'local-only'].includes(publication.status)) {
       throw Error('Invalid publication in workspace backup.');
@@ -206,7 +206,7 @@ export async function exportWorkspaceBackup(address, requestDownload, resolvePub
   try { resolution = await resolvePublication(profileAddress); } catch { /* Local work can still be exported offline. */ }
   let publication = { status: 'local-only' };
   if (!resolution?.busy && resolution?.status === 'RESOLVED') {
-    const document = assertValidProfileDocumentV9(resolution.document);
+    const document = assertValidProfileDocument(resolution.document);
     if (document.profile.address !== profileAddress) throw Error('The publication belongs to a different profile.');
     publication = { status: 'verified', document };
   } else if (resolution?.status === 'UNAVAILABLE' && !resolution.busy && resolution.address === profileAddress) {

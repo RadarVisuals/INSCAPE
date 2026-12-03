@@ -96,7 +96,7 @@ export function removeWorkbenches(collection, ids) {
   const compositions = collection.compositions.filter(item => !selected.has(item.id));
   const refersToRemoved = ref => ref?.profileAddress === collection.profileAddress && selected.has(ref.compositionId);
   for (const item of compositions) {
-    const links = (item.content.composition || item.content).links || [];
+    const links = item.content.links || [];
     if (links.some(link => [link.destination, link.source, link.controller, ...Object.values(link.sources || {})].some(refersToRemoved)))
       throw new Error('Remove the links to these drafts first, or select the linked drafts together.');
   }

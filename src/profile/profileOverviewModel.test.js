@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../publication/domain/profileDocumentV9Builder.js';
+import { buildProfileDocument } from '../publication/domain/profileDocumentBuilder.js';
 import { createArticle } from '../studio/text/domain/article.js';
 import { resolvePublicCanvasTarget } from './profileOverviewModel.js';
 import { readApplicationRoute, applicationRouteUrl, resolveApplicationDestination } from '../app/navigation/applicationNavigation.js';
@@ -13,18 +13,18 @@ function publication() {
     { id: 'text:public', visibility: 'PUBLIC', article: createArticle('An essay') },
     { id: 'text:private', visibility: 'PRIVATE', article: createArticle('Private notes') },
   ];
-  return buildProfileDocumentV9({ profileAddress: address, studioDraft: draft });
+  return buildProfileDocument({ profileAddress: address, studioDraft: draft });
 }
 test('only published texts and images can be opened directly', () => {
   const document = publication();
-  document.imageModules = [{ id: 'image:public' }];
+  document.compositions[0].content.imageModules = [{ id: 'image:public' }];
   for (const moduleId of ['text:public', 'image:public']) {
-    assert.deepEqual(resolvePublicCanvasTarget(document, { moduleId }), { moduleId });
+    assert.deepEqual(resolvePublicCanvasTarget(document, { moduleId }), { moduleId, compositionId: 'composition:main' });
   }
   for (const moduleId of ['text:private', 'image:missing']) {
     assert.equal(resolvePublicCanvasTarget(document, { moduleId }), null);
   }
-  assert.equal(resolvePublicCanvasTarget({}, null), null);
+  assert.equal(resolvePublicCanvasTarget({ compositions: [] }, null), null);
 });
 test('canvas links round-trip with targets and authority separation', () => {
   const location = { href: `https://example.test/?view=${address}&keep=yes#anchor` };

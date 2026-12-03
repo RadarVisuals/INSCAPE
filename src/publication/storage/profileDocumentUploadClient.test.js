@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
-import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
+import { canonicalSerializeProfileDocument } from '../domain/profileDocumentSerialization.js';
 import { uploadProfileDocument } from './profileDocumentUploadClient.js';
-import { buildGalleryRemoval } from '../domain/canvasPublication.js';
+import { buildGalleryRemoval } from '../domain/compositionPublication.js';
 import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
 import { uploadTestContext, uploadTestChallenge, UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from '../../../scripts/fixtures/publicationUpload.mjs';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
-const document = buildProfileDocumentV9({
+const document = buildProfileDocument({
   profileAddress: PROFILE, assetRecords: [], profileIdentity: { name: 'Upload client test' },
   createdAt: 1, exportedAt: 2,
   studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
@@ -42,7 +42,7 @@ test('upload client sends canonical bytes and validates the returned CID', async
   assert.deepEqual(fixture.phases, ['AUTHORIZING', 'UPLOADING']);
   assert.equal(request.init.headers['content-type'], 'application/json');
   assert.equal(request.init.body, result.artifact.text);
-  assert.equal(request.init.body, canonicalSerializeProfileDocumentV9(document));
+  assert.equal(request.init.body, canonicalSerializeProfileDocument(document));
   assert.equal(result.cid, CID);
   assert.equal(result.ipfsUri, `ipfs://${CID}`);
 });
@@ -72,7 +72,7 @@ test('a local draft uses the hosted service while signing authorization for the 
   assert.equal(result.cid, CID);
   assert.ok(fixture.requests.every(request => new URL(request.url).origin === UPLOAD_TEST_ORIGIN));
   assert.match(fixture.signatures[0].message, /127\.0\.0\.1:5173/);
-  assert.equal(fixture.requests[1].init.body, canonicalSerializeProfileDocumentV9(document));
+  assert.equal(fixture.requests[1].init.body, canonicalSerializeProfileDocument(document));
 });
 
 test('a hosted service cannot substitute its own origin for the local draft authorization', async () => {
@@ -102,7 +102,7 @@ test('upload client rejects v1-v8 and malformed payloads before the publication 
   for (let version = 1; version <= 8; version += 1) {
     await assert.rejects(() => uploadProfileDocument({ ...document, version }, { fetchImpl }));
   }
-  for (const malformed of [null, {}, { documentType: 'INSCAPE_PROFILE', version: 9 }]) {
+  for (const malformed of [null, {}, { documentType: 'INSCAPE_PROFILE', version: 10 }]) {
     await assert.rejects(() => uploadProfileDocument(malformed, { fetchImpl }));
   }
   assert.equal(calls, 0);

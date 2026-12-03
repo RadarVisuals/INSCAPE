@@ -1,37 +1,35 @@
 import { normalizeProfileAddress } from '../../library/config.js';
-import { reconcileStudioDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
-import { assertValidProfileDocumentV9 } from '../domain/profileDocumentV9Validation.js';
-import { canvasDocument, canvasDetails, publishedCanvasEntries } from '../domain/publishedCanvases.js';
+import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
+import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
+import { compositionDocument, publishedCompositions } from '../domain/publishedCompositions.js';
 import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
 
-export { reconcileStudioDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
+export { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
 
 function matchingDocument(documentInput, profileAddress) {
   if (!documentInput) return null;
   try {
-    const document = assertValidProfileDocumentV9(documentInput);
+    const document = assertValidProfileDocument(documentInput);
     return document.profile.address === normalizeProfileAddress(profileAddress) ? document : null;
   } catch {
     return null;
   }
 }
 
-function restoreCanvasDraft(document, entry) {
-  // Keep the full verified link context while selecting the work to restore.
-  return createOwnerDraftFromPublishedProfile({ ...canvasDocument(document, entry), canvas: canvasDetails(entry),
-    canvases: publishedCanvasEntries(document).filter(item => item.id !== entry.id) });
+function restoreCompositionDraft(document, entry) {
+  return createOwnerDraftFromPublishedProfile(compositionDocument(document, entry));
 }
 
 // The caller supplies an already validated publication for this profile.
 export function publishedWorkbenchCollection(document) {
-  if (document.canvas === null) return null;
-  const entries = publishedCanvasEntries(document);
-  const first = restoreCanvasDraft(document, entries[0]);
+  if (!document.compositions.length) return null;
+  const entries = publishedCompositions(document);
+  const first = restoreCompositionDraft(document, entries[0]);
   let collection = createWorkbenchCollection(first);
   const { id, name, introduction, thumbnailCrop } = entries[0];
   Object.assign(collection.compositions[0], { id, name, introduction, thumbnailCrop });
   for (const entry of entries.slice(1)) {
-    collection = appendWorkbench(collection, entry.id, entry.name, restoreCanvasDraft(document, entry),
+    collection = appendWorkbench(collection, entry.id, entry.name, restoreCompositionDraft(document, entry),
       { introduction: entry.introduction, thumbnailCrop: entry.thumbnailCrop });
   }
   collection.activeId = id;
@@ -43,7 +41,7 @@ export function openStudioWorkbench(store, id, resolution) {
   if (localIds.has(id)) return store.switchWorkbench(id);
   const document = ['RESOLVED', 'STALE'].includes(resolution?.status)
     && matchingDocument(resolution.document, store.getProfileAddress());
-  const published = new Map(document ? publishedCanvasEntries(document).map(entry => [entry.id, entry]) : []);
+  const published = new Map(document ? publishedCompositions(document).map(entry => [entry.id, entry]) : []);
   if (!published.has(id)) throw new Error('This work has no editable canvas in this workspace.');
 
   // Recover only this work and its missing linked sources, even for cyclic links.
@@ -53,8 +51,8 @@ export function openStudioWorkbench(store, id, resolution) {
     const entry = published.get(key);
     if (localIds.has(key) || !entry) continue;
     const { name, introduction, thumbnailCrop } = entry;
-    recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCanvasDraft(document, entry) });
-    for (const link of (entry.content.composition || entry.content).links || []) {
+    recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCompositionDraft(document, entry) });
+    for (const link of entry.content.links || []) {
       for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})]) {
         if (ref?.profileAddress === document.profile.address) required.add(ref.compositionId);
       }

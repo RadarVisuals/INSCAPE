@@ -5,8 +5,8 @@ import { projectLatticeProductionArtwork } from '../artwork/focus/focusProjectio
 
 const app = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 const boundary = readFileSync(new URL('./PublishedProfileBoundary.jsx', import.meta.url), 'utf8');
-const preview = readFileSync(new URL('./ProfileDocumentV9Preview.jsx', import.meta.url), 'utf8');
-const visitor = readFileSync(new URL('./ProfileDocumentV9Visitor.jsx', import.meta.url), 'utf8');
+const preview = readFileSync(new URL('./ProfileDocumentPreview.jsx', import.meta.url), 'utf8');
+const visitor = readFileSync(new URL('./ProfileDocumentVisitor.jsx', import.meta.url), 'utf8');
 const visitorCss = readFileSync(new URL('./visitorGridWorld.css', import.meta.url), 'utf8');
 const production = readFileSync(new URL('./PublishedProfileDocumentPreview.jsx', import.meta.url), 'utf8');
 
@@ -19,10 +19,10 @@ const placement = (overrides = {}) => ({
 const field = { left: 0, top: 0, cellSize: 10 };
 
 test('production routing now delegates only to the exact v9 Preview and Visitor boundary', () => {
-  assert.match(production, /ProfileDocumentV9Preview/);
+  assert.match(production, /ProfileDocumentPreview/);
   assert.doesNotMatch(production, /VisitorLatticeWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
-  assert.match(preview, /assertValidProfileDocumentV9\(input\)/);
-  assert.match(preview, /lazy\(\(\) => import\('\.\/ProfileDocumentV9Visitor\.jsx'\)\)/);
+  assert.match(preview, /assertValidProfileDocument\(input\)/);
+  assert.match(preview, /lazy\(\(\) => import\('\.\/ProfileDocumentVisitor\.jsx'\)\)/);
 });
 
 test('published Visitor does not restore the obsolete global resident handoff', () => {

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { keccak256 } from 'viem';
 import { createBlankWorkbenchDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9Asset } from '../domain/profileDocumentV9Asset.js';
+import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
 import { filledAssets, filledProfile } from '../../studio/saving/fixtures/reviewPublicationAssets.js';
 import { createArticle } from '../../studio/text/domain/article.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
 import { createCanonicalPublication, encodeProfileDocumentVerifiableUri, publicationContentFingerprint } from '../domain/profileDocumentPublication.js';
 import { INSCAPE_PROFILE_DOCUMENT_KEY } from '../domain/inscapeProfileDocumentKey.js';
 import { resolvePublicCanvasTarget } from '../../profile/profileOverviewModel.js';
@@ -15,7 +15,7 @@ import { createLuksoPublishedProfileRepository } from './luksoPublishedProfileRe
 import { createPinProfileDocumentHandler } from '../../../netlify/functions/pin-profile-document.mjs';
 import { memoryQuotaStore, uploadTestContext, uploadTestPolicy, uploadTestVerifier, UPLOAD_TEST_NOW } from '../../../scripts/fixtures/publicationUpload.mjs';
 import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
-import { buildCanvasPublication, canvasPublicationCandidates, resolvePublicationBaseline } from '../domain/canvasPublication.js';
+import { buildCompositionPublication, compositionPublicationCandidates, resolvePublicationBaseline } from '../domain/compositionPublication.js';
 
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 const ORIGIN = 'https://publication-flow.invalid';
@@ -24,9 +24,9 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
   // Exercise the real application boundaries; only Pinata, RPC and wallet I/O
   // are replaced. No external upload or transaction can occur in this test.
   const draft = createBlankWorkbenchDraft(filledProfile);
-  const build = () => buildProfileDocumentV9({ profileAddress: filledProfile,
+  const build = () => buildProfileDocument({ profileAddress: filledProfile,
     studioDraft: draft, assetRecords: filledAssets, createdAt: 1, exportedAt: 2 });
-  const asset = buildProfileDocumentV9Asset(filledAssets[0], filledAssets[0].id);
+  const asset = buildProfileDocumentAsset(filledAssets[0], filledAssets[0].id);
   draft.imageModules = [{ id: 'image:flow', name: 'Published image', width: 640, height: 480, visibility: 'PUBLIC',
     artwork: { id: 'artwork:flow', asset: structuredClone(asset),
       crop: { x: .25, y: .75, zoom: 2 }, transform: { quarterTurns: 1, mirrorX: true, mirrorY: false } } }];
@@ -52,15 +52,16 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
   const baseline = await repository.resolve(filledProfile);
   if (collectionMode) assert.equal(baseline.errorCode, 'INVALID_DOCUMENT');
   const previousDocument = resolvePublicationBaseline(baseline, filledProfile, { replaceInvalid: collectionMode });
-  const document = collectionMode ? buildCanvasPublication({ candidates: canvasPublicationCandidates({ record, assetRecords: filledAssets }),
+  const document = collectionMode ? buildCompositionPublication({ candidates: compositionPublicationCandidates({ record, assetRecords: filledAssets }),
     selectedIds: ['composition:main', 'composition:second'], includeShared: true, previousDocument }) : build();
   if (collectionMode) assert.equal(document.revision, 1);
   const artifact = createCanonicalPublication(document);
   assert.doesNotMatch(artifact.text, /Private fixture|filled-private|text:private/);
   assert.equal(Object.hasOwn(document, 'displays'), false);
-  assert.deepEqual(document.imageModules[0].artwork, draft.imageModules[0].artwork);
-  assert.equal(document.texts.length, 1);
-  assert.equal(document.shapes.length, 1);
+  const main = document.compositions[0].content;
+  assert.deepEqual(main.imageModules[0].artwork, draft.imageModules[0].artwork);
+  assert.equal(main.texts.length, 1);
+  assert.equal(main.shapes.length, 1);
 
   let uploadCalls = 0, walletCalls = 0, signatureCalls = 0;
   const uploadContext = uploadTestContext(document);
@@ -113,9 +114,9 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
   assert.equal(signatureCalls, 1);
   assert.equal(published.result.status, 'RESOLVED');
   assert.deepEqual(published.result.document, document);
-  if (collectionMode) assert.equal(published.result.document.canvases[0].name, 'Second composition');
+  if (collectionMode) assert.equal(published.result.document.compositions[1].name, 'Second composition');
   for (const moduleId of ['image:flow', 'text:flow']) {
-    assert.deepEqual(resolvePublicCanvasTarget(published.result.document, { moduleId }), { moduleId });
+    assert.deepEqual(resolvePublicCanvasTarget(published.result.document, { moduleId }), { moduleId, compositionId: 'composition:main' });
   }
   assert.equal(resolvePublicCanvasTarget(published.result.document, { moduleId: 'text:private' }), null);
   assert.deepEqual(draft, before, 'publication does not mutate the authored draft');

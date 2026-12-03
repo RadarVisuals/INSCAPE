@@ -26,14 +26,14 @@ test('preview uses saved origin, open frames, artwork and authored layer order w
   assert.deepEqual(draft, before);
 });
 
-test('a mixed composition uses one native layout for artwork and source details', () => {
+test('a composition with cells uses one native layout for artwork and source details', () => {
   const composition = { version: 3, cells: [{ id: 'shape:cell', members: [] }],
     shapes: [{ id: 'shape:cell', name: 'Cell' }, { id: 'shape:free', name: 'Drawing' }],
     imageModules: [], texts: [], artworkLayers: ['shape:cell', 'shape:free'],
     canvas: { ...createDefaultWorkbenchPresentation(), area: { left: 0, top: 0, width: 1440, height: 900 },
       shapes: ['shape:cell', 'shape:free'].map((id, index) => ({ id, open: true, window: { left: 80 + index * 200, top: 40, width: 160, height: 120 } })) },
   };
-  const model = workbenchOverviewModel({ composition, grids: [], texts: [{ id: 'text:unused' }] });
+  const model = workbenchOverviewModel(composition);
   assert.equal(model.composition, composition);
   assert.deepEqual(model.area, composition.canvas.area);
   assert.deepEqual(model.items.map(item => item.id), ['shape:cell', 'shape:free']);

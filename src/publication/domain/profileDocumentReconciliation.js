@@ -1,4 +1,4 @@
-import { COMPOSITION_LAYOUT_KEYS, projectCompositionEditorDocument, pruneCellMembers, restoreCompositionEditorDocument } from '../../studio/composition/compositionEditorDocument.js';
+import { COMPOSITION_LAYOUT_KEYS, projectCompositionEditorDocument, pruneCellMembers } from '../../studio/composition/compositionEditorDocument.js';
 import { assignSlide, slideOf, slideCount, pruneSwipeLinks } from '../../studio/composition/cellSlides.js';
 import { currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import { restoreWorkbenchIndex } from '../../studio/saving/domain/cameraPoints.js';
@@ -9,7 +9,7 @@ import {
   createBlankWorkbenchDraft,
   assertValidStudioDraft,
 } from '../../studio/saving/domain/studioDraft.js';
-import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
+import { assertValidCompositionDocument } from './profileDocumentValidation.js';
 import { restoreImageModules } from '../../studio/image/imageModule.js';
 import { restoreShapes } from '../../studio/shape/shapes.js';
 import { restoreKeeperDocks } from '../../keeper/keeper.js';
@@ -34,9 +34,10 @@ function restoredIdentity(identity) {
   };
 }
 
-// Public content restores through the same module boundaries while local private work is retained.
-export function reconcileStudioDraftFromProfileDocumentV9(documentInput, currentDraftInput = null) {
-  const document = assertValidProfileDocumentV9(documentInput);
+// Restores one published composition document (see publishedCompositions.js)
+// through the module boundaries, keeping private local work.
+export function reconcileStudioDraftFromProfileDocument(documentInput, currentDraftInput = null) {
+  const document = assertValidCompositionDocument(documentInput);
   if (currentDraftInput !== null) {
     const current = assertValidStudioDraft(currentDraftInput);
     if (current.profileAddress !== document.profile.address) {
@@ -72,7 +73,6 @@ export function reconcileStudioDraftFromProfileDocumentV9(documentInput, current
     ...createBlankWorkbenchDraft(document.profile.address),
     ...Object.fromEntries(COMPOSITION_LAYOUT_KEYS.filter(key => Object.hasOwn(document, key)).map(key => [key, structuredClone(document[key])])),
     identityPresentation: restoredIdentity(document.identityPresentation),
-    ...(document.composition ? { composition: restoreCompositionEditorDocument(document.composition) } : {}),
     ...(workbench ? { canvas: workbench } : {}),
     ...((document.shapes || currentDraftInput?.shapes) ? { shapes } : {}),
     ...((document.companions || currentDraftInput?.companions) ? { companions } : {}),

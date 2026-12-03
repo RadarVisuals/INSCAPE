@@ -2,20 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
+import { buildProfileDocument } from './profileDocumentBuilder.js';
 import {
-  canonicalSerializeProfileDocumentV9,
-  profileDocumentV9CanonicalHash,
-  profileDocumentV9ContentFingerprint,
-  profileDocumentV9HashInput,
-  profileDocumentV9ReconciliationFingerprint,
-} from './profileDocumentV9Serialization.js';
+  canonicalSerializeProfileDocument,
+  profileDocumentCanonicalHash,
+  profileDocumentContentFingerprint,
+  profileDocumentHashInput,
+  profileDocumentReconciliationFingerprint,
+} from './profileDocumentSerialization.js';
 import {
-  assertValidProfileDocumentV9,
-  parseProfileDocumentV9Json,
-  validateProfileDocumentV9,
-} from './profileDocumentV9Validation.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
+  assertValidProfileDocument,
+  parseProfileDocumentJson,
+  validateProfileDocument,
+} from './profileDocumentValidation.js';
+import { reconcileStudioDraftFromProfileDocument } from './profileDocumentReconciliation.js';
+import { compositionDocument } from './publishedCompositions.js';
+const first = doc => compositionDocument(doc, doc.compositions[0]);
 import { createOwnerDraftFromPublishedProfile } from '../storage/ownerDraftReconciliation.js';
 import { SYSTEM_WORKFLOW_LIMITS } from '../../studio/saving/domain/studioDraft.js';
 import { isValidIdentityCard, resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
@@ -33,7 +35,7 @@ const asset = () => ({
 function draft() { return createEmptyStudioDraft(PROFILE); }
 
 function document(overrides = {}) {
-  return buildProfileDocumentV9({
+  return buildProfileDocument({
     assetRecords: [asset()], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Resident Zero', avatarUrl: 'https://assets.example/avatar.png' },
     revision: 4, studioDraft: draft(), ...overrides,
@@ -45,13 +47,13 @@ test('Identity chosen image survives the existing public avatar envelope and dra
   const selectedMedia = { url: 'https://assets.example/purple.png', width: 2000, height: 2000 };
   input.identityPresentation.avatar = { mode: 'inscape', stableAssetId: ASSET, shape: 'square', selectedMedia };
   const published = document({ studioDraft: input });
-  assert.equal(published.version, 9);
+  assert.equal(published.version, 10);
   assert.deepEqual(Object.keys(published.identityPresentation.avatar), ['mode', 'asset', 'shape']);
   assert.equal(published.identityPresentation.avatar.asset.media.url, selectedMedia.url);
   assert.equal(published.identityPresentation.avatar.asset.media.width, 2000);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published).identityPresentation.avatar,
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(first(published)).identityPresentation.avatar,
     input.identityPresentation.avatar);
-  assert.deepEqual(createOwnerDraftFromPublishedProfile(published).identityPresentation.avatar,
+  assert.deepEqual(createOwnerDraftFromPublishedProfile(first(published)).identityPresentation.avatar,
     input.identityPresentation.avatar);
   assert.equal(document().identityPresentation.avatar.mode, 'official');
 });
@@ -69,20 +71,20 @@ test('Identity settings round-trip, empty fields stay private, and legacy cards 
     { id: 'field:empty', label: 'Empty', type: 'text', value: '   ' },
   ] };
   const published = document({ studioDraft: input });
-  assert.equal(published.version, 9);
+  assert.equal(published.version, 10);
   assert.deepEqual(published.identityPresentation.card.background, input.identityPresentation.card.background);
   assert.deepEqual(published.identityPresentation.card.fields.map(field => field.id), ['field:location', 'field:roles']);
   assert.deepEqual(published.identityPresentation.card.fields[1].value, ['Collaboration', 'Commissions']);
-  assert.equal(canonicalSerializeProfileDocumentV9(published).includes('UNPUBLISHED EMPTY FIELD'), false);
+  assert.equal(canonicalSerializeProfileDocument(published).includes('UNPUBLISHED EMPTY FIELD'), false);
   assert.equal(input.identityPresentation.card.fields.length, 4, 'publication does not mutate the draft');
-  const parsed = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(published));
+  const parsed = parseProfileDocumentJson(canonicalSerializeProfileDocument(published));
   assert.deepEqual(parsed.identityPresentation.card, published.identityPresentation.card);
-  for (const restore of [reconcileStudioDraftFromProfileDocumentV9, createOwnerDraftFromPublishedProfile]) {
-    assert.deepEqual(restore(published).identityPresentation.card, published.identityPresentation.card);
+  for (const restore of [reconcileStudioDraftFromProfileDocument, createOwnerDraftFromPublishedProfile]) {
+    assert.deepEqual(restore(first(published)).identityPresentation.card, published.identityPresentation.card);
   }
   const changed = structuredClone(published); changed.identityPresentation.card.background.speed = 0.8;
-  assert.notEqual(profileDocumentV9ContentFingerprint(changed), profileDocumentV9ContentFingerprint(published));
-  assert.notEqual(profileDocumentV9CanonicalHash(changed), profileDocumentV9CanonicalHash(published));
+  assert.notEqual(profileDocumentContentFingerprint(changed), profileDocumentContentFingerprint(published));
+  assert.notEqual(profileDocumentCanonicalHash(changed), profileDocumentCanonicalHash(published));
 });
 
 test('Identity card boundaries reject executable settings, invalid values and unbounded fields', () => {
@@ -107,7 +109,7 @@ test('Identity card boundaries reject executable settings, invalid values and un
   ]) {
     assert.equal(isValidIdentityCard(invalid), false);
     const candidate = document(); candidate.identityPresentation.card = invalid;
-    assert.equal(validateProfileDocumentV9(candidate).valid, false);
+    assert.equal(validateProfileDocument(candidate).valid, false);
     const input = draft(); input.identityPresentation.card = invalid;
     assert.throws(() => document({ studioDraft: input }));
   }
@@ -121,9 +123,9 @@ test('Identity column preferences and wide fields survive publication and restor
   for (const columns of [2, 3, 4, 5]) {
     const card = { ...legacy, columns, fields: [{ id: 'field:exploring', label: 'Exploring', type: 'list', value: ['Motion through code'], wide: true }] };
     input.identityPresentation.card = card;
-    const published = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(document({ studioDraft: input })));
+    const published = parseProfileDocumentJson(canonicalSerializeProfileDocument(document({ studioDraft: input })));
     assert.deepEqual(published.identityPresentation.card, card);
-    assert.deepEqual(createOwnerDraftFromPublishedProfile(published).identityPresentation.card, card);
+    assert.deepEqual(createOwnerDraftFromPublishedProfile(first(published)).identityPresentation.card, card);
     assert.deepEqual(input.identityPresentation.card, card);
   }
 });
@@ -137,7 +139,7 @@ test('optional Identity categories round-trip while cards without categories sta
   ] };
   input.identityPresentation.card = card;
   const published = document({ studioDraft: input });
-  assert.equal(validateProfileDocumentV9(published).valid, true);
+  assert.equal(validateProfileDocument(published).valid, true);
   assert.deepEqual(published.identityPresentation.card, card);
 });
 
@@ -156,7 +158,7 @@ test('malformed identity presentation returns structured validation errors witho
   for (const identityPresentation of [null, 'identity', {}, { avatar: null }]) {
     const candidate = structuredClone(document()); candidate.identityPresentation = identityPresentation;
     let result;
-    assert.doesNotThrow(() => { result = validateProfileDocumentV9(candidate); });
+    assert.doesNotThrow(() => { result = validateProfileDocument(candidate); });
     assert.equal(result.valid, false);
     assert.ok(result.errors.some(({ path }) => path === 'identityPresentation'));
   }
@@ -173,15 +175,15 @@ test('v9 validation is exact, v9-only, quantity bounded, and rejects private or 
   ]) {
     const candidate = structuredClone(source);
     mutate(candidate);
-    assert.equal(validateProfileDocumentV9(candidate).valid, false);
+    assert.equal(validateProfileDocument(candidate).valid, false);
   }
 
 });
 
 test('v9 raw byte boundary accepts 512 KiB and rejects limit plus one', () => {
   const value = document();
-  assert.equal(validateProfileDocumentV9(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes }).valid, true);
-  assert.ok(validateProfileDocumentV9(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes + 1 }).errors
+  assert.equal(validateProfileDocument(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes }).valid, true);
+  assert.ok(validateProfileDocument(value, { rawSize: SYSTEM_WORKFLOW_LIMITS.maxJsonBytes + 1 }).errors
     .some(({ code }) => code === 'document_too_large'));
 });
 
@@ -190,14 +192,14 @@ test('canonical serialization and hash input are stable while content/reconcilia
   const second = document({ createdAt: 10, exportedAt: 20, revision: 9 });
   const changedCache = document({ createdAt: 10, exportedAt: 20, revision: 9,
     profileIdentity: { name: 'Changed cached identity' } });
-  assert.deepEqual(parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(first)), first);
-  assert.deepEqual(profileDocumentV9HashInput(first), new TextEncoder().encode(canonicalSerializeProfileDocumentV9(first)));
-  assert.match(profileDocumentV9CanonicalHash(first), /^0x[0-9a-f]{64}$/u);
-  assert.equal(profileDocumentV9ContentFingerprint(first), profileDocumentV9ContentFingerprint(second));
-  assert.equal(profileDocumentV9ReconciliationFingerprint(first), profileDocumentV9ReconciliationFingerprint(second));
-  assert.notEqual(profileDocumentV9ContentFingerprint(first), profileDocumentV9ContentFingerprint(changedCache));
-  assert.equal(profileDocumentV9ReconciliationFingerprint(first), profileDocumentV9ReconciliationFingerprint(changedCache));
-  assert.throws(() => parseProfileDocumentV9Json(JSON.stringify({ ...first, version: 8 })));
+  assert.deepEqual(parseProfileDocumentJson(canonicalSerializeProfileDocument(first)), first);
+  assert.deepEqual(profileDocumentHashInput(first), new TextEncoder().encode(canonicalSerializeProfileDocument(first)));
+  assert.match(profileDocumentCanonicalHash(first), /^0x[0-9a-f]{64}$/u);
+  assert.equal(profileDocumentContentFingerprint(first), profileDocumentContentFingerprint(second));
+  assert.equal(profileDocumentReconciliationFingerprint(first), profileDocumentReconciliationFingerprint(second));
+  assert.notEqual(profileDocumentContentFingerprint(first), profileDocumentContentFingerprint(changedCache));
+  assert.equal(profileDocumentReconciliationFingerprint(first), profileDocumentReconciliationFingerprint(changedCache));
+  assert.throws(() => parseProfileDocumentJson(JSON.stringify({ ...first, version: 8 })));
 });
 
 test('publications and restored drafts omit the retired Display schema', () => {
@@ -205,7 +207,7 @@ test('publications and restored drafts omit the retired Display schema', () => {
   for (const key of ['artboard', 'geometry', 'appearance', 'grids', 'displays']) {
     assert.equal(Object.hasOwn(snapshot, key), false);
   }
-  const restored = reconcileStudioDraftFromProfileDocumentV9(snapshot);
+  const restored = reconcileStudioDraftFromProfileDocument(first(snapshot));
   assert.equal(Object.hasOwn(restored, 'grids'), false);
   assert.deepEqual(restored.identityPresentation.alias, snapshot.identityPresentation.alias);
 });

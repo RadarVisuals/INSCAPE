@@ -1,4 +1,4 @@
-import { buildProfileDocumentV9Asset } from '../../publication/domain/profileDocumentV9Asset.js';
+import { buildProfileDocumentAsset } from '../../publication/domain/profileDocumentAsset.js';
 import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { studioDraftKey } from '../saving/studioDraftStore.js';
@@ -75,7 +75,7 @@ export function createEditorReviewStorage() {
   draft.imageModules = [0, 3].map(index => {
     const asset = OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[index];
     return { id: 'image:review-' + index, name: asset.name, width: 160, height: 160, visibility: 'PUBLIC',
-      artwork: { id: 'artwork:review-' + index, asset: buildProfileDocumentV9Asset(asset, asset.id), crop: null,
+      artwork: { id: 'artwork:review-' + index, asset: buildProfileDocumentAsset(asset, asset.id), crop: null,
         transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } };
   });
   draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map(({ id }, index) =>

@@ -4,9 +4,9 @@ import { createStudioDraftStore } from './studioDraftStore.js';
 import { addShape } from '../shape/shapeSession.js';
 import { editWorkbenchIndex, openWorkbenchIndex } from './workbenchIndexSession.js';
 import { validWorkbenchIndex, resolveWorkbenchDestination } from './domain/cameraPoints.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 const profile = `0x${'3'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false;
@@ -14,7 +14,7 @@ function fixture() {
   return { storage, fail: value => { fail = value; }, store: createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 const destination = (id, visibility = 'PUBLIC') => ({ id: `camera-point:${id}`, name: id, visibility, view: { left: 100, top: 200, width: 800, height: 500 } });
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Index create/edit/reorder/delete, undo and reload share completed draft operations', () => {
   const { store, storage } = fixture(), before = store.getDraft();
@@ -50,13 +50,13 @@ test('publication filters private destinations and private group references, inc
   assert.deepEqual(doc.cameraPoints.destinations.map(item => item.name), ['public']);
   assert.equal(doc.cameraPoints.landingId, null);
   assert.equal(JSON.stringify(doc).includes('Secret'), false);
-  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, store.getDraft());
+  const restored = reconcileStudioDraftFromProfileDocument(doc, store.getDraft());
   assert.deepEqual(restored.cameraPoints.destinations.map(item => item.name), ['public', 'secret', 'linked']);
   assert.equal(restored.cameraPoints.destinations[1].visibility, 'PRIVATE');
-  assert.ok(validateProfileDocumentV9(old).valid);
-  assert.ok(reconcileStudioDraftFromProfileDocumentV9(old, store.getDraft()).cameraPoints);
+  assert.ok(validateCompositionDocument(old).valid);
+  assert.ok(reconcileStudioDraftFromProfileDocument(old, store.getDraft()).cameraPoints);
   const invalid = structuredClone(doc); invalid.cameraPoints.destinations[0].follow = privateLink.follow;
-  assert.equal(validateProfileDocumentV9(invalid).valid, false);
+  assert.equal(validateCompositionDocument(invalid).valid, false);
 });
 test('Index rejects malformed views, unknown fields, duplicate ids and failed/stale saves atomically', () => {
   const f = fixture(); openWorkbenchIndex(f.store, profile); const index = f.store.getDraft().cameraPoints;

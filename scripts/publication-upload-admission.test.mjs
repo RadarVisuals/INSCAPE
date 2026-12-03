@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
 import { PROFILE_PUBLICATION_FORMAT } from '../src/publication/domain/constants.js';
-import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
+import { buildProfileDocument } from '../src/publication/domain/profileDocumentBuilder.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
 import { readUploadPolicy } from '../netlify/lib/publicationUploadAuth.mjs';
 import { createUploadQuota } from '../netlify/lib/publicationUploadQuota.mjs';
@@ -11,7 +11,7 @@ import { memoryQuotaStore, uploadTestPolicy, uploadTestChallenge, uploadRequest,
 
 const PROFILE = `0x${'3'.repeat(40)}`, OTHER = `0x${'4'.repeat(40)}`;
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
-const document = (revision = 1, profile = PROFILE) => buildProfileDocumentV9({ profileAddress: profile, assetRecords: [],
+const document = (revision = 1, profile = PROFILE) => buildProfileDocument({ profileAddress: profile, assetRecords: [],
   createdAt: 1, exportedAt: revision + 1, revision, studioDraft: createEmptyStudioDraft(profile, { generateId: () => 'home' }) });
 const sign = challenge => UPLOAD_TEST_SIGNER.signMessage({ message: challenge.message });
 function setup(overrides = {}) {

@@ -7,8 +7,7 @@ import { workbenchArea } from '../studio/saving/domain/workbenchArea.js';
 // Saved content is the only input. Browsing never needs a camera, editor scope,
 // module registry or a second persisted preview document.
 export function workbenchOverviewModel(draft) {
-  const composition = draft.composition || (Array.isArray(draft.cells) ? draft : null);
-  if (composition) draft = composition;
+  const composition = Array.isArray(draft.cells) ? draft : null;
   const presentation = draft.canvas || createDefaultWorkbenchPresentation();
   const area = workbenchArea(presentation), artwork = new Map();
   const add = (id, layout, source) => layout.open && ({ id, frame: layout.window, source });

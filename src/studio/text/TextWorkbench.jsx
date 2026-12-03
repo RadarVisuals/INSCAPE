@@ -12,7 +12,7 @@ import { CellPositionButton } from '../composition/EditorCellPositionControls.js
 import { transformedCellWindow } from '../composition/editorCellGeometry.js';
 import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
 import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } from '../../publication/domain/workbenchPresentation.js';
-import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { textAppearance, textOutputStyle, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
 import { saveTextModuleResult, prepareTextResize, changeTextFrames, duplicateTextModule } from './textSession.js';
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
@@ -112,7 +112,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     if (!edit.isCurrent() || !editor.current || editBlocked || !presentation.open || mode !== 'write') return false;
     const id = asset.stableAssetId || asset.id;
     try {
-      const resolved = createProfileDocumentV9AssetResolver([{ ...(asset.assetRecord || asset), id }], { compactContentReference: false })(id, asset.selectedMedia);
+      const resolved = createProfileDocumentAssetResolver([{ ...(asset.assetRecord || asset), id }], { compactContentReference: false })(id, asset.selectedMedia);
       if (resolved.media.type !== 'image') throw new Error('Choose a Library image.');
       return editor.current.chain().insertArticleArtwork({ asset: resolved, alt: resolved.name || '', caption: '' }, point, flowEditor?.bridge.viewAt(point)).focus().run();
     } catch (e) { setError(e.message); return false; }

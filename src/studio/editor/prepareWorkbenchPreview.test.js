@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../saving/domain/workbenchCollection.js';
-import { canvasPublicationCandidates, buildCanvasPublication } from '../../publication/domain/canvasPublication.js';
+import { compositionPublicationCandidates, buildCompositionPublication } from '../../publication/domain/compositionPublication.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { createArticle } from '../text/domain/article.js';
 import prepareWorkbenchPreview from './prepareWorkbenchPreview.js';
@@ -62,8 +62,8 @@ test('linked sources come from the same profile publication and never from unsel
     let collection = createWorkbenchCollection(sharedDraft);
     collection = appendWorkbench(collection, sourceId, 'Published source', sharedDraft);
     collection = appendWorkbench(collection, 'composition:unpublished', 'Unpublished source', sharedDraft);
-    const candidates = canvasPublicationCandidates({ record: collection, profile: { name: 'Maker' }, assetRecords: [] });
-    return buildCanvasPublication({ candidates, selectedIds: [sourceId], includeShared: true });
+    const candidates = compositionPublicationCandidates({ record: collection, profile: { name: 'Maker' }, assetRecords: [] });
+    return buildCompositionPublication({ candidates, selectedIds: [sourceId], includeShared: true });
   }
   const scoped = await prepareWorkbenchPreview({ ...inputs(draft, composition), publishedDocument: publication(profileAddress) });
   assert.deepEqual(scoped.snapshot.entries.map(item => item.id).sort(), [sourceId, activeWork.id].sort());

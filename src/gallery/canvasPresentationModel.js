@@ -1,5 +1,5 @@
 import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
-import { createProfileDocumentV9AssetDossier } from '../profile/profileDocumentV9AssetDossier.js';
+import { createProfileDocumentAssetDossier } from '../profile/profileDocumentAssetDossier.js';
 export const canvasDestinations = draft => (draft.cameraPoints?.destinations || []).map(item => ({
   id: item.id, name: item.name, view: resolveWorkbenchDestination(item, draft),
 }));
@@ -17,7 +17,7 @@ export function canvasArtworkSources(model) {
       existing.frames.push(frame);
       continue;
     }
-    const dossier = createProfileDocumentV9AssetDossier(asset);
+    const dossier = createProfileDocumentAssetDossier(asset);
     sources.set(key, { id: key, name: dossier?.title || 'Artwork source unavailable', dossier, frames: [frame] });
   }
   return [...sources.values()];

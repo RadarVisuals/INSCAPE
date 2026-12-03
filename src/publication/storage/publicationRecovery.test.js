@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPublicationJournal, publicationJournalKey } from './publicationJournal.js';
 import { createPublicationRecovery } from './publicationRecovery.js';
 import { createCanonicalPublication } from '../domain/profileDocumentPublication.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 
 const profile = `0x${'1'.repeat(40)}`;
@@ -15,7 +15,7 @@ function setup() {
   const storage = { getItem: (key) => entries.get(key) ?? null,
     setItem: (key, value) => entries.set(key, value), removeItem: (key) => entries.delete(key) };
   const journal = createPublicationJournal({ getStorage: () => storage, now: () => 1 });
-  const document = buildProfileDocumentV9({ profileAddress: profile, assetRecords: [],
+  const document = buildProfileDocument({ profileAddress: profile, assetRecords: [],
     profileIdentity: { name: 'Test' }, documentId: 'profile:publication', revision: 1, createdAt: 1, exportedAt: 2,
     studioDraft: createEmptyStudioDraft(profile, { generateId: () => 'home' }) });
   const artifact = createCanonicalPublication(document);

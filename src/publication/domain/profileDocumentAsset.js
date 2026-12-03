@@ -36,7 +36,7 @@ function buildCompactContentReference(value, identity) {
   };
 }
 
-export function validateProfileDocumentV9ContentReference(value) {
+export function validateProfileDocumentContentReference(value) {
   return exactKeys(value, ['protocol', 'scope', 'dataKey', 'verification'])
     && value.protocol === 'erc725y' && value.scope === 'tokenId' && value.dataKey === LSP4_METADATA_KEY
     && exactKeys(value.verification, ['method', 'data'])
@@ -46,7 +46,7 @@ export function validateProfileDocumentV9ContentReference(value) {
     && HASH.test(value.verification.data);
 }
 
-export function buildProfileDocumentV9Asset(asset, expectedStableAssetId, { compactContentReference = true } = {}) {
+export function buildProfileDocumentAsset(asset, expectedStableAssetId, { compactContentReference = true } = {}) {
   if (!record(asset) || asset.id !== expectedStableAssetId) {
     throw new TypeError(`Missing or mismatched production asset: ${expectedStableAssetId}`);
   }
@@ -101,7 +101,7 @@ export function buildProfileDocumentV9Asset(asset, expectedStableAssetId, { comp
   };
 }
 
-export function validateProfileDocumentV9Asset(asset) {
+export function validateProfileDocumentAsset(asset) {
   if (!exactKeys(asset, ASSET_KEYS)) return false;
   const tokenId = asset.tokenId === null ? null : normalizeTokenId(asset.tokenId);
   const stableAssetId = createCanonicalAssetId({
@@ -117,7 +117,7 @@ export function validateProfileDocumentV9Asset(asset) {
   if (!safeText(asset.name, 80) || !safeText(asset.description, 2000)
     || !safeText(asset.collectionName, 80, { nullable: true })) return false;
   const compactReference = exactKeys(asset.media, ['url', 'reference', 'width', 'height', 'type'])
-    && asset.media.url === null && validateProfileDocumentV9ContentReference(asset.media.reference);
+    && asset.media.url === null && validateProfileDocumentContentReference(asset.media.reference);
   const directUrl = exactKeys(asset.media, ['url', 'width', 'height', 'type'])
     && isValidPublishedAssetUrl(asset.media.url);
   if (!(compactReference || directUrl)
@@ -138,7 +138,7 @@ export function validateProfileDocumentV9Asset(asset) {
       && safeText(attribute.type, 40, { nullable: true }));
 }
 
-export function createProfileDocumentV9AssetResolver(assetRecords = [], options) {
+export function createProfileDocumentAssetResolver(assetRecords = [], options) {
   const records = assetRecords instanceof Map ? new Map(assetRecords) : new Map();
   if (!(assetRecords instanceof Map)) {
     for (const asset of Array.isArray(assetRecords) ? assetRecords : []) {
@@ -146,6 +146,6 @@ export function createProfileDocumentV9AssetResolver(assetRecords = [], options)
       records.set(asset?.id, asset);
     }
   }
-  return (stableAssetId, selectedMedia) => buildProfileDocumentV9Asset(
+  return (stableAssetId, selectedMedia) => buildProfileDocumentAsset(
     assetForPlacement(records.get(stableAssetId), { selectedMedia }), stableAssetId, options);
 }

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
-import { createProfileDocumentV9AssetResolver } from '../src/publication/domain/profileDocumentV9Asset.js';
+import { buildProfileDocument } from '../src/publication/domain/profileDocumentBuilder.js';
+import { createProfileDocumentAssetResolver } from '../src/publication/domain/profileDocumentAsset.js';
 import { uploadProfileDocument } from '../src/publication/storage/profileDocumentUploadClient.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/studio/editor/editorDevelopmentFixture.js';
@@ -14,12 +14,12 @@ const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 test('local single-artwork Image publishes through challenge, signature and hosted upload without rewriting bytes', async () => {
   const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const asset = createProfileDocumentV9AssetResolver(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
+  const asset = createProfileDocumentAssetResolver(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
     { compactContentReference: false })(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[0].id);
   draft.imageModules = [{ id: 'image:publication', name: 'Artwork', width: 400, height: 400,
     visibility: 'PUBLIC', artwork: { id: 'artwork:publication', asset, crop: null,
       transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }];
-  const document = buildProfileDocumentV9({ profileAddress: PROFILE, assetRecords: [],
+  const document = buildProfileDocument({ profileAddress: PROFILE, assetRecords: [],
     createdAt: 1, exportedAt: 2, studioDraft: draft });
   const origin = 'http://localhost:5173';
   const context = uploadTestContext(document);
@@ -43,5 +43,5 @@ test('local single-artwork Image publishes through challenge, signature and host
   assert.deepEqual(responses, [{ status: 200, origin }, { status: 201, origin }]);
   assert.equal(result.cid, CID);
   assert.equal(uploadedBytes, result.artifact.text);
-  assert.deepEqual(JSON.parse(uploadedBytes).imageModules[0].artwork, document.imageModules[0].artwork);
+  assert.deepEqual(JSON.parse(uploadedBytes).compositions[0].content.imageModules[0].artwork, document.compositions[0].content.imageModules[0].artwork);
 });

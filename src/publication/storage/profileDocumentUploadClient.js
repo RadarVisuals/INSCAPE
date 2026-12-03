@@ -1,5 +1,5 @@
 import { assertPublicationContext, createCanonicalPublication, normalizeProfileDocumentCid } from '../domain/profileDocumentPublication.js';
-import { assertValidProfileDocumentV9 } from '../domain/profileDocumentV9Validation.js';
+import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
 import { assertUploadPermit, uploadAuthorizationMessage, PUBLICATION_UPLOAD_PATH } from '../domain/uploadAuthorization.js';
 import { PROFILE_PUBLICATION_FORMAT } from '../domain/constants.js';
 import { isLocalPublicationOrigin } from '../domain/publicationOrigin.js';
@@ -52,7 +52,7 @@ export async function uploadProfileDocument(snapshot, {
   origin = globalThis.location?.origin, endpoint = publicationUploadEndpoint(origin),
   fetchImpl = fetch, timeoutMs = DEFAULT_UPLOAD_TIMEOUT_MS, getContext, signal, onPhase = () => {}, now = Date.now,
 } = {}) {
-  assertValidProfileDocumentV9(snapshot);
+  assertValidProfileDocument(snapshot);
   const artifact = createCanonicalPublication(snapshot);
   const initial = getContext?.();
   const originalWalletClient = initial?.walletClient;

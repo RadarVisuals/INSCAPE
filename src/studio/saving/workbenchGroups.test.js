@@ -7,8 +7,8 @@ import { validateStudioDraft } from './domain/studioDraft.js';
 import { addShape } from '../shape/shapeSession.js';
 import { removeWorkbenchModule } from './removeWorkbenchModule.js';
 import { moveWorkbenchSelection } from './moveWorkbenchSelection.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { createArticle } from '../text/domain/article.js';
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 const profile = `0x${'1'.repeat(40)}`;
@@ -22,7 +22,7 @@ function fixture() {
   const edit = (type, more = {}) => editWorkbenchGroups(store, profile, { type, id: group().id, expected: group(), ...more });
   return { store, storage, values, a, b, create, group, edit, fail: value => { fail = value; }, writes: () => writes };
 }
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('old drafts read without rewriting; group creation, rename, membership and ungroup are reversible without layout edits', () => {
   const f = fixture(), before = f.store.getDraft(), writes = f.writes();
@@ -96,9 +96,9 @@ test('local group names stay private and restoration retains existing members', 
   const current = f.store.getDraft(), published = publish(current);
   assert.equal(JSON.stringify(published).includes('Private grouping title'), false);
   assert.equal(Object.hasOwn(published, 'canvasGroups'), false);
-  const restored = reconcileStudioDraftFromProfileDocumentV9(old, current);
+  const restored = reconcileStudioDraftFromProfileDocument(old, current);
   assert.deepEqual(restored.canvasGroups, current.canvasGroups);
-  assert.equal(Object.hasOwn(reconcileStudioDraftFromProfileDocumentV9(old), 'canvasGroups'), false);
+  assert.equal(Object.hasOwn(reconcileStudioDraftFromProfileDocument(old), 'canvasGroups'), false);
 });
 
 test('linked Text windows resolve to one module membership and reselect all of its frames', () => {

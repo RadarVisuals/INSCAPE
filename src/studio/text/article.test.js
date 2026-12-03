@@ -4,11 +4,11 @@ import { createArticle, assertArticle, validTextModules, ARTICLE_ALIGNMENTS, tex
 import { displayTextArticle } from '../saving/domain/displayText.js';
 import { addTextModule, saveTextModule } from './textSession.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { validateStudioDraft } from '../saving/domain/studioDraft.js';
-import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
+import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
 import { captureWorkbenchPresentation } from '../editor/workbenchPresentationCapture.js';
 const profile = `0x${'1'.repeat(40)}`;
@@ -17,7 +17,7 @@ function fixture() {
   const storage = { getItem: k => entries.get(k) ?? null, setItem: (k, v) => { if (fail) throw Error('full'); entries.set(k, v); } };
   return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, entries, fail: () => { fail = true; } };
 }
-const build = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
+const build = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Text creation visibility is explicit and never changes previously private writing', () => {
   const f = fixture();
@@ -43,8 +43,8 @@ test('editor link defaults save, publish and restore while legacy links remain u
     assert.ok(saveTextModule(f.store, profile, record, { ...record, article, visibility: 'PUBLIC' }));
     const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
-    const published = build(draft); assert.equal(validateProfileDocumentV9(published).valid, true);
-    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published, draft).texts[0].article, article);
+    const published = build(draft); assert.equal(validateCompositionDocument(published).valid, true);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocument(published, draft).texts[0].article, article);
     for (const title of ['Unsupported title', 42, {}]) {
       const invalid = structuredClone(article); invalid.content.content[0].content[0].marks[0].attrs.title = title;
       assert.throws(() => assertArticle(invalid));
@@ -64,9 +64,9 @@ test('article role styles preserve old defaults and survive save, undo, publicat
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const invalid of [null, [], { invented: {} }, { h1: null }, { h1: { fontSize: 0 } }, { h2: { lineHeight: 4 } },
     { caption: { color: 'red' } }, { h3: { fontFamily: 'Unbundled' } }, { h1: { letterSpacing: 2 } }, { h1: { position: 'fixed' } }]) {
     const broken = structuredClone(article); broken.appearance.textStyles = invalid;
@@ -89,9 +89,9 @@ test('line spacing preserves legacy defaults and survives save, undo, publicatio
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const value of [0, .99, 3.01, '1.5', '24px', {}, NaN, Infinity]) {
     const broken = structuredClone(article); broken.appearance.lineHeight = value;
     assert.throws(() => assertArticle(broken));
@@ -99,7 +99,7 @@ test('line spacing preserves legacy defaults and survives save, undo, publicatio
       const invalid = structuredClone(article); invalid.content.content[index].attrs.lineHeight = value;
       assert.throws(() => assertArticle(invalid));
       const badDoc = structuredClone(doc); badDoc.texts[0].article = invalid;
-      assert.equal(validateProfileDocumentV9(badDoc).valid, false);
+      assert.equal(validateCompositionDocument(badDoc).valid, false);
     }
   }
   assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, lineHeight: null } }));
@@ -121,15 +121,15 @@ test('title and paragraph spacing preserve old data and survive save, undo, publ
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const value of [-1, 513, '12px', '12', {}, NaN, Infinity]) {
     for (const name of ['spaceBefore', 'spaceAfter']) {
       const broken = structuredClone(article); broken.content.content[0].attrs[name] = value;
       assert.throws(() => assertArticle(broken));
       const badDoc = structuredClone(doc); badDoc.texts[0].article = broken;
-      assert.equal(validateProfileDocumentV9(badDoc).valid, false);
+      assert.equal(validateCompositionDocument(badDoc).valid, false);
     }
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, titleGap: value } }));
   }
@@ -155,9 +155,9 @@ test('selection size and tracking preserve old articles and survive save, undo, 
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const [name, invalid] of [['fontSize', [0, 7, 301, '24px', '24', {}, NaN, Infinity]],
     ['letterSpacing', [-.11, 1.01, '.2em', '0', {}, NaN, Infinity]]]) {
     for (const value of invalid) {
@@ -165,7 +165,7 @@ test('selection size and tracking preserve old articles and survive save, undo, 
       broken.content.content[1].content[0].marks = [{ type: 'textStyle', attrs: { [name]: value } }];
       assert.throws(() => assertArticle(broken));
       const badDoc = structuredClone(doc); badDoc.texts[0].article = broken;
-      assert.equal(validateProfileDocumentV9(badDoc).valid, false);
+      assert.equal(validateCompositionDocument(badDoc).valid, false);
     }
   }
   for (const titleLetterSpacing of [null, -.11, 1.01, '.2em', NaN, Infinity])
@@ -203,7 +203,7 @@ test('new Text has a visible background while saved transparent and legacy artic
   assert.deepEqual(restored.texts[0].article, article);
   const published = build(restored);
   assert.deepEqual(published.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published, restored).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(published, restored).texts[0].article, article);
   const legacy = createArticle(); delete legacy.appearance;
   assertArticle(legacy); assert.equal(textAppearance(legacy).frame, true);
   assert.equal(textAppearance(legacy).background, '#101111');
@@ -221,9 +221,9 @@ test('title size is optional and survives draft, publication and restore indepen
   assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const titleFontSize of [null, '64', 7, 301, NaN]) {
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, titleFontSize } }));
   }
@@ -238,9 +238,9 @@ test('custom inner spacing survives saving, publication and restore while old ar
   assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
-  const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+  const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   for (const padding of [null, {}, { top: -1, right: 0, bottom: 0, left: 0 }, { top: 0, right: 0, bottom: 0, left: 513 }]) {
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, padding } }));
   }
@@ -262,9 +262,9 @@ test('title alignment, title colour and inline colours survive save, publication
     assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
     const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
-    const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
+    const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
     assert.deepEqual(doc.texts[0].article, article);
-    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   }
   for (const titleAlignment of [null, 'justify', 1, {}]) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, titleAlignment } }));
   for (const columns of [null, 0, 4, 1.5, '2']) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, columns } }));
@@ -288,7 +288,7 @@ test('alignment is optional for old articles and survives draft, publication and
     const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const doc = build(draft); assert.deepEqual(doc.texts[0].article, article);
-    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   }
   for (const textAlign of ['justify', 'invalid', {}, 4]) {
     const article = createArticle(); article.content.content[0].attrs = { textAlign };
@@ -326,10 +326,10 @@ test('publication omits excluded text and editor-only fields; restore retains mi
   const draft = f.store.getDraft(); draft.texts[0].visibility = 'PUBLIC';
   draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
   const doc = build(draft); assert.equal(doc.texts.length, 1); assert.equal(doc.canvas.texts.length, 1); assert.equal(Object.hasOwn(doc.texts[0], 'target'), false);
-  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
+  const restored = reconcileStudioDraftFromProfileDocument(doc, draft);
   assert.equal(restored.texts.length, 2); assert.equal(Object.hasOwn(restored.texts[0], 'target'), false);
   const old = build(fixture().store.getDraft());
-  const fromOld = reconcileStudioDraftFromProfileDocumentV9(old, draft);
+  const fromOld = reconcileStudioDraftFromProfileDocument(old, draft);
   assert.equal(fromOld.texts.length, 2); assert.ok(fromOld.texts.every(t => t.visibility === 'PRIVATE'));
   assert.deepEqual(fromOld.canvas.texts, draft.canvas.texts);
 });
@@ -342,7 +342,7 @@ test('host capture and deletion follow live membership; malformed optional field
   const draft = f.store.getDraft(), doc = build(draft);
   for (const texts of [null, {}, [null], 'bad']) {
     assert.equal(validateStudioDraft({ ...draft, texts, canvas: { ...layout, texts } }).valid, false);
-    assert.equal(validateProfileDocumentV9({ ...doc, texts, canvas: { ...layout, texts } }).valid, false);
+    assert.equal(validateCompositionDocument({ ...doc, texts, canvas: { ...layout, texts } }).valid, false);
   }
 });
 

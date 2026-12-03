@@ -1,4 +1,4 @@
-import { publishedCanvasEntries } from '../../publication/domain/publishedCanvases.js';
+import { publishedCompositions } from '../../publication/domain/publishedCompositions.js';
 
 // Only a settled read of this profile can establish whether its current work
 // is published. A stale snapshot may still be displayed, but cannot authorize
@@ -10,6 +10,6 @@ export function workbenchPublicationState(resolution, profileAddress, compositio
   const absent = resolution?.status === 'UNAVAILABLE' && resolution.address === profileAddress;
   if (!verified && !absent) return { published: false, label: 'Publication unverified' };
   const published =
-    verified && publishedCanvasEntries(resolution.document).some(entry => entry.id === compositionId);
+    verified && publishedCompositions(resolution.document).some(entry => entry.id === compositionId);
   return { published, label: published ? 'Published in Gallery' : 'Draft on this device' };
 }

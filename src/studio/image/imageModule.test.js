@@ -9,24 +9,24 @@ import { addImageModule, saveImageModule, prepareImageResize, duplicateImageModu
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { assertValidStudioDraft } from '../saving/domain/studioDraft.js';
-import { buildProfileDocumentV9, countProfileDocumentV9Assets } from '../../publication/domain/profileDocumentV9Builder.js';
-import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
-import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { buildCompositionDocument, countCompositionDocumentAssets } from '../../publication/domain/profileDocumentBuilder.js';
+import { assertValidCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 import { projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 const profile = `0x${'1'.repeat(40)}`;
-const asset = createProfileDocumentV9AssetResolver(assets, { compactContentReference: false })(assets[0].id);
+const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
 const artwork = id => ({ id: `artwork:${id}`, asset: structuredClone(asset), crop: { x: .4, y: .5, zoom: 2 }, transform: { quarterTurns: 1, mirrorX: true, mirrorY: false } });
 function fixture() {
   const entries = new Map(); let failed = false;
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => { if (failed) throw Error('full'); entries.set(key, value); } };
   return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, entries, fail: value => { failed = value; } };
 }
-const documentFor = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
+const documentFor = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Library replacement retains the Image frame and identity, never appends, and saves with Undo and reload', async () => {
   const f = fixture();
@@ -88,7 +88,7 @@ test('Image duplication preserves every crop, transform, source and size through
   const document = documentFor(after);
   assert.deepEqual(document.imageModules[1].artwork, copy.artwork);
   assert.deepEqual(document.canvas.imageModules, after.canvas.imageModules);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, after).imageModules, after.imageModules);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(document, after).imageModules, after.imageModules);
   const edited = structuredClone(copy); edited.artwork.crop.x = .9;
   assert.ok(saveImageModule(f.store, profile, copy, edited));
   assert.deepEqual(f.store.getDraft().imageModules[0], original, 'editing the copy cannot change its source');
@@ -202,15 +202,15 @@ test('public Image preserves crop, transforms and provenance; older publication 
   draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map((item, index) => createImagePresentation(item.id, index)) };
   const doc = documentFor(draft);
   assert.equal(doc.imageModules.length, 1); assert.equal(doc.canvas.imageModules.length, 1);
-  assert.equal(countProfileDocumentV9Assets(doc), 1);
+  assert.equal(countCompositionDocumentAssets(doc), 1);
   assert.deepEqual(doc.imageModules[0].artwork, draft.imageModules[0].artwork);
-  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
+  const restored = reconcileStudioDraftFromProfileDocument(doc, draft);
   assert.deepEqual(restored.imageModules, draft.imageModules);
-  const previous = reconcileStudioDraftFromProfileDocumentV9(old, draft);
+  const previous = reconcileStudioDraftFromProfileDocument(old, draft);
   assert.ok(previous.imageModules.every(item => item.visibility === 'PRIVATE'));
   assert.deepEqual(previous.canvas.imageModules, draft.canvas.imageModules);
   const broken = structuredClone(doc); broken.canvas.imageModules[0].id = 'image:missing';
-  assert.throws(() => assertValidProfileDocumentV9(broken));
+  assert.throws(() => assertValidCompositionDocument(broken));
 });
 test('Image deletion is atomic with its saved layout', () => {
   const { store } = fixture(); addImageModule(store, profile);
@@ -265,7 +265,7 @@ test('zoomed-out native Image survives save, history, reload, public projection 
   assert.ok(f.store.undo());assert.deepEqual(f.store.getDraft(),before);
   assert.ok(f.store.redo());assert.deepEqual(f.store.getDraft(),after);
   assert.deepEqual(createStudioDraftStore({profileAddress:profile,storage:f.storage}).getDraft(),after);
-  const doc=documentFor(after);assertValidProfileDocumentV9(doc);
+  const doc=documentFor(after);assertValidCompositionDocument(doc);
   assert.equal(doc.imageModules[0].artwork.crop.zoom,.25);
   assert.equal(createStudioCropSession(next.artwork,media,mask,{minimumZoom:.1,fit:true}).previewCrop.zoom,.25);
   assert.equal(validImageModules([{...next,artwork:{...next.artwork,crop:{...crop,zoom:.09}}}]),false);

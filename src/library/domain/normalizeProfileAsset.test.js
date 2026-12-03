@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStableAssetId, normalizeProfileAsset } from './normalizeProfileAsset.js';
-import { buildProfileDocumentV9Asset, validateProfileDocumentV9Asset } from '../../publication/domain/profileDocumentV9Asset.js';
-import { createProfileDocumentV9AssetDossier } from '../../profile/profileDocumentV9AssetDossier.js';
+import { buildProfileDocumentAsset, validateProfileDocumentAsset } from '../../publication/domain/profileDocumentAsset.js';
+import { createProfileDocumentAssetDossier } from '../../profile/profileDocumentAssetDossier.js';
 
 const owner = '0xf3c189819fd5b042f692983bfbfd57ab607ee709';
 const contract = '0x1111111111111111111111111111111111111111';
@@ -36,10 +36,10 @@ test('resolved creators survive publication and Visitor metadata independently o
       metadataSource: 'LSP4MetadataForTokenId (DIRECT LUKSO RPC)',
       lsp4Creators: scope === 'tokenId' ? [creator] : [] };
     const asset = normalizeProfileAsset({ token }, owner);
-    const published = buildProfileDocumentV9Asset(asset, asset.id);
-    assert.equal(validateProfileDocumentV9Asset(published), true);
+    const published = buildProfileDocumentAsset(asset, asset.id);
+    assert.equal(validateProfileDocumentAsset(published), true);
     assert.deepEqual(published.creators, [{ address: owner, name: 'Creator', source: 'LSP4Creators[]', scope }]);
-    const dossier = createProfileDocumentV9AssetDossier(published);
+    const dossier = createProfileDocumentAssetDossier(published);
     assert.deepEqual(dossier.creators, published.creators);
   }
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../studio/saving/domain/workbenchCollection.js';
-import { buildCanvasPublication, canvasPublicationCandidates } from '../publication/domain/canvasPublication.js';
+import { buildCompositionPublication, compositionPublicationCandidates } from '../publication/domain/compositionPublication.js';
 import { createArticle } from '../studio/text/domain/article.js';
 import { publishedPresentationSnapshot, resolvePresentationSource, resolvePresentationDestination } from './presentationSources.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../publication/domain/workbenchPresentation.js';
@@ -19,10 +19,10 @@ function fixture() {
   return { draft, record };
 }
 function publish(record, selectedIds, previousDocument = null) {
-  return buildCanvasPublication({ candidates: canvasPublicationCandidates({ record, assetRecords: [], profile: {} }),
+  return buildCompositionPublication({ candidates: compositionPublicationCandidates({ record, assetRecords: [], profile: {} }),
     selectedIds, previousDocument, includeShared: !previousDocument });
 }
-const ref = (canvasId = 'composition:main', moduleId = 'text:story') => ({ profileAddress, compositionId: canvasId, moduleId });
+const ref = (compositionId = 'composition:main', moduleId = 'text:story') => ({ profileAddress, compositionId, moduleId });
 test('references resolve only against the assembled public versions, including retained unselected canvases', () => {
   const { record } = fixture(), first = publish(record, ['composition:main', 'composition:other']);
   record.compositions[1].content.texts[0].article.title = 'Private edit';
@@ -36,7 +36,7 @@ test('references resolve only against the assembled public versions, including r
 test('a named native work resolves its own source layers in a Bento link', () => {
   const native = { id: 'text:native', article: createArticle('Native article') };
   const snapshot = { kind: 'published', profileAddress, revision: '1',
-    entries: [{ id: 'composition:mixed', draft: { composition: { texts: [native] } } }] };
+    entries: [{ id: 'composition:mixed', draft: { texts: [native] } }] };
   const result = resolvePresentationSource(snapshot, ref('composition:mixed', native.id));
   assert.equal(result.status, 'ready');
   assert.equal(result.article, native.article);

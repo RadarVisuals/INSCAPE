@@ -1,4 +1,4 @@
-import { publishedCanvasEntries, canvasDocument } from '../publication/domain/publishedCanvases.js';
+import { publishedCompositions, compositionDocument } from '../publication/domain/publishedCompositions.js';
 import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
 
 // Call only after document verification. The assembled publication is the sole
@@ -6,8 +6,8 @@ import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoint
 export function publishedPresentationSnapshot(document) {
   return Object.freeze({ kind: 'published', profileAddress: document.profile.address.toLowerCase(),
     revision: `${document.documentId}:${document.revision}`, stale: false,
-    entries: Object.freeze(publishedCanvasEntries(document).map(entry => Object.freeze({
-      ...entry, draft: { ...canvasDocument(document, entry), profileAddress: document.profile.address },
+    entries: Object.freeze(publishedCompositions(document).map(entry => Object.freeze({
+      ...entry, draft: { ...compositionDocument(document, entry), profileAddress: document.profile.address },
     }))),
   });
 }
@@ -25,7 +25,7 @@ export function resolvePresentationSource(snapshot, reference) {
   const result = canvasSource(snapshot, reference);
   if (result.status !== 'ready') return result;
   const { draft } = result.entry, id = reference.moduleId;
-  const native = draft.composition || draft;
+  const native = draft;
   const image = native.imageModules?.find(record => record.id === id);
   if (image) {
     return image.artwork ? { ...result, kind: 'image', record: image, artwork: image.artwork } : unavailable('image');

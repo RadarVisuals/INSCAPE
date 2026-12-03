@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { decodeDataSourceWithHash } from '@erc725/erc725.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
-import { canonicalSerializeProfileDocumentV9, formatProfileDocumentV9Json } from './profileDocumentV9Serialization.js';
+import { buildProfileDocument } from './profileDocumentBuilder.js';
+import { canonicalSerializeProfileDocument, formatProfileDocumentJson } from './profileDocumentSerialization.js';
 import { canonicalPublicationHash, createCanonicalPublication, encodeProfileDocumentVerifiableUri, normalizeProfileDocumentCid, publicationContentFingerprint } from './profileDocumentPublication.js';
 import { createProfileDocumentPublisher, describePublicationError } from '../storage/profileDocumentPublisher.js';
 import { PUBLISHED_PROFILE_STATUS } from '../storage/luksoPublishedProfileRepository.js';
@@ -82,7 +82,7 @@ test('repricing persists the replacement hash before receipt interruption', asyn
 });
 
 function documentFor(address = PROFILE_A) {
-  return buildProfileDocumentV9({ profileAddress: address, assetRecords: [],
+  return buildProfileDocument({ profileAddress: address, assetRecords: [],
     profileIdentity: { name: 'Published profile' }, documentId: 'profile:publication', revision: 1,
     createdAt: 1, exportedAt: 2,
     studioDraft: createEmptyStudioDraft(address, { generateId: () => 'home' }) });
@@ -111,9 +111,9 @@ function context(overrides = {}, snapshot = documentFor()) {
 
 test('canonical publication download is the exact serializer output and never the formatted export', () => {
   const document = documentFor(); const artifact = createCanonicalPublication(document);
-  assert.deepEqual(artifact.bytes, new TextEncoder().encode(canonicalSerializeProfileDocumentV9(document)));
-  assert.notEqual(artifact.text, formatProfileDocumentV9Json(document));
-  assert.equal(artifact.filename, 'inscape-published-profile-profile-v9.json');
+  assert.deepEqual(artifact.bytes, new TextEncoder().encode(canonicalSerializeProfileDocument(document)));
+  assert.notEqual(artifact.text, formatProfileDocumentJson(document));
+  assert.equal(artifact.filename, 'inscape-published-profile-profile.json');
   assert.equal(Object.isFrozen(artifact.document), true); assert.equal(Object.isFrozen(artifact.document.profile), true);
 });
 
@@ -158,7 +158,7 @@ test('the frozen key value is an LSP2 VerifiableURI for the exact canonical-byte
 });
 
 test('CID mismatch and stale, visitor, wrong-profile, or wrong-chain context block every wallet call', async () => {
-  const document = documentFor(); const wrongBytes = new TextEncoder().encode(canonicalSerializeProfileDocumentV9({ ...document, revision: 2 }));
+  const document = documentFor(); const wrongBytes = new TextEncoder().encode(canonicalSerializeProfileDocument({ ...document, revision: 2 }));
   let live = context(); let walletCalls = 0;
   live.walletClient.writeContract = async () => { walletCalls += 1; return '0xabc'; };
   const mismatch = createProfileDocumentPublisher({ getContext: () => live, ipfsGateway: 'https://gateway.test/ipfs/', fetchImpl: async () => responseFor(wrongBytes) });
@@ -180,8 +180,8 @@ test('invalid, oversized, wrong-profile, and hash-mismatched gateway content nev
   const cases = [
     new TextEncoder().encode('{invalid'),
     new Uint8Array(PROFILE_DOCUMENT_LIMITS.maxJsonBytes + 1),
-    new TextEncoder().encode(canonicalSerializeProfileDocumentV9(documentFor(PROFILE_B))),
-    new TextEncoder().encode(canonicalSerializeProfileDocumentV9({ ...document, revision: 2 }))
+    new TextEncoder().encode(canonicalSerializeProfileDocument(documentFor(PROFILE_B))),
+    new TextEncoder().encode(canonicalSerializeProfileDocument({ ...document, revision: 2 }))
   ];
   for (const bytes of cases) {
     const publisher = createProfileDocumentPublisher({ getContext: () => live, ipfsGateway: 'https://gateway.test/ipfs/', fetchImpl: async () => responseFor(bytes) });
@@ -374,7 +374,7 @@ test('a draft change after provider invocation confirms only the frozen submitte
   live = { ...live, draftFingerprint: `${live.draftFingerprint}:newer`, draftGeneration: 2, snapshotStale: true };
   wallet.resolve('0xold-artifact'); const result = await pending;
   assert.equal(writes, 1); assert.equal(result.transactionHash, '0xold-artifact');
-  assert.equal(canonicalSerializeProfileDocumentV9(result.result.document), artifact.text);
+  assert.equal(canonicalSerializeProfileDocument(result.result.document), artifact.text);
   assert.equal(publisher.isFresh(verified), false);
 });
 

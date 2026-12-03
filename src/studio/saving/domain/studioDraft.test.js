@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildProfileDocumentV9Asset } from '../../../publication/domain/profileDocumentV9Asset.js';
+import { buildProfileDocumentAsset } from '../../../publication/domain/profileDocumentAsset.js';
 import {
   SYSTEM_WORKFLOW_DRAFT_VERSION,
   SYSTEM_WORKFLOW_LIMITS,
@@ -67,7 +67,7 @@ test('draft size validation still accepts the exact byte ceiling for native imag
   const imageUrl = count => 'data:image/svg+xml;base64,' + Buffer.from(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><desc>' + 'x'.repeat(count) + '</desc><rect width="100" height="100"/></svg>',
   ).toString('base64');
-  const asset = buildProfileDocumentV9Asset({ id, contractAddress, tokenId: '0x01', chainId: 42,
+  const asset = buildProfileDocumentAsset({ id, contractAddress, tokenId: '0x01', chainId: 42,
     standard: 'LSP8', name: 'Image', imageUrl: imageUrl(190000), imageWidth: 100, imageHeight: 100 }, id);
   draft.imageModules = [0, 1].map(index => ({ id: `image:test-${index}`, name: 'Image', width: 100, height: 100,
     visibility: 'PRIVATE', artwork: { id: `artwork:test-${index}`, asset: structuredClone(asset), crop: null,

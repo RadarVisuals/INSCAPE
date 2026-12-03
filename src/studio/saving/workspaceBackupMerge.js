@@ -16,7 +16,7 @@ export const assetIds = library => union(library?.curatedAssetIds, library?.fold
 const collection = draft => isWorkbenchCollection(draft) ? assertValidWorkbenchCollection(draft) : createWorkbenchCollection(currentLocalDraft(draft));
 
 export function visitCanvasReferences(compositions, visit) {
-  const surfaces = compositions.compositions.flatMap(({ content }) => [content, content.composition]);
+  const surfaces = compositions.compositions.map(({ content }) => content);
   for (const surface of surfaces) for (const link of surface?.links || []) {
     for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})])
       if (ref?.profileAddress === compositions.profileAddress && ref.compositionId) visit(ref);

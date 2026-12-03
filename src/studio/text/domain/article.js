@@ -1,5 +1,5 @@
 import { hasAllowedKeys as exact } from '../../../app/recordValidation.js';
-import { validateProfileDocumentV9Asset } from '../../../publication/domain/profileDocumentV9Asset.js';
+import { validateProfileDocumentAsset } from '../../../publication/domain/profileDocumentAsset.js';
 import { validModuleEdges, moduleEdgeStyle } from '../../saving/domain/moduleSurfaceAppearance.js';
 
 export const ARTICLE_TYPE = 'INSCAPEArticle';
@@ -191,7 +191,7 @@ export function assertArticle(article) {
     else if (type === 'orderedList') { if (node.attrs && (!exact(node.attrs, ['start'], ['type']) || !Number.isSafeInteger(node.attrs.start)
       || node.attrs.start < 1 || node.attrs.start > 9999 || ![undefined, null].includes(node.attrs.type))) throw new Error('Unsupported list.'); }
     else if (type === 'artwork') {
-      if (!exact(node.attrs, ['asset', 'alt', 'caption']) || !validateProfileDocumentV9Asset(node.attrs.asset)
+      if (!exact(node.attrs, ['asset', 'alt', 'caption']) || !validateProfileDocumentAsset(node.attrs.asset)
         || node.attrs.asset.media.type !== 'image' || typeof node.attrs.asset.media.url !== 'string'
         || !string(node.attrs.alt, 1000) || !string(node.attrs.caption, 2000)) throw new Error('Invalid artwork reference.');
     } else if (node.attrs && Object.keys(node.attrs).length) throw new Error('Unsupported block attributes.');

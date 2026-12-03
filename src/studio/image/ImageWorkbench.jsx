@@ -17,7 +17,7 @@ import { useWorkbenchMiniature } from '../editor/workbenchMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
 import { EditorMetadataContent } from '../editor/EditorMetadataModule.jsx';
-import { createProfileDocumentV9AssetDossier } from '../../profile/profileDocumentV9AssetDossier.js';
+import { createProfileDocumentAssetDossier } from '../../profile/profileDocumentAssetDossier.js';
 import ImageLift from './ImageLift.jsx';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
 import '../editor/displayInstruments.css';
@@ -72,7 +72,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   const cellAnchor = useMemo(() => compositionMemberAnchor(ownerCell, [record.id]), [ownerCell, record.id]);
   const sizeLimits = imageSizeLimits(Boolean(ownerCell));
   const presented = Boolean(workbenchView.presentationTransforms?.[record.id]);
-  const dossier = useMemo(() => createProfileDocumentV9AssetDossier(artwork?.asset), [artwork?.asset]);
+  const dossier = useMemo(() => createProfileDocumentAssetDossier(artwork?.asset), [artwork?.asset]);
   const editable = Boolean(store) && !suspended && !presented && !ownerCell?.lockedMembers?.includes(record.id);
   const rectangle = crop?.mask || { left: 0, top: 0, width: record.width, height: record.height };
   const liftEntry = useMemo(() => artwork ? imageFocusEntry(artwork) : null, [artwork]);

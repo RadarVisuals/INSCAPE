@@ -2,48 +2,28 @@ import { createTextPresentation } from './workbenchPresentation.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
-import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
-import { canonicalSerializeProfileDocumentV9, profileDocumentV9ContentFingerprint } from './profileDocumentV9Serialization.js';
-import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
+import { buildCompositionDocument } from './profileDocumentBuilder.js';
+import { assertValidCompositionDocument } from './profileDocumentValidation.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { createWorkbenchSession } from '../../studio/saving/workbenchSession.js';
 import { createArticle } from '../../studio/text/domain/article.js';
-import { resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
 
 const profileAddress = '0x1111111111111111111111111111111111111111';
-const build = draft => buildProfileDocumentV9({ studioDraft: draft, profileAddress, createdAt: 1 });
-
-test('old v9 bytes still validate and restore; the next save includes the Workbench and new Identity card', () => {
-  const old = build(createEmptyStudioDraft(profileAddress));
-  for (const key of ['canvas', 'cells', 'texts', 'imageModules', 'shapes', 'artworkLayers']) delete old[key];
-  const bytes = canonicalSerializeProfileDocumentV9(old);
-  assert.equal(Object.hasOwn(old, 'canvas'), false);
-  const draft = reconcileStudioDraftFromProfileDocumentV9(JSON.parse(bytes));
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: [], shapes: [], imageModules: [] };
-  draft.canvas.identity.open = true;
-  draft.identityPresentation.card = resolveIdentityCard(draft.identityPresentation);
-  draft.identityPresentation.card.fields = [{ id: 'field:place', label: 'Location', type: 'text', value: 'The Underneath' }];
-  const next = build(draft);
-  assert.equal(next.version, 9);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(next).canvas, draft.canvas);
-  assert.deepEqual(next.identityPresentation.card, draft.identityPresentation.card);
-  assert.equal(canonicalSerializeProfileDocumentV9(old), bytes, 'reading old content never changes its hashed bytes');
-});
+const build = draft => buildCompositionDocument({ studioDraft: draft, profileAddress, createdAt: 1 });
 
 test('Workbench layout changes invalidate prepared content; private authoring state is rejected', () => {
   const draft = createEmptyStudioDraft(profileAddress);
   draft.canvas = createDefaultWorkbenchPresentation();
   const first = build(draft);
   draft.canvas.identity.window.left += 20;
-  assert.notEqual(profileDocumentV9ContentFingerprint(build(draft)), profileDocumentV9ContentFingerprint(first));
+  assert.notDeepEqual(build(draft).canvas, first.canvas);
   for (const extra of ['library', 'layers', 'activity', 'wallet', 'script']) {
     const bad = structuredClone(first); bad.canvas[extra] = {};
-    assert.throws(() => assertValidProfileDocumentV9(bad));
+    assert.throws(() => assertValidCompositionDocument(bad));
   }
   const bad = structuredClone(first); bad.canvas.identity.window.width = Infinity;
-  assert.throws(() => assertValidProfileDocumentV9(bad));
+  assert.throws(() => assertValidCompositionDocument(bad));
 });
 
 test('explicit Workbench saving uses draft storage and preserves unrelated private content', () => {

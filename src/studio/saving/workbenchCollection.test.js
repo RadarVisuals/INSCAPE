@@ -12,7 +12,7 @@ import { addKeeperDock, saveKeeperDock } from '../../keeper/keeperSession.js';
 import { serializeWorkbenchBackup, parseWorkbenchBackup, restoreWorkbenchBackup } from './workbenchBackup.js';
 import { loadWorkbenchLayout, saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
 import { bindWorkbenchTextRecovery, retainTextRecovery, clearTextRecovery, textRecoveries, textRecoveryScope } from '../text/textEditRecovery.js';
-import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 import { acquireProfileEditor } from './profileEditorLease.js';
 
@@ -277,7 +277,7 @@ test('Undo and redo belong to the originating Workbench; switching is not a hist
 
 test('using the same Library source never shares mutable Image crop, artwork or dimensions', () => {
   const { store, storage } = fixture();
-  const asset = createProfileDocumentV9AssetResolver(assets, { compactContentReference: false })(assets[0].id);
+  const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
   const side = { id: 'artwork:source', asset, crop: null, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } };
   addImageModule(store, profile);
   edit(store, draft => { draft.imageModules[0].artwork = side; });

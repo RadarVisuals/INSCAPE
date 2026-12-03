@@ -1,7 +1,7 @@
 const clean = (value) => typeof value === 'string' && value.trim() ? value.trim() : null;
 
 // Source facts remain readable independently of loading/inspecting the image.
-export function createProfileDocumentV9AssetDossier(published) {
+export function createProfileDocumentAssetDossier(published) {
   if (!published) return null;
   const dimensions = published.media;
   const creatorGroups = new Map();

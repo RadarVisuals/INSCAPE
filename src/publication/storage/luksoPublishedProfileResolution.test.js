@@ -3,8 +3,8 @@ import test from 'node:test';
 import { encodeDataSourceWithHash } from '@erc725/erc725.js';
 import { keccak256 } from 'viem';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
-import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
+import { canonicalSerializeProfileDocument } from '../domain/profileDocumentSerialization.js';
 import {
   PUBLISHED_PROFILE_STATUS,
   createLuksoPublishedProfileRepository,
@@ -21,7 +21,7 @@ function stream(bytes) {
 }
 
 function repositoryFor(document) {
-  const text = document?.version === 9 ? canonicalSerializeProfileDocumentV9(document) : JSON.stringify(document);
+  const text = document?.version === 9 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
   const bytes = new TextEncoder().encode(text);
   const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
   return createLuksoPublishedProfileRepository({
@@ -33,7 +33,7 @@ function repositoryFor(document) {
 
 test('default resolver consumes exact v9 bytes while preserving profile authority and routing behavior', async () => {
   const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const document = buildProfileDocumentV9({
+  const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Resolved v9' }, studioDraft: draft,
   });
@@ -58,14 +58,14 @@ test('v9 resolver parser rejects every hash-valid v1-v8 shape without migration'
 });
 
 test('v9 resolver rejects hash-valid formatted and reordered documents as noncanonical', async () => {
-  const document = buildProfileDocumentV9({
+  const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
     studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
   const { metadata, ...rest } = document;
   for (const text of [JSON.stringify(document, null, 2), JSON.stringify({ metadata, ...rest })]) {
-    assert.notEqual(text, canonicalSerializeProfileDocumentV9(document));
+    assert.notEqual(text, canonicalSerializeProfileDocument(document));
     const bytes = new TextEncoder().encode(text);
     const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
     const repository = createLuksoPublishedProfileRepository({
@@ -80,12 +80,12 @@ test('v9 resolver rejects hash-valid formatted and reordered documents as noncan
 });
 
 test('v9 resolver rejects hash-valid UTF-8 BOM-prefixed canonical JSON bytes', async () => {
-  const document = buildProfileDocumentV9({
+  const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
     studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
-  const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocumentV9(document));
+  const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocument(document));
   const bytes = new Uint8Array(canonicalBytes.byteLength + 3);
   bytes.set([0xef, 0xbb, 0xbf]);
   bytes.set(canonicalBytes, 3);

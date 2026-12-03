@@ -1,4 +1,4 @@
-import { createProfileDocumentV9AssetResolver } from '../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentAssetResolver } from '../publication/domain/profileDocumentAsset.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import { decodeEditorAssetDimensions } from '../studio/editor/editorAssetDimensions.js';
 
@@ -6,7 +6,7 @@ import { decodeEditorAssetDimensions } from '../studio/editor/editorAssetDimensi
 // own placement/behavior only after resolution. No cache or extra saved copy.
 export async function resolveLibraryImageAsset(input, decoded) {
   const id = input.stableAssetId || input.id;
-  let asset = createProfileDocumentV9AssetResolver([{ ...(input.assetRecord || input), id }], { compactContentReference: false })(id, input.selectedMedia);
+  let asset = createProfileDocumentAssetResolver([{ ...(input.assetRecord || input), id }], { compactContentReference: false })(id, input.selectedMedia);
   if (asset.media.type !== 'image' || !asset.media.url) throw new Error('Choose a Library image.');
   if (!asset.media.width || !asset.media.height) {
     const src = resolvePublishedAssetUrl(asset.media.url);

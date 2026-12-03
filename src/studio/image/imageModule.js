@@ -1,7 +1,7 @@
 import { exact } from '../text/domain/article.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { MIN_COMPOSITION_CELL_SIZE } from '../composition/editorCellGeometry.js';
-import { validateProfileDocumentV9Asset } from '../../publication/domain/profileDocumentV9Asset.js';
+import { validateProfileDocumentAsset } from '../../publication/domain/profileDocumentAsset.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 
 export const MAX_IMAGE_MODULES = 16;
@@ -27,7 +27,7 @@ export function validImageModules(items, published = false, { minimumCropZoom = 
     const artwork = item.artwork;
     if (artwork === null) return true;
     if (!exact(artwork, ['id', 'asset', 'crop', 'transform']) || !/^artwork:[A-Za-z0-9_-]{1,80}$/u.test(artwork.id)
-      || !validateProfileDocumentV9Asset(artwork.asset) || artwork.asset.media.type !== 'image' || !artwork.asset.media.url
+      || !validateProfileDocumentAsset(artwork.asset) || artwork.asset.media.type !== 'image' || !artwork.asset.media.url
       || !Number.isSafeInteger(artwork.asset.media.width) || artwork.asset.media.width <= 0
       || !Number.isSafeInteger(artwork.asset.media.height) || artwork.asset.media.height <= 0
       || !validCrop(artwork.crop, minimumCropZoom)

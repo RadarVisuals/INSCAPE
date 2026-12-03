@@ -8,7 +8,7 @@ import { createImagePresentation } from '../image/imageModule.js';
 import { createShapePresentation } from '../shape/shapes.js';
 import { loadWorkbenchLayout, saveWorkbenchLayout } from './workbenchLayoutStorage.js';
 import { workbenchLayoutKey } from '../saving/workbenchLayoutKey.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 
 const input = overrides => ({ layout: createDefaultWorkbenchPresentation(), identityOpen: false, ...overrides });
 const freeze = value => {
@@ -100,6 +100,6 @@ test('explicit publication capture accepts geometry only after save and invalida
   assert.deepEqual(loadWorkbenchLayout(profile, store.getDraft(), storage), { layout: null, views: {} });
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getDraft().canvas.identity.window.left, 211);
-  const published = buildProfileDocumentV9({ profileAddress: profile, studioDraft: reopened.getDraft(), assetRecords: [] });
+  const published = buildCompositionDocument({ profileAddress: profile, studioDraft: reopened.getDraft(), assetRecords: [] });
   assert.equal(published.canvas.identity.window.left, 211);
 });

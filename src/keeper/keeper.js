@@ -1,5 +1,5 @@
 import { hasExactKeys as exact } from '../app/recordValidation.js';
-import { validateProfileDocumentV9Asset } from '../publication/domain/profileDocumentV9Asset.js';
+import { validateProfileDocumentAsset } from '../publication/domain/profileDocumentAsset.js';
 import { validKeeperSwim } from './keeperSwim.js';
 
 export const MAX_KEEPER_DOCKS = 4;
@@ -10,7 +10,7 @@ export const KEEPER_SIZE = Object.freeze({ min: 64, max: 384, default: 192, lega
 export const keeperSize = record => record.size ?? KEEPER_SIZE.legacy;
 // Omission is the original whole-image behavior; reading old drafts never rewrites them.
 export const keeperMovement = record => record.movement ?? 'flip';
-export const validKeeperAsset = asset => asset === null || validateProfileDocumentV9Asset(asset)
+export const validKeeperAsset = asset => asset === null || validateProfileDocumentAsset(asset)
   && asset.media.type === 'image' && Boolean(asset.media.url)
   && Number.isSafeInteger(asset.media.width) && asset.media.width > 0
   && Number.isSafeInteger(asset.media.height) && asset.media.height > 0;

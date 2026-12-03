@@ -1,0 +1,90 @@
+import { isWorkbenchCollection, createWorkbenchCollection, projectWorkbenchDraft } from '../../studio/saving/domain/workbenchCollection.js';
+import { buildCompositionDocument } from './profileDocumentBuilder.js';
+import { assertValidProfileDocument } from './profileDocumentValidation.js';
+import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
+import { normalizeProfileAddress } from '../../library/config.js';
+
+import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
+export { canReplaceInvalidPublication };
+
+export function resolvePublicationBaseline(resolution, profileAddress, { replaceInvalid = false } = {}) {
+  if (!resolution?.busy && resolution?.status === 'RESOLVED') {
+    const document = assertValidProfileDocument(resolution.document);
+    if (document.profile.address !== normalizeProfileAddress(profileAddress)) throw new Error('The publication must belong to this profile.');
+    return document;
+  }
+  if (!resolution?.busy && resolution?.status === 'UNAVAILABLE') return null;
+  if (canReplaceInvalidPublication(resolution, profileAddress)) {
+    if (replaceInvalid) return null;
+    throw new Error('Confirm replacement of the invalid publication before preparing changes.');
+  }
+  throw new Error('Wait for the latest publication to be verified before preparing changes.');
+}
+
+const canonical = value => JSON.stringify(value, function (key, item) {
+  return item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(name => [name, item[name]])) : item;
+});
+// Every local composition, built as it would be published.
+export function compositionPublicationCandidates({ record, assetRecords, profile }) {
+  const collection = isWorkbenchCollection(record) ? record : createWorkbenchCollection(record);
+  return collection.compositions.map(item => {
+    try {
+      const document = buildCompositionDocument({ studioDraft: projectWorkbenchDraft(collection, item.id),
+        profileAddress: collection.profileAddress, profileIdentity: profile, assetRecords });
+      return { ...compositionDetails(item), content: compositionContent(document), document };
+    } catch (error) { return { ...compositionDetails(item), error: error.message }; }
+  });
+}
+export function compositionPublicationChanges(candidates, previous) {
+  const published = previous ? publishedCompositions(previous) : [];
+  return candidates.map(({ document, error, ...entry }) => {
+    const before = published.find(item => item.id === entry.id);
+    return { id: entry.id, name: entry.name, error, first: !before,
+      changed: Boolean(error) || canonical(before) !== canonical(entry) };
+  });
+}
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, exportedAt = new Date() }) {
+  const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
+  if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed composition or profile details.');
+  if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
+    throw new Error('The selected composition is unavailable.');
+  const selected = candidates.filter(item => selectedIds.includes(item.id));
+  const invalid = selected.find(item => item.error);
+  if (invalid) throw new Error(invalid.name + ': ' + invalid.error);
+  const current = candidates.find(item => item.document)?.document;
+  if (!current || previous && current.profile.address !== previous.profile.address) throw new Error('The publication must belong to this profile.');
+  if (!previous && !includeShared) throw new Error('The first publication also needs profile details.');
+  const compositions = previous ? publishedCompositions(previous) : [];
+  for (const { document, ...entry } of selected) {
+    const index = compositions.findIndex(item => item.id === entry.id);
+    if (index < 0) compositions.push(entry); else compositions[index] = entry;
+  }
+  if (!compositions.length && !previous) throw new Error('Select a composition for the first publication.');
+  return assertValidProfileDocument({ ...sharedProfileFields(includeShared ? current : previous), compositions,
+    createdAt: previous?.createdAt || new Date(exportedAt).toISOString(), exportedAt: new Date(exportedAt).toISOString(),
+    revision: (previous?.revision || 0) + 1 });
+}
+
+// This edit is based solely on the verified public revision. Pending local edits
+// in Studio must never be published along with a Gallery removal.
+export function buildGalleryRemoval(previousVerifiedDocument, compositionIds, exportedAt = new Date()) {
+  const document = assertValidProfileDocument(previousVerifiedDocument);
+  const ids = Array.isArray(compositionIds) ? compositionIds : [compositionIds];
+  const selection = new Set(ids);
+  if (!selection.size || selection.size !== ids.length) throw new Error('Select one or more distinct Gallery works.');
+  if (ids.some(id => !document.compositions.some(item => item.id === id))) throw new Error('A selected work is no longer in the published Gallery.');
+  document.compositions = document.compositions.filter(item => !selection.has(item.id));
+  document.revision++;
+  document.exportedAt = new Date(exportedAt).toISOString();
+  try {
+    return assertValidProfileDocument(document);
+  } catch (error) {
+    const blockers = error.errors?.filter(issue => issue.code === 'unavailable_composition_link');
+    if (blockers?.length) {
+      const names = [...new Set(blockers.map(issue => issue.compositionName))].map(name => '“' + name + '”').join(', ');
+      throw new Error('Removing this selection would break published links in ' + names + '. Remove those linked works together, or update their links first.');
+    }
+    throw error;
+  }
+}

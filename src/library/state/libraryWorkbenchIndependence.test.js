@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
 import { addTextModule, saveTextModule } from '../../studio/text/textSession.js';
-import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../studio/editor/editorDevelopmentFixture.js';
 
 test('one Library reference in two Text modules keeps authored text independent across Workbenches and reload', () => {
   const profile = `0x${'a'.repeat(40)}`, records = new Map();
   const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: profile, storage });
-  const source = createProfileDocumentV9AssetResolver(sources, { compactContentReference: false })(sources[0].id);
+  const source = createProfileDocumentAssetResolver(sources, { compactContentReference: false })(sources[0].id);
   const originalSource = structuredClone(source);
   const addArticle = () => {
     const id = addTextModule(store.getWorkbenchScope(), profile);

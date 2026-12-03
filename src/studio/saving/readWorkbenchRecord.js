@@ -38,7 +38,7 @@ export function validateStoredDraft(candidate, profileAddress) {
 export function readWorkbenchRecord(raw, profile, readLayout) {
   /** @param {WorkflowDraft} draft @param {WorkbenchId} id */
   const adopt = (draft, id) => {
-    const layout = !draft.composition && !Array.isArray(draft.cells) ? readLayout?.(draft, id) : undefined;
+    const layout = !Array.isArray(draft.cells) ? readLayout?.(draft, id) : undefined;
     return currentStudioDraft(currentLocalDraft(draft), layout);
   };
   let reason = 'invalid_json';

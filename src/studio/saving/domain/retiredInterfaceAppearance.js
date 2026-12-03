@@ -22,7 +22,6 @@ export function stripRetiredInterfaceAppearance(result) {
   const clean = value => {
     if (!value || typeof value !== 'object') return;
     for (const key of RETIRED_INTERFACE_APPEARANCE_KEYS) if (value.appearance) delete value.appearance[key];
-    if (value.composition) value.composition = compositionArtworkFields(value.composition);
     if (value.identityPresentation) delete value.identityPresentation.dossierSurface;
   };
   clean(result);

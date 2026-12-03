@@ -22,15 +22,15 @@ test('publisher and resolver import one central exact singleton-key authority', 
 });
 
 test('active upload, CID, resolver, and Visitor boundaries are v9-only with no parser injection or compatibility branch', () => {
-  assert.deepEqual(PROFILE_DOCUMENT_PUBLICATION_VERSIONS, [9]);
-  assert.match(uploadClient, /assertValidProfileDocumentV9\(snapshot\)/);
-  assert.match(uploadFunction, /parseProfileDocumentV9Json\(raw\)/);
-  assert.match(uploadFunction, /isCanonicalProfileDocumentV9Bytes\(document, requestBytes\)/);
-  assert.match(resolver, /import\('\.\.\/domain\/profileDocumentV9Validation\.js'\)/);
-  assert.match(resolver, /isCanonicalProfileDocumentV9Bytes\(document, bytes\)/);
+  assert.deepEqual(PROFILE_DOCUMENT_PUBLICATION_VERSIONS, [10]);
+  assert.match(uploadClient, /assertValidProfileDocument\(snapshot\)/);
+  assert.match(uploadFunction, /parseProfileDocumentJson\(raw\)/);
+  assert.match(uploadFunction, /isCanonicalProfileDocumentBytes\(document, requestBytes\)/);
+  assert.match(resolver, /import\('\.\.\/domain\/profileDocumentValidation\.js'\)/);
+  assert.match(resolver, /isCanonicalProfileDocumentBytes\(document, bytes\)/);
   assert.match(resolver, /NON_CANONICAL_DOCUMENT/);
   assert.doesNotMatch(resolver, /documentParser/);
-  assert.match(activeVisitor, /ProfileDocumentV9Preview/);
+  assert.match(activeVisitor, /ProfileDocumentPreview/);
   assert.doesNotMatch(activeVisitor, /VisitorLatticeWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
   for (const text of [publisher, resolver, uploadClient, uploadFunction, activeVisitor]) {
     assert.doesNotMatch(text, /OSUnderneathProfileDocument|4a5b4ddee4f353a47d88a0ad908a9ff0bee45f7d31158b2d79ddafd15817cb4e/);
@@ -39,8 +39,8 @@ test('active upload, CID, resolver, and Visitor boundaries are v9-only with no p
 
 test('prepared publication UI reuses canonical v9 upload, CID, wallet, and read-back authorities', () => {
   assert.match(systemPublicationUi, /buildEditorPublicationDocument/);
-  assert.match(systemPublicationUi, /assertValidProfileDocumentV9/);
-  assert.match(systemPublicationUi, /profileDocumentV9ContentFingerprint/);
+  assert.match(systemPublicationUi, /assertValidProfileDocument/);
+  assert.match(systemPublicationUi, /profileDocumentContentFingerprint/);
   assert.match(systemPublicationUi, /uploadProfileDocument\(snapshot,\s*\{/);
   assert.match(systemPublicationUi, /cidRef\.current = uploaded\.cid;[\s\S]*publication\.verifyCid\(snapshot, cidRef\.current/);
   assert.match(systemPublicationUi, /publication\.publish\(\)/);

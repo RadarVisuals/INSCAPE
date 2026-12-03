@@ -4,8 +4,8 @@ import { createStudioComposition, currentStudioDraft } from '../saving/domain/st
 import { validCompositionArtwork as validComposition } from './compositionEditorDocument.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../saving/domain/workbenchCollection.js';
-import { canvasPublicationCandidates, buildCanvasPublication } from '../../publication/domain/canvasPublication.js';
-import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
+import { compositionPublicationCandidates, buildCompositionPublication } from '../../publication/domain/compositionPublication.js';
+import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { publishedPresentationSnapshot, resolvePresentationSource } from '../../gallery/presentationSources.js';
 import { serializeWorkbenchBackup, parseWorkbenchBackup, summarizeWorkbenchBackup } from '../saving/workbenchBackup.js';
 import { createArticle } from '../text/domain/article.js';
@@ -27,8 +27,8 @@ function fixture() {
   collection.activeId = collection.compositions[0].id;
   return collection;
 }
-const publish = (record, selectedIds, previousDocument = null) => buildCanvasPublication({
-  candidates: canvasPublicationCandidates({ record, assetRecords: [], profile: {} }), selectedIds, previousDocument, includeShared: true,
+const publish = (record, selectedIds, previousDocument = null) => buildCompositionPublication({
+  candidates: compositionPublicationCandidates({ record, assetRecords: [], profile: {} }), selectedIds, previousDocument, includeShared: true,
 });
 
 test('native Composition retains linked sources through selective publication and validates the assembled document', () => {
@@ -36,23 +36,23 @@ test('native Composition retains linked sources through selective publication an
   assert.throws(() => publish(record, ['composition:main']), /Linked content/);
   assert.deepEqual(record, before);
   const document = publish(record, ['composition:main', 'composition:story']);
-  assert.equal(document.version, 9);
-  assert.equal(Object.hasOwn(document, 'composition'), false);
-  assert.equal(validComposition(document, true), true);
-  assert.doesNotThrow(() => assertValidProfileDocumentV9(document));
+  assert.equal(document.version, 10);
+  const main = document.compositions[0].content;
+  assert.equal(validComposition(main, true), true);
+  assert.doesNotThrow(() => assertValidProfileDocument(document));
   const snapshot = publishedPresentationSnapshot(document);
-  assert.equal(resolvePresentationSource(snapshot, document.links[0].source).article.title, 'Linked story');
+  assert.equal(resolvePresentationSource(snapshot, main.links[0].source).article.title, 'Linked story');
   record.compositions[1].content.texts[0].visibility = 'PRIVATE';
   assert.throws(() => publish(record, ['composition:story'], document), /Linked content/);
-  assert.equal(publish(record, [], document).cells[0].content, 'link:story');
+  assert.equal(publish(record, [], document).compositions[0].content.cells[0].content, 'link:story');
 });
 
 test('private native cells do not expose linked references in public Composition', () => {
   const record = fixture(), composition = record.compositions[0].content;
   composition.shapes.find(shape => shape.id === composition.cells[0].id).visibility = 'PRIVATE';
-  const document = publish(record, ['composition:main']);
-  assert.equal(document.cells.length, composition.cells.length - 1);
-  assert.equal(document.links.length, 0);
+  const published = publish(record, ['composition:main']).compositions[0].content;
+  assert.equal(published.cells.length, composition.cells.length - 1);
+  assert.equal(published.links.length, 0);
   assert.ok(record.compositions[0].content.cells.length > 0);
 });
 

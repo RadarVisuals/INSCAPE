@@ -4,9 +4,9 @@ import { layersDraft, layersProfile as profile } from './artworkLayers.fixture.j
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { artworkLayers, layerIds, validArtworkLayers, reorderArtwork } from './domain/artworkLayers.js';
 import { editArtworkLayers } from './artworkLayerSession.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
+import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { moveWorkbenchSelection } from './moveWorkbenchSelection.js';
 import { FIRST_WORKBENCH_ID } from './domain/workbenchCollection.js';
@@ -19,7 +19,7 @@ function setup() {
   return { store, edit, storage, values, fail: value => { fail = value; } };
 }
 const group = { type: 'group', ids: ['image:body', 'image:eyes'], id: 'composition:person', name: 'Secret person' };
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft });
 test('Canvas layer locks protect positions, survive reload and undo, and stay private', () => {
   const { store, edit, storage } = setup(), before = store.getDraft();
   edit({ type: 'lock', ids: group.ids, lock: true });
@@ -117,9 +117,9 @@ test('additions append once; public order filters private content and never expo
   assert.deepEqual(document.artworkLayers, ['shape:landscape', 'text:mist', ...group.ids]);
   assert.equal(JSON.stringify(document).includes('Secret person'), false);
   assert.equal(JSON.stringify(document).includes(added), false);
-  assert.equal(validateProfileDocumentV9(document).valid, true);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, f.store.getDraft().artworkLayers);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document).artworkLayers, document.artworkLayers);
+  assert.equal(validateCompositionDocument(document).valid, true);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(document, f.store.getDraft()).artworkLayers, f.store.getDraft().artworkLayers);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(document).artworkLayers, document.artworkLayers);
 });
 test('block movement is atomic, restores geometry and rejects failed storage', () => {
   const f = setup(); f.edit(group); const before = f.store.getDraft();
@@ -155,8 +155,8 @@ test('a private block member is filtered without losing local grouping on reconc
   const document = publish(f.store.getDraft());
   assert.deepEqual(document.artworkLayers, ['shape:landscape', 'text:mist', 'image:body']);
   assert.equal(JSON.stringify(document).includes('image:eyes'), false);
-  assert.equal(validateProfileDocumentV9(document).valid, true);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, draft.artworkLayers);
+  assert.equal(validateCompositionDocument(document).valid, true);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(document, f.store.getDraft()).artworkLayers, draft.artworkLayers);
 });
 
 test('block movement rejects a stale gesture and restores unsaved live positions with Undo', () => {

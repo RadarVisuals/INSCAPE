@@ -1,4 +1,5 @@
 import { normalizeProfileAddress } from '../../library/config.js';
+import { INSCAPE_PROFILE_DOCUMENT_VERSION } from '../domain/constants.js';
 import {
   luksoPublishedProfileRepository,
   PUBLISHED_PROFILE_STATUS,
@@ -120,7 +121,7 @@ export class PublishedProfileResolutionStore {
       !key ||
       result?.status !== PUBLISHED_PROFILE_STATUS.RESOLVED ||
       normalizeProfileAddress(result.address) !== key ||
-      result.document?.version !== 9 ||
+      result.document?.version !== INSCAPE_PROFILE_DOCUMENT_VERSION ||
       normalizeProfileAddress(result.document.profile?.address) !== key ||
       !/^0x[0-9a-f]{64}$/iu.test(result.transactionHash || '')
     )

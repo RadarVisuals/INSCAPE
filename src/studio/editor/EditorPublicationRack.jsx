@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import WorkbenchDestinationPanel from './WorkbenchDestinationPanel.jsx';
 import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
-import { profileDocumentV9ContentFingerprint } from '../../publication/domain/profileDocumentV9Serialization.js';
-import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
+import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
+import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { useProfileDocumentPublication } from '../../publication/state/useProfileDocumentPublication.js';
 import { usePublicationRecovery } from '../../publication/state/usePublicationRecovery.js';
 import { uploadProfileDocument } from '../../publication/storage/profileDocumentUploadClient.js';
@@ -11,7 +11,7 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { canvasPublicationCandidates, canvasPublicationChanges, buildCanvasPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/canvasPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
 import { isWorkbenchCollection, projectWorkbenchDraft } from '../saving/domain/workbenchCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import '../../publication/publicationRack.css';
@@ -75,9 +75,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const publicationAssets = useMemo(() => new Map([
     ...(browser.records || []), ...(assetRecords || []),
   ].map(asset => [asset.id, asset])), [browser.records, assetRecords]);
-  const candidates = useMemo(() => record ? canvasPublicationCandidates({ record, profile,
+  const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
-  const changes = useMemo(() => canvasPublicationChanges(candidates, previous), [candidates, previous]);
+  const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
   const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous }),
     [candidates, selectedChanges, publishShared, previous]);
@@ -88,7 +88,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     if (preparationError) throw new Error(preparationError);
     if (recordState.error) throw new Error(recordState.error);
     if (store && baseline.error) throw new Error(baseline.error);
-    return store ? buildCanvasPublication({ ...collectionInput, exportedAt })
+    return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
   }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot} selectedIds={store ? selectedChanges : undefined}>
@@ -129,7 +129,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
   onClose, onMotionComplete, onPublished, onSaveWorkbench, phase, buildSnapshot, selectedIds, children }) {
-  const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocumentV9(initialSnapshot) : null);
+  const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState(galleryRemoval ? 'Prepare this change before making it public.' : 'Ready to publish your current public presentation.');
   const [operationPhase, setOperationPhase] = useState(null);
   const [supportIssue, setSupportIssue] = useState(null);
@@ -141,7 +141,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const draftGenerationRef = useRef({ fingerprint: null, generation: 0 });
   const draftState = useMemo(() => {
     try {
-      return { error: null, fingerprint: profileDocumentV9ContentFingerprint(buildSnapshot()) };
+      return { error: null, fingerprint: profileDocumentContentFingerprint(buildSnapshot()) };
     } catch (error) {
       return { error: error?.message || 'The public presentation could not be prepared.', fingerprint: null };
     }
@@ -342,7 +342,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
             setOperationPhase(null);
             setMessage(recovery.message);
             if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
-              { destination: acknowledged.result.document.canvas === null ? 'profile' : 'gallery' });
+              { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
           }}>ACKNOWLEDGE RESULT</button>
           : <button type="button" className="workbench-destination-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
       </div>

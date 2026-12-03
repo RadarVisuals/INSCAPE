@@ -10,8 +10,10 @@ import {
   PROFILE_DOCUMENT_NETWORK,
 } from './constants.js';
 import { parsePublishedAssetUrl } from './publishedAssetUrl.js';
-import { createProfileDocumentV9AssetResolver } from './profileDocumentV9Asset.js';
-import { assertValidProfileDocumentV9, assertValidProfileDocumentV9Candidate } from './profileDocumentV9Validation.js';
+import { createProfileDocumentAssetResolver } from './profileDocumentAsset.js';
+import { assertValidProfileDocument, assertValidCompositionDocument } from './profileDocumentValidation.js';
+import { compositionContent, compositionDetails, sharedProfileFields } from './publishedCompositions.js';
+import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
 import { projectIdentityCard } from '../../profile/identity/domain/identityCard.js';
 import { projectKeeperDocks, keeperReferenceCount } from '../../keeper/keeper.js';
 
@@ -36,11 +38,18 @@ function publicationError(code, message) {
   return Object.assign(new TypeError(message), { code });
 }
 
-export function buildProfileDocumentV9(input) {
-  return assertValidProfileDocumentV9(buildProfileDocumentV9Candidate(input));
+// A profile document with one composition. Studio publishes through
+// buildCompositionPublication; this is the single-composition shortcut.
+export function buildProfileDocument({ composition, ...input }) {
+  return profileDocumentFromComposition(buildCompositionDocument(input), composition);
+}
+export function profileDocumentFromComposition(flat, composition = { id: FIRST_WORKBENCH_ID, name: 'Scape 1' }) {
+  return assertValidProfileDocument({ ...sharedProfileFields(flat),
+    compositions: [{ ...compositionDetails(composition), content: compositionContent(flat) }] });
 }
 
-export function buildProfileDocumentV9Candidate({
+// One composition combined with the shared profile data (see publishedCompositions.js).
+export function buildCompositionDocument({
   assetRecords = [],
   createdAt,
   documentId,
@@ -63,7 +72,7 @@ export function buildProfileDocumentV9Candidate({
   const created = timestamp(createdAt ?? 0, 'Document creation time');
   const exported = timestamp(exportedAt ?? createdAt ?? 0, 'Document export time');
   if (Date.parse(created) > Date.parse(exported)) throw new TypeError('Document creation time cannot follow export time');
-  const resolveAvatarAsset = createProfileDocumentV9AssetResolver(assetRecords, { compactContentReference: false });
+  const resolveAvatarAsset = createProfileDocumentAssetResolver(assetRecords, { compactContentReference: false });
   const identity = structuredClone(draft.identityPresentation);
   const avatarAsset = identity.avatar.mode === 'inscape' && identity.avatar.stableAssetId
     ? resolveAvatarAsset(identity.avatar.stableAssetId, identity.avatar.selectedMedia)
@@ -73,7 +82,7 @@ export function buildProfileDocumentV9Candidate({
   const companions = draft.companions ? projectKeeperDocks(draft.companions) : undefined;
   const canvasGroups = projectPublishedWorkbenchGroups(draft.canvasGroups, { texts, imageModules, shapes, companions });
   const cameraPoints = projectWorkbenchIndex(draft.cameraPoints, { canvas: publicWorkbench, canvasGroups, texts, imageModules, shapes, companions });
-  return assertValidProfileDocumentV9Candidate({
+  return assertValidCompositionDocument({
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE,
     version: INSCAPE_PROFILE_DOCUMENT_VERSION,
     documentId: documentId || `profile:${address}`,
@@ -100,9 +109,8 @@ export function buildProfileDocumentV9Candidate({
   });
 }
 
-export function countProfileDocumentV9Assets(document) {
-  const value = assertValidProfileDocumentV9(document);
-  const countCanvas = value => compositionReferenceCount(value) + compositionReferenceCount(value.composition);
-  return countCanvas(value) + (value.canvases || []).reduce((sum, item) => sum + countCanvas(item.content), 0)
-    + (value.identityPresentation.avatar.asset ? 1 : 0) + keeperReferenceCount(value.companions);
+// Asset references in one composition document, including the shared avatar and Keepers.
+export function countCompositionDocumentAssets(document) {
+  const value = assertValidCompositionDocument(document);
+  return compositionReferenceCount(value) + (value.identityPresentation.avatar.asset ? 1 : 0) + keeperReferenceCount(value.companions);
 }

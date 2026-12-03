@@ -5,7 +5,7 @@ import { workbenchPublicationState } from './workbenchPublicationState.js';
 const profile = `0x${'1'.repeat(40)}`;
 const otherProfile = `0x${'2'.repeat(40)}`;
 const work = 'composition:main';
-const document = { profile: { address: profile }, canvas: { id: work, name: 'Study' }, canvases: [] };
+const document = { profile: { address: profile }, compositions: [{ id: work, name: 'Study', content: {} }] };
 const resolved = { status: 'RESOLVED', address: profile, document };
 
 test('only a verified matching publication authorizes a Gallery handoff', () => {
@@ -34,8 +34,8 @@ test('only a verified matching publication authorizes a Gallery handoff', () => 
 test('verified absence and a different published work both leave the current draft local', () => {
   for (const resolution of [
     { status: 'UNAVAILABLE', address: profile },
-    { ...resolved, document: { ...document, canvas: null } },
-    { ...resolved, document: { ...document, canvas: { id: 'another-work', name: 'Other' } } },
+    { ...resolved, document: { ...document, compositions: [] } },
+    { ...resolved, document: { ...document, compositions: [{ id: 'composition:other', name: 'Other', content: {} }] } },
   ]) {
     assert.deepEqual(workbenchPublicationState(resolution, profile, work), {
       published: false,

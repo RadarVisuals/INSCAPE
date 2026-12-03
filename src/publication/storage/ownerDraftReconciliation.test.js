@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9Asset } from '../domain/profileDocumentV9Asset.js';
-import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
+import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
+import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
 import { createOwnerDraftFromPublishedProfile } from './ownerDraftReconciliation.js';
+import { compositionDocument } from '../domain/publishedCompositions.js';
+const first = doc => compositionDocument(doc, doc.compositions[0]);
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const ASSET = '42:0x2222222222222222222222222222222222222222:0x01';
@@ -18,15 +20,15 @@ function publication(revision = 1, title = 'PUBLISHED HOME') {
     };
   draft.imageModules = [{ id: 'image:work', name: title, visibility: 'PUBLIC', width: 100, height: 100,
     artwork: { id: 'artwork:work', crop: null, transform: { mirrorX: false, mirrorY: false, quarterTurns: 0 },
-      asset: buildProfileDocumentV9Asset(source, ASSET) } }];
-  return buildProfileDocumentV9({
+      asset: buildProfileDocumentAsset(source, ASSET) } }];
+  return buildProfileDocument({
     createdAt: 1, exportedAt: revision + 1, profileAddress: PROFILE, profileIdentity: {}, revision,
     studioDraft: draft,
   });
 }
 
 test('a published v9 document reconstructs a valid editable owner draft', () => {
-  const draft = createOwnerDraftFromPublishedProfile(publication());
+  const draft = createOwnerDraftFromPublishedProfile(first(publication()));
   assert.equal(draft.profileAddress, PROFILE);
   assert.equal(draft.imageModules[0].name, 'PUBLISHED HOME');
   assert.equal(draft.imageModules[0].artwork.asset.stableAssetId, ASSET);
@@ -35,7 +37,7 @@ test('a published v9 document reconstructs a valid editable owner draft', () => 
 
 test('restoring a published scape retains alternate media and dimensions', () => {
   const document = publication();
-  document.imageModules[0].artwork.asset.media = { type: 'image', url: 'https://example.com/alternate.png', width: 900, height: 600 };
-  assert.deepEqual(createOwnerDraftFromPublishedProfile(document).imageModules[0].artwork.asset.media,
+  document.compositions[0].content.imageModules[0].artwork.asset.media = { type: 'image', url: 'https://example.com/alternate.png', width: 900, height: 600 };
+  assert.deepEqual(createOwnerDraftFromPublishedProfile(first(document)).imageModules[0].artwork.asset.media,
     { type: 'image', url: 'https://example.com/alternate.png', width: 900, height: 600 });
 });

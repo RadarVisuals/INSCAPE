@@ -3,9 +3,9 @@ import test from 'node:test';
 import { displayFormat, displayPreset, isDisplayFormat } from './domain/displayModules.js';
 import { createStudioDraftStore } from './studioDraftStore.js';
 import { createEmptyStudioDraft, assertValidStudioDraft, validateStudioDraft } from './domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { validateProfileDocumentV9, parseProfileDocumentV9Json } from '../../publication/domain/profileDocumentV9Validation.js';
-import { canonicalSerializeProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Serialization.js';
+import { buildCompositionDocument, profileDocumentFromComposition } from '../../publication/domain/profileDocumentBuilder.js';
+import { validateCompositionDocument, parseProfileDocumentJson } from '../../publication/domain/profileDocumentValidation.js';
+import { canonicalSerializeProfileDocument } from '../../publication/domain/profileDocumentSerialization.js';
 import { createEditorReviewStorage, OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE as profile, OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 
 function fixture() {
@@ -13,7 +13,7 @@ function fixture() {
   const store = createStudioDraftStore({ profileAddress: profile, storage });
   return { store, storage };
 }
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: assets });
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: assets });
 
 test('custom dimensions use existing geometry and canonical ratios; old formats retain exact bytes', () => {
   for (const size of [{ width: 24, height: 24 }, { width: 73, height: 19 }, { width: 512, height: 1 }, { width: 1, height: 512 }]) {
@@ -27,8 +27,8 @@ test('custom dimensions use existing geometry and canonical ratios; old formats 
     const old = { ...createEmptyStudioDraft(profile), ...displayFormat(preset) };
     const bytes = JSON.stringify(old);
     assert.equal(JSON.stringify(assertValidStudioDraft(old)), bytes);
-    const publicBytes = canonicalSerializeProfileDocumentV9(publish(old));
-    assert.equal(canonicalSerializeProfileDocumentV9(parseProfileDocumentV9Json(publicBytes)), publicBytes);
+    const publicBytes = canonicalSerializeProfileDocument(profileDocumentFromComposition(publish(old)));
+    assert.equal(canonicalSerializeProfileDocument(parseProfileDocumentJson(publicBytes)), publicBytes);
   }
   for (const bad of [0, -1, 1.5, 513, Infinity, NaN, '32', null]) {
     assert.throws(() => displayFormat({ width: bad, height: 18 }));
@@ -39,5 +39,5 @@ test('custom dimensions use existing geometry and canonical ratios; old formats 
   assert.equal(isDisplayFormat({ aspectWidth: 16, aspectHeight: 9 }, { columns: 24, rows: 24 }), false);
   const invalidPublic = publish(createEmptyStudioDraft(profile));
   invalidPublic.geometry = { columns: 24, rows: 24 };
-  assert.equal(validateProfileDocumentV9(invalidPublic).valid, false);
+  assert.equal(validateCompositionDocument(invalidPublic).valid, false);
 });

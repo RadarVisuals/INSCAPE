@@ -45,8 +45,8 @@ test('issued, creator-attributed and currently held relationships remain separat
 test('metadata dossiers require provenance and do not convert creator evidence into owner authority', () => {
   const owned = readTarget('src/library/domain/normalizeProfileAsset.js');
   const created = readTarget('src/library/creations/domain/normalizeCreation.js');
-  const publishedAsset = readTarget('src/publication/domain/profileDocumentV9Asset.js');
-  const dossier = readTarget('src/profile/profileDocumentV9AssetDossier.js');
+  const publishedAsset = readTarget('src/publication/domain/profileDocumentAsset.js');
+  const dossier = readTarget('src/profile/profileDocumentAssetDossier.js');
   assert.match(owned, /fieldProvenance/u);
   assert.match(created, /fieldProvenance/u);
   assert.match(publishedAsset, /fieldProvenance\?\.creators/u);

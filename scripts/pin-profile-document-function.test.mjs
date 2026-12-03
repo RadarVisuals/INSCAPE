@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
-import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
+import { buildProfileDocument } from '../src/publication/domain/profileDocumentBuilder.js';
 import { createStudioComposition } from '../src/studio/saving/domain/studioComposition.js';
 import { createWorkbenchCollection } from '../src/studio/saving/domain/workbenchCollection.js';
-import { buildCanvasPublication, buildGalleryRemoval, canvasPublicationCandidates, resolvePublicationBaseline } from '../src/publication/domain/canvasPublication.js';
-import { canonicalSerializeProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Serialization.js';
+import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates, resolvePublicationBaseline } from '../src/publication/domain/compositionPublication.js';
+import { canonicalSerializeProfileDocument } from '../src/publication/domain/profileDocumentSerialization.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
 import { memoryQuotaStore, uploadTestPolicy, uploadTestChallenge, uploadTestVerifier, UPLOAD_TEST_NOW, UPLOAD_TEST_SIGNER } from './fixtures/publicationUpload.mjs';
 
@@ -13,7 +13,7 @@ const PROFILE = '0x1111111111111111111111111111111111111111';
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 function publication() {
-  return buildProfileDocumentV9({
+  return buildProfileDocument({
     profileAddress: PROFILE,
     assetRecords: [],
     profileIdentity: { name: 'INSCAPE test' },
@@ -37,8 +37,8 @@ function studioReplacement() {
   Object.assign(work.content, content);
   const previousDocument = resolvePublicationBaseline({ status: 'INVALID', errorCode: 'INVALID_DOCUMENT', address: PROFILE },
     PROFILE, { replaceInvalid: true });
-  return buildCanvasPublication({
-    candidates: canvasPublicationCandidates({ record, assetRecords: [] }),
+  return buildCompositionPublication({
+    candidates: compositionPublicationCandidates({ record, assetRecords: [] }),
     selectedIds: [work.id], placements: { [work.id]: ['gallery'] }, includeShared: true, previousDocument,
   });
 }
@@ -48,7 +48,7 @@ for (const [description, document] of [
   ['an authored profile', publication()],
   ['the verified profile after its last Gallery work was removed', buildGalleryRemoval(publication(), 'composition:main', 3)],
 ]) test('Netlify accepts the canonical document for ' + description, async () => {
-  const body = canonicalSerializeProfileDocumentV9(document);
+  const body = canonicalSerializeProfileDocument(document);
   const challenge = uploadTestChallenge(document);
   const signature = await UPLOAD_TEST_SIGNER.signMessage({ message: challenge.message });
   let pinataRequest;
@@ -76,7 +76,7 @@ for (const [description, document] of [
 });
 
 test('Netlify publication upload rejects cross-origin, noncanonical, and unconfigured requests before Pinata', async () => {
-  const body = canonicalSerializeProfileDocumentV9(publication());
+  const body = canonicalSerializeProfileDocument(publication());
   let calls = 0;
   const handler = createPinProfileDocumentHandler({ getPolicy: () => uploadTestPolicy(), getJwt: () => '', fetchImpl: async () => { calls += 1; } });
   const crossOrigin = await handler(requestFor(body, { headers: { origin: 'https://attacker.example' } }));
@@ -91,7 +91,7 @@ test('Netlify publication upload rejects cross-origin, noncanonical, and unconfi
 });
 
 test('Netlify publication upload rejects UTF-8 BOM-prefixed canonical JSON bytes before credentials or Pinata', async () => {
-  const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocumentV9(publication()));
+  const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocument(publication()));
   const bytes = new Uint8Array(canonicalBytes.byteLength + 3);
   bytes.set([0xef, 0xbb, 0xbf]);
   bytes.set(canonicalBytes, 3);
@@ -109,14 +109,14 @@ test('Netlify publication upload rejects UTF-8 BOM-prefixed canonical JSON bytes
   assert.equal(pinataCalls, 0);
 });
 
-test('Netlify publication upload rejects every v1-v8 shape before credentials or Pinata', async () => {
+test('Netlify publication upload rejects every v1-v9 shape before credentials or Pinata', async () => {
   let credentialReads = 0;
   let pinataCalls = 0;
   const handler = createPinProfileDocumentHandler({
     getJwt: () => { credentialReads += 1; return 'server-only-jwt'; },
     fetchImpl: async () => { pinataCalls += 1; return Response.json({ data: { cid: CID } }); },
   });
-  for (let version = 1; version <= 8; version += 1) {
+  for (let version = 1; version <= 9; version += 1) {
     const response = await handler(requestFor(JSON.stringify({ ...publication(), version })));
     assert.equal(response.status, 422);
     assert.equal((await response.json()).error.code, 'INVALID_PROFILE_DOCUMENT');

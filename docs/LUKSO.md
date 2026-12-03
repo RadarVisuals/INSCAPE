@@ -82,6 +82,15 @@ changing the corresponding behavior.
 - Do not publish private provider data, wallet details, query strings, internal
   errors, or unbounded raw metadata.
 
+## Het gepubliceerde document (versie 10)
+
+Eén JSON-document per profiel, op IPFS, met een verwijzing in de profielsleutel
+`INSCAPE_PROFILE_DOCUMENT_KEY`. Bovenaan staat wat voor het hele profiel geldt
+(`profile`, `identityPresentation`, `companions`). Daaronder `compositions`:
+elke scape met `id`, `name`, `introduction`, `thumbnailCrop` en `content`
+(het `canvas`, de modules, `cameraPoints`, `canvasGroups`, cellen en links).
+Oudere versies worden niet gelezen: publiceer opnieuw vanuit Studio.
+
 ## Verificatie
 
 Bij een LUKSO-wijziging: zoek de betrokken LSP's op in de officiële docs,

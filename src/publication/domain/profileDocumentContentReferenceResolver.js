@@ -4,7 +4,7 @@ import { lukso } from 'viem/chains';
 import { LUKSO_RPC_FALLBACK_URLS, LUKSO_RPC_URL } from '../../library/config.js';
 import { decodeVerifiedOnchainJsonDataUri } from '../../library/data/onchainDataUri.js';
 import { selectImageUrls } from '../../library/data/resolveContentUrl.js';
-import { validateProfileDocumentV9Asset, validateProfileDocumentV9ContentReference } from './profileDocumentV9Asset.js';
+import { validateProfileDocumentAsset, validateProfileDocumentContentReference } from './profileDocumentAsset.js';
 
 const ABI = [{
   type: 'function', name: 'getDataForTokenId', stateMutability: 'view',
@@ -58,11 +58,11 @@ async function resolveUncached(asset, reference, client, signal) {
     ? Object.freeze({ src: selected.imageUrl, width: selected.width, height: selected.height }) : null;
 }
 
-export async function resolveProfileDocumentV9ContentReference(asset, {
+export async function resolveProfileDocumentContentReference(asset, {
   client = null, rpcUrl = LUKSO_RPC_URL, rpcFallbackUrls = LUKSO_RPC_FALLBACK_URLS, signal,
 } = {}) {
-  if (!validateProfileDocumentV9Asset(asset)
-    || !validateProfileDocumentV9ContentReference(asset.media.reference)) return null;
+  if (!validateProfileDocumentAsset(asset)
+    || !validateProfileDocumentContentReference(asset.media.reference)) return null;
   const reference = asset.media.reference;
   const key = `${asset.stableAssetId}:${reference.verification.method}:${reference.verification.data}`;
   if (client) return resolveUncached(asset, reference, client, signal).catch(() => null);
@@ -79,4 +79,4 @@ export async function resolveProfileDocumentV9ContentReference(asset, {
   return signal?.aborted ? null : resolved;
 }
 
-export function clearProfileDocumentV9ContentReferenceCache() { cache.clear(); }
+export function clearProfileDocumentContentReferenceCache() { cache.clear(); }

@@ -17,12 +17,12 @@ const KeeperWorkbench = lazy(() => import('../keeper/KeeperWorkbench.jsx'));
 const TextWorkbench = lazy(() => import('../studio/text/TextWorkbench.jsx'));
 
 
-export default function ProfileDocumentV9Visitor(props) {
+export default function ProfileDocumentVisitor(props) {
   return <SharedDisplayToolsProvider key={[props.document.profile.address, props.document.documentId, props.document.revision].join(':')}>
-    <WorkbenchViewProvider groupContent={props.document}><ProfileDocumentV9Session {...props} /><VisitorEntryFocus target={props.entryTarget} /></WorkbenchViewProvider></SharedDisplayToolsProvider>;
+    <WorkbenchViewProvider groupContent={props.document}><ProfileDocumentSession {...props} /><VisitorEntryFocus target={props.entryTarget} /></WorkbenchViewProvider></SharedDisplayToolsProvider>;
 }
 
-function ProfileDocumentV9Session({ document, onExit, onReturn, entryTarget, renderHeader }) {
+function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, renderHeader }) {
   useStartupDestinationReady();
   const rootRef = useRef(null);
   useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
