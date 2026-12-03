@@ -1,0 +1,208 @@
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
+import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
+import WorkbenchBackupControls from '../saving/WorkbenchBackupControls.jsx';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
+import { bindWorkbenchTextRecovery } from '../text/textEditRecovery.js';
+
+const EditorRuntime = lazy(() => import('./EditorRuntime.jsx'));
+
+const CompositionManager = lazy(() => import('../StudioOverview.jsx'));
+
+function ResumeDocument({ id, onOpen, onManage, reviewPublication }) {
+  useLayoutEffect(() => {
+    if (id) onOpen(id, { reviewPublication, replace: Boolean(reviewPublication) });
+    else onManage();
+  }, [id, onOpen, onManage, reviewPublication]);
+  return <p role="status">Opening composition.</p>;
+}
+
+export default function EditorReconciliationBoundary(props) {
+  return <OwnerProfileWorkspace key={props.profileAddress} {...props} />;
+}
+
+function OwnerProfileWorkspace(props) {
+  const [managerMemory] = useState(() => ({ cameras: new Map(), scroll: null }));
+  // Studio opens on the overview of all scapes unless a specific scape is requested.
+  const overview = !props.requestedWorkId && !props.initialPublicationReview;
+  return (
+    <OwnerWorkspace
+      {...props}
+      canvasOverviewRequested={props.canvasOverviewRequested || overview}
+      managerMemory={managerMemory}
+    />
+  );
+}
+
+function OwnerWorkspace(props) {
+  return (
+    <ProfileEditingBoundary
+      profileAddress={props.profileAddress}
+      onView={props.onOpenProfile}
+      viewLabel="View published profile"
+    >
+      <ReconciliationSession
+        key={props.canvasOverviewRequested || props.initialNew ? 'manager' : props.profileAddress}
+        {...props}
+      />
+    </ProfileEditingBoundary>
+  );
+}
+
+function ReconciliationSession(props) {
+  const { profileAddress, reviewStorage, requestedWorkId } = props;
+  const openStore = () =>
+    createStudioDraftStore({
+      profileAddress,
+      storage: reviewStorage ?? globalThis.localStorage,
+      requireEditor: true,
+      // No local drafts means an empty Studio. Published scapes are never copied
+      // back automatically; "Edit in Studio" recovers one scape on request.
+      startEmpty: true,
+    });
+  const [store, setStore] = useState(openStore);
+  // A requested scape that is not a local draft is recovered from the publication.
+  const needsPublication = useMemo(
+    () => Boolean(requestedWorkId) && !store.listWorkbenches().some(item => item.id === requestedWorkId),
+    [store, requestedWorkId]
+  );
+  const publishedResolution = props.publishedResolution;
+  const waiting = Boolean(needsPublication && publishedResolution?.status === 'LOADING');
+  const [state, setState] = useState('LOADING');
+  const [failure, setFailure] = useState(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState(null);
+  const reopen = () => {
+    setState('LOADING');
+    setStore(openStore());
+  };
+  useEffect(() => {
+    if (waiting) return;
+    if (store.getWorkbenchId()) bindWorkbenchTextRecovery(store);
+    const record = store.getRecordState();
+    if (['absent', 'valid'].includes(record.status)) {
+      setFailure(null);
+      setState('READY');
+      return;
+    }
+    setFailure({
+      code: 'LOCAL_DRAFT_UNAVAILABLE',
+      reason: record.reason,
+      issues: record.issues || [],
+      fingerprint: record.fingerprint,
+      store,
+    });
+    setState('ERROR');
+  }, [waiting, store]);
+  // Disposal cancels a reset before it can affect a different profile or request.
+  useEffect(() => {
+    if (!resetting || !failure?.fingerprint) return undefined;
+    let active = true;
+    import('../saving/studioDraftStore.js')
+      .then(({ createStudioDraftStore }) => {
+        if (!active) return;
+        const store = createStudioDraftStore({
+          profileAddress,
+          storage: reviewStorage ?? globalThis.localStorage,
+          requireEditor: true,
+          startEmpty: true,
+        });
+        const reset = store.resetCorruptDraft({ expectedFingerprint: failure.fingerprint, profileAddress });
+        setResetting(false);
+        if (reset) {
+          setState('LOADING');
+          setStore(store);
+        } else
+          setResetError('The draft changed or browser storage is unavailable. Reload before trying again.');
+      })
+      .catch(() => {
+        if (!active) return;
+        setResetting(false);
+        setResetError('The local draft could not be reset. Reload to try again.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [resetting, failure, profileAddress, reviewStorage]);
+  if (waiting || state === 'LOADING') return null;
+  if (state === 'ERROR')
+    return (
+      <StartupDestinationFailure title="Local workspace could not be opened">
+        <p>The saved drafts could not be read. They have not been replaced.</p>
+        <p>
+          Details: {failure?.code}
+          {failure?.reason ? ` / ${failure.reason}` : ''}
+        </p>
+        {failure?.issues?.map((issue, index) => (
+          <p key={index}>
+            {issue.path}: {issue.code}
+            {issue.message ? ` — ${issue.message}` : ''}
+          </p>
+        ))}
+        {failure?.store && (
+          <WorkbenchBackupControls
+            store={failure.store}
+            storage={reviewStorage ?? globalThis.localStorage}
+            onRestored={warning => {
+              if (!warning) reopen();
+            }}
+          />
+        )}
+        {failure?.fingerprint && (
+          <>
+            <p>Discard this profile’s unreadable local drafts. Published scapes stay online.</p>
+            <button
+              className="published-profile-retry"
+              type="button"
+              disabled={resetting}
+              onClick={() => {
+                setResetError(null);
+                setResetting(true);
+              }}
+            >
+              {resetting ? 'RESETTING…' : 'RESET LOCAL DRAFT AND RELOAD'}
+            </button>
+          </>
+        )}
+        {resetError && <p role="alert">{resetError}</p>}
+      </StartupDestinationFailure>
+    );
+  if (props.initialPublicationReview && !props.requestedWorkId)
+    return (
+      <ResumeDocument
+        reviewPublication={props.initialPublicationReview}
+        id={store.getWorkbenchId()}
+        onOpen={props.onEditorDocumentChange}
+        onManage={props.onManageCompositions}
+      />
+    );
+  if (props.canvasOverviewRequested || props.initialNew)
+    return (
+      <Suspense fallback={null}>
+        <CompositionManager
+          key={profileAddress}
+          memory={props.managerMemory}
+          store={store}
+          profileAddress={profileAddress}
+          storage={reviewStorage ?? globalThis.localStorage}
+          resolution={publishedResolution}
+          onRetryPublication={props.onRetryPublication}
+          getWalletPublicationContext={props.getWalletPublicationContext}
+          onPublicationConfirmed={props.onPublicationConfirmed}
+          account={props.connectedProfile}
+          ownerDestinations={props.ownerDestinations}
+          initialNew={props.initialNew}
+          onNewOpened={props.onNewOpened}
+          onEdit={props.onEditorDocumentChange}
+          onOpenGallery={props.onOpenGallery}
+          onOpenProfile={props.onOpenProfile}
+          onOpenWriting={props.onOpenWriting}
+        />
+      </Suspense>
+    );
+  return (
+    <Suspense fallback={null}>
+      <EditorRuntime {...props} />
+    </Suspense>
+  );
+}

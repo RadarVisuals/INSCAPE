@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { acquireProfileEditor, beforeProfileEditorRelease, captureProfileDraftWriteAccess } from './profileEditorLease.js';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 
 const profile = `0x${'1'.repeat(40)}`, other = `0x${'2'.repeat(40)}`;
 function locks() {
@@ -22,7 +22,7 @@ test('exclusive editor scopes profiles, rejects competitors and revokes stale st
     const competing = acquireProfileEditor(profile, manager); assert.equal(await competing.ready, 'busy');
     assert.equal(captureProfileDraftWriteAccess(profile, storage)(), true);
     const different = acquireProfileEditor(other, manager); assert.equal(await different.ready, 'editing'); different.stop();
-    const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage, requireEditor: true });
+    const store = createStudioDraftStore({ profileAddress: profile, storage, requireEditor: true });
     const draft = store.getDraft(); draft.identityPresentation.alias = 'Editor';
     assert.equal(store.commitCompletedOperation(draft, { expectedGeneration: 0 }), true);
     const accepted = store.getDraft(), history = store.getHistory();
@@ -36,7 +36,7 @@ test('exclusive editor scopes profiles, rejects competitors and revokes stale st
     assert.equal(store.restoreBackup(accepted, { expectedGeneration: store.getGeneration() }), false);
     const next = acquireProfileEditor(profile, manager); assert.equal(await next.ready, 'editing');
     assert.equal(store.commitCompletedOperation(accepted, { expectedGeneration: store.getGeneration() }), false);
-    const fresh = createSystemWorkflowDraftStore({ profileAddress: profile, storage, requireEditor: true });
+    const fresh = createStudioDraftStore({ profileAddress: profile, storage, requireEditor: true });
     assert.equal(fresh.commitCompletedOperation(fresh.getDraft(), { expectedGeneration: fresh.getGeneration() }), true);
     next.stop();
   } finally { first.stop(); if (previous === undefined) delete globalThis.window; else globalThis.window = previous; }

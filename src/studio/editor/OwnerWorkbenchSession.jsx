@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
 import { assertWorkbenchName } from '../saving/domain/workbenchCollection.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createWorkbenchPreferencesStore } from './workbenchPreferences.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
@@ -37,7 +37,7 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
   const [readyRequest, setReadyRequest] = useState(null);
   const onDestinationReady = useContext(StartupDestinationContext);
   const [store] = useState(() =>
-    rootStore || createSystemWorkflowDraftStore({
+    rootStore || createStudioDraftStore({
       profileAddress: props.profileAddress,
       storage: props.reviewStorage ?? globalThis.localStorage,
       requireEditor: true,

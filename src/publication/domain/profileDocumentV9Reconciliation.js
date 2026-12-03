@@ -7,8 +7,8 @@ import { restorePublishedWorkbenchGroups } from './publishedWorkbenchGroups.js';
 import { reconcileRemovedWorkbenchMembers } from '../../studio/saving/domain/workbenchGroups.js';
 import {
   createBlankWorkbenchDraft,
-  assertValidSystemWorkflowDraft,
-} from '../../studio/saving/domain/systemWorkflowDraft.js';
+  assertValidStudioDraft,
+} from '../../studio/saving/domain/studioDraft.js';
 import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
 import { restoreImageModules } from '../../studio/image/imageModule.js';
 import { restoreShapes } from '../../studio/shape/shapes.js';
@@ -35,10 +35,10 @@ function restoredIdentity(identity) {
 }
 
 // Public content restores through the same module boundaries while local private work is retained.
-export function reconcileSystemWorkflowDraftFromProfileDocumentV9(documentInput, currentDraftInput = null) {
+export function reconcileStudioDraftFromProfileDocumentV9(documentInput, currentDraftInput = null) {
   const document = assertValidProfileDocumentV9(documentInput);
   if (currentDraftInput !== null) {
-    const current = assertValidSystemWorkflowDraft(currentDraftInput);
+    const current = assertValidStudioDraft(currentDraftInput);
     if (current.profileAddress !== document.profile.address) {
       throw new TypeError('The local draft and published document belong to different profiles');
     }

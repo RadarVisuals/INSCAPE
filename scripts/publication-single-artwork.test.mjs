@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../src/studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
 import { createProfileDocumentV9AssetResolver } from '../src/publication/domain/profileDocumentV9Asset.js';
 import { uploadProfileDocument } from '../src/publication/storage/profileDocumentUploadClient.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/studio/editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS } from '../src/studio/editor/editorDevelopmentFixture.js';
 import { memoryQuotaStore, uploadTestContext, uploadTestPolicy, uploadTestVerifier,
   UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from './fixtures/publicationUpload.mjs';
 
@@ -13,14 +13,14 @@ const PROFILE = `0x${'1'.repeat(40)}`;
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 test('local single-artwork Image publishes through challenge, signature and hosted upload without rewriting bytes', async () => {
-  const draft = createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' });
+  const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
   const asset = createProfileDocumentV9AssetResolver(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
     { compactContentReference: false })(OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS[0].id);
   draft.imageModules = [{ id: 'image:publication', name: 'Artwork', width: 400, height: 400,
     visibility: 'PUBLIC', artwork: { id: 'artwork:publication', asset, crop: null,
       transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }];
   const document = buildProfileDocumentV9({ profileAddress: PROFILE, assetRecords: [],
-    createdAt: 1, exportedAt: 2, systemWorkflowDraft: draft });
+    createdAt: 1, exportedAt: 2, studioDraft: draft });
   const origin = 'http://localhost:5173';
   const context = uploadTestContext(document);
   const store = memoryQuotaStore();

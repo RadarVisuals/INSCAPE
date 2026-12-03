@@ -7,7 +7,7 @@ import { textWindowStyle, textOutputStyle } from '../studio/text/domain/article.
 import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
-import { projectCroppedMediaRectangle } from '../artwork/focus/latticeCrop.js';
+import { projectCroppedMediaRectangle } from '../artwork/focus/focusCrop.js';
 import { workbenchPaintGeometry } from '../studio/editor/workbenchPaintGeometry.js';
 
 const NativeComposition = lazy(() => import('./NativeComposition.jsx'));

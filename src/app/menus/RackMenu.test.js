@@ -5,7 +5,7 @@ import test from 'node:test';
 const source = readFileSync(new URL('./RackMenu.jsx', import.meta.url), 'utf8');
 const desktopMenu = readFileSync(new URL('./DesktopMenu.jsx', import.meta.url), 'utf8');
 const styles = readFileSync(new URL('./rackMenu.css', import.meta.url), 'utf8');
-const productionLibrary = readFileSync(new URL('../../studio/editor/OwnerSystemWorkflowLibraryPresenter.jsx', import.meta.url), 'utf8');
+const productionLibrary = readFileSync(new URL('../../studio/editor/EditorLibraryPresenter.jsx', import.meta.url), 'utf8');
 
 test('RackMenu retains DesktopMenu interaction ownership behind one shared visual primitive', () => {
   assert.match(source, /import DesktopMenu from '.\/DesktopMenu\.jsx'/);

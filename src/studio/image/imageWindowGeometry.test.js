@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { imageWindowGeometry, imageWindowPosition, resizeImageGeometry } from './imageWindowGeometry.js';
-import { workbenchResizeControl } from '../editor/ownerSystemWorkflowWindowGeometry.js';
+import { workbenchResizeControl } from '../editor/editorWindowGeometry.js';
 import { modulePositionMatch } from '../editor/workbenchEdgeSnap.js';
 
 test('free movement never resizes the projected canvas; all four snapped edges survive round trip', () => {

@@ -1,7 +1,7 @@
 import { currentStudioDraft } from './studioComposition.js';
 import { isRecord as object, hasExactKeys as exact } from '../../../app/recordValidation.js';
 import { withoutRetiredInterfaceAppearance } from './retiredInterfaceAppearance.js';
-import { assertValidSystemWorkflowDraft, createBlankWorkbenchDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './systemWorkflowDraft.js';
+import { assertValidStudioDraft, createBlankWorkbenchDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './studioDraft.js';
 
 export const WORKBENCH_COLLECTION_TYPE = 'inscape-local-workbenches';
 export const FIRST_WORKBENCH_ID = 'workbench:main';
@@ -125,7 +125,7 @@ export function assertValidWorkbenchCollection(input) {
     const { content } = splitDraft(currentStudioDraft(projectWorkbenchDraft(input, item.id)));
     workbenches.push({ ...item, content });
   }
-  if (!workbenches.length) assertValidSystemWorkflowDraft({ ...createBlankWorkbenchDraft(input.profileAddress), ...sharedProfileFields(input.shared) });
+  if (!workbenches.length) assertValidStudioDraft({ ...createBlankWorkbenchDraft(input.profileAddress), ...sharedProfileFields(input.shared) });
   if (workbenches.length ? !ids.has(input.activeId) : input.activeId !== null) throw new Error('The active Workbench is unavailable.');
   const collection = withoutRetiredInterfaceAppearance({ ...input, shared: sharedProfileFields(input.shared), workbenches });
   if (new TextEncoder().encode(JSON.stringify(collection)).length > WORKBENCH_COLLECTION_LIMIT)

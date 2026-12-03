@@ -28,7 +28,7 @@ const canonical = value => JSON.stringify(value, function (key, item) {
 });
 export function canvasPublicationCandidates({ record, assetRecords, profile }) {
   const collection = isWorkbenchCollection(record) ? record : createWorkbenchCollection(record);
-  const build = draft => buildProfileDocumentV9Candidate({ systemWorkflowDraft: draft, profileAddress: collection.profileAddress,
+  const build = draft => buildProfileDocumentV9Candidate({ studioDraft: draft, profileAddress: collection.profileAddress,
     profileIdentity: profile, assetRecords });
   const candidates = collection.workbenches.map(item => {
     try {

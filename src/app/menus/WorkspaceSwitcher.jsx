@@ -29,7 +29,7 @@ export default function WorkspaceSwitcher({ current, label = current, destinatio
         }
       }}><span>{label}</span><ChevronDown size={16} aria-hidden="true" /></button>
     {menu && <RackMenu label="Workspace menu" palette="editor" anchor={menu.anchor} focusLast={menu.focusLast}
-      systemWorkflowOverlay menuBarRef={trigger} returnFocus={trigger.current} onClose={() => setMenu(null)}
+      studioOverlay menuBarRef={trigger} returnFocus={trigger.current} onClose={() => setMenu(null)}
       commands={choices.map(([name]) => ({ id: name, label: name, checkable: true, selected: name === current }))}
       onCommand={name => {
         setMenu(null);

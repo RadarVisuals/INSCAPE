@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../publication/domain/profileDocumentV9Builder.js';
 import { createArticle } from '../studio/text/domain/article.js';
 import { resolvePublicCanvasTarget } from './profileOverviewModel.js';
@@ -8,12 +8,12 @@ import { readApplicationRoute, applicationRouteUrl, resolveApplicationDestinatio
 
 const address = `0x${'1'.repeat(40)}`;
 function publication() {
-  const draft = createEmptySystemWorkflowDraft(address, { generateId: () => 'first' });
+  const draft = createEmptyStudioDraft(address, { generateId: () => 'first' });
   draft.texts = [
     { id: 'text:public', visibility: 'PUBLIC', article: createArticle('An essay') },
     { id: 'text:private', visibility: 'PRIVATE', article: createArticle('Private notes') },
   ];
-  return buildProfileDocumentV9({ profileAddress: address, systemWorkflowDraft: draft });
+  return buildProfileDocumentV9({ profileAddress: address, studioDraft: draft });
 }
 test('only published texts and images can be opened directly', () => {
   const document = publication();

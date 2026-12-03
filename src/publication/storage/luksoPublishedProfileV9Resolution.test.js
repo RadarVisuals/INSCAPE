@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { encodeDataSourceWithHash } from '@erc725/erc725.js';
 import { keccak256 } from 'viem';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
 import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
 import {
@@ -32,10 +32,10 @@ function repositoryFor(document) {
 }
 
 test('default resolver consumes exact v9 bytes while preserving profile authority and routing behavior', async () => {
-  const draft = createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' });
+  const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
   const document = buildProfileDocumentV9({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
-    profileIdentity: { name: 'Resolved v9' }, systemWorkflowDraft: draft,
+    profileIdentity: { name: 'Resolved v9' }, studioDraft: draft,
   });
   const result = await repositoryFor(document).resolve(PROFILE);
   assert.equal(result.status, PUBLISHED_PROFILE_STATUS.RESOLVED);
@@ -61,7 +61,7 @@ test('v9 resolver rejects hash-valid formatted and reordered documents as noncan
   const document = buildProfileDocumentV9({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' }),
+    studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
   const { metadata, ...rest } = document;
   for (const text of [JSON.stringify(document, null, 2), JSON.stringify({ metadata, ...rest })]) {
@@ -83,7 +83,7 @@ test('v9 resolver rejects hash-valid UTF-8 BOM-prefixed canonical JSON bytes', a
   const document = buildProfileDocumentV9({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Canonical v9' },
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' }),
+    studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
   const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocumentV9(document));
   const bytes = new Uint8Array(canonicalBytes.byteLength + 3);

@@ -11,7 +11,7 @@ import { validCompositionLinks } from '../../publication/domain/compositionLinks
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { workbenchArea } from '../saving/domain/workbenchArea.js';
 import { validCompositionArrangement, pruneCompositionArrangement } from './compositionArrangement.js';
-import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/latticeCrop.js';
+import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };

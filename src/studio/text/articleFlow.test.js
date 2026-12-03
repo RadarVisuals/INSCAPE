@@ -5,8 +5,8 @@ import { createArticle } from './domain/article.js';
 import { isValidWorkbenchPresentation, createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { createStudioDraft } from '../saving/domain/studioComposition.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { changeTextFrames } from './textSession.js';
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
 import { prepareTextResize } from './textSession.js';
@@ -42,8 +42,8 @@ test('old layouts keep their bytes and linked frame geometry survives publicatio
   const draft = createDraft(), original = JSON.stringify(draft);
   assert.equal(isValidWorkbenchPresentation(draft.workbench), true); assert.equal(JSON.stringify(draft), original);
   draft.workbench.texts[0].frames = [continuation('two'), continuation('three')];
-  const document = buildProfileDocumentV9({ systemWorkflowDraft: draft, profileAddress: profile, createdAt: 1 });
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(document);
+  const document = buildProfileDocumentV9({ studioDraft: draft, profileAddress: profile, createdAt: 1 });
+  const restored = reconcileStudioDraftFromProfileDocumentV9(document);
   assert.deepEqual(restored.workbench.texts, draft.workbench.texts);
   assert.equal(document.texts.length, 1); assert.deepEqual(document.texts[0].article, draft.texts[0].article);
   const invalid = value => { const layout = structuredClone(draft.workbench); layout.texts[0].frames = value; assert.equal(isValidWorkbenchPresentation(layout), false); };
@@ -53,7 +53,7 @@ test('old layouts keep their bytes and linked frame geometry survives publicatio
 
 test('adding, resizing and removing continuation frames are atomic, undoable and scoped to the originating article', () => {
   const seed = createDraft(), map = new Map();
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage: { getItem: key => map.get(key) || null, setItem: (key, value) => map.set(key, value) } });
+  const store = createStudioDraftStore({ profileAddress: profile, storage: { getItem: key => map.get(key) || null, setItem: (key, value) => map.set(key, value) } });
   assert.ok(store.commitCompletedOperation(seed, { expectedGeneration: store.getGeneration() }));
   const record = store.getDraft().texts[0], layout = seed.workbench.texts[0];
   changeTextFrames(store, profile, record, layout, [continuation('two')], seed.workbench);
@@ -74,7 +74,7 @@ test('adding, resizing and removing continuation frames are atomic, undoable and
 
 test('a failed frame save retains the previous layout and the full article', () => {
   const seed = createDraft(), map = new Map(); let fail = false;
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage: { getItem: key => map.get(key) || null,
+  const store = createStudioDraftStore({ profileAddress: profile, storage: { getItem: key => map.get(key) || null,
     setItem: (key, value) => { if (fail) throw Error('storage full'); map.set(key, value); } } });
   assert.ok(store.commitCompletedOperation(seed, { expectedGeneration: store.getGeneration() }));
   fail = true;

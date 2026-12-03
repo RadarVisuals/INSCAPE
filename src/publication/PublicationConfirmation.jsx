@@ -2,8 +2,8 @@ import { createPortal } from 'react-dom';
 import { lukso } from 'viem/chains';
 import { applicationRouteUrl } from '../app/navigation/applicationNavigation.js';
 import WorkbenchDestinationPanel from '../studio/editor/WorkbenchDestinationPanel.jsx';
-import '../studio/editor/ownerSystemWorkflow.css';
-import '../artwork/focus/latticeMenuSurface.css';
+import '../studio/editor/editor.css';
+import '../artwork/focus/focusMenuSurface.css';
 import './publicationConfirmation.css';
 
 export default function PublicationConfirmation({ confirmation, onClose }) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInterfaceThemeStore, INTERFACE_THEME_KEY, INTERFACE_PALETTE_KEY, interfacePalettes } from './interfaceTheme.js';
-import { createEmptySystemWorkflowDraft, assertValidSystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft, assertValidStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, assertValidWorkbenchCollection } from '../../studio/saving/domain/workbenchCollection.js';
 
 test('one device appearance persists independently of profile and artwork records', () => {
@@ -32,10 +32,10 @@ test('failed persistence stays explicit, retries, and storage events synchronize
 });
 
 test('existing drafts discard retired interface choices without rewriting artwork or their input', () => {
-  const draft = createEmptySystemWorkflowDraft(`0x${'1'.repeat(40)}`);
+  const draft = createEmptyStudioDraft(`0x${'1'.repeat(40)}`);
   draft.appearance.menuSurfaceId = 'paper'; draft.appearance.dossierSurfaceId = 'slate';
   draft.identityPresentation.dossierSurface = 'mist';
-  const before = structuredClone(draft), clean = assertValidSystemWorkflowDraft(draft);
+  const before = structuredClone(draft), clean = assertValidStudioDraft(draft);
   assert.deepEqual(draft, before);
   assert.deepEqual(clean.grids, draft.grids); assert.equal(clean.appearance.surfaceId, draft.appearance.surfaceId);
   assert.equal(Object.hasOwn(clean.appearance, 'menuSurfaceId'), false);

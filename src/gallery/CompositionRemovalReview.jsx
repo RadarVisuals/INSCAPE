@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import OwnerSystemWorkflowPublicationRack from '../studio/editor/OwnerSystemWorkflowPublicationRack.jsx';
+import EditorPublicationRack from '../studio/editor/EditorPublicationRack.jsx';
 import WorkbenchDestinationPanel from '../studio/editor/WorkbenchDestinationPanel.jsx';
 import { workbenchSaveError } from '../studio/editor/namedWorkbenchActions.js';
 import { publishedCanvasEntries } from '../publication/domain/publishedCanvases.js';
@@ -97,7 +97,7 @@ export default function CompositionRemovalReview({
       }}
     >
       {!publicDone ? (
-        <OwnerSystemWorkflowPublicationRack
+        <EditorPublicationRack
           galleryRemoval={publication}
           profileAddress={request.profileAddress}
           getWalletPublicationContext={getWalletPublicationContext}

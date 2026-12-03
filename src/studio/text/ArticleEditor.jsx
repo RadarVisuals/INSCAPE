@@ -1,7 +1,7 @@
 import { COLOUR_PREVIEW } from './articleColourGesture.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { OwnerSystemWorkflowSelectMenu } from '../editor/OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { EditorContent, useEditor, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
@@ -189,7 +189,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
     };
     fonts.load(face).then(applyIfCurrent, applyIfCurrent);
   }
-  const fontMenu = compact => <OwnerSystemWorkflowSelectMenu flat compact aboveToolbar={compact} palette="editor" className={compact ? "editor-object-toolbar-button bento-text-font" : "workflow-tactile-control"} label={compact ? "Text font" : "Selected text font"} disabled={disabled} value={font.value}
+  const fontMenu = compact => <EditorSelectMenu flat compact aboveToolbar={compact} palette="editor" className={compact ? "editor-object-toolbar-button bento-text-font" : "workflow-tactile-control"} label={compact ? "Text font" : "Selected text font"} disabled={disabled} value={font.value}
     options={[...(!font.value ? [{ value: '', label: 'Mixed fonts', disabled: true }] : []), ...ARTICLE_FONTS.map(font => ({
       value: font.family, label: font.label, sampleFont: compact && editor.state.selection.empty ? font.family : undefined,
     }))]}
@@ -256,7 +256,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
           disabled={disabled || !font.hasOverride} onMouseDown={event => event.preventDefault()}
           onClick={() => { fontRequest.current += 1; editor.chain().focus().unsetFontFamily().run(); }}><X /></button>
       </div>
-      <div className="text-format-field"><span>Style</span><OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Selected text style" disabled={disabled} value={characterStyle}
+      <div className="text-format-field"><span>Style</span><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Selected text style" disabled={disabled} value={characterStyle}
         options={[...(!characterStyle ? [{ value: '', label: 'Mixed styles', disabled: true }] : []), { value: 'regular', label: 'Regular' }, { value: 'bold', label: 'Bold' }, { value: 'italic', label: 'Italic' }, { value: 'bold-italic', label: 'Bold italic' }]}
         onChange={value => {
           const chain = editor.chain().focus();
@@ -278,7 +278,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
       {lineHeightField}
       <div className="text-paragraph-alignment">
         <div className="text-toolbar-icons">{alignmentButtons}</div>
-        <OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Paragraph justification" disabled={disabled} value={justification}
+        <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Paragraph justification" disabled={disabled} value={justification}
           options={[{ value: '', label: 'Justify: off' }, { value: 'justify-left', label: 'Justify Left' }, { value: 'justify-center', label: 'Justify Center' }, { value: 'justify-right', label: 'Justify Right' }, { value: 'justify-all', label: 'Justify All' }]}
           onChange={value => editor.chain().focus().setArticleAlignment(value || 'left').run()} />
       </div>

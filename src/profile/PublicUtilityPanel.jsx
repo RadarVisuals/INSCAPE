@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import OwnerSystemWorkflowActivity from '../studio/editor/OwnerSystemWorkflowActivity.jsx';
-import OwnerSystemWorkflowSettings from '../studio/editor/OwnerSystemWorkflowSettings.jsx';
-import useOwnerSystemWorkflowActivity from '../studio/editor/useOwnerSystemWorkflowActivity.js';
+import EditorActivity from '../studio/editor/EditorActivity.jsx';
+import EditorSettings from '../studio/editor/EditorSettings.jsx';
+import useEditorActivity from '../studio/editor/useEditorActivity.js';
 import { createWorkbenchPreferencesStore } from '../studio/editor/workbenchPreferences.js';
 import './publicUtilityPanel.css';
 
@@ -14,7 +14,7 @@ function PublicSettings({ profileAddress, onClose }) {
   const preferences = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const error = useSyncExternalStore(store.subscribe, store.getError);
   return <>
-    <OwnerSystemWorkflowSettings profileAddress={profileAddress} onClose={onClose}
+    <EditorSettings profileAddress={profileAddress} onClose={onClose}
       canvasPreferences={preferences} onCanvasColorChange={canvasColor => store.update(current => ({ ...current, canvasColor }))} />
     {error && <p role="alert">{error}</p>}
   </>;
@@ -22,7 +22,7 @@ function PublicSettings({ profileAddress, onClose }) {
 
 export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
   const dialog = useRef(null);
-  const activity = useOwnerSystemWorkflowActivity({ active: panel === 'activity', profileAddress });
+  const activity = useEditorActivity({ active: panel === 'activity', profileAddress });
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
@@ -32,7 +32,7 @@ export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
     data-workflow-material="tactile" data-workflow-finish="flat" aria-label={titles[panel]}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    {panel === 'activity' && <OwnerSystemWorkflowActivity activity={activity} onClose={onClose} />}
+    {panel === 'activity' && <EditorActivity activity={activity} onClose={onClose} />}
     {panel === 'settings' && <PublicSettings key={profileAddress} profileAddress={profileAddress} onClose={onClose} />}
   </dialog>;
 }

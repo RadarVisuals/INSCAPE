@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import WorkbenchToolPanel from './WorkbenchToolPanel.jsx';
 import WorkbenchDockDivider from './WorkbenchDockDivider.jsx';
 import WorkbenchLayers from './WorkbenchLayers.jsx';
-import LibraryWorkspace from './OwnerSystemWorkflowLibraryWorkspace.jsx';
+import LibraryWorkspace from './EditorLibraryWorkspace.jsx';
 import WorkbenchSharedTools, { WorkbenchInspectorTitle } from './WorkbenchSharedTools.jsx';
 import { dockTabs, toolPane, toolIsVisible, visibleToolTabs, WORKBENCH_TOOL_TABS } from './workbenchToolDockState.js';
 import './workbenchToolDocks.css';

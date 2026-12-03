@@ -2,7 +2,7 @@ import { drawnCellArgs, drawOuterCell, drawBesideCell } from './fixtures/cellDra
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, restoreCompositionEditorDocument } from './compositionEditorDocument.js';
@@ -16,7 +16,7 @@ const profile = '0x' + '8'.repeat(40);
 function fixture() {
   const data = new Map(); let failing = false;
   const storage = { getItem: k => data.get(k) ?? null, setItem: (k, v) => { if (failing) throw Error('Storage full'); data.set(k, v); }, removeItem: k => data.delete(k) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
+  const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, width: 1793, height: 1164, gap: 16, padding: 16, columns: 1, rows: 1 }, 1, scope.getGeneration());
   const entries = [
     ['shape:header', { left: 16, top: 16, width: 1761, height: 134 }],
@@ -62,7 +62,7 @@ function retainedText(before, after, text) {
 function historyAndReload(f, before, after) {
   assert.ok(f.scope.undo()); assert.deepEqual(f.scope.getComposition(), before);
   assert.ok(f.scope.redo()); assert.deepEqual(f.scope.getComposition(), after);
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage: f.storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
   assert.deepEqual(restoreCompositionEditorDocument(projectCompositionEditorDocument(after)).workbench.texts, after.workbench.texts);
 }

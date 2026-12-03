@@ -1,8 +1,8 @@
 import { createStudioComposition, currentStudioDraft } from './domain/studioComposition.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
-import { createEmptySystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
+import { createEmptyStudioDraft } from './domain/studioDraft.js';
 import { addTextModule } from '../text/textSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addShape } from '../shape/shapeSession.js';
@@ -14,10 +14,10 @@ import { retainTextRecovery, clearTextRecovery } from '../text/textEditRecovery.
 
 const profile = `0x${'1'.repeat(40)}`, other = `0x${'2'.repeat(40)}`;
 function setup(raw) {
-  const records = new Map(raw === undefined ? [] : [[systemWorkflowDraftKey(profile), raw]]);
+  const records = new Map(raw === undefined ? [] : [[studioDraftKey(profile), raw]]);
   let failed = false;
   const storage = { getItem: key => records.get(key) ?? null, removeItem: key => records.delete(key), setItem: (key, value) => { if (failed) throw Error('QuotaExceededError'); records.set(key, value); } };
-  return { storage, records, fail: value => { failed = value; }, store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }) };
+  return { storage, records, fail: value => { failed = value; }, store: createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 test('private Workbench backup restores complete content and geometry into empty browser storage', () => {
   const { store } = setup();
@@ -35,12 +35,12 @@ test('private Workbench backup restores complete content and geometry into empty
   assert.deepEqual(backup.draft, draft);
   const target = setup();
   assert.equal(target.store.restoreBackup(backup.draft, { expectedGeneration: 0 }), true);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: target.storage }).getDraft(), backup.draft);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: target.storage }).getDraft(), backup.draft);
   assert.deepEqual(target.store.getHistory(), { undo: null, redo: null });
   assert.deepEqual(Object.keys(JSON.parse(source)), ['type', 'version', 'createdAt', 'draft']);
 });
 test('backup rejects another profile, unsupported formats, unsafe content and oversized files', () => {
-  const draft = createEmptySystemWorkflowDraft(profile), source = serializeWorkbenchBackup(draft), value = JSON.parse(source);
+  const draft = createEmptyStudioDraft(profile), source = serializeWorkbenchBackup(draft), value = JSON.parse(source);
   assert.throws(() => parseWorkbenchBackup(source, other), /different Universal Profile/);
   for (const input of ['bad', '{}', 'null', JSON.stringify({ ...value, version: 2 }), JSON.stringify({ ...value, secret: 'extra' }),
     JSON.stringify({ ...value, draft: { ...draft, credentials: 'extra' } }), JSON.stringify({ ...value, createdAt: 'broken' }), ' '.repeat(WORKBENCH_BACKUP_LIMIT + 1)])
@@ -48,14 +48,14 @@ test('backup rejects another profile, unsupported formats, unsafe content and ov
 });
 test('failed and stale replacement leave accepted content, saved bytes and undo unchanged', () => {
   const f = setup(); addTextModule(f.store, profile);
-  const before = f.store.getDraft(), raw = f.storage.getItem(systemWorkflowDraftKey(profile)), history = f.store.getHistory();
-  const generation = f.store.getGeneration(), backup = createEmptySystemWorkflowDraft(profile);
+  const before = f.store.getDraft(), raw = f.storage.getItem(studioDraftKey(profile)), history = f.store.getHistory();
+  const generation = f.store.getGeneration(), backup = createEmptyStudioDraft(profile);
   f.fail(true);
   assert.equal(f.store.restoreBackup(backup, { expectedGeneration: generation }), false);
-  assert.deepEqual(f.store.getDraft(), before); assert.equal(f.storage.getItem(systemWorkflowDraftKey(profile)), raw); assert.deepEqual(f.store.getHistory(), history);
+  assert.deepEqual(f.store.getDraft(), before); assert.equal(f.storage.getItem(studioDraftKey(profile)), raw); assert.deepEqual(f.store.getHistory(), history);
   f.fail(false);
   const external = { ...before, identityPresentation: { ...before.identityPresentation, alias: 'Changed elsewhere' } };
-  f.storage.setItem(systemWorkflowDraftKey(profile), JSON.stringify(external));
+  f.storage.setItem(studioDraftKey(profile), JSON.stringify(external));
   assert.equal(f.store.restoreBackup(backup, { expectedGeneration: generation }), false);
   assert.equal(f.store.getLastCommitFailure(), 'changed'); assert.deepEqual(f.store.getHistory(), history);
   f.store.reload();
@@ -63,11 +63,11 @@ test('failed and stale replacement leave accepted content, saved bytes and undo 
   assert.deepEqual(f.store.getDraft(), external);
 });
 test('corruption requires the reviewed fingerprint and can be replaced without first deleting saved bytes', () => {
-  const f = setup('{corrupt'), fingerprint = f.store.getRecordState().fingerprint, draft = createEmptySystemWorkflowDraft(profile);
+  const f = setup('{corrupt'), fingerprint = f.store.getRecordState().fingerprint, draft = createEmptyStudioDraft(profile);
   assert.equal(f.store.restoreBackup(draft, { expectedGeneration: 0 }), false);
   f.fail(true);
   assert.equal(f.store.restoreBackup(draft, { expectedGeneration: 0, expectedFingerprint: fingerprint }), false);
-  assert.equal(f.storage.getItem(systemWorkflowDraftKey(profile)), '{corrupt');
+  assert.equal(f.storage.getItem(studioDraftKey(profile)), '{corrupt');
   f.fail(false);
   assert.equal(f.store.restoreBackup(draft, { expectedGeneration: 0, expectedFingerprint: fingerprint }), true);
   assert.deepEqual(f.store.getDraft(), currentStudioDraft(draft));
@@ -76,7 +76,7 @@ test('restore rejects profile switches and never accepts unreadable storage as e
   const f = setup(), draft = f.store.getDraft(); f.store.setProfileAddress(other);
   assert.equal(f.store.restoreBackup(draft, { expectedGeneration: f.store.getGeneration() }), false);
   assert.equal(f.records.size, 0);
-  const unavailable = createSystemWorkflowDraftStore({ profileAddress: profile, storage: { getItem() { throw Error('blocked'); }, setItem() { assert.fail('must not write'); } } });
+  const unavailable = createStudioDraftStore({ profileAddress: profile, storage: { getItem() { throw Error('blocked'); }, setItem() { assert.fail('must not write'); } } });
   assert.equal(unavailable.restoreBackup(draft, { expectedGeneration: 0 }), false);
 });
 
@@ -123,17 +123,17 @@ test('merge keeps local order, nested filing, selections and shared work when a 
 });
 
 test('opening a mixed single Studio draft preserves artwork and only saves current fields', () => {
-  const draft = createEmptySystemWorkflowDraft(profile);
+  const draft = createEmptyStudioDraft(profile);
   draft.composition = createStudioComposition('bento');
   const raw = JSON.stringify({ ...draft, reception: { invalid: true } });
   const { store, records } = setup(raw);
   assert.equal(store.getRecordState().status, 'valid');
-  assert.equal(records.get(systemWorkflowDraftKey(profile)), raw);
+  assert.equal(records.get(studioDraftKey(profile)), raw);
   assert.deepEqual(store.getDraft(), currentStudioDraft(draft));
   assert.equal(Object.hasOwn(store.getDraft(), 'composition'), false);
   assert.equal(Object.hasOwn(store.getDraft(), 'reception'), false);
   assert.ok(store.renameWorkbench('The Last one'));
-  const saved = records.get(systemWorkflowDraftKey(profile));
+  const saved = records.get(studioDraftKey(profile));
   assert.doesNotMatch(saved, /"reception"/iu);
   const copy = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
   assert.deepEqual(copy.draft.workbenches[0].content.cells, draft.composition.cells);

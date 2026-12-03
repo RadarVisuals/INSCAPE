@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
 import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
 import { uploadProfileDocument } from './profileDocumentUploadClient.js';
@@ -13,7 +13,7 @@ const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 const document = buildProfileDocumentV9({
   profileAddress: PROFILE, assetRecords: [], profileIdentity: { name: 'Upload client test' },
   createdAt: 1, exportedAt: 2,
-  systemWorkflowDraft: createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' }),
+  studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
 });
 
 function clientFixture({ snapshot = document, challenge = uploadTestChallenge(snapshot), upload = () => Response.json({ cid: CID }, { status: 201 }) } = {}) {

@@ -1,8 +1,8 @@
 export const OWNER_RUNTIME_MODULES = [
-  '/src/studio/OwnerSystemWorkflowShell.jsx',
+  '/src/studio/EditorShell.jsx',
   '/src/library/state/useLibraryStore.js',
   '/src/keeper/signals/state/useSignalStore.js',
-  '/src/studio/editor/OwnerSystemWorkflowRuntime.jsx'
+  '/src/studio/editor/EditorRuntime.jsx'
 ];
 export const STANDALONE_WALLET_SOURCE = 'src/wallet/standaloneWalletSession.js';
 const normalize = (id) => id.replaceAll('\\', '/');

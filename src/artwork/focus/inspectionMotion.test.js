@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { animateLatticeProductionFocus, latticeProductionFocusOpeningProgress, LATTICE_PRODUCTION_FOCUS_OPENING_MS } from './latticeProductionFocusArtworkMotion.js';
+import { animateLatticeProductionFocus, latticeProductionFocusOpeningProgress, LATTICE_PRODUCTION_FOCUS_OPENING_MS } from './focusArtworkMotion.js';
 
 function clock() {
   let now = 0, id = 0;

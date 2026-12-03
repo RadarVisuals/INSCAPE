@@ -1,7 +1,7 @@
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 import { addShape, editShape } from '../shape/shapeSession.js';
 import { addTextModule } from '../text/textSession.js';
 import { createArticle } from '../text/domain/article.js';
@@ -9,7 +9,7 @@ import { draftChanges, applyDraftChanges } from './draftHistory.js';
 const profile = '0x1111111111111111111111111111111111111111';
 function setup() {
   const values = new Map(), storage = { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) };
-  return { storage, values, store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }) };
+  return { storage, values, store: createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 function rename(store, name) {
   const current = store.getDraft().shapes[0];
@@ -26,7 +26,7 @@ test('chronological undo crosses Shape and Text and persists successful restorat
   assert.equal(store.undo(), true); assert.deepEqual(store.getDraft(), before);
   assert.equal(store.redo(), true); assert.equal(store.getDraft().shapes[0].name, 'My shape');
   assert.equal(store.redo(), true); assert.equal(store.getDraft().texts.length, 1);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), store.getDraft());
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), store.getDraft());
 });
 
 test('failed writes and external edits preserve both draft and history', () => {

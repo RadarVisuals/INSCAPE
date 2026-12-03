@@ -1,4 +1,4 @@
-import { focusedViewerRectangle, focusViewerPresentationDimensions } from '../../artwork/focus/latticeFocusViewer.js';
+import { focusedViewerRectangle, focusViewerPresentationDimensions } from '../../artwork/focus/focusViewer.js';
 
 // The artwork and its inspection controls share the same fitted destination.
 export function displayLiftRectangle(entry, viewport) {

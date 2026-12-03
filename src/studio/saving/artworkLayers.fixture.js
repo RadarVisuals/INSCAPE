@@ -1,7 +1,7 @@
 import { createStudioDraft } from './domain/studioComposition.js';
 import { createArticle } from '../text/domain/article.js';
 import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 export const layersProfile = `0x${'1'.repeat(40)}`;
 export function layersDraft() {
   const draft = createStudioDraft(layersProfile);

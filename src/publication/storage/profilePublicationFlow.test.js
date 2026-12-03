@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { keccak256 } from 'viem';
-import { createBlankWorkbenchDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createBlankWorkbenchDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9Asset } from '../domain/profileDocumentV9Asset.js';
 import { filledAssets, filledProfile } from '../../studio/saving/fixtures/reviewPublicationAssets.js';
 import { createArticle } from '../../studio/text/domain/article.js';
@@ -25,7 +25,7 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
   // are replaced. No external upload or transaction can occur in this test.
   const draft = createBlankWorkbenchDraft(filledProfile);
   const build = () => buildProfileDocumentV9({ profileAddress: filledProfile,
-    systemWorkflowDraft: draft, assetRecords: filledAssets, createdAt: 1, exportedAt: 2 });
+    studioDraft: draft, assetRecords: filledAssets, createdAt: 1, exportedAt: 2 });
   const asset = buildProfileDocumentV9Asset(filledAssets[0], filledAssets[0].id);
   draft.imageModules = [{ id: 'image:flow', name: 'Published image', width: 640, height: 480, visibility: 'PUBLIC',
     artwork: { id: 'artwork:flow', asset: structuredClone(asset),

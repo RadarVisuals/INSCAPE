@@ -26,7 +26,7 @@ export function SharedDisplayToolsLauncher({ readOnly = false, onOpen }) {
         onOpen?.();
         tools.command(id.slice(5), true, trigger.current);
         setAnchor(null);
-      }} systemWorkflowOverlay />, document.body)}</>;
+      }} studioOverlay />, document.body)}</>;
 }
 const Context = createContext(null);
 export const useSharedDisplayTools = () => useContext(Context);

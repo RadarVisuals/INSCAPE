@@ -1,5 +1,5 @@
-import { fitNativeMediaRectangle } from './latticeGeometry.js';
-import { projectCroppedMediaRectangle } from './latticeCrop.js';
+import { fitNativeMediaRectangle } from './focusGeometry.js';
+import { projectCroppedMediaRectangle } from './focusCrop.js';
 
 // A free resize retains the original fitting frame, then scales that image
 // into the new opening. This preserves transparent margins and crop focus.

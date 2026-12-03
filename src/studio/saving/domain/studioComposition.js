@@ -5,7 +5,7 @@ import { COMPOSITION_LAYOUT_KEYS, validCompositionEditorDocument, createComposit
 import { applyCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS } from '../../composition/compositionLayoutGenerator.js';
 import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
-import { assertValidSystemWorkflowDraft, createBlankWorkbenchDraft } from './systemWorkflowDraft.js';
+import { assertValidStudioDraft, createBlankWorkbenchDraft } from './studioDraft.js';
 import { DEFAULT_WORKBENCH_AREA } from './workbenchArea.js';
 
 export function createStudioComposition(layout) {
@@ -24,12 +24,12 @@ export function createStudioDraft(profileAddress, layout = 'canvas') {
 // Neither shape is retained as an editing mode. Conflicting IDs fail explicitly:
 // opening a workspace never overwrites or renames authored content to fit it.
 export function currentStudioDraft(input, livePresentation) {
-  if (Array.isArray(input?.cells) && !Object.hasOwn(input, 'composition')) return assertValidSystemWorkflowDraft(input);
+  if (Array.isArray(input?.cells) && !Object.hasOwn(input, 'composition')) return assertValidStudioDraft(input);
   const { composition: saved, ...base } = input || {};
   const composition = saved === undefined ? undefined : compositionArtworkFields(saved);
   if (saved !== undefined && (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(base, key)) || !validCompositionEditorDocument(composition)))
     throw new Error('Invalid saved Studio composition. Its stored copy has been kept.');
-  const outer = assertValidSystemWorkflowDraft(base);
+  const outer = assertValidStudioDraft(base);
   const { version, ...blank } = createStudioComposition('canvas');
   const mergeRecords = (first = [], second = []) => {
     const result = [...first];
@@ -66,5 +66,5 @@ export function currentStudioDraft(input, livePresentation) {
   if (outer.workbench?.keeperDocks) next.workbench.keeperDocks = outer.workbench.keeperDocks;
   const locks = [...new Set([...(outer.workbench?.lockedLayerIds || []), ...(composition?.workbench.lockedLayerIds || [])])];
   if (locks.length) next.workbench.lockedLayerIds = locks;
-  return assertValidSystemWorkflowDraft(next);
+  return assertValidStudioDraft(next);
 }

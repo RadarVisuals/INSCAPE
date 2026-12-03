@@ -4,7 +4,7 @@ import { GripVertical } from 'lucide-react';
 import { useWorkbenchView, workbenchModuleTransform, useWorkbenchViewRegistration } from '../editor/WorkbenchViewContext.js';
 import { useWorkbenchPlacement, useWorkbenchMovementSnap } from '../editor/WorkbenchPlacement.jsx';
 import { imageWindowGeometry, imageWindowPosition, imagePaintGeometry, resizeImageGeometry } from './imageWindowGeometry.js';
-import { WORKBENCH_RESIZE_EDGES, workbenchResizeControl } from '../editor/ownerSystemWorkflowWindowGeometry.js';
+import { WORKBENCH_RESIZE_EDGES, workbenchResizeControl } from '../editor/editorWindowGeometry.js';
 import { useWorkbenchCamera } from '../editor/WorkbenchCamera.jsx';
 import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
 import ImageEditingControls from './ImageEditingControls.jsx';

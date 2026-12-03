@@ -1,8 +1,8 @@
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
-import { createEmptySystemWorkflowDraft, validateSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
+import { createEmptyStudioDraft, validateStudioDraft } from './domain/studioDraft.js';
 import { createCompositionEditorDocument, projectCompositionEditorDocument, validCompositionEditorDocument } from '../composition/compositionEditorDocument.js';
 import { addShape } from '../shape/shapeSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
@@ -15,7 +15,7 @@ const profile = '0x' + 'a'.repeat(40);
 function fixture() {
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   const store = createCompositionEditorScope(root);
   assert.equal(store.getSnapshot(), root.getSnapshot());
   const save = (change, label) => {
@@ -45,7 +45,7 @@ test('ordinary module writes and cell membership share a draft, history and relo
   assert.ok(store.getSnapshot().workbench.imageModules.some(item => item.id === image));
   assert.deepEqual(store.getSnapshot().cells, withCell.cells);
   const after = store.getSnapshot();
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), after);
   save(draft => { draft.cells = []; }, 'Remove cell membership');
   assert.deepEqual(store.getSnapshot().texts, after.texts);
   assert.deepEqual(store.getSnapshot().workbench, after.workbench);
@@ -76,8 +76,8 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   assert.equal(draft.keeperDocks[0].id, keeper);
   assert.ok(draft.workbenchIndex.open);
   assert.deepEqual(draft.workbenchGroups[0].memberIds, [text, artwork]);
-  assert.equal(validateSystemWorkflowDraft(draft).valid, true);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot(), draft);
+  assert.equal(validateStudioDraft(draft).valid, true);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), draft);
 });
 
 test('the shared model rejects invalid membership, geometry and competing artwork envelopes', () => {
@@ -96,7 +96,7 @@ test('the shared model rejects invalid membership, geometry and competing artwor
     draft => { draft.unrecognizedDocumentField = true; },
   ]) {
     const candidate = structuredClone(before); change(candidate);
-    assert.equal(validateSystemWorkflowDraft(candidate).valid, false);
+    assert.equal(validateStudioDraft(candidate).valid, false);
     assert.equal(store.commitCompletedOperation(candidate, { expectedGeneration: store.getGeneration() }), false);
     assert.deepEqual(store.getSnapshot(), before);
     assert.deepEqual(store.getHistory(), history);

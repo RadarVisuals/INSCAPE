@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWorkbenchLayout, saveWorkbenchLayout } from './workbenchLayoutStorage.js';
 import { workbenchLayoutKey } from '../saving/workbenchLayoutKey.js';
-import { createEmptySystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { createArticle } from '../text/domain/article.js';
 const profile = `0x${'1'.repeat(40)}`;
 const storage = () => { const map = new Map(); return { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) }; };
 
 test('local layout survives reload without mutating authored content or publication layout', () => {
-  const store = storage(), draft = createEmptySystemWorkflowDraft(profile);
+  const store = storage(), draft = createEmptyStudioDraft(profile);
   draft.texts = [{ id: 'text:one', article: createArticle(), visibility: 'PRIVATE' }];
   const before = structuredClone(draft);
   const layout = createDefaultWorkbenchPresentation(); layout.identity.window.left = 211;
@@ -21,7 +21,7 @@ test('local layout survives reload without mutating authored content or publicat
   assert.equal(loadWorkbenchLayout(`0x${'2'.repeat(40)}`, draft, store).layout, null);
 });
 test('removed modules never return from cached geometry; restored authored layouts invalidate the local view', () => {
-  const store = storage(), draft = createEmptySystemWorkflowDraft(profile);
+  const store = storage(), draft = createEmptyStudioDraft(profile);
   draft.texts = [{ id: 'text:one', article: createArticle(), visibility: 'PRIVATE' }];
   const layout = createDefaultWorkbenchPresentation(); layout.texts = [createTextPresentation('text:one')];
   const views = { 'text:one': { mode: 'read' } };
@@ -33,7 +33,7 @@ test('removed modules never return from cached geometry; restored authored layou
   assert.equal(loadWorkbenchLayout(profile, { ...draft, workbench: createDefaultWorkbenchPresentation() }, store).layout, null);
 });
 test('invalid and unreadable layouts remain intact, and failed writes are reported', () => {
-  const store = storage(), draft = createEmptySystemWorkflowDraft(profile);
+  const store = storage(), draft = createEmptyStudioDraft(profile);
   store.setItem(workbenchLayoutKey(profile), 'broken');
   assert.equal(loadWorkbenchLayout(profile, draft, store).blocked, true);
   assert.equal(store.getItem(workbenchLayoutKey(profile)), 'broken');

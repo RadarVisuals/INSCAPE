@@ -431,7 +431,7 @@ function entryKey(manifest) {
 }
 
 function ownerKey(manifest) {
-  const ownerPaths = ['src/studio/OwnerSystemWorkflowShell.jsx'];
+  const ownerPaths = ['src/studio/EditorShell.jsx'];
   const key = Object.keys(manifest).find((candidate) => ownerPaths.some((path) => normalize(candidate).endsWith(`/${path}`)
     || normalize(candidate) === path)) || Object.keys(manifest).find((candidate) => {
     const record = manifest[candidate];
@@ -464,7 +464,7 @@ export async function measureWorkspaceRoutes(outputDirectory, manifest, initialK
   const routes = {
     publicAbout: 'src/profile/ProfileOverview.jsx',
     publicGallery: 'src/profile/PublishedCanvasGallery.jsx',
-    studioEditing: 'src/studio/editor/OwnerSystemWorkflowRuntime.jsx',
+    studioEditing: 'src/studio/editor/EditorRuntime.jsx',
   };
   const startupJs = new Set([...initialKeys].map(key => manifest[key].file));
   const startupCss = new Set(cssFiles(manifest, initialKeys));

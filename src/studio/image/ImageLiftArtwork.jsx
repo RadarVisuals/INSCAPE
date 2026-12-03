@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import LatticeProductionFocusArtwork from '../../artwork/focus/LatticeProductionFocusArtwork.jsx';
+import FocusArtwork from '../../artwork/focus/FocusArtwork.jsx';
 import { displayLiftRectangle } from '../editor/displayLiftGeometry.js';
 import { interpolateLatticeProductionFocusRectangle, animateLatticeProductionFocus,
-  projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/latticeProductionFocusArtworkMotion.js';
-import { renderedSystemWorkflowCssTransform } from '../saving/systemWorkflowTransform.js';
+  projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
+import { renderedStudioCssTransform } from '../saving/studioTransform.js';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
 
 const svgProjection = (entry, geometry, progress) => {
@@ -12,7 +12,7 @@ const svgProjection = (entry, geometry, progress) => {
   const media = projectLatticeProductionFocusMediaMotion(entry.placement, entry.focusDimensions, { ...geometry, currentRectangle: rectangle, progress });
   return { rectangle, viewport: geometry.viewport,
     mediaStyle: { ...media.rectangle, left: media.rectangle.left + rectangle.left,
-      top: media.rectangle.top + rectangle.top, transform: renderedSystemWorkflowCssTransform(media) } };
+      top: media.rectangle.top + rectangle.top, transform: renderedStudioCssTransform(media) } };
 };
 
 // Presentation-only geometry in the Stage's local coordinates, including when
@@ -124,6 +124,6 @@ export default function ImageLiftArtwork({ scene, source, entry, closing, reduce
     geometry.sourceRectangle, geometry.focusedRectangle, progress);
   return createPortal(<div aria-hidden="true" className="system-workflow__lift-artwork"
     ref={artworkRef} style={{ ...(liveSvg ? { left: 0, top: 0, ...geometry.viewport } : currentRectangle), visibility: ready || liveSvg ? 'visible' : 'hidden' }}>
-    {!liveSvg && <LatticeProductionFocusArtwork entry={entry} onArtworkReady={() => setReady(true)} motion={{ ...geometry, currentRectangle, progress }} />}
+    {!liveSvg && <FocusArtwork entry={entry} onArtworkReady={() => setReady(true)} motion={{ ...geometry, currentRectangle, progress }} />}
   </div>, host);
 }

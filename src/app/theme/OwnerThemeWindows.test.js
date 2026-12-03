@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const browserStyles = readFileSync(new URL('../../library/browser/browserWorkspace.css', import.meta.url), 'utf8');
-const menuStyles = readFileSync(new URL('../../artwork/focus/latticeMenuSurface.css', import.meta.url), 'utf8');
+const menuStyles = readFileSync(new URL('../../artwork/focus/focusMenuSurface.css', import.meta.url), 'utf8');
 const tokenStyles = readFileSync(new URL('./inscapeTokens.css', import.meta.url), 'utf8');
 
 test('central typography exposes only the approved interface and technical faces', () => {

@@ -48,7 +48,7 @@ export function buildProfileDocumentV9Candidate({
   profileAddress,
   profileIdentity,
   revision = 1,
-  systemWorkflowDraft,
+  studioDraft,
   workbench,
 }) {
   const address = normalizeProfileAddress(profileAddress);
@@ -56,7 +56,7 @@ export function buildProfileDocumentV9Candidate({
   if (!Number.isSafeInteger(revision) || revision < 1) {
     throw publicationError('INSCAPE_PROFILE_REVISION_INVALID', 'Profile document revision must be a positive integer');
   }
-  const draft = currentStudioDraft(systemWorkflowDraft);
+  const draft = currentStudioDraft(studioDraft);
   if (draft.profileAddress !== address) {
     throw new TypeError('The System Workflow draft must match the profile document authority');
   }

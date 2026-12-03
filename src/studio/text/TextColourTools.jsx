@@ -2,7 +2,7 @@ import { useEffect, useReducer } from 'react';
 import InspectorColourControls from '../colour/InspectorColourControls.jsx';
 import CommittedColourControls from '../colour/CommittedColourControls.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
-import { OwnerSystemWorkflowSelectMenu } from '../editor/OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { ARTICLE_STYLE_ROLES, textAppearance } from './domain/article.js';
 import { beginArticleColour, setArticleColour } from './articleColourGesture.js';
 
@@ -57,7 +57,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
   </EditorToolbarPopover>;
   return <>
     <div className="workbench-inspector-row workbench-color-target"><span>Apply to</span>
-      <OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Color target" value={target} onChange={onTarget}
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Color target" value={target} onChange={onTarget}
         options={[{ value: 'body', label: selection?.empty ? 'Text at cursor' : 'Selected text', disabled: !bodyAvailable },
           { value: 'default', label: 'Article default text' }, { value: 'title', label: 'Article title' },
           ...(containerControls ? [{ value: 'background', label: 'Text box background' }] : []),
@@ -65,7 +65,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
     </div>
     {body && colors.size > 1 && <p>Mixed colors</p>}
     {target === 'background' && <div className="workbench-inspector-row"><span>Background</span>
-      <OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Text background" disabled={disabled} value={appearance.background === null ? 'none' : 'color'}
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Text background" disabled={disabled} value={appearance.background === null ? 'none' : 'color'}
         options={[{ value: 'none', label: 'None' }, { value: 'color', label: 'Color' }]}
         onChange={value => onChange(changeAppearance({ color: value === 'none' ? null : '#101111' }))} />
     </div>}

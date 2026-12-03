@@ -1,4 +1,4 @@
-import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/latticeCrop.js';
+import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isRecord as record, hasExactKeys as exactKeys, hasAllowedKeys as allowedKeys } from '../../app/recordValidation.js';
 import { compositionReferenceCount } from '../../studio/composition/compositionReferenceCount.js';
 import { COMPOSITION_LAYOUT_KEYS, validCompositionArtwork, validCompositionEditorDocument } from '../../studio/composition/compositionEditorDocument.js';
@@ -12,7 +12,7 @@ import { normalizeProfileAddress } from '../../library/config.js';
 import {
   SYSTEM_WORKFLOW_LIMITS,
   SYSTEM_WORKFLOW_SURFACE_IDS,
-} from '../../studio/saving/domain/systemWorkflowDraft.js';
+} from '../../studio/saving/domain/studioDraft.js';
 import {
   INSCAPE_PROFILE_DOCUMENT_TYPE,
   INSCAPE_PROFILE_DOCUMENT_VERSION,

@@ -1,22 +1,22 @@
-import { ownerSystemWorkflowDecodedAsset } from './ownerSystemWorkflowAssetDimensions.js';
+import { editorDecodedAsset } from './editorAssetDimensions.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 
 async function projectCanvas({ current, draft, profileAddress, workbench, library, publicationProfile }) {
   const { records, decodedDimensions } = library;
-  const { buildOwnerSystemWorkflowPreviewDocument } =
-    await import('../ownerSystemWorkflowPreviewDocument.js');
+  const { buildEditorPreviewDocument } =
+    await import('../editorPreviewDocument.js');
   if (!current()) return null;
   const previewRecords = records.map(asset =>
-    ownerSystemWorkflowDecodedAsset(
+    editorDecodedAsset(
       asset,
       decodedDimensions.get(asset?.id)
     )
   );
-  return buildOwnerSystemWorkflowPreviewDocument({
+  return buildEditorPreviewDocument({
     assetRecords: previewRecords,
     profile: publicationProfile,
     profileAddress,
-    systemWorkflowDraft: draft,
+    studioDraft: draft,
     workbench,
   });
 }

@@ -2,7 +2,7 @@ import { drawnCellArgs, drawOuterCell } from './fixtures/cellDrawing.js';
 import { moveCompositionBentoCell, compositionBentoKeyboardTarget } from './compositionBentoInsertion.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings } from './compositionBento.js';
@@ -21,7 +21,7 @@ const profile = '0x' + '7'.repeat(40);
 function fixture(count = 6, seed = 42) {
   const data = new Map(); let failure = false;
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { if (failure) throw Error('Full'); data.set(key, value); }, removeItem: key => data.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
+  const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   let columns = Math.min(4, Math.ceil(Math.sqrt(count)));
   while (count % columns) columns--;
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, columns, rows: count / columns }, seed, scope.getGeneration());
@@ -85,7 +85,7 @@ test('one Bento cell retains overlapping independent Images when one artwork is 
   assert.deepEqual(compositionModuleWindow(after, first), compositionModuleWindow(after, second));
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after);
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release(); scope.release();
 });
 
@@ -128,7 +128,7 @@ test('deleting a spanning cell preserves its gap and live neighbouring artwork a
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition().cells, before.cells);
   assert.equal(compositionModuleWindow(scope.getComposition(), image).left, frame.left + 10);
   assert.equal(scope.redo(), true); assert.deepEqual(scope.getComposition(), after);
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
   const remaining = scope.getCells().map(cell => cell.id);
   editArtworkLayers(scope, profile, { type: 'delete', ids: remaining });
@@ -258,7 +258,7 @@ test('unequal-width merge fits native contents, preserves privacy and saves alig
   assert.deepEqual(root.getDraft().workbenches, canvases);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
@@ -348,7 +348,7 @@ test('merge preserves native content, locked members, ordering, publication and 
   assert.deepEqual(root.getDraft().workbenches, canvases);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before); assert.ok(scope.redo());
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), merged); reopened.release();
 });
 
@@ -422,7 +422,7 @@ test('Frameless Composition and cell outlines persist together without altering 
     assert.equal(validCompositionArtwork({ ...value, showFrame }), false);
   }
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), value);
   reopened.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, ...compositionBentoSettings(value), showFrame: false }, 15, reopened.getGeneration());
   assert.equal(reopened.getComposition().showFrame, false); reopened.release();
@@ -480,7 +480,7 @@ test('size, gutter, margin and radius preserve cell dimensions and survive publi
   assert.ok(validCompositionArtwork(projectCompositionEditorDocument(value), true));
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), value); reopened.release();
 });
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
@@ -527,7 +527,7 @@ test('adding a full-height column grows the canvas, preserves sizes and carries 
   assert.ok(validCompositionArtwork(projectCompositionEditorDocument(after), true));
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
@@ -553,7 +553,7 @@ test('a new bottom row extends the canvas without resizing existing rows or cont
   assert.ok(compositionBentoDividers(after).some(d => d.axis === 'y' && d.after.includes(after.cells.at(-1).id)));
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
@@ -663,7 +663,7 @@ test('cell height changes crop stationary text through preview, save, Undo and r
       assert.ok(Math.abs((r.top + r.height - t.top - t.height) / r.height - gap / cell.height) < .001,
         'the public projection preserves the overflow instead of pulling text back inside');
     }
-    const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+    const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
     assert.deepEqual(reopened.getComposition(), saved); reopened.release();
     assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
     assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), saved);
@@ -743,7 +743,7 @@ test('moving past the right edge keeps both text slots stacked in place, with re
   assert.deepEqual(after.texts, origin.texts); assert.equal(after.cells.find(c => c.id === top).members.includes(text), true);
   assert.ok(after.workbench.area.width > origin.workbench.area.width);
   assert.deepEqual(b, compositionModuleWindow(origin, top)); assert.deepEqual(c, compositionModuleWindow(origin, bottom)); assert.deepEqual(root.getDraft().workbenches, other);
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), origin); assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
 });
@@ -836,7 +836,7 @@ test('Composition frame colors save atomically with undo, publication, recovery 
     assert.equal(validCompositionArtwork({ ...saved, [key]: invalid }), false);
   }
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), saved);
   reopened.generateCellLayout(COMPOSITION_LAYOUT_DEFAULTS, 15, reopened.getGeneration());
   for (const key of Object.keys(colors)) assert.equal(reopened.getComposition()[key], colors[key]);
@@ -870,7 +870,7 @@ test('outer frame radius is independent of cell radii and survives history, stor
   edit('settings', { frameRadius: 0 }); assert.ok(scope.getComposition().cells.every(cell => cell.radius === 12));
   assert.ok(scope.undo());
   const last = structuredClone(scope.getComposition()); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), last);
   reopened.generateCellLayout(COMPOSITION_LAYOUT_DEFAULTS, 15, reopened.getGeneration());
   assert.equal(reopened.getComposition().frameRadius, 32); reopened.release();
@@ -900,7 +900,7 @@ for (const opacityKey of ['surfaceOpacity', 'frameOpacity']) test(`${opacityKey}
     assert.equal(validCompositionArtwork({ ...transparent, [opacityKey]: surfaceOpacity }), false);
   }
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), transparent); reopened.release();
 });
 
@@ -927,7 +927,7 @@ test('cell grain coverage is independent of fill opacity and survives history, p
   assert.ok(validCompositionArtwork(published, true));
   assert.equal(restoreCompositionEditorDocument(published).cells.find(cell => cell.id === id).grainOverContent, false);
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), saved); reopened.release();
 });
 
@@ -956,7 +956,7 @@ for (const side of ['top', 'bottom']) test('Drawing ' + side + ' accepts odd-hei
   root.undo(); assert.deepEqual(scope.getComposition(), before);
   root.redo(); assert.deepEqual(scope.getComposition(), after);
   scope.release();
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.getDraft(), after);
 });
 
@@ -985,7 +985,7 @@ for (const side of ['left', 'right', 'top', 'bottom']) test('Drawing ' + side + 
   assert.deepEqual(root.getDraft().workbenches, canvases);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
@@ -1005,7 +1005,7 @@ for (const edge of ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']) test('outer fra
   assert.equal(next.height, old.height + (/[ns]/.test(edge) ? 30 : 0));
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 

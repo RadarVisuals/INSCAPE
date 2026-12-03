@@ -3,7 +3,7 @@ import { keccak256, stringToHex } from 'viem';
 import { currentStudioDraft } from './domain/studioComposition.js';
 import { FIRST_WORKBENCH_ID, currentLocalDraft, isWorkbenchCollection, assertValidWorkbenchCollection,
   projectWorkbenchDraft, replaceWorkbenchDraft } from './domain/workbenchCollection.js';
-import { validateSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { validateStudioDraft } from './domain/studioDraft.js';
 
 /** @typedef {import('../../types/workbench.js').WorkflowDraft} WorkflowDraft */
 /** @typedef {import('../../types/workbench.js').WorkbenchCollection} WorkbenchCollection */
@@ -20,7 +20,7 @@ export const SYSTEM_WORKFLOW_RECORD_STATUS = Object.freeze({
 
 /** @param {unknown} candidate @param {string} profileAddress @returns {{value: WorkflowDraft | null, errors: {path: string, code: string, message?: string}[]}} */
 export function validateStoredDraft(candidate, profileAddress) {
-  const validation = validateSystemWorkflowDraft(candidate);
+  const validation = validateStudioDraft(candidate);
   if (!validation.valid) return validation;
   return validation.value.profileAddress === profileAddress ? validation : {
     value: null, errors: [{ path: 'profileAddress', code: 'profile_mismatch' }],

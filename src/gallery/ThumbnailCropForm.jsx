@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
-import { normalizeCropForMask } from '../artwork/focus/latticeCrop.js';
-import { createSystemWorkflowCropPanGesture, updateSystemWorkflowCropPanGesture, SYSTEM_WORKFLOW_DEFAULT_CROP } from '../studio/saving/systemWorkflowCrop.js';
+import { normalizeCropForMask } from '../artwork/focus/focusCrop.js';
+import { createStudioCropPanGesture, updateStudioCropPanGesture, SYSTEM_WORKFLOW_DEFAULT_CROP } from '../studio/saving/studioCrop.js';
 import './thumbnailCrop.css';
 
 export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCancel }) {
@@ -24,13 +24,13 @@ export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCa
       onPointerDown={event => {
         if (event.button !== 0) return;
         event.preventDefault(); event.currentTarget.focus(); event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { id: event.pointerId, start: crop, gesture: createSystemWorkflowCropPanGesture({
+        drag.current = { id: event.pointerId, start: crop, gesture: createStudioCropPanGesture({
           mask: mask(), media: model.area, previewCrop: normalizeCropForMask(value, mask(), model.area),
         }, { x: event.clientX, y: event.clientY }) };
       }}
       onPointerMove={event => {
         if (drag.current?.id !== event.pointerId) return;
-        drag.current.gesture = updateSystemWorkflowCropPanGesture(drag.current.gesture, { x: event.clientX, y: event.clientY });
+        drag.current.gesture = updateStudioCropPanGesture(drag.current.gesture, { x: event.clientX, y: event.clientY });
         if (drag.current.gesture.activated) setCrop(drag.current.gesture.previewCrop);
       }}
       onPointerUp={() => { drag.current = null; }}

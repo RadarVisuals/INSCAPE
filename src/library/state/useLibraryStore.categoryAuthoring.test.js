@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyWorkspace } from '../domain/libraryWorkspace.js';
 import { loadLibraryWorkspace } from '../storage/libraryWorkspaceStorage.js';
-import { createOwnerLatticeCategoryCommands } from '../useOwnerLatticeBrowser.js';
+import { createLibraryCategoryCommands } from '../useLibraryBrowser.js';
 import { flushLibraryWorkspace, resetLibraryStoreForTests, useLibraryStore } from './useLibraryStore.js';
-import { adaptLatticeProductionBrowserData } from '../browser/latticeProductionBrowserAdapter.js';
+import { adaptLatticeProductionBrowserData } from '../browser/libraryBrowserAdapter.js';
 import { categoryMembershipState } from '../browser/browserWorkspaceModel.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -17,7 +17,7 @@ test('a chosen image narrows a whole asset, persists independently, and removes 
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
   useLibraryStore.setState({ assets: [{ id: ASSET_ID }] });
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const id = commands.createCategory('Chosen images');
   commands.setCategoryAsset(id, ASSET_ID, true);
   const first = 'https://art.test/pose-2.webp', second = 'https://art.test/pose-5.webp';
@@ -40,7 +40,7 @@ test('image filing rejects unavailable identity, unsafe media and an obsolete pr
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
   useLibraryStore.setState({ assets: [{ id: ASSET_ID }] });
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const id = commands.createCategory('Images'); storage.writes.length = 0;
   assert.equal(commands.setCategoryImage(id, SECOND_ASSET_ID, 'https://art.test/pose.webp', true), false);
   assert.equal(commands.setCategoryImage(id, ASSET_ID, 'javascript:alert(1)', true), false);
@@ -67,7 +67,7 @@ test('owner category boundary creates private, renames, changes visibility, and 
   useLibraryStore.setState({ assets: preservedAssets, workspace: {
     ...createEmptyWorkspace(PROFILE), canvas: preservedCanvas, tables: preservedTables,
   } });
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
 
   const categoryId = commands.createCategory('  Exhibition  ');
   assert.ok(categoryId);
@@ -90,7 +90,7 @@ test('owner category boundary creates private, renames, changes visibility, and 
 test('membership add/remove is stable-ID based and repeated commands perform no additional writes', async () => {
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const categoryId = commands.createCategory('Membership');
   assert.equal(commands.setCategoryAsset(categoryId, ASSET_ID, true), true);
   assert.equal(flushLibraryWorkspace(), true);
@@ -108,7 +108,7 @@ test('membership add/remove is stable-ID based and repeated commands perform no 
 test('section commands persist profile-scoped category organization and return categories to root on delete', () => {
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const firstId = commands.createCategory('First'); const secondId = commands.createCategory('Second');
   const archiveId = commands.createSection('Archive'); const currentId = commands.createSection('Current');
   assert.ok(archiveId); assert.ok(currentId);
@@ -127,7 +127,7 @@ test('section commands persist profile-scoped category organization and return c
 test('invalid input, cancellation, and stale captured callbacks produce zero writes', async () => {
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
-  const captured = createOwnerLatticeCategoryCommands(PROFILE);
+  const captured = createLibraryCategoryCommands(PROFILE);
   assert.equal(captured.createCategory('   '), null);
   assert.equal(captured.renameCategory('missing', '  '), false);
   await delay(220);
@@ -148,7 +148,7 @@ test('bulk category membership validates the canonical asset set and schedules o
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
   useLibraryStore.setState({ assets: [{ id: ASSET_ID }, { id: SECOND_ASSET_ID }] });
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const categoryId = commands.createCategory('Bulk');
   flushLibraryWorkspace(); storage.writes.length = 0;
   assert.equal(commands.setCategoryAssets(categoryId, [ASSET_ID, SECOND_ASSET_ID, ASSET_ID], true), true);
@@ -166,7 +166,7 @@ test('bulk category membership accepts a created-only stable ID explicitly suppl
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
   useLibraryStore.setState({ assets: [{ id: ASSET_ID }] });
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const categoryId = commands.createCategory('Created works');
   assert.equal(commands.setCategoryAssets(categoryId, [SECOND_ASSET_ID], true, [SECOND_ASSET_ID]), true);
   assert.deepEqual(useLibraryStore.getState().workspace.folders[0].assetIds, [SECOND_ASSET_ID]);
@@ -177,7 +177,7 @@ test('bulk category membership accepts a created-only stable ID explicitly suppl
 test('creating within a section persists one complete organization and rejects stale destinations', () => {
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const sectionId = commands.createSection('Scenes');
   storage.writes.length = 0;
   const id = commands.createCategory('Lunar Desert', sectionId);
@@ -201,7 +201,7 @@ test('creating within a section persists one complete organization and rejects s
 test('moving a folder selection commits both memberships together, including an already-filed image', () => {
   const storage = memoryStorage();
   resetLibraryStoreForTests(PROFILE, storage);
-  const commands = createOwnerLatticeCategoryCommands(PROFILE);
+  const commands = createLibraryCategoryCommands(PROFILE);
   const parent = commands.createCategory('Parent');
   const child = commands.createCategory('Child', null, parent);
   const sibling = commands.createCategory('Other');

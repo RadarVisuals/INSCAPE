@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS as defaults } from './compositionLayoutGenerator.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument } from './compositionEditorDocument.js';
 import { addShape } from '../shape/shapeSession.js';
@@ -10,7 +10,7 @@ const profile = '0x' + '4'.repeat(40);
 function fixture() {
   const data = new Map(); let failed = false;
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { if (failed) throw Error('Full'); data.set(key, value); }, removeItem: key => data.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   addShape(root.getWorkbenchScope(), profile);
   const scope = createCompositionEditorScope(root);
   const apply = (settings = {}, seed = 42) => scope.generateCellLayout({ ...defaults, ...settings }, seed, scope.getGeneration());
@@ -68,7 +68,7 @@ test('apply stores the exact proposal as native cells, with one undo, redo, relo
   assert.equal(root.getSnapshot(), scope.getSnapshot());
   assert.deepEqual(saved.identityPresentation, before.identityPresentation);
   scope.release();
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
 });
 
 test('reroll retains occupied cells, contents, appearance and relative geometry while removing only surplus empty cells', () => {

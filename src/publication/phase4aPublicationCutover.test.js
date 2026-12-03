@@ -10,7 +10,7 @@ const resolver = source('./storage/luksoPublishedProfileRepository.js');
 const uploadClient = source('./storage/profileDocumentUploadClient.js');
 const uploadFunction = source('../../netlify/functions/pin-profile-document.mjs');
 const activeVisitor = source('../profile/PublishedProfileDocumentPreview.jsx');
-const systemPublicationUi = source('../studio/editor/OwnerSystemWorkflowPublicationRack.jsx');
+const systemPublicationUi = source('../studio/editor/EditorPublicationRack.jsx');
 const runtimeSelector = source('../studio/ownerRuntimeSelected.js');
 
 test('publisher and resolver import one central exact singleton-key authority', () => {
@@ -38,7 +38,7 @@ test('active upload, CID, resolver, and Visitor boundaries are v9-only with no p
 });
 
 test('prepared publication UI reuses canonical v9 upload, CID, wallet, and read-back authorities', () => {
-  assert.match(systemPublicationUi, /buildOwnerSystemWorkflowPublicationDocument/);
+  assert.match(systemPublicationUi, /buildEditorPublicationDocument/);
   assert.match(systemPublicationUi, /assertValidProfileDocumentV9/);
   assert.match(systemPublicationUi, /profileDocumentV9ContentFingerprint/);
   assert.match(systemPublicationUi, /uploadProfileDocument\(snapshot,\s*\{/);
@@ -47,5 +47,5 @@ test('prepared publication UI reuses canonical v9 upload, CID, wallet, and read-
   assert.match(systemPublicationUi, /confirmed\?\.result\?\.document/);
   assert.doesNotMatch(systemPublicationUi, /buildProfileDocumentV8|canonicalSerializeProfileDocument\(|version 8/i);
   assert.match(runtimeSelector, /OWNER_RUNTIME_SELECTION = 'SYSTEM_WORKFLOW'/);
-  assert.match(runtimeSelector, /import\('\.\/OwnerSystemWorkflowShell\.jsx'\)/);
+  assert.match(runtimeSelector, /import\('\.\/EditorShell\.jsx'\)/);
 });

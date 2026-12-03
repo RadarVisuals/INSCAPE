@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { curatedAssetIds, curatedDisplayAssets, curatedImages } from './curationStore.js';
-import useOwnerLatticeBrowser from './useOwnerLatticeBrowser.js';
-import useOwnerSystemWorkflowDevelopmentAuthorities from '../studio/editor/useOwnerSystemWorkflowDevelopmentAuthorities.js';
+import useLibraryBrowser from './useLibraryBrowser.js';
+import useEditorDevelopmentAuthorities from '../studio/editor/useEditorDevelopmentAuthorities.js';
 import {
-  decodeOwnerSystemWorkflowAssetDimensions,
-  ownerSystemWorkflowDecodedAsset,
-} from '../studio/editor/ownerSystemWorkflowAssetDimensions.js';
+  decodeEditorAssetDimensions,
+  editorDecodedAsset,
+} from '../studio/editor/editorAssetDimensions.js';
 
 function assetMap(assets, records) {
   const map = new Map();
@@ -32,7 +32,7 @@ export default function useProfileLibrary({
   const fixtureAssets = import.meta.env.DEV ? reviewAssets : null;
   const [decodedDimensions, setDecodedDimensions] = useState(() => new Map());
   const browserEnabled = !fixtureAssets;
-  const reviewAuthorities = useOwnerSystemWorkflowDevelopmentAuthorities({
+  const reviewAuthorities = useEditorDevelopmentAuthorities({
     categories: reviewCategories,
     enabled: Boolean(fixtureAssets),
   });
@@ -50,7 +50,7 @@ export default function useProfileLibrary({
   const references = useMemo(() => useCurated
     ? referencedAssetIds.filter(id => workspace && !workspace.curatedSnapshots?.[id])
     : referencedAssetIds, [useCurated, referencedAssetIds, workspace]);
-  const browser = useOwnerLatticeBrowser(profileAddress, !useCurated && libraryOpen && browserEnabled, references, useCurated);
+  const browser = useLibraryBrowser(profileAddress, !useCurated && libraryOpen && browserEnabled, references, useCurated);
   const assets = fixtureAssets || (useCurated ? curated?.assets || EMPTY_REFERENCES : browser.data.assets);
   const records = useMemo(() => {
     if (fixtureAssets) return fixtureAssets;
@@ -59,7 +59,7 @@ export default function useProfileLibrary({
     return [...browser.records.filter(record => missing.has(record.id)), ...assets.flatMap(a => a.assetRecord || [])];
   }, [fixtureAssets, useCurated, browser.records, references, assets]);
   const refineAsset = useCallback(
-    asset => ownerSystemWorkflowDecodedAsset(asset, decodedDimensions.get(asset?.stableAssetId || asset?.id)),
+    asset => editorDecodedAsset(asset, decodedDimensions.get(asset?.stableAssetId || asset?.id)),
     [decodedDimensions]
   );
   const resolvedAssets = useMemo(() => assets.map(refineAsset), [assets, refineAsset]);
@@ -73,7 +73,7 @@ export default function useProfileLibrary({
     const id = asset?.stableAssetId || asset?.id;
     const canonicalSources = new Set([asset?.src, asset?.originalImageUrl, asset?.imageUrl].filter(Boolean));
     if (dimensions?.source && !canonicalSources.has(dimensions.source)) return dimensions;
-    const refined = ownerSystemWorkflowDecodedAsset(asset, dimensions);
+    const refined = editorDecodedAsset(asset, dimensions);
     if (!id || refined === asset) return null;
     const decoded = Object.freeze({
       source: refined.decodedImageSource,
@@ -96,7 +96,7 @@ export default function useProfileLibrary({
   }, []);
   const resolveAssetDimensions = useCallback(
     async asset => {
-      const decoded = await decodeOwnerSystemWorkflowAssetDimensions(asset);
+      const decoded = await decodeEditorAssetDimensions(asset);
       return decoded ? registerAssetDimensions(asset, decoded) || decoded : null;
     },
     [registerAssetDimensions]

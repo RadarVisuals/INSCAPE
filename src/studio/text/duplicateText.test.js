@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { addTextModule, duplicateTextModule, changeTextFrames, saveTextModuleResult } from './textSession.js';
 import { workbenchArea, workbenchAreaBounds } from '../saving/domain/workbenchArea.js';
 
@@ -8,7 +8,7 @@ const profile = `0x${'4'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const id = addTextModule(store, profile, { position: { left: 100, top: 120 } });
   const source = store.getSnapshot().texts[0];
   assert.equal(saveTextModuleResult(store, profile, source, { ...source, article: { ...source.article,
@@ -30,7 +30,7 @@ test('Text duplication retains the article and independent linked frames in one 
   assert.equal(window.window.left, original.window.left + 24);
   assert.equal(store.undo(), true); assert.deepEqual(store.getDraft(), before);
   assert.equal(store.redo(), true); assert.deepEqual(store.getDraft(), after);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
 });
 
 test('Text duplication rejects stale sources, wrong profiles, capacity and failed storage without partial copies', () => {

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { createArticle, assertArticle, validTextModules, ARTICLE_ALIGNMENTS, textAppearance } from './domain/article.js';
 import { displayTextArticle } from '../saving/domain/displayText.js';
 import { addTextModule, saveTextModule } from './textSession.js';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { validateSystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { validateStudioDraft } from '../saving/domain/studioDraft.js';
 import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
 import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
 import { captureWorkbenchPresentation } from '../editor/workbenchPresentationCapture.js';
@@ -15,9 +15,9 @@ const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;
   const storage = { getItem: k => entries.get(k) ?? null, setItem: (k, v) => { if (fail) throw Error('full'); entries.set(k, v); } };
-  return { store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }), storage, entries, fail: () => { fail = true; } };
+  return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, entries, fail: () => { fail = true; } };
 }
-const build = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: [] });
+const build = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Text creation visibility is explicit and never changes previously private writing', () => {
   const f = fixture();
@@ -31,7 +31,7 @@ test('Text creation visibility is explicit and never changes previously private 
   assert.equal(saveTextModule(f.store, profile, included, { ...included, visibility: 'PRIVATE' }), true);
   addTextModule(f.store, profile, null, { visibility: 'PUBLIC' });
   assert.equal(f.store.getDraft().texts.find(item => item.id === includedId).visibility, 'PRIVATE', 'explicitly hidden writing stays hidden after another creation');
-  const reloaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const reloaded = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(reloaded.texts, f.store.getDraft().texts);
 });
 
@@ -41,10 +41,10 @@ test('editor link defaults save, publish and restore while legacy links remain u
     const record = f.store.getDraft().texts[0], article = createArticle('Linked article');
     article.content.content[0].content = [{ type: 'text', text: 'Read more', marks: [{ type: 'link', attrs: { href: 'https://example.com/article', ...extra } }] }];
     assert.ok(saveTextModule(f.store, profile, record, { ...record, article, visibility: 'PUBLIC' }));
-    const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+    const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const published = build(draft); assert.equal(validateProfileDocumentV9(published).valid, true);
-    assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(published, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published, draft).texts[0].article, article);
     for (const title of ['Unsupported title', 42, {}]) {
       const invalid = structuredClone(article); invalid.content.content[0].content[0].marks[0].attrs.title = title;
       assert.throws(() => assertArticle(invalid));
@@ -62,11 +62,11 @@ test('article role styles preserve old defaults and survive save, undo, publicat
   article.content.content = [{ type: 'heading', attrs: { level: 1, lineHeight: 2 }, content: [{ type: 'text', text: 'Override survives', marks: [{ type: 'textStyle', attrs: { fontSize: 20 } }] }] }];
   assert.ok(saveTextModule(f.store, profile, original, { ...original, article, visibility: 'PUBLIC' }));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const invalid of [null, [], { invented: {} }, { h1: null }, { h1: { fontSize: 0 } }, { h2: { lineHeight: 4 } },
     { caption: { color: 'red' } }, { h3: { fontFamily: 'Unbundled' } }, { h1: { letterSpacing: 2 } }, { h1: { position: 'fixed' } }]) {
     const broken = structuredClone(article); broken.appearance.textStyles = invalid;
@@ -87,11 +87,11 @@ test('line spacing preserves legacy defaults and survives save, undo, publicatio
   ];
   assert.ok(saveTextModule(f.store, profile, original, { ...original, article, visibility: 'PUBLIC' }));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const value of [0, .99, 3.01, '1.5', '24px', {}, NaN, Infinity]) {
     const broken = structuredClone(article); broken.appearance.lineHeight = value;
     assert.throws(() => assertArticle(broken));
@@ -119,11 +119,11 @@ test('title and paragraph spacing preserve old data and survive save, undo, publ
   ];
   assert.ok(saveTextModule(f.store, profile, original, { ...original, article, visibility: 'PUBLIC' }));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const value of [-1, 513, '12px', '12', {}, NaN, Infinity]) {
     for (const name of ['spaceBefore', 'spaceAfter']) {
       const broken = structuredClone(article); broken.content.content[0].attrs[name] = value;
@@ -153,11 +153,11 @@ test('selection size and tracking preserve old articles and survive save, undo, 
   ];
   assert.ok(saveTextModule(f.store, profile, original, { ...original, article, visibility: 'PUBLIC' }));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const [name, invalid] of [['fontSize', [0, 7, 301, '24px', '24', {}, NaN, Infinity]],
     ['letterSpacing', [-.11, 1.01, '.2em', '0', {}, NaN, Infinity]]]) {
     for (const value of invalid) {
@@ -176,7 +176,7 @@ test('Text creation saves default and requested Workbench positions atomically',
   const f = fixture(), first = addTextModule(f.store, profile);
   const before = f.store.getDraft();
   assert.deepEqual(before.workbench.texts, [createTextPresentation(first)], 'default placement is part of the saved document');
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, before.workbench);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, before.workbench);
   const workbench = createDefaultWorkbenchPresentation();
   workbench.texts = [{ ...createTextPresentation(first), window: { left: 350, top: 400, width: 500, height: 300 } }];
   const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, workbench });
@@ -184,7 +184,7 @@ test('Text creation saves default and requested Workbench positions atomically',
   assert.deepEqual(draft.workbench.texts[0], workbench.texts[0], 'existing live layout survives creation');
   assert.deepEqual(draft.workbench.texts[1], { id, open: true, window: { left: 1272, top: 930.25, width: 720, height: 680 } });
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, draft.workbench);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, draft.workbench);
   const edge = addTextModule(f.store, profile, { position: { left: 7990, top: -100 } });
   assert.deepEqual(f.store.getDraft().workbench.texts.find(text => text.id === edge).window,
     { left: 1272, top: 8, width: 720, height: 680 });
@@ -199,11 +199,11 @@ test('new Text has a visible background while saved transparent and legacy artic
   const record = f.store.getDraft().texts[0], article = createArticle('Existing transparent text');
   article.appearance.background = null;
   assert.ok(saveTextModule(f.store, profile, record, { ...record, visibility: 'PUBLIC', article }));
-  const restored = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const restored = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(restored.texts[0].article, article);
   const published = build(restored);
   assert.deepEqual(published.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(published, restored).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published, restored).texts[0].article, article);
   const legacy = createArticle(); delete legacy.appearance;
   assertArticle(legacy); assert.equal(textAppearance(legacy).frame, true);
   assert.equal(textAppearance(legacy).background, '#101111');
@@ -219,11 +219,11 @@ test('title size is optional and survives draft, publication and restore indepen
   const original = f.store.getDraft().texts[0];
   const article = createArticle(); article.title = '// ARRIVAL'; article.appearance.titleFontSize = 64;
   assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const titleFontSize of [null, '64', 7, 301, NaN]) {
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, titleFontSize } }));
   }
@@ -236,11 +236,11 @@ test('custom inner spacing survives saving, publication and restore while old ar
   const original = f.store.getDraft().texts[0];
   const article = createArticle(); article.appearance.padding = { top: 0, right: 12, bottom: 6, left: 32 };
   assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
-  const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+  const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
   assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   for (const padding of [null, {}, { top: -1, right: 0, bottom: 0, left: 0 }, { top: 0, right: 0, bottom: 0, left: 513 }]) {
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, padding } }));
   }
@@ -260,11 +260,11 @@ test('title alignment, title colour and inline colours survive save, publication
       { type: 'text', text: 'Font only', marks: [{ type: 'textStyle', attrs: { fontFamily: 'Inscape Sora', color: null } }] },
     ];
     assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
-    const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+    const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const doc = build(draft); assert.equal(validateProfileDocumentV9(doc).valid, true);
     assert.deepEqual(doc.texts[0].article, article);
-    assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   }
   for (const titleAlignment of [null, 'justify', 1, {}]) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, titleAlignment } }));
   for (const columns of [null, 0, 4, 1.5, '2']) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, columns } }));
@@ -285,10 +285,10 @@ test('alignment is optional for old articles and survives draft, publication and
     const article = createArticle();
     article.content.content = [{ type: 'paragraph', attrs: { textAlign } }, { type: 'heading', attrs: { level: 2, textAlign } }];
     assert.ok(saveTextModule(f.store, profile, original, { ...original, visibility: 'PUBLIC', article }));
-    const draft = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
+    const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const doc = build(draft); assert.deepEqual(doc.texts[0].article, article);
-    assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).texts[0].article, article);
   }
   for (const textAlign of ['justify', 'invalid', {}, 4]) {
     const article = createArticle(); article.content.content[0].attrs = { textAlign };
@@ -315,21 +315,21 @@ test('old draft stays unchanged; text edits save, reopen, undo and reject stale 
   const next = { ...original, article: articleWithText('First edition', 'Essay') };
   assert.ok(saveTextModule(f.store, profile, original, next));
   assert.equal(saveTextModule(f.store, profile, original, original), false);
-  const reloaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage });
+  const reloaded = createStudioDraftStore({ profileAddress: profile, storage: f.storage });
   assert.deepEqual(reloaded.getDraft().texts[0], next);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().texts[0], original); assert.ok(f.store.redo());
   f.fail(); assert.equal(saveTextModule(f.store, profile, next, original), false); assert.deepEqual(f.store.getDraft().texts[0], next);
-  assert.equal(f.entries.size, 1); assert.ok(f.entries.has(systemWorkflowDraftKey(profile)));
+  assert.equal(f.entries.size, 1); assert.ok(f.entries.has(studioDraftKey(profile)));
 });
 test('publication omits excluded text and editor-only fields; restore retains missing local modules', () => {
   const f = fixture(); addTextModule(f.store, profile); addTextModule(f.store, profile);
   const draft = f.store.getDraft(); draft.texts[0].visibility = 'PUBLIC';
   draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
   const doc = build(draft); assert.equal(doc.texts.length, 1); assert.equal(doc.workbench.texts.length, 1); assert.equal(Object.hasOwn(doc.texts[0], 'target'), false);
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
   assert.equal(restored.texts.length, 2); assert.equal(Object.hasOwn(restored.texts[0], 'target'), false);
   const old = build(fixture().store.getDraft());
-  const fromOld = reconcileSystemWorkflowDraftFromProfileDocumentV9(old, draft);
+  const fromOld = reconcileStudioDraftFromProfileDocumentV9(old, draft);
   assert.equal(fromOld.texts.length, 2); assert.ok(fromOld.texts.every(t => t.visibility === 'PRIVATE'));
   assert.deepEqual(fromOld.workbench.texts, draft.workbench.texts);
 });
@@ -341,7 +341,7 @@ test('host capture and deletion follow live membership; malformed optional field
   assert.ok(removeWorkbenchModule(f.store, profile, 'text', item)); assert.equal(f.store.getDraft().texts.length, 0); assert.ok(f.store.undo());
   const draft = f.store.getDraft(), doc = build(draft);
   for (const texts of [null, {}, [null], 'bad']) {
-    assert.equal(validateSystemWorkflowDraft({ ...draft, texts, workbench: { ...layout, texts } }).valid, false);
+    assert.equal(validateStudioDraft({ ...draft, texts, workbench: { ...layout, texts } }).valid, false);
     assert.equal(validateProfileDocumentV9({ ...doc, texts, workbench: { ...layout, texts } }).valid, false);
   }
 });
@@ -358,10 +358,10 @@ test('unknown Text record fields are rejected without rewriting the stored draft
     assert.equal(validTextModules([{ ...published, ...extra }], true), false);
   }
   draft.texts[0].target = target;
-  assert.equal(validateSystemWorkflowDraft(draft).valid, false);
-  const raw = JSON.stringify(draft), key = systemWorkflowDraftKey(profile);
+  assert.equal(validateStudioDraft(draft).valid, false);
+  const raw = JSON.stringify(draft), key = studioDraftKey(profile);
   f.storage.setItem(key, raw);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage: f.storage });
   assert.equal(reopened.getRecordState().reason, 'validation_failed');
   assert.equal(f.storage.getItem(key), raw, 'unsupported content is not silently dropped or migrated');
 });

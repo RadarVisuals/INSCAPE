@@ -4,7 +4,7 @@ import LayerThumbnail from '../editor/LayerThumbnail.jsx';
 import { Lock, LockOpen, Eye, EyeOff, Image, Type, Link2, CornerDownRight, Grid2X2, SlidersHorizontal } from 'lucide-react';
 import { useEditorCells, editorCellStructureActions } from './EditorCellsContext.jsx';
 import { useWorkbenchView } from '../editor/WorkbenchViewContext.js';
-import { OwnerSystemWorkflowSelectMenu } from '../editor/OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { artworkRecords, layerIds } from '../saving/domain/artworkLayers.js';
 import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
 import { compositionCellSizeControl } from './compositionCellSizing.js';
@@ -56,7 +56,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="workbench-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     <label className="workbench-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
     {section('Structure', <div className="workbench-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
-      <OwnerSystemWorkflowSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
+      <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}
         onChange={id => { try { action.children.find(item => item.id === id)?.run(); setError(''); } catch (failure) { setError(failure.message); } }} />)}</div>, 'Structure', true)}
   </>;

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkbenchCamera } from '../editor/WorkbenchCamera.jsx';
-import { paintWorkbenchResizeControls } from '../editor/ownerSystemWorkflowWindowGeometry.js';
+import { paintWorkbenchResizeControls } from '../editor/editorWindowGeometry.js';
 import { avoidWorkbenchControl } from '../editor/avoidWorkbenchControl.js';
 import '../editor/workbenchWindowChrome.css';
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Plus, Search } from 'lucide-react';
-import { OwnerSystemWorkflowFilterMenu, OwnerSystemWorkflowSelectMenu } from './OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorFilterMenu, EditorSelectMenu } from './EditorWorkspaceControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 
 // Display preferences stay local to the Library; creation uses its existing commands.
@@ -33,8 +33,8 @@ export default function LibraryBrowseControls({ workspace, onCreate, canCreateFo
           const rect = newButton.current.getBoundingClientRect();
           setMenu(menu?.kind === 'new' ? null : { kind: 'new', anchor: { x: rect.left, y: rect.bottom + 4 } });
         }}><Plus size={14} aria-hidden="true" /><span>New</span></button>}
-      <OwnerSystemWorkflowFilterMenu flat palette="editor" onChange={workspace.setCollection} options={collections} value={workspace.collection} />
-        <OwnerSystemWorkflowSelectMenu flat compact palette="editor" label="Sort assets" onChange={workspace.setSort} options={sorts} value={workspace.sort} />
+      <EditorFilterMenu flat palette="editor" onChange={workspace.setCollection} options={collections} value={workspace.collection} />
+        <EditorSelectMenu flat compact palette="editor" label="Sort assets" onChange={workspace.setSort} options={sorts} value={workspace.sort} />
       <button type="button" ref={viewButton} aria-label="Library view options" aria-haspopup="dialog" aria-expanded={menu?.kind === 'view'}
         onClick={() => setMenu(menu?.kind === 'view' ? null : { kind: 'view' })}><span>View</span><ChevronDown size={12} aria-hidden="true" /></button>
     </div>

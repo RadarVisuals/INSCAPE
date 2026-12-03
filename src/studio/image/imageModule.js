@@ -1,5 +1,5 @@
 import { exact } from '../text/domain/article.js';
-import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/latticeCrop.js';
+import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { MIN_COMPOSITION_CELL_SIZE } from '../composition/editorCellGeometry.js';
 import { validateProfileDocumentV9Asset } from '../../publication/domain/profileDocumentV9Asset.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';

@@ -4,7 +4,7 @@ import { createPublicationJournal, publicationJournalKey } from './publicationJo
 import { createPublicationRecovery } from './publicationRecovery.js';
 import { createCanonicalPublication } from '../domain/profileDocumentPublication.js';
 import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 
 const profile = `0x${'1'.repeat(40)}`;
 const other = `0x${'2'.repeat(40)}`;
@@ -17,7 +17,7 @@ function setup() {
   const journal = createPublicationJournal({ getStorage: () => storage, now: () => 1 });
   const document = buildProfileDocumentV9({ profileAddress: profile, assetRecords: [],
     profileIdentity: { name: 'Test' }, documentId: 'profile:publication', revision: 1, createdAt: 1, exportedAt: 2,
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(profile, { generateId: () => 'home' }) });
+    studioDraft: createEmptyStudioDraft(profile, { generateId: () => 'home' }) });
   const artifact = createCanonicalPublication(document);
   return { entries, storage, journal, artifact, verified: { artifact, uri } };
 }

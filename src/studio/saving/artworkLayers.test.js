@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layersDraft, layersProfile as profile } from './artworkLayers.fixture.js';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { artworkLayers, layerIds, validArtworkLayers, reorderArtwork } from './domain/artworkLayers.js';
 import { editArtworkLayers } from './artworkLayerSession.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
 import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { moveWorkbenchSelection } from './moveWorkbenchSelection.js';
 import { FIRST_WORKBENCH_ID } from './domain/workbenchCollection.js';
 function setup() {
-  const values = new Map([[systemWorkflowDraftKey(profile), JSON.stringify(layersDraft())]]);
+  const values = new Map([[studioDraftKey(profile), JSON.stringify(layersDraft())]]);
   let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const edit = action => editArtworkLayers(store, profile, action);
   return { store, edit, storage, values, fail: value => { fail = value; } };
 }
 const group = { type: 'group', ids: ['image:body', 'image:eyes'], id: 'composition:person', name: 'Secret person' };
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft });
+const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
 test('Canvas layer locks protect positions, survive reload and undo, and stay private', () => {
   const { store, edit, storage } = setup(), before = store.getDraft();
   edit({ type: 'lock', ids: group.ids, lock: true });
@@ -32,7 +32,7 @@ test('Canvas layer locks protect positions, survive reload and undo, and stay pr
   assert.equal(store.commitCompletedOperation(moved, { expectedGeneration: store.getGeneration() }), false);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
   assert.ok(store.redo());
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), locked);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), locked);
   edit({ type: 'lock', ids: group.ids, lock: false });
   assert.deepEqual(store.getDraft(), before);
 });
@@ -44,7 +44,7 @@ test('formation anchors at the frontmost member and preserves content/geometry t
   assert.deepEqual(after.workbench, before.workbench); assert.deepEqual(after.imageModules, before.imageModules);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
 });
 test('stacking is one private layout edit and does not duplicate group membership', () => {
   const { store, edit, storage, fail } = setup();
@@ -60,7 +60,7 @@ test('stacking is one private layout edit and does not duplicate group membershi
   assert.deepEqual(after.workbenchGroups, before.workbenchGroups);
   assert.deepEqual(after.workbench, before.workbench);
   assert.deepEqual(publish(after).artworkLayers, publish(before).artworkLayers);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   assert.ok(store.undo());
   assert.deepEqual(store.getDraft(), before);
   assert.ok(store.redo());
@@ -94,9 +94,9 @@ test('invalid/duplicate/missing members, nested and empty blocks are rejected', 
     [{ id: group.id, name: group.name, children: [{ id: 'nested' }] }]]) assert.equal(validArtworkLayers(layers, draft), false);
 });
 test('failed and stale operations preserve accepted bytes, history and the whole composition', () => {
-  const f = setup(), before = f.store.getDraft(), raw = f.storage.getItem(systemWorkflowDraftKey(profile)), history = f.store.getHistory();
+  const f = setup(), before = f.store.getDraft(), raw = f.storage.getItem(studioDraftKey(profile)), history = f.store.getHistory();
   f.fail(true); assert.throws(() => f.edit(group), /Could not save/);
-  assert.deepEqual(f.store.getDraft(), before); assert.deepEqual(f.store.getHistory(), history); assert.equal(f.storage.getItem(systemWorkflowDraftKey(profile)), raw);
+  assert.deepEqual(f.store.getDraft(), before); assert.deepEqual(f.store.getHistory(), history); assert.equal(f.storage.getItem(studioDraftKey(profile)), raw);
   f.fail(false); const generation = f.store.getGeneration(); f.edit(group);
   assert.throws(() => editArtworkLayers(f.store, profile, { type: 'delete', ids: group.ids }, generation), /changed/);
 });
@@ -118,8 +118,8 @@ test('additions append once; public order filters private content and never expo
   assert.equal(JSON.stringify(document).includes('Secret person'), false);
   assert.equal(JSON.stringify(document).includes(added), false);
   assert.equal(validateProfileDocumentV9(document).valid, true);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, f.store.getDraft().artworkLayers);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document).artworkLayers, document.artworkLayers);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, f.store.getDraft().artworkLayers);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document).artworkLayers, document.artworkLayers);
 });
 test('block movement is atomic, restores geometry and rejects failed storage', () => {
   const f = setup(); f.edit(group); const before = f.store.getDraft();
@@ -145,7 +145,7 @@ test('order and blocks remain scoped to their Workbench through switching, Undo 
   assert.ok(f.store.switchWorkbench(FIRST_WORKBENCH_ID)); assert.deepEqual(f.store.getDraft(), a);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().artworkLayers, layersDraft().artworkLayers);
   assert.ok(f.store.switchWorkbench(bId)); assert.deepEqual(f.store.getDraft(), b);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), b);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), b);
 });
 
 test('a private block member is filtered without losing local grouping on reconcile', () => {
@@ -156,7 +156,7 @@ test('a private block member is filtered without losing local grouping on reconc
   assert.deepEqual(document.artworkLayers, ['shape:landscape', 'text:mist', 'image:body']);
   assert.equal(JSON.stringify(document).includes('image:eyes'), false);
   assert.equal(validateProfileDocumentV9(document).valid, true);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, draft.artworkLayers);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, f.store.getDraft()).artworkLayers, draft.artworkLayers);
 });
 
 test('block movement rejects a stale gesture and restores unsaved live positions with Undo', () => {

@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useWorkbenchArea } from '../studio/editor/WorkbenchAreaContext.jsx';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
+import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import ToolPanel from '../studio/editor/WorkbenchToolPanel.jsx';
 import './profileLibraryPicker.css';
 

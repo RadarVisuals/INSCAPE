@@ -5,10 +5,10 @@ import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.
 import { useProfileIdentity } from './identity/index.js';
 import { createPublishedIdentityRackViewModel } from './publishedIdentityRackViewModel.js';
 import { SharedDisplayToolsProvider, SharedDisplayToolWindows, SharedDisplayToolsLauncher } from '../studio/editor/SharedDisplayTools.jsx';
-import useOwnerSystemWorkflowLayout from '../studio/editor/useOwnerSystemWorkflowLayout.js';
+import useEditorLayout from '../studio/editor/useEditorLayout.js';
 import VisitorEntryFocus from './VisitorEntryFocus.jsx';
-import '../artwork/focus/latticeMenuSurface.css';
-import '../studio/editor/ownerSystemWorkflow.css';
+import '../artwork/focus/focusMenuSurface.css';
+import '../studio/editor/editor.css';
 import './visitorGridWorld.css';
 
 const ImageWorkbench = lazy(() => import('../studio/image/ImageWorkbench.jsx'));
@@ -26,7 +26,7 @@ function ProfileDocumentV9Session({ document, onExit, onReturn, entryTarget, ren
   useStartupDestinationReady();
   const rootRef = useRef(null);
   useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
-  const layout = useOwnerSystemWorkflowLayout();
+  const layout = useEditorLayout();
   const profileIdentity = useProfileIdentity(document.profile.address);
   const identityRack = useMemo(() => createPublishedIdentityRackViewModel({
     document, identity: profileIdentity,

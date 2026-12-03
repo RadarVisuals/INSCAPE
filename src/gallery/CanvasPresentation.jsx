@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Info, Tags, PanelRight, Maximize2, Minimize2, Pencil, X, Scan } from 'lucide-react';
 import CanvasPresentationBackdrop from './CanvasPresentationBackdrop.jsx';
 import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
-import { OwnerSystemWorkflowMetadataContent } from '../studio/editor/OwnerSystemWorkflowMetadataModule.jsx';
+import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 import useCanvasPresentationMotion from './useCanvasPresentationMotion.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import './canvasPresentation.css';
@@ -214,7 +214,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
                   <label className="canvas-presentation-source">Artwork<select aria-label="Artwork source" value={source?.id || ''} onChange={event => setSourceId(event.target.value || null)}>
                     <option value="">Choose a piece</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}{item.frames.length > 1 ? ` (${item.frames.length} placements)` : ''}</option>)}
                   </select></label>
-                  {open && source ? <>{source.dossier ? <OwnerSystemWorkflowMetadataContent dossier={source.dossier} /> : <p>Source information is currently unavailable for this piece.</p>}
+                  {open && source ? <>{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is currently unavailable for this piece.</p>}
                     <button type="button" onClick={() => setSourceId(null)}>Clear highlight</button></>
                     : <p>{sources.length ? 'Choose a piece to see its creator, description, attributes and source.' : 'No artwork sources in this composition.'}</p>}
                 </>}</Reveal>

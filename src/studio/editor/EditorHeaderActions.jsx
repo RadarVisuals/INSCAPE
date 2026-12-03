@@ -28,7 +28,7 @@ export default function EditorHeaderActions({ saveState, publicationState, dirty
       <button type="button" aria-label="Preview" title="Preview" disabled={blocked} onClick={event => onPreview(event.currentTarget)}><Play aria-hidden="true" /></button>
     </StudioHeaderTools>
     {menu && !blocked && <RackMenu label="Studio" className="workspace-command-menu system-workflow__token-scope" palette="editor"
-      systemWorkflowOverlay {...menu} commands={studioCommands} menuBarRef={trigger} returnFocus={trigger.current}
+      studioOverlay {...menu} commands={studioCommands} menuBarRef={trigger} returnFocus={trigger.current}
       onClose={() => setMenu(null)} onCommand={id => {
         setMenu(null); trigger.current.focus({ preventScroll: true });
         runStudioCommand(studioCommands.find(entry => entry.id === id), trigger.current);

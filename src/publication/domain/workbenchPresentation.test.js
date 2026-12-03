@@ -5,35 +5,35 @@ import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
 import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
 import { canonicalSerializeProfileDocumentV9, profileDocumentV9ContentFingerprint } from './profileDocumentV9Serialization.js';
 import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
-import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
+import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { createWorkbenchSession } from '../../studio/saving/workbenchSession.js';
 import { createArticle } from '../../studio/text/domain/article.js';
 import { resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
 
 const profileAddress = '0x1111111111111111111111111111111111111111';
-const build = draft => buildProfileDocumentV9({ systemWorkflowDraft: draft, profileAddress, createdAt: 1 });
+const build = draft => buildProfileDocumentV9({ studioDraft: draft, profileAddress, createdAt: 1 });
 
 test('old v9 bytes still validate and restore; the next save includes the Workbench and new Identity card', () => {
-  const old = build(createEmptySystemWorkflowDraft(profileAddress));
+  const old = build(createEmptyStudioDraft(profileAddress));
   for (const key of ['workbench', 'cells', 'texts', 'imageModules', 'shapes', 'artworkLayers']) delete old[key];
   const bytes = canonicalSerializeProfileDocumentV9(old);
   assert.equal(Object.hasOwn(old, 'workbench'), false);
-  const draft = reconcileSystemWorkflowDraftFromProfileDocumentV9(JSON.parse(bytes));
+  const draft = reconcileStudioDraftFromProfileDocumentV9(JSON.parse(bytes));
   draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [], shapes: [], imageModules: [] };
   draft.workbench.identity.open = true;
   draft.identityPresentation.card = resolveIdentityCard(draft.identityPresentation);
   draft.identityPresentation.card.fields = [{ id: 'field:place', label: 'Location', type: 'text', value: 'The Underneath' }];
   const next = build(draft);
   assert.equal(next.version, 9);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(next).workbench, draft.workbench);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(next).workbench, draft.workbench);
   assert.deepEqual(next.identityPresentation.card, draft.identityPresentation.card);
   assert.equal(canonicalSerializeProfileDocumentV9(old), bytes, 'reading old content never changes its hashed bytes');
 });
 
 test('Workbench layout changes invalidate prepared content; private authoring state is rejected', () => {
-  const draft = createEmptySystemWorkflowDraft(profileAddress);
+  const draft = createEmptyStudioDraft(profileAddress);
   draft.workbench = createDefaultWorkbenchPresentation();
   const first = build(draft);
   draft.workbench.identity.window.left += 20;
@@ -51,7 +51,7 @@ test('explicit Workbench saving uses draft storage and preserves unrelated priva
   const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => {
     if (denied) throw Error('denied'); records.set(key, value);
   } };
-  const store = createSystemWorkflowDraftStore({ profileAddress, storage });
+  const store = createStudioDraftStore({ profileAddress, storage });
   const draft = store.getDraft();
   draft.texts = [{ id: 'text:private', article: createArticle('Private study'), visibility: 'PRIVATE' }];
   draft.workbench.texts = draft.texts.map((text, i) => createTextPresentation(text.id, i));
@@ -64,7 +64,7 @@ test('explicit Workbench saving uses draft storage and preserves unrelated priva
   workbench.identity.open = true;
   assert.throws(() => session.saveWorkbench(workbench));
   assert.equal([...records.values()][0], saved);
-  assert.equal(createSystemWorkflowDraftStore({ profileAddress, storage }).getDraft().workbench.identity.open, false);
-  assert.equal(createSystemWorkflowDraftStore({ profileAddress, storage }).getDraft().texts[0].article.title, 'Private study');
+  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().workbench.identity.open, false);
+  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().texts[0].article.title, 'Private study');
   assert.deepEqual(build(store.getDraft()).texts, []);
 });

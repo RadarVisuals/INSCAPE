@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioComposition, currentStudioDraft } from '../saving/domain/studioComposition.js';
 import { validCompositionArtwork as validComposition } from './compositionEditorDocument.js';
-import { createEmptySystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../saving/domain/workbenchCollection.js';
 import { canvasPublicationCandidates, buildCanvasPublication } from '../../publication/domain/canvasPublication.js';
 import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
@@ -12,7 +12,7 @@ import { createArticle } from '../text/domain/article.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 function fixture() {
-  const draft = createEmptySystemWorkflowDraft(profileAddress, { generateId: () => 'first' });
+  const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendWorkbench(createWorkbenchCollection(draft), 'workbench:story', 'Story', currentStudioDraft(draft));
   const old = createStudioComposition('bento');

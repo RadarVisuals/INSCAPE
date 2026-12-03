@@ -18,7 +18,7 @@ test('Alpha support is local-only and exposes no network or persistence path', (
 test('bounded support surfaces cover authority, runtime, publication and visitor resolution', () => {
   const app = source('../App.jsx');
   const owner = source('../../studio/OwnerRuntimeBoundary.jsx');
-  const panel = source('../../studio/editor/OwnerSystemWorkflowPublicationRack.jsx');
+  const panel = source('../../studio/editor/EditorPublicationRack.jsx');
   const visitor = source('../../profile/PublishedProfileBoundary.jsx');
   assert.match(app, /AUTHORITY_INITIALIZATION_FAILED/u);
   assert.match(owner, /UNEXPECTED_APPLICATION_ERROR/u);

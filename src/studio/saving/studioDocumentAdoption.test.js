@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
-import { createBlankWorkbenchDraft } from './domain/systemWorkflowDraft.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
+import { createBlankWorkbenchDraft } from './domain/studioDraft.js';
 import { createStudioComposition, currentStudioDraft } from './domain/studioComposition.js';
 import { createWorkbenchCollection, appendWorkbench, projectWorkbenchDraft } from './domain/workbenchCollection.js';
 import { saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
@@ -11,11 +11,11 @@ import { createCompositionEditorScope } from '../composition/compositionEditorSc
 
 const profile = '0x' + 'c'.repeat(40);
 function fixture(value) {
-  const key = systemWorkflowDraftKey(profile), data = new Map(value ? [[key, JSON.stringify(value)]] : []);
+  const key = studioDraftKey(profile), data = new Map(value ? [[key, JSON.stringify(value)]] : []);
   let broken = false;
   const storage = { getItem: key => data.get(key) ?? null,
     setItem: (key, value) => { if (broken) throw Error('Full'); data.set(key, value); }, removeItem: key => data.delete(key) };
-  return { key, data, storage, fail: value => { broken = value; }, open: () => createSystemWorkflowDraftStore({ profileAddress: profile, storage }) };
+  return { key, data, storage, fail: value => { broken = value; }, open: () => createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 function freeDraft() {
   const state = fixture(), root = state.open();

@@ -1,20 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 import { removeWorkbenchModule } from './removeWorkbenchModule.js';
 import { addShape } from '../shape/shapeSession.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let failed = false;
   const storage = { getItem: k => entries.get(k) ?? null, setItem: (k,v) => { if (failed) throw Error('Storage unavailable'); entries.set(k,v); } };
-  return { store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }), storage, fail: () => { failed = true; } };
+  return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, fail: () => { failed = true; } };
 }
 test('Shape deletion is undoable and persists after reopening', () => {
   const { store, storage } = fixture();
   addShape(store, profile);
   const before = store.getDraft();
   assert.equal(removeWorkbenchModule(store, profile, 'shape', before.shapes[0]), true);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft().shapes, []);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().shapes, []);
   assert.ok(store.undo());
   assert.deepEqual(store.getDraft(), before);
 });

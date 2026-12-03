@@ -1,19 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { editWorkbenchGroups } from '../../studio/saving/workbenchGroupSession.js';
 import { addShape } from '../../studio/shape/shapeSession.js';
 import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
 import { validateProfileDocumentV9, parseProfileDocumentV9Json } from './profileDocumentV9Validation.js';
 import { canonicalSerializeProfileDocumentV9, profileDocumentV9CanonicalHash } from './profileDocumentV9Serialization.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
 
 const profile = `0x${'1'.repeat(40)}`;
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft });
+const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
 function fixture() {
   const values = new Map(); let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const a = addShape(store, profile), b = addShape(store, profile), c = addShape(store, profile);
   const create = (name, memberIds) => editWorkbenchGroups(store, profile, { type: 'create', name, memberIds });
   const edit = (id, type, values) => editWorkbenchGroups(store, profile, { id, type, expected: store.getDraft().workbenchGroups.find(group => group.id === id), ...values });
@@ -77,18 +77,18 @@ test('restore retains private organization and private members without promoting
   const f = fixture(), publicId = f.create('Public story', [f.a, f.b]), privateId = f.create('Local notes', [f.c]);
   f.edit(publicId, 'visibility', { visibility: 'PUBLIC' });
   const current = f.store.getDraft(); current.shapes.find(shape => shape.id === f.b).visibility = 'PRIVATE';
-  const published = publish(current), restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(published, current);
+  const published = publish(current), restored = reconcileStudioDraftFromProfileDocumentV9(published, current);
   assert.deepEqual(restored.workbenchGroups.find(group => group.id === publicId).memberIds, [f.a, f.b]);
   assert.deepEqual(restored.workbenchGroups.find(group => group.id === privateId), current.workbenchGroups.find(group => group.id === privateId));
   assert.deepEqual(publish(restored).workbenchGroups, published.workbenchGroups);
-  const fresh = reconcileSystemWorkflowDraftFromProfileDocumentV9(published);
+  const fresh = reconcileStudioDraftFromProfileDocumentV9(published);
   assert.deepEqual(fresh.workbenchGroups, published.workbenchGroups);
   const hidden = structuredClone(current); hidden.workbenchGroups[0].visibility = 'PRIVATE';
-  const protectedRestore = reconcileSystemWorkflowDraftFromProfileDocumentV9(published, hidden);
+  const protectedRestore = reconcileStudioDraftFromProfileDocumentV9(published, hidden);
   assert.deepEqual(protectedRestore.workbenchGroups.find(group => group.id === publicId), hidden.workbenchGroups[0]);
   assert.equal(Object.hasOwn(publish(protectedRestore), 'workbenchGroups'), false);
   const without = structuredClone(published); delete without.workbenchGroups;
-  const withdrawn = reconcileSystemWorkflowDraftFromProfileDocumentV9(without, current);
+  const withdrawn = reconcileStudioDraftFromProfileDocumentV9(without, current);
   assert.equal(withdrawn.workbenchGroups.find(group => group.id === publicId).visibility, 'PRIVATE');
   assert.deepEqual(current.workbenchGroups[0].memberIds, [f.a, f.b]);
 });
@@ -98,7 +98,7 @@ test('restoring a public regrouping transfers public members while keeping withd
   f.edit(oldId, 'visibility', { visibility: 'PUBLIC' });
   const current = f.store.getDraft(), document = publish(current);
   document.workbenchGroups = [{ id: 'workbench-group:new', name: 'New route', visibility: 'PUBLIC', memberIds: [f.a, f.b] }];
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(document, current);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(document, current);
   assert.deepEqual(restored.workbenchGroups.find(group => group.id === 'workbench-group:new'), document.workbenchGroups[0]);
   assert.deepEqual(restored.workbenchGroups.find(group => group.id === oldId).memberIds, []);
   assert.equal(restored.workbenchGroups.find(group => group.id === oldId).visibility, 'PRIVATE');
@@ -110,6 +110,6 @@ test('restore fails without dropping private groups when the combined group limi
   const document = publish(f.store.getDraft()), current = f.store.getDraft();
   current.workbenchGroups = Array.from({ length: 32 }, (_, i) => ({ id: 'workbench-group:private-' + i, name: 'Local ' + i, memberIds: [] }));
   const before = structuredClone(current);
-  assert.throws(() => reconcileSystemWorkflowDraftFromProfileDocumentV9(document, current), /32-group limit/);
+  assert.throws(() => reconcileStudioDraftFromProfileDocumentV9(document, current), /32-group limit/);
   assert.deepEqual(current, before);
 });

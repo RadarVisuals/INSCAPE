@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreSharedTools, validSharedTools } from './sharedDisplayToolsState.js';
-import { createEmptySystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { loadWorkbenchLayout, saveWorkbenchLayout } from './workbenchLayoutStorage.js';
 
@@ -17,7 +17,7 @@ test('missing or invalid shared tools restore fresh closed windows', () => {
 });
 
 test('shared view survives local reload without entering authored layout, and rejects malformed geometry', () => {
-  const profile = `0x${'1'.repeat(40)}`, draft = createEmptySystemWorkflowDraft(profile), before = JSON.stringify(draft);
+  const profile = `0x${'1'.repeat(40)}`, draft = createEmptyStudioDraft(profile), before = JSON.stringify(draft);
   const records = new Map(), storage = { getItem: k => records.get(k) ?? null, setItem: (k, v) => records.set(k, v) };
   const tools = { layers: true, metadata: false, windows: { layers: { left: 80, top: 100, width: 340, height: 500 } }, targetId: 'display:primary' };
   assert.ok(saveWorkbenchLayout(profile, draft, createDefaultWorkbenchPresentation(), { 'workbench:tools': tools }, storage));

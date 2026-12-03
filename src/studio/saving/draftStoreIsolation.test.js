@@ -1,7 +1,7 @@
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { createArticle } from '../text/domain/article.js';
 import { saveTextModuleResult } from '../text/textSession.js';
 const profile = `0x${'1'.repeat(40)}`;
@@ -9,7 +9,7 @@ const profile = `0x${'1'.repeat(40)}`;
 test('validation detaches the accepted draft from the submitted data', () => {
   const records = new Map();
   const storage = { getItem: key => records.get(key) ?? null, setItem: (key,value) => records.set(key,value) };
-  const store = createSystemWorkflowDraftStore({ profileAddress:profile, storage });
+  const store = createStudioDraftStore({ profileAddress:profile, storage });
   const candidate = store.getDraft();
   candidate.texts = [{id:'text:first',visibility:'PRIVATE',article:createArticle('Accepted')}];
   candidate.workbench.texts = candidate.texts.map((text, i) => createTextPresentation(text.id, i));
@@ -19,14 +19,14 @@ test('validation detaches the accepted draft from the submitted data', () => {
   const accepted = JSON.stringify(store.getSnapshot());
   candidate.texts[0].article.title='Outside mutation';
   assert.equal(JSON.stringify(store.getSnapshot()),accepted);
-  assert.equal(storage.getItem(systemWorkflowDraftKey(profile)),accepted);
+  assert.equal(storage.getItem(studioDraftKey(profile)),accepted);
   assert.throws(() => { store.getSnapshot().texts[0].article.title='Frozen mutation'; });
 });
 
 test('successive shared-snapshot Text edits preserve siblings, validate changes, and keep failures out of history', () => {
   const records = new Map(); let broken=false;
   const storage = {getItem:key=>records.get(key)??null,setItem:(key,value)=>{if(broken)throw Error('full');records.set(key,value);}};
-  const store=createSystemWorkflowDraftStore({profileAddress:profile,storage});
+  const store=createStudioDraftStore({profileAddress:profile,storage});
   const initial=store.getDraft();
   initial.texts=Array.from({length:12},(_,i)=>({id:`text:article-${i}`,visibility:'PRIVATE',article:createArticle(`Article ${i}`)}));
   initial.workbench.texts = initial.texts.map((text, i) => createTextPresentation(text.id, i));
@@ -43,9 +43,9 @@ test('successive shared-snapshot Text edits preserve siblings, validate changes,
   broken=true;
   assert.equal(saveTextModuleResult(store,profile,expected,{...expected,article:{...expected.article,title:'Failed'}}).reason,'write_failed');
   assert.equal(store.undo(),false); assert.deepEqual(store.getHistory(),history);
-  assert.equal(storage.getItem(systemWorkflowDraftKey(profile)),accepted);
+  assert.equal(storage.getItem(studioDraftKey(profile)),accepted);
   assert.equal(JSON.stringify(store.getSnapshot()),accepted);
   broken=false; assert.ok(store.undo()); assert.ok(store.redo());
   assert.equal(JSON.stringify(store.getSnapshot()),accepted);
-  assert.deepEqual(createSystemWorkflowDraftStore({profileAddress:profile,storage}).getSnapshot(),store.getSnapshot());
+  assert.deepEqual(createStudioDraftStore({profileAddress:profile,storage}).getSnapshot(),store.getSnapshot());
 });

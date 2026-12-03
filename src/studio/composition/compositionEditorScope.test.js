@@ -1,7 +1,7 @@
 import { projectWorkbenchDraft } from '../saving/domain/workbenchCollection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
@@ -30,7 +30,7 @@ const profile = '0x' + '6'.repeat(40);
 function fixture({ earlyRead = false, measureText } = {}) {
   const data = new Map(); let failure = false;
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { if (failure) throw Error('storage full'); data.set(key, value); }, removeItem: key => data.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   let scope;
   if (earlyRead) root.subscribe(() => scope?.getSnapshot());
   const canvas = profileFields(structuredClone(root.getSnapshot()));
@@ -89,7 +89,7 @@ test('duplicate a marquee or a group containing a cell in one history step', () 
     assert.deepEqual(compositionModuleWindow(after, newId), { ...frame, left: frame.left + 60, top: frame.top + 70 });
   }
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
-  assert.ok(scope.redo()); assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.ok(scope.redo()); assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   scope.release();
 });
 
@@ -113,7 +113,7 @@ test('duplicating the first linked slide inserts independent artwork before late
     assert.deepEqual(cell.slides[1], before.cells[i].slides[0]);
     assert.deepEqual(compositionModuleWindow(after, copy), compositionModuleWindow(before, source));
   }
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after);
   scope.release();
@@ -145,7 +145,7 @@ test('linked slides keep layers, frames and private assignments scoped across hi
   assert.deepEqual(scope.getComposition().cells.map(cell => cell.slides.length), [2, 2]);
   edit(a, 'remove');
   const saved = scope.getComposition();
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), saved);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), saved);
   const privateCopy = structuredClone(saved);
   privateCopy.shapes.find(shape => shape.id === caption).visibility = 'PRIVATE';
   assert.deepEqual(projectComposition(privateCopy).cells[1].slides, [[caption2]]);
@@ -165,7 +165,7 @@ test('single-line cell choice persists, publishes and undoes without changing au
   assert.equal(accepted.cells[0].singleLine, true);
   assert.deepEqual(accepted.workbench, before.workbench);
   assert.equal(projectComposition(accepted).cells[0].singleLine, true);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), accepted);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), accepted);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), accepted);
   assert.throws(() => change('yes'));
@@ -191,7 +191,7 @@ test('saved responsive arrangement survives ordinary editing, Undo, Redo and rel
   const edited = structuredClone(scope.getComposition());
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo());
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), edited);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), edited);
   assert.deepEqual(profileFields(root.getDraft()), profileFields(canvas));
   scope.release();
 });
@@ -263,7 +263,7 @@ test('explicit cell transfer preserves native identity, relative geometry and re
   scope.editBento('moveMembers', [[image, text], target], generation);
   assert.equal(scope.getGeneration(), generation, 'moving to the current cell is a no-op');
   scope.release();
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
@@ -384,7 +384,7 @@ test('deleting a private cell removes Image, Text and Shape atomically through f
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); assert.deepEqual(scope.getComposition(), after);
   scope.release();
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
 });
 
 test('Composition geometry changes add only the intended edit to history', () => {
@@ -446,7 +446,7 @@ test('native rectangle conversion keeps exact appearance and geometry and keeps 
   assert.equal(scope.undo(), true); assert.equal(scope.getCells().length, 0);
   assert.equal(scope.redo(), true); assert.equal(scope.getCells().length, 1);
   scope.release();
-  const loaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const loaded = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(loaded.getSnapshot().cells[0].id, id);
 });
 
@@ -548,7 +548,7 @@ test('native Text retry merges into the latest saved Composition without overwri
   const { scope, root, storage, canvas } = fixture(), cell = rectangle(scope);
   scope.turnShapeIntoCell(cell); const id = addTextModule(scope, profile), expected = scope.getSnapshot().texts.find(item => item.id === id);
   const edited = { ...expected, article: { ...expected.article, title: 'Recovered text' } };
-  const key = systemWorkflowDraftKey(profile), external = JSON.parse(storage.getItem(key));
+  const key = studioDraftKey(profile), external = JSON.parse(storage.getItem(key));
   const composition = external;
   composition.cells[0].mobile.height = 480; storage.setItem(key, JSON.stringify(external));
   assert.equal(saveTextModuleResult(scope, profile, expected, edited).saved, false);
@@ -571,7 +571,7 @@ test('linked and paginated Text retain their content and history in the same com
   const saved = scope.getSnapshot();
   assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getSnapshot(), before);
   assert.ok(scope.redo()); assert.ok(scope.redo()); assert.deepEqual(scope.getSnapshot(), saved);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
   scope.release();
 });
 
@@ -612,7 +612,7 @@ test('new cell Text keeps a useful fixed frame while typing without a DOM fitter
   assert.equal(scope.getCells()[0].fitText.includes(id), true, 'content-hugging remains an explicit option');
   assert.equal(scope.undo(), true); assert.deepEqual(compositionModuleWindow(scope.getComposition(), id), frame);
   scope.release();
-  const loaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const loaded = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(compositionModuleWindow(loaded.getSnapshot(), id), frame);
   assert.equal(root.getDraft().cells[0].fitText?.includes(id) || false, false);
 });
@@ -648,7 +648,7 @@ test('cell deletion removes locked members and prunes mixed groups without touch
   assert.deepEqual(after.shapes.find(item => item.id === outside), shapeRecord(outside));
   assert.deepEqual(compositionModuleWindow(after, outside), compositionModuleWindow(before, outside));
   assert.deepEqual(profileFields(root.getDraft()), profileFields(canvas));
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); assert.deepEqual(scope.getComposition(), after);
   scope.release();
@@ -701,7 +701,7 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   assert.deepEqual(returned.getCells()[0].members, []);
   assert.equal(returned.redo(), true);
   assert.deepEqual(returned.getComposition(), checkpoint);
-  const reloaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reloaded = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reloaded.readWorkbench(canvasId).draft, checkpoint);
   assert.deepEqual(reloaded.readWorkbench(original.id), original);
   assert.deepEqual(reloaded.getSnapshot(), checkpoint);
@@ -754,7 +754,7 @@ test('adding a cell to a saved free canvas keeps its identity, native frames, la
   assert.ok(root.redo());
   assert.equal(Object.hasOwn(root.getDraft(), 'composition'), false);
   assert.equal(root.getDraft().cells[0].id, cellId);
-  const restored = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const restored = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(restored.getWorkbenchId(), id);
   assert.deepEqual(restored.getDraft(), root.getDraft());
 });
@@ -779,7 +779,7 @@ test('placing the first cell and undoing it retain the live Canvas image positio
 test('a first Studio session opens a mixed canvas while preserving an existing draft on subsequent loads', () => {
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage, generateGridId: () => { throw new Error('Studio tried to create a Display grid'); } });
+  const root = createStudioDraftStore({ profileAddress: profile, storage, generateGridId: () => { throw new Error('Studio tried to create a Display grid'); } });
   assert.equal(Object.hasOwn(root.getSnapshot(), 'grids'), false);
   assert.equal(data.size, 0);
   assert.deepEqual(root.getSnapshot().cells, []);
@@ -787,7 +787,7 @@ test('a first Studio session opens a mixed canvas while preserving an existing d
   const id = rectangle(native, 20);
   native.turnShapeIntoCell(id);
   native.release();
-  assert.equal(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot().cells[0].id, id);
+  assert.equal(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot().cells[0].id, id);
 });
 
 
@@ -806,7 +806,7 @@ for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains ever
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   assert.ok(scope.undo()); assert.deepEqual(scope.getSnapshot(), before);
   assert.ok(scope.redo());
-  const reloaded = createSystemWorkflowDraftStore({ profileAddress: profile, storage }).readWorkbench(id);
+  const reloaded = createStudioDraftStore({ profileAddress: profile, storage }).readWorkbench(id);
   assert.equal(reloaded.name, 'Modules');
   assert.equal(reloaded.draft.workbenchIndex.open, true);
   assert.equal(reloaded.draft.workbenchGroups[0].id, group);

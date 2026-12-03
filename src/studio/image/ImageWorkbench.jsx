@@ -1,4 +1,4 @@
-import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/latticeCrop.js';
+import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { lazy, Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Crop, ChevronLeft, ZoomIn, Shrink, Expand, X } from 'lucide-react';
 import ImageWindow from './ImageWindow.jsx';
@@ -6,8 +6,8 @@ import ImageArtwork from './ImageArtwork.jsx';
 import { useContextToolTarget } from '../editor/ContextToolbar.jsx';
 import ArtworkTransformTools from '../editor/ArtworkTransformTools.jsx';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
-import { createSystemWorkflowCropSession, createSystemWorkflowCropPanGesture, updateSystemWorkflowCropPanGesture, setSystemWorkflowCropZoom, nudgeSystemWorkflowCrop } from '../saving/systemWorkflowCrop.js';
-import { projectSystemWorkflowTransform, unprojectSystemWorkflowCrop, transformArtwork } from '../saving/systemWorkflowTransform.js';
+import { createStudioCropSession, createStudioCropPanGesture, updateStudioCropPanGesture, setStudioCropZoom, nudgeStudioCrop } from '../saving/studioCrop.js';
+import { projectStudioTransform, unprojectStudioCrop, transformArtwork } from '../saving/studioTransform.js';
 import { createImagePresentation, imageFocusEntry, MAX_IMAGE_MODULES, IMAGE_FILL_CROP, imageSizeLimits } from './imageModule.js';
 import { saveImageModule, prepareImageResize, duplicateImageModule } from './imageModuleSession.js';
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
@@ -16,7 +16,7 @@ import { useWorkbenchActions, useWorkbenchView, useWorkbenchInspectionAction, us
 import { useWorkbenchMiniature } from '../editor/workbenchMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
-import { OwnerSystemWorkflowMetadataContent } from '../editor/OwnerSystemWorkflowMetadataModule.jsx';
+import { EditorMetadataContent } from '../editor/EditorMetadataModule.jsx';
 import { createProfileDocumentV9AssetDossier } from '../../profile/profileDocumentV9AssetDossier.js';
 import ImageLift from './ImageLift.jsx';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
@@ -208,12 +208,12 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   const beginCrop = event => {
     if (!artwork || !editable) return;
     cropFocusHost.current = event?.currentTarget.closest('[data-workbench-inspector], [role="toolbar"]');
-    const session = createSystemWorkflowCropSession(artwork, { stableAssetId: artwork.asset.stableAssetId, width: artwork.asset.media.width, height: artwork.asset.media.height },
+    const session = createStudioCropSession(artwork, { stableAssetId: artwork.asset.stableAssetId, width: artwork.asset.media.width, height: artwork.asset.media.height },
       { left: 0, top: 0, width: record.width, height: record.height }, { minimumZoom: MIN_CROP_PROJECTION_ZOOM, fit: true });
     setCrop({ ...session, dirty: false, expected: record });
   };
-  const visualCrop = crop && projectSystemWorkflowTransform(artwork.transform, crop.media, crop.previewCrop);
-  const updateVisualCrop = value => setCrop(current => current && ({ ...current, dirty: true, previewCrop: unprojectSystemWorkflowCrop(artwork.transform, value) }));
+  const visualCrop = crop && projectStudioTransform(artwork.transform, crop.media, crop.previewCrop);
+  const updateVisualCrop = value => setCrop(current => current && ({ ...current, dirty: true, previewCrop: unprojectStudioCrop(artwork.transform, value) }));
   const restoreCropFocus = () => {
     const host = cropFocusHost.current;
     cropFocusHost.current = null;
@@ -241,7 +241,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     <button className={compact ? 'editor-object-toolbar-button' : 'workflow-tactile-control'} type="button" onKeyDown={cropKeyDown} onClick={() => applyCrop(crop.previewCrop)}>Done</button>
   </>;
   const cropZoom = crop && <input type="range" aria-label="Crop zoom" min={MIN_CROP_PROJECTION_ZOOM} max="4" step="0.05" value={visualCrop.crop.zoom} onKeyDown={cropKeyDown}
-    onChange={event => updateVisualCrop(setSystemWorkflowCropZoom(visualCrop.crop, { ...crop.media, ...visualCrop.dimensions }, rectangle, Number(event.target.value), MIN_CROP_PROJECTION_ZOOM))} />;
+    onChange={event => updateVisualCrop(setStudioCropZoom(visualCrop.crop, { ...crop.media, ...visualCrop.dimensions }, rectangle, Number(event.target.value), MIN_CROP_PROJECTION_ZOOM))} />;
   const resize = (newSize, position) => {
     cancelCrop();
     const saved = commitWorkbenchSelectionResize([{ ...resizeTarget, id: record.id, ...position, ...newSize, getPresentation }]);
@@ -302,7 +302,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     }} onFocusCapture={() => { if (!pointerFocus.current) onActivate?.(record.id); }}>
     <SharedDisplayToolContent id="metadata" targetId={record.id} label={dossier?.title || record.name}
       available={Boolean(dossier) && !inactive && !inspect && (!store || workbenchView.selection?.length === 1 && workbenchView.selection[0] === record.id)}>
-      <OwnerSystemWorkflowMetadataContent dossier={dossier} />
+      <EditorMetadataContent dossier={dossier} />
     </SharedDisplayToolContent>
     {presentation.open && <ImageWindow id={record.id} title={record.name} position={presentation.position}
       size={record} viewport={viewport} editable={editable && !crop && !inspect} suspended={suspended || inspect}
@@ -344,7 +344,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
           if (event.key === 'Enter') { event.preventDefault(); applyCrop(crop.previewCrop); }
           if (event.key.startsWith('Arrow')) {
             event.preventDefault(); const step = event.shiftKey ? .05 : .01;
-            updateVisualCrop(nudgeSystemWorkflowCrop(visualCrop.crop, { ...crop.media, ...visualCrop.dimensions }, rectangle,
+            updateVisualCrop(nudgeStudioCrop(visualCrop.crop, { ...crop.media, ...visualCrop.dimensions }, rectangle,
               { x: event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0, y: event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0 }));
           }
         }}
@@ -354,10 +354,10 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
           event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
           const bounds = event.currentTarget.getBoundingClientRect();
           const coordinateScale = { x: rectangle.width / bounds.width, y: rectangle.height / bounds.height };
-          drag.current = { id: event.pointerId, start: crop.previewCrop, dirty: crop.dirty, coordinateScale, gesture: createSystemWorkflowCropPanGesture({ ...crop, mask: rectangle, media: { ...crop.media, ...visualCrop.dimensions }, previewCrop: visualCrop.crop }, { x: event.clientX * coordinateScale.x, y: event.clientY * coordinateScale.y }) };
+          drag.current = { id: event.pointerId, start: crop.previewCrop, dirty: crop.dirty, coordinateScale, gesture: createStudioCropPanGesture({ ...crop, mask: rectangle, media: { ...crop.media, ...visualCrop.dimensions }, previewCrop: visualCrop.crop }, { x: event.clientX * coordinateScale.x, y: event.clientY * coordinateScale.y }) };
         }} onPointerMove={event => {
           if (!crop || drag.current?.id !== event.pointerId) return;
-          drag.current.gesture = updateSystemWorkflowCropPanGesture(drag.current.gesture, { x: event.clientX * drag.current.coordinateScale.x, y: event.clientY * drag.current.coordinateScale.y });
+          drag.current.gesture = updateStudioCropPanGesture(drag.current.gesture, { x: event.clientX * drag.current.coordinateScale.x, y: event.clientY * drag.current.coordinateScale.y });
           if (drag.current.gesture.activated) updateVisualCrop(drag.current.gesture.previewCrop);
         }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { const start = drag.current; if (start) setCrop(c => c && ({ ...c, dirty: start.dirty, previewCrop: start.start })); drag.current = null; }}
         onLostPointerCapture={() => { drag.current = null; }}>

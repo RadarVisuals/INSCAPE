@@ -74,7 +74,7 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
       if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); open(event.key === 'ArrowUp'); }
     }}>{logo}<ChevronDown size={12} aria-hidden="true" /></button>
     {menu && <RackMenu label="Inscape menu" className="workspace-command-menu system-workflow__token-scope" palette="editor"
-      systemWorkflowOverlay viewportSubmenus {...menu} commands={commands} menuBarRef={trigger} returnFocus={trigger.current}
+      studioOverlay viewportSubmenus {...menu} commands={commands} menuBarRef={trigger} returnFocus={trigger.current}
       onClose={() => setMenu(null)} getSubmenuCommands={id => sections[id]}
       onCommand={id => {
         const entry = [...commands, ...Object.values(sections).flat()].find(command => command.id === id);

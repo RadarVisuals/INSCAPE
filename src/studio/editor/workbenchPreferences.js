@@ -1,6 +1,6 @@
 import {
   SYSTEM_WORKFLOW_GUIDE_MODES,
-} from '../saving/domain/systemWorkflowDraft.js';
+} from '../saving/domain/studioDraft.js';
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
 
 export const DEFAULT_WORKBENCH_PREFERENCES = Object.freeze({

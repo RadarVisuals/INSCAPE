@@ -6,7 +6,7 @@ const ROW_HEIGHT = 43;
 const SYSTEM_WORKFLOW_PANEL_WIDTH = 196;
 const SYSTEM_WORKFLOW_ROW_HEIGHT = 38;
 
-export default function DesktopMenu({ anchor, commands, label, onCommand, onClose, returnFocus, className = '', panelClassName = '', getSubmenuCommands, onPreviewCommand, systemWorkflowOverlay = false, menuBarRef, onNavigateMenu, focusLast = false, palette, preferredWidth = PANEL_WIDTH, viewportSubmenus = false }) {
+export default function DesktopMenu({ anchor, commands, label, onCommand, onClose, returnFocus, className = '', panelClassName = '', getSubmenuCommands, onPreviewCommand, studioOverlay = false, menuBarRef, onNavigateMenu, focusLast = false, palette, preferredWidth = PANEL_WIDTH, viewportSubmenus = false }) {
   const ref = useRef(null);
   const rows = useRef(new Map());
   const hoverTimerRef = useRef(0);
@@ -83,8 +83,8 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
     const openIndex = panelCommands.findIndex((command) => command.id === openId);
     const openCommand = openIndex >= 0 ? panelCommands[openIndex] : null;
     const submenu = openCommand ? submenuFor(openCommand) : [];
-    const panelWidth = editor ? metrics?.width || PANEL_WIDTH : systemWorkflowOverlay ? Math.min(SYSTEM_WORKFLOW_PANEL_WIDTH, (window.innerWidth - 20) / 2) : PANEL_WIDTH;
-    const rowHeight = editor ? metrics?.rowHeight || ROW_HEIGHT : systemWorkflowOverlay ? SYSTEM_WORKFLOW_ROW_HEIGHT : ROW_HEIGHT;
+    const panelWidth = editor ? metrics?.width || PANEL_WIDTH : studioOverlay ? Math.min(SYSTEM_WORKFLOW_PANEL_WIDTH, (window.innerWidth - 20) / 2) : PANEL_WIDTH;
+    const rowHeight = editor ? metrics?.rowHeight || ROW_HEIGHT : studioOverlay ? SYSTEM_WORKFLOW_ROW_HEIGHT : ROW_HEIGHT;
     const opensLeft = editor ? panelViewportLeft + panelWidth * 2 - 1 > window.innerWidth - 8
       : position.x + panelWidth * (depth + 2) > window.innerWidth - 8;
     const desiredChildTop = rows.current.get(`${depth}:${openId}`)?.getBoundingClientRect().top
@@ -111,7 +111,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
       })}
       {submenu.length > 0 && <div className={`desktop-menu desktop-menu--flyout${panelClassName ? ` ${panelClassName}` : ''}`}
         data-workflow-material={editor ? 'tactile' : undefined} data-workflow-finish={editor ? 'flat' : undefined} data-workflow-palette={palette}
-        data-depth={depth + 1} data-system-workflow-overlay={systemWorkflowOverlay || undefined} role="menu" aria-label={`${openCommand.label} options`}
+        data-depth={depth + 1} data-system-workflow-overlay={studioOverlay || undefined} role="menu" aria-label={`${openCommand.label} options`}
         style={viewportSubmenus ? { position: 'fixed', width: panelWidth, top: childViewportTop, left: childViewportLeft }
           : { position: 'absolute', width: panelWidth, top: childTop, left: opensLeft ? 'auto' : '100%', right: opensLeft ? '100%' : 'auto' }}>
         {renderPanel(submenu, depth + 1, childViewportTop, childViewportLeft)}
@@ -121,8 +121,8 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
   return <div ref={ref} className={`desktop-menu${getSubmenuCommands ? ' desktop-menu--cascade' : ''}${className ? ` ${className}` : ''}`}
     data-lattice-menu-surface
     data-workflow-material={editor ? 'tactile' : undefined} data-workflow-finish={editor ? 'flat' : undefined} data-workflow-palette={palette}
-    data-system-workflow-overlay={systemWorkflowOverlay || undefined}
-    role="menu" tabIndex={-1} aria-label={label} style={{ left: position.x, top: position.y, ...(editor ? { width: Math.min(preferredWidth, (window.innerWidth - 20) / 2) } : systemWorkflowOverlay ? { width: menuBarRef ? Math.min(PANEL_WIDTH, window.innerWidth - 16) : Math.min(SYSTEM_WORKFLOW_PANEL_WIDTH, (window.innerWidth - 20) / 2) } : {}) }} onKeyDown={onKeyDown}
+    data-system-workflow-overlay={studioOverlay || undefined}
+    role="menu" tabIndex={-1} aria-label={label} style={{ left: position.x, top: position.y, ...(editor ? { width: Math.min(preferredWidth, (window.innerWidth - 20) / 2) } : studioOverlay ? { width: menuBarRef ? Math.min(PANEL_WIDTH, window.innerWidth - 16) : Math.min(SYSTEM_WORKFLOW_PANEL_WIDTH, (window.innerWidth - 20) / 2) } : {}) }} onKeyDown={onKeyDown}
     onScroll={viewportSubmenus ? event => {
       if (event.target === ref.current) setOpenPath([]);
     } : undefined}

@@ -1,10 +1,10 @@
 import { normalizeProfileAddress } from '../../library/config.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
 import { assertValidProfileDocumentV9 } from '../domain/profileDocumentV9Validation.js';
 import { canvasDocument, canvasDetails, publishedCanvasEntries } from '../domain/publishedCanvases.js';
 import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
 
-export { reconcileSystemWorkflowDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
+export { reconcileStudioDraftFromProfileDocumentV9 as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentV9Reconciliation.js';
 
 function matchingDocument(documentInput, profileAddress) {
   if (!documentInput) return null;

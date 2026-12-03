@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import useOwnerLatticeBrowser from '../library/useOwnerLatticeBrowser.js';
+import useLibraryBrowser from '../library/useLibraryBrowser.js';
 import { useLibraryStore } from '../library/state/useLibraryStore.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -55,7 +55,7 @@ test('the retired Pixi stage remains outside the active application root', () =>
 });
 
 test('selected owner workflow does not restore the legacy Gallery workspace', () => {
-  const runtimeSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowRuntime.jsx', import.meta.url), 'utf8');
+  const runtimeSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
   const modulesSource = readFileSync(new URL('../studio/editor/OwnerWorkbenchModules.jsx', import.meta.url), 'utf8');
   assert.match(runtimeSource, /<OwnerWorkbenchModules/u);
   assert.doesNotMatch(modulesSource, /OwnerDisplayInstance/u);
@@ -72,7 +72,7 @@ test('before effects run a different profile cannot observe the current private 
     assets: [{ id: `42:${contract}:contract`, chainId: 42, standard: 'LSP7', contractAddress: contract,
       tokenId: null, ownerAddress: owner, imageUrl: 'https://art.test/private.webp' }] });
   let result;
-  function Probe() { result = useOwnerLatticeBrowser(other, false); return null; }
+  function Probe() { result = useLibraryBrowser(other, false); return null; }
   try {
     renderToString(createElement(Probe));
     assert.deepEqual(result.records, []);
@@ -83,20 +83,20 @@ test('before effects run a different profile cannot observe the current private 
 });
 
 test('owner folders remain direct categories in the selected Library presenter', () => {
-  const shellSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowLibraryPresenter.jsx', import.meta.url), 'utf8');
+  const shellSource = readFileSync(new URL('../studio/editor/EditorLibraryPresenter.jsx', import.meta.url), 'utf8');
 
   assert.match(shellSource, /const categories = data\.categories \|\| \[\]/u);
   assert.doesNotMatch(shellSource, /homeShortcut|pinnedLaunchers|onToggleHomeShortcut/u);
 });
 
 test('System Workflow routing contains no legacy Gallery destination controls', () => {
-  const shellSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowRuntime.jsx', import.meta.url), 'utf8');
+  const shellSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(shellSource, /GalleryNavigationCard|GalleryWorld|system-hud__destinations/u);
-  assert.doesNotMatch(shellSource, /<OwnerSystemWorkflowSidebar/u);
+  assert.doesNotMatch(shellSource, /<EditorSidebar/u);
 });
 
 test('selected owner and Visitor omit the retired upper-world topology', () => {
-  const ownerSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowRuntime.jsx', import.meta.url), 'utf8');
+  const ownerSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
   const visitorSource = readFileSync(new URL('../profile/ProfileDocumentV9Visitor.jsx', import.meta.url), 'utf8');
   assert.doesNotMatch(`${ownerSource}\n${visitorSource}`, /UpperWorldSurface|SpatialLevelNavigation|upper-world/u);
 });
@@ -111,6 +111,6 @@ test('profile destinations mount the owner boundary only for an authorized Workb
 
 test('editor controller uses the supplied document store', () => {
   const controllerSource = readFileSync(new URL('../studio/editor/useWorkbenchController.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(controllerSource, /createSystemWorkflowDraftStore/u);
+  assert.doesNotMatch(controllerSource, /createStudioDraftStore/u);
   assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|lattice-production-draft/u);
 });

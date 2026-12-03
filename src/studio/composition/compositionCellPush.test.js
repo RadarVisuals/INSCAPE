@@ -2,7 +2,7 @@ import { drawnCellArgs } from './fixtures/cellDrawing.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionModuleWindow, reconcileCompositionCells, projectCompositionEditorDocument, validCompositionArtwork } from './compositionEditorDocument.js';
@@ -17,7 +17,7 @@ const profile = '0x' + '7'.repeat(40);
 function fixture() {
   const data = new Map(); let fail = false;
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('Full'); data.set(key, value); }, removeItem: key => data.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
+  const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, width: 1440, height: 900, columns: 3, rows: 1 }, 42, scope.getGeneration());
   const value = root.getDraft(), cells = value.cells;
   cells.forEach((cell, i) => { value.workbench.shapes.find(s => s.id === cell.id).window = { left: 24 + i * 344, top: 24, width: 320, height: 280 }; });
@@ -37,7 +37,7 @@ function valid(value) {
 function history(f, before, after) {
   assert.ok(f.scope.undo()); assert.deepEqual(f.scope.getComposition(), before);
   assert.ok(f.scope.redo()); assert.deepEqual(f.scope.getComposition(), after);
-  const reopened = createCompositionEditorScope(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }));
+  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage: f.storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
   assert.ok(validCompositionArtwork(projectCompositionEditorDocument(after), true));
 }

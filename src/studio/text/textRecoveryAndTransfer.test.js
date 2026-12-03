@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { addTextModule, saveTextModuleResult } from './textSession.js';
 const profile = `0x${'1'.repeat(40)}`;
 function setup() {
   const entries = new Map(); let broken = false;
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => { if (broken) throw Error('full'); entries.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   addTextModule(store, profile);
   return { store, storage, entries, fail: value => { broken = value; }, record: store.getDraft().texts[0] };
 }
@@ -16,7 +16,7 @@ const edited = record => ({ ...record, article: { ...record.article, title: 'Arr
 test('retry rebases unrelated persisted changes, retains their data, and undoes only recovered text', () => {
   const f = setup(), next = edited(f.record);
   const external = f.store.getDraft(); external.identityPresentation.alias = 'External edit';
-  f.storage.setItem(systemWorkflowDraftKey(profile), JSON.stringify(external));
+  f.storage.setItem(studioDraftKey(profile), JSON.stringify(external));
   assert.equal(saveTextModuleResult(f.store, profile, f.record, next).reason, 'changed');
   assert.equal(saveTextModuleResult(f.store, profile, f.record, next, { retry: true }).saved, true);
   assert.equal(f.store.getDraft().identityPresentation.alias, 'External edit');
@@ -26,9 +26,9 @@ test('retry rebases unrelated persisted changes, retains their data, and undoes 
 });
 test('retry preserves conflicting text until explicit replacement and recovers transient storage failures', () => {
   const f = setup(), next = edited(f.record), external = f.store.getDraft(); external.texts[0].article.title = 'Elsewhere';
-  f.storage.setItem(systemWorkflowDraftKey(profile), JSON.stringify(external));
+  f.storage.setItem(studioDraftKey(profile), JSON.stringify(external));
   assert.equal(saveTextModuleResult(f.store, profile, f.record, next, { retry: true }).reason, 'conflict');
-  assert.equal(JSON.parse(f.storage.getItem(systemWorkflowDraftKey(profile))).texts[0].article.title, 'Elsewhere');
+  assert.equal(JSON.parse(f.storage.getItem(studioDraftKey(profile))).texts[0].article.title, 'Elsewhere');
   f.fail(true);
   assert.equal(saveTextModuleResult(f.store, profile, f.record, next, { retry: true, replace: true }).reason, 'write_failed');
   assert.deepEqual(f.store.getDraft().texts[0], f.record);
@@ -38,9 +38,9 @@ test('retry preserves conflicting text until explicit replacement and recovers t
 });
 test('retry refuses corrupt or removed records without replacing them or updating local state', () => {
   for (const raw of ['broken', JSON.stringify({ ...setup().store.getDraft(), texts: [] })]) {
-    const f = setup(); f.storage.setItem(systemWorkflowDraftKey(profile), raw);
+    const f = setup(); f.storage.setItem(studioDraftKey(profile), raw);
     assert.equal(saveTextModuleResult(f.store, profile, f.record, edited(f.record), { retry: true }).saved, false);
-    assert.equal(f.storage.getItem(systemWorkflowDraftKey(profile)), raw);
+    assert.equal(f.storage.getItem(studioDraftKey(profile)), raw);
     assert.deepEqual(f.store.getDraft().texts[0], f.record);
   }
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { STARTVEIL_STATES, STARTVEIL_REVEAL_MS, STARTVEIL_RETURN_REVEAL_MS } from './startveilMachine.js';
 import { useStartveil } from './useStartveil.js';
-import '../artwork/focus/latticeMenuSurface.css';
+import '../artwork/focus/focusMenuSurface.css';
 import ProfileSignIn from './ProfileSignIn.jsx';
 import './startveil.css';
 

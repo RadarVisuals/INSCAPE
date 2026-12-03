@@ -1,28 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 import { editWorkbenchGroups } from './workbenchGroupSession.js';
 import { validWorkbenchGroups, workbenchMemberIds, workbenchGroupWindowIds } from './domain/workbenchGroups.js';
-import { validateSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { validateStudioDraft } from './domain/studioDraft.js';
 import { addShape } from '../shape/shapeSession.js';
 import { removeWorkbenchModule } from './removeWorkbenchModule.js';
 import { moveWorkbenchSelection } from './moveWorkbenchSelection.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 import { createArticle } from '../text/domain/article.js';
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false, writes = 0;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); writes++; } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const a = addShape(store, profile), b = addShape(store, profile);
   const create = (memberIds = [a, b], name = 'Lunar Desert') => editWorkbenchGroups(store, profile, { type: 'create', name, memberIds });
   const group = () => store.getSnapshot().workbenchGroups[0];
   const edit = (type, more = {}) => editWorkbenchGroups(store, profile, { type, id: group().id, expected: group(), ...more });
   return { store, storage, values, a, b, create, group, edit, fail: value => { fail = value; }, writes: () => writes };
 }
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: [] });
+const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('old drafts read without rewriting; group creation, rename, membership and ungroup are reversible without layout edits', () => {
   const f = fixture(), before = f.store.getDraft(), writes = f.writes();
@@ -39,7 +39,7 @@ test('old drafts read without rewriting; group creation, rename, membership and 
   f.edit('ungroup'); assert.equal(f.store.getDraft().workbenchGroups.length, 0);
   assert.ok(f.store.undo()); assert.equal(f.group().name, 'Chapter one');
 });
-const newStore = f => createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage });
+const newStore = f => createStudioDraftStore({ profileAddress: profile, storage: f.storage });
 
 test('membership has one owner and rejects overlaps, nested or missing members, malformed records and limits', () => {
   const f = fixture(); f.create(); const before = f.store.getDraft();
@@ -48,7 +48,7 @@ test('membership has one owner and rejects overlaps, nested or missing members, 
   for (const name of ['', 'x'.repeat(49), 'bad\u0000name']) assert.throws(() => f.edit('rename', { name }));
   for (const bad of [null, {}, [{ ...current, extra: true }], [{ ...current, memberIds: null }],
     Array.from({ length: 33 }, (_, i) => ({ id: `workbench-group:${i}`, name: 'Empty', memberIds: [] }))]) {
-    assert.equal(validateSystemWorkflowDraft({ ...before, workbenchGroups: bad }).valid, false);
+    assert.equal(validateStudioDraft({ ...before, workbenchGroups: bad }).valid, false);
   }
   assert.deepEqual(f.store.getDraft(), before);
   assert.equal(validWorkbenchGroups([{ id: 'workbench-group:empty', name: 'Empty', memberIds: [] }], before), true);
@@ -92,13 +92,13 @@ test('local group names stay private and restoration retains existing members', 
   const f = fixture(), old = publish(f.store.getDraft());
   const extraShape = addShape(f.store, profile);
   f.create([extraShape, f.a], 'Private grouping title');
-  assert.equal(validateSystemWorkflowDraft(f.store.getDraft()).valid, true);
+  assert.equal(validateStudioDraft(f.store.getDraft()).valid, true);
   const current = f.store.getDraft(), published = publish(current);
   assert.equal(JSON.stringify(published).includes('Private grouping title'), false);
   assert.equal(Object.hasOwn(published, 'workbenchGroups'), false);
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(old, current);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(old, current);
   assert.deepEqual(restored.workbenchGroups, current.workbenchGroups);
-  assert.equal(Object.hasOwn(reconcileSystemWorkflowDraftFromProfileDocumentV9(old), 'workbenchGroups'), false);
+  assert.equal(Object.hasOwn(reconcileStudioDraftFromProfileDocumentV9(old), 'workbenchGroups'), false);
 });
 
 test('linked Text windows resolve to one module membership and reselect all of its frames', () => {

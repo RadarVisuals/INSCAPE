@@ -2,7 +2,7 @@ import { imageResourceIdentity } from '../data/resolveContentUrl.js';
 import { normalizeProfileAddress } from '../config.js';
 import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 import { creatorRelationshipForProfile } from '../creations/domain/creatorRelationship.js';
-import { adaptLatticeProductionBrowserAsset } from './latticeProductionBrowserAdapter.js';
+import { adaptLatticeProductionBrowserAsset } from './libraryBrowserAdapter.js';
 
 const present = (value) => value !== null && value !== undefined && value !== '';
 

@@ -1,22 +1,22 @@
-import { createSystemWorkflowCropSession, setSystemWorkflowCropZoom } from '../saving/systemWorkflowCrop.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/latticeCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/focus/latticeGeometry.js';
-import { projectSystemWorkflowTransform } from '../saving/systemWorkflowTransform.js';
+import { createStudioCropSession, setStudioCropZoom } from '../saving/studioCrop.js';
+import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
+import { fitNativeMediaRectangle } from '../../artwork/focus/focusGeometry.js';
+import { projectStudioTransform } from '../saving/studioTransform.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validImageModules, createImagePresentation, imageFocusEntry } from './imageModule.js';
 import { addImageModule, saveImageModule, prepareImageResize, duplicateImageModule } from './imageModuleSession.js';
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from '../saving/systemWorkflowDraftStore.js';
-import { assertValidSystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
+import { assertValidStudioDraft } from '../saving/domain/studioDraft.js';
 import { buildProfileDocumentV9, countProfileDocumentV9Assets } from '../../publication/domain/profileDocumentV9Builder.js';
 import { assertValidProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
 import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/ownerSystemWorkflowDevelopmentFixture.js';
-import { projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/latticeProductionFocusArtworkMotion.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
+import { projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 const profile = `0x${'1'.repeat(40)}`;
 const asset = createProfileDocumentV9AssetResolver(assets, { compactContentReference: false })(assets[0].id);
@@ -24,9 +24,9 @@ const artwork = id => ({ id: `artwork:${id}`, asset: structuredClone(asset), cro
 function fixture() {
   const entries = new Map(); let failed = false;
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => { if (failed) throw Error('full'); entries.set(key, value); } };
-  return { store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }), storage, entries, fail: value => { failed = value; } };
+  return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, entries, fail: value => { failed = value; } };
 }
-const documentFor = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: [] });
+const documentFor = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Library replacement retains the Image frame and identity, never appends, and saves with Undo and reload', async () => {
   const f = fixture();
@@ -43,7 +43,7 @@ test('Library replacement retains the Image frame and identity, never appends, a
   assert.deepEqual(before.imageModules[0], original, 'replacement does not mutate the prior draft');
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
 });
 
 test('a failed or stale replacement preserves the current image and history', () => {
@@ -84,11 +84,11 @@ test('Image duplication preserves every crop, transform, source and size through
   assert.equal(f.store.getHistory().undo, 'Duplicate Image');
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
   const document = documentFor(after);
   assert.deepEqual(document.imageModules[1].artwork, copy.artwork);
   assert.deepEqual(document.workbench.imageModules, after.workbench.imageModules);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document, after).imageModules, after.imageModules);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, after).imageModules, after.imageModules);
   const edited = structuredClone(copy); edited.artwork.crop.x = .9;
   assert.ok(saveImageModule(f.store, profile, copy, edited));
   assert.deepEqual(f.store.getDraft().imageModules[0], original, 'editing the copy cannot change its source');
@@ -133,7 +133,7 @@ test('Library drop creates artwork and its exact window in one undoable operatio
   assert.deepEqual(documentFor(after).workbench.imageModules, after.workbench.imageModules);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
   f.fail(true);
   assert.throws(() => addImageModule(f.store, profile, placed), /could not be saved/);
   assert.deepEqual(f.store.getDraft(), after, 'failed creation leaves no empty module or window');
@@ -141,7 +141,7 @@ test('Library drop creates artwork and its exact window in one undoable operatio
 });
 test('Image uses existing draft storage, rejects stale/profile/failed edits, and undo restores authored size and artwork', () => {
   const f = fixture(), before = f.store.getDraft();
-  assert.deepEqual(assertValidSystemWorkflowDraft(before), before);
+  assert.deepEqual(assertValidStudioDraft(before), before);
   assert.deepEqual(documentFor(before).imageModules, []);
   addImageModule(f.store, profile); const record = f.store.getDraft().imageModules[0];
   assert.equal(record.visibility, 'PRIVATE');
@@ -153,8 +153,8 @@ test('Image uses existing draft storage, rejects stale/profile/failed edits, and
   assert.deepEqual(f.store.getDraft().imageModules[0], next);
   f.fail(false); assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().imageModules[0], record);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft().imageModules[0], next);
-  assert.ok(f.entries.has(systemWorkflowDraftKey(profile)));
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), f.store.getDraft());
+  assert.ok(f.entries.has(studioDraftKey(profile)));
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), f.store.getDraft());
 });
 test('changing an Image canvas ratio preserves Fit inside and authored crops through save and undo', () => {
   const f = fixture(); addImageModule(f.store, profile);
@@ -162,7 +162,7 @@ test('changing an Image canvas ratio preserves Fit inside and authored crops thr
   const fitted = { ...empty, width: 984, height: 552, artwork: { ...artwork('native'), crop: null } };
   assert.ok(saveImageModule(f.store, profile, empty, fitted));
   const before = f.store.getDraft();
-  assert.equal(createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().imageModules[0].artwork.crop, null, 'loading preserves older fitting');
+  assert.equal(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().imageModules[0].artwork.crop, null, 'loading preserves older fitting');
   const change = { id: fitted.id, expected: fitted, width: 978, height: 552, left: 3576, top: 1392,
     store: f.store, profileAddress: profile, layoutKey: 'imageModules', prepare: prepareImageResize };
   f.fail(true);
@@ -204,9 +204,9 @@ test('public Image preserves crop, transforms and provenance; older publication 
   assert.equal(doc.imageModules.length, 1); assert.equal(doc.workbench.imageModules.length, 1);
   assert.equal(countProfileDocumentV9Assets(doc), 1);
   assert.deepEqual(doc.imageModules[0].artwork, draft.imageModules[0].artwork);
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
   assert.deepEqual(restored.imageModules, draft.imageModules);
-  const previous = reconcileSystemWorkflowDraftFromProfileDocumentV9(old, draft);
+  const previous = reconcileStudioDraftFromProfileDocumentV9(old, draft);
   assert.ok(previous.imageModules.every(item => item.visibility === 'PRIVATE'));
   assert.deepEqual(previous.workbench.imageModules, draft.workbench.imageModules);
   const broken = structuredClone(doc); broken.workbench.imageModules[0].id = 'image:missing';
@@ -243,12 +243,12 @@ test('native Image crop opens at its fitted size for rotated, mirrored and misma
     const media = { stableAssetId: image.asset.stableAssetId, width: 800, height: 400 };
     const mask = { left: 0, top: 0, width: 400, height: 400 };
     const before = structuredClone(image);
-    const session = createSystemWorkflowCropSession(image,media,mask,{ minimumZoom: .1, fit: true });
-    const projected = projectSystemWorkflowTransform(image.transform,media,session.previewCrop);
+    const session = createStudioCropSession(image,media,mask,{ minimumZoom: .1, fit: true });
+    const projected = projectStudioTransform(image.transform,media,session.previewCrop);
     assert.deepEqual(projectCroppedMediaRectangle(mask,projected.dimensions,projected.crop),fitNativeMediaRectangle(mask,projected.dimensions));
     assert.equal(session.previewCrop.zoom,.5);
     assert.deepEqual(image,before);
-    assert.equal(createSystemWorkflowCropSession(image,media,mask).previewCrop.zoom,1,'Display default retains its fill baseline');
+    assert.equal(createStudioCropSession(image,media,mask).previewCrop.zoom,1,'Display default retains its fill baseline');
   }
 });
 test('zoomed-out native Image survives save, history, reload, public projection and reopening crop', () => {
@@ -256,17 +256,17 @@ test('zoomed-out native Image survives save, history, reload, public projection 
   const original=f.store.getDraft().imageModules[0], before=f.store.getDraft();
   const media={stableAssetId:original.artwork.asset.stableAssetId,width:original.artwork.asset.media.width,height:original.artwork.asset.media.height};
   const mask={left:0,top:0,width:original.width,height:original.height};
-  const crop=setSystemWorkflowCropZoom({x:.5,y:.5,zoom:1},media,mask,.25,.1);
-  assert.equal(crop.zoom,.25); assert.equal(setSystemWorkflowCropZoom(crop,media,mask,0,.1).zoom,.1);
-  assert.equal(setSystemWorkflowCropZoom(crop,media,mask,.25).zoom,1,'Display retains its minimum');
+  const crop=setStudioCropZoom({x:.5,y:.5,zoom:1},media,mask,.25,.1);
+  assert.equal(crop.zoom,.25); assert.equal(setStudioCropZoom(crop,media,mask,0,.1).zoom,.1);
+  assert.equal(setStudioCropZoom(crop,media,mask,.25).zoom,1,'Display retains its minimum');
   const next={...original,artwork:{...original.artwork,crop}};
   assert.ok(saveImageModule(f.store,profile,original,next));
   const after=f.store.getDraft();
   assert.ok(f.store.undo());assert.deepEqual(f.store.getDraft(),before);
   assert.ok(f.store.redo());assert.deepEqual(f.store.getDraft(),after);
-  assert.deepEqual(createSystemWorkflowDraftStore({profileAddress:profile,storage:f.storage}).getDraft(),after);
+  assert.deepEqual(createStudioDraftStore({profileAddress:profile,storage:f.storage}).getDraft(),after);
   const doc=documentFor(after);assertValidProfileDocumentV9(doc);
   assert.equal(doc.imageModules[0].artwork.crop.zoom,.25);
-  assert.equal(createSystemWorkflowCropSession(next.artwork,media,mask,{minimumZoom:.1,fit:true}).previewCrop.zoom,.25);
+  assert.equal(createStudioCropSession(next.artwork,media,mask,{minimumZoom:.1,fit:true}).previewCrop.zoom,.25);
   assert.equal(validImageModules([{...next,artwork:{...next.artwork,crop:{...crop,zoom:.09}}}]),false);
 });

@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTextEditSession } from './textEditSession.js';
 import { readTextRecovery, textRecoveryScope } from './textEditRecovery.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { addTextModule, saveTextModuleResult } from './textSession.js';
 const profile = `0x${'1'.repeat(40)}`;
 
 test('standalone Text retains save, recovery and disposal behavior', () => {
   const entries = new Map(); let broken = false;
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => { if (broken) throw Error('full'); entries.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const id = addTextModule(store, profile);
   const read = () => store.getSnapshot().texts.find(item => item.id === id);
   const valueOf = record => record;

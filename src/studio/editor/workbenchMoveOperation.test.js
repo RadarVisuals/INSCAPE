@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkbenchMoveOperation } from './workbenchMoveOperation.js';
 import { workbenchSelectionBounds } from './workbenchViewScale.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { editWorkbenchGroups } from '../saving/workbenchGroupSession.js';
 import { artworkLayers } from '../saving/domain/artworkLayers.js';
 import { addShape } from '../shape/shapeSession.js';
@@ -10,7 +10,7 @@ import { addShape } from '../shape/shapeSession.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture({ group = false, visitor = false, scale = 1 } = {}) {
   const values = new Map(); let failed = false, writes = 0, current = true;
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage: {
+  const root = createStudioDraftStore({ profileAddress: profile, storage: {
     getItem: key => values.get(key) ?? null,
     setItem(key, value) { if (failed) throw Error('full'); values.set(key, value); writes++; },
   } });

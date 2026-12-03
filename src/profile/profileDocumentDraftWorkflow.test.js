@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const runtimeSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowRuntime.jsx', import.meta.url), 'utf8');
-const reconciliationSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowReconciliationBoundary.jsx', import.meta.url), 'utf8');
+const runtimeSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
+const reconciliationSource = readFileSync(new URL('../studio/editor/EditorReconciliationBoundary.jsx', import.meta.url), 'utf8');
 const controllerSource = readFileSync(new URL('../studio/editor/useWorkbenchController.js', import.meta.url), 'utf8');
-const publicationSource = readFileSync(new URL('../studio/editor/OwnerSystemWorkflowPublicationRack.jsx', import.meta.url), 'utf8');
+const publicationSource = readFileSync(new URL('../studio/editor/EditorPublicationRack.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 
 test('Studio opens the selected composition in its read-only viewer', () => {
@@ -14,7 +14,7 @@ test('Studio opens the selected composition in its read-only viewer', () => {
 });
 
 test('System Workflow persistence uses the profile-isolated draft v4 store', () => {
-  assert.match(reconciliationSource, /createSystemWorkflowDraftStore/u);
+  assert.match(reconciliationSource, /createStudioDraftStore/u);
   assert.match(controllerSource, /createWorkbenchSession/u);
   assert.doesNotMatch(controllerSource, /lattice-production-draft|profileDocumentStorage|useProfileDocumentStore/u);
 });
@@ -24,7 +24,7 @@ test('owner entry opens local drafts without restoring published scapes automati
   assert.doesNotMatch(reconciliationSource, /reconcileOwnerDraftWithPublishedProfile/u);
   assert.match(reconciliationSource, /ProfileEditingBoundary/u);
   assert.match(reconciliationSource, /getRecordState/u);
-  assert.match(reconciliationSource, /<OwnerSystemWorkflowRuntime/u);
+  assert.match(reconciliationSource, /<EditorRuntime/u);
   assert.match(reconciliationSource, /needsPublication && publishedResolution\?\.status === 'LOADING'/u);
   assert.doesNotMatch(appSource, /GridWalkerCanvas|KeeperDock|residentHandoff|keeperReactions|selectResidentActorVisible/u);
 });

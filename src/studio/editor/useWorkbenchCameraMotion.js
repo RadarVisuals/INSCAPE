@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LATTICE_PRODUCTION_FOCUS_OPENING_MS, latticeProductionFocusOpeningProgress } from '../../artwork/focus/latticeProductionFocusArtworkMotion.js';
+import { LATTICE_PRODUCTION_FOCUS_OPENING_MS, latticeProductionFocusOpeningProgress } from '../../artwork/focus/focusArtworkMotion.js';
 import { interpolateWorkbenchCamera } from './workbenchNavigation.js';
 import { createWorkbenchCameraSurfaceMotion } from './workbenchCameraSurfaceMotion.js';
 import { workbenchPanCoast } from './workbenchInertia.js';

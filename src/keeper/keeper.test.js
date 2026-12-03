@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { addKeeperDock, saveKeeperDock } from './keeperSession.js';
 import { validKeeperDocks, MAX_KEEPER_DOCKS, keeperSize, keeperMovement } from './keeper.js';
 import { KEEPER_SWIM_DEFAULTS, keeperSwim } from './keeperSwim.js';
-import { createSystemWorkflowDraftStore } from '../studio/saving/systemWorkflowDraftStore.js';
-import { validateSystemWorkflowDraft } from '../studio/saving/domain/systemWorkflowDraft.js';
+import { createStudioDraftStore } from '../studio/saving/studioDraftStore.js';
+import { validateStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9, countProfileDocumentV9Assets } from '../publication/domain/profileDocumentV9Builder.js';
 import { validateProfileDocumentV9 } from '../publication/domain/profileDocumentV9Validation.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../publication/domain/profileDocumentV9Reconciliation.js';
 import { removeWorkbenchModule } from '../studio/saving/removeWorkbenchModule.js';
 import { captureWorkbenchPresentation } from '../studio/editor/workbenchPresentationCapture.js';
 import { createDefaultWorkbenchPresentation } from '../publication/domain/workbenchPresentation.js';
@@ -15,14 +15,14 @@ import { workbenchGroupModules } from '../studio/saving/domain/workbenchGroups.j
 import { loadWorkbenchLayout, saveWorkbenchLayout } from '../studio/editor/workbenchLayoutStorage.js';
 import { resolveLibraryImageAsset } from '../library/resolveLibraryImageAsset.js';
 import { resolveImageLibraryArtwork } from '../studio/image/imageLibraryArtwork.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../studio/editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../studio/editor/editorDevelopmentFixture.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); entries.set(key, value); } };
-  return { store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }), storage, fail: value => { fail = value; } };
+  return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, fail: value => { fail = value; } };
 }
-const build = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: assets });
+const build = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: assets });
 
 test('Swim tuning is per Keeper, optional for old documents, undoable and retained through reload, publication and mode switches', () => {
   const { store, storage } = fixture(); addKeeperDock(store, profile); addKeeperDock(store, profile);
@@ -30,17 +30,17 @@ test('Swim tuning is per Keeper, optional for old documents, undoable and retain
   const old = store.getDraft(), oldDocument = build(old);
   assert.ok(validateProfileDocumentV9(oldDocument).valid);
   assert.equal(Object.hasOwn(oldDocument.keeperDocks[0], 'swim'), false);
-  assert.deepEqual(keeperSwim(reconcileSystemWorkflowDraftFromProfileDocumentV9(oldDocument).keeperDocks[0]), KEEPER_SWIM_DEFAULTS);
+  assert.deepEqual(keeperSwim(reconcileStudioDraftFromProfileDocumentV9(oldDocument).keeperDocks[0]), KEEPER_SWIM_DEFAULTS);
   const swim = { speed: 650, gatherSeconds: .2, spreadSeconds: .3, turnSeconds: .25, staggerSeconds: .1 };
   assert.ok(saveKeeperDock(store, profile, old.keeperDocks[0], { swim }));
   assert.deepEqual(keeperSwim(store.getDraft().keeperDocks[1]), KEEPER_SWIM_DEFAULTS);
   assert.equal(Object.hasOwn(store.getDraft().keeperDocks[1], 'swim'), false);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), old); assert.ok(store.redo());
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft();
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage }).getDraft();
   assert.deepEqual(reopened.keeperDocks[0].swim, swim);
   const document = build(reopened); assert.ok(validateProfileDocumentV9(document).valid);
   assert.deepEqual(document.keeperDocks[0].swim, swim);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document).keeperDocks[0].swim, swim);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document).keeperDocks[0].swim, swim);
   for (const invalid of [null, {}, [], { ...swim, speed: '650' }, { ...swim, speed: 901 }, { ...swim, speed: 79 },
     { ...swim, gatherSeconds: 0 }, { ...swim, spreadSeconds: Infinity }, { ...swim, turnSeconds: NaN },
     { ...swim, staggerSeconds: -.01 }, { ...swim, staggerSeconds: .21 }, { ...swim, unexpected: true }]) {
@@ -63,10 +63,10 @@ test('Movement is per Keeper, preserves old flip records, and survives undo, rel
   const swimming = store.getDraft();
   assert.equal(keeperMovement(swimming.keeperDocks[1]), 'flip');
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), old); assert.ok(store.redo());
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), swimming);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), swimming);
   const document = build(swimming); assert.ok(validateProfileDocumentV9(document).valid);
   assert.equal(document.keeperDocks[0].movement, 'swim');
-  assert.equal(reconcileSystemWorkflowDraftFromProfileDocumentV9(document).keeperDocks[0].movement, 'swim');
+  assert.equal(reconcileStudioDraftFromProfileDocumentV9(document).keeperDocks[0].movement, 'swim');
   for (const movement of [null, '', 'rotate', {}, 1])
     assert.equal(saveKeeperDock(store, profile, store.getDraft().keeperDocks[0], { movement }), false);
   assert.ok(saveKeeperDock(store, profile, store.getDraft().keeperDocks[0], { movement: 'flip' }));
@@ -83,9 +83,9 @@ test('SVG float is a separate persisted choice; undo, reload and publication ret
   assert.deepEqual(saved.keeperDocks.map(keeperMovement), ['flip', 'swim', 'svg']);
   assert.ok(store.undo()); assert.equal(keeperMovement(store.getDraft().keeperDocks[2]), 'flip');
   assert.ok(store.redo()); assert.deepEqual(store.getDraft(), saved);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), saved);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), saved);
   const document = build(saved); assert.ok(validateProfileDocumentV9(document).valid);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document).keeperDocks.map(keeperMovement), ['flip', 'swim', 'svg']);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document).keeperDocks.map(keeperMovement), ['flip', 'swim', 'svg']);
   assert.deepEqual(old.keeperDocks.map(keeperMovement), ['flip', 'flip', 'flip']);
   assert.ok(old.keeperDocks.every(record => !Object.hasOwn(record, 'movement')));
 });
@@ -98,20 +98,20 @@ test('Keeper size survives edit, undo, reload and publication; old records keep 
   assert.equal(keeperSize(store.getDraft().keeperDocks[0]), 128);
   const oldDocument = build(legacy); assert.ok(validateProfileDocumentV9(oldDocument).valid);
   assert.equal(Object.hasOwn(oldDocument.keeperDocks[0], 'size'), false);
-  assert.equal(Object.hasOwn(reconcileSystemWorkflowDraftFromProfileDocumentV9(oldDocument).keeperDocks[0], 'size'), false);
+  assert.equal(Object.hasOwn(reconcileStudioDraftFromProfileDocumentV9(oldDocument).keeperDocks[0], 'size'), false);
   assert.ok(saveKeeperDock(store, profile, store.getDraft().keeperDocks[0], { size: 320 }));
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), legacy); assert.ok(store.redo());
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft();
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage }).getDraft();
   assert.equal(keeperSize(reopened.keeperDocks[0]), 320);
   assert.equal(build(reopened).keeperDocks[0].size, 320);
-  assert.equal(reconcileSystemWorkflowDraftFromProfileDocumentV9(build(reopened)).keeperDocks[0].size, 320);
+  assert.equal(reconcileStudioDraftFromProfileDocumentV9(build(reopened)).keeperDocks[0].size, 320);
   for (const size of [null, '192', 63, 385, 100.5, NaN])
     assert.equal(saveKeeperDock(store, profile, store.getDraft().keeperDocks[0], { size }), false);
 });
 
 test('Keeper creation, artwork replacement and removal are atomic, undoable and recover on reload', async () => {
   const { store, storage } = fixture(), old = store.getDraft();
-  assert.ok(validateSystemWorkflowDraft(old).valid); assert.ok(validateProfileDocumentV9(build(old)).valid);
+  assert.ok(validateStudioDraft(old).valid); assert.ok(validateProfileDocumentV9(build(old)).valid);
   const id = addKeeperDock(store, profile, { position: { left: 420, top: 80 } });
   assert.deepEqual(store.getDraft().workbench, old.workbench, 'adding a shared Keeper does not place canvas content');
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), old); assert.ok(store.redo());
@@ -121,7 +121,7 @@ test('Keeper creation, artwork replacement and removal are atomic, undoable and 
   assert.ok(saveKeeperDock(store, profile, before.keeperDocks[0], { asset: await resolveLibraryImageAsset(assets[1]) }));
   assert.equal(store.getDraft().keeperDocks[0].asset.name, assets[1].name);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), before);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), before);
   assert.ok(removeWorkbenchModule(store, profile, 'keeper', before.keeperDocks[0]));
   assert.deepEqual(store.getDraft().keeperDocks, []); assert.deepEqual(store.getDraft().workbench, old.workbench);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
@@ -138,14 +138,14 @@ test('Only public Keepers publish; legacy restoration retains local artwork and 
   assert.ok(validateProfileDocumentV9(document).valid); assert.ok(validKeeperDocks(document.keeperDocks, true));
   assert.equal(document.keeperDocks.length, 1); assert.equal(document.workbench?.keeperDocks, undefined);
   assert.equal(countProfileDocumentV9Assets(document), beforeCount + 1);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(document, draft).keeperDocks, draft.keeperDocks);
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(oldDocument, draft);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, draft).keeperDocks, draft.keeperDocks);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(oldDocument, draft);
   assert.deepEqual(restored.keeperDocks, draft.keeperDocks.map(item => ({ ...item, visibility: 'PRIVATE' })));
   assert.deepEqual(restored.workbench?.keeperDocks, draft.workbench?.keeperDocks);
   const invalid = structuredClone(document); invalid.workbench = { ...createDefaultWorkbenchPresentation(), keeperDocks: [{ id: 'keeper:missing', position: { left: 0, top: 0 } }] };
   assert.equal(validateProfileDocumentV9(invalid).valid, false);
   const animated = structuredClone(draft); animated.keeperDocks[0].phase = 'free';
-  assert.equal(validateSystemWorkflowDraft(animated).valid, false, 'temporary motion cannot enter saved schema');
+  assert.equal(validateStudioDraft(animated).valid, false, 'temporary motion cannot enter saved schema');
   const malformed = structuredClone(document); malformed.keeperDocks[0].id = [malformed.keeperDocks[0].id];
   assert.equal(validateProfileDocumentV9(malformed).valid, false, 'module IDs must be strings, not coerced arrays');
 });

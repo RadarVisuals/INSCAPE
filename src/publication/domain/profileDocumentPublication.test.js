@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { decodeDataSourceWithHash } from '@erc725/erc725.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
 import { canonicalSerializeProfileDocumentV9, formatProfileDocumentV9Json } from './profileDocumentV9Serialization.js';
 import { canonicalPublicationHash, createCanonicalPublication, encodeProfileDocumentVerifiableUri, normalizeProfileDocumentCid, publicationContentFingerprint } from './profileDocumentPublication.js';
@@ -85,7 +85,7 @@ function documentFor(address = PROFILE_A) {
   return buildProfileDocumentV9({ profileAddress: address, assetRecords: [],
     profileIdentity: { name: 'Published profile' }, documentId: 'profile:publication', revision: 1,
     createdAt: 1, exportedAt: 2,
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(address, { generateId: () => 'home' }) });
+    studioDraft: createEmptyStudioDraft(address, { generateId: () => 'home' }) });
 }
 
 function responseFor(bytes, headers) {
@@ -406,7 +406,7 @@ test('provider and LSP6 failures are decoded accurately', () => {
 });
 
 test('browser publication source contains no Pinata endpoint, credential, SDK, or private-state dependency', () => {
-  const files = ['../storage/profileDocumentPublisher.js', '../storage/profileDocumentUploadClient.js', './profileDocumentPublication.js', '../state/useProfileDocumentPublication.js', '../../studio/editor/OwnerSystemWorkflowPublicationRack.jsx'];
+  const files = ['../storage/profileDocumentPublisher.js', '../storage/profileDocumentUploadClient.js', './profileDocumentPublication.js', '../state/useProfileDocumentPublication.js', '../../studio/editor/EditorPublicationRack.jsx'];
   const source = files.map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n').toLowerCase();
   for (const forbidden of ['pinata_jwt', 'uploads.pinata.cloud', 'bearer ', '@pinata', 'use signalstore', 'runtimewindow', 'camera state']) assert.equal(source.includes(forbidden), false, forbidden);
 });

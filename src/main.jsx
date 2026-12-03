@@ -13,14 +13,14 @@ if (import.meta.env.PROD) {
 }
 
 const developmentPath = window.location.pathname.replace(/\/+$/, '');
-const systemWorkflowDevelopmentRoute = import.meta.env.DEV
+const studioDevelopmentRoute = import.meta.env.DEV
   && developmentPath === '/development/owner/system-workflow';
-const OwnerSystemWorkflowDevelopmentEntrance = import.meta.env.DEV
-  ? React.lazy(() => import('./studio/editor/OwnerSystemWorkflowDevelopmentEntrance.jsx'))
+const EditorDevelopmentEntrance = import.meta.env.DEV
+  ? React.lazy(() => import('./studio/editor/EditorDevelopmentEntrance.jsx'))
   : null;
 
-const developmentEntrance = systemWorkflowDevelopmentRoute && OwnerSystemWorkflowDevelopmentEntrance
-  ? <OwnerSystemWorkflowDevelopmentEntrance />
+const developmentEntrance = studioDevelopmentRoute && EditorDevelopmentEntrance
+  ? <EditorDevelopmentEntrance />
   : null;
 
 ReactDOM.createRoot(document.getElementById('root')).render(

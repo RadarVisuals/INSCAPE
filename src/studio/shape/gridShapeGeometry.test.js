@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gridShapeFrame, wholeGridCells } from './gridShapeGeometry.js';
-import { resizeWorkbenchWindow } from '../editor/ownerSystemWorkflowWindowGeometry.js';
+import { resizeWorkbenchWindow } from '../editor/editorWindowGeometry.js';
 
 test('growing completes the last cell, shrinking removes whole cells and exact dimensions stay exact', () => {
   assert.equal(wholeGridCells(4000, 24), 4008);

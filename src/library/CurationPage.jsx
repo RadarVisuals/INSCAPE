@@ -3,7 +3,7 @@ import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx'
 import { saveMissingSnapshots } from './curatedSnapshots.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ToolPanel from '../ui/ToolPanel.jsx';
-import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
+import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import StudioRooms from '../studio/StudioRooms.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
@@ -11,10 +11,10 @@ import '../profile/visitorProfile.css';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
-import { createOwnerLatticeCategoryCommands } from './useOwnerLatticeBrowser.js';
+import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets } from './curationStore.js';
-import '../studio/editor/ownerSystemWorkflow.css';
+import '../studio/editor/editor.css';
 import './curation.css';
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
@@ -69,7 +69,7 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     if (next !== workspace) state.replaceWorkspace(next);
   }, [missing, records, workspace]);
   const commands = useMemo(() => {
-    const base = createOwnerLatticeCategoryCommands(profileAddress);
+    const base = createLibraryCategoryCommands(profileAddress);
     return { ...base,
       setCategoryAssets: (folder, items, value) => base.setCategoryAssets(folder, items, value, ids),
       setCategoryImage: (folder, id, url, value) => base.setCategoryImage(folder, id, url, value, ids),

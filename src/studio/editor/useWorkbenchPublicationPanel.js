@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useOwnerSystemWorkflowPanelPresence } from './useOwnerSystemWorkflowPanels.js';
+import { useEditorPanelPresence } from './useEditorPanels.js';
 import { isWorkbenchBackground } from './useWorkbenchPan.js';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
@@ -10,7 +10,7 @@ export default function useWorkbenchPublicationPanel({ closePanel, initialPublic
   useEffect(() => {
     if (initialPublicationReview) onPublicationReviewOpened?.();
   }, [initialPublicationReview, onPublicationReviewOpened]);
-  const presence = useOwnerSystemWorkflowPanelPresence(open);
+  const presence = useEditorPanelPresence(open);
   const focusReturn = useRef(null);
   const { restoreFocus, cancelFocusReturn } = useDeferredFocusReturn();
   const close = useCallback(

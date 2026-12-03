@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEmptySystemWorkflowDraft } from '../src/studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../src/publication/domain/profileDocumentV9Builder.js';
 import { createStudioComposition } from '../src/studio/saving/domain/studioComposition.js';
 import { createWorkbenchCollection } from '../src/studio/saving/domain/workbenchCollection.js';
@@ -18,7 +18,7 @@ function publication() {
     assetRecords: [],
     profileIdentity: { name: 'INSCAPE test' },
     documentId: 'profile:netlify-upload', revision: 1, createdAt: 1, exportedAt: 2,
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(PROFILE, { generateId: () => 'home' }),
+    studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
 }
 
@@ -31,7 +31,7 @@ function requestFor(body, overrides = {}) {
 }
 
 function studioReplacement() {
-  const record = createWorkbenchCollection(createEmptySystemWorkflowDraft(PROFILE));
+  const record = createWorkbenchCollection(createEmptyStudioDraft(PROFILE));
   const [work] = record.workbenches;
   const { version, ...content } = createStudioComposition('canvas');
   Object.assign(work.content, content);

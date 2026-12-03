@@ -8,10 +8,10 @@ import { useWorkbenchHostView, workbenchModuleTransform, useWorkbenchViewRegistr
 import { workbenchViewStyle } from './workbenchViewScale.js';
 import { workbenchPaintGeometry } from './workbenchPaintGeometry.js';
 import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
-import OwnerSystemWorkflowDetachedWindow from './OwnerSystemWorkflowDetachedWindow.jsx';
+import EditorDetachedWindow from './EditorDetachedWindow.jsx';
 import { snapWorkbenchCoordinate, WORKBENCH_GRID_STEP } from './workbenchGrid.js';
 import { clampWorkbenchPosition } from './workbenchSpace.js';
-import { clampOwnerSystemWorkflowWindowPosition, resizeWorkbenchWindow, paintWorkbenchResizeControls, workbenchResizeControl, WORKBENCH_RESIZE_EDGES } from './ownerSystemWorkflowWindowGeometry.js';
+import { clampEditorWindowPosition, resizeWorkbenchWindow, paintWorkbenchResizeControls, workbenchResizeControl, WORKBENCH_RESIZE_EDGES } from './editorWindowGeometry.js';
 
 // The host owns gestures and temporary geometry. A module's resize target owns
 // validation and persistence; companion tools retain only their screen layout.
@@ -58,7 +58,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
   // A published screen-window keeps its chosen layout while fitting its pixels
   // to the current viewport. This projection must not become module content.
   if (preserveAuthoredLayout && !viewId && !compact) {
-    const position = clampOwnerSystemWorkflowWindowPosition({ x: base.left, y: base.top }, base,
+    const position = clampEditorWindowPosition({ x: base.left, y: base.top }, base,
       { width: screenRight, height: toolViewportBottom });
     base.left = Math.max(screenLeft, position.x); base.top = Math.max(screenTop, position.y);
   }
@@ -191,7 +191,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
       if (committedFrame) { setFrame(committedFrame); return; }
     }
     if (viewId || preserveAuthoredLayout || isCompact || hasPreview) return;
-    const position = clampOwnerSystemWorkflowWindowPosition({ x: base.left, y: base.top }, { width: base.width, height: base.height },
+    const position = clampEditorWindowPosition({ x: base.left, y: base.top }, { width: base.width, height: base.height },
       { width: screenRight, height: toolViewportBottom });
     const x = Math.max(screenLeft, position.x), y = Math.max(screenTop, position.y);
     if (x !== frame.left || y !== frame.top || base.width !== frame.width || base.height !== frame.height)
@@ -251,7 +251,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     }, altKey);
     if (viewId) return { ...base, ...clampWorkbenchPosition(placed, anchored ? { width: base.width / camera.scale, height: base.height / camera.scale } : base, areaBounds) };
     const size = contentFromTop ? { ...base, height: Math.min(base.height, minimumHeight) } : base;
-    const position = clampOwnerSystemWorkflowWindowPosition({ x: placed.left, y: placed.top }, size,
+    const position = clampEditorWindowPosition({ x: placed.left, y: placed.top }, size,
       { width: screenRight, height: toolViewportBottom });
     return { ...(preserveAuthoredLayout ? frame : base), left: Math.max(screenLeft, position.x), top: Math.max(screenTop, position.y) };
   };
@@ -298,7 +298,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     placement.finish();
   };
   const pointerProps = { onPointerMove: move, onPointerUp: () => finish(), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
-  return <OwnerSystemWorkflowDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} workbenchPan={transformed && !anchored}
+  return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} workbenchPan={transformed && !anchored}
     className={`system-workflow__instrument-window ${externalControls ? 'workbench-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
     objectToolbar={objectToolbar} headerRef={setHeader} renderChrome={externalControlsHost ? (bar, handles) => createPortal(<div className={externalControlsClassName}>
       <div ref={externalControlNode} className={`workbench-window--external-controls workbench-window-controls ${className}`} data-window-chrome={chrome}>{bar}{handles}{frameControls}</div>
@@ -325,7 +325,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
         onPointerDown={event => begin(event, 'resize', edge)} {...pointerProps} />)}
     surfaceClassName="system-workflow__instrument-content">
     {fitContent ? <div ref={measuredContent}>{children}</div> : children}
-  </OwnerSystemWorkflowDetachedWindow>;
+  </EditorDetachedWindow>;
 }
 
 export default function DisplayInstrumentWindow({ children, instrument, onClose, title, layout, onLayoutChange }) {

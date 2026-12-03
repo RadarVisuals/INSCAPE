@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PUBLISHED_PROFILE_STATUS } from '../storage/luksoPublishedProfileRepository.js';
 import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { PublishedProfileResolutionStore } from './publishedProfileResolutionStore.js';
 
 const PROFILE_A = '0x1111111111111111111111111111111111111111';
@@ -77,7 +77,7 @@ test('verified publication readback replaces the visible profile and an older pe
   let releaseOld;
   const store = new PublishedProfileResolutionStore({ repository: { resolve: () => new Promise(resolve => { releaseOld = resolve; }) } });
   const pending = store.resolve(PROFILE_A);
-  const document = buildProfileDocumentV9({ profileAddress: PROFILE_A, systemWorkflowDraft: createEmptySystemWorkflowDraft(PROFILE_A) });
+  const document = buildProfileDocumentV9({ profileAddress: PROFILE_A, studioDraft: createEmptyStudioDraft(PROFILE_A) });
   const result = { address: PROFILE_A, status: PUBLISHED_PROFILE_STATUS.RESOLVED, document, transactionHash: '0x' + 'ab'.repeat(32) };
   assert.equal(store.acceptConfirmed(PROFILE_B, result), false);
   assert.equal(store.acceptConfirmed(PROFILE_A, { ...result, document: documentA }), false);

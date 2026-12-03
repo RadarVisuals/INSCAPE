@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from './profileDocumentV9Builder.js';
 import {
   canonicalSerializeProfileDocumentV9,
@@ -15,9 +15,9 @@ import {
   parseProfileDocumentV9Json,
   validateProfileDocumentV9,
 } from './profileDocumentV9Validation.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from './profileDocumentV9Reconciliation.js';
 import { createOwnerDraftFromPublishedProfile } from '../storage/ownerDraftReconciliation.js';
-import { SYSTEM_WORKFLOW_LIMITS } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { SYSTEM_WORKFLOW_LIMITS } from '../../studio/saving/domain/studioDraft.js';
 import { isValidIdentityCard, resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -30,13 +30,13 @@ const asset = () => ({
   imageWidth: 1600, imageHeight: 900, creators: [{ address: PROFILE, name: 'Creator' }], attributes: [],
   fieldProvenance: { creators: { source: 'LUKSO INDEXER / LSP4 CREATORS', scope: 'tokenId' } },
 });
-function draft() { return createEmptySystemWorkflowDraft(PROFILE); }
+function draft() { return createEmptyStudioDraft(PROFILE); }
 
 function document(overrides = {}) {
   return buildProfileDocumentV9({
     assetRecords: [asset()], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
     profileIdentity: { name: 'Resident Zero', avatarUrl: 'https://assets.example/avatar.png' },
-    revision: 4, systemWorkflowDraft: draft(), ...overrides,
+    revision: 4, studioDraft: draft(), ...overrides,
   });
 }
 
@@ -44,12 +44,12 @@ test('Identity chosen image survives the existing public avatar envelope and dra
   const input = draft();
   const selectedMedia = { url: 'https://assets.example/purple.png', width: 2000, height: 2000 };
   input.identityPresentation.avatar = { mode: 'inscape', stableAssetId: ASSET, shape: 'square', selectedMedia };
-  const published = document({ systemWorkflowDraft: input });
+  const published = document({ studioDraft: input });
   assert.equal(published.version, 9);
   assert.deepEqual(Object.keys(published.identityPresentation.avatar), ['mode', 'asset', 'shape']);
   assert.equal(published.identityPresentation.avatar.asset.media.url, selectedMedia.url);
   assert.equal(published.identityPresentation.avatar.asset.media.width, 2000);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(published).identityPresentation.avatar,
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(published).identityPresentation.avatar,
     input.identityPresentation.avatar);
   assert.deepEqual(createOwnerDraftFromPublishedProfile(published).identityPresentation.avatar,
     input.identityPresentation.avatar);
@@ -68,7 +68,7 @@ test('Identity settings round-trip, empty fields stay private, and legacy cards 
     { id: 'field:unfinished', label: '', type: 'text', value: 'UNPUBLISHED EMPTY FIELD' },
     { id: 'field:empty', label: 'Empty', type: 'text', value: '   ' },
   ] };
-  const published = document({ systemWorkflowDraft: input });
+  const published = document({ studioDraft: input });
   assert.equal(published.version, 9);
   assert.deepEqual(published.identityPresentation.card.background, input.identityPresentation.card.background);
   assert.deepEqual(published.identityPresentation.card.fields.map(field => field.id), ['field:location', 'field:roles']);
@@ -77,7 +77,7 @@ test('Identity settings round-trip, empty fields stay private, and legacy cards 
   assert.equal(input.identityPresentation.card.fields.length, 4, 'publication does not mutate the draft');
   const parsed = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(published));
   assert.deepEqual(parsed.identityPresentation.card, published.identityPresentation.card);
-  for (const restore of [reconcileSystemWorkflowDraftFromProfileDocumentV9, createOwnerDraftFromPublishedProfile]) {
+  for (const restore of [reconcileStudioDraftFromProfileDocumentV9, createOwnerDraftFromPublishedProfile]) {
     assert.deepEqual(restore(published).identityPresentation.card, published.identityPresentation.card);
   }
   const changed = structuredClone(published); changed.identityPresentation.card.background.speed = 0.8;
@@ -109,7 +109,7 @@ test('Identity card boundaries reject executable settings, invalid values and un
     const candidate = document(); candidate.identityPresentation.card = invalid;
     assert.equal(validateProfileDocumentV9(candidate).valid, false);
     const input = draft(); input.identityPresentation.card = invalid;
-    assert.throws(() => document({ systemWorkflowDraft: input }));
+    assert.throws(() => document({ studioDraft: input }));
   }
 });
 
@@ -117,11 +117,11 @@ test('Identity column preferences and wide fields survive publication and restor
   const input = draft();
   const legacy = resolveIdentityCard();
   input.identityPresentation.card = legacy;
-  assert.deepEqual(document({ systemWorkflowDraft: input }).identityPresentation.card, legacy);
+  assert.deepEqual(document({ studioDraft: input }).identityPresentation.card, legacy);
   for (const columns of [2, 3, 4, 5]) {
     const card = { ...legacy, columns, fields: [{ id: 'field:exploring', label: 'Exploring', type: 'list', value: ['Motion through code'], wide: true }] };
     input.identityPresentation.card = card;
-    const published = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(document({ systemWorkflowDraft: input })));
+    const published = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(document({ studioDraft: input })));
     assert.deepEqual(published.identityPresentation.card, card);
     assert.deepEqual(createOwnerDraftFromPublishedProfile(published).identityPresentation.card, card);
     assert.deepEqual(input.identityPresentation.card, card);
@@ -131,12 +131,12 @@ test('Identity column preferences and wide fields survive publication and restor
 test('optional Identity categories round-trip while cards without categories stay unchanged', () => {
   const legacy = resolveIdentityCard();
   const input = draft(); input.identityPresentation.card = legacy;
-  assert.deepEqual(document({ systemWorkflowDraft: input }).identityPresentation.card, legacy);
+  assert.deepEqual(document({ studioDraft: input }).identityPresentation.card, legacy);
   const card = { ...legacy, fields: [
     { id: 'field:role', category: 'Practice', label: 'Role', type: 'text', value: 'Artist' },
   ] };
   input.identityPresentation.card = card;
-  const published = document({ systemWorkflowDraft: input });
+  const published = document({ studioDraft: input });
   assert.equal(validateProfileDocumentV9(published).valid, true);
   assert.deepEqual(published.identityPresentation.card, card);
 });
@@ -148,7 +148,7 @@ test('builder rejects explicit invalid revisions and strips creators without can
   const unproven = asset(); delete unproven.fieldProvenance;
   const input = draft();
   input.identityPresentation.avatar = { mode: 'inscape', stableAssetId: ASSET, shape: 'square' };
-  const value = document({ assetRecords: [unproven], systemWorkflowDraft: input });
+  const value = document({ assetRecords: [unproven], studioDraft: input });
   assert.deepEqual(value.identityPresentation.avatar.asset.creators, []);
 });
 
@@ -205,7 +205,7 @@ test('publications and restored drafts omit the retired Display schema', () => {
   for (const key of ['artboard', 'geometry', 'appearance', 'grids', 'displays']) {
     assert.equal(Object.hasOwn(snapshot, key), false);
   }
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(snapshot);
+  const restored = reconcileStudioDraftFromProfileDocumentV9(snapshot);
   assert.equal(Object.hasOwn(restored, 'grids'), false);
   assert.deepEqual(restored.identityPresentation.alias, snapshot.identityPresentation.alias);
 });

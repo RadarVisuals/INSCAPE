@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
 import { addTextModule, saveTextModule } from '../../studio/text/textSession.js';
 import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../studio/editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as sources } from '../../studio/editor/editorDevelopmentFixture.js';
 
 test('one Library reference in two Text modules keeps authored text independent across Workbenches and reload', () => {
   const profile = `0x${'a'.repeat(40)}`, records = new Map();
   const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
   const source = createProfileDocumentV9AssetResolver(sources, { compactContentReference: false })(sources[0].id);
   const originalSource = structuredClone(source);
   const addArticle = () => {
@@ -30,7 +30,7 @@ test('one Library reference in two Text modules keeps authored text independent 
   edited.content.content[1].content[0].text = 'Second paragraph';
   assert.equal(saveTextModule(store.getWorkbenchScope(), profile, second, { ...second, article: edited }), true);
   edited.content.content[1].content[0].text = 'Caller mutation after save';
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getWorkbenchId(), secondWorkbench);
   const savedSecond = reopened.getDraft().texts[0];
   assert.equal(savedSecond.article.content.content[1].content[0].text, 'Second paragraph');

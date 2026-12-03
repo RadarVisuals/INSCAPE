@@ -12,7 +12,7 @@ import {
 } from './browserWorkspaceModel.js';
 import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browserAssetSupportsPreview,
   browserPreviewCandidates } from './browserRenderableAssets.js';
-import useLatticeFloatingWindow from '../../ui/windows/useLatticeFloatingWindow.js';
+import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
 const clampSidebarWidth = (value) => Math.min(320, Math.max(48, Number(value) || 174));
@@ -44,7 +44,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   const [selectionAnchorId, setSelectionAnchorId] = useState(null);
   const [lastCategoryId, setLastCategoryId] = useState(null);
   const [dialog, setDialog] = useState(null);
-  const floatingWindow = useLatticeFloatingWindow();
+  const floatingWindow = useFloatingWindow();
   const sidebarResizeGestureRef = useRef(null);
   const [previewSnapshot, setPreviewSnapshot] = useState(() => ({ records: sharedPreviewRecords || new Map() }));
 

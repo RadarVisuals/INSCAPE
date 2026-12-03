@@ -1,2 +1,2 @@
 export const OWNER_RUNTIME_SELECTION = 'SYSTEM_WORKFLOW';
-export const importOwnerRuntime = () => import('./OwnerSystemWorkflowShell.jsx');
+export const importOwnerRuntime = () => import('./EditorShell.jsx');

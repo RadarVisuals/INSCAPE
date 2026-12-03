@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEmptySystemWorkflowDraft } from '../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { createDefaultWorkbenchPresentation } from '../publication/domain/workbenchPresentation.js';
 import { createArticle } from '../studio/text/domain/article.js';
 import { workbenchOverviewModel } from './workbenchOverviewModel.js';
 
 test('preview uses saved origin, open frames, artwork and authored layer order without mutating its input', () => {
-  const draft = createEmptySystemWorkflowDraft(`0x${'1'.repeat(40)}`);
+  const draft = createEmptyStudioDraft(`0x${'1'.repeat(40)}`);
   draft.shapes = [{ id: 'shape:a' }, { id: 'shape:closed' }];
   draft.imageModules = [{ id: 'image:a', width: 120, height: 80, artwork: { crop: { x: .3, y: .6, zoom: 2 } } }];
   draft.texts = [{ id: 'text:a', article: createArticle('Title') }];

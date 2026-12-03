@@ -4,7 +4,7 @@ import { applyCompositionLayout, compositionLayoutCountRange, COMPOSITION_LAYOUT
 import { compositionBentoSettings } from './compositionBento.js';
 import { compositionModuleWindow, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
-import { OwnerSystemWorkflowSelectMenu } from '../editor/OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import CommittedColourControls, { CommittedOpacityControl } from '../colour/CommittedColourControls.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -75,7 +75,7 @@ const FORMATS = [['Landscape', 1440, 900], ['Square', 1080, 1080], ['Portrait', 
 function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled }) {
   const format = FORMATS.find(([_, width, height]) => settings.width === width && settings.height === height)?.[0] || '';
   return <>
-    <FieldRow label="Format"><OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
+    <FieldRow label="Format"><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
       options={[...(!format ? [{ label: 'Custom', value: '' }] : []), ...FORMATS.map(([label]) => ({ label, value: label }))]}
       onChange={value => { const preset = FORMATS.find(([label]) => label === value); if (preset) change({ width: preset[1], height: preset[2] }); }} /></FieldRow>
     <FieldRow label="Size">

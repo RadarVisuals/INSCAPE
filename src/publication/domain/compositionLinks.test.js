@@ -4,18 +4,18 @@ import assert from 'node:assert/strict';
 import { createStudioComposition, currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import { validCompositionArtwork as validComposition } from '../../studio/composition/compositionEditorDocument.js';
 import { validCompositionLinks } from './compositionLinks.js';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench, projectWorkbenchDraft } from '../../studio/saving/domain/workbenchCollection.js';
 import { createArticle } from '../../studio/text/domain/article.js';
 import { canvasPublicationCandidates, buildCanvasPublication } from './canvasPublication.js';
 import { assertValidProfileDocumentV9 } from './profileDocumentV9Validation.js';
-import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { serializeWorkbenchBackup, parseWorkbenchBackup } from '../../studio/saving/workbenchBackup.js';
 const profile = '0x' + '1'.repeat(40);
 const source = (moduleId = 'text:story', canvasId = 'workbench:second') => ({ profileAddress: profile, canvasId, moduleId });
 const link = () => ({ id: 'link:story', kind: 'source', source: source(), destination: null });
 const withLink = () => {
-  const draft = createEmptySystemWorkflowDraft(profile, { generateId: () => 'first' });
+  const draft = createEmptyStudioDraft(profile, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
   const record = appendWorkbench(createWorkbenchCollection(draft), 'workbench:second', 'Second canvas', currentStudioDraft(draft));
   const composition = createStudioComposition('bento');
@@ -64,7 +64,7 @@ test('publication rejects links to a retired Display controller', () => {
 test('link edits use canonical save, undo, redo, quota failure, reload and private recovery', () => {
   const values = new Map(); let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); }, removeItem: key => values.delete(key) };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(root.restoreBackup(withLink(), { expectedGeneration: root.getGeneration() }), true);
   const store = root.getWorkbenchScope(), original = store.getSnapshot();
   const edited = { ...original, links: [{ ...link(), source: source('text:missing') }] };
@@ -77,10 +77,10 @@ test('link edits use canonical save, undo, redo, quota failure, reload and priva
   fail = false; saveComposition(store, original, edited);
   assert.equal(store.undo(), true); assert.deepEqual(store.getSnapshot(), original);
   assert.equal(store.redo(), true); assert.deepEqual(store.getSnapshot(), edited);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getSnapshot(), edited);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), edited);
   const backup = parseWorkbenchBackup(serializeWorkbenchBackup(root.getBackupSnapshot()), profile);
   assert.deepEqual(projectWorkbenchDraft(backup.draft), edited);
-  const restored = createSystemWorkflowDraftStore({ profileAddress: profile, storage: { getItem: () => null, setItem: () => {} } });
+  const restored = createStudioDraftStore({ profileAddress: profile, storage: { getItem: () => null, setItem: () => {} } });
   assert.equal(restored.restoreBackup(backup.draft, { expectedGeneration: restored.getGeneration() }), true);
   assert.deepEqual(restored.getSnapshot(), edited);
   store.release(); assert.throws(() => saveComposition(store, edited, original), /changed/);

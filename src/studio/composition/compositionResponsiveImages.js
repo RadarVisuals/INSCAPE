@@ -1,7 +1,7 @@
 // Responsive viewing only: authored desktop frames and image crops stay intact.
-import { projectSystemWorkflowTransform } from '../saving/systemWorkflowTransform.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/latticeCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/latticeGeometry.js';
+import { projectStudioTransform } from '../saving/studioTransform.js';
+import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/focusGeometry.js';
 import { compositionMemberAnchor, editorCellWindow } from './editorCellGeometry.js';
 import { inferCompositionTiling, tilingBounds } from './compositionTiling.js';
 const frame = (value, id) => editorCellWindow(value.workbench, id, value);
@@ -124,7 +124,7 @@ export function responsiveCellImage(value, cell) {
   if (!image) return null;
   const source = frame(value, image.id), { asset: { media }, transform, crop } = image.artwork;
   const cellFrame = frame(value, cell.id);
-  const projection = projectSystemWorkflowTransform(transform, media, crop);
+  const projection = projectStudioTransform(transform, media, crop);
   const anchor = compositionMemberAnchor(cell, [image.id]);
   const alignment = anchor?.members.length === 1 ? anchor : undefined;
   const painted = crop ? alignContainedMediaRectangle(source,

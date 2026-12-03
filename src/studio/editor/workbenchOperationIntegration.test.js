@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createWorkbenchResizeOperation } from './workbenchResizeOperation.js';
 import { createWorkbenchGestures } from './workbenchGestures.js';
 import { workbenchSelectionBounds } from './workbenchViewScale.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
 import { addImageModule, prepareImageResize } from '../image/imageModuleSession.js';
 import { addTextModule, prepareTextResize } from '../text/textSession.js';
@@ -14,7 +14,7 @@ const profile = `0x${'1'.repeat(40)}`;
 function fixture({ visitor = false, canvases = false } = {}) {
   const values = new Map();
   let failed = false, writes = 0;
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage: {
+  const root = createStudioDraftStore({ profileAddress: profile, storage: {
     getItem: key => values.get(key) ?? null,
     setItem(key, value) { if (failed) throw Error('Storage full'); values.set(key, value); writes++; },
   } });

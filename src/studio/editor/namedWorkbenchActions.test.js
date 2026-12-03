@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createNamedWorkbenchActions } from './namedWorkbenchActions.js';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { MAX_WORKBENCHES } from '../saving/domain/workbenchCollection.js';
 import { addTextModule } from '../text/textSession.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
@@ -50,7 +50,7 @@ function fixture() {
     setItem(key, value) { if (faults.write) throw Error('full'); records.set(key, value); },
     removeItem(key) { records.delete(key); },
   };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   addTextModule(root, profile);
   const draft = root.getDraft();
   draft.workbench = createDefaultWorkbenchPresentation();
@@ -65,7 +65,7 @@ function fixture() {
     actions: createNamedWorkbenchActions(options),
     actionsWith: overrides => createNamedWorkbenchActions({ ...options, ...overrides }),
     flushes: () => flushes,
-    raw: () => records.get(systemWorkflowDraftKey(profile)),
+    raw: () => records.get(studioDraftKey(profile)),
   };
 }
 
@@ -73,7 +73,7 @@ test('renaming saves the visible layout and name together, including backup and 
   const { root, store, actions, storage, projection } = fixture();
   const history = store.getHistory(), activation = root.getActivation();
   actions.rename('  Lunar Desert  ');
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.listWorkbenches()[0].name, 'Lunar Desert');
   assert.deepEqual(reopened.getDraft().workbench, projection.value);
   assert.deepEqual(store.getBackupSnapshot().workbenches[0].content.workbench, projection.value);
@@ -105,7 +105,7 @@ test('deleting a local canvas retains its neighbors, checks pending changes, and
   for (const key of retainedLayouts) assert.equal(storage.getItem(key), 'cached layout');
   assert.equal(scope.isCurrent(), false);
   assert.throws(() => remove(third), /cannot save/);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getWorkbenchId(), third);
   assert.equal(reopened.readWorkbench(second), null);
   assert.deepEqual(reopened.readWorkbench(first), survivor);
@@ -198,7 +198,7 @@ test('pending Text and registered unfinished edits still prevent departure', () 
 test('external writes and read failures have distinct recovery messages and preserve saved bytes', () => {
   const { actions, records, faults, raw } = fixture();
   const other = JSON.parse(raw()); other.identityPresentation.alias = 'External edit';
-  records.set(systemWorkflowDraftKey(profile), JSON.stringify(other));
+  records.set(studioDraftKey(profile), JSON.stringify(other));
   const changed = raw();
   assert.throws(() => actions.rename('A'), /changed elsewhere/);
   assert.equal(raw(), changed);

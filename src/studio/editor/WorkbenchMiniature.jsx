@@ -2,9 +2,9 @@ import { markPreviewPainted } from '../../app/navigation/initialArtworkPaint.js'
 import { memo, useState } from 'react';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { projectSystemWorkflowTransform, projectSystemWorkflowImageRenderRectangle } from '../saving/systemWorkflowTransform.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/latticeCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/focus/latticeGeometry.js';
+import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
+import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
+import { fitNativeMediaRectangle } from '../../artwork/focus/focusGeometry.js';
 import ArticleView from '../text/ArticleView.jsx';
 import { articleFlowSlice } from '../text/articleFlow.js';
 import { textWindowStyle, textOutputStyle } from '../text/domain/article.js';
@@ -15,10 +15,10 @@ function ImageMiniature({ source, width, height }) {
   const artwork = source.artwork, media = artwork?.asset?.media;
   const [failed, setFailed] = useState(null);
   if (!media || failed === media.url) return <div className="navigator-media-missing"><span>Image</span></div>;
-  const projection = projectSystemWorkflowTransform(artwork.transform, media, source.crop);
+  const projection = projectStudioTransform(artwork.transform, media, source.crop);
   const rectangle = { left: 0, top: 0, width, height };
   const fitted = source.crop ? projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop) : fitNativeMediaRectangle(rectangle, projection.dimensions);
-  const image = projectSystemWorkflowImageRenderRectangle(fitted, projection);
+  const image = projectStudioImageRenderRectangle(fitted, projection);
   return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"><image key={media.url} data-preview-paint="pending" onLoad={markPreviewPainted} href={resolvePublishedAssetUrl(media.url)}
     x={image.left} y={image.top} width={image.width} height={image.height} preserveAspectRatio="none" onError={() => setFailed(media.url)}
     transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${artwork.transform.mirrorX ? -1 : 1} ${artwork.transform.mirrorY ? -1 : 1}) rotate(${artwork.transform.quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} /></svg>;

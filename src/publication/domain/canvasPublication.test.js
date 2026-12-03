@@ -1,7 +1,7 @@
 import { projectCompositionEditorDocument as projectComposition } from '../../studio/composition/compositionEditorDocument.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
 import { canvasPublicationCandidates, canvasPublicationChanges, buildCanvasPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from './canvasPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
@@ -10,7 +10,7 @@ import { createArticle } from '../../studio/text/domain/article.js';
 import { publishedCanvasEntries, canvasDocument, CANVAS_CONTENT_KEYS } from './publishedCanvases.js';
 import { validateProfileDocumentV9, parseProfileDocumentV9Json } from './profileDocumentV9Validation.js';
 import { canonicalSerializeProfileDocumentV9 } from './profileDocumentV9Serialization.js';
-import { createSystemWorkflowDraftStore } from '../../studio/saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { openStudioWorkbench, publishedWorkbenchCollection } from '../storage/ownerDraftReconciliation.js';
 
 const restorePublished = (store, document) =>
@@ -18,7 +18,7 @@ const restorePublished = (store, document) =>
 
 const address = '0x' + '1'.repeat(40);
 function fixture() {
-  const draft = createEmptySystemWorkflowDraft(address, { generateId: () => 'first' });
+  const draft = createEmptyStudioDraft(address, { generateId: () => 'first' });
   let record = createWorkbenchCollection(draft);
   record.workbenches[0].name = 'First canvas';
   record = appendWorkbench(record, 'workbench:second', 'Second canvas', draft);
@@ -54,7 +54,7 @@ test('Studio opens a published-only work and its linked source in one local save
   const values = new Map();
   let writes = 0;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes++; values.set(key, value); } };
-  const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
+  const store = createStudioDraftStore({ profileAddress: address, storage });
   const privateId = store.createWorkbench('My private work');
   const before = store.getBackupSnapshot();
   const write = storage.setItem;
@@ -67,7 +67,7 @@ test('Studio opens a published-only work and its linked source in one local save
   const count = writes;
   assert.equal(openStudioWorkbench(store, work.id, resolution), true);
   assert.equal(writes, count + 1);
-  const loaded = createSystemWorkflowDraftStore({ profileAddress: address, storage });
+  const loaded = createStudioDraftStore({ profileAddress: address, storage });
   assert.equal(loaded.getWorkbenchId(), work.id);
   const saved = loaded.getBackupSnapshot();
   assert.deepEqual(saved.shared, before.shared);
@@ -156,8 +156,8 @@ test('publication rejects empty/unknown scope and invalid shared, nested, duplic
 
 test('a published collection restores all public canvases in order', () => {
   const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
-  const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
-  const draft = createEmptySystemWorkflowDraft(address);
+  const store = createStudioDraftStore({ profileAddress: address, storage });
+  const draft = createEmptyStudioDraft(address);
   let record = createWorkbenchCollection(draft);
   for (let i = 2; i <= 30; i++) record = appendWorkbench(record, `workbench:piece-${i}`, `Piece ${i}`, draft);
   const ids = record.workbenches.map(item => item.id);
@@ -220,7 +220,7 @@ test('named Studio composition survives publication and fresh restore with priva
   assert.doesNotMatch(canonicalSerializeProfileDocumentV9(doc), /text:secret|Private story/);
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-  const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
+  const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, doc));
   const restored = store.readWorkbench('workbench:second').draft;
   assert.deepEqual(restored.texts.map(t => t.id), [free.id, member.id]);
@@ -249,7 +249,7 @@ test('named Bento sources resolve against selected and retained named works, inc
   assert.throws(() => publish(record, ['workbench:second'], document), /Linked content/);
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
-  const store = createSystemWorkflowDraftStore({ profileAddress: address, storage });
+  const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, document));
   assert.deepEqual(store.readWorkbench('workbench:main').draft.links, [link]);
 });

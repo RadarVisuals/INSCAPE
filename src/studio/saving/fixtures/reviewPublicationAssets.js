@@ -1,4 +1,4 @@
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS, OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE } from '../../editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS, OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE } from '../../editor/editorDevelopmentFixture.js';
 
 export const filledAssets = OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS.map((asset, index) => index === 0
   ? { ...asset, attributes: [{ key: 'Selected artwork', value: 'Vector creature', type: 'string' }] } : asset);

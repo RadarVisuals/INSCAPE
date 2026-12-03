@@ -1,10 +1,10 @@
-import { projectSystemWorkflowPlacement, projectSystemWorkflowViewport } from '../../studio/saving/systemWorkflowViewportProjection.js';
+import { projectStudioPlacement, projectStudioViewport } from '../../studio/saving/studioViewportProjection.js';
 
 // A Display Stage already has the authored reference ratio. Its two painted
 // dimensions may round differently; map the reference to those endpoints
 // instead of containing it again and creating an unintended gutter.
 export function projectDisplayStageViewport(geometry, viewport) {
-  const field = projectSystemWorkflowViewport(geometry, viewport);
+  const field = projectStudioViewport(geometry, viewport);
   return Object.freeze({ ...field, left: 0, top: 0,
     cellSize: viewport.width / geometry.columns, rowSize: viewport.height / geometry.rows,
     referenceWidth: viewport.width, referenceHeight: viewport.height });
@@ -23,7 +23,7 @@ export function displayPaintRectangle(rectangle, scale = 1) {
 }
 
 export function projectDisplayPlacementRectangle(placement, field, scale) {
-  const rectangle = projectSystemWorkflowPlacement(placement, field);
+  const rectangle = projectStudioPlacement(placement, field);
   const painted = displayPaintRectangle(rectangle, scale);
   // The rail owns the outer Grid boundary. Full-bleed artwork must reach that
   // exact clip, rather than independently rounding it inward at camera zoom.

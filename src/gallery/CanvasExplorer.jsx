@@ -3,7 +3,7 @@ import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil } from 'lucide-re
 import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
-import { OwnerSystemWorkflowMetadataContent } from '../studio/editor/OwnerSystemWorkflowMetadataModule.jsx';
+import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 
 export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, railButtons, infoId, hideInfo, publishedGallery }) {
   const host = useRef(null), helpId = useId();
@@ -33,7 +33,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     <label>Artwork<select aria-label="Artwork source" value={sourceId} onChange={event => setSourceId(event.target.value)}>
       <option value="">Choose a piece</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>
-    {sourcesOpen && !hideInfo && source && <div className="composition-explorer-dossier">{source.dossier ? <OwnerSystemWorkflowMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
+    {sourcesOpen && !hideInfo && source && <div className="composition-explorer-dossier">{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
   </details>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>

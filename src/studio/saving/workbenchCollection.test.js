@@ -1,9 +1,9 @@
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore, systemWorkflowDraftKey } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { FIRST_WORKBENCH_ID, projectWorkbenchDraft, assertValidWorkbenchCollection } from './domain/workbenchCollection.js';
-import { SYSTEM_WORKFLOW_LIMITS, validateSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { SYSTEM_WORKFLOW_LIMITS, validateStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
 import { addTextModule } from '../text/textSession.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
@@ -13,7 +13,7 @@ import { serializeWorkbenchBackup, parseWorkbenchBackup, restoreWorkbenchBackup 
 import { loadWorkbenchLayout, saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
 import { bindWorkbenchTextRecovery, retainTextRecovery, clearTextRecovery, textRecoveries, textRecoveryScope } from '../text/textEditRecovery.js';
 import { createProfileDocumentV9AssetResolver } from '../../publication/domain/profileDocumentV9Asset.js';
-import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/ownerSystemWorkflowDevelopmentFixture.js';
+import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 import { acquireProfileEditor } from './profileEditorLease.js';
 
 const profile = `0x${'a'.repeat(40)}`;
@@ -25,8 +25,8 @@ function fixture() {
     setItem(key, value) { if (faults.write) throw Error('quota'); records.set(key, value); },
     removeItem: key => records.delete(key),
   };
-  const store = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
-  return { store, storage, records, faults, raw: () => records.get(systemWorkflowDraftKey(profile)) };
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
+  return { store, storage, records, faults, raw: () => records.get(studioDraftKey(profile)) };
 }
 function edit(store, change) {
   const draft = store.getDraft(); change(draft);
@@ -45,7 +45,7 @@ test('deleting the last draft saves an empty collection, revokes its scope and p
   assert.equal(store.deleteWorkbench(FIRST_WORKBENCH_ID, { fromManager: true }), null);
   assert.equal(old.isCurrent(), false);
   assert.equal(old.renameWorkbench('Late change'), false);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getRecordState().status, 'valid');
   assert.equal(reopened.getWorkbenchId(), null);
   assert.deepEqual(reopened.listWorkbenches(), []);
@@ -74,10 +74,10 @@ test('gallery ordering persists atomically without activating, editing or changi
   assert.equal(store.reorderWorkbenches([...ids].reverse()), false); assert.equal(raw(), saved);
   assert.deepEqual(store.listWorkbenches().map(item => item.id), ids);
   faults.write = false;
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).listWorkbenches().map(item => item.id), ids);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).listWorkbenches().map(item => item.id), ids);
   assert.deepEqual(parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile).draft.workbenches.map(item => item.id), ids);
   assert.equal(store.getWorkbenchScope().reorderWorkbenches, undefined, 'modules have no collection reorder authority');
-  storage.setItem(systemWorkflowDraftKey(profile), saved + ' ');
+  storage.setItem(studioDraftKey(profile), saved + ' ');
   assert.equal(store.reorderWorkbenches([...ids].reverse()), false, 'another window blocks stale order writes');
 });
 
@@ -92,7 +92,7 @@ test('overview details belong to the selected Workbench and roundtrip through re
   const beforeRead = raw(), selected = store.readWorkbench(FIRST_WORKBENCH_ID);
   assert.equal(selected.name, 'Lunar Desert'); assert.equal(selected.draft.texts.length, 1);
   assert.ok(Object.isFrozen(selected.draft.texts[0].article)); assert.equal(raw(), beforeRead);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.readWorkbench(FIRST_WORKBENCH_ID), selected);
   const backup = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
   assert.equal(backup.draft.workbenches[0].introduction, selected.introduction);
@@ -134,7 +134,7 @@ test('thumbnail framing is per canvas, atomic, reloadable and excluded from comp
   assert.deepEqual(store.getHistory(), history);
   assert.deepEqual(store.readWorkbench(FIRST_WORKBENCH_ID).draft, original.draft);
   assert.equal(store.readWorkbench(other).thumbnailCrop, null);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.readWorkbench(FIRST_WORKBENCH_ID), store.readWorkbench(FIRST_WORKBENCH_ID));
   const backup = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
   assert.deepEqual(backup.draft.workbenches[0].thumbnailCrop, { x: .3, y: .7, zoom: 2 });
@@ -170,7 +170,7 @@ test('active saves stay detached and atomic across invalid edits, failed writes 
   const collection = JSON.parse(raw());
   assert.deepEqual(collection.workbenches.find(item => item.id === other), inactive);
   assert.doesNotThrow(() => assertValidWorkbenchCollection(collection));
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getSnapshot().texts[0].article.title, 'Accepted active edit');
 });
 
@@ -194,7 +194,7 @@ test('shared changes still validate the byte limit of an inactive full Workbench
   edit(store, draft => { draft.texts[0].article.title = 'Small edit beside full canvas'; });
   const candidate = store.getDraft(), before = raw();
   candidate.identityPresentation.bio = { mode: 'inscape', customText: 'Shared biography. '.repeat(20) };
-  assert.equal(validateSystemWorkflowDraft(candidate).valid, true, 'the shared change fits the active canvas');
+  assert.equal(validateStudioDraft(candidate).valid, true, 'the shared change fits the active canvas');
   assert.equal(store.commitCompletedOperation(candidate, { expectedGeneration: store.getGeneration() }), false,
     'a small active canvas cannot enlarge shared data beyond an inactive canvas limit');
   assert.equal(raw(), before); assert.equal(store.getWorkbenchId(), smallId);
@@ -206,7 +206,7 @@ test('incremental saves reject external edits and retry only against a fully val
   addTextModule(store, profile); store.createWorkbench('B'); addTextModule(store, profile);
   const generation = store.getGeneration(), candidate = store.getDraft();
   candidate.texts[0].article.title = 'My edit';
-  const external = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const external = createStudioDraftStore({ profileAddress: profile, storage });
   edit(external, draft => { draft.identityPresentation.alias = 'Another edit'; });
   const externalRaw = raw();
   assert.equal(store.commitCompletedOperation(candidate, { expectedGeneration: generation }), false);
@@ -216,7 +216,7 @@ test('incremental saves reject external edits and retry only against a fully val
   }, { expectedGeneration: generation }));
   assert.equal(store.getSnapshot().identityPresentation.alias, 'Another edit');
   const corrupt = JSON.parse(raw()); corrupt.workbenches[0].content.texts = 'broken';
-  storage.setItem(systemWorkflowDraftKey(profile), JSON.stringify(corrupt));
+  storage.setItem(studioDraftKey(profile), JSON.stringify(corrupt));
   const corruptRaw = raw();
   assert.equal(store.retryCompletedOperation(draft => draft, { expectedGeneration: store.getGeneration() }), false);
   assert.equal(raw(), corruptRaw); assert.equal(store.getLastCommitFailure(), 'corrupt');
@@ -246,7 +246,7 @@ test('two named Workbenches retain separate modules, dimensions, layout and edit
   assert.deepEqual(store.getDraft(), a);
   assert.ok(store.switchWorkbench(bId));
   assert.deepEqual(store.getDraft(), b);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getWorkbenchId(), bId);
   assert.deepEqual(reopened.getDraft(), b);
   assert.ok(reopened.switchWorkbench(FIRST_WORKBENCH_ID));
@@ -292,7 +292,7 @@ test('using the same Library source never shares mutable Image crop, artwork or 
   const b = store.getDraft().imageModules[0];
   assert.notEqual(a.id, b.id);
   assert.equal(a.artwork.asset.stableAssetId, b.artwork.asset.stableAssetId);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getWorkbenchId(), bId);
   assert.deepEqual(reopened.getDraft().imageModules[0], b);
   assert.ok(reopened.switchWorkbench(FIRST_WORKBENCH_ID));
@@ -370,10 +370,10 @@ test('corrupt or externally changed collections are never replaced with an empty
   const b = store.createWorkbench('B'), accepted = store.getDraft();
   const collection = JSON.parse(raw());
   collection.workbenches[0].content.texts = 'broken';
-  const invalid = JSON.stringify(collection); records.set(systemWorkflowDraftKey(profile), invalid);
+  const invalid = JSON.stringify(collection); records.set(studioDraftKey(profile), invalid);
   assert.equal(store.switchWorkbench(FIRST_WORKBENCH_ID), false);
   assert.equal(store.getWorkbenchId(), b); assert.deepEqual(store.getDraft(), accepted);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getRecordState().status, 'corrupt');
   assert.throws(() => reopened.getDraft());
   assert.equal(raw(), invalid);
@@ -386,7 +386,7 @@ test('retry cannot apply an operation to a different externally selected Workben
   store.createWorkbench('B');
   const accepted = store.getDraft(), collection = JSON.parse(raw());
   for (const replacement of [JSON.stringify({ ...collection, activeId: FIRST_WORKBENCH_ID }), single]) {
-    records.set(systemWorkflowDraftKey(profile), replacement);
+    records.set(studioDraftKey(profile), replacement);
     let called = false;
     assert.equal(store.retryCompletedOperation(draft => { called = true; return draft; },
       { expectedGeneration: store.getGeneration() }), false);
@@ -403,7 +403,7 @@ test('shared Keeper edits survive switching and reopening the editor without dup
   store.createWorkbench('B');
   assert.ok(saveKeeperDock(store, profile, keeper, { name: 'Shared inhabitant' }));
   assert.ok(store.switchWorkbench(FIRST_WORKBENCH_ID));
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage, requireEditor: true });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage, requireEditor: true });
   assert.equal(reopened.getDraft().keeperDocks.length, 1);
   assert.equal(reopened.getDraft().keeperDocks[0].name, 'Shared inhabitant');
   assert.ok(saveKeeperDock(reopened, profile, reopened.getDraft().keeperDocks[0], { size: 120 }));
@@ -501,7 +501,7 @@ test('current scopes preserve edits, retry, grouped history, transitions and bac
   assert.ok(scope.undo()); assert.equal(scope.getDraft().identityPresentation.alias, '');
   assert.ok(scope.redo()); assert.equal(scope.getDraft().identityPresentation.alias, 'Grouped');
   assert.ok(scope.redo()); assert.equal(scope.getDraft().identityPresentation.alias, 'Separate');
-  const external = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const external = createStudioDraftStore({ profileAddress: profile, storage });
   edit(external, draft => { draft.identityPresentation.alias = 'External'; });
   let retries = 0;
   assert.ok(scope.retryCompletedOperation(draft => {
@@ -560,7 +560,7 @@ for (const departure of ['A to B', 'A to B to A', 'profile A to B', 'profile A t
           globalThis.window = { localStorage: f.storage };
           const locks = { request: async (_name, _options, callback) => callback({}) };
           lease = acquireProfileEditor(profile, locks); assert.equal(await lease.ready, 'editing');
-          f.store = createSystemWorkflowDraftStore({ profileAddress: profile, storage: f.storage, requireEditor: true });
+          f.store = createStudioDraftStore({ profileAddress: profile, storage: f.storage, requireEditor: true });
         }
         const root = f.store;
         root.renameWorkbench('A'); const b = root.createWorkbench('B'); root.switchWorkbench(FIRST_WORKBENCH_ID);
@@ -658,7 +658,7 @@ test('bulk deletion is atomic, rejects stale reviews, and leaves an explicit emp
   const old = store.getWorkbenchScope();
   assert.equal(store.deleteWorkbenches(ids, { expectedGeneration: generation }), true);
   assert.equal(old.isCurrent(), false); assert.equal(old.renameWorkbench('Late write'), false);
-  const reopened = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.listWorkbenches(), []); assert.equal(reopened.getWorkbenchId(), null);
   assert.equal(reopened.getBackupSnapshot().shared.identityPresentation.alias, 'Keep identity');
   assert.ok(reopened.createWorkbench('Fresh start', { generateId: () => 'fresh' }));
@@ -692,5 +692,5 @@ test('bulk deletion keeps the surviving active document and its Undo history', (
   assert.ok(active.isCurrent());
   assert.deepEqual(store.getDraft(), draft); assert.deepEqual(store.getHistory(), history);
   assert.equal(store.getWorkbenchId(), third);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).listWorkbenches().map(item => item.id), [third]);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).listWorkbenches().map(item => item.id), [third]);
 });

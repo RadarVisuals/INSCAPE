@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEmptySystemWorkflowDraft } from '../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../studio/saving/domain/workbenchCollection.js';
 import { buildCanvasPublication, canvasPublicationCandidates } from '../publication/domain/canvasPublication.js';
 import { createArticle } from '../studio/text/domain/article.js';
@@ -9,7 +9,7 @@ import { createDefaultWorkbenchPresentation, createTextPresentation } from '../p
 
 const profileAddress = '0x' + '1'.repeat(40);
 function fixture() {
-  const draft = createEmptySystemWorkflowDraft(profileAddress, { generateId: () => 'one' });
+  const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'one' });
   draft.texts = [{ id: 'text:story', visibility: 'PUBLIC', article: createArticle('First') },
     { id: 'text:static', visibility: 'PUBLIC', article: createArticle('Static') }];
   draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [createTextPresentation('text:story'), createTextPresentation('text:static', 1)] };

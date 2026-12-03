@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkbenchTransformCommands } from './workbenchTransformCommands.js';
-import { createSystemWorkflowDraftStore } from '../saving/systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
 import { addShape } from '../shape/shapeSession.js';
 import { artworkLayers } from '../saving/domain/artworkLayers.js';
@@ -25,7 +25,7 @@ function fixture() {
       writes++;
     },
   };
-  const root = createSystemWorkflowDraftStore({ profileAddress: profile, storage });
+  const root = createStudioDraftStore({ profileAddress: profile, storage });
   const scope = createCompositionEditorScope(root);
   const id = addShape(scope, profile, {
     position: { left: 100, top: 120 },

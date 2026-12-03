@@ -1,20 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 import { addShape } from '../shape/shapeSession.js';
 import { editWorkbenchIndex, openWorkbenchIndex } from './workbenchIndexSession.js';
 import { validWorkbenchIndex, resolveWorkbenchDestination } from './domain/workbenchIndex.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
 import { validateProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Validation.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 const profile = `0x${'3'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); } };
-  return { storage, fail: value => { fail = value; }, store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }) };
+  return { storage, fail: value => { fail = value; }, store: createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 const destination = (id, visibility = 'PUBLIC') => ({ id: `workbench-view:${id}`, name: id, visibility, view: { left: 100, top: 200, width: 800, height: 500 } });
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: [] });
+const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Index create/edit/reorder/delete, undo and reload share completed draft operations', () => {
   const { store, storage } = fixture(), before = store.getDraft();
@@ -27,7 +27,7 @@ test('Index create/edit/reorder/delete, undo and reload share completed draft op
   index = store.getDraft().workbenchIndex;
   editWorkbenchIndex(store, profile, index, { ...index, destinations: index.destinations.slice(0, 1), landingId: null });
   assert.ok(store.undo()); assert.deepEqual(store.getDraft().workbenchIndex, index);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), store.getDraft());
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), store.getDraft());
 });
 test('following a group translates the authored view; resizing members does not refit it, missing groups retain fixed framing', () => {
   const { store } = fixture(); const id = addShape(store, profile);
@@ -50,11 +50,11 @@ test('publication filters private destinations and private group references, inc
   assert.deepEqual(doc.workbenchIndex.destinations.map(item => item.name), ['public']);
   assert.equal(doc.workbenchIndex.landingId, null);
   assert.equal(JSON.stringify(doc).includes('Secret'), false);
-  const restored = reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, store.getDraft());
+  const restored = reconcileStudioDraftFromProfileDocumentV9(doc, store.getDraft());
   assert.deepEqual(restored.workbenchIndex.destinations.map(item => item.name), ['public', 'secret', 'linked']);
   assert.equal(restored.workbenchIndex.destinations[1].visibility, 'PRIVATE');
   assert.ok(validateProfileDocumentV9(old).valid);
-  assert.ok(reconcileSystemWorkflowDraftFromProfileDocumentV9(old, store.getDraft()).workbenchIndex);
+  assert.ok(reconcileStudioDraftFromProfileDocumentV9(old, store.getDraft()).workbenchIndex);
   const invalid = structuredClone(doc); invalid.workbenchIndex.destinations[0].follow = privateLink.follow;
   assert.equal(validateProfileDocumentV9(invalid).valid, false);
 });

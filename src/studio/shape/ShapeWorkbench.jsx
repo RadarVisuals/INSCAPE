@@ -3,7 +3,7 @@ import InspectorColourControls from '../colour/InspectorColourControls.jsx';
 import { CommittedOpacityControl } from '../colour/CommittedColourControls.jsx';
 import ShapeFillButton from './ShapeFillButton.jsx';
 import EditorCellInspector from '../composition/EditorCellInspector.jsx';
-import { OwnerSystemWorkflowSelectMenu } from '../editor/OwnerSystemWorkflowWorkspaceControls.jsx';
+import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import ShapeOutlineControls, { PatternNumber } from './ShapeOutlineControls.jsx';
 import ShapeEffectsControls from './ShapeEffectsControls.jsx';
 import { gridShapeFrame } from './gridShapeGeometry.js';
@@ -13,7 +13,7 @@ import { EditorCellTools, useEditorCells, editorCellStructureActions } from '../
 import { COMPOSITION_CELL_LIMIT } from '../composition/compositionEditorDocument.js';
 import ShapeSurface from './ShapeSurface.jsx';
 import { WorkbenchWindow } from '../editor/DisplayInstrumentWindow.jsx';
-import { resizeWorkbenchWindow } from '../editor/ownerSystemWorkflowWindowGeometry.js';
+import { resizeWorkbenchWindow } from '../editor/editorWindowGeometry.js';
 import { useContextToolTarget } from '../editor/ContextToolbar.jsx';
 import { useWorkbenchArea } from '../editor/WorkbenchAreaContext.jsx';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
@@ -86,7 +86,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     error={failure?.surface === 'color' && failure.message}>{opacity}</ShapeFillButton>;
   const shapeTools = !cell && <section key={record.id} className="shape-inspector-properties" data-workbench-inspection-target={record.id} aria-label={`${record.name} Shape settings`}>
     {!editable ? <p>Shape settings are unavailable while viewing this artwork.</p> : <>
-      <div className="workbench-inspector-row"><span>Shape</span><OwnerSystemWorkflowSelectMenu flat compact palette="editor" className="workflow-tactile-control"
+      <div className="workbench-inspector-row"><span>Shape</span><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control"
         label="Selected shape" value={record.id} onChange={select} options={[...records].reverse().map(item => ({ value: item.id, label: `${item.name} · ${item.kind === 'grid' ? 'Grid' : item.kind === 'texture' ? 'Texture' : 'Rectangle'}` }))} /></div>
       <div className="workbench-inspector-row"><span>Name</span><LayerNameInput label="Shape name" name={record.name} disabled={disabled} onRename={name => change({ name })} /></div>
       {kind === 'texture' && <>{opacity}

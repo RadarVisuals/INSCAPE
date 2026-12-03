@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { clampOwnerSystemWorkflowWindowPosition, resizeWorkbenchWindow, WORKBENCH_RESIZE_EDGES } from '../studio/editor/ownerSystemWorkflowWindowGeometry.js';
+import { clampEditorWindowPosition, resizeWorkbenchWindow, WORKBENCH_RESIZE_EDGES } from '../studio/editor/editorWindowGeometry.js';
 import '../studio/editor/workbenchToolPanel.css';
 
 // Screen-only tool chrome. Artwork, camera, selection and saving stay with callers.
@@ -19,7 +19,7 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
   const clamp = candidate => {
     const height = fitContentHeight ? contentHeight ?? 1 : candidate.height;
     const size = { width: Math.max(1, Math.min(candidate.width, bounds.right - bounds.left)), height: Math.max(1, Math.min(height, bounds.bottom - bounds.top)) };
-    const next = clampOwnerSystemWorkflowWindowPosition({ x: candidate.left, y: candidate.top - top }, size, { width, height: bottom - top }, edgeMargin);
+    const next = clampEditorWindowPosition({ x: candidate.left, y: candidate.top - top }, size, { width, height: bottom - top }, edgeMargin);
     return { left: Math.max(bounds.left, Math.min(bounds.right - size.width, next.x)), top: next.y + top, ...size };
   };
   const placed = clamp(preview || frame);

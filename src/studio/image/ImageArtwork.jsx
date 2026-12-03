@@ -1,9 +1,9 @@
 import { artworkPreview } from '../../library/data/libraryImagePreview.js';
 import { cloneElement, memo, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { projectSystemWorkflowTransform, projectSystemWorkflowImageRenderRectangle } from '../saving/systemWorkflowTransform.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/latticeCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/latticeGeometry.js';
+import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
+import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/focusGeometry.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
@@ -45,11 +45,11 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
-  const projection = projectSystemWorkflowTransform(artwork.transform, media, crop);
+  const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
     : fitNativeMediaRectangle(rectangle, projection.dimensions, alignment);
-  const image = projectSystemWorkflowImageRenderRectangle(fitted, projection);
+  const image = projectStudioImageRenderRectangle(fitted, projection);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.
   const renderStatus = (node, state) => recoveryHost ? createPortal(recoveryMode === 'inspect'

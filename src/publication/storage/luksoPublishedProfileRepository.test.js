@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { encodeDataSourceWithHash, encodeKeyName } from '@erc725/erc725.js';
 import { encodeFunctionResult, keccak256 } from 'viem';
-import { createEmptySystemWorkflowDraft } from '../../studio/saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentV9 } from '../domain/profileDocumentV9Builder.js';
 import { canonicalSerializeProfileDocumentV9 } from '../domain/profileDocumentV9Serialization.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../domain/constants.js';
@@ -22,7 +22,7 @@ function documentFor(address = PROFILE_A) {
   return buildProfileDocumentV9({ profileAddress: address, assetRecords: [],
     profileIdentity: { name: 'Published profile' }, documentId: 'profile:published', revision: 1,
     createdAt: 1, exportedAt: 2,
-    systemWorkflowDraft: createEmptySystemWorkflowDraft(address, { generateId: () => 'home' }) });
+    studioDraft: createEmptyStudioDraft(address, { generateId: () => 'home' }) });
 }
 
 const canonicalBytes = (document = documentFor()) => new TextEncoder().encode(canonicalSerializeProfileDocumentV9(document));

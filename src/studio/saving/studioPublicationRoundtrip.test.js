@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraft } from './domain/studioComposition.js';
-import { assertValidSystemWorkflowDraft } from './domain/systemWorkflowDraft.js';
+import { assertValidStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
 import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 as restore } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 as restore } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 import { slideOf } from '../composition/cellSlides.js';
 
 const profile = '0x' + 'a'.repeat(40);
@@ -28,9 +28,9 @@ function fixture() {
     source: { profileAddress: profile, canvasId: 'workbench:private', moduleId: 'text:source' } }];
   draft.shapes.find(shape => shape.id === hidden.id).visibility = 'PRIVATE';
   draft.workbench.lockedLayerIds = ['text:private'];
-  return assertValidSystemWorkflowDraft(draft);
+  return assertValidStudioDraft(draft);
 }
-const publish = draft => buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft });
+const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
 
 test('publication excludes private cells and their contents; local recovery retains their records, layout and links', () => {
   const draft = fixture(), before = structuredClone(draft), document = publish(draft);
@@ -60,7 +60,7 @@ test('restoring a changed public cell preserves private member slides, constrain
   assert.equal(slideOf(cell, 'text:private'), 2);
   for (const key of ['fitText', 'memberAnchors', 'lockedMembers']) assert.deepEqual(cell[key], draft.cells[0][key]);
   assert.deepEqual(local.workbench.texts.find(item => item.id === 'text:private'), draft.workbench.texts.find(item => item.id === 'text:private'));
-  assert.doesNotThrow(() => assertValidSystemWorkflowDraft(local));
+  assert.doesNotThrow(() => assertValidStudioDraft(local));
 });
 
 test('linked frames and paginated text survive the same public projection and fresh recovery as cells', () => {

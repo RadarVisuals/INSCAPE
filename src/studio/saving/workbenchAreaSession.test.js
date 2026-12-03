@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSystemWorkflowDraftStore } from './systemWorkflowDraftStore.js';
+import { createStudioDraftStore } from './studioDraftStore.js';
 import { resizeWorkbenchCanvas } from './workbenchAreaSession.js';
 import { DEFAULT_WORKBENCH_AREA, fitWorkbenchArea, resizeWorkbenchArea, validWorkbenchArea, workbenchArea, workbenchAreaBounds } from './domain/workbenchArea.js';
 import { clampWorkbenchPosition, projectWorkbenchBounds } from '../editor/workbenchSpace.js';
@@ -13,12 +13,12 @@ import { addTextModule } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
 import { editWorkbenchGroups } from './workbenchGroupSession.js';
 import { buildProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Builder.js';
-import { reconcileSystemWorkflowDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
+import { reconcileStudioDraftFromProfileDocumentV9 } from '../../publication/domain/profileDocumentV9Reconciliation.js';
 const profile = `0x${'3'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); } };
-  return { storage, fail: value => { fail = value; }, store: createSystemWorkflowDraftStore({ profileAddress: profile, storage }) };
+  return { storage, fail: value => { fail = value; }, store: createStudioDraftStore({ profileAddress: profile, storage }) };
 }
 const resize = (store, area, presentation) => resizeWorkbenchCanvas(store, profile, store.getGeneration(), area, presentation);
 
@@ -71,7 +71,7 @@ test('resize saves once, reloads and undoes without changing module content or e
   const after = store.getDraft(), { area, ...layout } = after.workbench;
   const { area: previousArea, ...previousLayout } = before.workbench;
   assert.deepEqual(layout, previousLayout); assert.deepEqual(after.shapes, before.shapes); assert.deepEqual(after.workbenchGroups, before.workbenchGroups);
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   assert.equal(store.getHistory().undo, 'Resize canvas');
   assert.equal(store.getGeneration(), generation + 1);
   assert.equal(resize(store, area), false); assert.equal(store.getGeneration(), generation + 1);
@@ -87,9 +87,9 @@ test('live layout capture, publication and restoration retain canvas size withou
   const draft = store.getDraft();
   assert.deepEqual(draft.texts, before.texts); assert.deepEqual(draft.workbench.texts, before.workbench.texts);
   assert.equal(draft.workbench.shapes[0].window.left, 1000);
-  const doc = buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: draft, assetRecords: [] });
+  const doc = buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
   assert.deepEqual(doc.workbench.area, { left: -200, top: 300, width: 3200, height: 1800 });
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, draft).workbench.area, doc.workbench.area);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, draft).workbench.area, doc.workbench.area);
   assert.ok(resize(store, { ...doc.workbench.area, left: -100 }), 'changing only the origin is saved');
   assert.equal(store.getDraft().workbench.area.left, -100);
   assert.deepEqual(store.getDraft().shapes, draft.shapes);
@@ -144,10 +144,10 @@ test('negative artwork positions remain recoverable through save, publication, r
   draft.workbench.shapes[0].window.left = -120;
   draft.workbench.shapes[0].window.top = -80;
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration(), historyLabel: 'Move across canvas edge' }));
-  assert.deepEqual(createSystemWorkflowDraftStore({ profileAddress: profile, storage }).getDraft().workbench, draft.workbench);
-  const doc = buildProfileDocumentV9({ profileAddress: profile, systemWorkflowDraft: store.getDraft(), assetRecords: [] });
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().workbench, draft.workbench);
+  const doc = buildProfileDocumentV9({ profileAddress: profile, studioDraft: store.getDraft(), assetRecords: [] });
   assert.deepEqual(doc.workbench.shapes[0].window, draft.workbench.shapes[0].window);
-  assert.deepEqual(reconcileSystemWorkflowDraftFromProfileDocumentV9(doc, store.getDraft()).workbench.shapes, draft.workbench.shapes);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(doc, store.getDraft()).workbench.shapes, draft.workbench.shapes);
   resize(store, { width: 256, height: 256 });
   assert.deepEqual(store.getDraft().workbench.shapes, draft.workbench.shapes);
   assert.deepEqual(fitWorkbenchArea([draft.workbench.shapes[0].window]), draft.workbench.shapes[0].window);

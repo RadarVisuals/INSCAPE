@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
-import { createEmptySystemWorkflowDraft } from '../saving/domain/systemWorkflowDraft.js';
+import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { createWorkbenchCollection, appendWorkbench } from '../saving/domain/workbenchCollection.js';
 import { canvasPublicationCandidates, buildCanvasPublication } from '../../publication/domain/canvasPublication.js';
 import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
@@ -28,7 +28,7 @@ function inputs(draft, composition) {
 }
 
 test('the selected composition preview filters unpublished layers and preserves the current draft and public artwork order', async () => {
-  const draft = createEmptySystemWorkflowDraft(profileAddress);
+  const draft = createEmptyStudioDraft(profileAddress);
   const composition = createStudioComposition('bento');
   addCaption(composition, 'text:first', 'First visible title', 'PUBLIC');
   addCaption(composition, 'text:private', 'Private title', 'PRIVATE');
@@ -48,17 +48,17 @@ test('the selected composition preview filters unpublished layers and preserves 
 });
 
 test('an obsolete composition preview request yields no preview', async () => {
-  const draft = createEmptySystemWorkflowDraft(profileAddress);
+  const draft = createEmptyStudioDraft(profileAddress);
   const composition = createStudioComposition('canvas');
   assert.equal(await prepareWorkbenchPreview({ ...inputs(draft, composition), current: () => false }), null);
 });
 
 test('linked sources come from the same profile publication and never from unselected local works', async () => {
-  const draft = createEmptySystemWorkflowDraft(profileAddress);
+  const draft = createEmptyStudioDraft(profileAddress);
   const composition = createStudioComposition('canvas');
   const sourceId = 'workbench:source';
   function publication(address) {
-    const sharedDraft = createEmptySystemWorkflowDraft(address);
+    const sharedDraft = createEmptyStudioDraft(address);
     let collection = createWorkbenchCollection(sharedDraft);
     collection = appendWorkbench(collection, sourceId, 'Published source', sharedDraft);
     collection = appendWorkbench(collection, 'workbench:unpublished', 'Unpublished source', sharedDraft);
@@ -72,7 +72,7 @@ test('linked sources come from the same profile publication and never from unsel
 });
 
 test('a canvas without a cell document previews only its public writing, using the current local changes', async () => {
-  const draft = createEmptySystemWorkflowDraft(profileAddress);
+  const draft = createEmptyStudioDraft(profileAddress);
   draft.texts = [];
   draft.artworkLayers = [];
   draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [] };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { projectLatticeProductionArtwork } from '../artwork/focus/latticeProductionProjection.js';
+import { projectLatticeProductionArtwork } from '../artwork/focus/focusProjection.js';
 
 const app = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 const boundary = readFileSync(new URL('./PublishedProfileBoundary.jsx', import.meta.url), 'utf8');
@@ -43,7 +43,7 @@ test('artwork projection preserves contain, crop remap, swapped dimensions, and 
 });
 
 test('v9 Visitor delegates profile identity to its header and keeps composition input ownership', () => {
-  assert.doesNotMatch(visitor, /LatticeFocusViewer|inspectionVariant="rack"/);
+  assert.doesNotMatch(visitor, /FocusViewer|inspectionVariant="rack"/);
   assert.doesNotMatch(visitor, /gridVisible=\{document\.appearance\.guideMode !== 'NONE'\}/);
   assert.doesNotMatch(visitor, /IdentityModule|identityOnly|identityControlRef|identityWindow|profileDockControlRef/);
   assert.match(visitor, /renderHeader\?\.\(identityRack\)/);
