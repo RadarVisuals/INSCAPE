@@ -34,7 +34,7 @@
 @media (max-width: 360px) {
   .studio-header-tools { --studio-end-width: 24px; }
 }
-.workspace-wordmark { display: block; width: 92px; height: 30px; stroke: currentColor; stroke-width: 1px; paint-order: stroke; }
+.workspace-wordmark { display: block; width: 92px; height: 30px; }
 @media (max-width: 360px) { .workspace-header .workspace-wordmark { width: 60px; } }
 .workspace-brand:focus-visible, .workspace-theme-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .workspace-theme-button {
