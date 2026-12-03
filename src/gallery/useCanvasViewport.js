@@ -1,24 +1,72 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import useSpacePan from '../studio/editor/useSpacePan.js';
 import { zoomSpaceCamera } from '../studio/editor/spaceViewScale.js';
 import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../studio/editor/spaceNavigation.js';
 
 const galleryHome = Symbol('gallery home');
+// How long the camera must rest before the scape is drawn sharp at its new size.
+const SETTLE_DELAY = 120;
+const MAX_SCALE = 4;
+
+// While the camera moves, only the drawn scape is moved and scaled by the GPU
+// (one CSS transform). React draws the scape again once, when the camera rests.
+// Redrawing every artwork on each frame made zooming stutter, above all on phones.
+function motionTransform(rendered, live) {
+  if (!rendered || !live) return '';
+  const ratio = live.scale / rendered.scale;
+  const x = live.offset.x - rendered.offset.x * ratio, y = live.offset.y - rendered.offset.y * ratio;
+  if (Math.abs(ratio - 1) < 1e-9 && Math.abs(x) < 1e-6 && Math.abs(y) < 1e-6) return '';
+  return `matrix(${ratio},0,0,${ratio},${x},${y})`;
+}
+
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
 export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen }) {
   const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
-  const live = useRef(null), size = useRef(null), motion = useRef(null), fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
+  const live = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
+  const measuring = useRef(false), cancelPanRef = useRef(() => {});
+  const fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, disabled };
-  const commit = useCallback(next => {
-    if (!next) return;
-    live.current = next; setCamera(next);
-    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, cameraPointId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
+
+  const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview'), [hostRef]);
+  const remember = useCallback(next => {
+    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current,
+      cameraPointId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
   }, [memory]);
+  // Draw the scape at the live camera. The transform must be gone before React
+  // measures the new drawing, so this renders synchronously.
+  const settle = useCallback(() => {
+    clearTimeout(settleTimer.current); settleTimer.current = 0;
+    const next = live.current;
+    if (!next || next === rendered.current) return;
+    const node = layer();
+    if (node) Object.assign(node.style, { transform: '', willChange: '' });
+    rendered.current = next;
+    // Inside a layout effect React already renders before paint, and refuses flushSync.
+    if (measuring.current) setCamera(next);
+    else flushSync(() => setCamera(next));
+  }, [layer]);
+  // Show a camera immediately by moving what is already drawn.
+  const show = useCallback((next, { rest = false } = {}) => {
+    if (!next) return;
+    live.current = next; remember(next);
+    if (!rendered.current) { settle(); return; }
+    const node = layer();
+    if (node) Object.assign(node.style, { transformOrigin: '0 0', willChange: 'transform', transform: motionTransform(rendered.current, next) });
+    clearTimeout(settleTimer.current);
+    if (rest) settle();
+    else settleTimer.current = setTimeout(settle, SETTLE_DELAY);
+  }, [layer, remember, settle]);
+  const commit = useCallback(next => show(next, { rest: true }), [show]);
+
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
   const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
+  const minimumScale = useCallback(() => Math.min(.05, fit(latest.current.area).scale / 4), [fit]);
   const travel = useCallback((next, duration = 360) => {
     stop();
     if (!next) return;
@@ -26,11 +74,12 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const start = live.current, started = performance.now();
     const tick = time => {
       const progress = Math.min(1, (time - started) / duration);
-      commit(interpolateSpaceCamera(start, next, 1 - (1 - progress) ** 3));
-      motion.current = progress < 1 ? requestAnimationFrame(tick) : null;
+      const done = progress >= 1;
+      show(done ? next : interpolateSpaceCamera(start, next, 1 - (1 - progress) ** 3), { rest: done });
+      motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [commit, stop]);
+  }, [commit, show, stop]);
   useLayoutEffect(() => {
     const host = hostRef.current;
     const measure = () => {
@@ -48,34 +97,90 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const saved = live.current || memory.current?.camera;
       commit(region ? fit(region) : saved ? restoreSpaceCamera(saved, previous, next) : fit(latest.current.area));
     };
-    measure();
+    measuring.current = true;
+    try { measure(); } finally { measuring.current = false; }
     const observer = new ResizeObserver(measure); observer.observe(host);
-    return () => { observer.disconnect(); stop(); };
+    return () => { observer.disconnect(); stop(); clearTimeout(settleTimer.current); };
   }, [hostRef, memory, fit, commit, stop]);
-  const free = useCallback(next => { fitTarget.current = null; setCameraPointId(null); commit(next); }, [commit]);
+  // A camera the visitor chose leaves the whole canvas or a camera point.
+  const release = useCallback(() => {
+    if (fitTarget.current === null) return;
+    fitTarget.current = null; setCameraPointId(null);
+  }, []);
+  const free = useCallback(next => { release(); show(next); }, [release, show]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
+  // Two fingers on a touch screen zoom around their middle and move together.
+  // One finger keeps the ordinary drag from useSpacePan. This listener must be
+  // added before useSpacePan's, which stops the press it claims.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || disabled) return;
+    const touches = new Map();
+    let pinch = null;
+    const local = event => {
+      const rect = host.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    };
+    const start = () => {
+      const [a, b] = [...touches.values()];
+      if (!live.current || distance(a, b) < 1) return;
+      cancelPanRef.current(); stop(); release();
+      pinch = { camera: live.current, distance: distance(a, b), middle: middle(a, b) };
+    };
+    const down = event => {
+      if (event.pointerType !== 'touch' || !host.contains(event.target) || host.closest('[inert]')) return;
+      touches.set(event.pointerId, local(event));
+      if (touches.size === 2) { event.preventDefault(); start(); }
+    };
+    const move = event => {
+      if (!touches.has(event.pointerId)) return;
+      touches.set(event.pointerId, local(event));
+      if (!pinch || touches.size < 2) return;
+      event.preventDefault();
+      const [a, b] = [...touches.values()], centre = middle(a, b);
+      const zoomed = zoomSpaceCamera(pinch.camera.scale, pinch.camera.offset, pinch.camera.scale * distance(a, b) / pinch.distance,
+        pinch.middle, { min: minimumScale(), max: MAX_SCALE });
+      show({ ...zoomed, offset: { x: zoomed.offset.x + centre.x - pinch.middle.x, y: zoomed.offset.y + centre.y - pinch.middle.y } });
+    };
+    const up = event => {
+      if (!touches.delete(event.pointerId)) return;
+      if (pinch && touches.size < 2) { pinch = null; settle(); }
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+    };
+  }, [hostRef, disabled, stop, release, show, settle, minimumScale]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
-  const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled, { getOffset, update: updateOffset, onBegin: stop, hand: true });
+  const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,
+    { getOffset, update: updateOffset, onBegin: stop, onEnd: settle, hand: true });
+  cancelPanRef.current = cancelPan;
   const zoom = useCallback((factor, anchor, stepped = true) => {
     if (latest.current.disabled || !live.current || !size.current) return;
     releaseAbandonedGesture();
     if (panActive.current) return;
-    const current = live.current, minimum = Math.min(.05, fit(latest.current.area).scale / 4);
+    const current = live.current;
     const direction = Math.sign(factor - 1);
     const pending = motion.current !== null && zoomTarget.current;
     const base = stepped && pending?.direction === direction ? pending.scale : current.scale;
     const next = zoomSpaceCamera(current.scale, current.offset, base * factor,
-      anchor || { x: size.current.width / 2, y: size.current.height / 2 }, { min: minimum, max: 4 });
+      anchor || { x: size.current.width / 2, y: size.current.height / 2 }, { min: minimumScale(), max: MAX_SCALE });
     if (smoothZoom && stepped) {
-      fitTarget.current = null; setCameraPointId(null);
+      release();
       travel(next, 150);
       if (motion.current !== null) zoomTarget.current = { scale: next.scale, direction };
     } else {
       stop(); free(next);
     }
-  }, [fit, free, stop, travel, smoothZoom, panActive, releaseAbandonedGesture]);
+  }, [free, stop, travel, release, minimumScale, smoothZoom, panActive, releaseAbandonedGesture]);
   const choose = useCallback(id => {
     if (latest.current.disabled) return;
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
