@@ -149,7 +149,7 @@ function encodeLayer(id, content, assets, links) {
   const text = find('texts');
   if (text) {
     const placed = placement('texts');
-    const { documentType: _type, version: _version, title, font, content: body, appearance } = text.article;
+    const { title, font, content: body, appearance } = text.article;
     // `frame` is the place of a layer in the file, so the text's own frame switch is `framed`.
     const style = appearance && (({ frame: framed, ...rest }) => ({ ...clone(rest), ...(has(appearance, 'frame') && { framed }) }))(appearance);
     return { id, type: 'text', open: placed.open, frame: rect(placed.frame),
