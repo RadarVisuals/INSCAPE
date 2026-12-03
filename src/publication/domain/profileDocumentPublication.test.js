@@ -117,7 +117,7 @@ test('canonical publication download is the exact serializer output and never th
   assert.equal(Object.isFrozen(artifact.document), true); assert.equal(Object.isFrozen(artifact.document.profile), true);
 });
 
-test('publisher rejects v1-v8 before reading publication context or CID bytes', async () => {
+test('publisher rejects other format versions before reading publication context or CID bytes', async () => {
   const document = documentFor();
   let contextReads = 0;
   let fetches = 0;
@@ -125,7 +125,7 @@ test('publisher rejects v1-v8 before reading publication context or CID bytes', 
     getContext: () => { contextReads += 1; return context({}, document); },
     fetchImpl: async () => { fetches += 1; return responseFor(new Uint8Array()); },
   });
-  for (let version = 1; version <= 8; version += 1) {
+  for (const version of [0, 2, 11]) {
     await assert.rejects(() => publisher.verifyCid({ ...document, version }, CID));
   }
   assert.equal(contextReads, 0);

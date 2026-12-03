@@ -126,12 +126,12 @@ test('merge keeps local order, nested filing, selections and shared work when a 
 test('a workspace backup carries Writing and refuses articles that belong to another profile', async () => {
   const { addArticle, createEmptyWriting, createWritingArticle } = await import('../../writing/domain/writingCollection.js');
   const writing = addArticle(createEmptyWriting(profile), createWritingArticle('2026-12-01T10:00:00.000Z', 'article:one'));
-  const envelope = writingValue => JSON.stringify({ kind: 'inscape-workspace-backup', schemaVersion: 5, chainId: 42, profileAddress: profile,
+  const envelope = writingValue => JSON.stringify({ kind: 'inscape.backup', schemaVersion: 1, chainId: 42, profileAddress: profile,
     exportedAt: '2026-12-02T10:00:00.000Z', workspaceRevision: 3, publication: { status: 'local-only' },
     workspace: { library: null, compositions: null, textRecovery: null, writing: writingValue } });
   assert.deepEqual(parseStudioBackup(envelope(writing), profile).workspace.writing, writing);
   assert.throws(() => parseStudioBackup(envelope({ ...writing, profileAddress: other }), profile), /different profile|Invalid Writing/u);
   const older = JSON.parse(envelope(writing));
-  older.schemaVersion = 4;
-  assert.throws(() => parseStudioBackup(JSON.stringify(older), profile), /schema version: 4/u);
+  older.schemaVersion = 5;
+  assert.throws(() => parseStudioBackup(JSON.stringify(older), profile), /schema version: 5/u);
 });

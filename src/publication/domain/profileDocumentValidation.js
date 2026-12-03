@@ -18,6 +18,8 @@ import {
   PROFILE_DOCUMENT_NETWORK,
 } from './constants.js';
 import { isValidPublishedAssetUrl } from './publishedAssetUrl.js';
+import { assertCanonicalProfileFile, decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
+import { validArticleEntries } from '../../writing/domain/writingCollection.js';
 import { validateProfileDocumentAsset } from './profileDocumentAsset.js';
 import { isValidIdentityCard } from '../../profile/identity/domain/identityCard.js';
 import { isValidCanvasLayout } from './canvasLayout.js';
@@ -111,7 +113,7 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   // The list itself must not consume a composition's depth budget.
   const depthInput = record(input) ? Object.fromEntries(Object.entries(input).filter(([key]) => key !== 'compositions')) : input;
   if (depth(depthInput) > STUDIO_LIMITS.maxDepth) fail('$', 'excessive_depth', 'Document nesting is too deep');
-  if (envelope ? !allowedKeys(input, [...DOCUMENT_KEYS, 'compositions'], ['companions'])
+  if (envelope ? !allowedKeys(input, [...DOCUMENT_KEYS, 'compositions'], ['companions', 'articles'])
     : !allowedKeys(input, DOCUMENT_KEYS, ['companions', ...COMPOSITION_CONTENT_KEYS])) {
     fail('$', 'unexpected_fields', 'Document contains unexpected or missing fields');
     return { valid: false, errors, value: null, size: measuredSize };
@@ -139,6 +141,7 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   validateIdentity(input.identityPresentation, fail);
   if (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(input, key)) && !validCompositionArtwork(input, true))
     fail('cells', 'invalid_composition', 'Invalid published Studio artwork or cells');
+  if (Object.hasOwn(input, 'articles') && !validArticleEntries(input.articles)) fail('articles', 'invalid_articles', 'Invalid published article');
   if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions, true)) fail('companions', 'invalid_keepers', 'Invalid published Keeper');
   if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_companion', 'The canvas refers to an unavailable Keeper');
   if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true)) fail('texts', 'invalid_texts', 'Invalid published Text module');
@@ -189,9 +192,18 @@ export function parseProfileDocumentJson(raw) {
   if (size > STUDIO_LIMITS.maxJsonBytes) {
     throw new ProfileDocumentValidationError([{ path: '$', code: 'document_too_large', message: `Document exceeds ${STUDIO_LIMITS.maxJsonBytes} bytes` }]);
   }
-  let input;
-  try { input = JSON.parse(raw); } catch {
+  let file;
+  try { file = JSON.parse(raw); } catch {
     throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_json', message: 'Malformed JSON' }]);
   }
-  return assertValidProfileDocument(input, { rawSize: size });
+  // Read the file into Inscape's working form, check that, and accept the file
+  // only if it is exactly what Inscape writes for that content.
+  try {
+    const document = assertValidProfileDocument(decodeProfileDocument(file), { rawSize: size });
+    assertCanonicalProfileFile(file, document);
+    return document;
+  } catch (error) {
+    if (error instanceof ProfileDocumentFormatError) throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_format', message: error.message }]);
+    throw error;
+  }
 }

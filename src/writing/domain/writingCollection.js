@@ -24,8 +24,14 @@ export function assertValidWriting(value, profileAddress) {
   const profile = normalizeProfileAddress(value.profileAddress);
   if (!profile || profile !== value.profileAddress) throw new Error('Invalid Writing profile.');
   if (profileAddress !== undefined && profile !== normalizeProfileAddress(profileAddress)) throw new Error('Writing belongs to a different profile.');
+  assertArticleEntries(value.articles);
+  return value;
+}
+
+// The same article entries live in Writing and, once published, in the profile document.
+function assertArticleEntries(entries) {
   const ids = new Set();
-  for (const entry of value.articles) {
+  for (const entry of entries) {
     if (!exact(entry, ['id', 'createdAt', 'updatedAt', 'introduction', 'article'])
       || !ARTICLE_ID.test(entry.id) || ids.has(entry.id)
       || !isDate(entry.createdAt) || !isDate(entry.updatedAt)
@@ -33,7 +39,10 @@ export function assertValidWriting(value, profileAddress) {
     ids.add(entry.id);
     assertArticle(entry.article);
   }
-  return value;
+}
+export function validArticleEntries(entries) {
+  if (!Array.isArray(entries) || entries.length > MAX_ARTICLES) return false;
+  try { assertArticleEntries(entries); return true; } catch { return false; }
 }
 
 export function readWriting(raw, profileAddress) {

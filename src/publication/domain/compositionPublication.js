@@ -3,6 +3,7 @@ import { buildCompositionDocument } from './profileDocumentBuilder.js';
 import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileAddress } from '../../library/config.js';
+import { normalizeProfileDocument } from './profileDocumentFormat.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
 export { canReplaceInvalidPublication };
@@ -44,9 +45,10 @@ export function compositionPublicationChanges(candidates, previous) {
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }
-export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, exportedAt = new Date() }) {
+// `articles`: the complete list of Writing articles to publish; leave it out to keep the published ones.
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
-  if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed scape or profile details.');
+  if (!selectedIds.length && !includeShared && !articles) throw new Error('Select at least one changed scape, article or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
     throw new Error('The selected scape is unavailable.');
   const selected = candidates.filter(item => selectedIds.includes(item.id));
@@ -61,9 +63,11 @@ export function buildCompositionPublication({ candidates, selectedIds, includeSh
     if (index < 0) compositions.push(entry); else compositions[index] = entry;
   }
   if (!compositions.length && !previous) throw new Error('Select a scape for the first publication.');
-  return assertValidProfileDocument({ ...sharedProfileFields(includeShared ? current : previous), compositions,
+  const publishedArticles = articles ?? previous?.articles;
+  return assertValidProfileDocument(normalizeProfileDocument({ ...sharedProfileFields(includeShared ? current : previous), compositions,
+    ...(publishedArticles?.length && { articles: structuredClone(publishedArticles) }),
     createdAt: previous?.createdAt || new Date(exportedAt).toISOString(), exportedAt: new Date(exportedAt).toISOString(),
-    revision: (previous?.revision || 0) + 1 });
+    revision: (previous?.revision || 0) + 1 }));
 }
 
 // This edit is based solely on the verified public revision. Pending local edits

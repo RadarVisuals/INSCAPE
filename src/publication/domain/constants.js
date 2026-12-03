@@ -1,8 +1,9 @@
-export const INSCAPE_PROFILE_DOCUMENT_TYPE = 'INSCAPE_PROFILE';
-export const INSCAPE_PROFILE_DOCUMENT_VERSION = 11;
+// The published file: `type` and `version` (see profileDocumentFormat.js).
+export const INSCAPE_PROFILE_DOCUMENT_TYPE = 'inscape.profile';
+export const INSCAPE_PROFILE_DOCUMENT_VERSION = 1;
 
 // Update the service capability whenever the canonical upload format changes incompatibly.
-export const PROFILE_PUBLICATION_FORMAT = 'v11-compositions-1';
+export const PROFILE_PUBLICATION_FORMAT = 'inscape.profile-1';
 
 export const PROFILE_DOCUMENT_PUBLICATION_VERSIONS = Object.freeze([
   INSCAPE_PROFILE_DOCUMENT_VERSION,

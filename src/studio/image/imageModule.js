@@ -39,10 +39,7 @@ export function validImageModules(items, published = false, { minimumCropZoom = 
 }
 export const imageReferenceCount = items => Array.isArray(items) ? items.filter(item => item?.artwork).length : 0;
 export const projectImageModules = items => structuredClone(items.filter(item => item.visibility === 'PUBLIC').map(({ visibility, ...item }) => item));
-export const restoreImageModules = (published = [], local = []) => structuredClone([
-  ...published.map(item => ({ ...item, visibility: 'PUBLIC' })),
-  ...local.filter(item => !published.some(other => other.id === item.id)).map(item => ({ ...item, visibility: 'PRIVATE' })),
-]);
+export { restoreModuleRecords as restoreImageModules } from '../saving/domain/restoreModuleRecords.js';
 export const createImagePresentation = (id, index = 0) => ({ id, open: true, position: { left: 140 + index * 24, top: 100 + index * 24 } });
 export function imageFocusEntry(artwork) {
   return { placement: { id: artwork.id, crop: artwork.crop, transform: artwork.transform,

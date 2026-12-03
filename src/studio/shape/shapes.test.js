@@ -239,7 +239,9 @@ test('Shape publication retains order and geometry, excludes private shapes, and
   assert.deepEqual(doc.shapes.map(item => item.id), [current.shapes[0].id, current.shapes[2].id]);
   assert.equal(doc.canvas.shapes.length, 2); assert.ok(validShapes(doc.shapes, true));
   const restored = reconcileStudioDraftFromProfileDocument(doc, current);
-  assert.equal(restored.shapes.length, 3); assert.equal(restored.shapes[2].visibility, 'PRIVATE');
+  assert.equal(restored.shapes.length, 3);
+  assert.deepEqual(restored.shapes.map(item => item.id), current.shapes.map(item => item.id), 'restoring keeps the local order');
+  assert.equal(restored.shapes[1].visibility, 'PRIVATE');
   const fromOld = reconcileStudioDraftFromProfileDocument(old, current);
   assert.deepEqual(fromOld.shapes, current.shapes.map(item => ({ ...item, visibility: 'PRIVATE' })));
   assert.deepEqual(fromOld.canvas.shapes, current.canvas.shapes);

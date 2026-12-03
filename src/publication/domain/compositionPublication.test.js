@@ -193,7 +193,7 @@ test('named Studio composition survives publication and fresh restore with priva
   assert.equal(validateProfileDocument(partial).valid, false);
   const published = doc.compositions[1].content;
   assert.equal(Object.hasOwn(published, 'composition'), false);
-  assert.equal(doc.version, 11);
+  assert.equal(doc.version, 1);
   assert.deepEqual(published.texts.map(t => t.id), [free.id, member.id]);
   assert.deepEqual(published.cells[0].members, [member.id]);
   assert.equal(published.cells.length, composition.cells.length);

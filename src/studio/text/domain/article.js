@@ -226,9 +226,6 @@ export function projectTextModules(items) {
     .map(({ id, article, pagination }) => ({ id, article: structuredClone(article), ...(pagination && { pagination }) }));
 }
 
-export const restoreTextModules = (published = [], local = []) => [
-  ...published.map(item => ({ ...structuredClone(item), visibility: 'PUBLIC' })),
-  ...local.filter(item => !published.some(record => record.id === item.id)).map(item => ({ ...structuredClone(item), visibility: 'PRIVATE' })),
-];
+export { restoreModuleRecords as restoreTextModules } from '../../saving/domain/restoreModuleRecords.js';
 
 export { exact };

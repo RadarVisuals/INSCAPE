@@ -19,9 +19,9 @@ export function compositionDetails(item) {
 export function publishedCompositions(document) {
   return document.compositions.map(entry => ({ ...compositionDetails(entry), content: entry.content }));
 }
-// The shared profile data without the composition list or any artwork.
+// The shared profile data without the compositions, their artwork or the Writing articles.
 export function sharedProfileFields(document) {
-  return Object.fromEntries(Object.entries(document).filter(([key]) => key !== 'compositions' && !COMPOSITION_CONTENT_KEYS.includes(key)));
+  return Object.fromEntries(Object.entries(document).filter(([key]) => !['compositions', 'articles'].includes(key) && !COMPOSITION_CONTENT_KEYS.includes(key)));
 }
 export function compositionDocument(document, entry) {
   return { ...sharedProfileFields(document), ...entry.content };

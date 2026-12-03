@@ -36,7 +36,7 @@ test('native Composition retains linked sources through selective publication an
   assert.throws(() => publish(record, ['composition:main']), /Linked content/);
   assert.deepEqual(record, before);
   const document = publish(record, ['composition:main', 'composition:story']);
-  assert.equal(document.version, 11);
+  assert.equal(document.version, 1);
   const main = document.compositions[0].content;
   assert.equal(validComposition(main, true), true);
   assert.doesNotThrow(() => assertValidProfileDocument(document));
@@ -52,7 +52,7 @@ test('private native cells do not expose linked references in public Composition
   composition.shapes.find(shape => shape.id === composition.cells[0].id).visibility = 'PRIVATE';
   const published = publish(record, ['composition:main']).compositions[0].content;
   assert.equal(published.cells.length, composition.cells.length - 1);
-  assert.equal(published.links.length, 0);
+  assert.equal(published.links?.length ?? 0, 0);
   assert.ok(record.compositions[0].content.cells.length > 0);
 });
 

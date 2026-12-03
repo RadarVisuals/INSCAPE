@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStudioComposition, currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
+import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
+import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
+import { createArticle } from '../../studio/text/domain/article.js';
+import { compositionPublicationCandidates, buildCompositionPublication } from './compositionPublication.js';
+import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
+import { parseProfileDocumentJson } from './profileDocumentValidation.js';
+import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
+import { createWritingArticle } from '../../writing/domain/writingCollection.js';
+
+const profileAddress = '0x' + '1'.repeat(40);
+const CONTRACT = '0x' + '2'.repeat(40);
+const asset = (media = 'https://assets.example/work.png') => ({
+  stableAssetId: `42:${CONTRACT}:0x01`, network: 'lukso-mainnet', chainId: 42, tokenStandard: 'LSP8', contractAddress: CONTRACT, tokenId: '0x01',
+  name: 'Ciliary Loom', description: 'A work', collectionName: 'Human Underneath',
+  media: { url: media, width: 1081, height: 1409, type: 'image' }, creators: [], attributes: [],
+});
+
+// A bento scape (cells, a link), a free text, two images of the same NFT, a group and a camera point.
+function publication() {
+  const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
+  draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
+  const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
+  const bento = createStudioComposition('bento');
+  bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
+  bento.cells[0].content = 'link:story';
+  const { version: _version, ...content } = bento;
+  const first = collection.compositions[0].content;
+  content.texts = first.texts;
+  content.canvas.texts = first.canvas.texts;
+  content.artworkLayers.push(...first.artworkLayers);
+  content.imageModules = ['image:one', 'image:two'].map((id, index) => ({ id, name: 'Loom ' + index, width: 400, height: 300, visibility: 'PUBLIC',
+    artwork: { id: 'artwork:' + index, asset: asset(index ? 'https://assets.example/detail.png' : undefined), crop: null, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }));
+  content.canvas.imageModules = [{ id: 'image:one', open: true, position: { left: 10, top: 20 } }, { id: 'image:two', open: false, position: { left: 500, top: 20 } }];
+  content.artworkLayers.push('image:one', 'image:two');
+  content.canvasGroups = [{ id: 'canvas-group:eye', name: 'The eye', visibility: 'PUBLIC', memberIds: ['image:one', 'image:two'] }];
+  content.cameraPoints = { startId: 'camera-point:dot', points: [{ id: 'camera-point:dot', name: 'The white dot', view: { left: 10, top: 20, width: 300, height: 200 }, visibility: 'PUBLIC' }] };
+  Object.assign(first, content);
+  collection.activeId = collection.compositions[0].id;
+  const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
+  article.article.title = 'The bend in the thread';
+  return buildCompositionPublication({ candidates: compositionPublicationCandidates({ record: collection, assetRecords: [], profile: { name: 'nomad' } }),
+    selectedIds: ['composition:main', 'composition:story'], includeShared: true, articles: [article], exportedAt: '2026-12-03T19:30:00.000Z' });
+}
+
+test('a publication is written as inscape.profile 1: layers, one canvas object, every NFT once', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  assert.equal(file.type, 'inscape.profile');
+  assert.equal(file.version, 1);
+  assert.equal(file.chainId, 42);
+  assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
+  assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
+  assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  assert.equal(main.content, undefined);
+  assert.equal(main.artworkLayers, undefined);
+  const images = main.layers.filter(layer => layer.type === 'image');
+  assert.deepEqual(images.map(layer => layer.asset.media.url), ['https://assets.example/work.png', 'https://assets.example/detail.png']);
+  assert.deepEqual(images[1].frame, { x: 500, y: 20, width: 400, height: 300 });
+  const cell = main.layers.find(layer => layer.cell);
+  assert.equal(cell.type, 'shape');
+  assert.equal(cell.cell.link.id, 'link:story');
+  assert.equal(cell.cell.link.kind, undefined);
+  assert.deepEqual(main.canvasGroups[0], { id: 'canvas-group:eye', name: 'The eye', members: ['image:one', 'image:two'] });
+  assert.deepEqual(main.cameraPoints.points[0].view, { x: 10, y: 20, width: 300, height: 200 });
+  assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
+    body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+});
+
+test('reading a published file gives back exactly what was published', () => {
+  const document = publication();
+  const text = canonicalSerializeProfileDocument(document);
+  assert.deepEqual(parseProfileDocumentJson(text), document);
+  assert.deepEqual(decodeProfileDocument(encodeProfileDocument(document)), document);
+});
+
+test('a file is accepted only in the exact form Inscape writes', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const variants = [
+    value => { value.extra = true; },
+    value => { value.version = 11; },
+    value => { value.type = 'INSCAPE_PROFILE'; },
+    value => { value.assets.push({ ...value.assets[0], id: `42:${CONTRACT}:0x02` }); },
+    value => { delete value.compositions[0].layers[0].open; },
+    value => { value.compositions[0].layers[0].type = 'video'; },
+    value => { value.companions = [{ id: 'companion:one', kind: 'ghost', name: 'Ghost', faces: 'left', asset: null }]; },
+  ];
+  for (const change of variants) {
+    const copy = structuredClone(file);
+    change(copy);
+    assert.throws(() => parseProfileDocumentJson(JSON.stringify(copy)));
+  }
+});

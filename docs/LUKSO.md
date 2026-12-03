@@ -82,15 +82,28 @@ changing the corresponding behavior.
 - Do not publish private provider data, wallet details, query strings, internal
   errors, or unbounded raw metadata.
 
-## Het gepubliceerde document (versie 11)
+## Het gepubliceerde document (`inscape.profile`, versie 1)
 
-Eén JSON-document per profiel, op IPFS, met een verwijzing in de profielsleutel
-`INSCAPE_PROFILE_DOCUMENT_KEY`. Bovenaan staat wat voor het hele profiel geldt
-(`profile`, `identityPresentation`, `companions`). Daaronder `compositions`:
-elke scape met `id`, `name`, `introduction`, `thumbnailCrop` en `content`
-(het `canvas` met de plaats van elke module, de modules zelf, `cameraPoints`,
-`canvasGroups`, cellen en links).
-Oudere versies worden niet gelezen: publiceer opnieuw vanuit Studio.
+Eén JSON-bestand per profiel, op IPFS, met een verwijzing in de profielsleutel
+`INSCAPE_PROFILE_DOCUMENT_KEY`. Bovenaan: `type`, `version`, `revision`,
+`createdAt`, `publishedAt`, `chainId`. Daaronder:
+
+- `profile` en `identityPresentation`: het profiel en hoe het getoond wordt.
+- `assets`: elke gebruikte NFT één keer (`id` = `chainId:contract:tokenId`).
+  Een gebruik verwijst ernaar met `{ id, media }`: welk werk, welk beeld.
+- `companions`: elk met `kind` (nu altijd `"keeper"`).
+- `compositions`: elke scape met `id`, `name`, `introduction`,
+  `thumbnailCrop`, `canvas` (grootte, achtergrond, rand, bento-indeling),
+  `layers` (elk onderdeel één keer, met `type` `text`, `image` of `shape`;
+  de volgorde is de volgorde van de lagen), en optioneel `companions`,
+  `canvasGroups`, `cameraPoints`. Een bento-cel staat als `cell` in haar vorm.
+- `articles`: de gepubliceerde Writing-artikels.
+
+Inscape werkt intern met een andere vorm (zoals de editor zijn gegevens
+bewaart). `src/publication/domain/profileDocumentFormat.js` vertaalt in beide
+richtingen. Een bestand wordt alleen aanvaard als het exact is wat Inscape zelf
+schrijft. Andere types of versies worden niet gelezen: publiceer opnieuw
+vanuit Studio.
 
 ## Verificatie
 

@@ -87,8 +87,8 @@ function finishRestore(storage, profile, layoutIds) {
   return { saved: true, warning };
 }
 
-const workspaceKind = 'inscape-workspace-backup';
-const workspaceBackupVersion = 5;
+const workspaceKind = 'inscape.backup';
+const workspaceBackupVersion = 1;
 const recordKinds = ['library', 'compositions', 'textRecovery', 'writing'];
 const decoded = rows => Object.fromEntries(recordKinds.map(key => [key, JSON.parse(rows[key])]));
 const encoded = workspace => Object.fromEntries(recordKinds.map(key => [key, workspace[key] === null ? null : JSON.stringify(workspace[key])]));
