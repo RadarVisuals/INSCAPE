@@ -135,10 +135,10 @@
 .visitor-avatar img, .visitor-account-avatar img, .visitor-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .visitor-avatar svg { width: 16px; }
 .visitor-tabs { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 23px); }
-.visitor-tabs > button { position: relative; height: 32px; color: var(--spread-tab, var(--color-text-secondary)); }
+.visitor-tabs > button { position: relative; height: 32px; color: var(--spread-tab, var(--color-text-secondary)); font-weight: 500; }
 .visitor-tabs > button:disabled { opacity: .5; }
 .visitor-tabs > button[aria-current='page'] { color: var(--spread-active, var(--color-text-primary)); }
-.visitor-tab-line { pointer-events: none; position: absolute; bottom: 1px; left: 0; right: 0; height: 1px; background: var(--inscape-accent); }
+.visitor-tab-line { pointer-events: none; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--inscape-accent); }
 @media (prefers-reduced-motion: no-preference) {
   :root:active-view-transition-type(public-tabs) {
     .visitor-publication { view-transition-name: visitor-page; }

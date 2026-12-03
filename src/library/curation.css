@@ -1,4 +1,4 @@
-.curation-page { position: fixed; inset: 0; pointer-events: auto; display: flex; flex-direction: column; background: var(--interface-environment); color: var(--interface-ink); font: 12px var(--font-interface); }
+.curation-page.visitor-publication { position: fixed; inset: 0; pointer-events: auto; display: flex; flex-direction: column; overflow: hidden; color: var(--interface-ink); font: 12px var(--font-interface); }
 .curation-page > .workspace-header { position: relative; z-index: 2; }
 .curation-rooms { position: relative; z-index: 1; width: min(1240px, 100%); box-sizing: border-box; margin: 0 auto; padding: 40px 40px 0; }
 .curation-panels { flex: 1; min-height: 0; position: relative; isolation: isolate; }

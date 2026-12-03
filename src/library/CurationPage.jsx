@@ -6,6 +6,8 @@ import ToolPanel from '../ui/ToolPanel.jsx';
 import LibraryWorkspace from '../studio/editor/OwnerSystemWorkflowLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import StudioRooms from '../studio/StudioRooms.jsx';
+import VisitorLightField from '../profile/VisitorLightField.jsx';
+import '../profile/visitorProfile.css';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
@@ -94,7 +96,9 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     status: workspace ? 'ready' : 'loading', persistenceError,
     curationRole: 'destination', curatedCount: ids.length,
     curatedImages: images, onCurationAction: (items, folder, url, urls) => change('remove', items, null, url, urls), onReorder: (items, before) => change('reorder', items, before) };
-  return <div className="curation-page system-workflow__token-scope">
+  // The Library shares the Studio's room: same field, same header, same rooms.
+  return <div className="curation-page visitor-publication system-workflow__token-scope">
+    <VisitorLightField />
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />

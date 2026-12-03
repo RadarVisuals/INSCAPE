@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Moon, Sun } from 'lucide-react';
+import { ChevronDown, Contrast } from 'lucide-react';
 import { changeInterfaceMode, useInterfaceTheme } from '../theme/interfaceTheme.js';
-import IconSwitch from '../../ui/IconSwitch.jsx';
 import RackMenu from './RackMenu.jsx';
 import '../../studio/editor/workflowTokens.css';
 import '../../studio/editor/workflowTactile.css';
@@ -12,8 +11,9 @@ export const profileTabs = ['Profile', 'Gallery', 'Writing'];
 
 export function HeaderThemeButton() {
   const { mode, error } = useInterfaceTheme();
-  return <><IconSwitch label="Dark mode" checked={mode === 'dark'} offIcon={Sun} onIcon={Moon}
-    title={mode === 'dark' ? 'Switch to Light' : 'Switch to Dark'} onChange={dark => changeInterfaceMode(dark ? 'dark' : 'light')} />
+  const dark = mode === 'dark';
+  return <><button type="button" className="workspace-theme-button" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+    title={dark ? 'Light mode' : 'Dark mode'} onClick={() => changeInterfaceMode(dark ? 'light' : 'dark')}><Contrast size={17} aria-hidden="true" /></button>
     {error && <span className="workspace-header-error" role="alert">{error}</span>}</>;
 }
 

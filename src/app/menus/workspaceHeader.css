@@ -18,16 +18,13 @@
   font: 500 14px/1.4 var(--font-interface); color: inherit; border: 0; background: transparent;
 }
 @media (min-width: 901px) {
-  .studio-header-tools .icon-switch { margin-inline-start: 12px; }
   .studio-header-label[aria-haspopup] { position: relative; }
   .studio-header-label[aria-haspopup]::after {
     content: ''; position: absolute; right: -5px; top: calc(50% - 2px); width: 3px; height: 3px;
     border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
   }
 }
-.workspace-header .studio-header-tools .icon-switch { padding-inline: 0; }
 .studio-header-label[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
-@media (min-width: 601px) and (max-width: 900px) { .studio-header-tools .icon-switch { margin-inline-start: 8px; } }
 @media (max-width: 900px) { .studio-header-tools { --studio-tools-gap: 8px; } }
 @media (max-width: 700px) { .studio-header-tools { --studio-tools-gap: 4px; } }
 @media (max-width: 480px) {
@@ -37,11 +34,11 @@
 @media (max-width: 360px) {
   .studio-header-tools { --studio-end-width: 24px; }
 }
-.workspace-wordmark { display: block; width: 80px; height: 26px; }
+.workspace-wordmark { display: block; width: 92px; height: 30px; stroke: currentColor; stroke-width: 1px; paint-order: stroke; }
 @media (max-width: 360px) { .workspace-header .workspace-wordmark { width: 60px; } }
 .workspace-brand:focus-visible, .workspace-theme-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .workspace-theme-button {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; color: inherit;
+  display: inline-grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; color: inherit;
   background: transparent; border: 0; border-radius: var(--editor-control-radius); cursor: pointer;
 }
 .workspace-theme-button svg { stroke-width: 1.6; }
@@ -66,3 +63,6 @@
     --editor-menu-shadow: none;
   }
 }
+
+.workspace-theme-button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.workspace-theme-button:disabled { opacity: .4; cursor: default; }

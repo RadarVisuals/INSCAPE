@@ -21,7 +21,7 @@ export default function ProfileOverview({ document: publication, works, writing,
   const snapshot = useMemo(() => works && !writing ? publishedPresentationSnapshot(publication) : null, [publication, works, writing]);
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
-    layout: 'list', wrap: true, quickView: false, selectedId: null, cardSize: 2, viewportSize: 65,
+    layout: 'list', selectedId: null, cardSize: 2, viewportSize: 65,
     ...(onReturnToWorkbench && readGalleryView(address)),
   }));
   const changeGallery = patch => {
@@ -47,7 +47,7 @@ export default function ProfileOverview({ document: publication, works, writing,
       {writing ? <PublishedWriting /> : <>{!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}
-            view={{ layout: gallery.layout, wrap: gallery.wrap, quickView: gallery.quickView, viewportSize: gallery.viewportSize }} onViewChange={changeGallery} cardSize={gallery.cardSize} onCardSize={cardSize => changeGallery({ cardSize })} cameraMemory={cameraMemory}
+            view={{ layout: gallery.layout, viewportSize: gallery.viewportSize }} onViewChange={changeGallery} cardSize={gallery.cardSize} onCardSize={cardSize => changeGallery({ cardSize })} cameraMemory={cameraMemory}
           />}</>}
     </Suspense>
   </div>;

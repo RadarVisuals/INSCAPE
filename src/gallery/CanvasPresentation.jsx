@@ -25,7 +25,7 @@ function Reveal({ label, icon: Icon, active, onActivate, children }) {
   </div>;
 }
 
-export default function CanvasPresentation({ selected: openingWork, model: openingModel, collection, wrap, origin, onClose, onEdit, publishedWorks = false, initialDestinationId = null }) {
+export default function CanvasPresentation({ selected: openingWork, model: openingModel, collection, origin, onClose, onEdit, publishedWorks = false, initialDestinationId = null }) {
   const dialog = useRef(null), surface = useRef(null), closeButton = useRef(null), hideTimer = useRef(null);
   const backdrop = useRef(null);
   const tileViewer = publishedWorks && Boolean(origin?.closest('.workbench-overview-gallery'));
@@ -38,7 +38,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
   const neighbor = step => {
     if (!canBrowse) return null;
     const index = position + step;
-    return collection[wrap ? (index + collection.length) % collection.length : index];
+    return collection[index];
   };
   const drag = useRef(null);
   const dither = publishedWorks && !tileViewer && typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'function'
