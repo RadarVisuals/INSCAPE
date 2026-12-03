@@ -1,4 +1,6 @@
-export const DEVELOPMENT_PUBLICATION_SERVICE = 'https://deploy-preview-5--enterinscape.netlify.app';
+// Localhost uploads go through the preview of the opkuis pull request (#9),
+// which runs the same server functions as this code.
+export const DEVELOPMENT_PUBLICATION_SERVICE = 'https://deploy-preview-9--enterinscape.netlify.app';
 
 export function localPublicationServiceOrigin(value = DEVELOPMENT_PUBLICATION_SERVICE) {
   const service = new URL(value);
