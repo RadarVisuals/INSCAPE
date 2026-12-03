@@ -47,7 +47,7 @@ test('Identity chosen image survives the existing public avatar envelope and dra
   const selectedMedia = { url: 'https://assets.example/purple.png', width: 2000, height: 2000 };
   input.identityPresentation.avatar = { mode: 'inscape', stableAssetId: ASSET, shape: 'square', selectedMedia };
   const published = document({ studioDraft: input });
-  assert.equal(published.version, 10);
+  assert.equal(published.version, 11);
   assert.deepEqual(Object.keys(published.identityPresentation.avatar), ['mode', 'asset', 'shape']);
   assert.equal(published.identityPresentation.avatar.asset.media.url, selectedMedia.url);
   assert.equal(published.identityPresentation.avatar.asset.media.width, 2000);
@@ -71,7 +71,7 @@ test('Identity settings round-trip, empty fields stay private, and legacy cards 
     { id: 'field:empty', label: 'Empty', type: 'text', value: '   ' },
   ] };
   const published = document({ studioDraft: input });
-  assert.equal(published.version, 10);
+  assert.equal(published.version, 11);
   assert.deepEqual(published.identityPresentation.card.background, input.identityPresentation.card.background);
   assert.deepEqual(published.identityPresentation.card.fields.map(field => field.id), ['field:location', 'field:roles']);
   assert.deepEqual(published.identityPresentation.card.fields[1].value, ['Collaboration', 'Commissions']);

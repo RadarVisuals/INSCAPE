@@ -21,7 +21,7 @@ function stream(bytes) {
 }
 
 function repositoryFor(document) {
-  const text = document?.version === 10 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
+  const text = document?.version === 11 ? canonicalSerializeProfileDocument(document) : JSON.stringify(document);
   const bytes = new TextEncoder().encode(text);
   const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
   return createLuksoPublishedProfileRepository({
@@ -49,8 +49,8 @@ test('default resolver consumes exact bytes while preserving profile authority a
   assert.equal(mismatchResult.errorCode, 'PROFILE_MISMATCH');
 });
 
-test('resolver rejects every hash-valid v1-v9 shape without migration', async () => {
-  for (let version = 1; version <= 9; version += 1) {
+test('resolver rejects every hash-valid v1-v10 shape without migration', async () => {
+  for (let version = 1; version <= 10; version += 1) {
     const result = await repositoryFor({ documentType: 'OS_UNDERNEATH_PROFILE', version }).resolve(PROFILE);
     assert.equal(result.status, PUBLISHED_PROFILE_STATUS.INVALID);
     assert.equal(result.errorCode, 'INVALID_DOCUMENT');

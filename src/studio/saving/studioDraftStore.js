@@ -28,7 +28,7 @@ import {
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
-export const SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION = 1;
+export const SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION = 2;
 export const SYSTEM_WORKFLOW_DRAFT_KEY_PREFIX =
   `inscape.compositions.v${SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION}:`;
 export { SYSTEM_WORKFLOW_RECORD_STATUS } from './readCompositionRecord.js';

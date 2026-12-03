@@ -102,7 +102,7 @@ test('upload client rejects v1-v8 and malformed payloads before the publication 
   for (let version = 1; version <= 8; version += 1) {
     await assert.rejects(() => uploadProfileDocument({ ...document, version }, { fetchImpl }));
   }
-  for (const malformed of [null, {}, { documentType: 'INSCAPE_PROFILE', version: 10 }]) {
+  for (const malformed of [null, {}, { documentType: 'INSCAPE_PROFILE', version: 11 }]) {
     await assert.rejects(() => uploadProfileDocument(malformed, { fetchImpl }));
   }
   assert.equal(calls, 0);

@@ -36,7 +36,7 @@ test('native Composition retains linked sources through selective publication an
   assert.throws(() => publish(record, ['composition:main']), /Linked content/);
   assert.deepEqual(record, before);
   const document = publish(record, ['composition:main', 'composition:story']);
-  assert.equal(document.version, 10);
+  assert.equal(document.version, 11);
   const main = document.compositions[0].content;
   assert.equal(validComposition(main, true), true);
   assert.doesNotThrow(() => assertValidProfileDocument(document));

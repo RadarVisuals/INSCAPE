@@ -109,14 +109,14 @@ test('Netlify publication upload rejects UTF-8 BOM-prefixed canonical JSON bytes
   assert.equal(pinataCalls, 0);
 });
 
-test('Netlify publication upload rejects every v1-v9 shape before credentials or Pinata', async () => {
+test('Netlify publication upload rejects every v1-v10 shape before credentials or Pinata', async () => {
   let credentialReads = 0;
   let pinataCalls = 0;
   const handler = createPinProfileDocumentHandler({
     getJwt: () => { credentialReads += 1; return 'server-only-jwt'; },
     fetchImpl: async () => { pinataCalls += 1; return Response.json({ data: { cid: CID } }); },
   });
-  for (let version = 1; version <= 9; version += 1) {
+  for (let version = 1; version <= 10; version += 1) {
     const response = await handler(requestFor(JSON.stringify({ ...publication(), version })));
     assert.equal(response.status, 422);
     assert.equal((await response.json()).error.code, 'INVALID_PROFILE_DOCUMENT');

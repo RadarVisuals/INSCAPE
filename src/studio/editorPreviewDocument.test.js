@@ -46,7 +46,7 @@ test('publication preparation freezes the exact canonical v9 bytes consumed by P
     studioDraft,
   });
   const artifact = createCanonicalPublication(prepared);
-  assert.equal(artifact.document.version, 10);
+  assert.equal(artifact.document.version, 11);
   assert.equal(artifact.text, canonicalSerializeProfileDocument(prepared));
   assert.deepEqual(artifact.bytes, new TextEncoder().encode(canonicalSerializeProfileDocument(prepared)));
 

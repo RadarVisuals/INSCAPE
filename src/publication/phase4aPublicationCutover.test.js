@@ -22,7 +22,7 @@ test('publisher and resolver import one central exact singleton-key authority', 
 });
 
 test('active upload, CID, resolver, and Visitor boundaries are v9-only with no parser injection or compatibility branch', () => {
-  assert.deepEqual(PROFILE_DOCUMENT_PUBLICATION_VERSIONS, [10]);
+  assert.deepEqual(PROFILE_DOCUMENT_PUBLICATION_VERSIONS, [11]);
   assert.match(uploadClient, /assertValidProfileDocument\(snapshot\)/);
   assert.match(uploadFunction, /parseProfileDocumentJson\(raw\)/);
   assert.match(uploadFunction, /isCanonicalProfileDocumentBytes\(document, requestBytes\)/);
