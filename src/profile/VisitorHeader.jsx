@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Settings } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Menu, Settings } from 'lucide-react';
+import { changeInterfaceMode, useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import ProfileStrip from './ProfileStrip.jsx';
 import './visitorProfile.css';
@@ -48,6 +49,46 @@ export default function VisitorHeader({ model, account, works, current = works ?
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
       {accountMenu || (onConnect && <button className="visitor-connect" type="button" onClick={onConnect}>Sign in</button>)}
+      <VisitorMenu onSettings={!account?.address && onPanel ? trigger => onPanel('settings', trigger) : null}
+        onConnect={!account?.address ? onConnect : null} />
     </div>
   </header>;
+}
+
+// On a phone the theme, settings and sign-in buttons live in this one menu.
+function VisitorMenu({ onSettings, onConnect }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  const button = useRef(null);
+  const { mode } = useInterfaceTheme();
+  const dark = mode === 'dark';
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = event => { if (!root.current?.contains(event.target)) setOpen(false); };
+    const closeOnEscape = event => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open]);
+  const choose = action => () => {
+    setOpen(false);
+    action();
+  };
+  return <div className="visitor-menu visitor-more" ref={root}>
+    <button ref={button} type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
+      onClick={() => setOpen(value => !value)}><Menu size={19} aria-hidden="true" /></button>
+    {open && <div className="visitor-popover" role="menu">
+      <button type="button" role="menuitem" onClick={choose(() => changeInterfaceMode(dark ? 'light' : 'dark'))}>
+        {dark ? 'Light mode' : 'Dark mode'}</button>
+      {onSettings && <button type="button" role="menuitem" onClick={choose(() => onSettings(button.current))}>Settings</button>}
+      {onConnect && <button type="button" role="menuitem" onClick={choose(onConnect)}>Sign in</button>}
+    </div>}
+  </div>;
 }

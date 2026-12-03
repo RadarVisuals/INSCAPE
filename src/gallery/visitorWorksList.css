@@ -137,7 +137,7 @@
 
 .composition-overview[data-visitor-header] .composition-index[data-expanded] .composition-explorer { grid-template-areas: 'canvas'; }
 .composition-overview[data-visitor-header] .composition-index[data-expanded] .visitor-work-details { display: none; }
-.composition-overview[data-visitor-header] .composition-index[data-expanded] .composition-explorer-viewport { height: max(280px, calc(100dvh - var(--spread-height) - 80px)); }
+.composition-overview[data-visitor-header] .composition-index[data-expanded] .composition-explorer-viewport { height: max(280px, calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 80px)); }
 @media (max-width: 959px) {
   .composition-overview[data-visitor-header] { --gallery-detail-space: 0px; }
   .composition-overview[data-visitor-header] .composition-explorer { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'canvas' 'details'; }
@@ -161,7 +161,7 @@
 /* Centre the frame and its controls between equal side rails. */
 .composition-overview[data-published-gallery][data-layout='list'] {
   --viewer-ratio: clamp(.8, calc(var(--gallery-work-ratio) * 1.15), 4 / 3);
-  --viewer-height: min(84dvh, calc(100dvh - var(--spread-height) - 52px),
+  --viewer-height: min(84dvh, calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 52px),
     calc((100vw - 16px - 2 * (var(--works-rail) + var(--works-gap))) / var(--viewer-ratio)));
   --viewer-width: calc(var(--viewer-height) * var(--viewer-ratio));
   padding: 0 8px; box-sizing: border-box;

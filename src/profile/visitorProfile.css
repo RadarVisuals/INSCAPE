@@ -36,6 +36,7 @@
   --card-edge: #a3a3a391; --card-inner-edge: #a3a3a375; --card-shadow: url('/assets/visitor/card-shadow-dark.png');
   --card-chip: #404040; --card-rule: #aaaaaa36; --card-heading: #e8e8e8;
   --spread-tab: #acacac; --spread-active: #e7e7e7; --spread-height: var(--workspace-header-height);
+  --spread-tab-bar: 0px;
   position: fixed; inset: 0; overflow: auto; isolation: isolate; pointer-events: auto;
   color: var(--spread-heading); background: #242424;
   background-image: linear-gradient(var(--field-tint), var(--field-tint)), var(--spread-field);
@@ -176,7 +177,7 @@
 .visitor-contacts a { color: var(--spread-contact); text-decoration: none; }
 .visitor-contacts a:hover { text-decoration: underline; }
 .visitor-profile-card {
-  min-height: calc(100dvh - var(--spread-height)); padding: 52px 24px 80px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+  min-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar)); padding: 52px 24px 80px; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
 }
 .visitor-profile-card > .visitor-profile-stage { width: clamp(840px, 70vw, 1120px); max-width: 100%; min-width: 0; container-type: inline-size; }
 /* Keep the shadow's corners and grain at native scale as the card changes size.
@@ -224,9 +225,6 @@
 }
 @media (max-width: 700px) {
   .visitor-header { grid-template-columns: fit-content(45%) minmax(0, 1fr) max-content; gap: 6px; }
-  .visitor-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: safe center; gap: 9px; font-size: 12px; }
-  .visitor-tabs > button { flex: none; }
-  .visitor-tabs > button:focus-visible { outline-offset: -2px; }
   .visitor-signature { gap: 4px; }
   .visitor-tools { gap: 4px; }
   .visitor-profile-body { display: flex; flex-direction: column; gap: 22px; }
@@ -242,7 +240,6 @@
 @media (max-width: 480px) {
   .visitor-header { grid-template-columns: fit-content(44%) minmax(0, 1fr) max-content; gap: 4px; }
   .visitor-tools { gap: 2px; }
-  .visitor-tools .workspace-theme-button { width: 24px; }
   .visitor-tools .visitor-account-avatar { width: 20px; height: 20px; }
   .visitor-signature .visitor-avatar { width: 18px; height: 18px; }
   .visitor-menu > button { gap: 3px; }
@@ -251,4 +248,27 @@
 
 @media (max-width: 360px) {
   .visitor-header:has(.studio-header-tools) :is(.visitor-breadcrumb > span:last-child, .visitor-tools .visitor-menu > button > svg) { display: none; }
+}
+
+/* Phone: the rooms move to a tab bar under the thumb; the small tools go in one menu. */
+.visitor-more { display: none; }
+.visitor-more .visitor-popover { min-width: 180px; }
+.visitor-more .visitor-popover button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 40px; }
+@media (max-width: 700px) {
+  .visitor-publication { --spread-tab-bar: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--spread-tab-bar); }
+  .visitor-header .visitor-tabs {
+    position: fixed; z-index: 90; left: 0; right: 0; bottom: 0;
+    height: var(--spread-tab-bar); padding: 0 8px env(safe-area-inset-bottom, 0px);
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; overflow: visible;
+    border-top: 1px solid var(--spread-line, var(--interface-line));
+    background: color-mix(in srgb, var(--spread-panel, var(--interface-panel)) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    font-size: 14px;
+  }
+  .visitor-header .visitor-tabs > button { height: 56px; min-width: 0; }
+  .visitor-header .visitor-tabs > button:focus-visible { outline-offset: -4px; }
+  .visitor-header .visitor-tab-line { top: -1px; bottom: auto; left: 28%; right: 28%; }
+  .visitor-tools > :is(.workspace-theme-button, .visitor-connect) { display: none; }
+  .visitor-more { display: block; }
+  .visitor-more > button { display: grid; place-items: center; width: 40px; height: 40px; }
 }

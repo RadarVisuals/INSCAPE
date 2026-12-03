@@ -3,7 +3,7 @@
 :is(.composition-overview, .canvas-gallery-section) { --overview-ease: cubic-bezier(.16,1,.3,1); --overview-menu-duration: 600ms; --overview-panel-duration: 700ms; --overview-radius: calc(var(--control-shell-radius) + var(--space-1)); --overview-glass: var(--interface-panel); --overview-glass-ink: var(--interface-ink); --overview-glass-edge: transparent; --overview-glass-filter: blur(10px); --overview-glass-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
 .composition-overview { position: fixed; inset: 0; z-index: 1; pointer-events: auto; overflow: auto; padding: var(--space-3) var(--space-3) 80px; background: var(--interface-environment); color: var(--tactile-ink); font: 14px/1.6 var(--font-interface); }
 .owner-works { z-index: 80; transition: opacity 200ms ease; }
-.composition-overview[data-visitor-header] { top: var(--spread-height); background: transparent; }
+.composition-overview[data-visitor-header] { top: var(--spread-height); bottom: var(--spread-tab-bar, 0px); background: transparent; }
 .owner-overview-loading { position: fixed; inset: var(--workspace-navigation-top, var(--workspace-header-height, 48px)) 0 0; z-index: 80; margin: 0; padding: 24px; background: var(--interface-environment); }
 .owner-canvas-journey { position: fixed; z-index: 78; overflow: hidden; pointer-events: none; background: var(--interface-environment); }
 [data-studio-return-tile],
