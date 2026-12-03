@@ -18,7 +18,7 @@ const CanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
 export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions,
-  navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onPublish, publicationOpen, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
+  navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
   const cells = useEditorCells();
   const camera = useSpaceCamera();
@@ -54,7 +54,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const perform = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const startForm = (kind, source = trigger.current) => {
     formTrigger.current = source;
-    setName(kind === 'new' ? 'Composition ' + (items.length + 1) : documentName);
+    setName('Scape ' + (items.length + 1));
     setStartLayout('canvas'); setForm(kind);
   };
   const command = (id, label, run, state = {}) => ({ id, label, run, ...state });
@@ -68,18 +68,14 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     command('fit-canvas', 'Fit canvas in view', navigation.navigatorHome, { disabled: camera.locked }),
     command('actual-size', 'Actual size · 100%', navigation.resetZoom, { disabled: camera.locked }),
   ];
-  const studioCommands = [
-    command('new', 'New composition', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS }),
-    ...(onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []),
-    command('rename', 'Rename composition', source => startForm('rename', source), { disabled: blocked }),
-  ];
+  const newScape = command('new', '+ New scape', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS });
   const commands = {
     Canvas: [
-      { ...studioCommands[0], label: '+ New' },
+      newScape,
       { id: 'compositions', label: 'Scapes', children: items.length
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
-        : [command('empty', 'Create your first composition with + New.', undefined, { disabled: true })] },
-      command('delete', 'Delete local composition…', () => setForm('delete'), { disabled: blocked }),
+        : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
+      command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
       ...(cells ? [command('add-cell', 'Add cell', () => {
         if (!creationBarVisible) onCreationBarChange(true);
         setInteractionTool('cell');
@@ -119,27 +115,26 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}
         <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
       </div>
-      <EditorHeaderActions key={activeId} studioCommands={studioCommands} runStudioCommand={(entry, source) => perform(() => entry.run(source))} {...{ saveState, publicationState, dirty, onPreview, onPublish, publicationOpen, blocked }} />
+      <EditorHeaderActions key={activeId} onScapes={onManageCompositions && (() => perform(onManageCompositions))} {...{ saveState, publicationState, dirty, onPreview, blocked }} />
     </header>
     {(form || error) && <div className="editor-menu-feedback">
-      {form === 'delete' && <section role="alertdialog" aria-label="Delete local composition" aria-describedby="delete-canvas-question" className="editor-menu-form"
+      {form === 'delete' && <section role="alertdialog" aria-label="Delete this draft" aria-describedby="delete-canvas-question" className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}>
-        <span id="delete-canvas-question">Delete “{documentName}” from this device? This permanently removes the local composition and its edit history. Published versions stay online.</span>
+        <span id="delete-canvas-question">Delete “{documentName}” from this device? This permanently removes the draft and its edit history. Published versions stay online.</span>
         <div><button type="button" ref={input} onClick={closeForm}>Cancel</button>
           <button type="button" disabled={blocked} onClick={() => {
             if (perform(documentNavigation.remove)) closeForm();
-          }}>Delete local composition</button></div>
+          }}>Delete draft</button></div>
       </section>}
-      {(form === 'new' || form === 'rename') && <form role="dialog" aria-label={form === 'new' ? 'New composition' : 'Rename composition'} className="editor-menu-form"
+      {form === 'new' && <form role="dialog" aria-label="New scape" className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
         onSubmit={event => { event.preventDefault(); if (perform(() => {
-          if (form === 'new') documentNavigation.create(name.trim(), startLayout, startSize);
-          else documentNavigation.rename(name.trim());
+          documentNavigation.create(name.trim(), startLayout, startSize);
         })) closeForm(); }}>
-        {form === 'new' && <CompositionStartSize value={startSize} onChange={setStartSize} />}
-        {form === 'new' && <CompositionStartLayout value={startLayout} onChange={setStartLayout} />}
-        <label>Composition name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
-        <div><button type="submit">{form === 'new' ? 'Create composition' : 'Save name'}</button><button type="button" onClick={closeForm}>Cancel</button></div>
+        <CompositionStartSize value={startSize} onChange={setStartSize} />
+        <CompositionStartLayout value={startLayout} onChange={setStartLayout} />
+        <label>Name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
+        <div><button type="submit">Create scape</button><button type="button" onClick={closeForm}>Cancel</button></div>
       </form>}
       {error && <p className="editor-menu-error" role="alert">{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
     </div>}

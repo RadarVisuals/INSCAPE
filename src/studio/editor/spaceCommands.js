@@ -24,7 +24,6 @@ export default function spaceCommands({
   changeTool,
   openLibrary,
   openPreview,
-  togglePublication,
   setWorkspaceMenu,
 }) {
   // One creation menu/dispatcher serves both the context menu and toolbar.
@@ -97,7 +96,6 @@ export default function spaceCommands({
     }
     if (id === 'library') openLibrary();
     if (id === 'preview') openPreview(workspaceRef.current);
-    if (id === 'publish') togglePublication(workspaceRef.current);
     if (id.startsWith('shape:')) activateArtwork(id);
     setWorkspaceMenu(null);
   };

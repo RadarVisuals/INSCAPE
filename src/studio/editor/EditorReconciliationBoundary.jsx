@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
@@ -9,14 +9,6 @@ const EditorRuntime = lazy(() => import('./EditorRuntime.jsx'));
 
 const CompositionManager = lazy(() => import('../StudioOverview.jsx'));
 
-function ResumeDocument({ id, onOpen, onManage, reviewPublication }) {
-  useLayoutEffect(() => {
-    if (id) onOpen(id, { reviewPublication, replace: Boolean(reviewPublication) });
-    else onManage();
-  }, [id, onOpen, onManage, reviewPublication]);
-  return <p role="status">Opening composition.</p>;
-}
-
 export default function EditorReconciliationBoundary(props) {
   return <OwnerProfileWorkspace key={props.profileAddress} {...props} />;
 }
@@ -24,7 +16,7 @@ export default function EditorReconciliationBoundary(props) {
 function OwnerProfileWorkspace(props) {
   const [managerMemory] = useState(() => ({ cameras: new Map(), scroll: null }));
   // Studio opens on the overview of all scapes unless a specific scape is requested.
-  const overview = !props.requestedWorkId && !props.initialPublicationReview;
+  const overview = !props.requestedWorkId;
   return (
     <OwnerWorkspace
       {...props}
@@ -167,15 +159,6 @@ function ReconciliationSession(props) {
         {resetError && <p role="alert">{resetError}</p>}
       </StartupDestinationFailure>
     );
-  if (props.initialPublicationReview && !props.requestedWorkId)
-    return (
-      <ResumeDocument
-        reviewPublication={props.initialPublicationReview}
-        id={store.getCompositionId()}
-        onOpen={props.onEditorDocumentChange}
-        onManage={props.onManageCompositions}
-      />
-    );
   if (props.canvasOverviewRequested || props.initialNew)
     return (
       <Suspense fallback={null}>
@@ -193,6 +176,8 @@ function ReconciliationSession(props) {
           ownerDestinations={props.ownerDestinations}
           initialNew={props.initialNew}
           onNewOpened={props.onNewOpened}
+          initialPublish={props.initialPublicationReview}
+          onPublishOpened={props.onPublicationReviewOpened}
           onEdit={props.onEditorDocumentChange}
           onOpenGallery={props.onOpenGallery}
           onOpenProfile={props.onOpenProfile}

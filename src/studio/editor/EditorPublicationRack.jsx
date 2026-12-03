@@ -41,7 +41,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, ...delivery }) {
+  preparationError, store, initialSelectedIds, ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
   const replaceInvalid = replacementAvailable && replacementConsent === publishedResolution;
@@ -51,8 +51,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   }, [publishedResolution, profileAddress, replaceInvalid]);
   const previous = baseline.document;
   const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : [store?.getCompositionId()]),
-    [chosenIds, replacementAvailable, store]);
+  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? [store?.getCompositionId()]),
+    [chosenIds, replacementAvailable, initialSelectedIds, store]);
   const [includeShared, setIncludeShared] = useState(false);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;

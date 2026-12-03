@@ -120,12 +120,6 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
   };
-  const renameDocument = name => {
-    const title = name.trim();
-    assertCompositionName(title);
-    prepareDocumentChange();
-    if (!store.renameComposition(title)) throw compositionSaveError(store);
-  };
   const removeDocument = () => {
     prepareDocumentChange();
     const id = store.deleteComposition(store.getCompositionId());
@@ -176,7 +170,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
-        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, rename: renameDocument, remove: removeDocument }}
+        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, remove: removeDocument }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}

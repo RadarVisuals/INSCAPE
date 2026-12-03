@@ -3,7 +3,6 @@ import { useWorkspaceSaveLabel } from '../saving/workspace/WorkspaceBoundary.jsx
 import './editor.css';
 import './displayInstruments.css';
 import '../../artwork/focus/focusMenuSurface.css';
-import useSpacePublicationPanel from './useSpacePublicationPanel.js';
 import useCanvasLayout, { useSpaceLayoutSession } from './useCanvasLayout.js';
 import EditorSession from './EditorSession.jsx';
 import useSpaceModuleRegistry from './useSpaceModuleRegistry.js';
@@ -45,7 +44,6 @@ import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
 
-const EditorPublicationRack = lazy(() => import('./EditorPublicationRack.jsx'));
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
 
 export default function EditorRuntime(props) {
@@ -53,17 +51,13 @@ export default function EditorRuntime(props) {
 }
 
 export function SpaceSession({
-  getWalletPublicationContext,
   onOpenProfile,
   onOpenWriting,
   onOpenGallery,
   onReturnToWorks,
-  initialPublicationReview,
-  onPublicationReviewOpened,
   ownerDestinations,
   returnLabel = 'Gallery',
   onOpenCompositionOverview,
-  onPublicationConfirmed,
   profileAddress,
   publishedResolution,
   reviewStorage,
@@ -158,16 +152,6 @@ export function SpaceSession({
   const [workspaceMenu, setWorkspaceMenu] = useState(null);
   const layout = useEditorLayout();
   const panels = useEditorPanels({ blocked: Boolean(preview) });
-  const {
-    open: publicationOpen,
-    presence: publicationPresence,
-    close: closePublication,
-    toggle: togglePublication,
-  } = useSpacePublicationPanel({
-    closePanel: panels.closePanel,
-    initialPublicationReview,
-    onPublicationReviewOpened,
-  });
   const panel = panels.activePanel;
   const artworkLayersOpen = layersVisible;
   const toggleArtworkLayers = () => changeTool({ type: artworkLayersOpen ? 'close' : 'open', tab: 'Layers' });
@@ -178,7 +162,7 @@ export function SpaceSession({
     reviewAssets,
     reviewCategories,
   });
-  const { canonicalRecords, resolveAssetDimensions, libraryData } = library;
+  const { resolveAssetDimensions, libraryData } = library;
   const publicationProfile = usePublicationProfile(profileAddress, reviewProfile);
   const publishedDocument = ['RESOLVED', 'STALE'].includes(publishedResolution?.status)
     ? publishedResolution.document
@@ -198,7 +182,7 @@ export function SpaceSession({
     store: sharedStore,
     projection: spaceProjection,
     flushLayout: layoutPersistence.flush,
-    busy: publicationPresence.present || previewSession.preparing || Boolean(preview),
+    busy: previewSession.preparing || Boolean(preview),
     saveBeforeRoute,
     departureGuard,
     setNotice,
@@ -233,7 +217,7 @@ export function SpaceSession({
     profileAddress,
   });
   const panelOccupied = Boolean(
-    publicationPresence.present || panel || Object.values(panels.presence).some(({ present }) => present)
+    panel || Object.values(panels.presence).some(({ present }) => present)
   );
   const noticeMessage = spaceController.error || notice?.message;
   const dismissNotice = spaceController.error ? spaceController.clearError : dismissHostNotice;
@@ -246,7 +230,6 @@ export function SpaceSession({
   const livePreviewPresentation = useRef(previewPresentation);
   livePreviewPresentation.current = previewPresentation;
   const openPreview = trigger => {
-    if (publicationOpen) closePublication({ returnFocus: false });
     if (textRecoveries(sharedStore, profileAddress).length) {
       setNotice(TEXT_RECOVERY_MESSAGE);
       return;
@@ -274,18 +257,15 @@ export function SpaceSession({
     );
   };
   const openDockPanel = (name, trigger) => {
-    if (publicationOpen) closePublication({ returnFocus: false });
     panels.togglePanel(name, trigger);
   };
   const openLibrary = trigger => {
-    if (publicationOpen) closePublication({ returnFocus: false });
     panels.closePanel({ returnFocus: false });
     libraryTrigger.current = trigger?.isConnected ? trigger : workspaceRef.current;
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
   const revealInstruments = () => {
-    if (publicationOpen) closePublication({ returnFocus: false });
     if (instrumentsObscured) panels.closePanel({ returnFocus: false });
   };
   const { addCommands, runCommand } = spaceCommands({
@@ -300,7 +280,6 @@ export function SpaceSession({
     changeTool,
     openLibrary,
     openPreview,
-    togglePublication,
     setWorkspaceMenu,
   });
   const previewing = Boolean(preview);
@@ -426,15 +405,13 @@ export function SpaceSession({
                         onManageCompositions={showCompositionOverview}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
-                        onPublish={togglePublication}
-                        publicationOpen={publicationOpen}
                         saveState={saveState}
                         publicationState={publicationState}
                         onPreview={openPreview}
                         onLibrary={openLibrary}
                         onOpenPanel={openDockPanel}
                         openPanels={libraryOpen ? [...panels.openPanels, 'library'] : panels.openPanels}
-                        busy={publicationPresence.present || previewSession.preparing}
+                        busy={previewSession.preparing}
                       />
                     )}
                     hostRef={workspaceRef}
@@ -580,7 +557,6 @@ export function SpaceSession({
                             : []),
                           { id: 'library', label: 'LIBRARY' },
                           { id: 'preview', label: 'PREVIEW' },
-                          { id: 'publish', label: 'PUBLISH' },
                         ]}
                         getSubmenuCommands={id =>
                           id === 'tools'
@@ -614,32 +590,6 @@ export function SpaceSession({
                     preparingPreview={previewSession.preparing}
                     onCancelPreview={() => closePreview()}
                   />
-                  {publicationPresence.present && (
-                    <Suspense fallback={null}>
-                      <EditorPublicationRack
-                        store={sharedStore}
-                        assetRecords={canonicalRecords}
-                        getWalletPublicationContext={getWalletPublicationContext}
-
-                        onClose={closePublication}
-                        onMotionComplete={publicationPresence.completeTransition}
-                        onPublished={(result, context) => {
-                          closePublication();
-                          onPublicationConfirmed?.(result, context);
-                        }}
-                        profile={publicationProfile}
-                        profileAddress={profileAddress}
-                        publishedResolution={publishedResolution}
-                        phase={publicationPresence.phase}
-                        studioDraft={spaceController.draft}
-                        canvas={canvas}
-                        onSaveSpace={() => spaceController.saveSpace(canvas)}
-                        preparationError={
-                          pendingText.length ? TEXT_RECOVERY_MESSAGE : spaceProjection.error
-                        }
-                      />
-                    </Suspense>
-                  )}
                 </main>
               </SpacePlacement>
             </SpaceViewProvider>

@@ -14,6 +14,7 @@ import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
 
 const CompositionRemovalReview = lazy(() => import('../gallery/CompositionRemovalReview.jsx'));
+const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
 const ThumbnailCropForm = lazy(() => import('../gallery/ThumbnailCropForm.jsx'));
 
 function Dialog({ onClose, children }) {
@@ -44,15 +45,21 @@ export default function StudioOverview({
   ownerDestinations,
   initialNew,
   onNewOpened,
+  initialPublish,
+  onPublishOpened,
 }) {
   useStartupDestinationReady();
   useEffect(() => {
     if (initialNew) onNewOpened?.();
   }, [initialNew, onNewOpened]);
+  useEffect(() => {
+    if (initialPublish) onPublishOpened?.();
+  }, [initialPublish, onPublishOpened]);
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
   const [removal, setRemoval] = useState(null);
+  const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');
   const [navigationError, setNavigationError] = useState('');
 
@@ -147,6 +154,8 @@ export default function StudioOverview({
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
     deleteDraft: scape => review('drafts', [scape.id]),
     removeFromGallery: scape => review('gallery', [scape.id]),
+    canPublish: Boolean(authorized),
+    publish: ids => { setNotice(''); setPublishing({ ids: ids?.length ? ids : null }); },
   };
 
   return (
@@ -238,6 +247,19 @@ export default function StudioOverview({
               closeRemoval();
               setNotice(message);
             }}
+          />
+        </Suspense>
+      )}
+      {publishing && (
+        <Suspense fallback={<p role="status">Opening Publish…</p>}>
+          <StudioPublishDialog
+            store={store}
+            profileAddress={profileAddress}
+            resolution={resolution}
+            initialSelectedIds={publishing.ids}
+            getWalletPublicationContext={getWalletPublicationContext}
+            onPublicationConfirmed={onPublicationConfirmed}
+            onClose={() => setPublishing(null)}
           />
         </Suspense>
       )}

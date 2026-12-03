@@ -38,6 +38,7 @@ function ScapeMenu({ scape, actions, onClose }) {
       <button type="button" role="menuitem" onClick={run(() => actions.edit(scape))}>Edit</button>
       {scape.draft && (
         <>
+          <button type="button" role="menuitem" disabled={!actions.canPublish} onClick={run(() => actions.publish([scape.id]))}>Publish</button>
           <button type="button" role="menuitem" onClick={run(() => actions.details(scape))}>Rename and describe</button>
           <button type="button" role="menuitem" onClick={run(() => actions.thumbnail(scape))}>Choose thumbnail</button>
         </>
@@ -171,6 +172,13 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
               {selecting ? 'Done' : 'Select'}
             </button>
           )}
+          {allScapes.some(scape => scape.draft) && (
+            <button type="button" className="studio-quiet-button" disabled={!actions.canPublish}
+              title={actions.canPublish ? 'Publish changed scapes to your Gallery' : 'Connect this profile to publish'}
+              onClick={() => actions.publish()}>
+              Publish
+            </button>
+          )}
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
             <Plus size={16} aria-hidden="true" />
             New scape
@@ -191,7 +199,7 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
               ? 'Nothing here yet. A scape starts as an empty canvas you fill from your library.'
               : filter === 'drafts'
                 ? 'No drafts on this device. Everything you made is in your Gallery.'
-                : 'Nothing in your Gallery yet. Publish a scape from the editor to show it here.'}
+                : 'Nothing in your Gallery yet. Publish a draft to show it here.'}
           </p>
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
             <Plus size={16} aria-hidden="true" />
@@ -202,8 +210,12 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
       {selecting && (
         <div className="studio-selection-bar" role="group" aria-label="Selected scapes">
           <span role="status">
-            {chosen.length ? `${chosen.length} selected` : 'Choose the scapes you want to remove'}
+            {chosen.length ? `${chosen.length} selected` : 'Choose scapes'}
           </span>
+          <button type="button" className="studio-quiet-button" disabled={!draftIds.length || !actions.canPublish}
+            onClick={() => { actions.publish(draftIds); stopSelecting(); }}>
+            Publish {draftIds.length || ''}
+          </button>
           <button type="button" className="studio-quiet-button" disabled={!draftIds.length}
             onClick={event => onReview('drafts', draftIds, event.currentTarget, stopSelecting)}>
             Delete {draftIds.length || ''} {draftIds.length === 1 ? 'draft' : 'drafts'}
