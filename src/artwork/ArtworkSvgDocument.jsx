@@ -55,7 +55,7 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
       if (event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === 'inscape:artwork-prepared') {
         const current = inspection.current;
-        if (current?.window === event.source && current.requestId === event.data.requestId) {
+        if (current?.frame === event.source && current.requestId === event.data.requestId) {
           clearTimeout(current.timer); current.resolve(true);
         }
       } else if (event.data?.type === 'inscape:artwork-loaded') {
@@ -71,9 +71,9 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
           setPixelScale(scale) { window.postMessage({ type: 'inscape:artwork-density', scale }, '*'); },
           prepareInspection() {
             if (frame.current?.contentWindow !== window) return Promise.resolve(false);
-            if (inspection.current?.window === window) return inspection.current.promise;
+            if (inspection.current?.frame === window) return inspection.current.promise;
             releaseInspection();
-            const current = { window, requestId: ++nextRequest.current };
+            const current = { frame: window, requestId: ++nextRequest.current };
             current.promise = new Promise(resolve => { current.resolve = resolve; });
             // A failed or unresponsive optimization must not prevent opening.
             current.timer = setTimeout(() => current.resolve(false), 1500);

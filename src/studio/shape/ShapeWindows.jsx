@@ -54,7 +54,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
   const toolbarVisible = active && editable && !cell && !view.presented && view.interactionTool === 'select';
   const cellParent = cellContext?.cells.find(item => item.members.includes(record.id));
   useClosedArtworkLayout(presentation, setPresentation, view.content?.canvas?.shapes?.find(item => item.id === record.id));
-  const layout = useCallback(window => setPresentation(current => JSON.stringify(current.window) === JSON.stringify(window) ? current : { ...current, window }), []);
+  const layout = useCallback(window => setPresentation(current => JSON.stringify(current.frame) === JSON.stringify(window) ? current : { ...current, frame: window }), []);
   const applyFrame = useCallback(frame => { setCommittedFrame(frame); layout(frame); }, [layout]);
   const resizeTarget = useMemo(() => ({ enabled: editable && !cell, reflow: true, continuousGeometry: true,
     expected: record, store, profileAddress, layoutKey: 'shapes', commit: commitSpaceSelectionResize,
@@ -157,7 +157,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       available={!disabled && view.selection?.length === 1 && view.selection[0] === record.id}>
       <article className="artwork-info" aria-label="Shape information"><header><h3>{record.name}</h3><p>Inscape shape</p></header>
         <dl><div><dt>Type</dt><dd>{{ rectangle: 'Rectangle', grid: 'Grid', texture: 'Texture' }[kind]}</dd></div>
-          <div><dt>Size</dt><dd>{Math.round(presentation.window.width)} × {Math.round(presentation.window.height)} px</dd></div></dl>
+          <div><dt>Size</dt><dd>{Math.round(presentation.frame.width)} × {Math.round(presentation.frame.height)} px</dd></div></dl>
       </article>
     </SharedDisplayToolContent>}
     <div className="shape-instance" data-shape-kind={kind} data-cell-owner={cell ? record.id : undefined} data-grid-selected={kind === 'grid' && view.selection?.includes(record.id) || undefined} data-space-select-on-pointer={editable || undefined} data-editable={editable || undefined} data-active={active || undefined}
@@ -179,7 +179,7 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
         controls={controls}
         viewId={record.id} active={active} placementModule={editable && !cell} snapToGrid={editable && !cell && windowSnap} moveFromContent={editable && !cell}
         minimumWidth={8} minimumHeight={8} resizableWidth resizable={editable && !cell}
-        width={presentation.window.width} initialHeight={presentation.window.height} initialX={presentation.window.left} initialY={presentation.window.top}
+        width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top}
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
         surfaceStyle={{ zIndex: index + 1 }}>
         <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>

@@ -20,7 +20,7 @@ function fixture() {
   const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, width: 1440, height: 900, columns: 3, rows: 1 }, 42, scope.getGeneration());
   const value = root.getDraft(), cells = value.cells;
-  cells.forEach((cell, i) => { value.canvas.shapes.find(s => s.id === cell.id).window = { left: 24 + i * 344, top: 24, width: 320, height: 280 }; });
+  cells.forEach((cell, i) => { value.canvas.shapes.find(s => s.id === cell.id).frame = { left: 24 + i * 344, top: 24, width: 320, height: 280 }; });
   assert.ok(root.commitCompletedOperation(value, { expectedGeneration: root.getGeneration() }));
   return { root, scope, storage, ids: cells.map(c => c.id), fail: value => { fail = value; }, edit: (action, ...args) => scope.editBento(action, args, scope.getGeneration()) };
 }
@@ -45,7 +45,7 @@ function history(f, before, after) {
 test('resizing pushes a chain without resizing neighbours, text or articles; preview, save and Undo agree', () => {
   const f = fixture(), [a, b, c] = f.ids, frame = compositionModuleWindow(f.scope.getComposition(), b);
   const target = { ...f.scope, commitCompletedOperation: (candidate, options) => f.scope.commitInCell(b, candidate, options) };
-  const text = addTextModule(target, profile, { window: { ...frame, width: 200, height: 100 } });
+  const text = addTextModule(target, profile, { frame: { ...frame, width: 200, height: 100 } });
   const before = structuredClone(f.scope.getComposition()), oldText = compositionModuleWindow(before, text), canvases = structuredClone(f.root.getDraft().compositions);
   const preview = reconcileCompositionCells(before, resizeCompositionCell(before, a, 'e', 500, 0), { moveContents: true });
   f.edit('resizeCell', a, 'e', 500, 0);
@@ -157,7 +157,7 @@ test('repeated native resize and drag proposals never mutate input or change oth
 
 test('global spacing separates diagonal neighbours without resizing or mutating the input', () => {
   const f = fixture(), value = structuredClone(f.scope.getComposition());
-  value.cells.forEach((c,i)=>{value.canvas.shapes.find(s=>s.id===c.id).window={left:24+i*344,top:24+i*304,width:320,height:280};});
+  value.cells.forEach((c,i)=>{value.canvas.shapes.find(s=>s.id===c.id).frame={left:24+i*344,top:24+i*304,width:320,height:280};});
   value.canvas.area.height=1000;
   const original=structuredClone(value);
   for (const gap of [0,24,40,128,256]) {

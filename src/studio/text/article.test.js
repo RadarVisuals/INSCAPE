@@ -178,15 +178,15 @@ test('Text creation saves default and requested space positions atomically', () 
   assert.deepEqual(before.canvas.texts, [createTextPresentation(first)], 'default placement is part of the saved document');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, before.canvas);
   const canvas = createDefaultCanvasLayout();
-  canvas.texts = [{ ...createTextPresentation(first), window: { left: 350, top: 400, width: 500, height: 300 } }];
+  canvas.texts = [{ ...createTextPresentation(first), frame: { left: 350, top: 400, width: 500, height: 300 } }];
   const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: canvas });
   const draft = f.store.getDraft();
   assert.deepEqual(draft.canvas.texts[0], canvas.texts[0], 'existing live layout survives creation');
-  assert.deepEqual(draft.canvas.texts[1], { id, open: true, window: { left: 1272, top: 930.25, width: 720, height: 680 } });
+  assert.deepEqual(draft.canvas.texts[1], { id, open: true, frame: { left: 1272, top: 930.25, width: 720, height: 680 } });
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, draft.canvas);
   const edge = addTextModule(f.store, profile, { position: { left: 7990, top: -100 } });
-  assert.deepEqual(f.store.getDraft().canvas.texts.find(text => text.id === edge).window,
+  assert.deepEqual(f.store.getDraft().canvas.texts.find(text => text.id === edge).frame,
     { left: 1272, top: 8, width: 720, height: 680 });
   const saved = f.store.getDraft(); f.fail();
   assert.throws(() => addTextModule(f.store, profile, { position: { left: 1000, top: 1000 } }), /could not be saved/);

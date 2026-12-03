@@ -145,7 +145,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   const fitImage = crop => {
     if (!artwork || !editable) return;
     const canvasLayout = getPresentation?.() || store.getDraft().canvas;
-    const ownerFrame = ownerCell && canvasLayout.shapes?.find(item => item.id === ownerCell.id)?.window;
+    const ownerFrame = ownerCell && canvasLayout.shapes?.find(item => item.id === ownerCell.id)?.frame;
     const anchor = cellAnchor;
     const frame = ownerFrame && anchor ? { left: ownerFrame.left + anchor.paddingX, top: ownerFrame.top + anchor.paddingY,
       width: ownerFrame.width - 2 * anchor.paddingX, height: ownerFrame.height - 2 * anchor.paddingY } : ownerFrame;

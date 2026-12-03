@@ -24,9 +24,9 @@ function contentFrame(frame, area, scale) {
 
 function TextPreview({ item, scale, area }) {
   const { article, frames } = item.source;
-  const windows = [{ id: item.id, window: item.frame }, ...frames];
+  const windows = [{ id: item.id, frame: item.frame }, ...frames];
   const flow = useArticleFlow(article, windows.map(frame => frame.id));
-  return windows.map(({ id, window: frame }, index) => <div key={id} className="navigator-object" style={contentFrame(frame, area, scale)}>
+  return windows.map(({ id, frame: frame }, index) => <div key={id} className="navigator-object" style={contentFrame(frame, area, scale)}>
     <div className="text-module-body" style={{ ...textWindowStyle(article), ...textOutputStyle(article, frame),
       '--space-content-scale': 1, '--space-content-width': `${frame.width}px`, '--space-paint-width': `${frame.width}px`, '--space-paint-height': `${frame.height}px` }}>
       <TextViewport article={article} mode="read" flow={frames.length ? flow : undefined} flowIndex={index}>

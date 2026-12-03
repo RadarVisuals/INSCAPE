@@ -28,14 +28,14 @@ function fixture() {
   const draft = root.getDraft(), value = draft, shape = value.shapes[0], cell = value.cells[0], placement = value.canvas.shapes[0];
   value.shapes = entries.map(([id]) => ({ ...shape, id, name: id.slice(6) }));
   value.cells = entries.map(([id]) => ({ ...structuredClone(cell), id, members: [] }));
-  value.canvas.shapes = entries.map(([id, window]) => ({ ...placement, id, window }));
+  value.canvas.shapes = entries.map(([id, window]) => ({ ...placement, id, frame: window }));
   value.artworkLayers = entries.map(([id]) => id);
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const edit = (action, ...args) => scope.editBento(action, args, scope.getGeneration()), text = {};
   for (const name of ['intro', 'bio']) {
     const id = 'shape:' + name, r = compositionModuleWindow(scope.getComposition(), id);
     const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(id, candidate, options) };
-    text[name] = addTextModule(target, profile, { window: { left: r.left + 24, top: r.top + 32, width: r.width - 48, height: 160 } }, { visibility: 'PUBLIC' });
+    text[name] = addTextModule(target, profile, { frame: { left: r.left + 24, top: r.top + 32, width: r.width - 48, height: 160 } }, { visibility: 'PUBLIC' });
   }
   return { root, scope, storage, edit, text, fail: value => { failing = value; } };
 }
@@ -174,7 +174,7 @@ test('interlocking cells support independent growth without flattening authored 
   value.texts = []; value.canvas.texts = []; value.artworkLayers = value.cells.map(cell => cell.id);
   value.canvas.shapes = value.canvas.shapes.map((item, i) => {
     const [x, y, w, h] = regions[i];
-    return { ...item, window: { left: 16 + x * unitX, top: 16 + y * unitY, width: w * unitX - 16, height: h * unitY - 16 } };
+    return { ...item, frame: { left: 16 + x * unitX, top: 16 + y * unitY, width: w * unitX - 16, height: h * unitY - 16 } };
   });
   assert.ok(f.root.commitCompletedOperation(draft, { expectedGeneration: f.root.getGeneration() }));
   const before = f.scope.getComposition(); bounded(before);

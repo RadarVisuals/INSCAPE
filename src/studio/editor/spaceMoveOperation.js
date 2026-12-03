@@ -81,7 +81,7 @@ export function createSpaceMoveOperation({
             /** @returns {{id: WindowId, position?: Position, window?: Position}[]} */ key => presentation?.[key] || [])
             .find(item => item.id === id)
             || presentation?.texts?.flatMap(text => text.frames || []).find(frame => frame.id === id);
-          const frame = registrations[index]?.current || saved?.position || saved?.window;
+          const frame = registrations[index]?.current || saved?.position || saved?.frame;
           if (!frame || !transform || (!transform.x && !transform.y)) return [];
           return [{ id, from: frame, left: frame.left + transform.x / transform.scale,
             top: frame.top + transform.y / transform.scale }];

@@ -65,8 +65,8 @@ export function editorCellWindow(presentation, id, content) {
     const position = presentation?.imageModules?.find(item => item.id === id)?.position;
     return position ? { ...position, width: image.width, height: image.height } : null;
   }
-  return presentation?.shapes?.find(item => item.id === id)?.window
-    || presentation?.texts?.find(item => item.id === id)?.window;
+  return presentation?.shapes?.find(item => item.id === id)?.frame
+    || presentation?.texts?.find(item => item.id === id)?.frame;
 }
 
 export function transformedCellWindow(frame, transform = {}) {

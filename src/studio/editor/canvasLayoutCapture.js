@@ -11,7 +11,7 @@ import { createShapePresentation } from '../shape/shapes.js';
  * @returns {import('../../types/studio.js').CapturePresentationResult}
  */
 export function captureCanvasLayout({
-  layout, identityOpen,
+  layout,
   texts, textPresentations = {},
   imageModules, imagePresentations = {}, savedImagePresentations = [],
   shapes, shapePresentations = {}, savedShapePresentations = [],
@@ -30,7 +30,6 @@ export function captureCanvasLayout({
         || createImagePresentation(item.id, index)) } : {}),
       ...(texts ? { texts: texts.map((text, index) => textPresentations[text.id]
         || savedTexts?.find(item => item.id === text.id) || createTextPresentation(text.id, index)) } : {}),
-      identity: { ...layout.identity, open: identityOpen },
     } };
   } catch {
     return { error: 'The current canvas layout could not be prepared for publication.', value: null };

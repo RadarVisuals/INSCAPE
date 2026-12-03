@@ -79,7 +79,7 @@ export function mergeCompositionCells(original, id, direction) {
   // Unoverridden artwork continues to derive its placement from desktop geometry.
   const placements = cells.flatMap(cell => {
     const r = compositionModuleWindow(value, cell.id), reference = cell.mobile.referenceWidth || (cell.mobile.columns === 2 ? 390 : 189);
-    return (cell.mobile.placements || []).map(({ id, window: w }) => ({ id, window: {
+    return (cell.mobile.placements || []).map(({ id, frame: w }) => ({ id, frame: {
       left: (r.left - frame.left + w.left / reference * r.width) / frame.width * referenceWidth,
       top: (r.top - frame.top + w.top / cell.mobile.height * r.height) / frame.height * selected.mobile.height,
       width: w.width / reference * r.width / frame.width * referenceWidth,

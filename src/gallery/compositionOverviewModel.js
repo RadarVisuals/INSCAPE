@@ -10,14 +10,14 @@ export function compositionOverviewModel(draft) {
   const composition = Array.isArray(draft.cells) ? draft : null;
   const presentation = draft.canvas || createDefaultCanvasLayout();
   const area = canvasArea(presentation), artwork = new Map();
-  const add = (id, layout, source) => layout.open && ({ id, frame: layout.window, source });
+  const add = (id, layout, source) => layout.open && ({ id, frame: layout.frame, source });
   for (const [index, record] of (draft.shapes || []).entries()) {
     const layout = presentation.shapes?.find(item => item.id === record.id) || createShapePresentation(record.id, index);
     artwork.set(record.id, add(record.id, layout, { kind: 'shape', record }));
   }
   for (const [index, record] of (draft.imageModules || []).entries()) {
     const layout = presentation.imageModules?.find(item => item.id === record.id) || createImagePresentation(record.id, index);
-    artwork.set(record.id, add(record.id, { ...layout, window: { ...layout.position, width: record.width, height: record.height } },
+    artwork.set(record.id, add(record.id, { ...layout, frame: { ...layout.position, width: record.width, height: record.height } },
       { kind: 'image', record, artwork: record.artwork, crop: record.artwork?.crop }));
   }
   for (const [index, record] of (draft.texts || []).entries()) {

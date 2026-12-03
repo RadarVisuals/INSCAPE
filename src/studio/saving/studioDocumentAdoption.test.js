@@ -30,7 +30,7 @@ test('matching cached geometry is captured for every current free document and s
   for (const item of collection.compositions) delete item.content.cells;
   const state = fixture(collection);
   const live = structuredClone(first.canvas);
-  live.shapes[0].window.left = 570;
+  live.shapes[0].frame.left = 570;
   assert.ok(saveSpaceLayout(profile, first, live, {}, state.storage, 'composition:main'));
   const raw = state.data.get(state.key), root = state.open();
   assert.deepEqual(root.readComposition('composition:main').draft.canvas.shapes, live.shapes);

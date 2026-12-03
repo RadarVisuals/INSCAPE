@@ -17,7 +17,7 @@ function fixture() {
   const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, width: 1440, height: 900, columns: 3, rows: 1 }, 42, scope.getGeneration());
   const value = root.getDraft(), ids = value.cells.map(c => c.id);
-  ids.forEach((id,i) => { value.canvas.shapes.find(s => s.id === id).window = { left: 24+i*344, top: 24, width: 320, height: 280 }; });
+  ids.forEach((id,i) => { value.canvas.shapes.find(s => s.id === id).frame = { left: 24+i*344, top: 24, width: 320, height: 280 }; });
   assert.ok(root.commitCompletedOperation(value, { expectedGeneration: root.getGeneration() }));
   return { root, scope, storage, ids, fail: v => { fail=v; } };
 }
@@ -109,8 +109,8 @@ for (const scale of [.25,1,2]) test(`placement snaps to a 24px world grid at zoo
 
 test('cell edges take priority over the grid and Alt permits exact free positioning', () => {
   const f=fixture(), [a,b]=f.ids, origin=structuredClone(f.scope.getComposition());
-  origin.canvas.shapes.find(s=>s.id===b).window.left=381;
-  origin.canvas.shapes.find(s=>s.id===f.ids[2]).window.left=725;
+  origin.canvas.shapes.find(s=>s.id===b).frame.left=381;
+  origin.canvas.shapes.find(s=>s.id===f.ids[2]).frame.left=725;
   const gesture=createCompositionCellGesture(origin,a,undefined,1), p=gesture({x:15,y:0});
   assert.equal(frame(p.next,a).left,37); // right edge 357, 24px before the irregular neighbour
   assert.equal(p.guides[0].kind,'gap'); assert.equal(frame(p.next,b).left,381);
@@ -122,7 +122,7 @@ test('cell edges take priority over the grid and Alt permits exact free position
 for (const edge of ['n','ne','e','se','s','sw','w','nw']) test(`${edge} resize snaps only moving edges and keeps the opposite edges fixed`, () => {
   const f=fixture(), id=f.ids[0], origin=structuredClone(f.scope.getComposition());
   // Move the other cells away, leaving all handles free.
-  origin.canvas.shapes.filter(s=>s.id!==id).forEach(s=>{s.window.top=600;});
+  origin.canvas.shapes.filter(s=>s.id!==id).forEach(s=>{s.frame.top=600;});
   const old=frame(origin,id), gesture=createCompositionCellGesture(origin,id,edge,1);
   const p=gesture({x:edge.includes('w')?-37:37,y:edge.includes('n')?-37:37}), next=frame(p.next,id);
   if (edge.includes('w')) { assert.equal(Math.abs((next.left-24)%24),0); assert.equal(next.left+next.width,old.left+old.width); }
@@ -150,7 +150,7 @@ test('resize contact holds the gap, Alt bypasses snapping but only Shift pushes'
 test('many previews commit once, carry native text unchanged, Undo/Redo and reload match', () => {
   const f=fixture(), [a,b]=f.ids, r=frame(f.scope.getComposition(),b);
   const target={...f.scope,commitCompletedOperation:(candidate,options)=>f.scope.commitInCell(b,candidate,options)};
-  const text=addTextModule(target,profile,{window:{...r,width:200,height:100}});
+  const text=addTextModule(target,profile,{frame:{...r,width:200,height:100}});
   const origin=structuredClone(f.scope.getComposition()), generation=f.scope.getGeneration(), gesture=createCompositionCellGesture(origin,a,undefined,1);
   let p; for(const x of [7,17,35,60,90,120,150]) p=gesture({x,y:0},false,true);
   assert.equal(f.scope.getGeneration(),generation); assert.deepEqual(f.scope.getComposition(),origin);
@@ -218,7 +218,7 @@ for (const [dx,dy] of [[200,120],[-200,120],[200,-120],[-200,-120]]) test(`drawi
 test('drawing previews, native text movement, one Undo/Redo and reload share the same result', () => {
   const f=fixture(), a=f.ids[0], r=frame(f.scope.getComposition(),a);
   const target={...f.scope,commitCompletedOperation:(candidate,options)=>f.scope.commitInCell(a,candidate,options)};
-  const text=addTextModule(target,profile,{window:{...r,width:200,height:100}});
+  const text=addTextModule(target,profile,{frame:{...r,width:200,height:100}});
   const origin=structuredClone(f.scope.getComposition()), generation=f.scope.getGeneration();
   const gesture=createCompositionCellDrawGesture(origin,'shape:drawn',{x:24,y:24},1,a);
   let p; for (const x of [30,60,120,200]) p=gesture({x,y:120},true,true);

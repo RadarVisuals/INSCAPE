@@ -52,7 +52,7 @@ function seedCellFrames(state, entries) {
   const draft = state.root.getDraft(), value = draft, shape = value.shapes[0], cell = value.cells[0];
   value.shapes = entries.map(([id], index) => ({ ...shape, id, name: 'Cell ' + (index + 1) }));
   value.cells = entries.map(([id]) => ({ ...structuredClone(cell), id, members: [] }));
-  value.canvas.shapes = entries.map(([id, window]) => ({ ...value.canvas.shapes[0], id, window }));
+  value.canvas.shapes = entries.map(([id, window]) => ({ ...value.canvas.shapes[0], id, frame: window }));
   value.artworkLayers = entries.map(([id]) => id);
   assert.ok(state.root.commitCompletedOperation(draft, { expectedGeneration: state.root.getGeneration() }));
   closed(state.scope.getComposition());
@@ -191,7 +191,7 @@ function staggeredCells(gap = 24, transpose = false) {
   if (transpose) value.canvas.area = { left: 0, top: 0, width: 900, height: 1440 };
   value.cells.forEach((cell, i) => {
     const r = frames[i];
-    value.canvas.shapes.find(item => item.id === cell.id).window = transpose
+    value.canvas.shapes.find(item => item.id === cell.id).frame = transpose
       ? { left: r.top, top: r.left, width: r.height, height: r.width } : r;
   });
   assert.ok(state.root.commitCompletedOperation(draft, { expectedGeneration: state.root.getGeneration() }));
@@ -224,7 +224,7 @@ test('unequal-width merge fits native contents, preserves privacy and saves alig
     const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(id, candidate, opts) };
     addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
       position: { left: frame.left + 10, top: frame.top + 10 }, size: { width: 200, height: 160 } });
-    addTextModule(target, profile, { window: { left: frame.left + 20, top: frame.top + 20, width: 240, height: 120 } }, { visibility: 'PUBLIC' });
+    addTextModule(target, profile, { frame: { left: frame.left + 20, top: frame.top + 20, width: 240, height: 120 } }, { visibility: 'PUBLIC' });
     addShape(target, profile, { position: { left: frame.left + 30, top: frame.top + 30 }, size: { width: 100, height: 100 } });
   }
   const draft = root.getDraft();
@@ -265,7 +265,7 @@ test('unequal-width merge fits native contents, preserves privacy and saves alig
 test('alignment rejects content size limits and incompatible visibility before changing the layout', () => {
   const { root, scope, ids, edit } = staggeredCells(), below = ids[2];
   const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(below, candidate, opts) };
-  const text = addTextModule(target, profile, { cellId: below, window: { ...compositionModuleWindow(scope.getComposition(), below), width: 80, height: 100 } });
+  const text = addTextModule(target, profile, { cellId: below, frame: { ...compositionModuleWindow(scope.getComposition(), below), width: 80, height: 100 } });
   // New cell Text fits its contents. This boundary case needs a manually sized
   // frame at the native minimum, whose proportional contraction is invalid.
   edit('fitText', below, text, false);
@@ -288,13 +288,13 @@ test('a staggered middle cell aligns both edges, making room before contraction'
     let left = 24;
     for (let column = 0; column < 3; column++) {
       const width = widths[row][column];
-      draft.canvas.shapes.find(item => item.id === ids[row * 3 + column]).window = { left, top: 24 + row * 438, width, height: 414 };
+      draft.canvas.shapes.find(item => item.id === ids[row * 3 + column]).frame = { left, top: 24 + row * 438, width, height: 414 };
       left += width + 24;
     }
   }
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const lower = ids[4], target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(lower, candidate, opts) };
-  const text = addTextModule(target, profile, { window: { ...compositionModuleWindow(scope.getComposition(), lower), width: 180, height: 100 } });
+  const text = addTextModule(target, profile, { frame: { ...compositionModuleWindow(scope.getComposition(), lower), width: 180, height: 100 } });
   const before = structuredClone(scope.getComposition());
   edit('merge', ids[1], 'below');
   const after = scope.getComposition(); closed(after);
@@ -333,14 +333,14 @@ test('merge preserves native content, locked members, ordering, publication and 
   }
   const draft = root.getDraft();
   draft.cells = draft.cells.map(cell => [first, neighbour].includes(cell.id) ? { ...cell, lockedMembers: [...cell.members],
-    mobile: { ...cell.mobile, referenceWidth: 390, placements: [{ id: cell.members[0], window: { left: 20, top: 30, width: 180, height: 140 } }] } } : cell);
+    mobile: { ...cell.mobile, referenceWidth: 390, placements: [{ id: cell.members[0], frame: { left: 20, top: 30, width: 180, height: 140 } }] } } : cell);
   assert.equal(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }), true);
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
   const members = before.cells.filter(cell => [first, neighbour].includes(cell.id)).flatMap(cell => cell.members);
   edit('merge', first, 'below');
   const merged = structuredClone(scope.getComposition()), cell = merged.cells.find(cell => cell.id === first); closed(merged);
   assert.deepEqual(cell.members, members); assert.deepEqual(cell.lockedMembers, members);
-  assert.equal(cell.mobile.placements.length, 2); assert.ok(cell.mobile.placements[1].window.top > cell.mobile.placements[0].window.top);
+  assert.equal(cell.mobile.placements.length, 2); assert.ok(cell.mobile.placements[1].frame.top > cell.mobile.placements[0].frame.top);
   assert.deepEqual(merged.imageModules, before.imageModules); assert.deepEqual(merged.texts, before.texts);
   for (const id of members) assert.deepEqual(compositionModuleWindow(merged, id), compositionModuleWindow(before, id));
   assert.deepEqual(merged.artworkLayers, before.artworkLayers.filter(id => id !== neighbour));
@@ -382,8 +382,8 @@ test('adding a cell includes live artwork placement in its history and preserves
   const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(id, candidate, opts) };
   const child = addShape(target, profile, { position: { left: frame.left + 20, top: frame.top + 20 }, size: { width: 100, height: 100 } });
   const presentation = structuredClone(scope.getSnapshot().canvas);
-  presentation.shapes.find(item => item.id === child).window.left += 60;
-  const live = presentation.shapes.find(item => item.id === child).window;
+  presentation.shapes.find(item => item.id === child).frame.left += 60;
+  const live = presentation.shapes.find(item => item.id === child).frame;
   drawOuterCell(scope, 'right', undefined, presentation);
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), id), frame);
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), child), live);
@@ -430,7 +430,7 @@ test('Frameless Composition and cell outlines persist together without altering 
 
 test('Hiding the outer frame preserves fractional rectangles and different cell radii', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition());
-  value.canvas.shapes[0].window.left += .25; value.cells[1].radius = 12;
+  value.canvas.shapes[0].frame.left += .25; value.cells[1].radius = 12;
   assert.deepEqual(setCompositionBentoSettings(value, { showFrame: false }), { ...value, showFrame: false });
   scope.release();
 });
@@ -612,7 +612,7 @@ test('adding beside Text keeps its transparent article and supports a narrow nat
   edit('settings', { width: 320, height: 320 });
   const cell = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(cell, candidate, options) };
-  const text = addTextModule(target, profile, { window: frame }, { visibility: 'PUBLIC', appearance: { background: null } });
+  const text = addTextModule(target, profile, { frame: frame }, { visibility: 'PUBLIC', appearance: { background: null } });
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), text), frame);
   assert.equal(scope.getComposition().texts[0].article.appearance.background, null);
   const before = structuredClone(scope.getComposition());
@@ -624,7 +624,7 @@ test('adding beside Text keeps its transparent article and supports a narrow nat
   assert.ok(small.width >= 80 && small.width < 180);
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), text), small);
   assert.deepEqual(scope.getComposition().texts, before.texts);
-  assert.throws(() => addTextModule(target, profile, { cellId: cell, window: { ...small, width: 79 } }), /Enlarge the cell/);
+  assert.throws(() => addTextModule(target, profile, { cellId: cell, frame: { ...small, width: 79 } }), /Enlarge the cell/);
   assert.equal(scope.getComposition().texts.length, 1);
   scope.release();
 });
@@ -635,7 +635,7 @@ test('a manually sized text box stays proportional when its cell reaches the min
   drawOuterCell(scope, 'right');
   const frame = compositionModuleWindow(scope.getComposition(), cell);
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(cell, candidate, options) };
-  const text = addTextModule(target, profile, { window: { ...frame, width: frame.width / 2 } });
+  const text = addTextModule(target, profile, { frame: { ...frame, width: frame.width / 2 } });
   edit('resizeCell', cell, 'e', -20000, 0);
   assert.equal(compositionModuleWindow(scope.getComposition(), cell).width, 80);
   assert.equal(compositionModuleWindow(scope.getComposition(), text).width, 40);
@@ -649,7 +649,7 @@ test('cell height changes crop stationary text through preview, save, Undo and r
   const { scope, edit, storage, first } = fourCells();
   const frame = compositionModuleWindow(scope.getComposition(), first);
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(first, candidate, options) };
-  const text = addTextModule(target, profile, { window: { ...frame, top: frame.top + 30, width: frame.width - 60, height: 180 } });
+  const text = addTextModule(target, profile, { frame: { ...frame, top: frame.top + 30, width: frame.width - 60, height: 180 } });
   const before = structuredClone(scope.getComposition());
   for (const height of [240, 100, 500]) {
     edit('cellSize', first, { height });
@@ -733,7 +733,7 @@ test('moving past the right edge keeps both text slots stacked in place, with re
   const { scope, edit, storage, root, left, top, bottom } = threeCells();
   const before = scope.getComposition(), other = structuredClone(root.getDraft().compositions);
   const cellStore = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(top, candidate, options) };
-  const text = addTextModule(cellStore, profile, { cellId: top, window: compositionModuleWindow(before, top) });
+  const text = addTextModule(cellStore, profile, { cellId: top, frame: compositionModuleWindow(before, top) });
   const origin = scope.getComposition();
   edit('moveCell', left, { left: 1440, top: 24 });
   const after = scope.getComposition(); bounded(after);
@@ -798,13 +798,13 @@ test('readable desktop reflow adds rows before the phone breakpoint without chan
   assert.equal(full.stacked, false); assert.equal(narrow.stacked, true);
   assert.ok(narrow.height > 900 * 700 / 1440);
   assert.equal(narrow.cells.length, 16); assert.equal(phone.cells.length, 16);
-  for (const cell of narrow.cells) { assert.ok(cell.window.width >= 220 - .01); assert.ok(cell.window.height >= 80 - 1e-8); }
+  for (const cell of narrow.cells) { assert.ok(cell.frame.width >= 220 - .01); assert.ok(cell.frame.height >= 80 - 1e-8); }
   assert.deepEqual(before, copy); scope.release();
 });
 test('long native text retains a bounded responsive preview and its complete saved article', () => {
   const { scope, top } = threeCells(), frame = compositionModuleWindow(scope.getComposition(), top);
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(top, candidate, options) };
-  const text = addTextModule(target, profile, { cellId: top, window: frame });
+  const text = addTextModule(target, profile, { cellId: top, frame: frame });
   const value = scope.getComposition(), saved = structuredClone(value);
   const layout = compositionResponsiveLayout(value, 390), long = structuredClone(value);
   long.texts.find(item => item.id === text).article.content = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A complete long article. '.repeat(200) }] }] };
@@ -966,7 +966,7 @@ for (const side of ['left', 'right', 'top', 'bottom']) test('Drawing ' + side + 
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(first, candidate, options) };
   const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
     position: { left: frame.left + 10, top: frame.top + 10 }, size: { width: 200, height: 160 } });
-  const text = addTextModule(target, profile, { window: { left: frame.left + 20, top: frame.top + 20, width: 240, height: 120 } });
+  const text = addTextModule(target, profile, { frame: { left: frame.left + 20, top: frame.top + 20, width: 240, height: 120 } });
   const draft = root.getDraft(); draft.cells.find(cell => cell.id === first).lockedMembers = [image, text];
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const before = structuredClone(scope.getComposition()), canvases = root.getDraft().compositions;
@@ -1013,7 +1013,7 @@ test('fractional shared edges retain their resize handles and preserve adjoining
   const { scope } = fixture(3), value = structuredClone(scope.getComposition());
   const [a, b, c] = value.cells.map(cell => cell.id);
   const regions = [[a, { left: 24, top: 24, width: 100.3, height: 852 }], [b, { left: 148.3000000001, top: 24, width: 600, height: 852 }], [c, { left: 772.3, top: 24, width: 643.7, height: 852 }]];
-  for (const [id, frame] of regions) Object.assign(value.canvas.shapes.find(item => item.id === id).window, frame);
+  for (const [id, frame] of regions) Object.assign(value.canvas.shapes.find(item => item.id === id).frame, frame);
   assert.ok(compositionBentoDividers(value).some(d => d.before.includes(a) && d.after.includes(b)));
   scope.release();
 });

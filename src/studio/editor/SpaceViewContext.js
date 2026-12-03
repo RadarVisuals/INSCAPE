@@ -101,7 +101,7 @@ export function useSpaceViewRegistration(id, node, enabled, frame, resizeTarget 
   /** @type {{window?: import('../../types/studio.js').Frame | import('../../types/studio.js').Position, position?: import('../../types/studio.js').Position} | undefined} */
   const savedEntry = resizeTarget?.parentTextId ? savedLayout?.texts?.find(item => item.id === resizeTarget.parentTextId)?.frames?.find(item => item.id === id)
     : resizeTarget ? savedLayout?.[resizeTarget.layoutKey]?.find(item => item.id === id) : undefined;
-  const savedFrame = savedEntry?.window || savedEntry?.position;
+  const savedFrame = savedEntry?.frame || savedEntry?.position;
   const savedKey = JSON.stringify(savedFrame ?? null);
   // Remember the local frame for an older draft without a saved entry. Undoing
   // the first authored resize can then restore it without migrating that draft.

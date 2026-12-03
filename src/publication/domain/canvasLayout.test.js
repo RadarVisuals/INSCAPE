@@ -16,13 +16,13 @@ test('space layout changes invalidate prepared content; private authoring state 
   const draft = createEmptyStudioDraft(profileAddress);
   draft.canvas = createDefaultCanvasLayout();
   const first = build(draft);
-  draft.canvas.identity.window.left += 20;
+  draft.canvas.area = { left: 211, top: 0, width: 2000, height: 4000 };
   assert.notDeepEqual(build(draft).canvas, first.canvas);
   for (const extra of ['library', 'layers', 'activity', 'wallet', 'script']) {
     const bad = structuredClone(first); bad.canvas[extra] = {};
     assert.throws(() => assertValidCompositionDocument(bad));
   }
-  const bad = structuredClone(first); bad.canvas.identity.window.width = Infinity;
+  const bad = structuredClone(first); bad.canvas.area = { left: 0, top: 0, width: Infinity, height: 10 };
   assert.throws(() => assertValidCompositionDocument(bad));
 });
 
@@ -41,10 +41,10 @@ test('explicit space saving uses draft storage and preserves unrelated private c
   assert.equal(session.saveSpace(canvas), true);
   const saved = [...records.values()][0];
   denied = true;
-  canvas.identity.open = true;
+  canvas.area = { left: 211, top: 0, width: 2000, height: 4000 };
   assert.throws(() => session.saveSpace(canvas));
   assert.equal([...records.values()][0], saved);
-  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().canvas.identity.open, false);
+  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().canvas.area?.left ?? 0, 0);
   assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().texts[0].article.title, 'Private study');
   assert.deepEqual(build(store.getDraft()).texts, []);
 });

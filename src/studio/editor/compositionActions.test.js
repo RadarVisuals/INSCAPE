@@ -58,7 +58,7 @@ function fixture() {
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const store = root.getCompositionScope();
   const projection = { value: store.getDraft().canvas, error: null };
-  projection.value.texts[0].window.left += 123;
+  projection.value.texts[0].frame.left += 123;
   let flushes = 0;
   const options = { store, projection, flushLayout: () => { flushes++; return true; } };
   return { root, store, records, storage, faults, projection,

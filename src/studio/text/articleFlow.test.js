@@ -20,7 +20,7 @@ const createDraft = () => {
   draft.artworkLayers = ['text:story'];
   return draft;
 };
-const continuation = id => ({ id: `text-frame:${id}`, window: { left: 900, top: 120, width: 400, height: 300 } });
+const continuation = id => ({ id: `text-frame:${id}`, frame: { left: 900, top: 120, width: 400, height: 300 } });
 
 test('flow fragments preserve marked Unicode text and nested lists at every possible frame break', () => {
   const content = { type: 'doc', content: [
@@ -48,7 +48,7 @@ test('old layouts keep their bytes and linked frame geometry survives publicatio
   assert.equal(document.texts.length, 1); assert.deepEqual(document.texts[0].article, draft.texts[0].article);
   const invalid = value => { const layout = structuredClone(draft.canvas); layout.texts[0].frames = value; assert.equal(isValidCanvasLayout(layout), false); };
   invalid([]); invalid([continuation('two'), continuation('two')]); invalid(Array.from({ length: 8 }, (_, i) => continuation(String(i))));
-  invalid([{ ...continuation('two'), article: createArticle() }]); invalid([{ ...continuation('two'), window: { ...continuation('two').window, height: -1 } }]);
+  invalid([{ ...continuation('two'), article: createArticle() }]); invalid([{ ...continuation('two'), frame: { ...continuation('two').frame, height: -1 } }]);
 });
 
 test('adding, resizing and removing continuation frames are atomic, undoable and scoped to the originating article', () => {
@@ -60,7 +60,7 @@ test('adding, resizing and removing continuation frames are atomic, undoable and
   assert.equal(store.getDraft().texts.length, 1); assert.deepEqual(store.getDraft().texts[0], record);
   assert.ok(commitSpaceSelectionResize([{ id: 'text-frame:two', parentTextId: record.id, layoutKey: 'texts', store, profileAddress: profile,
     expected: record, prepare: prepareTextResize, left: 450, top: 400, width: 360, height: 240 }]));
-  assert.deepEqual(store.getDraft().canvas.texts[0].frames[0].window, { left: 450, top: 400, width: 360, height: 240 });
+  assert.deepEqual(store.getDraft().canvas.texts[0].frames[0].frame, { left: 450, top: 400, width: 360, height: 240 });
   assert.throws(() => changeTextFrames(store, '0x2222222222222222222222222222222222222222', record, layout, [], seed.canvas));
   const current = store.getDraft();
   changeTextFrames(store, profile, record, current.canvas.texts[0], [], current.canvas);

@@ -12,14 +12,14 @@ export { MIN_COMPOSITION_CELL_SIZE };
 export const CELL_TEXT_WINDOW_LIMITS = Object.freeze({ ...TEXT_WINDOW_LIMITS, minimumWidth: 1, minimumHeight: 1 });
 export const SHAPE_WINDOW_LIMITS = Object.freeze({ minimumWidth: 8, minimumHeight: 8, maximumWidth: 7992, maximumHeight: 7992 });
 const position = value => exact(value, ['left', 'top']) && number(value.left, -16384, 16384) && number(value.top, -16384, 16384);
-const windowFrame = (value, height, minimumWidth = 180, minimumHeight = 100) => exact(value, height ? ['left', 'top', 'width', 'height'] : ['left', 'top', 'width'])
-  && number(value.left, -16384, 16384) && number(value.top, -16384, 16384) && number(value.width, minimumWidth, maximumWindowSize)
-  && (!height || number(value.height, minimumHeight, maximumWindowSize));
+const validFrame = (value, minimumWidth, minimumHeight) => exact(value, ['left', 'top', 'width', 'height'])
+  && number(value.left, -16384, 16384) && number(value.top, -16384, 16384)
+  && number(value.width, minimumWidth, maximumWindowSize) && number(value.height, minimumHeight, maximumWindowSize);
 
-// The currently implemented modules only. Content remains owned by their existing
-// validated Grid/Identity envelopes; this describes their public starting layout.
+// Where every module sits on the canvas. The modules' content lives in their
+// own lists (texts, imageModules, shapes, companions).
 export function isValidCanvasLayout(value, cells = [], { published = false } = {}) {
-  if (!exact(value, ['version', 'identity'], ['area', ...(published ? [] : ['lockedLayerIds']), 'texts', 'imageModules', 'shapes', 'companions']) || value.version !== 1) return false;
+  if (!exact(value, [], ['area', ...(published ? [] : ['lockedLayerIds']), 'texts', 'imageModules', 'shapes', 'companions'])) return false;
   if (Object.hasOwn(value, 'lockedLayerIds') && (!Array.isArray(value.lockedLayerIds)
     || value.lockedLayerIds.length > MAX_IMAGE_MODULES + MAX_SHAPES + MAX_TEXT_MODULES
     || new Set(value.lockedLayerIds).size !== value.lockedLayerIds.length
@@ -37,8 +37,8 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
     if (!Array.isArray(value.shapes) || value.shapes.length > MAX_SHAPES) return false;
     const ids = new Set();
     for (const item of value.shapes) {
-      const frame = item?.window;
-      if (!exact(item, ['id', 'open', 'window']) || !SHAPE_ID.test(item.id) || ids.has(item.id)
+      const frame = item?.frame;
+      if (!exact(item, ['id', 'open', 'frame']) || !SHAPE_ID.test(item.id) || ids.has(item.id)
         || typeof item.open !== 'boolean' || !exact(frame, ['left', 'top', 'width', 'height'])
         || !position({ left: frame.left, top: frame.top })
         || !number(frame.width, SHAPE_WINDOW_LIMITS.minimumWidth, SHAPE_WINDOW_LIMITS.maximumWidth)
@@ -61,21 +61,20 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
     for (const item of value.texts) {
       const inCell = cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(item?.id));
       const limits = inCell ? CELL_TEXT_WINDOW_LIMITS : TEXT_WINDOW_LIMITS;
-      if (!exact(item, ['id', 'open', 'window'], ['frames']) || !TEXT_ID.test(item.id) || ids.has(item.id)
-        || typeof item.open !== 'boolean' || !windowFrame(item.window, true, limits.minimumWidth, limits.minimumHeight)) return false;
+      if (!exact(item, ['id', 'open', 'frame'], ['frames']) || !TEXT_ID.test(item.id) || ids.has(item.id)
+        || typeof item.open !== 'boolean' || !validFrame(item.frame, limits.minimumWidth, limits.minimumHeight)) return false;
       if (item.frames !== undefined) {
         if (!Array.isArray(item.frames) || !item.frames.length || item.frames.length > 7) return false;
         for (const frame of item.frames) {
-          if (!exact(frame, ['id', 'window']) || !/^text-frame:[A-Za-z0-9_-]{1,80}$/u.test(frame.id)
-            || frameIds.has(frame.id) || !windowFrame(frame.window, true, TEXT_WINDOW_LIMITS.minimumWidth, TEXT_WINDOW_LIMITS.minimumHeight)) return false;
+          if (!exact(frame, ['id', 'frame']) || !/^text-frame:[A-Za-z0-9_-]{1,80}$/u.test(frame.id)
+            || frameIds.has(frame.id) || !validFrame(frame.frame, TEXT_WINDOW_LIMITS.minimumWidth, TEXT_WINDOW_LIMITS.minimumHeight)) return false;
           frameIds.add(frame.id);
         }
       }
       ids.add(item.id);
     }
   }
-  const { identity } = value;
-  return Boolean(exact(identity, ['open', 'window']) && typeof identity.open === 'boolean' && windowFrame(identity.window, false));
+  return true;
 }
 
 export function assertCanvasLayout(value) {
@@ -84,10 +83,9 @@ export function assertCanvasLayout(value) {
 }
 
 export function createDefaultCanvasLayout() {
-  return { version: 1,
-    identity: { open: false, window: { left: 28, top: 72, width: 840 } } };
+  return {};
 }
 
 export function createTextPresentation(id, index = 0) {
-  return { id, open: true, window: { left: 120 + index * 24, top: 80 + index * 24, width: 720, height: 680 } };
+  return { id, open: true, frame: { left: 120 + index * 24, top: 80 + index * 24, width: 720, height: 680 } };
 }

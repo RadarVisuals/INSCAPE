@@ -84,8 +84,8 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     range: miniatureFrame ? { id: miniatureFrame, from: miniatureFrom, to: miniatureTo } : null, index: 0 }),
   [article, miniatureFrame, miniatureFrom, miniatureTo]));
   const paintScale = view.scale * (globalThis.devicePixelRatio || 1);
-  const parentFrame = cell && transformedCellWindow(savedLayout?.shapes?.find(item => item.id === cell.id)?.window, spaceView.transforms[cell.id]);
-  const textFrame = transformedCellWindow(presentation.window, spaceView.transforms[record.id]);
+  const parentFrame = cell && transformedCellWindow(savedLayout?.shapes?.find(item => item.id === cell.id)?.frame, spaceView.transforms[cell.id]);
+  const textFrame = transformedCellWindow(presentation.frame, spaceView.transforms[record.id]);
   const transform = article.appearance?.transform;
   const excerpt = cell && !transform?.quarterTurns && !transform?.mirrorX && !transform?.mirrorY ? {
     singleLine: cell.singleLine,
@@ -125,10 +125,10 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   }, [record.id, store, registerTarget, suspended, presentation.open, mode, acceptImage]);
   useEffect(() => { onPresentationChange?.(record.id, presentation); }, [record.id, presentation, onPresentationChange]);
   useEffect(() => () => onPresentationChange?.(record.id, null), [record.id, onPresentationChange]);
-  const layout = useCallback(window => setPresentation(current => JSON.stringify(current.window) === JSON.stringify(window) ? current : { ...current, window }), []);
+  const layout = useCallback(window => setPresentation(current => JSON.stringify(current.frame) === JSON.stringify(window) ? current : { ...current, frame: window }), []);
   const frameLayout = useCallback((id, window) => setPresentation(current => {
-    if (JSON.stringify(current.frames?.find(frame => frame.id === id)?.window) === JSON.stringify(window)) return current;
-    return { ...current, frames: current.frames?.map(frame => frame.id === id ? { ...frame, window } : frame) };
+    if (JSON.stringify(current.frames?.find(frame => frame.id === id)?.frame) === JSON.stringify(window)) return current;
+    return { ...current, frames: current.frames?.map(frame => frame.id === id ? { ...frame, frame: window } : frame) };
   }), []);
   const [committedFrame, setCommittedFrame] = useState(null);
   const applyGroupFrame = useCallback(frame => { setCommittedFrame(frame); layout(frame); }, [layout]);
@@ -151,9 +151,9 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   const addFrame = after => {
     const frames = presentation.frames || [], index = frames.findIndex(frame => frame.id === after);
     if (frames.length >= 7) return;
-    const previous = index < 0 ? presentation.window : frames[index].window;
+    const previous = index < 0 ? presentation.frame : frames[index].frame;
     const window = { ...previous, ...clampSpacePosition({ left: previous.left + previous.width + 24, top: previous.top }, previous, areaBounds) };
-    const next = [...frames]; next.splice(index + 1, 0, { id: `text-frame:${crypto.randomUUID()}`, window });
+    const next = [...frames]; next.splice(index + 1, 0, { id: `text-frame:${crypto.randomUUID()}`, frame: window });
     changeFrames(next);
   };
   const closeTools = () => { setSettings(false); queueMicrotask(() => toolsTrigger.current?.focus()); };
@@ -198,7 +198,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       surfaceStyle={textWindowStyle(article, paintScale)} placementModule={Boolean(store)} className="text-window text-window--read"
       background={<><span aria-hidden="true" className="text-window-bounds" />{appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
         {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 ${paintScale}px ${article.appearance ? appearance.color : 'var(--workflow-border)'}` }} />}</>}
-      width={presentation.window.width} initialHeight={presentation.window.height} initialX={presentation.window.left} initialY={presentation.window.top} onLayoutChange={layout}
+      width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top} onLayoutChange={layout}
       resizeTarget={resizeTarget} committedFrame={committedFrame} surfacePreviewFrame={fontPreviewFrame}
       moveFromContent={mode === 'read' && !suspended}
       controls={store && !view.presented && <>{(!cell || editingCell) && active && !suspended && mode === 'write' &&
@@ -212,7 +212,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       <div className="text-module-body" ref={surface} onClick={event => {
         if (cell || mode !== 'write' || editBlocked || event.target.closest('[contenteditable],textarea,input,button,a')) return;
         if (event.target.closest('.text-module-scroll') && window.getSelection()?.isCollapsed) editor.current?.commands.focus('end');
-      }} data-text-single-line={cell?.singleLine || undefined} style={textOutputStyle(article, fontPreviewFrame || view.frame || presentation.window)}>
+      }} data-text-single-line={cell?.singleLine || undefined} style={textOutputStyle(article, fontPreviewFrame || view.frame || presentation.frame)}>
           <TextContentPage article={article} paginated={paginated} mode={mode} flow={linked ? flow : null}
             defaultOverflow={cell ? 'clip' : 'scroll'} excerpt={excerpt}>
                   {store && <div hidden={mode !== 'write'}><Suspense fallback={<p role="status">Opening editor…</p>}><ArticleEditor saveStatus={saveLabel} sharedColour={sharedColour} titlePlaceholder={false} article={article}

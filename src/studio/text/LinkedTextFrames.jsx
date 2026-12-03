@@ -60,13 +60,13 @@ export default function LinkedTextWindow({ frame, index, article, flow, ownerId,
     placementModule={Boolean(store)} className="text-window text-window--read text-continuation-window" surfaceStyle={textWindowStyle(article, paintScale)}
     background={<><span aria-hidden="true" className="text-window-bounds" />{appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
       {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 ${paintScale}px ${article.appearance ? appearance.color : 'var(--workflow-border)'}` }} />}</>}
-    width={frame.window.width} initialHeight={frame.window.height} initialX={frame.window.left} initialY={frame.window.top}
+    width={frame.frame.width} initialHeight={frame.frame.height} initialX={frame.frame.left} initialY={frame.frame.top}
     onLayoutChange={layout} resizeTarget={target} committedFrame={committed} moveFromContent={mode === 'read'}
     controls={store && <>
       <button className="editor-object-toolbar-button" aria-label={`Text tools for frame ${index + 1}`} title="Text tools" onClick={onTools}><Settings /></button>
       <button className="editor-object-toolbar-button" aria-label={`Add linked frame after ${index + 1}`} title="Add linked frame" disabled={flow.ranges.length >= 8} onClick={() => onAdd(frame.id)}><Plus /></button>
       <button className="editor-object-toolbar-button" aria-label={`Remove frame ${index + 1}, keep text`} title="Remove frame; keep text" onClick={() => onRemove(frame.id)}><X /></button></>}>
-    <div ref={surface} className="text-module-body" style={textOutputStyle(article, view.frame || frame.window)}><div className="text-content-viewport">
+    <div ref={surface} className="text-module-body" style={textOutputStyle(article, view.frame || frame.frame)}><div className="text-content-viewport">
       <LinkedTextContent {...{ article, flow, index, mode }}>
         {flowEditor && <Suspense fallback={<p role="status">Opening editor…</p>}><ContinuationEditor controller={flowEditor} article={article} range={flow.ranges[index]} index={index} /></Suspense>}
       </LinkedTextContent>

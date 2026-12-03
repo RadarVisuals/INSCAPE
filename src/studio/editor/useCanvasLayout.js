@@ -62,7 +62,6 @@ export default function useCanvasLayout({
           ...(draft.canvas?.lockedLayerIds ? { lockedLayerIds: draft.canvas.lockedLayerIds } : {}),
           ...(draft.canvas?.area ? { area: draft.canvas.area } : {}),
         },
-        identityOpen: false,
         texts: draft.texts,
         textPresentations,
         imageModules: draft.imageModules,

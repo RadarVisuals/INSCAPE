@@ -31,7 +31,7 @@ function fixture({ visitor = false, canvases = false } = {}) {
     imageModules: draft.imageModules.map(item => ({ ...item, width: 360, height: 240 })),
     canvas: { ...layout,
       imageModules: [{ id: imageId, open: true, position: { left: 100, top: 100 } }],
-      texts: [{ id: textId, open: true, window: frames[1] }],
+      texts: [{ id: textId, open: true, frame: frames[1] }],
     },
   }, { expectedGeneration: root.getGeneration() }));
   const store = root.getCompositionScope(), content = store.getSnapshot(), ids = [imageId, textId];
@@ -86,7 +86,7 @@ test('mixed Image/Text pointer and keyboard resize prepare real content and save
     assert.equal(saved.imageModules[0].height, preview[0].height);
     assert.deepEqual(saved.canvas.imageModules[0].position, { left: preview[0].left, top: preview[0].top });
     assert.deepEqual(saved.texts, before.texts, 'Text resize changes its frame, preserving its article');
-    assert.deepEqual(saved.canvas.texts[0].window, preview[1]);
+    assert.deepEqual(saved.canvas.texts[0].frame, preview[1]);
     assert.equal(f.store.getHistory().undo, 'Resize selection');
     assert.deepEqual(f.state.transforms, {});
     assert.ok(f.store.undo());

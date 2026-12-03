@@ -17,12 +17,12 @@ test('window movement uses the fixed 2000 by 4000 work area, independent of scre
   assert.deepEqual(clampSpaceMove({ left: -300, top: 1500, width: 200, height: 100 }, { x: 400, y: 400 }, projected), { x: 96, y: 96 });
 });
 
-test('outlying windows round-trip through existing layout storage without a v9 schema change', () => {
+test('outlying windows round-trip through existing layout storage in the local layout cache', () => {
   const profile = `0x${'1'.repeat(40)}`, draft = { canvas: createDefaultCanvasLayout() };
   const values = new Map(), storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   for (const position of [32, 2200, 7392, 12000]) {
     const layout = createDefaultCanvasLayout();
-    layout.identity.window.left = position;
+    layout.area = { left: position, top: 0, width: 2000, height: 4000 };
     assert.equal(isValidCanvasLayout(layout), true);
     assert.equal(saveSpaceLayout(profile, draft, layout, {}, storage), true);
     const raw = [...values.values()];

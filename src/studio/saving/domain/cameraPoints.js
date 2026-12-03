@@ -25,9 +25,9 @@ export function cameraPointAnchor(content, follow, getFrame) {
   for (const key of ['shapes', 'imageModules', 'texts']) {
     for (const item of Array.isArray(layout?.[key]) ? layout[key] : []) {
       if (!record(item)) continue;
-      if (item.id === follow.anchorId) return item.window || item.position || null;
+      if (item.id === follow.anchorId) return item.frame || item.position || null;
       const frame = Array.isArray(item.frames) && item.frames.find(frame => frame?.id === follow.anchorId);
-      if (frame) return frame.window || frame.position || null;
+      if (frame) return frame.frame || frame.position || null;
     }
   }
   return null;

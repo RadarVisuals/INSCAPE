@@ -30,18 +30,16 @@ export interface ImagePresentation {
 export interface ShapePresentation {
   id: ShapeId;
   open: boolean;
-  window: Frame;
+  frame: Frame;
 }
 export interface TextPresentation {
   id: TextId;
   open: boolean;
-  window: Frame;
-  frames?: { id: TextFrameId; window: Frame }[];
+  frame: Frame;
+  frames?: { id: TextFrameId; frame: Frame }[];
 }
 export interface CanvasLayout {
   lockedLayerIds?: string[];
-  version: number;
-  identity: { open: boolean; window: Position & { width: number; height?: number } };
   area?: { width: number; height: number };
   texts?: TextPresentation[];
   imageModules?: ImagePresentation[];
@@ -246,7 +244,6 @@ export interface StandaloneSpaceViewValue extends SpaceViewGeometry {
 export type SpaceViewValue = MountedSpaceViewValue | StandaloneSpaceViewValue;
 export interface CapturePresentationInput {
   layout: CanvasLayout;
-  identityOpen: boolean;
   texts?: { id: TextId }[];
   imageModules?: { id: ImageId }[];
   shapes?: { id: ShapeId }[];

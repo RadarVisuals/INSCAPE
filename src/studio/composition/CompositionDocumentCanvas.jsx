@@ -35,8 +35,8 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
     {appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 1px ${appearance.color}` }} />}
     {excerpt ? <CompositionTextPreview article={article} id={id} singleLine={cell.singleLine} onOverflow={reportOverflow}
-      clipBounds={cell.clipContent === false ? undefined : { left: cell.window.left - rect.left, top: cell.window.top - rect.top,
-        right: cell.window.left + cell.window.width - rect.left, bottom: cell.window.top + cell.window.height - rect.top }} />
+      clipBounds={cell.clipContent === false ? undefined : { left: cell.frame.left - rect.left, top: cell.frame.top - rect.top,
+        right: cell.frame.left + cell.frame.width - rect.left, bottom: cell.frame.top + cell.frame.height - rect.top }} />
     : <div className="text-module-body" style={textOutputStyle(article, rect)}>
       <TextContentPage article={article} paginated={!flow && item.pagination === 'pages'} flow={flow} flowIndex={flowIndex} defaultOverflow={cell ? 'clip' : 'scroll'} />
     </div>}
@@ -50,18 +50,18 @@ function TextLayers({ record, composition, rect, sourceRect, projectFrame, rende
   const frames = presentation.frames || [];
   const flow = useArticleFlow(record.article, [record.id, ...frames.map(frame => frame.id)]);
   if (!rect) return null;
-  const scale = rect.width / presentation.window.width;
-  const contentScale = sourceRect.width / presentation.window.width;
+  const scale = rect.width / presentation.frame.width;
+  const contentScale = sourceRect.width / presentation.frame.width;
   return <>{render(rect, record.id, frames.length ? flow : undefined, 0, sourceRect)}
-    {frames.map(({ id, window }, index) => {
+    {frames.map(({ id, frame: window }, index) => {
       const source = {
-      left: sourceRect.left + (window.left - presentation.window.left) * contentScale,
-      top: sourceRect.top + (window.top - presentation.window.top) * contentScale,
+      left: sourceRect.left + (window.left - presentation.frame.left) * contentScale,
+      top: sourceRect.top + (window.top - presentation.frame.top) * contentScale,
       width: window.width * contentScale, height: window.height * contentScale,
       };
       return render(projectFrame ? projectFrame(source) : {
-        left: rect.left + (window.left - presentation.window.left) * scale,
-        top: rect.top + (window.top - presentation.window.top) * scale,
+        left: rect.left + (window.left - presentation.frame.left) * scale,
+        top: rect.top + (window.top - presentation.frame.top) * scale,
         width: window.width * scale, height: window.height * scale,
       }, id, flow, index + 1, source);
     })}</>;
@@ -133,7 +133,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
   };
   const paintLayer = (id, cell, slide = null, inactive = false, original = layout.windows[id], frameId = id, flow, flowIndex, sourceRect = world.windows[id]) => {
     if (!original) return null;
-    const parent = cell?.window, text = id.startsWith('text:');
+    const parent = cell?.frame, text = id.startsWith('text:');
     const article = text && record(id)?.article;
     const rect = original;
     const corner = cell?.radius || 0;
@@ -147,7 +147,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
     const contentRect = localText ? sourceRect : rect;
     const worldCell = worldCells.get(cell?.id);
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
-      ? localText ? editorCellClip(worldCell.window, sourceRect, worldCell.radius || 0) : editorCellClip(parent, rect, corner)
+      ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0) : editorCellClip(parent, rect, corner)
       : undefined;
     return <div key={frameId} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={frameId} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
@@ -177,7 +177,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
         };
         const ids = membersByCell.get(cell.id).filter(id => visible(slides.get(id)));
         const overflowing = ids.find(id => textReadouts[id]?.overflow);
-        const frame = cell.window;
+        const frame = cell.frame;
         const [slideX, slideY] = swipeOffset(cell);
         // HTML positioning can round an SVG viewport's fractional origin. Keep
         // the fill's layout origin on a physical pixel and project its remaining
@@ -225,7 +225,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
           </div>;
       })}
       {layout && freeLayers.map(id => renderLayer(id))}
-      {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.window)} gap={layout.gap}
+      {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}

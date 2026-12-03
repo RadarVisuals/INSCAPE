@@ -4,8 +4,8 @@ import { editorCellPreviewTransforms, editorCellClip, transformedCellWindow, pro
 
 const cells = [{ id: 'shape:cell', members: ['image:child', 'shape:child'] }];
 const presentation = { shapes: [
-  { id: 'shape:cell', window: { left: 100, top: 100, width: 400, height: 200 } },
-  { id: 'shape:child', window: { left: 200, top: 120, width: 40, height: 50 } },
+  { id: 'shape:cell', frame: { left: 100, top: 100, width: 400, height: 200 } },
+  { id: 'shape:child', frame: { left: 200, top: 120, width: 40, height: 50 } },
 ], imageModules: [{ id: 'image:child', position: { left: 120, top: 130 } }] };
 const content = { imageModules: [{ id: 'image:child', width: 100, height: 80 }] };
 
@@ -31,7 +31,7 @@ test('raising either cell edge leaves free text stationary while moving the whol
   const cell = { id: 'shape:cell', members: ['text:body'] };
   const owner = { left: 100, top: 50, width: 600, height: 800 };
   const text = { left: 140, top: 90, width: 520, height: 500 };
-  const layout = { shapes: [{ id: cell.id, window: owner }], texts: [{ id: 'text:body', window: text }] };
+  const layout = { shapes: [{ id: cell.id, frame: owner }], texts: [{ id: 'text:body', frame: text }] };
   for (const resized of [{ ...owner, height: 500 }, { ...owner, height: 1000 }, { ...owner, top: 200, height: 650 }]) {
     const transforms = { [cell.id]: { scale: 1, x: 0, y: 0, frame: resized } };
     const live = editorCellPreviewTransforms([cell], transforms, layout, {});
@@ -49,7 +49,7 @@ test('raising either cell edge leaves free text stationary while moving the whol
   }
   const moved = projectCompositionCellMembers(owner, { ...owner, top: 150 }, { 'text:body': text }, cell)['text:body'];
   assert.deepEqual(moved, { ...text, top: 190 }, 'moving alone does not resize a deliberately smaller text box');
-  assert.deepEqual(layout.texts[0].window, text);
+  assert.deepEqual(layout.texts[0].frame, text);
 });
 
 test('clipping is local to the member frame, including content crossing every edge', () => {

@@ -10,7 +10,7 @@ import { loadSpaceLayout, saveSpaceLayout } from './spaceLayoutStorage.js';
 import { canvasLayoutKey } from '../saving/canvasLayoutKey.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 
-const input = overrides => ({ layout: createDefaultCanvasLayout(), identityOpen: false, ...overrides });
+const input = overrides => ({ layout: createDefaultCanvasLayout(), ...overrides });
 const freeze = value => {
   if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
   return value;
@@ -21,11 +21,10 @@ test('capture is read-only; only explicit saving persists the layout through the
   const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: '0x1111111111111111111111111111111111111111', storage });
   const before = store.getDraft();
-  const source = freeze(input({ identityOpen: true }));
+  const source = freeze(input({}));
   const result = captureCanvasLayout(source);
   assert.equal(result.error, null);
   assertCanvasLayout(result.value);
-  assert.equal(result.value.identity.open, true);
   assert.equal(Object.hasOwn(result.value, 'displays'), false);
   assert.equal(entries.size, 0);
   assert.deepEqual(store.getDraft(), before);
@@ -50,7 +49,7 @@ test('Text, Image and Shape capture keeps live, cached, authored and default geo
   ]) {
     const positioned = (suffix, left) => {
       const value = factory(`${prefix}:${suffix}`);
-      if (value.window) value.window.left = left; else value.position.left = left;
+      if (value.frame) value.frame.left = left; else value.position.left = left;
       return value;
     };
     const live = positioned('live', 111), cached = positioned('cached', 222), authored = positioned('authored', 333);
@@ -81,25 +80,25 @@ test('explicit publication capture accepts geometry only after save and invalida
   const store = createStudioDraftStore({ profileAddress: profile, storage });
   const session = createSpaceSession({ store: store.getCompositionScope() });
   assert.equal(session.saveSpace(createDefaultCanvasLayout()), true);
-  const cached = createDefaultCanvasLayout(); cached.identity.window.left = 211;
+  const cached = createDefaultCanvasLayout(); cached.area = { left: 211, top: 0, width: 2000, height: 4000 };
   assert.equal(saveSpaceLayout(profile, store.getDraft(), cached, {}, storage), true);
-  const captured = captureCanvasLayout(input({ layout: cached, identityOpen: true })).value;
+  const captured = captureCanvasLayout(input({ layout: cached })).value;
   const before = store.getSnapshot(), history = store.getHistory(), generation = store.getGeneration();
   const raw = storage.getItem(studioDraftKey(profile)), cache = storage.getItem(canvasLayoutKey(profile));
-  assert.equal(before.canvas.identity.window.left, 28, 'preview capture alone does not accept authored geometry');
+  assert.equal(before.canvas.area?.left ?? 0, 0, 'preview capture alone does not accept authored geometry');
   blocked = true;
   assert.throws(() => session.saveSpace(captured), /could not be saved/);
   assert.equal(store.getSnapshot(), before); assert.equal(store.getGeneration(), generation);
   assert.deepEqual(store.getHistory(), history);
   assert.equal(storage.getItem(studioDraftKey(profile)), raw);
   assert.equal(storage.getItem(canvasLayoutKey(profile)), cache);
-  assert.equal(loadSpaceLayout(profile, store.getDraft(), storage).layout.identity.window.left, 211);
+  assert.equal(loadSpaceLayout(profile, store.getDraft(), storage).layout.area.left, 211);
   blocked = false;
   assert.equal(session.saveSpace(captured), true);
   assert.deepEqual(store.getHistory(), history, 'Prepare layout saving adds no independent Undo step');
   assert.deepEqual(loadSpaceLayout(profile, store.getDraft(), storage), { layout: null, views: {} });
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
-  assert.equal(reopened.getDraft().canvas.identity.window.left, 211);
+  assert.equal(reopened.getDraft().canvas.area.left, 211);
   const published = buildCompositionDocument({ profileAddress: profile, studioDraft: reopened.getDraft(), assetRecords: [] });
-  assert.equal(published.canvas.identity.window.left, 211);
+  assert.equal(published.canvas.area.left, 211);
 });

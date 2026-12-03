@@ -13,8 +13,8 @@ export function layersDraft() {
   draft.texts = [{ id: 'text:mist', article: createArticle('Mist'), visibility: 'PUBLIC' }];
   draft.canvas = { ...draft.canvas,
     imageModules: [{ id: 'image:body', open: true, position: { left: 260, top: 180 } }, { id: 'image:eyes', open: true, position: { left: 380, top: 280 } }],
-    shapes: [{ id: 'shape:landscape', open: true, window: { left: 160, top: 140, width: 540, height: 400 } }],
-    texts: [{ id: 'text:mist', open: true, window: { left: 310, top: 230, width: 260, height: 180 } }],
+    shapes: [{ id: 'shape:landscape', open: true, frame: { left: 160, top: 140, width: 540, height: 400 } }],
+    texts: [{ id: 'text:mist', open: true, frame: { left: 310, top: 230, width: 260, height: 180 } }],
   };
   draft.artworkLayers = ['shape:landscape', 'image:body', 'text:mist', 'image:eyes'];
   return draft;

@@ -62,7 +62,7 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   const text = addTextModule(store, profile);
   const record = store.getSnapshot().texts.find(item => item.id === text);
   const presentation = store.getSnapshot().canvas.texts.find(item => item.id === text);
-  const frames = [{ id: 'text-frame:continued', window: { left: 600, top: 120, width: 400, height: 300 } }];
+  const frames = [{ id: 'text-frame:continued', frame: { left: 600, top: 120, width: 400, height: 300 } }];
   changeTextFrames(store, profile, record, presentation, frames);
   const paginated = addTextModule(store, profile), pages = store.getSnapshot().texts.find(item => item.id === paginated);
   assert.equal(saveTextModuleResult(store, profile, pages, { ...pages, pagination: 'pages' }).saved, true);
@@ -89,7 +89,7 @@ test('the shared model rejects invalid membership, geometry and competing artwor
     draft => { draft.cells[0].members.push('shape:missing'); },
     draft => { draft.cells[0].members.push(artwork); },
     draft => { draft.cells[0].members.push(cellId); },
-    draft => { draft.canvas.shapes[0].window.width = -1; },
+    draft => { draft.canvas.shapes[0].frame.width = -1; },
     draft => { draft.canvas.shapes.pop(); },
     draft => { draft.cells = {}; },
     draft => { draft.composition = createCompositionEditorDocument(); },

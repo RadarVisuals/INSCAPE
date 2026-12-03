@@ -11,7 +11,7 @@ import { progressiveCompositionFrames } from './compositionResponsiveImages.js';
 
 test('six columns wrap progressively while a vertical pair stays together and saved geometry remains unchanged', () => {
   const cells = Array.from({ length: 7 }, (_, index) => ({ id: `shape:flow-${index}` }));
-  const frames = cells.map((cell, index) => ({ id: cell.id, open: true, window: index < 2
+  const frames = cells.map((cell, index) => ({ id: cell.id, open: true, frame: index < 2
     ? { left: 0, top: index * 150, width: 300, height: 150 }
     : { left: (index - 1) * 300, top: 0, width: 300, height: 300 } }));
   const value = { cells, bento: { gap: 0 }, canvas: { area: { width: 1800, height: 300 }, shapes: frames } };
@@ -100,7 +100,7 @@ test('explicit stacked order, manual heights and phone image placements survive 
     assert.equal(layout.windows[character.id].height, 500);
   }
   character.mobile.referenceWidth = 390;
-  character.mobile.placements = [{ id: 'image:character', window: { left: 20, top: 30, width: 120, height: 300 } }];
+  character.mobile.placements = [{ id: 'image:character', frame: { left: 20, top: 30, width: 120, height: 300 } }];
   const layout = compositionResponsiveLayout(value, 390);
   assert.deepEqual(layout.windows['image:character'], { left: 20, top: 30, width: 120, height: 300 });
   const bad = structuredClone(value); bad.cells[0].mobile.autoHeight = 'yes';
@@ -133,7 +133,7 @@ function sample() {
   value.shapes = [id, overlay].map(id => ({ id, name: id, color: '#ffffff', opacity: .5, visibility: 'PUBLIC' }));
   value.imageModules = [image];
   value.cells = [{ id, members: [image.id, overlay], radius: 24, mobile: { columns: 2, height: 600,
-    referenceWidth: 390, placements: [{ id: overlay, window: { left: 32, top: 24, width: 120, height: 100 } }] } }];
+    referenceWidth: 390, placements: [{ id: overlay, frame: { left: 32, top: 24, width: 120, height: 100 } }] } }];
   value.artworkLayers = [id, image.id, overlay];
   for (const [key, frame] of [[id, [0, 0, 1440, 900]], [image.id, [0, 0, 1440, 900]], [overlay, [180, 100, 360, 300]]]) {
     const [left, top, width, height] = frame;
@@ -165,7 +165,7 @@ test('cell validation rejects cycles, double membership, stale references and un
   invalid(v => v.cells[0].members.push(v.cells[0].members[0]));
   invalid(v => v.cells[0].members.push('shape:missing'));
   invalid(v => v.canvas.shapes.push({ ...v.canvas.shapes[0], id: 'shape:missing' }));
-  invalid(v => v.cells[0].mobile.placements.push({ id: 'shape:missing', window: { left: 0, top: 0, width: 32, height: 32 } }));
+  invalid(v => v.cells[0].mobile.placements.push({ id: 'shape:missing', frame: { left: 0, top: 0, width: 32, height: 32 } }));
 });
 
 test('explicitly removing membership from an existing private cell retains authored member visibility', () => {
@@ -206,7 +206,7 @@ test('mobile preview includes visible independent artwork below reflowed cells w
   value = withCompositionModuleWindow(value, 'shape:free', { left: 100, top: 800, width: 200, height: 100 });
   const layout = compositionResponsiveLayout(value, 390);
   assert.equal(layout.height, layout.windows['shape:free'].top + layout.windows['shape:free'].height);
-  assert.ok(layout.height > layout.cells[0].window.height);
+  assert.ok(layout.height > layout.cells[0].frame.height);
   value.canvas.shapes = value.canvas.shapes.map(item => item.id === 'shape:free' ? { ...item, open: false } : item);
   const closed = compositionResponsiveLayout(value, 390);
   assert.equal(closed.windows['shape:free'], undefined); assert.equal(closed.height, 80);
@@ -319,7 +319,7 @@ test('anchors and clipping survive public projection with private members remove
   assert.deepEqual(published.cells[0].memberAnchors[0].members, ['shape:a']);
   assert.equal(validComposition(published, true), true);
   assert.deepEqual(restoreComposition(published).cells, published.cells);
-  const mobile = compositionResponsiveLayout(value, 390), owner = mobile.cells[0].window;
+  const mobile = compositionResponsiveLayout(value, 390), owner = mobile.cells[0].frame;
   const a = mobile.windows['shape:a'], b = mobile.windows['shape:b'];
   assert.equal(a.width, 60); assert.equal(b.height, 50);
   assert.equal((a.left + b.left + b.width) / 2, owner.left + owner.width / 2);
@@ -357,7 +357,7 @@ test('a narrow tablet shrinks the authored canvas while Phone reflows cells insi
     const phone = compositionResponsiveLayout(value, width);
     assert.equal(phone.viewportWidth, width); assert.equal(phone.width, width); assert.equal(phone.mobile, true);
     assert.equal(phone.height, 280);
-    assert.deepEqual(phone.cells[0].window, { left: 0, top: 0, width, height: 280 });
+    assert.deepEqual(phone.cells[0].frame, { left: 0, top: 0, width, height: 280 });
   }
   assert.deepEqual(value, saved);
 });
@@ -366,7 +366,7 @@ test('a small authored canvas remains desktop on a wide viewport rather than sel
   const value = authoredCanvas(500, 400), layout = compositionResponsiveLayout(value, 1440);
   assert.equal(layout.width, 500); assert.equal(layout.viewportWidth, 1440);
   assert.equal(layout.height, 400); assert.equal(layout.mobile, false); assert.equal(layout.scale, 1);
-  assert.deepEqual(layout.cells[0].window, { left: 40, top: 40, width: 320, height: 240 });
+  assert.deepEqual(layout.cells[0].frame, { left: 40, top: 40, width: 320, height: 240 });
 });
 
 test('two half-row cells retain positive widths inside a valid tiny authored canvas', () => {
@@ -381,11 +381,11 @@ test('two half-row cells retain positive widths inside a valid tiny authored can
   const before = structuredClone(value), layout = compositionResponsiveLayout(value, 390);
   assert.equal(layout.width, 8);
   for (const cell of layout.cells) {
-    assert.ok(cell.window.width > 0);
-    assert.ok(cell.window.left >= 0);
-    assert.ok(cell.window.left + cell.window.width <= layout.width);
+    assert.ok(cell.frame.width > 0);
+    assert.ok(cell.frame.left >= 0);
+    assert.ok(cell.frame.left + cell.frame.width <= layout.width);
   }
-  assert.ok(layout.cells[0].window.left + layout.cells[0].window.width <= layout.cells[1].window.left);
+  assert.ok(layout.cells[0].frame.left + layout.cells[0].frame.width <= layout.cells[1].frame.left);
   assert.deepEqual(value, before);
 });
 
@@ -405,13 +405,13 @@ test('bottom-positioned text reflows inside a compact phone cell without multipl
   const saved = structuredClone(value);
   for (const width of [320,390,640,700,390]) {
     const layout = compositionResponsiveLayout(value,width);
-    const frame = layout.windows[id], cell = layout.cells[0].window;
+    const frame = layout.windows[id], cell = layout.cells[0].frame;
     assert.ok(cell.height < 300);
     assert.ok(frame.top >= cell.top);
     assert.ok(frame.top + frame.height <= cell.top + cell.height + .001);
   }
   const phone = compositionResponsiveLayout(value,390);
-  assert.equal(phone.cells[0].window.height, value.cells[0].mobile.height, 'the saved phone height owns its preview cell');
+  assert.equal(phone.cells[0].frame.height, value.cells[0].mobile.height, 'the saved phone height owns its preview cell');
   assert.deepEqual(value,saved);
 });
 
@@ -422,10 +422,10 @@ test('an explicitly fixed-height strip retains its height and shifts following r
   for (const width of [1440, 1100, 900, 700, 440, 390, 320]) {
     const layout = compositionResponsiveLayout(value, width), h = layout.windows[header.id];
     assert.equal(h.height, 120, `header at ${width}`);
-    for (const cell of layout.cells.filter(c => c.id !== header.id)) assert.ok(cell.window.top >= h.top + h.height - .001, 'following rows clear the fixed strip');
+    for (const cell of layout.cells.filter(c => c.id !== header.id)) assert.ok(cell.frame.top >= h.top + h.height - .001, 'following rows clear the fixed strip');
     for (const a of layout.cells) for (const b of layout.cells) if (a.id !== b.id) {
-      const x = Math.min(a.window.left + a.window.width, b.window.left + b.window.width) - Math.max(a.window.left, b.window.left);
-      const y = Math.min(a.window.top + a.window.height, b.window.top + b.window.height) - Math.max(a.window.top, b.window.top);
+      const x = Math.min(a.frame.left + a.frame.width, b.frame.left + b.frame.width) - Math.max(a.frame.left, b.frame.left);
+      const y = Math.min(a.frame.top + a.frame.height, b.frame.top + b.frame.height) - Math.max(a.frame.top, b.frame.top);
       assert.ok(x < .001 || y < .001, 'responsive cells never overlap');
     }
   }
@@ -447,13 +447,13 @@ test('shrinking a desktop card scales text frame height instead of lifting botto
       const target=layout.windows[id];
       assert.ok(Math.abs(target.height-source.height*scale)<.001);
       assert.ok(Math.abs(target.top-(source.top-50)*scale)<.001,'text retains its vertical composition when the card scales');
-      const gap=layout.cells[0].window.top+layout.cells[0].window.height-target.top-target.height;
+      const gap=layout.cells[0].frame.top+layout.cells[0].frame.height-target.top-target.height;
       assert.ok(Math.abs(gap-40*scale)<.001,'bottom distance scales with the card');
     }
   }
   delete value.cells[0].fitText;assert.deepEqual(value,saved);
   const overflow=compositionResponsiveLayout(value,672);
-  const box=overflow.windows[id], parent=overflow.cells[0].window;
+  const box=overflow.windows[id], parent=overflow.cells[0].frame;
   assert.equal(box.height,source.height*672/1440);
   assert.ok(box.top>=parent.top && box.top+box.height<=parent.top+parent.height+.001);
 });
@@ -465,19 +465,19 @@ test('narrow text preserves its authored vertical placement without an extra ins
   value=withCompositionModuleWindow(value,id,{left:owner.left+20,top:owner.top+owner.height-25,width:280,height:24});
   const saved=structuredClone(value);
   for(const width of [320,390,640]) {
-    const layout=compositionResponsiveLayout(value,width),frame=layout.windows[id],parent=layout.cells[0].window;
+    const layout=compositionResponsiveLayout(value,width),frame=layout.windows[id],parent=layout.cells[0].frame;
     assert.ok(Math.abs(frame.top-parent.top-(owner.height-25)*parent.height/owner.height)<.001);
     assert.ok(Math.abs(frame.height-24*parent.height/owner.height)<.001);
     assert.equal(parent.height,80,'long text uses the reader instead of growing the cell');
     assert.ok(frame.height>0);
   }
   assert.deepEqual(value,saved);
-  value.cells[0].mobile={...cell.mobile,referenceWidth:390,placements:[{id,window:{left:20,top:0,width:280,height:80}}]};
+  value.cells[0].mobile={...cell.mobile,referenceWidth:390,placements:[{id,frame:{left:20,top:0,width:280,height:80}}]};
   const explicit=compositionResponsiveLayout(value,390);
-  assert.equal(explicit.windows[id].top,explicit.cells[0].window.top,'explicit phone geometry retains its authority');
+  assert.equal(explicit.windows[id].top,explicit.cells[0].frame.top,'explicit phone geometry retains its authority');
   const anchored=setCompositionCellMemberAnchor(saved,cell.id,[id],{alignX:'left',alignY:'bottom',paddingX:0,paddingY:4});
   const anchoredLayout=compositionResponsiveLayout(anchored,390);
-  const a=anchoredLayout.windows[id],p=anchoredLayout.cells[0].window;
+  const a=anchoredLayout.windows[id],p=anchoredLayout.cells[0].frame;
   assert.equal(p.top+p.height-a.top-a.height,4,'authored anchors keep their own padding');
 });
 
@@ -498,7 +498,7 @@ test('phone rows respect authored gaps including zero, and layered artwork fills
   for (const gap of [0, 20]) {
     value.bento.gap = gap;
     const layout = compositionResponsiveLayout(value, 390), rows = layout.cells;
-    for (let i = 1; i < rows.length; i++) assert.ok(Math.abs(rows[i].window.top - rows[i - 1].window.top - rows[i - 1].window.height - layout.gap) < .001);
+    for (let i = 1; i < rows.length; i++) assert.ok(Math.abs(rows[i].frame.top - rows[i - 1].frame.top - rows[i - 1].frame.height - layout.gap) < .001);
     assert.equal(layout.gap, gap * layout.scale);
     const figure = layout.windows['image:figure'], companion = layout.windows['image:companion'];
     assert.ok(figure.height >= 300, 'a wide source cell does not miniaturize the character');
@@ -545,7 +545,7 @@ test('cell-filling crops retain coverage with anchors while explicit phone place
   assert.deepEqual(value, saved);
   const current = value.cells.find(item => item.id === cell.id);
   current.mobile.referenceWidth = 390;
-  current.mobile.placements = [{ id: image.id, window: { left: 20, top: 30, width: 200, height: 300 } }];
+  current.mobile.placements = [{ id: image.id, frame: { left: 20, top: 30, width: 200, height: 300 } }];
   const layout = compositionResponsiveLayout(value, 390), parent = layout.windows[cell.id];
   assert.deepEqual(layout.windows[image.id], { left: parent.left + 20, top: parent.top + 30, width: 200, height: 300 });
 });

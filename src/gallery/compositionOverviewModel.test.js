@@ -12,9 +12,9 @@ test('preview uses saved origin, open frames, artwork and authored layer order w
   draft.texts = [{ id: 'text:a', article: createArticle('Title') }];
   draft.artworkLayers = ['image:a', { id: 'composition:a', name: 'A block', children: ['shape:a', 'text:a'] }, 'shape:closed'];
   draft.canvas = { ...createDefaultCanvasLayout(), area: { left: -100, top: -50, width: 800, height: 600 },
-    shapes: [{ id: 'shape:a', open: true, window: { left: -80, top: 0, width: 200, height: 100 } }, { id: 'shape:closed', open: false }],
+    shapes: [{ id: 'shape:a', open: true, frame: { left: -80, top: 0, width: 200, height: 100 } }, { id: 'shape:closed', open: false }],
     imageModules: [{ id: 'image:a', open: true, position: { left: 100, top: 80 } }],
-    texts: [{ id: 'text:a', open: true, window: { left: 200, top: 150, width: 200, height: 250 }, frames: [{ id: 'text-frame:a', window: { left: 400, top: 150, width: 200, height: 250 } }] }] };
+    texts: [{ id: 'text:a', open: true, frame: { left: 200, top: 150, width: 200, height: 250 }, frames: [{ id: 'text-frame:a', frame: { left: 400, top: 150, width: 200, height: 250 } }] }] };
   const before = structuredClone(draft), result = compositionOverviewModel(draft);
   assert.doesNotMatch(result.contains, /Display/);
   assert.deepEqual(result.area, draft.canvas.area);
@@ -31,7 +31,7 @@ test('a composition with cells uses one native layout for artwork and source det
     shapes: [{ id: 'shape:cell', name: 'Cell' }, { id: 'shape:free', name: 'Drawing' }],
     imageModules: [], texts: [], artworkLayers: ['shape:cell', 'shape:free'],
     canvas: { ...createDefaultCanvasLayout(), area: { left: 0, top: 0, width: 1440, height: 900 },
-      shapes: ['shape:cell', 'shape:free'].map((id, index) => ({ id, open: true, window: { left: 80 + index * 200, top: 40, width: 160, height: 120 } })) },
+      shapes: ['shape:cell', 'shape:free'].map((id, index) => ({ id, open: true, frame: { left: 80 + index * 200, top: 40, width: 160, height: 120 } })) },
   };
   const model = compositionOverviewModel(composition);
   assert.equal(model.composition, composition);

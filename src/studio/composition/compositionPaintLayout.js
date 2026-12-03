@@ -9,7 +9,7 @@ export function projectCompositionLayout(layout, scale = 1) {
   const windows = Object.fromEntries(Object.entries(layout.windows).map(([id, rect]) => [id, project(rect)]));
   return { ...layout, width: layout.width * scale, height: layout.height * scale,
     scale: layout.scale * scale, gap: layout.gap * scale, windows,
-    cells: layout.cells.map(cell => ({ ...cell, radius: (cell.radius || 0) * scale, window: windows[cell.id] })) };
+    cells: layout.cells.map(cell => ({ ...cell, radius: (cell.radius || 0) * scale, frame: windows[cell.id] })) };
 }
 
 export function compositionPaintRectangle(rect, density = 1, origin = { left: 0, top: 0 }) {
@@ -25,5 +25,5 @@ export function compositionPaintLayout(layout, density = 1, origin = { left: 0, 
   if (!layout || layout.gap > 0) return layout;
   const snap = rect => compositionPaintRectangle(rect, density, origin);
   const windows = Object.fromEntries(Object.entries(layout.windows).map(([id, rect]) => [id, snap(rect)]));
-  return { ...layout, windows, cells: layout.cells.map(cell => ({ ...cell, window: windows[cell.id] })) };
+  return { ...layout, windows, cells: layout.cells.map(cell => ({ ...cell, frame: windows[cell.id] })) };
 }

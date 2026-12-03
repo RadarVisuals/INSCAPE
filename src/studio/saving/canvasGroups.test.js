@@ -81,7 +81,7 @@ test('group movement commits positions together, preserves module content and un
   moveSpaceSelection(f.store, profile, [{ id: f.a, left: 900, top: 850 }, { id: f.b, left: 924, top: 874 }], before.canvas);
   assert.equal(f.writes(), writes + 1);
   assert.deepEqual(f.store.getDraft().shapes, before.shapes); assert.deepEqual(f.store.getDraft().canvasGroups, before.canvasGroups);
-  assert.equal(f.store.getDraft().canvas.shapes[1].window.left, 924);
+  assert.equal(f.store.getDraft().canvas.shapes[1].frame.left, 924);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before); assert.ok(f.store.redo());
   const moved = f.store.getDraft(); f.fail(true);
   assert.throws(() => moveSpaceSelection(f.store, profile, [{ id: f.a, left: 800, top: 850 }], moved.canvas));
@@ -104,7 +104,7 @@ test('local group names stay private and restoration retains existing members', 
 test('linked Text windows resolve to one module membership and reselect all of its frames', () => {
   const f = fixture(), draft = f.store.getDraft();
   draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
-  draft.canvas.texts = [{ ...createTextPresentation('text:story'), frames: [{ id: 'text-frame:next', window: { left: 900, top: 80, width: 300, height: 200 } }] }];
+  draft.canvas.texts = [{ ...createTextPresentation('text:story'), frames: [{ id: 'text-frame:next', frame: { left: 900, top: 80, width: 300, height: 200 } }] }];
   assert.deepEqual(spaceMemberIds(draft, ['text:story', 'text-frame:next']), ['text:story']);
   assert.deepEqual(canvasGroupWindowIds(draft, { memberIds: ['text:story'] }), ['text:story', 'text-frame:next']);
 });

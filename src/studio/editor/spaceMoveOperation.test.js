@@ -20,7 +20,7 @@ function fixture({ group = false, visitor = false, scale = 1 } = {}) {
   const state = { transforms: {}, applied: [], errors: [] };
   const registry = { entries: new Map(), frames: new Map() };
   ids.forEach(id => {
-    const frame = { ...content.canvas.shapes.find(item => item.id === id).window };
+    const frame = { ...content.canvas.shapes.find(item => item.id === id).frame };
     registry.entries.set(id, { isConnected: true, hasAttribute: () => false, frame });
     registry.frames.set(id, { current: frame, move(position) { state.applied.push({ id, ...position }); } });
   });
@@ -65,7 +65,7 @@ test('a composition layer has authored position and one Undo without an artwork 
   assert.equal(move.mode, 'authored');
   move.preview({ x: 20, y: 10 });
   assert.ok(move.commit());
-  const frame = (draft, id) => draft.canvas.shapes.find(entry => entry.id === id).window;
+  const frame = (draft, id) => draft.canvas.shapes.find(entry => entry.id === id).frame;
   assert.equal(frame(f.store.getDraft(), shape).left, frame(before, shape).left + 20);
   assert.deepEqual(frame(f.store.getDraft(), other), frame(before, other));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);

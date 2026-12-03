@@ -82,11 +82,11 @@ test('resize saves once, reloads and undoes without changing module content or e
 test('live layout capture, publication and restoration retain canvas size without scaling text or shapes', () => {
   const { store } = fixture(); addShape(store, profile); addTextModule(store, profile, { position: { left: 120, top: 80 } });
   const before = store.getDraft(), live = structuredClone(before.canvas);
-  live.shapes[0].window.left = 1000;
+  live.shapes[0].frame.left = 1000;
   resize(store, { left: -200, top: 300, width: 3200, height: 1800 }, live);
   const draft = store.getDraft();
   assert.deepEqual(draft.texts, before.texts); assert.deepEqual(draft.canvas.texts, before.canvas.texts);
-  assert.equal(draft.canvas.shapes[0].window.left, 1000);
+  assert.equal(draft.canvas.shapes[0].frame.left, 1000);
   const doc = buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
   assert.deepEqual(doc.canvas.area, { left: -200, top: 300, width: 3200, height: 1800 });
   assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).canvas.area, doc.canvas.area);
@@ -126,8 +126,8 @@ test('new modules and stacks can use an expanded canvas and respect a smaller he
   addTextModule(store, profile, { position: { left: 3500, top: 900 } });
   addKeeperDock(store, profile, { position: { left: 4000, top: 900 } });
   const layout = store.getDraft().canvas;
-  assert.equal(layout.shapes[0].window.left, 3000); assert.equal(layout.shapes[0].window.top + layout.shapes[0].window.height, 992);
-  assert.equal(layout.texts[0].window.left, 3500); assert.equal(layout.texts[0].window.top + layout.texts[0].window.height, 992);
+  assert.equal(layout.shapes[0].frame.left, 3000); assert.equal(layout.shapes[0].frame.top + layout.shapes[0].frame.height, 992);
+  assert.equal(layout.texts[0].frame.left, 3500); assert.equal(layout.texts[0].frame.top + layout.texts[0].frame.height, 992);
   assert.equal(Object.hasOwn(layout, 'companions'), false, 'Keeper is a screen utility, outside authored canvas geometry');
   assert.equal(store.getDraft().companions.length, 1, 'the profile still owns its Keeper record');
   const id = editCanvasGroups(store, profile, { type: 'create', name: 'Group', memberIds: [shape] });
@@ -141,16 +141,16 @@ test('negative artwork positions remain recoverable through save, publication, r
   const { store, storage } = fixture();
   addShape(store, profile);
   const draft = store.getDraft();
-  draft.canvas.shapes[0].window.left = -120;
-  draft.canvas.shapes[0].window.top = -80;
+  draft.canvas.shapes[0].frame.left = -120;
+  draft.canvas.shapes[0].frame.top = -80;
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration(), historyLabel: 'Move across canvas edge' }));
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().canvas, draft.canvas);
   const doc = buildCompositionDocument({ profileAddress: profile, studioDraft: store.getDraft(), assetRecords: [] });
-  assert.deepEqual(doc.canvas.shapes[0].window, draft.canvas.shapes[0].window);
+  assert.deepEqual(doc.canvas.shapes[0].frame, draft.canvas.shapes[0].frame);
   assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, store.getDraft()).canvas.shapes, draft.canvas.shapes);
   resize(store, { width: 256, height: 256 });
   assert.deepEqual(store.getDraft().canvas.shapes, draft.canvas.shapes);
-  assert.deepEqual(fitCanvasArea([draft.canvas.shapes[0].window]), draft.canvas.shapes[0].window);
-  const bad = structuredClone(draft.canvas); bad.shapes[0].window.left = -16385;
+  assert.deepEqual(fitCanvasArea([draft.canvas.shapes[0].frame]), draft.canvas.shapes[0].frame);
+  const bad = structuredClone(draft.canvas); bad.shapes[0].frame.left = -16385;
   assert.equal(isValidCanvasLayout(bad), false);
 });

@@ -30,11 +30,11 @@ export function addShape(store, profile, placed, source = null) {
     const { width, height } = placed.size;
     if (![width, height].every(value => Number.isFinite(value) && value >= 8 && value <= 3984))
       throw new Error('Choose a rectangle size inside the editing limits.');
-    presentation.window = { ...presentation.window, width, height };
+    presentation.frame = { ...presentation.frame, width, height };
   }
-  if (!original && record.kind === 'grid') presentation.window = gridShapeFrame(presentation.window, record.grid.spacing, { bounds: { right: presentation.window.left + 3984, bottom: presentation.window.top + 3984 } });
-  const position = original ? { left: original.window.left + 24, top: original.window.top + 24 } : placed?.position || presentation.window;
-  presentation.window = { ...presentation.window, ...clampSpacePosition(position, presentation.window, canvasAreaBounds(canvasArea(layout))) };
+  if (!original && record.kind === 'grid') presentation.frame = gridShapeFrame(presentation.frame, record.grid.spacing, { bounds: { right: presentation.frame.left + 3984, bottom: presentation.frame.top + 3984 } });
+  const position = original ? { left: original.frame.left + 24, top: original.frame.top + 24 } : placed?.position || presentation.frame;
+  presentation.frame = { ...presentation.frame, ...clampSpacePosition(position, presentation.frame, canvasAreaBounds(canvasArea(layout))) };
   commit(store, profile, { ...draft, shapes: [...(draft.shapes || []), record],
     canvas: { ...layout, shapes: [...(layout.shapes || []), presentation] } }, source ? 'Duplicate Shape' : 'Add Shape');
   return record.id;
@@ -47,7 +47,7 @@ export function editShape(store, profile, expected, changes, presentation) {
   if (expected.kind === 'grid' && changes.grid && changes.grid.spacing !== expected.grid.spacing && validShapes(shapes)) {
     canvas = presentation || canvas;
     canvas = { ...canvas, shapes: canvas.shapes.map(item => item.id === expected.id
-      ? { ...item, window: gridShapeFrame(item.window, changes.grid.spacing) } : item) };
+      ? { ...item, frame: gridShapeFrame(item.frame, changes.grid.spacing) } : item) };
   }
   commit(store, profile, { ...draft, shapes, ...(canvas ? { canvas: canvas } : {}) }, 'Edit Shape');
 }

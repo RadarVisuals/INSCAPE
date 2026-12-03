@@ -14,7 +14,7 @@ const empty = { library:null, compositions:null, textRecovery:null };
 test('workspace verification accepts saved drafts without treating draft bytes as a layout cache', () => {
   const free = createEmptyStudioDraft(profile);
   free.texts = [{ id: 'text:private', article: createArticle('Saved work'), visibility: 'PRIVATE' }];
-  free.canvas = { version: 1, identity: { open: false, window: { left: 28, top: 72, width: 840 } }, texts: [createTextPresentation('text:private')] };
+  free.canvas = { texts: [createTextPresentation('text:private')] };
   for (const document of [free, createStudioDraft(profile)]) {
     const rows = { ...empty, compositions: JSON.stringify(document) }, before = structuredClone(rows);
     assert.doesNotThrow(() => validateWorkspaceRows(rows, profile));

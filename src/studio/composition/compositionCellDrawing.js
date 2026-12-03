@@ -22,7 +22,7 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
     mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
   const next = { ...value, bento: { gap, padding }, cells: [...value.cells, cell],
     shapes: [...value.shapes, { ...appearance, id, name: 'Cell ' + (value.cells.length + 1) }],
-    canvas: { ...value.canvas, shapes: [...value.canvas.shapes, { id, open: true, window: frame }] } };
+    canvas: { ...value.canvas, shapes: [...value.canvas.shapes, { id, open: true, frame: frame }] } };
   return pushCompositionBentoCell(next, id, frame, direction);
 }
 

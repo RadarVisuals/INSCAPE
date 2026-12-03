@@ -33,8 +33,8 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
   const next = { ...draft, texts: [...(draft.texts || []), item] };
   const presentation = createTextPresentation(item.id, draft.texts?.length || 0);
   if (placed) {
-    if (placed.window) {
-      const { width, height } = placed.window;
+    if (placed.frame) {
+      const { width, height } = placed.frame;
       const cellId = placed.cellId ?? store.getEditingCell?.();
       const inCell = cellId && store.getCells?.().some(cell => cell.id === cellId);
       const limits = inCell ? CELL_TEXT_WINDOW_LIMITS : TEXT_WINDOW_LIMITS;
@@ -43,8 +43,8 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
       if (!Number.isFinite(width) || !Number.isFinite(height) || width < minimumWidth || height < minimumHeight
         || width > limits.maximumWidth || height > limits.maximumHeight)
         throw new Error(`Text needs at least ${minimumWidth} × ${minimumHeight} px. Enlarge the cell before adding Text.`);
-      presentation.window = { ...placed.window };
-    } else presentation.window = { ...presentation.window, ...clampSpacePosition(placed.position, presentation.window, canvasAreaBounds(canvasArea(draft.canvas))) };
+      presentation.frame = { ...placed.frame };
+    } else presentation.frame = { ...presentation.frame, ...clampSpacePosition(placed.position, presentation.frame, canvasAreaBounds(canvasArea(draft.canvas))) };
   }
   const canvas = placed?.canvas || draft.canvas || createDefaultCanvasLayout();
   next.canvas = { ...canvas, texts: [...(canvas.texts || []), presentation] };
@@ -66,14 +66,14 @@ export function duplicateTextModule(store, profile, expected, canvas) {
   const record = { ...structuredClone(expected), id: `text:${crypto.randomUUID()}` };
   const layout = canvas || draft.canvas || createDefaultCanvasLayout();
   const original = layout.texts?.find(item => item.id === expected.id) || createTextPresentation(expected.id);
-  const windows = [original.window, ...(original.frames || []).map(frame => frame.window)];
+  const windows = [original.frame, ...(original.frames || []).map(frame => frame.frame)];
   const left = Math.min(...windows.map(window => window.left)), top = Math.min(...windows.map(window => window.top));
   const size = { width: Math.max(...windows.map(window => window.left + window.width)) - left,
     height: Math.max(...windows.map(window => window.top + window.height)) - top };
   const offset = clampSpacePosition({ left: left + 24, top: top + 24 }, size, canvasAreaBounds(canvasArea(layout)));
   const shift = window => ({ ...window, left: window.left + offset.left - left, top: window.top + offset.top - top });
-  const presentation = { ...structuredClone(original), id: record.id, open: true, window: shift(original.window),
-    ...(original.frames ? { frames: original.frames.map(frame => ({ id: `text-frame:${crypto.randomUUID()}`, window: shift(frame.window) })) } : {}) };
+  const presentation = { ...structuredClone(original), id: record.id, open: true, frame: shift(original.frame),
+    ...(original.frames ? { frames: original.frames.map(frame => ({ id: `text-frame:${crypto.randomUUID()}`, frame: shift(frame.frame) })) } : {}) };
   if (!store.commitCompletedOperation({ ...draft, texts: [...draft.texts, record], canvas: { ...layout, texts: [...(layout.texts || []), presentation] } },
     { expectedGeneration: generation, historyLabel: 'Duplicate Text', historyPresentation: layout }))
     throw new Error('The Text copy could not be saved. Your saved work is unchanged.');

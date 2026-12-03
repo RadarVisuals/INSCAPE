@@ -185,7 +185,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const cellStore = cellId => ({ ...store, commitCompletedOperation: (candidate, options) => store.commitInCell(cellId, candidate, options) });
   const addText = cellId => perform(() => {
     flush(); const r = compositionModuleWindow(store.getComposition(), cellId);
-    const id = addTextModule(cellStore(cellId), view.profileAddress, { window: r, cellId },
+    const id = addTextModule(cellStore(cellId), view.profileAddress, { frame: r, cellId },
       compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode));
     context.enterCell(cellId); view.selectArtwork(id);
   });
@@ -215,7 +215,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Native geometry and previews use the same frames. Empty shape presentation is
   // optional in saved text-only compositions and must not be written just to render.
   const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...canvas,
-    shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, window: transforms[item.id].frame } : item) } }),
+    shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
   const settings = compositionBentoSettings(composition);
   const lineFrames = useMemo(() => cells.filter(cell => canvas.shapes?.find(item => item.id === cell.id)?.open)

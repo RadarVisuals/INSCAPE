@@ -87,7 +87,7 @@ export function withCompositionModuleWindow(value, id, window) {
   const entries = value.canvas[key] || [];
   const previous = entries.find(item => item.id === id);
   const base = previous || { id, open: true };
-  const placement = image ? { ...base, position: { left: window.left, top: window.top } } : { ...base, window: { ...window } };
+  const placement = image ? { ...base, position: { left: window.left, top: window.top } } : { ...base, frame: { ...window } };
   return { ...value, ...(image ? { imageModules: value.imageModules.map(item => item.id === id
     ? { ...item, width: Math.round(window.width), height: Math.round(window.height) } : item) } : {}),
   canvas: { ...value.canvas, [key]: previous ? entries.map(item => item === previous ? placement : item) : [...entries, placement] } };
@@ -170,7 +170,7 @@ export function validCompositionArtwork(value, published = false) {
       const placed = new Set();
       if (!Array.isArray(cell.mobile.placements)) return false;
       for (const item of cell.mobile.placements) {
-        if (!exact(item, ['id', 'window']) || !cell.members.includes(item.id) || placed.has(item.id) || !validWindow(item.window)) return false;
+        if (!exact(item, ['id', 'frame']) || !cell.members.includes(item.id) || placed.has(item.id) || !validWindow(item.frame)) return false;
         placed.add(item.id);
       }
     }
@@ -346,7 +346,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
       const artworkFrames = reflowed && artwork ? responsiveArtworkFrames(artwork, frames, original, window) : {};
       for (const id of cell.members) {
         if (!windows[id]) continue;
-        const override = mobile && cell.mobile.placements?.find(item => item.id === id)?.window;
+        const override = mobile && cell.mobile.placements?.find(item => item.id === id)?.frame;
         const overrideScale = window.width / (cell.mobile.referenceWidth || (cell.mobile.columns === 2 ? 390 : 189));
         let frame = override ? { left: window.left + override.left * overrideScale, top: window.top + override.top * overrideScale,
           width: override.width * overrideScale, height: override.height * overrideScale } : projected[id];
@@ -373,7 +373,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
         windows[id] = frame;
       }
     }
-    return { ...cell, radius: (cell.radius || 0) * (mobile ? 1 : scale), window };
+    return { ...cell, radius: (cell.radius || 0) * (mobile ? 1 : scale), frame: window };
   });
   const contained = new Set(value.cells.flatMap(cell => [cell.id, ...cell.members]));
   const freeBottom = Math.max(0, ...Object.entries(windows).map(([id, r]) => contained.has(id) ? 0 : r.top + r.height));

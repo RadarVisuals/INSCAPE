@@ -12,7 +12,7 @@ test('local layout survives reload without mutating authored content or publicat
   const store = storage(), draft = createEmptyStudioDraft(profile);
   draft.texts = [{ id: 'text:one', article: createArticle(), visibility: 'PRIVATE' }];
   const before = structuredClone(draft);
-  const layout = createDefaultCanvasLayout(); layout.identity.window.left = 211;
+  const layout = createDefaultCanvasLayout(); layout.area = { left: 211, top: 0, width: 2000, height: 4000 };
   const views = { 'text:one': { mode: 'write' } };
   assert.deepEqual(loadSpaceLayout(profile, draft, store), { layout: null, views: {} });
   assert.equal(saveSpaceLayout(profile, draft, layout, { ...views, 'display:primary': { gridId: 'grid:second', locked: true } }, store), true);

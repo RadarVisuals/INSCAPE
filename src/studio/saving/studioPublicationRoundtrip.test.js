@@ -70,7 +70,7 @@ test('linked frames and paginated text survive the same public projection and fr
     draft.canvas.texts.push(createTextPresentation(id));
     draft.artworkLayers.push(id);
   }
-  draft.canvas.texts[0].frames = [{ id: 'text-frame:continued', window: { left: 800, top: 300, width: 400, height: 300 } }];
+  draft.canvas.texts[0].frames = [{ id: 'text-frame:continued', frame: { left: 800, top: 300, width: 400, height: 300 } }];
   const document = publish(draft), recovered = restore(document);
   assert.deepEqual(recovered.canvas.texts, draft.canvas.texts);
   assert.deepEqual(recovered.texts, draft.texts);

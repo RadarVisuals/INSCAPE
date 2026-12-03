@@ -33,10 +33,10 @@ test('following a group translates the authored view; resizing members does not 
   const { store } = fixture(); const id = addShape(store, profile);
   const draft = store.getDraft(); draft.canvasGroups = [{ id: 'canvas-group:test', name: 'Composition', memberIds: [id] }];
   const item = { ...destination('one'), follow: { groupId: 'canvas-group:test', anchorId: id, origin: { left: 120, top: 120 } } };
-  draft.canvas.shapes[0].window = { left: 420, top: 370, width: 2000, height: 1200 };
+  draft.canvas.shapes[0].frame = { left: 420, top: 370, width: 2000, height: 1200 };
   assert.deepEqual(resolveCameraPoint(item, draft), { left: 400, top: 450, width: 800, height: 500 });
   assert.deepEqual(resolveCameraPoint(item, { ...draft, canvasGroups: [] }), item.view);
-  assert.deepEqual(draft.canvas.shapes[0].window, { left: 420, top: 370, width: 2000, height: 1200 });
+  assert.deepEqual(draft.canvas.shapes[0].frame, { left: 420, top: 370, width: 2000, height: 1200 });
 });
 test('publication filters private camera points and private group references, including the starting view; old documents load', () => {
   const { store } = fixture(); const old = publish(store.getDraft()), id = addShape(store, profile);

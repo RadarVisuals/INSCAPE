@@ -47,7 +47,7 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
           previewAt(point, dimensions) {
             if (!current()) return null;
             const { view, camera } = latest.current;
-            const frame = cellId && !editingCell ? view.getPresentation().shapes.find(item => item.id === cellId)?.window : null;
+            const frame = cellId && !editingCell ? view.getPresentation().shapes.find(item => item.id === cellId)?.frame : null;
             const preview = imageDropGeometry(dimensions, point, host.getBoundingClientRect(), view.scale, camera.offset,
               devicePixelRatio || 1, group ? latest.current.editingBounds : latest.current.areaBounds, frame);
             if (group && preview) {

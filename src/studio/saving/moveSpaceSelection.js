@@ -60,7 +60,7 @@ export function moveSpaceSelection(store, profileAddress, changes, presentation,
   for (const { id, left, top, from } of changes) {
     const item = frameEntry(canvas, id, presentation);
     if (!item) throw new Error('The selected artwork is no longer available.');
-    const key = item.position ? 'position' : 'window';
+    const key = item.position ? 'position' : 'frame';
     const start = from || (presentation && frameEntry(presentation, id)?.[key]) || item[key];
     if (!start) throw new Error('The artwork position is unavailable.');
     if (Math.abs(left - start.left) < 1e-7 && Math.abs(top - start.top) < 1e-7) continue;

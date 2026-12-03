@@ -28,12 +28,12 @@ export function commitSpaceSelectionResize(changes) {
         if (!text?.frames?.some(frame => frame.id === id)) throw new Error('The linked Text frame was removed.');
         // The membership check above proves both arrays for this matching Text.
         canvas = { ...canvas, texts: /** @type {TextPresentation[]} */ (canvas.texts).map(item => item !== text ? item : {
-          ...item, frames: /** @type {NonNullable<TextPresentation['frames']>} */ (item.frames).map(frame => frame.id === id ? { ...frame, window } : frame),
+          ...item, frames: /** @type {NonNullable<TextPresentation['frames']>} */ (item.frames).map(frame => frame.id === id ? { ...frame, frame: window } : frame),
         }) };
       } else {
         const items = canvas[key] || [];
         const previous = items.find(item => item.id === id) || { id, open: true };
-        const next = key === 'imageModules' ? { ...previous, position: { left: change.left, top: change.top } } : { ...previous, window };
+        const next = key === 'imageModules' ? { ...previous, position: { left: change.left, top: change.top } } : { ...previous, frame: window };
         canvas = { ...canvas, [key]: [...items.filter(item => item.id !== id), next] };
       }
     }

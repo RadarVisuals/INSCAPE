@@ -205,7 +205,7 @@ function membershipFixture() {
   scope.setEditingCell(null);
   scope.editBento('anchorMembers', [source, [image, text, remaining], { alignX: 'center', alignY: 'center', paddingX: 0, paddingY: 0 }], scope.getGeneration());
   setCell(scope, source, { fitText: [text], mobile: { columns: 2, height: 240, placements: [
-    { id: text, window: { left: 10, top: 20, width: 100, height: 40 } },
+    { id: text, frame: { left: 10, top: 20, width: 100, height: 40 } },
   ] } });
   return { ...state, source, target, image, text, remaining };
 }
@@ -391,7 +391,7 @@ test('Composition geometry changes add only the intended edit to history', () =>
   const { scope } = fixture(), id = rectangle(scope), before = structuredClone(scope.getComposition());
   const candidate = scope.getDraft(), presentation = structuredClone(candidate.canvas);
   candidate.canvas = structuredClone(presentation);
-  candidate.canvas.shapes.find(item => item.id === id).window.left += 50;
+  candidate.canvas.shapes.find(item => item.id === id).frame.left += 50;
   assert.equal(scope.commitCompletedOperation(candidate, { expectedGeneration: scope.getGeneration(), historyPresentation: presentation }), true);
   assert.equal(compositionModuleWindow(scope.getComposition(), id).left, compositionModuleWindow(before, id).left + 50);
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before); scope.release();
@@ -471,14 +471,14 @@ test('stale native commits, cross-document commands and failed saves never parti
 
 test('native live presentation is stored in Composition undo history in the shared document', () => {
   const { scope, root, canvas } = fixture(), id = rectangle(scope);
-  const live = structuredClone(scope.getSnapshot().canvas); live.shapes[0].window.left = 270;
+  const live = structuredClone(scope.getSnapshot().canvas); live.shapes[0].frame.left = 270;
   scope.turnShapeIntoCell(id, live);
   assert.equal(scope.undo(), true);
-  assert.equal(scope.getSnapshot().canvas.shapes[0].window.left, 270);
+  assert.equal(scope.getSnapshot().canvas.shapes[0].frame.left, 270);
   assert.deepEqual(profileFields(root.getSnapshot()), profileFields(canvas));
   const candidate = scope.getDraft(); candidate.shapes = []; candidate.canvas.shapes = []; candidate.artworkLayers = [];
   assert.equal(scope.commitCompletedOperation(candidate, { expectedGeneration: scope.getGeneration(), historyPresentation: live, historyLabel: 'Delete native shape' }), true);
-  assert.equal(scope.undo(), true); assert.equal(scope.getSnapshot().canvas.shapes[0].window.left, 270);
+  assert.equal(scope.undo(), true); assert.equal(scope.getSnapshot().canvas.shapes[0].frame.left, 270);
   assert.deepEqual(profileFields(root.getSnapshot()), profileFields(canvas)); scope.release();
 });
 
@@ -518,7 +518,7 @@ test('a cell lock protects its frame and contents list while allowing a child lo
   const before = scope.getComposition();
   scope.setArtworkLocks([cell, child], true);
   const moved = scope.getDraft();
-  moved.canvas.shapes.find(shape => shape.id === cell).window.left += 24;
+  moved.canvas.shapes.find(shape => shape.id === cell).frame.left += 24;
   assert.equal(scope.commitCompletedOperation(moved, { expectedGeneration: scope.getGeneration() }), false);
   assert.equal(scope.getLastCommitFailure(), 'locked');
   scope.setArtworkLocks([child], false);
@@ -535,7 +535,7 @@ test('locked children reject direct changes but travel with the whole cell and c
   assert.throws(() => editShape(scope, profile, locked, { color: '#ffffff' }), /could not be saved/u);
   assert.equal(removeCompositionModule(scope, profile, 'shape', locked), false);
   assert.equal(scope.getLastCommitFailure(), 'locked');
-  const candidate = scope.getDraft(); candidate.canvas.shapes.find(item => item.id === cell).window.left += 30;
+  const candidate = scope.getDraft(); candidate.canvas.shapes.find(item => item.id === cell).frame.left += 30;
   assert.equal(scope.commitCompletedOperation(candidate, { expectedGeneration: scope.getGeneration() }), true);
   assert.equal(compositionModuleWindow(scope.getComposition(), child).left, 180);
   assert.equal(scope.getLastCommitFailure(), null);
@@ -564,7 +564,7 @@ test('linked and paginated Text retain their content and history in the same com
   scope.turnShapeIntoCell(cell);
   const id = addTextModule(scope, profile), expected = scope.getSnapshot().texts.find(item => item.id === id);
   const before = scope.getSnapshot(), presentation = before.canvas.texts.find(item => item.id === id);
-  const frames = [{ id: 'text-frame:continued', window: { left: 500, top: 100, width: 400, height: 300 } }];
+  const frames = [{ id: 'text-frame:continued', frame: { left: 500, top: 100, width: 400, height: 300 } }];
   changeTextFrames(scope, profile, expected, presentation, frames);
   assert.deepEqual(scope.getSnapshot().canvas.texts.find(item => item.id === id).frames, frames);
   assert.equal(saveTextModuleResult(scope, profile, expected, { ...expected, pagination: 'pages' }).saved, true);
@@ -743,7 +743,7 @@ test('adding a cell to a saved free canvas keeps its identity, native frames, la
   assert.deepEqual(native.getSnapshot().artworkLayers, [...saved.artworkLayers, cellId]);
   assert.deepEqual(native.getCells().map(cell => cell.id), [cellId]);
   for (const shape of saved.canvas.shapes)
-    assert.deepEqual(compositionModuleWindow(native.getComposition(), shape.id), shape.window);
+    assert.deepEqual(compositionModuleWindow(native.getComposition(), shape.id), shape.frame);
   assert.ok(!projectComposition(native.getComposition()).shapes.some(shape => shape.id === a));
   assert.ok(native.undo());
   native.release();
