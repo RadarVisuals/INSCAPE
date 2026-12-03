@@ -41,7 +41,7 @@
   display: block;
   overflow: hidden;
   color: var(--status-faint);
-  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 12px/1.4 var(--font-technical);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -82,7 +82,7 @@
 /* Secondary content inside a status card: technical details and backups. */
 .published-profile-details { color: var(--status-faint); font-size: 13px; }
 .published-profile-details summary { cursor: pointer; }
-.published-profile-details code { display: block; margin-top: 6px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.published-profile-details code { display: block; margin-top: 6px; font: 12px/1.4 var(--font-technical); overflow-wrap: anywhere; }
 .published-profile-status .studio-backup { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--status-line); border-radius: 10px; font-size: 14px; }
 .published-profile-status .studio-backup :is(header, strong) { font-weight: 500; }
 .published-profile-status .studio-backup p { font-size: 13px; }
