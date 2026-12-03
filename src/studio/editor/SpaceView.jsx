@@ -395,7 +395,7 @@ export function SpaceViewControls({
           />
         </Suspense>
       )}
-      {(view.store?.getSnapshot().cameraPoints || view.groupContent?.cameraPoints) && (
+      {(view.store || view.groupContent?.cameraPoints) && (
         <Suspense fallback={null}>
           <CameraPoints
             showTrigger={!renderMenuBar}
