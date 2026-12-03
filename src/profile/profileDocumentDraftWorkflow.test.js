@@ -33,7 +33,7 @@ test('publication preparation remains explicit and CID verification is snapshot-
   assert.match(publicationSource, /Prepare publication/u);
   assert.match(publicationSource, /cidRef\.current = uploaded\.cid;[\s\S]*publication\.verifyCid\(snapshot, cidRef\.current/u);
   assert.match(publicationSource, /publication\.publish\(\)/u);
-  assert.match(publicationSource, /Your public images, text and shapes, composition layout, Keeper content and profile details/u);
+  assert.match(publicationSource, /Your public images, text and shapes, scape layout, Keeper content and profile details/u);
   assert.doesNotMatch(publicationSource, /CID \/ MANUAL FALLBACK|PUBLISH VERSION 9/u);
   assert.doesNotMatch(publicationSource, /OwnerRackBoard|profileRackPresentation|buildProfileDocumentV8/u);
 });

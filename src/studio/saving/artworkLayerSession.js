@@ -4,7 +4,7 @@ import { reorderCompositionArtwork } from '../composition/compositionLayerOrder.
 
 export function editArtworkLayers(store, profile, action, expectedGeneration = store.getGeneration(), presentation) {
   if (store.getProfileAddress() !== profile || store.getGeneration() !== expectedGeneration)
-    throw new Error('The composition changed. Select the layers again.');
+    throw new Error('The scape changed. Select the layers again.');
   const draft = store.getDraft(), layers = artworkLayers(draft);
   let next = { ...draft }, label = 'Order artwork';
   const ids = action.ids || layers.find(layer => layer.id === action.id)?.children || [action.id];
@@ -58,6 +58,6 @@ export function editArtworkLayers(store, profile, action, expectedGeneration = s
   if (JSON.stringify(next) === JSON.stringify(draft)) return true;
   if (!store.commitCompletedOperation(next, { expectedGeneration, historyLabel: label,
     ...(action.type === 'delete' && presentation ? { historyPresentation: presentation } : {}) }))
-    throw new Error('Could not save the layer change. Your composition is unchanged. Try again.');
+    throw new Error('Could not save the layer change. Your scape is unchanged. Try again.');
   return true;
 }

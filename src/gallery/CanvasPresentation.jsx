@@ -216,7 +216,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
                   </select></label>
                   {open && source ? <>{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is currently unavailable for this piece.</p>}
                     <button type="button" onClick={() => setSourceId(null)}>Clear highlight</button></>
-                    : <p>{sources.length ? 'Choose a piece to see its creator, description, attributes and source.' : 'No artwork sources in this composition.'}</p>}
+                    : <p>{sources.length ? 'Choose a piece to see its creator, description, attributes and source.' : 'No artwork sources in this scape.'}</p>}
                 </>}</Reveal>
                 <button type="button" title="Camera index" aria-label="Camera index" aria-expanded={indexOpen} onClick={() => setIndexOpen(!indexOpen)}><PanelRight size={16} /></button>
               </div>

@@ -32,7 +32,7 @@ const recordIds = draft => moduleKeys.flatMap(key => (draft[key] || []).map(item
 
 export function createCompositionEditorScope(rootStore, options = {}) {
   const documentId = options.documentId ?? rootStore.getCompositionId();
-  if (documentId !== rootStore.getCompositionId()) throw new Error('Reopen the composition to edit it.');
+  if (documentId !== rootStore.getCompositionId()) throw new Error('Reopen the scape to edit it.');
   const underlying = rootStore.getCompositionScope();
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
@@ -51,7 +51,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     return snapshot;
   };
   const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText) => {
-    if (!candidate || candidate.profileAddress !== profile) throw new Error('This composition is no longer active.');
+    if (!candidate || candidate.profileAddress !== profile) throw new Error('This scape is no longer active.');
     if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Bento cell is no longer available.');
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
@@ -100,7 +100,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     try { return underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText), opts); } catch (error) { return reject(error.code || 'invalid'); }
   };
   const mutate = (make, label, presentation, reconciliationOptions) => {
-    if (!writable()) throw new Error('This composition is no longer active.');
+    if (!writable()) throw new Error('This scape is no longer active.');
     const generation = underlying.getGeneration(), original = underlying.getSnapshot();
     const before = presentation ? reconcileCompositionCells(original,
       { ...original, canvas: compositionSpace(structuredClone(presentation), original.canvas) }) : original;
@@ -129,7 +129,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     getHistory: underlying.getHistory, getRecordState: underlying.getRecordState, getLastCommitFailure: () => commitFailure || underlying.getLastCommitFailure(),
     whenCommitted: underlying.whenCommitted,
     getBackupSnapshot(candidate) {
-      if (!current()) throw new Error('This composition is no longer active.');
+      if (!current()) throw new Error('This scape is no longer active.');
       return underlying.getBackupSnapshot(candidate);
     },
     subscribe: listener => {
@@ -186,13 +186,13 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       return true;
     },
     generateCellLayout(settings, seed, expectedGeneration) {
-      if (!current()) throw new Error('This composition is no longer active.');
-      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The composition changed. Close and reopen the layout generator to try again.');
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Close and reopen the layout generator to try again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Bento cell layout', undefined, { moveContents: true });
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
-      if (underlying.getGeneration() !== expectedGeneration) throw Error('The composition changed. Try the drag again.');
+      if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');
       if (textRecoveries(api, profile).length) throw Error(TEXT_RECOVERY_MESSAGE);
       let copies;
       mutate(value => {
@@ -203,8 +203,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       return copies;
     },
     editBento(action, args, expectedGeneration, presentation) {
-      if (!current()) throw new Error('This composition is no longer active.');
-      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The composition changed. Try the change again.');
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: drawCompositionBentoCell, placeCells: placeCompositionBentoCells, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell, moveCell: moveCompositionBentoCell,
         fitText: (value, cellId, id, enabled) => {
@@ -231,7 +231,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         if (!shape || shape.kind || !compositionModuleWindow(value, id)) throw new Error('Select an available rectangle.');
         if (value.cells.some(cell => cell.id === id)) return value;
         if (value.cells.some(cell => cell.members.includes(id))) throw new Error('Remove this shape from its cell before turning it into a cell.');
-        if (value.cells.length >= COMPOSITION_CELL_LIMIT) throw new Error(`A composition supports up to ${COMPOSITION_CELL_LIMIT} new cells.`);
+        if (value.cells.length >= COMPOSITION_CELL_LIMIT) throw new Error(`A scape supports up to ${COMPOSITION_CELL_LIMIT} new cells.`);
         return { ...value, cells: [...value.cells, { id, members: [], mobile: { columns: 2, height: Math.round(Math.max(80, Math.min(1200, compositionModuleWindow(value, id).height))) } }] };
       }, 'Turn rectangle into cell', presentation);
       return id;

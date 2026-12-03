@@ -31,7 +31,7 @@ export function assertRenderGeometry(geometry) {
   if (!geometry
     || !Number.isSafeInteger(geometry.columns) || geometry.columns < 1
     || !Number.isSafeInteger(geometry.rows) || geometry.rows < 1) {
-    throw new TypeError('Lattice rendering requires positive integer columns and rows');
+    throw new TypeError('Rendering requires positive integer columns and rows');
   }
   return geometry;
 }
@@ -90,12 +90,12 @@ export function projectCanonicalLatticeArtboard(artboard, viewport, framing = {}
   if (!artboard
     || !Number.isFinite(artboard.aspectWidth) || artboard.aspectWidth <= 0
     || !Number.isFinite(artboard.aspectHeight) || artboard.aspectHeight <= 0) {
-    throw new TypeError('Lattice rendering requires a positive artboard aspect ratio');
+    throw new TypeError('Rendering requires a positive artboard aspect ratio');
   }
   if (!viewport
     || !Number.isFinite(viewport.width) || viewport.width <= 0
     || !Number.isFinite(viewport.height) || viewport.height <= 0) {
-    throw new TypeError('Lattice rendering requires a positive viewport');
+    throw new TypeError('Rendering requires a positive viewport');
   }
   const fit = framing.fit === LATTICE_ARTBOARD_FITS.COVER
     ? LATTICE_ARTBOARD_FITS.COVER

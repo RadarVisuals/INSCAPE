@@ -1,6 +1,6 @@
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Grid2X2, Grid3X3, Image, Info, Redo2, Settings2, RectangleHorizontal, SquarePlus, Type, Undo2, Folder } from 'lucide-react';
+import { Camera, Ghost, Grid2X2, Grid3X3, Image, Info, Redo2, Settings2, RectangleHorizontal, SquarePlus, Type, Undo2 } from 'lucide-react';
 import SpaceToolbar from './SpaceToolbar.jsx';
 import './spaceCreation.css';
 import { useSpaceView } from './SpaceViewContext.js';
@@ -13,8 +13,8 @@ import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
 import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
 
-const ICONS = { cell: SquarePlus, 'camera-points': Folder, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2, keeper: Folder };
-const LABELS = { cell: 'Cell', 'camera-points': 'Camera points', text: 'Text', image: 'Image', shape: 'Rectangle', keeper: 'Keeper dock',
+const ICONS = { cell: SquarePlus, 'camera-points': Camera, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2, keeper: Ghost };
+const LABELS = { cell: 'Cell', 'camera-points': 'Camera points', text: 'Text', image: 'Image', shape: 'Rectangle', keeper: 'Keeper',
   'shape-grid': 'Grid' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';

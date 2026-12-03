@@ -116,7 +116,7 @@ test('Studio home, the manager and an editor keep their own return destinations'
   const profile = route('?view=' + A + '');
   const gallery = route('?view=' + A + '&canvas=1');
   assert.equal(studioOrigin(profile, A), 'Profile');
-  assert.equal(studioOrigin(gallery, A), 'Manage compositions');
+  assert.equal(studioOrigin(gallery, A), 'Scapes');
   assert.equal(studioOrigin(route('?view=' + A + '&tab=gallery'), A), 'Gallery');
   assert.equal(studioOrigin(studio, A, 'Profile'), 'Studio');
   assert.equal(studioOrigin(route('?view=' + A + '&editor=studio&work=composition:main'), A, 'Profile'), 'Profile');

@@ -191,7 +191,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
           memory={memory} removeAction={removeAction} onOpen={open} onEdit={onEdit ? edit : undefined} onManage={onSave ? manage : undefined} />
       </div>
       <div className="composition-overview-content">
-        <header className="composition-overview-heading"><h1>{collectionManager ? 'Works' : 'Gallery'}</h1>
+        <header className="composition-overview-heading"><h1>{collectionManager ? 'Scapes' : 'Gallery'}</h1>
           <div><p>{onEdit ? 'Your compositions, all in one place.' : 'Published compositions.'}</p><span>{items.length} {items.length === 1 ? 'composition' : 'compositions'}</span></div>
         </header>
         {editing && <section className="composition-overview-detail" aria-label="Canvas settings">{settings}</section>}

@@ -34,12 +34,12 @@ export function validatePublishedCompositions(document, validate, fail) {
   for (const entry of document.compositions) {
     try {
       const { content, ...details } = entry || {};
-      if (!hasAllowedKeys(details, DETAIL_KEYS) || !COMPOSITION_ID.test(details.id)) throw new Error('Invalid composition identity');
+      if (!hasAllowedKeys(details, DETAIL_KEYS) || !COMPOSITION_ID.test(details.id)) throw new Error('Invalid scape identity');
       assertCompositionName(details.name); assertCompositionIntroduction(details.introduction); assertThumbnailCrop(details.thumbnailCrop);
-      if (ids.has(details.id)) throw new Error('Duplicate composition');
+      if (ids.has(details.id)) throw new Error('Duplicate scape');
       ids.add(details.id);
       if (!content || typeof content !== 'object' || Array.isArray(content) || Object.keys(content).some(key => !COMPOSITION_CONTENT_KEYS.includes(key)))
-        throw new Error('Invalid composition content');
+        throw new Error('Invalid scape content');
       validate(compositionDocument(document, entry)).errors
         .forEach(error => fail(`compositions.${details.id}.${error.path}`, error.code, error.message));
     } catch (error) { fail('compositions', 'invalid_composition', error.message); }

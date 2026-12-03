@@ -163,7 +163,7 @@ export function validateStudioDraft(input) {
   if (Object.hasOwn(input, 'cameraPoints') && !validCameraPoints(input.cameraPoints, input)) fail('cameraPoints', 'invalid_space_index', 'Invalid camera points');
   if (Object.hasOwn(input, 'artworkLayers') && !validArtworkLayers(input.artworkLayers, input)) fail('artworkLayers', 'invalid_artwork_layers', 'Invalid artwork order or composition block');
   if (Object.hasOwn(input, 'canvasGroups') && !validCanvasGroups(input.canvasGroups, input)) fail('canvasGroups', 'invalid_space_groups', 'Invalid Groups');
-  if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions)) fail('companions', 'invalid_keepers', 'Invalid Keeper dock');
+  if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions)) fail('companions', 'invalid_keepers', 'Invalid Keeper');
   if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_keeper', 'Dock refers to an unavailable Keeper');
   if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts)) fail('texts', 'invalid_texts', 'Invalid Text module');
   if (Object.hasOwn(input, 'shapes') && !validShapes(input.shapes)) fail('shapes', 'invalid_shapes', 'Invalid Shape');

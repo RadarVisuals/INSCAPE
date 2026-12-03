@@ -61,8 +61,8 @@ test('Studio opens a published-only work and its linked source in one local save
   assert.equal(openStudioSpace(store, work.id, resolution), false);
   assert.deepEqual(store.getBackupSnapshot(), before);
   storage.setItem = write;
-  assert.throws(() => openStudioSpace(store, work.id, { ...resolution, status: 'INVALID' }), /no editable canvas/);
-  assert.throws(() => openStudioSpace(store, 'composition:unknown', resolution), /no editable canvas/);
+  assert.throws(() => openStudioSpace(store, work.id, { ...resolution, status: 'INVALID' }), /cannot be opened for editing/);
+  assert.throws(() => openStudioSpace(store, 'composition:unknown', resolution), /cannot be opened for editing/);
   const count = writes;
   assert.equal(openStudioSpace(store, work.id, resolution), true);
   assert.equal(writes, count + 1);
@@ -296,7 +296,7 @@ test('batch Gallery removal keeps the surviving works in one revision', () => {
   assert.deepEqual(result.identityPresentation, published.identityPresentation);
   assert.deepEqual(result.profile, published.profile);
   assert.deepEqual(parseProfileDocumentJson(canonicalSerializeProfileDocument(result)), result);
-  for (const invalid of [[], [first, first], [second, 'composition:missing']]) assert.throws(() => remove(invalid), /Select|selected work/);
+  for (const invalid of [[], [first, first], [second, 'composition:missing']]) assert.throws(() => remove(invalid), /Select|selected scape/);
   assert.throws(() => buildGalleryRemoval(result, [first, third]), /no longer in the published Gallery/);
   assert.deepEqual(published, original);
 

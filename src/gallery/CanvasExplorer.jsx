@@ -66,7 +66,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
       </div>
     </div>
-    {visitorHeader ? <aside id={infoId} data-rail-hidden={hideInfo || undefined} className="visitor-work-details" aria-label="Work details">
+    {visitorHeader ? <aside id={infoId} data-rail-hidden={hideInfo || undefined} className="visitor-work-details" aria-label="Scape details">
       <h1>{selected.name}</h1>
       {onEdit && <button type="button" className="gallery-edit-work"
         aria-label={`Edit ${selected.name} in Studio`} onClick={() => onEdit(selected.id, host.current)}>Edit in Studio</button>}

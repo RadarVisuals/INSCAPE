@@ -41,7 +41,7 @@ export default function ProfileOverview({ document: publication, works, writing,
     <PublicWorkspaceHeader model={model} account={account} current={current} toolbarRef={works && !writing ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
       onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
       onConnect={onConnect} onDisconnect={onDisconnect} />
-    {unavailableTarget && <p role="status" className="visitor-notice">That destination is no longer in this publication.</p>}
+    {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
       {writing ? <PublishedWriting /> : <>{!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}

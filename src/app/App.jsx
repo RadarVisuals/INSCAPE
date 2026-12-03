@@ -80,7 +80,7 @@ function App() {
   // continues loading inside that destination. Sign-in is immediately available.
   const route = navigation.route;
   const surface = destination.kind === 'public' ? (destination.target ? 'Composition' : destination.writing ? 'Writing' : destination.canvas ? 'Gallery' : 'Profile')
-    : route.curation ? 'Curation' : route.newComposition || route.canvas ? 'Manage compositions' : route.workId ? 'Editor' : route.editor ? 'Studio'
+    : route.curation ? 'Curation' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.motion;

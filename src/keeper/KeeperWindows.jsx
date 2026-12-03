@@ -70,7 +70,7 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
     if (!editable || !live.current) return false;
     try {
       const saved = store.keeper ? store.keeper.save(expected, changes) : saveKeeperDock(store, profileAddress, expected, changes);
-      if (!saved) throw new Error('The Keeper dock was not saved. Try again.');
+      if (!saved) throw new Error('The Keeper was not saved. Try again.');
       setError(''); return true;
     } catch (failure) {
       setError(failure.message);
@@ -97,7 +97,7 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
   const hasAsset = Boolean(record.asset);
   useEffect(() => {
     if (!editable || !registerTarget) return;
-    registerTarget(record.id, { get node() { return dock.current; }, label: hasAsset ? 'Replace Keeper artwork' : 'Give Keeper dock an inhabitant', placeAsset: acceptImage });
+    registerTarget(record.id, { get node() { return dock.current; }, label: hasAsset ? 'Replace Keeper artwork' : 'Give this Keeper an inhabitant', placeAsset: acceptImage });
     return () => registerTarget(record.id, null);
   }, [editable, registerTarget, record.id, hasAsset, acceptImage]);
   const retry = () => { setImageState({ src, status: 'loading' }); setAttempt(value => value + 1); };
@@ -117,7 +117,7 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
     },
     onClick: () => setTalking(value => !value) };
   return <div className="keeper-instance" data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat" data-keeper={record.id} data-keeper-phase={phase} data-keeper-movement={movement} data-suspended={suspended && !exiting || undefined} inert={suspended ? '' : undefined}>
-    <SpaceUtilityPanel dockId={record.id} label="Keeper dock" title="Keeper" moveLabel="Move Keeper dock window" titleContent={<strong title={record.name}>Keeper</strong>}
+    <SpaceUtilityPanel dockId={record.id} label="Keeper" title="Keeper" moveLabel="Move Keeper window" titleContent={<strong title={record.name}>Keeper</strong>}
       className="keeper-dock-window space-utility-panel" chrome="flat" hidden={suspended && !exiting} zIndex={85}
       headerActions={editable && <button ref={settingsButton} type="button" className="workflow-tactile-control keeper-settings-button" data-space-selection-tools aria-label="Keeper settings" title="Keeper settings" aria-expanded={Boolean(settings)}
         onClick={() => settings ? closeSettings() : setSettings(true)}><Settings2 size={14} strokeWidth={1.6} /></button>}

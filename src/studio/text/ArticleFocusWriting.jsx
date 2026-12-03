@@ -57,7 +57,7 @@ export default function ArticleFocusWriting({ children, active, onClose, editor,
       onClose={() => { if (active) onClose(); }}>
       <header className="text-focus-header">
         <div><strong>Focus writing</strong><span>{title || 'Untitled article'}</span></div>
-        <button type="button" onClick={onClose}>Return to composition</button>
+        <button type="button" onClick={onClose}>Return to scape</button>
       </header>
       <div className="text-focus-save">
         {saveError ? <p role="alert">{saveError} Return to composition to recover your edits.</p>

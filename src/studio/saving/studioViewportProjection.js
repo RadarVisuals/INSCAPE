@@ -18,15 +18,15 @@ export function projectStudioPlacement(placement, field) {
 export function projectStudioViewport(geometry, viewport, view = SYSTEM_WORKFLOW_DEFAULT_VIEW) {
   if (!Number.isSafeInteger(geometry?.columns) || geometry.columns < 1
     || !Number.isSafeInteger(geometry?.rows) || geometry.rows < 1) {
-    throw new TypeError('System Workflow projection requires positive integer geometry');
+    throw new TypeError('Projection requires positive integer geometry');
   }
   if (!positive(viewport?.width) || !positive(viewport?.height)) {
-    throw new TypeError('System Workflow projection requires a positive viewport');
+    throw new TypeError('Projection requires a positive viewport');
   }
   if (view?.zoomMode !== 'CONTAIN_REFERENCE'
     || !Number.isFinite(view.horizontalAnchor) || view.horizontalAnchor < 0 || view.horizontalAnchor > 1
     || !Number.isFinite(view.verticalAnchor) || view.verticalAnchor < 0 || view.verticalAnchor > 1) {
-    throw new TypeError('System Workflow projection requires a canonical view');
+    throw new TypeError('Projection requires a canonical view');
   }
   const cellSize = Math.min(viewport.width / geometry.columns, viewport.height / geometry.rows);
   const referenceWidth = geometry.columns * cellSize;

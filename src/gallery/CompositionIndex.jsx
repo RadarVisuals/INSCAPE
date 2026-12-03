@@ -84,10 +84,10 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
     </header>}
     <div className="composition-index-body">
       <aside id={railId + 'index'} data-rail-hidden={hideIndex || undefined} className="composition-index-sidebar" inert={disabled || expanded ? '' : undefined}>
-        <div className="composition-index-label"><h2>{visitorHeader ? 'Index' : 'Canvases'}</h2>
+        <div className="composition-index-label"><h2>Scapes</h2>
           {!visitorHeader && <span>{items.length}</span>}
         </div>
-        <nav className="composition-overview-list" aria-label="Canvases" ref={listRef}>
+        <nav className="composition-overview-list" aria-label="Scapes" ref={listRef}>
           {visibleItems.map((item, index) => {
             const active = selected.id === item.id;
             const remove = removeAction?.(item.id);
@@ -96,7 +96,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
               try { onRename(item.id, rename.name.trim()); finishRename(); }
               catch (failure) { setRowError(failure.message); input.current?.focus(); }
             }} onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); finishRename(); } }}>
-              <input ref={input} aria-label="Composition name" required maxLength={64} value={rename.name}
+              <input ref={input} aria-label="Scape name" required maxLength={64} value={rename.name}
                 onChange={event => setRename({ id: item.id, name: event.target.value })} />
               <button type="submit" aria-label="Save name" title="Save name"><Check size={14} /></button>
               <button type="button" aria-label="Cancel rename" title="Cancel rename" onClick={finishRename}><X size={14} /></button>
@@ -128,7 +128,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
           })}
         </nav>
         {rowError && <p role="alert">{rowError}</p>}
-        {visitorHeader && pageCount > 1 && <nav className="visitor-index-pages" aria-label="Index pages">
+        {visitorHeader && pageCount > 1 && <nav className="visitor-index-pages" aria-label="Scape pages">
           <span aria-live="polite">{start + 1}–{start + visibleItems.length} / {items.length}</span>
           <button type="button" aria-label="Previous index page" disabled={start === 0} onClick={() => setPage(start / worksPerPage - 1)}><ChevronLeft size={15} /></button>
           <button type="button" aria-label="Next index page" disabled={start + visibleItems.length >= items.length} onClick={() => setPage(start / worksPerPage + 1)}><ChevronRight size={15} /></button>

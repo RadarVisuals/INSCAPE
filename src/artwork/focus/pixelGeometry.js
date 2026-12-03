@@ -5,7 +5,7 @@ export const snapLatticePixelBoundary = (value) => Math.round(value);
 export function projectLatticePixelBoundary(field, axis, coordinate) {
   const origin = axis === 'column' ? field?.left : axis === 'row' ? field?.top : NaN;
   if (!Number.isFinite(origin) || !finitePositive(field?.cellSize) || !Number.isFinite(coordinate)) {
-    throw new TypeError('Lattice pixel projection requires a canonical field, axis, and coordinate');
+    throw new TypeError('Pixel projection requires a canonical field, axis, and coordinate');
   }
   return snapLatticePixelBoundary(origin + coordinate * (axis === 'row' ? field.rowSize ?? field.cellSize : field.cellSize));
 }
@@ -64,7 +64,7 @@ export function projectLatticeRasterBleedRectangle(rectangle, opening, bleed = 1
     || !Number.isFinite(rectangle.left) || !Number.isFinite(rectangle.top)
     || !Number.isFinite(opening.left) || !Number.isFinite(opening.top)
     || !finitePositive(bleed)) {
-    throw new TypeError('Lattice raster bleed requires positive rectangles and bleed');
+    throw new TypeError('Raster bleed requires positive rectangles and bleed');
   }
   let { left, top, width, height } = rectangle;
   const rectangleRight = rectangle.left + rectangle.width;

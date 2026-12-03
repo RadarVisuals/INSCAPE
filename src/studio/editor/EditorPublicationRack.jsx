@@ -32,8 +32,8 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
   }, [document, ids, props.profileAddress]);
   return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}>
     {() => <section className="owner-lattice-publication-rack__summary">
-      <p>{entries.length === 1 ? 'This work will be removed from Gallery.' : `${entries.length} works will be removed from Gallery in one publication.`}</p>
-      <ul aria-label="Selected works" className="gallery-removal-selection">{entries.map(entry =>
+      <p>{entries.length === 1 ? 'This scape will be removed from Gallery.' : `${entries.length} scapes will be removed from Gallery in one publication.`}</p>
+      <ul aria-label="Selected scapes" className="gallery-removal-selection">{entries.map(entry =>
         <li key={entry.id}><strong>{entry.name}</strong> <span>Removed from the current publication</span></li>)}</ul>
       <p>Local drafts stay on this device. You can delete them separately under Drafts on this device.</p>
     </section>}
@@ -59,7 +59,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const publishShared = sharedRequired || includeShared;
   const noSavedReplacement = replacementAvailable && store?.getRecordState().status === 'absent';
   const recordState = useMemo(() => {
-    if (noSavedReplacement) return { error: 'This device has no saved compositions for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
+    if (noSavedReplacement) return { error: 'This device has no saved scapes for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
     try { return { record: store?.getBackupSnapshot({ ...studioDraft, ...(canvas ? { canvas: canvas } : {}) }) }; }
     catch (error) { return { error: error.message }; }
   }, [store, studioDraft, canvas, noSavedReplacement]);
@@ -96,13 +96,13 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       {store && replacementAvailable && <section className="owner-lattice-publication-rack__summary">
         <h3>Replace invalid publication</h3>
         <p>The published document cannot be opened. You can publish a replacement from your local work.
-          The replacement includes only the compositions you select below, your local profile details and shared Keeper. Works missing from this list cannot be recovered from the invalid publication.</p>
+          The replacement includes only the scapes you select below, your local profile details and shared Keeper. Scapes missing from this list cannot be recovered from the invalid publication.</p>
         <label><input type="checkbox" checked={replaceInvalid} disabled={disabled || noSavedReplacement}
           onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} />{' '}
           Replace the invalid publication with my selected local content</label>
       </section>}
       {store && !noSavedReplacement && <section className="owner-lattice-publication-rack__summary">
-        <h3>Publish to Gallery</h3><p>Published works appear in Gallery. Drafts stay on this device until you publish them.</p>
+        <h3>Publish to Gallery</h3><p>Published scapes appear in Gallery. Drafts stay on this device until you publish them.</p>
         <fieldset disabled={disabled}><legend>Publication scope</legend>
           {changes.map(item => <div className="publication-work" role="group" aria-label={item.name} key={item.id}>
             <label><input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
@@ -110,15 +110,15 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
               {item.name} · {item.first ? 'First publication' : item.changed ? 'Update' : 'Published'}</label>
             {item.error && <small>{item.error}</small>}
           </div>)}
-          <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed compositions</button>
+          <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
           <label className="publication-shared"><input type="checkbox" checked={publishShared} disabled={sharedRequired}
             onChange={event => setIncludeShared(event.target.checked)} />{' '}Profile details and shared Keeper{sharedRequired ? ' (required)' : ''}</label>
         </fieldset>
-        <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No compositions'}{publishShared ? ' · profile details included' : ''}</p>
+        <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No scapes'}{publishShared ? ' · profile details included' : ''}</p>
       </section>}
       <section className="owner-lattice-publication-rack__summary">
         <h3>What goes live</h3>
-        <p>Your public images, text and shapes, composition layout, Keeper content and profile details.</p>
+        <p>Your public images, text and shapes, scape layout, Keeper content and profile details.</p>
         <h3>What stays private</h3>
         <p>Private layers, Library organisation, Layers tools, Activity, selections and local preferences stay private.</p>
         <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your INSCAPE profile presents them.</small>
@@ -218,7 +218,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     try {
       setSupportIssue(null);
       if (!snapshot) throw new Error('Prepare a snapshot before uploading.');
-      if (stale) throw new Error('The System Workflow changed; prepare a new snapshot.');
+      if (stale) throw new Error('Your scapes changed; prepare the publication again.');
       if (!cidRef.current) {
         setOperationPhase('CHECKING_ACCESS');
         setMessage('Checking upload access.');

@@ -131,7 +131,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     {pending && !pending.plan && <div className="studio-backup__preview">
       <strong>{collection || pending.backup.version === 2 ? 'Replace all of this profile’s local scapes?' : 'Replace this profile’s local scape?'}</strong>
       <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {summarizeStudioBackup(pending.backup.draft)}</p>
-      <p>This replaces public and private modules, content and saved composition layout. It clears local undo history. Download your current backup first if you want to keep it. It does not change your published profile.</p>
+      <p>This replaces public and private modules, content and saved scape layout. It clears local undo history. Download your current backup first if you want to keep it. It does not change your published profile.</p>
       <button className="workflow-tactile-control" type="button" disabled={disabled || recoveryPending} onClick={restore}>Replace with backup</button>
       <button className="workflow-tactile-control" type="button" onClick={() => { request.current++; setPending(null); setMessage(''); }}>Cancel restore</button>
     </div>}

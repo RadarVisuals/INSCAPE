@@ -91,7 +91,7 @@ export function studioOrigin(previous, address, saved) {
   if (previous?.kind !== 'profile' || previous.address !== address) return 'Gallery';
   if (previous.editor && !previous.workId) return 'Studio';
   if (previous.editor) return saved || 'Gallery';
-  if (previous.canvas) return 'Manage compositions';
+  if (previous.canvas) return 'Scapes';
   return previous.gallery || previous.canvas || previous.writing ? 'Gallery' : 'Profile';
 }
 

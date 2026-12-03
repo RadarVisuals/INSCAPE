@@ -42,7 +42,7 @@ export function openStudioSpace(store, id, resolution) {
   const document = ['RESOLVED', 'STALE'].includes(resolution?.status)
     && matchingDocument(resolution.document, store.getProfileAddress());
   const published = new Map(document ? publishedCompositions(document).map(entry => [entry.id, entry]) : []);
-  if (!published.has(id)) throw new Error('This work has no editable canvas in this workspace.');
+  if (!published.has(id)) throw new Error('This scape cannot be opened for editing here.');
 
   // Recover only this work and its missing linked sources, even for cyclic links.
   const required = new Set([id]);

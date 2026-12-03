@@ -48,7 +48,7 @@ export default function spaceCommands({
     {
       disabled: (draft.companions?.length || 0) >= MAX_KEEPER_DOCKS,
       id: 'keeper',
-      label: 'KEEPER DOCK',
+      label: 'KEEPER',
     },
   ];
   const runCommand = (id, placement) => {

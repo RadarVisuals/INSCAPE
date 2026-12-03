@@ -20,7 +20,7 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
     <div role="status" aria-live="polite" aria-atomic="true">
       {removedTitles.length > 1 ? <>
         <p>{removedTitles.length} works were removed from your published Gallery.</p>
-        <ul aria-label="Removed works">{removedTitles.map((title, index) => <li key={index}>{title}</li>)}</ul>
+        <ul aria-label="Removed scapes">{removedTitles.map((title, index) => <li key={index}>{title}</li>)}</ul>
       </> : <p>{removed ? <><strong>{removedTitles[0]}</strong> was removed from your published Gallery.</> : 'Your transaction is confirmed. Your public presentation is live.'}</p>}
     </div>
     <nav aria-label="Publication links">

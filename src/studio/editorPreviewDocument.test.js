@@ -35,7 +35,7 @@ test('Preview rejects cross-profile draft authority', () => {
   const other = createEmptyStudioDraft('0x3333333333333333333333333333333333333333', { generateId: () => 'other' });
   assert.throws(() => buildEditorPreviewDocument({
     assetRecords: [], profile: {}, profileAddress: PROFILE, studioDraft: other,
-  }), /profile document authority/);
+  }), /same profile as the document/);
 
 });
 

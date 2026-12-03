@@ -15,7 +15,7 @@ export default function CompositionPreview({ entry, snapshot, onClose }) {
     return () => node.close();
   }, []);
 
-  return <dialog ref={dialog} className="studio-composition-preview" aria-label="Composition preview"
+  return <dialog ref={dialog} className="studio-composition-preview" aria-label="Scape preview"
     onCancel={event => {
       if (event.target !== event.currentTarget) return;
       event.preventDefault();

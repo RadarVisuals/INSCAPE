@@ -46,9 +46,9 @@ export function compositionPublicationChanges(candidates, previous) {
 }
 export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
-  if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed composition or profile details.');
+  if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed scape or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
-    throw new Error('The selected composition is unavailable.');
+    throw new Error('The selected scape is unavailable.');
   const selected = candidates.filter(item => selectedIds.includes(item.id));
   const invalid = selected.find(item => item.error);
   if (invalid) throw new Error(invalid.name + ': ' + invalid.error);
@@ -60,7 +60,7 @@ export function buildCompositionPublication({ candidates, selectedIds, includeSh
     const index = compositions.findIndex(item => item.id === entry.id);
     if (index < 0) compositions.push(entry); else compositions[index] = entry;
   }
-  if (!compositions.length && !previous) throw new Error('Select a composition for the first publication.');
+  if (!compositions.length && !previous) throw new Error('Select a scape for the first publication.');
   return assertValidProfileDocument({ ...sharedProfileFields(includeShared ? current : previous), compositions,
     createdAt: previous?.createdAt || new Date(exportedAt).toISOString(), exportedAt: new Date(exportedAt).toISOString(),
     revision: (previous?.revision || 0) + 1 });
@@ -72,8 +72,8 @@ export function buildGalleryRemoval(previousVerifiedDocument, compositionIds, ex
   const document = assertValidProfileDocument(previousVerifiedDocument);
   const ids = Array.isArray(compositionIds) ? compositionIds : [compositionIds];
   const selection = new Set(ids);
-  if (!selection.size || selection.size !== ids.length) throw new Error('Select one or more distinct Gallery works.');
-  if (ids.some(id => !document.compositions.some(item => item.id === id))) throw new Error('A selected work is no longer in the published Gallery.');
+  if (!selection.size || selection.size !== ids.length) throw new Error('Select one or more distinct Gallery scapes.');
+  if (ids.some(id => !document.compositions.some(item => item.id === id))) throw new Error('A selected scape is no longer in the published Gallery.');
   document.compositions = document.compositions.filter(item => !selection.has(item.id));
   document.revision++;
   document.exportedAt = new Date(exportedAt).toISOString();

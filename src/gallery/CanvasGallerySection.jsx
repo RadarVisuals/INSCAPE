@@ -17,7 +17,7 @@ export default function CanvasGallerySection({ items, selectedId, onOpen, scroll
     host.current.querySelectorAll('[data-card-id]').forEach(card => observer.observe(card));
     return () => observer.disconnect();
   }, [items, scrollRoot]);
-  return <section ref={host} className="canvas-gallery-section" aria-label="Canvases" data-card-size={cardSize}>
+  return <section ref={host} className="canvas-gallery-section" aria-label="Scapes" data-card-size={cardSize}>
     <div className="composition-overview-cycle">
       {items.map(item => <CompositionOverviewCard key={item.id} item={item} visible={visible.has(item.id)}
         selected={item.id === selectedId} onOpen={onOpen} revealed={revealed === item.id} onReveal={() => setRevealed(item.id)} />)}

@@ -67,7 +67,7 @@ export function buildCompositionDocument({
   }
   const draft = currentStudioDraft(studioDraft);
   if (draft.profileAddress !== address) {
-    throw new TypeError('The System Workflow draft must match the profile document authority');
+    throw new TypeError('The draft must belong to the same profile as the document');
   }
   const created = timestamp(createdAt ?? 0, 'Document creation time');
   const exported = timestamp(exportedAt ?? createdAt ?? 0, 'Document export time');

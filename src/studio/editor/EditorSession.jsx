@@ -107,7 +107,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   };
   const prepareDocumentChange = () => {
     if (activation !== store.getActivation() || composition && !composition.isCurrent())
-      throw new Error('The active composition changed. Open its menu again.');
+      throw new Error('The active scape changed. Open its menu again.');
     if (saveBeforeRoute.current && !saveBeforeRoute.current())
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
@@ -153,7 +153,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   if (openingError) return <main className="published-profile-status" data-published-focus-fallback tabIndex={-1}>
     <StartupDestinationReady />
     <section className="published-profile-status__card">
-      <header><span>INSCAPE</span><h1>Composition unavailable</h1></header>
+      <header><span>INSCAPE</span><h1>Scape unavailable</h1></header>
       <div className="published-profile-status__body">
         <p role="alert">{openingError}</p>
         <button type="button" className="published-profile-retry" onClick={props.onReturnToWorks || props.onManageCompositions}>Back to {props.returnLabel || 'Studio'}</button>

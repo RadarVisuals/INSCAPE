@@ -50,7 +50,7 @@ export function summarizeStudioBackup(draft) {
   return [
     ['Text', draft.texts?.length || 0], ['Images', draft.imageModules?.length || 0],
     ['Shapes', draft.shapes?.length || 0],
-    ['Keeper docks', draft.companions?.length || 0],
+    ['Keepers', draft.companions?.length || 0],
     ['Groups', draft.canvasGroups?.length || 0],
     ['Bento cells', draft.cells?.length ?? 0],
   ].map(([name, count]) => `${count} ${name}`).join(' · ');

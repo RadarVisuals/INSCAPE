@@ -113,7 +113,7 @@ export default function useApplicationNavigation(authority) {
     if (!normalized || (current.current.gallery && !current.current.target && current.current.address === normalized)) return;
     if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
     else if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' }, { replace: true });
-    else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Manage compositions') navigate({ kind: 'profile', address: normalized, canvas: true }, { replace: true });
+    else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Scapes') navigate({ kind: 'profile', address: normalized, canvas: true }, { replace: true });
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Profile') navigate({ kind: 'profile', address: normalized }, { replace: true });
     else navigate({ kind: 'profile', address: normalized, gallery: true }, { replace: Boolean(current.current.editor) });
   }, [navigate]);

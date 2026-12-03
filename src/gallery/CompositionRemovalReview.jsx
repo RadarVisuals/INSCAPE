@@ -78,7 +78,7 @@ export default function CompositionRemovalReview({
                 canonicalSerializeProfileDocument(latest.document) !==
                 canonicalSerializeProfileDocument(request.document)
               )
-                throw new Error('Gallery has changed. Close this review and select the works again.');
+                throw new Error('Gallery has changed. Close this review and select the scapes again.');
             },
           }
         : null,
@@ -118,7 +118,7 @@ export default function CompositionRemovalReview({
               onClose();
               return;
             }
-            onComplete(`${request.ids.length} works removed from Gallery. Local drafts were kept.`);
+            onComplete(`${request.ids.length} scapes removed from Gallery. Local drafts were kept.`);
           }}
         />
       ) : (

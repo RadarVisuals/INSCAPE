@@ -164,7 +164,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
       render={(rect, frameId, flow, flowIndex, sourceRect) => paintLayer(id, cell, slide, inactive, rect, frameId, flow, flowIndex, sourceRect)} />
     : paintLayer(id, cell, slide, inactive);
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
-    <section ref={canvas} className="composition-document-canvas" aria-label="Composition layout" data-mobile={layout?.mobile || undefined}
+    <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame !== false || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1), '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-fill': composition.surface || undefined, '--composition-frame-fill-opacity': `${(composition.surfaceOpacity ?? 1) * 100}%`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
       {layout && layout.cells.map(cell => {

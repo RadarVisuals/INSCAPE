@@ -248,7 +248,7 @@ export function SpaceSession({
           publicationProfile,
           activeWork: documentNavigation?.items.find(item => item.id === compositionId) || {
             id: sharedStore.getCompositionId(),
-            name: 'Composition',
+            name: 'Scape',
           },
           publishedDocument,
         }),
@@ -597,7 +597,7 @@ export function SpaceSession({
         </SharedDisplayToolsProvider>
       </ContextToolbarProvider>
       {preview && (
-        <Suspense fallback={<p role="status">Opening composition preview.</p>}>
+        <Suspense fallback={<p role="status">Opening scape preview.</p>}>
           <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} onClose={closePreview} />
         </Suspense>
       )}
