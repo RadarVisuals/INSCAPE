@@ -14,7 +14,7 @@
  * @returns {{position?: Position, window?: Position} | undefined}
  */
 function frameEntry(layout, id, live) {
-  for (const key of /** @type {const} */ (['texts', 'imageModules', 'shapes', 'keeperDocks'])) {
+  for (const key of /** @type {const} */ (['texts', 'imageModules', 'shapes', 'companions'])) {
     const entry = layout[key]?.find(item => item.id === id);
     if (entry) return entry;
     const missing = live?.[key]?.find(item => item.id === id);
@@ -52,7 +52,7 @@ export function moveWorkbenchSelection(store, profileAddress, changes, presentat
   if (store.getProfileAddress() !== profileAddress || !store.hasWriteAccess()) throw new Error('This Workbench is no longer active.');
   if (store.getGeneration() !== expectedGeneration) throw new Error('The Workbench changed. Try the move again.');
   const draft = store.getDraft();
-  const base = draft.workbench || presentation;
+  const base = draft.canvas || presentation;
   if (!base) throw new Error('The Workbench layout is unavailable. Try again.');
   const workbench = structuredClone(base);
   const historyPresentation = structuredClone(base);
@@ -71,6 +71,6 @@ export function moveWorkbenchSelection(store, profileAddress, changes, presentat
   }
   if (!moved) return;
   const historyLabel = changes.length === 1 && changes[0].id.startsWith('image:') ? 'Move Image' : 'Move Workbench group';
-  if (!store.commitCompletedOperation({ ...draft, workbench }, { expectedGeneration, historyLabel, historyPresentation }))
+  if (!store.commitCompletedOperation({ ...draft, canvas: workbench }, { expectedGeneration, historyLabel, historyPresentation }))
     throw new Error('The selection could not be moved. Try again.');
 }

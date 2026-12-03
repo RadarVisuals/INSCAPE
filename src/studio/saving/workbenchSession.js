@@ -18,7 +18,7 @@ export function createWorkbenchSession({ store }) {
   }
   return Object.freeze({
     saveWorkbench(workbench) {
-      return transact(draft => ({ ...draft, workbench: structuredClone(workbench) }), { recordHistory: false });
+      return transact(draft => ({ ...draft, canvas: structuredClone(workbench) }), { recordHistory: false });
     },
   });
 }

@@ -30,7 +30,7 @@ test('capture is read-only; only explicit saving persists the layout through the
   assert.equal(entries.size, 0);
   assert.deepEqual(store.getDraft(), before);
   assert.equal(createWorkbenchSession({ store }).saveWorkbench(result.value), true);
-  assert.deepEqual(store.getDraft(), { ...before, workbench: result.value });
+  assert.deepEqual(store.getDraft(), { ...before, canvas: result.value });
 });
 
 test('a newly dropped Image retains its saved position before its lazy renderer reports a window', () => {
@@ -86,7 +86,7 @@ test('explicit publication capture accepts geometry only after save and invalida
   const captured = captureWorkbenchPresentation(input({ layout: cached, identityOpen: true })).value;
   const before = store.getSnapshot(), history = store.getHistory(), generation = store.getGeneration();
   const raw = storage.getItem(studioDraftKey(profile)), cache = storage.getItem(workbenchLayoutKey(profile));
-  assert.equal(before.workbench.identity.window.left, 28, 'preview capture alone does not accept authored geometry');
+  assert.equal(before.canvas.identity.window.left, 28, 'preview capture alone does not accept authored geometry');
   blocked = true;
   assert.throws(() => session.saveWorkbench(captured), /could not be saved/);
   assert.equal(store.getSnapshot(), before); assert.equal(store.getGeneration(), generation);
@@ -99,7 +99,7 @@ test('explicit publication capture accepts geometry only after save and invalida
   assert.deepEqual(store.getHistory(), history, 'Prepare layout saving adds no independent Undo step');
   assert.deepEqual(loadWorkbenchLayout(profile, store.getDraft(), storage), { layout: null, views: {} });
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
-  assert.equal(reopened.getDraft().workbench.identity.window.left, 211);
+  assert.equal(reopened.getDraft().canvas.identity.window.left, 211);
   const published = buildProfileDocumentV9({ profileAddress: profile, studioDraft: reopened.getDraft(), assetRecords: [] });
-  assert.equal(published.workbench.identity.window.left, 211);
+  assert.equal(published.canvas.identity.window.left, 211);
 });

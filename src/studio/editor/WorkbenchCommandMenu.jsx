@@ -10,6 +10,6 @@ export default function WorkbenchCommandMenu({ anchor, onCommand, ...props }) {
   const view = useWorkbenchView(), { offset } = useWorkbenchCamera();
   const [position] = useState(() => unprojectWorkbenchPosition({ left: anchor.x, top: anchor.y }, view.scale, offset));
   return <RackMenu {...props} anchor={anchor} onCommand={id => onCommand(id, {
-    position, workbench: view.getPresentation(),
+    position, canvas: view.getPresentation(),
   })} />;
 }

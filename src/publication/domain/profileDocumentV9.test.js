@@ -169,7 +169,7 @@ test('v9 validation is exact, v9-only, quantity bounded, and rejects private or 
     (value) => { value.documentType = 'OS_UNDERNEATH_PROFILE'; },
     (value) => { value.lattice = {}; },
     (value) => { value.miniApps = []; },
-    (value) => { value.workbench = { ...createDefaultWorkbenchPresentation(), miniApps: [] }; },
+    (value) => { value.canvas = { ...createDefaultWorkbenchPresentation(), miniApps: [] }; },
   ]) {
     const candidate = structuredClone(source);
     mutate(candidate);

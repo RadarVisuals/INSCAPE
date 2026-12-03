@@ -31,7 +31,7 @@ test('refresh holds each ambiguous destination until authority settles, even bef
   for (const profileAddress of [null, A, B]) {
     const pending = { status: 'pending', profileAddress, ownershipVerified: false };
     assert.deepEqual(resolveApplicationDestination(route(''), pending), { kind: 'pending', address: null });
-    for (const query of ['editor=studio', 'editor=studio&work=workbench:main', 'tab=curation', 'canvas=1', 'tab=gallery']) {
+    for (const query of ['editor=studio', 'editor=studio&work=composition:main', 'tab=curation', 'canvas=1', 'tab=gallery']) {
       assert.deepEqual(resolveApplicationDestination(route('?view=' + A + '&' + query), pending), { kind: 'pending', address: A });
     }
   }
@@ -84,15 +84,15 @@ test('the public Gallery always reads published work and the private manager req
 
 
 test('a selected published canvas opens only for its verified owner and round-trips through the URL', () => {
-  const edit = route('?view=' + A + '&editor=canvas&work=workbench%3Aanatomy');
+  const edit = route('?view=' + A + '&editor=canvas&work=composition%3Aanatomy');
   const publicWorks = { kind: 'public', address: A, canvas: true };
-  assert.deepEqual(resolveApplicationDestination(edit, owner), { kind: 'workbench', address: A, worksEditorId: 'workbench:anatomy' });
+  assert.deepEqual(resolveApplicationDestination(edit, owner), { kind: 'workbench', address: A, worksEditorId: 'composition:anatomy' });
   const href = applicationRouteUrl({ href: 'https://example.test/?canvas=1' }, edit);
   assert.deepEqual(readApplicationRoute(new URL(href, 'https://example.test')), edit);
   for (const authority of [signedOut, { ...owner, ownershipVerified: false }, { ...owner, profileAddress: B }]) {
     assert.deepEqual(resolveApplicationDestination(edit, authority), publicWorks);
   }
-  for (const value of ['', 'invalid', 'workbench:']) {
+  for (const value of ['', 'invalid', 'composition:']) {
     const malformed = route('?view=' + A + '&editor=canvas&work=' + value);
     assert.deepEqual(resolveApplicationDestination(malformed, owner), publicWorks);
     assert.deepEqual(resolveApplicationDestination(malformed, signedOut), publicWorks);
@@ -102,7 +102,7 @@ test('a selected published canvas opens only for its verified owner and round-tr
 
 test('Writing keeps the viewed identity and opens public content even for the owner', () => {
   const writing = { kind: 'profile', address: A, writing: true };
-  const href = applicationRouteUrl({ href: 'https://example.test/?editor=studio&work=workbench%3Amain' }, writing);
+  const href = applicationRouteUrl({ href: 'https://example.test/?editor=studio&work=composition%3Amain' }, writing);
   assert.deepEqual(route(new URL(href, 'https://example.test').search), writing);
   for (const viewer of [owner, signedOut]) {
     assert.deepEqual(resolveApplicationDestination(writing, viewer), { kind: 'public', address: A, writing: true });
@@ -119,7 +119,7 @@ test('Studio home, the manager and an editor keep their own return destinations'
   assert.equal(studioOrigin(gallery, A), 'Manage compositions');
   assert.equal(studioOrigin(route('?view=' + A + '&tab=gallery'), A), 'Gallery');
   assert.equal(studioOrigin(studio, A, 'Profile'), 'Studio');
-  assert.equal(studioOrigin(route('?view=' + A + '&editor=studio&work=workbench:main'), A, 'Profile'), 'Profile');
+  assert.equal(studioOrigin(route('?view=' + A + '&editor=studio&work=composition:main'), A, 'Profile'), 'Profile');
   assert.equal(studioOrigin(profile, B), 'Gallery');
   const create = route('?view=' + A + '&editor=studio&new=1');
   assert.equal(resolveApplicationDestination(create, owner).newComposition, true);

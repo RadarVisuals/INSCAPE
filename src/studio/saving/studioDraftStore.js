@@ -1,6 +1,6 @@
 // @ts-check
 import { authoredStorage, confirmWorkspaceSaved, hydrateWorkspace, workspaceSession } from './workspace/profileWorkspace.js';
-import { reconcileRemovedWorkbenchMembers } from './domain/workbenchGroups.js';
+import { reconcileRemovedWorkbenchMembers } from './domain/canvasGroups.js';
 import { assertLockedCellMembersUnchanged } from '../composition/compositionEditGuards.js';
 import { reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
 import { changesLockedArtwork, reconcileArtworkLayers } from './domain/artworkLayers.js';
@@ -30,7 +30,7 @@ import {
 
 export const SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION = 1;
 export const SYSTEM_WORKFLOW_DRAFT_KEY_PREFIX =
-  `inscape.system-workflow-draft.v${SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION}:`;
+  `inscape.compositions.v${SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION}:`;
 export { SYSTEM_WORKFLOW_RECORD_STATUS } from './readWorkbenchRecord.js';
 
 /** @param {string} code @param {string} message */
@@ -236,7 +236,7 @@ export function createStudioDraftStore({
     isCollection: () => isWorkbenchCollection(currentRecord),
     /** @returns {{id: import('../../types/workbench.js').WorkbenchId, name: string}[]} */
     listWorkbenches: () => isWorkbenchCollection(currentRecord)
-      ? /** @type {WorkbenchCollection} */ (currentRecord).workbenches.map(({ id, name }) => ({ id, name }))
+      ? /** @type {WorkbenchCollection} */ (currentRecord).compositions.map(({ id, name }) => ({ id, name }))
       : [{ id: FIRST_WORKBENCH_ID, name: 'Workbench 1' }],
     // The overview reads one selected composition without activating an editor.
     // Returned content shares only the store's immutable, validated records.
@@ -245,7 +245,7 @@ export function createStudioDraftStore({
       if (!isWorkbenchCollection(currentRecord)) return id === FIRST_WORKBENCH_ID
         ? Object.freeze({ id, name: 'Workbench 1', introduction: '', thumbnailCrop: null, draft: api.getSnapshot() }) : null;
       const collection = /** @type {WorkbenchCollection} */ (currentRecord);
-      const item = collection.workbenches.find(item => item.id === id);
+      const item = collection.compositions.find(item => item.id === id);
       return item ? Object.freeze({ id, name: item.name, introduction: item.introduction || '', thumbnailCrop: item.thumbnailCrop || null,
         draft: deepFreeze(projectWorkbenchDraft(collection, id)) }) : null;
     },
@@ -254,16 +254,16 @@ export function createStudioDraftStore({
       assertWorkbenchName(name); assertWorkbenchIntroduction(introduction);
       if (thumbnailCrop !== undefined) assertThumbnailCrop(thumbnailCrop);
       const collection = withCurrentLayout();
-      if (!collection.workbenches.some(item => item.id === id)) return false;
-      return persistCollection({ ...collection, workbenches: collection.workbenches.map(item => item.id === id
+      if (!collection.compositions.some(item => item.id === id)) return false;
+      return persistCollection({ ...collection, compositions: collection.compositions.map(item => item.id === id
         ? { ...item, name, introduction, ...(thumbnailCrop === undefined ? {} : { thumbnailCrop }) } : item) }, { checkEdits: true });
     },
     /** @param {import('../../types/workbench.js').WorkbenchId[]} ids */
     reorderWorkbenches(ids) {
       const collection = withCurrentLayout();
-      if (ids.length !== collection.workbenches.length || new Set(ids).size !== ids.length
-        || ids.some(id => !collection.workbenches.some(item => item.id === id))) return false;
-      return persistCollection({ ...collection, workbenches: ids.map(id => collection.workbenches.find(item => item.id === id)) }, { checkEdits: true });
+      if (ids.length !== collection.compositions.length || new Set(ids).size !== ids.length
+        || ids.some(id => !collection.compositions.some(item => item.id === id))) return false;
+      return persistCollection({ ...collection, compositions: ids.map(id => collection.compositions.find(item => item.id === id)) }, { checkEdits: true });
     },
     // Export the whole local collection; the supplied active view captures live
     // geometry without treating panel/camera state as another authored document.
@@ -274,18 +274,18 @@ export function createStudioDraftStore({
         : detached(draft);
     },
     /** @param {string} name @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation, layout?: 'canvas' | 'bento', generateId?: () => string}} [options] */
-    createWorkbench(name, { workbench, layout, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    createWorkbench(name, { canvas: workbench, layout, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertWorkbenchName(name);
       const collection = withCurrentLayout(workbench);
       const fresh = createStudioDraft(activeProfileAddress, layout);
       /** @type {import('../../types/workbench.js').WorkbenchId} */
-      const id = `workbench:${generateId()}`;
+      const id = `composition:${generateId()}`;
       const next = appendWorkbench(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
     /** @param {import('../../types/workbench.js').WorkbenchId} id @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation,
      * recovered?: { id: string, name: string, draft: WorkflowDraft, introduction: string, thumbnailCrop: import('../../types/workbench.js').ThumbnailCrop | null }[]}} [options] */
-    switchWorkbench(id, { workbench, recovered = [] } = {}) {
+    switchWorkbench(id, { canvas: workbench, recovered = [] } = {}) {
       if (!id) return false;
       if (id === workbenchId()) return true;
       let collection = withCurrentLayout(workbench);
@@ -294,7 +294,7 @@ export function createStudioDraftStore({
         collection = appendWorkbench(collection, item.id, item.name, item.draft,
           { introduction: item.introduction, thumbnailCrop: item.thumbnailCrop });
       }
-      if (!collection.workbenches.some(item => item.id === id)) return false;
+      if (!collection.compositions.some(item => item.id === id)) return false;
       return persistCollection({ ...collection, activeId: id }, { changeContext: true });
     },
     /** @param {import('../../types/workbench.js').WorkbenchId} id */
@@ -316,16 +316,16 @@ export function createStudioDraftStore({
       return true;
     },
     /** @param {string} name @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation}} [options] */
-    renameWorkbench(name, { workbench } = {}) {
+    renameWorkbench(name, { canvas: workbench } = {}) {
       assertWorkbenchName(name);
       const collection = withCurrentLayout(workbench);
-      return persistCollection({ ...collection, workbenches: collection.workbenches.map(item =>
+      return persistCollection({ ...collection, compositions: collection.compositions.map(item =>
         item.id === collection.activeId ? { ...item, name } : item) }, { checkEdits: Boolean(workbench) });
     },
     // Browsing within the mounted workspace keeps its editor handle. A real
     // departure still revokes it; both paths enforce the same transition guards.
     /** @param {undefined} _value @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation, retainEditor?: boolean}} [options] */
-    leaveWorkbench(_value, { workbench, retainEditor = false } = {}) {
+    leaveWorkbench(_value, { canvas: workbench, retainEditor = false } = {}) {
       return persistCollection(withCurrentLayout(workbench), { changeContext: !retainEditor, checkEdits: true });
     },
     /** @param {import('../../types/workbench.js').TransitionGuard} check */
@@ -490,7 +490,7 @@ export function createStudioDraftStore({
   /** @param {import('../../types/workbench.js').WorkbenchPresentation} [workbench] @returns {WorkbenchCollection} */
   function withCurrentLayout(workbench) {
     if (workbenchId() === null) return /** @type {WorkbenchCollection} */ (currentRecord);
-    const draft = workbench ? { ...api.getDraft(), workbench: detached(workbench) } : api.getDraft();
+    const draft = workbench ? { ...api.getDraft(), canvas: detached(workbench) } : api.getDraft();
     const validated = validateStoredDraft(draft, activeProfileAddress).value;
     if (!validated) throw new Error('The current Workbench layout is not ready. Finish the edit and try again.');
     return isWorkbenchCollection(currentRecord)
@@ -545,7 +545,7 @@ export function createStudioDraftStore({
       if (expectedGeneration !== generation || (!currentDraft && !restore)) return reject('stale');
       let validated;
       try {
-        const before = historyPresentation ? { ...currentDraft, workbench: historyPresentation } : recovered?.draft || currentDraft;
+        const before = historyPresentation ? { ...currentDraft, canvas: historyPresentation } : recovered?.draft || currentDraft;
         if (!restore && candidate && typeof candidate === 'object' && Object.hasOwn(candidate, 'composition')) return reject('invalid');
         const next = restore ? currentStudioDraft(candidate) : acceptHistory ? candidate : reconcileCompositionCells(before,
           reconcileArtworkLayers(before, reconcileRemovedWorkbenchMembers(before, candidate)), cellReconciliation);
@@ -583,7 +583,7 @@ export function createStudioDraftStore({
         && new TextEncoder().encode(raw).length > WORKBENCH_COLLECTION_LIMIT) return reject('invalid');
       // A destructive composition edit captures the departing live layout for
       // Undo in this same write. It cannot mutate content or claim a prior save.
-      const historyBefore = historyPresentation ? validateStoredDraft({ ...currentDraft, workbench: historyPresentation }, activeProfileAddress).value
+      const historyBefore = historyPresentation ? validateStoredDraft({ ...currentDraft, canvas: historyPresentation }, activeProfileAddress).value
         : recovered?.draft || currentDraft;
       if (historyPresentation && !historyBefore) return reject('invalid');
       const changes = recordHistory ? draftChanges(historyBefore, draft) : [];
@@ -595,7 +595,7 @@ export function createStudioDraftStore({
       if (changes.length) {
         const h = history(); h.redo = [];
         if (historyGroup?.entry && h.undo.at(-1) === historyGroup.entry) {
-          if (historyPresentation) historyGroup.before = { ...historyGroup.before, workbench: historyPresentation };
+          if (historyPresentation) historyGroup.before = { ...historyGroup.before, canvas: historyPresentation };
           historyGroup.entry.changes = draftChanges(historyGroup.before, draft);
           historySizes.delete(historyGroup.entry);
           if (!historyGroup.entry.changes.length) { h.undo.pop(); historyGroup.entry = null; }

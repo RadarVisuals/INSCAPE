@@ -15,11 +15,11 @@ const union = (a = [], b = []) => [...new Set([...a, ...b])];
 export const assetIds = library => union(library?.curatedAssetIds, library?.folders.flatMap(folder => folder.assetIds));
 const collection = draft => isWorkbenchCollection(draft) ? assertValidWorkbenchCollection(draft) : createWorkbenchCollection(currentLocalDraft(draft));
 
-export function visitCanvasReferences(workbenches, visit) {
-  const surfaces = workbenches.workbenches.flatMap(({ content }) => [content, content.composition]);
+export function visitCanvasReferences(compositions, visit) {
+  const surfaces = compositions.compositions.flatMap(({ content }) => [content, content.composition]);
   for (const surface of surfaces) for (const link of surface?.links || []) {
     for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})])
-      if (ref?.profileAddress === workbenches.profileAddress && ref.canvasId) visit(ref);
+      if (ref?.profileAddress === compositions.profileAddress && ref.compositionId) visit(ref);
   }
 }
 
@@ -28,13 +28,13 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
   const source = collection(incoming);
   const target = local && collection(local);
   if (!target) {
-    stats.new.push(...source.workbenches.map(item => item.name));
+    stats.new.push(...source.compositions.map(item => item.name));
     return source;
   }
-  const localById = new Map(target.workbenches.map(item => [item.id, item]));
+  const localById = new Map(target.compositions.map(item => [item.id, item]));
   // A seemingly identical canvas may link to an imported conflict. Copy that
   // dependent canvas too, so its local links never change destination.
-  const sourceIds = new Set(source.workbenches.map(item => item.id));
+  const sourceIds = new Set(source.compositions.map(item => item.id));
   const stems = new Map();
   const suffix = ' (' + copyLabel + ')';
   const copyOf = item => {
@@ -43,18 +43,18 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
       copy.id = ids.get(item.id);
       copy.name = item.name.slice(0, 64 - suffix.length).trimEnd() + suffix;
     }
-    visitCanvasReferences({ ...source, workbenches: [copy] }, ref => { ref.canvasId = ids.get(ref.canvasId) ?? ref.canvasId; });
+    visitCanvasReferences({ ...source, compositions: [copy] }, ref => { ref.compositionId = ids.get(ref.compositionId) ?? ref.compositionId; });
     return copy;
   };
   let previousCount;
   do {
     previousCount = ids.size;
-    for (const [index, item] of source.workbenches.entries()) {
+    for (const [index, item] of source.compositions.entries()) {
       if (!localById.has(item.id) || ids.has(item.id)) continue;
       let copy = !equivalent(localById.get(item.id), item);
-      visitCanvasReferences({ ...source, workbenches: [item] }, ref => { if (ids.has(ref.canvasId)) copy = true; });
+      visitCanvasReferences({ ...source, compositions: [item] }, ref => { if (ids.has(ref.compositionId)) copy = true; });
       if (copy) {
-        const stem = importKey ? 'workbench:' + copyLabel + '-' + importKey + '-' + index : 'workbench:' + crypto.randomUUID();
+        const stem = importKey ? 'composition:' + copyLabel + '-' + importKey + '-' + index : 'composition:' + crypto.randomUUID();
         stems.set(item.id, stem); ids.set(item.id, stem);
       }
     }
@@ -64,7 +64,7 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
   let reassigned;
   do {
     reassigned = false;
-    for (const item of source.workbenches) {
+    for (const item of source.compositions) {
       if (!ids.has(item.id)) continue;
       const stem = stems.get(item.id);
       let id = ids.get(item.id), suffix = Number(id.slice(stem.length + 1)) || 1;
@@ -80,7 +80,7 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
     if (!Object.hasOwn(target.shared, key)) shared[key] = structuredClone(value);
     else if (!equivalent(target.shared[key], value)) stats.conflicts.push('Shared Studio ' + key + ' (local kept)');
   }
-  for (const item of source.workbenches) {
+  for (const item of source.compositions) {
     if (localById.has(item.id) && !ids.has(item.id)) { stats.identical.push(item.name); continue; }
     const copy = copyOf(item);
     if (localById.has(copy.id)) { stats.identical.push(copy.name); continue; }
@@ -89,7 +89,7 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
     added.push(copy);
   }
   Object.assign(target.shared, shared);
-  target.workbenches.push(...added);
+  target.compositions.push(...added);
   if (target.activeId === null && added.length) target.activeId = ids.get(source.activeId) ?? source.activeId;
   return target;
 }
@@ -157,7 +157,7 @@ function mergeLibrary(local, incoming, stats) {
 
 export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) {
   const stats = { new: [], identical: [], conflicts: [] }, ids = new Map();
-  const workbenches = mergeWorks(local.workbenches, incoming.workbenches, stats, ids, copyLabel, importKey);
+  const compositions = mergeWorks(local.compositions, incoming.compositions, stats, ids, copyLabel, importKey);
   const library = mergeLibrary(local.library, incoming.library, stats);
   const contexts = new Map(structuredClone(local.textRecovery || []));
   for (const [context, entries] of incoming.textRecovery || []) {
@@ -171,5 +171,5 @@ export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) 
     }
     contexts.set(dest, merged);
   }
-  return { workspace: { library, workbenches, textRecovery: contexts.size ? [...contexts] : null }, stats };
+  return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null }, stats };
 }

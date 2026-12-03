@@ -40,7 +40,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
   </PublicationDelivery>;
 }
 
-function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, workbench,
+function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: workbench,
   preparationError, store, ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
@@ -60,12 +60,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const noSavedReplacement = replacementAvailable && store?.getRecordState().status === 'absent';
   const recordState = useMemo(() => {
     if (noSavedReplacement) return { error: 'This device has no saved compositions for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
-    try { return { record: store?.getBackupSnapshot({ ...studioDraft, ...(workbench ? { workbench } : {}) }) }; }
+    try { return { record: store?.getBackupSnapshot({ ...studioDraft, ...(workbench ? { canvas: workbench } : {}) }) }; }
     catch (error) { return { error: error.message }; }
   }, [store, studioDraft, workbench, noSavedReplacement]);
   const record = recordState.record;
   const referenceIds = useMemo(() => {
-    const drafts = isWorkbenchCollection(record) ? record.workbenches.map(item => projectWorkbenchDraft(record, item.id)) : record ? [record] : [];
+    const drafts = isWorkbenchCollection(record) ? record.compositions.map(item => projectWorkbenchDraft(record, item.id)) : record ? [record] : [];
     return [...new Set(drafts.map(draft => draft.identityPresentation.avatar.stableAssetId).filter(Boolean))];
   }, [record]);
   const browser = useLibraryBrowser(profileAddress, false, referenceIds);
@@ -82,7 +82,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous }),
     [candidates, selectedChanges, publishShared, previous]);
 
-  const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, workbench }),
+  const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: workbench }),
     [publicationAssets, profile, profileAddress, studioDraft, workbench]);
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0), prepared) => {
     if (preparationError) throw new Error(preparationError);
@@ -191,7 +191,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       setOperationPhase('PREPARING');
       if (!draftFingerprint) throw new Error(draftState.error || 'The public System Workflow is not ready');
       const next = buildSnapshot(new Date(), snapshot);
-      if (!galleryRemoval && onSaveWorkbench && !onSaveWorkbench(next.workbench)) throw new Error('The Workbench setup could not be saved.');
+      if (!galleryRemoval && onSaveWorkbench && !onSaveWorkbench(next.canvas)) throw new Error('The Workbench setup could not be saved.');
       snapshotRef.current = next;
       snapshotDraftFingerprintRef.current = draftFingerprint;
       snapshotGenerationRef.current += 1;

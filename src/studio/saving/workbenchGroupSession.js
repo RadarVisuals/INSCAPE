@@ -1,19 +1,19 @@
 import { WORKBENCH_EDITING_BOUNDS } from './domain/workbenchArea.js';
 import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
-import { WORKBENCH_GROUP_STACK_SIZE } from './domain/workbenchGroups.js';
-import { MAX_WORKBENCH_GROUPS, validWorkbenchGroupName, validWorkbenchGroups } from './domain/workbenchGroups.js';
+import { WORKBENCH_GROUP_STACK_SIZE } from './domain/canvasGroups.js';
+import { MAX_WORKBENCH_GROUPS, validWorkbenchGroupName, validWorkbenchGroups } from './domain/canvasGroups.js';
 
 export function editWorkbenchGroups(store, profileAddress, action) {
   if (!store || store.getProfileAddress() !== profileAddress) throw new Error('This Workbench is no longer active.');
   const generation = store.getGeneration(), draft = store.getDraft();
-  let groups = draft.workbenchGroups || [];
+  let groups = draft.canvasGroups || [];
   const original = groups.find(group => group.id === action.id);
   if (action.type !== 'create' && (!original || JSON.stringify(original) !== JSON.stringify(action.expected)))
     throw new Error('This group changed. Reopen it and try again.');
   let id = action.id, label;
   if (action.type === 'create') {
     if (groups.length >= MAX_WORKBENCH_GROUPS) throw new Error(`A Workbench can have up to ${MAX_WORKBENCH_GROUPS} groups.`);
-    id = `workbench-group:${globalThis.crypto.randomUUID()}`;
+    id = `canvas-group:${globalThis.crypto.randomUUID()}`;
     groups = [...groups, { id, name: action.name.trim(), memberIds: [...action.memberIds] }];
     label = 'Create Workbench group';
   } else if (action.type === 'rename') {
@@ -42,8 +42,8 @@ export function editWorkbenchGroups(store, profileAddress, action) {
   } else throw new Error('Unknown group action.');
   if (groups.some(group => !validWorkbenchGroupName(group.name))) throw new Error('Choose a group name between 1 and 48 characters.');
   if (!validWorkbenchGroups(groups, draft)) throw new Error('Each available module can belong to one group. Remove it from its current group first.');
-  if (JSON.stringify(groups) === JSON.stringify(draft.workbenchGroups || [])) return id;
-  if (!store.commitCompletedOperation({ ...draft, workbenchGroups: groups }, { expectedGeneration: generation, historyLabel: label }))
+  if (JSON.stringify(groups) === JSON.stringify(draft.canvasGroups || [])) return id;
+  if (!store.commitCompletedOperation({ ...draft, canvasGroups: groups }, { expectedGeneration: generation, historyLabel: label }))
     throw new Error('The group could not be saved. Your saved work is unchanged; try again.');
   return id;
 }

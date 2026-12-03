@@ -13,7 +13,7 @@ function fixture() {
   const draft = createStudioDraft(profile, 'bento');
   for (const [id, visibility] of [['text:public', 'PUBLIC'], ['text:private', 'PRIVATE'], ['text:hidden', 'PUBLIC']]) {
     draft.texts.push({ id, visibility, article: createArticle(id) });
-    draft.workbench.texts.push(createTextPresentation(id));
+    draft.canvas.texts.push(createTextPresentation(id));
     draft.artworkLayers.push(id);
   }
   const [visible, hidden] = draft.cells;
@@ -25,9 +25,9 @@ function fixture() {
   hidden.members = ['text:hidden'];
   hidden.content = 'link:private';
   draft.links = [{ id: 'link:private', kind: 'source', destination: null,
-    source: { profileAddress: profile, canvasId: 'workbench:private', moduleId: 'text:source' } }];
+    source: { profileAddress: profile, compositionId: 'composition:private', moduleId: 'text:source' } }];
   draft.shapes.find(shape => shape.id === hidden.id).visibility = 'PRIVATE';
-  draft.workbench.lockedLayerIds = ['text:private'];
+  draft.canvas.lockedLayerIds = ['text:private'];
   return assertValidStudioDraft(draft);
 }
 const publish = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft });
@@ -39,10 +39,10 @@ test('publication excludes private cells and their contents; local recovery reta
   const local = restore(document, draft);
   for (const key of ['texts', 'cells', 'links', 'artworkLayers']) assert.deepEqual(local[key], draft[key]);
   for (const key of ['texts', 'shapes', 'imageModules']) assert.deepEqual(
-    Object.fromEntries(local.workbench[key].map(item => [item.id, item])),
-    Object.fromEntries(draft.workbench[key].map(item => [item.id, item])));
-  assert.deepEqual(local.workbench.area, draft.workbench.area);
-  assert.deepEqual(local.workbench.lockedLayerIds, draft.workbench.lockedLayerIds);
+    Object.fromEntries(local.canvas[key].map(item => [item.id, item])),
+    Object.fromEntries(draft.canvas[key].map(item => [item.id, item])));
+  assert.deepEqual(local.canvas.area, draft.canvas.area);
+  assert.deepEqual(local.canvas.lockedLayerIds, draft.canvas.lockedLayerIds);
   assert.deepEqual(draft, before);
   const fresh = restore(document);
   assert.deepEqual(fresh.texts.map(item => item.id), ['text:public']);
@@ -59,7 +59,7 @@ test('restoring a changed public cell preserves private member slides, constrain
   assert.equal(local.texts[0].article.title, 'New public title');
   assert.equal(slideOf(cell, 'text:private'), 2);
   for (const key of ['fitText', 'memberAnchors', 'lockedMembers']) assert.deepEqual(cell[key], draft.cells[0][key]);
-  assert.deepEqual(local.workbench.texts.find(item => item.id === 'text:private'), draft.workbench.texts.find(item => item.id === 'text:private'));
+  assert.deepEqual(local.canvas.texts.find(item => item.id === 'text:private'), draft.canvas.texts.find(item => item.id === 'text:private'));
   assert.doesNotThrow(() => assertValidStudioDraft(local));
 });
 
@@ -67,12 +67,12 @@ test('linked frames and paginated text survive the same public projection and fr
   const draft = createStudioDraft(profile, 'bento');
   for (const [id, pagination] of [['text:linked', undefined], ['text:pages', 'pages']]) {
     draft.texts.push({ id, article: createArticle(id), visibility: 'PUBLIC', ...(pagination ? { pagination } : {}) });
-    draft.workbench.texts.push(createTextPresentation(id));
+    draft.canvas.texts.push(createTextPresentation(id));
     draft.artworkLayers.push(id);
   }
-  draft.workbench.texts[0].frames = [{ id: 'text-frame:continued', window: { left: 800, top: 300, width: 400, height: 300 } }];
+  draft.canvas.texts[0].frames = [{ id: 'text-frame:continued', window: { left: 800, top: 300, width: 400, height: 300 } }];
   const document = publish(draft), recovered = restore(document);
-  assert.deepEqual(recovered.workbench.texts, draft.workbench.texts);
+  assert.deepEqual(recovered.canvas.texts, draft.canvas.texts);
   assert.deepEqual(recovered.texts, draft.texts);
   assert.deepEqual(recovered.cells, draft.cells);
   assert.equal(Object.hasOwn(document, 'composition'), false);

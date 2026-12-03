@@ -7,6 +7,6 @@ export function validSharedTools(value) {
     && typeof value.layers === 'boolean' && typeof value.metadata === 'boolean' && validInstrumentWindows(value.windows, ['layers', 'metadata', 'appearance']);
 }
 export function restoreSharedTools(views = {}) {
-  if (validSharedTools(views['workbench:tools'])) return views['workbench:tools'];
+  if (validSharedTools(views['ui:tools'])) return views['ui:tools'];
   return defaultSharedTools();
 }

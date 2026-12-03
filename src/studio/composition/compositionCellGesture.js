@@ -22,7 +22,7 @@ export function createCellClusterGesture(origin, ids, scale, gridStep = WORKBENC
   const distance = (delta, side, bypass) => {
     if (bypass || !delta) return Math.round(delta / scale);
     const edge = Math.min(...bounds.map(frame => frame[side]));
-    const start = origin.workbench.area[side] + padding;
+    const start = origin.canvas.area[side] + padding;
     return Math.round((edge + delta / scale - start) / gridStep) * gridStep + start - edge;
   };
   let started = false;
@@ -53,7 +53,7 @@ export function createCompositionCellGesture(origin, id, edge, scale, gridStep =
   const frame = compositionModuleWindow(origin, id), { gap, padding } = compositionBentoSettings(origin);
   if (!frame || !origin.cells.some(c => c.id === id) || !Number.isFinite(scale) || scale <= 0
     || edge && !['n','ne','e','se','s','sw','w','nw'].includes(edge)) throw new Error('Choose a cell gesture.');
-  const gridOrigin = { left: origin.workbench.area.left + padding, top: origin.workbench.area.top + padding };
+  const gridOrigin = { left: origin.canvas.area.left + padding, top: origin.canvas.area.top + padding };
   let current = origin, matches = {}, started = false;
   return (delta, bypass = false, push = false) => {
     if (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)) throw new Error('Choose a valid pointer position.');

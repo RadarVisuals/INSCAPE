@@ -29,7 +29,7 @@ export function WorkbenchAreaProvider({ children, store, groupContent }) {
     store?.subscribe || noSubscribe,
     store?.getSnapshot || (() => groupContent || empty)
   );
-  const saved = useMemo(() => workbenchArea(draft.workbench), [draft.workbench]);
+  const saved = useMemo(() => workbenchArea(draft.canvas), [draft.canvas]);
   const [outsideVisible, setOutsideVisible] = useState(false);
   const [canvasHost, setCanvasHost] = useState(null);
   // A drag preview is disposable and scoped to the exact draft it started on.

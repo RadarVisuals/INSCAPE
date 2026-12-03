@@ -30,7 +30,7 @@ export function canvasPublicationCandidates({ record, assetRecords, profile }) {
   const collection = isWorkbenchCollection(record) ? record : createWorkbenchCollection(record);
   const build = draft => buildProfileDocumentV9Candidate({ studioDraft: draft, profileAddress: collection.profileAddress,
     profileIdentity: profile, assetRecords });
-  const candidates = collection.workbenches.map(item => {
+  const candidates = collection.compositions.map(item => {
     try {
       const document = build(projectWorkbenchDraft(collection, item.id));
       const content = canvasContent(document);

@@ -39,7 +39,7 @@ test('Library replacement retains the Image frame and identity, never appends, a
   assert.equal(after.imageModules.length, 1);
   assert.deepEqual(after.imageModules[0].artwork, replacement);
   assert.deepEqual({ ...after.imageModules[0], artwork: original.artwork }, original);
-  assert.deepEqual(after.workbench, before.workbench);
+  assert.deepEqual(after.canvas, before.canvas);
   assert.deepEqual(before.imageModules[0], original, 'replacement does not mutate the prior draft');
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
@@ -70,7 +70,7 @@ test('Image duplication preserves every crop, transform, source and size through
   const workbench = { ...createDefaultWorkbenchPresentation(), imageModules: [
     { id: original.id, open: true, position: { left: 700.25, top: 2100.5 } },
   ] };
-  const id = duplicateImageModule(f.store, profile, original, { workbench });
+  const id = duplicateImageModule(f.store, profile, original, { canvas: workbench });
   const after = f.store.getDraft(), copy = after.imageModules[1];
   assert.notEqual(id, original.id); assert.equal(copy.id, id);
   assert.equal(copy.name, 'Cropped creature copy');
@@ -79,7 +79,7 @@ test('Image duplication preserves every crop, transform, source and size through
   assert.deepEqual(after.imageModules[0], original);
   assert.notEqual(copy.artwork.id, original.artwork.id);
   assert.deepEqual({ ...copy.artwork, id: original.artwork.id }, original.artwork);
-  assert.deepEqual(after.workbench.imageModules, [...workbench.imageModules,
+  assert.deepEqual(after.canvas.imageModules, [...workbench.imageModules,
     { id, open: true, position: { left: 724.25, top: 2124.5 } }]);
   assert.equal(f.store.getHistory().undo, 'Duplicate Image');
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
@@ -87,7 +87,7 @@ test('Image duplication preserves every crop, transform, source and size through
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
   const document = documentFor(after);
   assert.deepEqual(document.imageModules[1].artwork, copy.artwork);
-  assert.deepEqual(document.workbench.imageModules, after.workbench.imageModules);
+  assert.deepEqual(document.canvas.imageModules, after.canvas.imageModules);
   assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(document, after).imageModules, after.imageModules);
   const edited = structuredClone(copy); edited.artwork.crop.x = .9;
   assert.ok(saveImageModule(f.store, profile, copy, edited));
@@ -106,8 +106,8 @@ test('Image duplication rejects stale, wrong-profile and failed saves without a 
   const id = duplicateImageModule(f.store, profile, record, { position: { left: 7990, top: 7990 } });
   const after = f.store.getDraft(), copy = after.imageModules.find(item => item.id === id);
   assert.equal(copy.visibility, 'PRIVATE'); assert.equal(copy.artwork, null);
-  assert.deepEqual(after.workbench.imageModules.find(item => item.id === id).position, { left: 1992 - copy.width, top: 3992 - copy.height });
-  assert.deepEqual(after.workbench.imageModules.find(item => item.id === record.id), before.workbench.imageModules[0], 'duplicating preserves the saved source placement');
+  assert.deepEqual(after.canvas.imageModules.find(item => item.id === id).position, { left: 1992 - copy.width, top: 3992 - copy.height });
+  assert.deepEqual(after.canvas.imageModules.find(item => item.id === record.id), before.canvas.imageModules[0], 'duplicating preserves the saved source placement');
 });
 
 test('Image duplication respects the existing sixteen-module limit', () => {
@@ -128,9 +128,9 @@ test('Library drop creates artwork and its exact window in one undoable operatio
   assert.equal(record.artwork.asset.media.url, selectedMedia.url);
   assert.equal(record.artwork.asset.stableAssetId, assets[0].id);
   assert.deepEqual(record.artwork.crop, resolved.crop, 'new Image retains the same filling crop as a Library artwork');
-  assert.deepEqual(after.workbench.imageModules, [{ id, open: true, position: placed.position }]);
+  assert.deepEqual(after.canvas.imageModules, [{ id, open: true, position: placed.position }]);
   assert.deepEqual(documentFor(after).imageModules[0].artwork, record.artwork);
-  assert.deepEqual(documentFor(after).workbench.imageModules, after.workbench.imageModules);
+  assert.deepEqual(documentFor(after).canvas.imageModules, after.canvas.imageModules);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
@@ -174,7 +174,7 @@ test('changing an Image canvas ratio preserves Fit inside and authored crops thr
   assert.deepEqual(resized.artwork, fitted.artwork, 'the selected Fit inside mode remains selected');
   assert.equal(resized.width, 978);
   assert.equal(resized.height, 552);
-  assert.deepEqual(after.workbench.imageModules[0].position, { left: 3576, top: 1392 });
+  assert.deepEqual(after.canvas.imageModules[0].position, { left: 3576, top: 1392 });
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
 });
@@ -199,27 +199,27 @@ test('public Image preserves crop, transforms and provenance; older publication 
   addImageModule(f.store, profile); addImageModule(f.store, profile);
   const draft = f.store.getDraft(); draft.imageModules[0] = { ...draft.imageModules[0], width: 64, height: 600, artwork: artwork('a'), visibility: 'PUBLIC' };
   draft.imageModules[1].artwork = artwork('private');
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map((item, index) => createImagePresentation(item.id, index)) };
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map((item, index) => createImagePresentation(item.id, index)) };
   const doc = documentFor(draft);
-  assert.equal(doc.imageModules.length, 1); assert.equal(doc.workbench.imageModules.length, 1);
+  assert.equal(doc.imageModules.length, 1); assert.equal(doc.canvas.imageModules.length, 1);
   assert.equal(countProfileDocumentV9Assets(doc), 1);
   assert.deepEqual(doc.imageModules[0].artwork, draft.imageModules[0].artwork);
   const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
   assert.deepEqual(restored.imageModules, draft.imageModules);
   const previous = reconcileStudioDraftFromProfileDocumentV9(old, draft);
   assert.ok(previous.imageModules.every(item => item.visibility === 'PRIVATE'));
-  assert.deepEqual(previous.workbench.imageModules, draft.workbench.imageModules);
-  const broken = structuredClone(doc); broken.workbench.imageModules[0].id = 'image:missing';
+  assert.deepEqual(previous.canvas.imageModules, draft.canvas.imageModules);
+  const broken = structuredClone(doc); broken.canvas.imageModules[0].id = 'image:missing';
   assert.throws(() => assertValidProfileDocumentV9(broken));
 });
 test('Image deletion is atomic with its saved layout', () => {
   const { store } = fixture(); addImageModule(store, profile);
   const image = store.getDraft().imageModules[0];
   assert.deepEqual(store.getDraft().imageModules[0], image);
-  const draft = store.getDraft(); draft.workbench = { ...createDefaultWorkbenchPresentation(), imageModules: [createImagePresentation(image.id)] };
+  const draft = store.getDraft(); draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: [createImagePresentation(image.id)] };
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration() }));
   assert.ok(removeWorkbenchModule(store, profile, 'image', image));
-  assert.deepEqual(store.getDraft().imageModules, []); assert.deepEqual(store.getDraft().workbench.imageModules, []);
+  assert.deepEqual(store.getDraft().imageModules, []); assert.deepEqual(store.getDraft().canvas.imageModules, []);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft().imageModules[0], image);
 });
 test('bounds reject malformed content and inspection preserves authored data', () => {

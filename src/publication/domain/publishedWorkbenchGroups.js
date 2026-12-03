@@ -1,4 +1,4 @@
-import { MAX_WORKBENCH_GROUPS, validWorkbenchGroups, workbenchGroupModules } from '../../studio/saving/domain/workbenchGroups.js';
+import { MAX_WORKBENCH_GROUPS, validWorkbenchGroups, workbenchGroupModules } from '../../studio/saving/domain/canvasGroups.js';
 
 // Project from already-filtered public modules. Names, ordering, counts and
 // preview sources therefore cannot expose private membership indirectly.
@@ -21,8 +21,8 @@ export function validPublishedWorkbenchGroups(groups, document) {
 // members take precedence over an imported public group. Private members of a
 // restored public group are retained locally, never added to its public copy.
 export function restorePublishedWorkbenchGroups(document, current, restored) {
-  if (!document.workbenchGroups && !current?.workbenchGroups) return undefined;
-  const incoming = document.workbenchGroups || [], previous = current?.workbenchGroups || [];
+  if (!document.canvasGroups && !current?.canvasGroups) return undefined;
+  const incoming = document.canvasGroups || [], previous = current?.canvasGroups || [];
   const incomingIds = new Set(incoming.map(group => group.id)), incomingMembers = new Set(incoming.flatMap(group => group.memberIds));
   const local = previous.filter(group => group.visibility !== 'PUBLIC' || !incomingIds.has(group.id))
     .map(group => group.visibility === 'PUBLIC' ? { ...structuredClone(group), visibility: 'PRIVATE',

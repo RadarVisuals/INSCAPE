@@ -103,7 +103,7 @@ export default function OwnerWorkbenchToolbar({ hostRef, shapePreference, comman
       const placed = workbenchCreationPlacement(active.start, point, active.camera, isShapeCommand(active.tool), current.areaBounds);
       if (!placed || !host.contains(hit) || hit?.closest(`${OVERLAYS},${CREATION_CONTROLS}`)) return;
       if (active.tool === 'text' && !isWorkbenchBackground(hit, host) && !isEditorCellSurface(hit, current.cells)) return;
-      current.onCommand(active.tool, { ...placed, workbench: current.view.getPresentation() });
+      current.onCommand(active.tool, { ...placed, canvas: current.view.getPresentation() });
       current.view.setInteractionTool('select');
     };
     const pointerCancel = event => { if (gesture.current?.pointerId === event.pointerId) cancel(); };

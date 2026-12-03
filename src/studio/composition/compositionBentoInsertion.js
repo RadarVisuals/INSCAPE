@@ -41,6 +41,6 @@ export function placeCompositionBentoCells(value, positions, layers = []) {
     value = withCompositionModuleWindow(value, id, moved);
     layerFrames.push(moved);
   }
-  const area = containCompositionFrames(workbenchArea(value.workbench), [...frames, ...layerFrames], padding);
-  return applyCompositionBentoFrames({ ...value, workbench: { ...value.workbench, area } }, frames);
+  const area = containCompositionFrames(workbenchArea(value.canvas), [...frames, ...layerFrames], padding);
+  return applyCompositionBentoFrames({ ...value, canvas: { ...value.canvas, area } }, frames);
 }

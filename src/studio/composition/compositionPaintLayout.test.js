@@ -35,7 +35,7 @@ test('fitting a preview preserves responsive layout, source text metrics and aut
   for (const [id, left, top, width, height] of [['shape:a', 0, 0, 720, 900], ['shape:b', 720, 0, 720, 900], ['text:a', 40, 50, 500, 300]])
     composition = withCompositionModuleWindow(composition, id, { left, top, width, height });
   const saved = structuredClone(composition);
-  const world = compositionResponsiveLayout(composition, composition.workbench.area.width);
+  const world = compositionResponsiveLayout(composition, composition.canvas.area.width);
   const before = structuredClone(world);
   for (const scale of [.125, .37, 1, 1.75]) {
     const projected = projectCompositionLayout(world, scale);

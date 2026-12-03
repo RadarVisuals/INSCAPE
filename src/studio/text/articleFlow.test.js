@@ -16,7 +16,7 @@ const text = node => node.type === 'text' ? node.text : (node.content || []).map
 const createDraft = () => {
   const draft = createStudioDraft(profile);
   draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [createTextPresentation('text:story')] };
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: [createTextPresentation('text:story')] };
   draft.artworkLayers = ['text:story'];
   return draft;
 };
@@ -40,13 +40,13 @@ test('flow fragments preserve marked Unicode text and nested lists at every poss
 
 test('old layouts keep their bytes and linked frame geometry survives publication and restoration without article copies', () => {
   const draft = createDraft(), original = JSON.stringify(draft);
-  assert.equal(isValidWorkbenchPresentation(draft.workbench), true); assert.equal(JSON.stringify(draft), original);
-  draft.workbench.texts[0].frames = [continuation('two'), continuation('three')];
+  assert.equal(isValidWorkbenchPresentation(draft.canvas), true); assert.equal(JSON.stringify(draft), original);
+  draft.canvas.texts[0].frames = [continuation('two'), continuation('three')];
   const document = buildProfileDocumentV9({ studioDraft: draft, profileAddress: profile, createdAt: 1 });
   const restored = reconcileStudioDraftFromProfileDocumentV9(document);
-  assert.deepEqual(restored.workbench.texts, draft.workbench.texts);
+  assert.deepEqual(restored.canvas.texts, draft.canvas.texts);
   assert.equal(document.texts.length, 1); assert.deepEqual(document.texts[0].article, draft.texts[0].article);
-  const invalid = value => { const layout = structuredClone(draft.workbench); layout.texts[0].frames = value; assert.equal(isValidWorkbenchPresentation(layout), false); };
+  const invalid = value => { const layout = structuredClone(draft.canvas); layout.texts[0].frames = value; assert.equal(isValidWorkbenchPresentation(layout), false); };
   invalid([]); invalid([continuation('two'), continuation('two')]); invalid(Array.from({ length: 8 }, (_, i) => continuation(String(i))));
   invalid([{ ...continuation('two'), article: createArticle() }]); invalid([{ ...continuation('two'), window: { ...continuation('two').window, height: -1 } }]);
 });
@@ -55,20 +55,20 @@ test('adding, resizing and removing continuation frames are atomic, undoable and
   const seed = createDraft(), map = new Map();
   const store = createStudioDraftStore({ profileAddress: profile, storage: { getItem: key => map.get(key) || null, setItem: (key, value) => map.set(key, value) } });
   assert.ok(store.commitCompletedOperation(seed, { expectedGeneration: store.getGeneration() }));
-  const record = store.getDraft().texts[0], layout = seed.workbench.texts[0];
-  changeTextFrames(store, profile, record, layout, [continuation('two')], seed.workbench);
+  const record = store.getDraft().texts[0], layout = seed.canvas.texts[0];
+  changeTextFrames(store, profile, record, layout, [continuation('two')], seed.canvas);
   assert.equal(store.getDraft().texts.length, 1); assert.deepEqual(store.getDraft().texts[0], record);
   assert.ok(commitWorkbenchSelectionResize([{ id: 'text-frame:two', parentTextId: record.id, layoutKey: 'texts', store, profileAddress: profile,
     expected: record, prepare: prepareTextResize, left: 450, top: 400, width: 360, height: 240 }]));
-  assert.deepEqual(store.getDraft().workbench.texts[0].frames[0].window, { left: 450, top: 400, width: 360, height: 240 });
-  assert.throws(() => changeTextFrames(store, '0x2222222222222222222222222222222222222222', record, layout, [], seed.workbench));
+  assert.deepEqual(store.getDraft().canvas.texts[0].frames[0].window, { left: 450, top: 400, width: 360, height: 240 });
+  assert.throws(() => changeTextFrames(store, '0x2222222222222222222222222222222222222222', record, layout, [], seed.canvas));
   const current = store.getDraft();
-  changeTextFrames(store, profile, record, current.workbench.texts[0], [], current.workbench);
-  assert.equal(store.getDraft().workbench.texts[0].frames, undefined); assert.deepEqual(store.getDraft().texts[0], record);
-  assert.ok(store.undo()); assert.deepEqual(store.getDraft().workbench.texts[0].frames, current.workbench.texts[0].frames);
-  assert.ok(store.undo()); assert.deepEqual(store.getDraft().workbench.texts[0].frames, [continuation('two')]);
-  assert.ok(store.undo()); assert.equal(store.getDraft().workbench.texts[0].frames, undefined);
-  assert.ok(store.redo()); assert.deepEqual(store.getDraft().workbench.texts[0].frames, [continuation('two')]);
+  changeTextFrames(store, profile, record, current.canvas.texts[0], [], current.canvas);
+  assert.equal(store.getDraft().canvas.texts[0].frames, undefined); assert.deepEqual(store.getDraft().texts[0], record);
+  assert.ok(store.undo()); assert.deepEqual(store.getDraft().canvas.texts[0].frames, current.canvas.texts[0].frames);
+  assert.ok(store.undo()); assert.deepEqual(store.getDraft().canvas.texts[0].frames, [continuation('two')]);
+  assert.ok(store.undo()); assert.equal(store.getDraft().canvas.texts[0].frames, undefined);
+  assert.ok(store.redo()); assert.deepEqual(store.getDraft().canvas.texts[0].frames, [continuation('two')]);
   assert.deepEqual(store.getDraft().texts[0], record);
 });
 
@@ -78,6 +78,6 @@ test('a failed frame save retains the previous layout and the full article', () 
     setItem: (key, value) => { if (fail) throw Error('storage full'); map.set(key, value); } } });
   assert.ok(store.commitCompletedOperation(seed, { expectedGeneration: store.getGeneration() }));
   fail = true;
-  assert.throws(() => changeTextFrames(store, profile, seed.texts[0], seed.workbench.texts[0], [continuation('two')], seed.workbench), /could not be saved/u);
+  assert.throws(() => changeTextFrames(store, profile, seed.texts[0], seed.canvas.texts[0], [continuation('two')], seed.canvas), /could not be saved/u);
   assert.deepEqual(store.getDraft(), seed);
 });

@@ -9,7 +9,7 @@ import { workbenchArea } from '../studio/saving/domain/workbenchArea.js';
 export function workbenchOverviewModel(draft) {
   const composition = draft.composition || (Array.isArray(draft.cells) ? draft : null);
   if (composition) draft = composition;
-  const presentation = draft.workbench || createDefaultWorkbenchPresentation();
+  const presentation = draft.canvas || createDefaultWorkbenchPresentation();
   const area = workbenchArea(presentation), artwork = new Map();
   const add = (id, layout, source) => layout.open && ({ id, frame: layout.window, source });
   for (const [index, record] of (draft.shapes || []).entries()) {

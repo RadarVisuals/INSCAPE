@@ -250,6 +250,6 @@ function TextInstances({ records, presentations, store, profileAddress, register
   const draft = store?.getSnapshot();
   const activeId = tools ? tools.activeModuleId : active;
   return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended, windowSnap }}
-    canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.workbench} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
+    canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.canvas} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
     initiallyOpenId={initiallyOpenId} onViewChange={onViewChange} initialPresentation={presentations?.find(p => p.id === record.id)} active={activeId === record.id} />);
 }

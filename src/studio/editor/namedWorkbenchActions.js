@@ -19,7 +19,7 @@ export function createNamedWorkbenchActions({ store, projection, flushLayout, bu
     if (busy) throw new Error('Close publication or finish the preview first.');
     if (!projection.value) throw new Error(projection.error || 'The layout is not ready.');
     if (!flushLayout()) throw new Error('The layout could not be saved. Retry its save first.');
-    const result = store[command](value, { ...options, workbench: projection.value });
+    const result = store[command](value, { ...options, canvas: projection.value });
     if (result === false) throw workbenchSaveError(store);
     return result;
   };

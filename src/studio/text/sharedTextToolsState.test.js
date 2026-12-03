@@ -25,7 +25,7 @@ test('article modes and target restore independently of authored data', () => {
   const map = new Map(), storage = { getItem: key => map.get(key), setItem: (key, value) => map.set(key, value) };
   const before = JSON.stringify(draft);
   const views = { 'text:a': { mode: 'write' },
-    'workbench:tools': { layers: false, metadata: false, windows: {}, targetId: 'text:a' } };
+    'ui:tools': { layers: false, metadata: false, windows: {}, targetId: 'text:a' } };
   assert.ok(saveWorkbenchLayout(profile, draft, layout, views, storage));
   assert.deepEqual(loadWorkbenchLayout(profile, draft, storage).views, views);
   assert.equal(JSON.stringify(draft), before);

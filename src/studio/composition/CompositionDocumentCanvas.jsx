@@ -46,7 +46,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 // Continuations share one article and the same measured flow as Studio. Their
 // authored frames remain separate windows; the public reader stores no copies.
 function TextLayers({ record, composition, rect, sourceRect, projectFrame, render }) {
-  const presentation = composition.workbench.texts.find(item => item.id === record.id);
+  const presentation = composition.canvas.texts.find(item => item.id === record.id);
   const frames = presentation.frames || [];
   const flow = useArticleFlow(record.article, [record.id, ...frames.map(frame => frame.id)]);
   if (!rect) return null;

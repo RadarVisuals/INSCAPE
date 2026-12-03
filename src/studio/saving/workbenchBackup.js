@@ -45,13 +45,13 @@ export function parseLegacyWorkbenchBackup(source, profile) {
 
 export function summarizeWorkbenchBackup(draft) {
   if (isWorkbenchCollection(draft) && draft.activeId === null) return 'No local compositions.';
-  if (isWorkbenchCollection(draft)) return `${draft.workbenches.length} Workbenches: ${draft.workbenches.map(item => item.name).join(', ')}. Active: ${
-    draft.workbenches.find(item => item.id === draft.activeId).name}. ${summarizeWorkbenchBackup(projectWorkbenchDraft(draft))}`;
+  if (isWorkbenchCollection(draft)) return `${draft.compositions.length} Workbenches: ${draft.compositions.map(item => item.name).join(', ')}. Active: ${
+    draft.compositions.find(item => item.id === draft.activeId).name}. ${summarizeWorkbenchBackup(projectWorkbenchDraft(draft))}`;
   return [
     ['Text', draft.texts?.length || 0], ['Images', draft.imageModules?.length || 0],
     ['Shapes', draft.shapes?.length || 0],
-    ['Keeper docks', draft.keeperDocks?.length || 0],
-    ['Groups', draft.workbenchGroups?.length || 0],
+    ['Keeper docks', draft.companions?.length || 0],
+    ['Groups', draft.canvasGroups?.length || 0],
     ['Bento cells', draft.cells?.length ?? 0],
   ].map(([name, count]) => `${count} ${name}`).join(' · ');
 }
@@ -89,7 +89,7 @@ function finishRestore(storage, profile, layoutIds) {
 
 const workspaceKind = 'inscape-workspace-backup';
 const workspaceBackupVersion = 4;
-const recordKinds = ['library', 'workbenches', 'textRecovery'];
+const recordKinds = ['library', 'compositions', 'textRecovery'];
 const decoded = rows => Object.fromEntries(recordKinds.map(key => [key, JSON.parse(rows[key])]));
 const encoded = workspace => Object.fromEntries(recordKinds.map(key => [key, workspace[key] === null ? null : JSON.stringify(workspace[key])]));
 function exactRecord(value, keys) {
@@ -98,7 +98,7 @@ function exactRecord(value, keys) {
 function validatePortable(workspace, profile) {
   if (!exactRecord(workspace, recordKinds)) throw Error('Incomplete workspace backup.');
   validateWorkspaceRows(encoded(workspace), profile);
-  const { library, workbenches } = workspace;
+  const { library, compositions } = workspace;
   if (library !== null) {
     const normalized = normalizeWorkspace(library, profile);
     for (const selections of [library.curatedImageSelections, ...library.folders.map(folder => folder.imageSelections)])
@@ -108,18 +108,18 @@ function validatePortable(workspace, profile) {
       if (!equivalent(snapshot, curatedSnapshot(snapshot))) throw Error('Snapshots must use portable media URLs.');
   }
   const recoveryContexts = new Set();
-  if (workbenches !== null) {
-    const group = assertValidWorkbenchCollection(workbenches);
-    if (!equivalent(group, workbenches)) throw Error('Invalid or obsolete Workbench fields.');
+  if (compositions !== null) {
+    const group = assertValidWorkbenchCollection(compositions);
+    if (!equivalent(group, compositions)) throw Error('Invalid or obsolete Workbench fields.');
     if (group.profileAddress !== profile) throw Error('Workbench profile mismatch.');
-    const ids = new Set(group.workbenches.map(item => item.id));
+    const ids = new Set(group.compositions.map(item => item.id));
     for (const id of ids) recoveryContexts.add(profile + '/' + id);
-    const view = { profileAddress: profile, entries: group.workbenches.map(item => ({ id: item.id, draft: projectWorkbenchDraft(group, item.id) })) };
-    for (const surface of group.workbenches.map(item => item.content)) {
+    const view = { profileAddress: profile, entries: group.compositions.map(item => ({ id: item.id, draft: projectWorkbenchDraft(group, item.id) })) };
+    for (const surface of group.compositions.map(item => item.content)) {
       const [issue] = compositionLinkProblems(surface, view);
       if (issue) throw Error('Unresolved canvas link ' + issue.id + '. ' + issue.reason);
     }
-    visitCanvasReferences(group, ref => { if (!ids.has(ref.canvasId)) throw Error('Dangling Workbench reference: ' + ref.canvasId); });
+    visitCanvasReferences(group, ref => { if (!ids.has(ref.compositionId)) throw Error('Dangling Workbench reference: ' + ref.compositionId); });
   }
   const contexts = new Set();
   for (const [context, entries] of workspace.textRecovery || []) {
@@ -160,8 +160,8 @@ export function parseWorkbenchBackup(source, profile) {
     || !Number.isSafeInteger(value.workspaceRevision) || value.workspaceRevision < 0
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
-  if (value.workspace.workbenches) value.workspace.workbenches = isWorkbenchCollection(value.workspace.workbenches)
-    ? assertValidWorkbenchCollection(value.workspace.workbenches) : createWorkbenchCollection(currentLocalDraft(value.workspace.workbenches));
+  if (value.workspace.compositions) value.workspace.compositions = isWorkbenchCollection(value.workspace.compositions)
+    ? assertValidWorkbenchCollection(value.workspace.compositions) : createWorkbenchCollection(currentLocalDraft(value.workspace.compositions));
   validatePortable(value.workspace, value.profileAddress);
   return value;
 }
@@ -170,8 +170,8 @@ function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exporte
   const workspace = decoded(rows);
   workspace.textRecovery = workbenchTextRecovery(workspace.textRecovery, profileAddress);
   validateWorkspaceRows(encoded(workspace), profileAddress);
-  if (workspace.workbenches) workspace.workbenches = isWorkbenchCollection(workspace.workbenches)
-    ? assertValidWorkbenchCollection(workspace.workbenches) : createWorkbenchCollection(currentLocalDraft(workspace.workbenches));
+  if (workspace.compositions) workspace.compositions = isWorkbenchCollection(workspace.compositions)
+    ? assertValidWorkbenchCollection(workspace.compositions) : createWorkbenchCollection(currentLocalDraft(workspace.compositions));
   if (workspace.library) {
     workspace.library = normalizeWorkspace(workspace.library, profileAddress);
     const library = workspace.library;
@@ -220,9 +220,9 @@ export async function exportWorkspaceBackup(address, requestDownload, resolvePub
 }
 
 export function workspaceCounts(workspace) {
-  const draft = workspace.workbenches;
+  const draft = workspace.compositions;
   return (workspace.library?.folders.length || 0) + ' folders, ' + assetIds(workspace.library).length + ' assets, '
-    + (draft?.workbenches?.length ?? (draft ? 1 : 0)) + ' Workbench drafts';
+    + (draft?.compositions?.length ?? (draft ? 1 : 0)) + ' Workbench drafts';
 }
 
 async function checkCapacity(rows, before) {
@@ -243,9 +243,9 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
   // A valid file can repair an unreadable Workbench with explicit Replace.
   const local = Object.fromEntries(recordKinds.map(key => {
     try { return [key, JSON.parse(base.rows[key])]; }
-    catch (error) { if (mode === 'replace' && key === 'workbenches') return [key, null]; throw error; }
+    catch (error) { if (mode === 'replace' && key === 'compositions') return [key, null]; throw error; }
   }));
-  const incoming = legacy ? { library: null, workbenches: backup.draft, textRecovery: null } : backup.workspace;
+  const incoming = legacy ? { library: null, compositions: backup.draft, textRecovery: null } : backup.workspace;
   // Stable per-file IDs keep repeated Merge operations from multiplying conflicts.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   const importKey = Array.from(new Uint8Array(digest, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -254,35 +254,35 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
     const published = publishedWorkbenchCollection(publication);
     if (published) {
       // Normalize optional metadata before comparing a public work with its local draft.
-      for (const work of published.workbenches) {
-        const draft = incoming.workbenches?.workbenches.find(item => item.id === work.id);
+      for (const work of published.compositions) {
+        const draft = incoming.compositions?.compositions.find(item => item.id === work.id);
         if (!draft) continue;
         if (!work.introduction && !Object.hasOwn(draft, 'introduction')) delete work.introduction;
         if (!work.thumbnailCrop && !Object.hasOwn(draft, 'thumbnailCrop')) delete work.thumbnailCrop;
       }
-      incoming.workbenches = mergeBackup(incoming, { workbenches: published }, 'published', importKey).workspace.workbenches;
+      incoming.compositions = mergeBackup(incoming, { compositions: published }, 'published', importKey).workspace.compositions;
     }
   }
   let workspace, stats;
   if (mode === 'merge') ({ workspace, stats } = mergeBackup({ ...local, textRecovery: workbenchTextRecovery(local.textRecovery, profile) }, incoming, 'imported', importKey));
-  else workspace = legacy ? { ...local, workbenches: backup.draft } : incoming;
+  else workspace = legacy ? { ...local, compositions: backup.draft } : incoming;
   const blocked = legacy && mode === 'replace' && local.textRecovery
     ? 'Resolve pending text before replacing Workbenches from a legacy file, or choose Merge.' : null;
-  if (workspace.workbenches?.workbenches?.length > MAX_WORKBENCHES)
-    throw Error('This restore needs ' + workspace.workbenches.workbenches.length + ' local compositions. Studio can hold ' + MAX_WORKBENCHES + '. Your workspace has not been changed.');
+  if (workspace.compositions?.compositions?.length > MAX_WORKBENCHES)
+    throw Error('This restore needs ' + workspace.compositions.compositions.length + ' local compositions. Studio can hold ' + MAX_WORKBENCHES + '. Your workspace has not been changed.');
   const rows = encoded(workspace);
   for (const key of recordKinds) if (equivalent(workspace[key], local[key]) && base.rows[key] !== null && local[key] !== null) rows[key] = base.rows[key];
-  if (local.workbenches && !isWorkbenchCollection(local.workbenches) && isWorkbenchCollection(workspace.workbenches)) {
+  if (local.compositions && !isWorkbenchCollection(local.compositions) && isWorkbenchCollection(workspace.compositions)) {
     try {
-      const current = currentStudioDraft(local.workbenches);
-      if (equivalent(current, local.workbenches) && equivalent(createWorkbenchCollection(current), workspace.workbenches))
-        rows.workbenches = base.rows.workbenches;
+      const current = currentStudioDraft(local.compositions);
+      if (equivalent(current, local.compositions) && equivalent(createWorkbenchCollection(current), workspace.compositions))
+        rows.compositions = base.rows.compositions;
     } catch { /* Explicit Replace can repair an invalid local draft. */ }
   }
   if (legacy) {
     validateWorkspaceRows(rows, profile);
-    const restored = workspace.workbenches;
-    validatePortable({ ...incoming, workbenches: isWorkbenchCollection(restored) ? restored : createWorkbenchCollection(restored) }, profile);
+    const restored = workspace.compositions;
+    validatePortable({ ...incoming, compositions: isWorkbenchCollection(restored) ? restored : createWorkbenchCollection(restored) }, profile);
   }
   else if (mode === 'merge' || publication) {
     validateWorkspaceRows(rows, profile);
@@ -299,10 +299,10 @@ export async function applyWorkspaceRestore(plan, isCurrent) {
   if (plan.blocked) throw Error(plan.blocked);
   let warning;
   try { await restoreWorkspaceRows(plan.profile, plan.base, plan.rows, isCurrent, () => {
-    if (plan.mode !== 'replace' || plan.rows.workbenches === plan.base.rows.workbenches) return;
+    if (plan.mode !== 'replace' || plan.rows.compositions === plan.base.rows.compositions) return;
     try {
-      const restored = JSON.parse(plan.rows.workbenches);
-      for (const id of [undefined, 'workbench:main', ...(restored?.workbenches || []).map(item => item.id)])
+      const restored = JSON.parse(plan.rows.compositions);
+      for (const id of [undefined, 'composition:main', ...(restored?.compositions || []).map(item => item.id)])
         globalThis.localStorage.removeItem(workbenchLayoutKey(plan.profile, id));
     } catch { warning = 'Workspace restored. Some cached layouts could not be cleared.'; }
   }); }

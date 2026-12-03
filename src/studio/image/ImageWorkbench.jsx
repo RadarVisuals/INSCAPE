@@ -144,7 +144,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   // resized Image. Frame and fitting mode save together through native history.
   const fitImage = crop => {
     if (!artwork || !editable) return;
-    const workbench = getPresentation?.() || store.getDraft().workbench;
+    const workbench = getPresentation?.() || store.getDraft().canvas;
     const ownerFrame = ownerCell && workbench.shapes?.find(item => item.id === ownerCell.id)?.window;
     const anchor = cellAnchor;
     const frame = ownerFrame && anchor ? { left: ownerFrame.left + anchor.paddingX, top: ownerFrame.top + anchor.paddingY,
@@ -157,13 +157,13 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     const position = frame && { left: frame.left, top: frame.top };
     const placement = frame ? { ...workbench, imageModules: workbench.imageModules.map(item => item.id === record.id ? { ...item, position } : item) } : undefined;
     if (save(next, record, 'actions', placement) && position) {
-      const committed = store.getSnapshot().workbench.imageModules.find(item => item.id === record.id)?.position;
+      const committed = store.getSnapshot().canvas.imageModules.find(item => item.id === record.id)?.position;
       layout(committed || position);
     }
   };
   const duplicate = () => {
     if (!editable || !live.current || crop || !canDuplicate) return;
-    const id = duplicateImageModule(store, profileAddress, record, { workbench: getPresentation?.(), position: presentation.position });
+    const id = duplicateImageModule(store, profileAddress, record, { canvas: getPresentation?.(), position: presentation.position });
     setError(''); onDuplicated(id); onActivate?.(id); setSelection?.([id]);
   };
   const acceptImage = useCallback(async (input, dimensions, isCurrent = () => true) => {
@@ -402,7 +402,7 @@ export default function ImageWorkbench({ records, presentations, ...props }) {
   // Geometry-only history changes must still reach the window's existing
   // saved-frame reconciliation, even when this Image record is unchanged.
   return records.map((record, index) => <ImageInstance key={`${props.profileAddress}:${record.id}`} {...props} record={record} index={index} viewport={viewport} reducedMotion={reducedMotion}
-    savedLayout={props.store?.getSnapshot().workbench}
+    savedLayout={props.store?.getSnapshot().canvas}
     canDuplicate={records.length < MAX_IMAGE_MODULES} onDuplicated={onDuplicated}
     focusOnMount={duplicateTarget?.id === record.id}
     initialPresentation={presentations?.find(item => item.id === record.id)} />);

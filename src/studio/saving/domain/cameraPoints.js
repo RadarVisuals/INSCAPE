@@ -1,5 +1,5 @@
 import { isRecord as record, hasAllowedKeys as exact } from '../../../app/recordValidation.js';
-import { validWorkbenchGroupName } from './workbenchGroups.js';
+import { validWorkbenchGroupName } from './canvasGroups.js';
 
 export const MAX_WORKBENCH_DESTINATIONS = 32;
 const coordinate = value => Number.isFinite(value) && Math.abs(value) <= 1e7;
@@ -9,10 +9,10 @@ export const validWorkbenchViewRegion = value => exact(value, ['left', 'top', 'w
   && [value.width, value.height].every(n => Number.isFinite(n) && n > 0 && n <= 1e7);
 
 export function workbenchDestinationAnchor(content, follow, getFrame) {
-  const groups = Array.isArray(content?.workbenchGroups) ? content.workbenchGroups : [];
+  const groups = Array.isArray(content?.canvasGroups) ? content.canvasGroups : [];
   const group = groups.find(item => item?.id === follow?.groupId);
   if (!Array.isArray(group?.memberIds) || !follow) return null;
-  const texts = Array.isArray(content.workbench?.texts) ? content.workbench.texts : [];
+  const texts = Array.isArray(content.canvas?.texts) ? content.canvas.texts : [];
   const ids = group.memberIds.flatMap(id => {
     const text = texts.find(item => item?.id === id);
     return [id, ...(Array.isArray(text?.frames) ? text.frames.map(frame => frame?.id) : [])];
@@ -21,7 +21,7 @@ export function workbenchDestinationAnchor(content, follow, getFrame) {
   if (group.position) return group.position;
   const live = getFrame?.(follow.anchorId);
   if (live) return { left: live.left, top: live.top };
-  const layout = content.workbench;
+  const layout = content.canvas;
   for (const key of ['shapes', 'imageModules', 'texts']) {
     for (const item of Array.isArray(layout?.[key]) ? layout[key] : []) {
       if (!record(item)) continue;
@@ -50,11 +50,11 @@ export function validWorkbenchIndex(index, content, published = false) {
   const ids = new Set();
   for (const item of index.destinations) {
     if (!exact(item, ['id', 'name', 'view', ...(published ? [] : ['visibility'])], ['follow'])
-      || !/^workbench-view:[A-Za-z0-9_-]{1,80}$/u.test(item.id) || ids.has(item.id)
+      || !/^camera-point:[A-Za-z0-9_-]{1,80}$/u.test(item.id) || ids.has(item.id)
       || !validWorkbenchGroupName(item.name) || !validWorkbenchViewRegion(item.view)
       || !published && !['PUBLIC', 'PRIVATE'].includes(item.visibility)) return false;
     if (Object.hasOwn(item, 'follow') && (!exact(item.follow, ['groupId', 'anchorId', 'origin'])
-      || !/^workbench-group:[A-Za-z0-9_-]{1,80}$/u.test(item.follow.groupId)
+      || !/^canvas-group:[A-Za-z0-9_-]{1,80}$/u.test(item.follow.groupId)
       || typeof item.follow.anchorId !== 'string' || !item.follow.anchorId.length || item.follow.anchorId.length > 160
       || !position(item.follow.origin) || published && !workbenchDestinationAnchor(content, item.follow))) return false;
     ids.add(item.id);

@@ -1,4 +1,4 @@
-import { validWorkbenchGroupPosition } from './workbenchGroups.js';
+import { validWorkbenchGroupPosition } from './canvasGroups.js';
 
 // Back-to-front authored order. A block owns its contiguous children; there is
 // no second member-order list. Text continuation frames travel with their Text.
@@ -10,15 +10,15 @@ export const layerIds = layers => layers.flatMap(layer => typeof layer === 'stri
 export const artworkLayers = draft => draft?.artworkLayers || artworkRecords(draft).map(item => item.id);
 export const layerMembers = layer => typeof layer === 'string' ? [layer] : layer.children;
 export function artworkLocked(draft, id, cells = draft?.cells || []) {
-  return draft?.workbench?.lockedLayerIds?.includes(id) || cells.some(cell => cell.lockedMembers?.includes(id));
+  return draft?.canvas?.lockedLayerIds?.includes(id) || cells.some(cell => cell.lockedMembers?.includes(id));
 }
 export function withArtworkLocks(value, ids, lock) {
   const members = new Set((value.cells || []).flatMap(cell => cell.members));
   const update = (previous = [], targets) => lock ? [...new Set([...previous, ...targets])] : previous.filter(id => !targets.includes(id));
-  const workbench = { ...value.workbench };
+  const workbench = { ...value.canvas };
   const free = update(workbench.lockedLayerIds, ids.filter(id => !members.has(id)));
   if (free.length) workbench.lockedLayerIds = free; else delete workbench.lockedLayerIds;
-  return { ...value, workbench, ...(value.cells && { cells: value.cells.map(cell => {
+  return { ...value, canvas: workbench, ...(value.cells && { cells: value.cells.map(cell => {
     const targets = ids.filter(id => cell.members.includes(id));
     if (!targets.length) return cell;
     const changed = { ...cell }, lockedMembers = update(cell.lockedMembers, targets);
@@ -28,7 +28,7 @@ export function withArtworkLocks(value, ids, lock) {
 }
 export function changesLockedArtwork(before, next) {
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  return (before?.workbench?.lockedLayerIds || []).some(id => {
+  return (before?.canvas?.lockedLayerIds || []).some(id => {
     const key = ARTWORK_KEYS.find(key => before[key]?.some(item => item.id === id));
     if (!key) return false;
     const record = value => value?.[key]?.find(item => item.id === id);
@@ -39,15 +39,15 @@ export function changesLockedArtwork(before, next) {
       return layout;
     };
     const owner = value => value?.cells?.find(cell => cell.members.includes(id))?.id;
-    return !equal(record(before), record(next)) || !equal(record(before.workbench), record(next?.workbench))
+    return !equal(record(before), record(next)) || !equal(record(before.canvas), record(next?.canvas))
       || owner(before) !== owner(next) || !equal(cell(before), cell(next));
   });
 }
 export function artworkModuleId(draft, id) {
-  return draft?.workbench?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id || id;
+  return draft?.canvas?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id || id;
 }
 export function artworkWindowIds(draft, ids) {
-  return ids.flatMap(id => [id, ...(draft?.workbench?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
+  return ids.flatMap(id => [id, ...(draft?.canvas?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
 }
 export function validArtworkLayers(layers, draft, publicOnly = false) {
   if (!Array.isArray(layers)) return false;

@@ -22,14 +22,14 @@ function fixture({ visitor = false, canvases = false } = {}) {
   const second = canvases ? root.createWorkbench('Other') : null;
   if (canvases) assert.ok(root.switchWorkbench(first));
   const imageId = addImageModule(root, profile), textId = addTextModule(root, profile);
-  const draft = root.getDraft(), layout = draft.workbench || createDefaultWorkbenchPresentation();
+  const draft = root.getDraft(), layout = draft.canvas || createDefaultWorkbenchPresentation();
   const frames = [
     { left: 100, top: 100, width: 360, height: 240 },
     { left: 460, top: 100, width: 360, height: 240 },
   ];
   assert.ok(root.commitCompletedOperation({ ...draft,
     imageModules: draft.imageModules.map(item => ({ ...item, width: 360, height: 240 })),
-    workbench: { ...layout,
+    canvas: { ...layout,
       imageModules: [{ id: imageId, open: true, position: { left: 100, top: 100 } }],
       texts: [{ id: textId, open: true, window: frames[1] }],
     },
@@ -53,7 +53,7 @@ function fixture({ visitor = false, canvases = false } = {}) {
   } }]));
   const origin = visitor ? { kind: 'visitor', isCurrent: () => true }
     : { kind: 'owner', store, profileAddress: profile,
-      getPresentation: () => store.getSnapshot().workbench, isCurrent: () => store.isCurrent() };
+      getPresentation: () => store.getSnapshot().canvas, isCurrent: () => store.isCurrent() };
   const options = { origin, ids, registry: { entries, resizeTargets }, corner: 'se',
     transforms: state.transforms, setTransforms: value => {
       state.transforms = typeof value === 'function' ? value(state.transforms) : value;
@@ -84,9 +84,9 @@ test('mixed Image/Text pointer and keyboard resize prepare real content and save
     const saved = f.store.getDraft();
     assert.equal(saved.imageModules[0].width, preview[0].width);
     assert.equal(saved.imageModules[0].height, preview[0].height);
-    assert.deepEqual(saved.workbench.imageModules[0].position, { left: preview[0].left, top: preview[0].top });
+    assert.deepEqual(saved.canvas.imageModules[0].position, { left: preview[0].left, top: preview[0].top });
     assert.deepEqual(saved.texts, before.texts, 'Text resize changes its frame, preserving its article');
-    assert.deepEqual(saved.workbench.texts[0].window, preview[1]);
+    assert.deepEqual(saved.canvas.texts[0].window, preview[1]);
     assert.equal(f.store.getHistory().undo, 'Resize Workbench selection');
     assert.deepEqual(f.state.transforms, {});
     assert.ok(f.store.undo());

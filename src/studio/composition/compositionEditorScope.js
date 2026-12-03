@@ -23,7 +23,7 @@ const moduleKeys = ['imageModules', 'texts', 'shapes'];
 // Preserve host-only values when capturing a Composition edit.
 const compositionWorkbench = (presentation, saved) => {
   const next = { ...presentation };
-  for (const key of ['keeperDocks', 'lockedLayerIds']) {
+  for (const key of ['companions', 'lockedLayerIds']) {
     if (Object.hasOwn(saved, key)) next[key] = saved[key]; else delete next[key];
   }
   return next;
@@ -103,12 +103,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!writable()) throw new Error('This composition is no longer active.');
     const generation = underlying.getGeneration(), original = underlying.getSnapshot();
     const before = presentation ? reconcileCompositionCells(original,
-      { ...original, workbench: compositionWorkbench(structuredClone(presentation), original.workbench) }) : original;
+      { ...original, canvas: compositionWorkbench(structuredClone(presentation), original.canvas) }) : original;
     const composition = make(before);
     if (changesLockedArtwork(original, composition)) throw lockedLayerError();
     if (same(composition, original)) return true;
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
-      ...(presentation ? { historyPresentation: before.workbench } : {}) }))
+      ...(presentation ? { historyPresentation: before.canvas } : {}) }))
       throw new Error('The change could not be saved. Your saved work is unchanged.');
     return true;
   };
@@ -119,7 +119,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     checkTransition,
     // The dock belongs to the profile. Its writes expire with this editor lease.
     keeper: Object.freeze({
-      records: () => current() ? underlying.getSnapshot().keeperDocks : undefined,
+      records: () => current() ? underlying.getSnapshot().companions : undefined,
       save: (expected, changes) => writable() && saveKeeperDock(rootStore, profile, expected, changes),
       remove: expected => writable() && removeWorkbenchModule(rootStore, profile, 'keeper', expected),
     }),

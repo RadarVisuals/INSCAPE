@@ -17,32 +17,32 @@ const build = draft => buildProfileDocumentV9({ studioDraft: draft, profileAddre
 
 test('old v9 bytes still validate and restore; the next save includes the Workbench and new Identity card', () => {
   const old = build(createEmptyStudioDraft(profileAddress));
-  for (const key of ['workbench', 'cells', 'texts', 'imageModules', 'shapes', 'artworkLayers']) delete old[key];
+  for (const key of ['canvas', 'cells', 'texts', 'imageModules', 'shapes', 'artworkLayers']) delete old[key];
   const bytes = canonicalSerializeProfileDocumentV9(old);
-  assert.equal(Object.hasOwn(old, 'workbench'), false);
+  assert.equal(Object.hasOwn(old, 'canvas'), false);
   const draft = reconcileStudioDraftFromProfileDocumentV9(JSON.parse(bytes));
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [], shapes: [], imageModules: [] };
-  draft.workbench.identity.open = true;
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: [], shapes: [], imageModules: [] };
+  draft.canvas.identity.open = true;
   draft.identityPresentation.card = resolveIdentityCard(draft.identityPresentation);
   draft.identityPresentation.card.fields = [{ id: 'field:place', label: 'Location', type: 'text', value: 'The Underneath' }];
   const next = build(draft);
   assert.equal(next.version, 9);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(next).workbench, draft.workbench);
+  assert.deepEqual(reconcileStudioDraftFromProfileDocumentV9(next).canvas, draft.canvas);
   assert.deepEqual(next.identityPresentation.card, draft.identityPresentation.card);
   assert.equal(canonicalSerializeProfileDocumentV9(old), bytes, 'reading old content never changes its hashed bytes');
 });
 
 test('Workbench layout changes invalidate prepared content; private authoring state is rejected', () => {
   const draft = createEmptyStudioDraft(profileAddress);
-  draft.workbench = createDefaultWorkbenchPresentation();
+  draft.canvas = createDefaultWorkbenchPresentation();
   const first = build(draft);
-  draft.workbench.identity.window.left += 20;
+  draft.canvas.identity.window.left += 20;
   assert.notEqual(profileDocumentV9ContentFingerprint(build(draft)), profileDocumentV9ContentFingerprint(first));
   for (const extra of ['library', 'layers', 'activity', 'wallet', 'script']) {
-    const bad = structuredClone(first); bad.workbench[extra] = {};
+    const bad = structuredClone(first); bad.canvas[extra] = {};
     assert.throws(() => assertValidProfileDocumentV9(bad));
   }
-  const bad = structuredClone(first); bad.workbench.identity.window.width = Infinity;
+  const bad = structuredClone(first); bad.canvas.identity.window.width = Infinity;
   assert.throws(() => assertValidProfileDocumentV9(bad));
 });
 
@@ -54,17 +54,17 @@ test('explicit Workbench saving uses draft storage and preserves unrelated priva
   const store = createStudioDraftStore({ profileAddress, storage });
   const draft = store.getDraft();
   draft.texts = [{ id: 'text:private', article: createArticle('Private study'), visibility: 'PRIVATE' }];
-  draft.workbench.texts = draft.texts.map((text, i) => createTextPresentation(text.id, i));
+  draft.canvas.texts = draft.texts.map((text, i) => createTextPresentation(text.id, i));
   assert.equal(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration() }), true);
   const session = createWorkbenchSession({ store });
-  const workbench = store.getDraft().workbench;
+  const workbench = store.getDraft().canvas;
   assert.equal(session.saveWorkbench(workbench), true);
   const saved = [...records.values()][0];
   denied = true;
   workbench.identity.open = true;
   assert.throws(() => session.saveWorkbench(workbench));
   assert.equal([...records.values()][0], saved);
-  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().workbench.identity.open, false);
+  assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().canvas.identity.open, false);
   assert.equal(createStudioDraftStore({ profileAddress, storage }).getDraft().texts[0].article.title, 'Private study');
   assert.deepEqual(build(store.getDraft()).texts, []);
 });

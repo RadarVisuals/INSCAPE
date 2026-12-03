@@ -78,7 +78,7 @@ export function createEditorReviewStorage() {
       artwork: { id: 'artwork:review-' + index, asset: buildProfileDocumentV9Asset(asset, asset.id), crop: null,
         transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } };
   });
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map(({ id }, index) =>
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map(({ id }, index) =>
     ({ id, open: true, position: { left: 240 + index * 200, top: 160 } })) };
   const values = new Map([[studioDraftKey(OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE), JSON.stringify(draft)]]);
   let writeCount = 0;

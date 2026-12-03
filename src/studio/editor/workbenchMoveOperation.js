@@ -1,6 +1,6 @@
 // @ts-check
 import { moveWorkbenchSelection } from '../saving/moveWorkbenchSelection.js';
-import { workbenchMemberIds } from '../saving/domain/workbenchGroups.js';
+import { workbenchMemberIds } from '../saving/domain/canvasGroups.js';
 import { artworkWindowIds } from '../saving/domain/artworkLayers.js';
 import { clampWorkbenchMove, identityWorkbenchTransform } from './workbenchViewScale.js';
 
@@ -38,7 +38,7 @@ export function createWorkbenchMoveOperation({
   const members = draft ? workbenchMemberIds(draft, ids) : [];
   const authored = owner && (selection.authoredPositions || members.some(id => id.startsWith('image:'))
     || blocks.some(windows => windows.every(id => ids.includes(id)))
-    || draft?.workbenchGroups?.some(group => group.memberIds.some(id => members.includes(id))));
+    || draft?.canvasGroups?.some(group => group.memberIds.some(id => members.includes(id))));
   const mode = !owner ? 'visitor' : authored ? 'authored' : 'presentation';
   const valid = () => origin.isCurrent()
     && (!owner || origin.store.hasWriteAccess() && origin.store.getProfileAddress() === origin.profileAddress)
@@ -73,7 +73,7 @@ export function createWorkbenchMoveOperation({
       if (authored) {
         const presentation = origin.getPresentation();
         const changes = ids.flatMap((id, index) => {
-          if (id === 'workbench:index') return [];
+          if (id === 'ui:camera-points') return [];
           // commit checked the captured preview before entering these callbacks.
           const transform = /** @type {WorkbenchTransforms} */ (moved)[id];
           /** @type {{id: WindowId, position?: Position, window?: Position} | undefined} */

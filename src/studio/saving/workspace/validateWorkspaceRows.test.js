@@ -9,15 +9,15 @@ import { createArticle } from '../../text/domain/article.js';
 import { createTextPresentation } from '../../../publication/domain/workbenchPresentation.js';
 
 const profile = '0x' + 'a'.repeat(40);
-const empty = { library:null, workbenches:null, textRecovery:null };
+const empty = { library:null, compositions:null, textRecovery:null };
 
 test('workspace verification accepts both currently saved document paths and the unified document without treating draft bytes as a layout cache', () => {
   const free = createEmptyStudioDraft(profile);
   free.texts = [{ id: 'text:private', article: createArticle('Saved work'), visibility: 'PRIVATE' }];
-  free.workbench = { version: 1, identity: { open: false, window: { left: 28, top: 72, width: 840 } }, texts: [createTextPresentation('text:private')] };
+  free.canvas = { version: 1, identity: { open: false, window: { left: 28, top: 72, width: 840 } }, texts: [createTextPresentation('text:private')] };
   const nested = { ...createEmptyStudioDraft(profile), composition: createStudioComposition('bento') };
   for (const document of [free, nested, createStudioDraft(profile)]) {
-    const rows = { ...empty, workbenches: JSON.stringify(document) }, before = structuredClone(rows);
+    const rows = { ...empty, compositions: JSON.stringify(document) }, before = structuredClone(rows);
     assert.doesNotThrow(() => validateWorkspaceRows(rows, profile));
     assert.deepEqual(rows, before);
   }
@@ -29,7 +29,7 @@ test('migration refuses silently dropped folder membership and a mismatched Work
   ws.folders.push({id:'props',name:'Props',assetIds:[1],public:false,createdAt:1,updatedAt:1});
   assert.throws(() => validateWorkspaceRows({...empty,library:JSON.stringify(ws)},profile),/Library folders/);
   const wrong = createEmptyStudioDraft('0x' + 'b'.repeat(40));
-  assert.throws(() => validateWorkspaceRows({...empty,workbenches:JSON.stringify(wrong)},profile),/Workbench/);
+  assert.throws(() => validateWorkspaceRows({...empty,compositions:JSON.stringify(wrong)},profile),/Workbench/);
 });
 
 test('new display snapshots carry URL references and exclude inline image bytes', () => {

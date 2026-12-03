@@ -20,7 +20,7 @@ test('development workspace opens independent Image layers from the review colle
   const store = createStudioDraftStore({ profileAddress: OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE, storage: createEditorReviewStorage() });
   const draft = store.getDraft();
   assert.deepEqual(draft.imageModules.map(image => image.name), ['ABYSSAL STUDY', 'MOUNTAIN SIGNAL II']);
-  assert.deepEqual(draft.workbench.imageModules.map(image => image.id), draft.imageModules.map(image => image.id));
+  assert.deepEqual(draft.canvas.imageModules.map(image => image.id), draft.imageModules.map(image => image.id));
   const preview = buildEditorPreviewDocument({
     assetRecords: OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS,
     profile: { name: 'RADAR VISUALS', avatarUrl: null },

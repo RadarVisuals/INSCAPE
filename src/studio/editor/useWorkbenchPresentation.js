@@ -19,10 +19,10 @@ export function useWorkbenchLayoutSession({ profileAddress, draft, storage, work
     restoreTextToolsView(
       restoredWorkspace.views,
       draft.texts,
-      restoredWorkspace.layout?.texts || draft.workbench?.texts
+      restoredWorkspace.layout?.texts || draft.canvas?.texts
     )
   );
-  const initialWorkbench = useRef(restoredWorkspace.layout || draft.workbench || null);
+  const initialWorkbench = useRef(restoredWorkspace.layout || draft.canvas || null);
   const [workbenchLayout] = useState(() => {
     const { area, lockedLayerIds, ...layout } =
       initialWorkbench.current || createDefaultWorkbenchPresentation();
@@ -59,36 +59,36 @@ export default function useWorkbenchPresentation({
       captureWorkbenchPresentation({
         layout: {
           ...workbenchLayout,
-          ...(draft.workbench?.lockedLayerIds ? { lockedLayerIds: draft.workbench.lockedLayerIds } : {}),
-          ...(draft.workbench?.area ? { area: draft.workbench.area } : {}),
+          ...(draft.canvas?.lockedLayerIds ? { lockedLayerIds: draft.canvas.lockedLayerIds } : {}),
+          ...(draft.canvas?.area ? { area: draft.canvas.area } : {}),
         },
         identityOpen: false,
         texts: draft.texts,
         textPresentations,
         imageModules: draft.imageModules,
         imagePresentations,
-        savedImagePresentations: draft.workbench?.imageModules,
+        savedImagePresentations: draft.canvas?.imageModules,
         shapes: draft.shapes,
         shapePresentations,
-        savedShapePresentations: draft.workbench?.shapes,
+        savedShapePresentations: draft.canvas?.shapes,
       }),
     [
-      draft.workbench?.area,
-      draft.workbench?.lockedLayerIds,
+      draft.canvas?.area,
+      draft.canvas?.lockedLayerIds,
       workbenchLayout,
       draft.texts,
       textPresentations,
       draft.imageModules,
-      draft.workbench?.imageModules,
+      draft.canvas?.imageModules,
       imagePresentations,
       draft.shapes,
-      draft.workbench?.shapes,
+      draft.canvas?.shapes,
       shapePresentations,
     ]
   );
   const workbench = workbenchProjection.value;
   const workspaceViews = Object.fromEntries([
-    ['workbench:tools', { ...sharedTools, targetId: activeModuleId }],
+    ['ui:tools', { ...sharedTools, targetId: activeModuleId }],
     ...Object.entries(textViews),
   ]);
   const layoutPersistence = useWorkbenchLayoutPersistence({

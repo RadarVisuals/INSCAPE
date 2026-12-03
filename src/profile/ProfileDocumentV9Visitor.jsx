@@ -46,18 +46,18 @@ function ProfileDocumentV9Session({ document, onExit, onReturn, entryTarget, ren
       </div>}
     </nav>{!renderHeader && <strong aria-label="INSCAPE" className="visitor-grid-world__brand"><span aria-hidden="true" /></strong>}</footer>
     <WorkbenchCanvasContent>
-    {document.keeperDocks?.length > 0 && <Suspense fallback={null}>
-      <KeeperWorkbench records={document.keeperDocks} profileAddress={document.profile.address}
+    {document.companions?.length > 0 && <Suspense fallback={null}>
+      <KeeperWorkbench records={document.companions} profileAddress={document.profile.address}
         hostRef={rootRef} reducedMotion={layout.reducedMotion} />
     </Suspense>}
     {document.shapes?.length > 0 && <Suspense fallback={null}>
-      <ShapeWorkbench records={document.shapes} presentations={document.workbench?.shapes} profileAddress={document.profile.address} />
+      <ShapeWorkbench records={document.shapes} presentations={document.canvas?.shapes} profileAddress={document.profile.address} />
     </Suspense>}
     {document.imageModules?.length > 0 && <Suspense fallback={<p role="status">Opening Image…</p>}>
-      <ImageWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.imageModules} presentations={document.workbench?.imageModules} profileAddress={document.profile.address} />
+      <ImageWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.imageModules} presentations={document.canvas?.imageModules} profileAddress={document.profile.address} />
     </Suspense>}
     {document.texts?.length > 0 && <Suspense fallback={<p role="status">Opening Text…</p>}>
-      <TextWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.texts} presentations={document.workbench?.texts} profileAddress={document.profile.address} />
+      <TextWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.texts} presentations={document.canvas?.texts} profileAddress={document.profile.address} />
     </Suspense>}
     </WorkbenchCanvasContent>
 

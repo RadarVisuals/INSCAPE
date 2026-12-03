@@ -7,7 +7,7 @@ function profileIntent(value) {
     return profileIntent({ editor: 'canvas', workId: value.workId });
   }
   if (value?.editor === 'canvas') {
-    return /^workbench:[A-Za-z0-9_-]{1,80}$/u.test(value.workId)
+    return /^composition:[A-Za-z0-9_-]{1,80}$/u.test(value.workId)
       ? { editor: 'canvas', workId: value.workId } : { gallery: true };
   }
   if (value?.curation) return { curation: true };

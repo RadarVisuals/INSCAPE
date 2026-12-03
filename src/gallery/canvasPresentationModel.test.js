@@ -20,12 +20,12 @@ test('a 5K canvas fits narrow and wide viewports without an editor zoom floor or
 });
 
 test('presentation uses saved Index order and anchor resolution without writing a view', () => {
-  const draft = { workbench: { shapes: [{ id: 'shape:a', window: { left: 50, top: 80 } }] },
-    workbenchGroups: [{ id: 'workbench-group:a', memberIds: ['shape:a'] }],
-    workbenchIndex: { destinations: [{ id: 'workbench-view:a', name: 'Vision', visibility: 'PRIVATE',
-      view: { left: 10, top: 20, width: 100, height: 200 }, follow: { groupId: 'workbench-group:a', anchorId: 'shape:a', origin: { left: 20, top: 20 } } }] } };
+  const draft = { canvas: { shapes: [{ id: 'shape:a', window: { left: 50, top: 80 } }] },
+    canvasGroups: [{ id: 'canvas-group:a', memberIds: ['shape:a'] }],
+    cameraPoints: { destinations: [{ id: 'camera-point:a', name: 'Vision', visibility: 'PRIVATE',
+      view: { left: 10, top: 20, width: 100, height: 200 }, follow: { groupId: 'canvas-group:a', anchorId: 'shape:a', origin: { left: 20, top: 20 } } }] } };
   const before = structuredClone(draft);
-  assert.deepEqual(canvasDestinations(draft), [{ id: 'workbench-view:a', name: 'Vision', view: { left: 40, top: 80, width: 100, height: 200 } }]);
+  assert.deepEqual(canvasDestinations(draft), [{ id: 'camera-point:a', name: 'Vision', view: { left: 40, top: 80, width: 100, height: 200 } }]);
   assert.deepEqual(draft, before);
   assert.deepEqual(canvasDestinations({}), []);
 });

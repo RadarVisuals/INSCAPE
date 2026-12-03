@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal, flushSync } from 'react-dom';
 import WorkbenchGroupStack from './WorkbenchGroupStack.jsx';
 import { useWorkbenchArea } from './WorkbenchAreaContext.jsx';
-import { workbenchGroupWindowIds, workbenchGroupModules } from '../saving/domain/workbenchGroups.js';
+import { workbenchGroupWindowIds, workbenchGroupModules } from '../saving/domain/canvasGroups.js';
 import { workbenchSelectionBounds } from './workbenchViewScale.js';
 import { workbenchGroupLayout, compactWorkbenchGroupRectangles } from './workbenchGroupLayout.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
@@ -14,7 +14,7 @@ function groupPreviews(content, group) {
   const previews = [];
   for (const id of group.memberIds) {
     const asset = content.imageModules?.find(item => item.id === id)?.artwork?.asset
-      || content.keeperDocks?.find(item => item.id === id)?.asset;
+      || content.companions?.find(item => item.id === id)?.asset;
     const url = asset?.media?.url && resolvePublishedAssetUrl(asset.media.url);
     if (url) previews.push({ id, url });
     if (previews.length === 2) break;
@@ -31,11 +31,11 @@ export function useWorkbenchGroupScene({ view, content, navigation, sceneRef, di
   const [viewportWidth, setViewportWidth] = useState(innerWidth);
   useEffect(() => { const resize = () => setViewportWidth(innerWidth); addEventListener('resize', resize); return () => removeEventListener('resize', resize); }, []);
   const groups = useMemo(() => [
-    ...(content.workbenchGroups || EMPTY_GROUPS),
+    ...(content.canvasGroups || EMPTY_GROUPS),
     ...(content.artworkLayers || []).filter(layer => layer.stackPosition).map(layer => ({
       id: layer.id, name: layer.name, position: layer.stackPosition, memberIds: layer.children, artwork: true,
     })),
-  ], [content.workbenchGroups, content.artworkLayers]);
+  ], [content.canvasGroups, content.artworkLayers]);
   const active = groups.find(group => group.id === openId) || null;
   const { entries, presentationTransforms, setPresentationTransforms, hiddenModuleIds, setHiddenModuleIds, selection, setSelection } = view;
   const ids = useCallback(group => workbenchGroupWindowIds(content, group).filter(id => entries.has(id)), [content, entries]);

@@ -28,7 +28,7 @@ export function compositionCellMerge(value, id, direction) {
     neighbours = [neighbours.reduce((best, item) => overlap(item) > overlap(best) ? item : best)];
   }
   const cells = [cell, ...neighbours.map(item => item.cell)];
-  if (cells.some(cell => !value.workbench.shapes.find(item => item.id === cell.id)?.open))
+  if (cells.some(cell => !value.canvas.shapes.find(item => item.id === cell.id)?.open))
     return { reason: 'Show the neighbouring cells before merging them.' };
   const visibility = value.shapes.find(item => item.id === id).visibility;
   if (cells.some(cell => value.shapes.find(item => item.id === cell.id).visibility !== visibility))
@@ -114,7 +114,7 @@ export function mergeCompositionCells(original, id, direction) {
     artworkLayers,
     cells: value.cells.filter(cell => !removed.has(cell.id)).map(cell => cell.id === id ? merged : cell),
     shapes: value.shapes.filter(shape => !removed.has(shape.id)),
-    workbench: { ...value.workbench, shapes: value.workbench.shapes.filter(shape => !removed.has(shape.id)) },
+    canvas: { ...value.canvas, shapes: value.canvas.shapes.filter(shape => !removed.has(shape.id)) },
   }, id, frame);
 }
 

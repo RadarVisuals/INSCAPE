@@ -194,7 +194,7 @@ function NewLayout({ composition, settings, setSettings, seed, variant, setVaria
   const proposal = useMemo(() => {
     try {
       // Validate the actual placement of existing content, not just empty tiles.
-      const candidate = applyCompositionLayout(composition, settings, seed), area = candidate.workbench.area;
+      const candidate = applyCompositionLayout(composition, settings, seed), area = candidate.canvas.area;
       return { cells: candidate.cells.map(cell => {
         const frame = compositionModuleWindow(candidate, cell.id);
         return { ...frame, left: frame.left - area.left, top: frame.top - area.top, radius: cell.radius };

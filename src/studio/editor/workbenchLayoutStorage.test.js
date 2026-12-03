@@ -30,7 +30,7 @@ test('removed modules never return from cached geometry; restored authored layou
   const removed = { ...draft, texts: [] };
   assert.deepEqual(loadWorkbenchLayout(profile, removed, store).layout.texts, []);
   assert.deepEqual(loadWorkbenchLayout(profile, removed, store).views, {});
-  assert.equal(loadWorkbenchLayout(profile, { ...draft, workbench: createDefaultWorkbenchPresentation() }, store).layout, null);
+  assert.equal(loadWorkbenchLayout(profile, { ...draft, canvas: createDefaultWorkbenchPresentation() }, store).layout, null);
 });
 test('invalid and unreadable layouts remain intact, and failed writes are reported', () => {
   const store = storage(), draft = createEmptyStudioDraft(profile);

@@ -47,7 +47,7 @@ test('inner line appearance persists through undo, reload, publication, restorat
   const edit = (action, ...args) => scope.editBento(action, args, scope.getGeneration());
   scope.generateCellLayout(COMPOSITION_LAYOUT_DEFAULTS, 42, scope.getGeneration());
   editShape(scope, profileAddress, scope.getSnapshot().shapes[0], { opacity: 0, outline: { width: 4, color: '#abcdef', opacity: 1 } });
-  const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().workbenches);
+  const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
   const innerLines = { color: '#abcdef', width: 2.5, opacity: 0.6 };
   edit('settings', { showFrame: false, innerLines });
   const saved = structuredClone(scope.getComposition());
@@ -70,7 +70,7 @@ test('inner line appearance persists through undo, reload, publication, restorat
   assert.deepEqual(scope.getComposition().innerLines, innerLines);
   edit('settings', { innerLines: null });
   for (const shape of saved.shapes) assert.deepEqual(scope.getComposition().shapes.find(item => item.id === shape.id), shape);
-  assert.deepEqual(root.getDraft().workbenches, canvases);
+  assert.deepEqual(root.getDraft().compositions, canvases);
   const final = structuredClone(scope.getComposition()); scope.release();
   const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress, storage }));
   assert.deepEqual(reopened.getComposition(), final); reopened.release();

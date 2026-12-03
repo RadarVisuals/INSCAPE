@@ -6,10 +6,10 @@ import { WorkbenchWindow } from './DisplayInstrumentWindow.jsx';
 import WorkbenchToolPanel from './WorkbenchToolPanel.jsx';
 import { useWorkbenchView } from './WorkbenchViewContext.js';
 import { editWorkbenchIndex } from '../saving/workbenchIndexSession.js';
-import { screenWorkbenchIndex, resolveWorkbenchDestination, workbenchDestinationAnchor } from '../saving/domain/workbenchIndex.js';
-import { workbenchGroupWindowIds } from '../saving/domain/workbenchGroups.js';
+import { screenWorkbenchIndex, resolveWorkbenchDestination, workbenchDestinationAnchor } from '../saving/domain/cameraPoints.js';
+import { workbenchGroupWindowIds } from '../saving/domain/canvasGroups.js';
 import { workbenchDestinationCamera } from './workbenchNavigation.js';
-import './workbenchIndex.css';
+import './cameraPoints.css';
 
 const empty = Object.freeze({});
 const noSubscribe = () => () => {};
@@ -19,7 +19,7 @@ export default function WorkbenchIndex({ hostRef, navigation, sceneRef, entryTar
   const { setSelection } = view;
   const content = useSyncExternalStore(view.store?.subscribe || noSubscribe,
     view.store?.getSnapshot || (() => view.groupContent || empty));
-  const storedIndex = content.workbenchIndex;
+  const storedIndex = content.cameraPoints;
   const index = useMemo(() => screenWorkbenchIndex(storedIndex), [storedIndex]);
   const [visitorOpen, setVisitorOpen] = useState(null);
   const [visitorPosition, setVisitorPosition] = useState(null);
@@ -106,7 +106,7 @@ export default function WorkbenchIndex({ hostRef, navigation, sceneRef, entryTar
   const withFollow = (item, groupId) => {
     const { follow: _follow, ...fixed } = item;
     if (!groupId) return fixed;
-    const group = content.workbenchGroups?.find(group => group.id === groupId);
+    const group = content.canvasGroups?.find(group => group.id === groupId);
     const anchorId = group && workbenchGroupWindowIds(content, group).find(id =>
       workbenchDestinationAnchor(content, { groupId, anchorId: id }, getFrame));
     const origin = anchorId && workbenchDestinationAnchor(content, { groupId, anchorId }, getFrame);
@@ -128,7 +128,7 @@ export default function WorkbenchIndex({ hostRef, navigation, sceneRef, entryTar
   const add = () => run(() => {
     let number = index.destinations.length + 1;
     while (index.destinations.some(item => item.name === `View ${number}`)) number++;
-    const item = { id: `workbench-view:${crypto.randomUUID()}`, name: `View ${number}`, view: capture(), visibility: 'PUBLIC' };
+    const item = { id: `camera-point:${crypto.randomUUID()}`, name: `View ${number}`, view: capture(), visibility: 'PUBLIC' };
     if (save({ ...index, destinations: [...index.destinations, item] }, 'Save view')) { setPreferredId(item.id); return item.id; }
   });
   const replace = item => run(() => {

@@ -4,7 +4,7 @@ import { workbenchPublicationState } from './workbenchPublicationState.js';
 
 const profile = `0x${'1'.repeat(40)}`;
 const otherProfile = `0x${'2'.repeat(40)}`;
-const work = 'workbench:main';
+const work = 'composition:main';
 const document = { profile: { address: profile }, canvas: { id: work, name: 'Study' }, canvases: [] };
 const resolved = { status: 'RESOLVED', address: profile, document };
 

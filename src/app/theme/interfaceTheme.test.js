@@ -43,7 +43,7 @@ test('existing drafts discard retired interface choices without rewriting artwor
   const collection = createWorkbenchCollection(clean); collection.shared.menuSurfaceId = 'graphite';
   const result = assertValidWorkbenchCollection(collection);
   assert.equal(Object.hasOwn(result.shared, 'menuSurfaceId'), false);
-  assert.deepEqual(result.workbenches, collection.workbenches);
+  assert.deepEqual(result.compositions, collection.compositions);
 });
 
 test('only curated palettes persist, independently of mode, artwork and legacy editor colors', () => {

@@ -1,5 +1,5 @@
 import { useWorkbenchGroupScene, WorkbenchGroupStacks } from './WorkbenchGroupScene.jsx';
-import './workbenchGroups.css';
+import './canvasGroups.css';
 
 // The Visitor receives a validated publication, with no store or authoring
 // callbacks. Navigation derives the same temporary presentation as the owner.

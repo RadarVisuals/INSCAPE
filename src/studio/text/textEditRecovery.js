@@ -24,7 +24,7 @@ export function pendingProfileText(profile) {
 }
 export function bindWorkbenchTextRecovery(store) {
   const profile = store.getProfileAddress();
-  const context = `${profile}/${store.getRecoveryContext?.() || store.getWorkbenchId?.() || 'workbench:main'}`;
+  const context = `${profile}/${store.getRecoveryContext?.() || store.getWorkbenchId?.() || 'composition:main'}`;
   const storage = recoveryStorage(profile);
   if (!workbenchProfiles.has(context)) workbenchProfiles.set(context, emptyState());
   const buffer = workbenchProfiles.get(context);

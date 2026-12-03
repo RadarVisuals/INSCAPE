@@ -19,12 +19,12 @@ export function duplicateCompositionLayers(value, selection, delta, destination,
   const ids = new Map([...sources].map(id => [id, id.split(':')[0] + ':' + crypto.randomUUID()]));
   const copyId = id => ids.get(id);
   const copies = members => members.filter(id => ids.has(id)).map(copyId);
-  const next = { ...value, workbench: { ...value.workbench } };
+  const next = { ...value, canvas: { ...value.canvas } };
   for (const key of ARTWORK_KEYS) {
     const originals = value[key].filter(item => ids.has(item.id));
     if (value[key].length + originals.length > limits[key]) throw Error('This selection exceeds the ' + key + ' limit (' + limits[key] + ').');
     next[key] = [...value[key], ...originals.map(item => ({ ...structuredClone(item), id: copyId(item.id) }))];
-    next.workbench[key] = [...(value.workbench[key] || []), ...(value.workbench[key] || []).filter(item => ids.has(item.id))
+    next.canvas[key] = [...(value.canvas[key] || []), ...(value.canvas[key] || []).filter(item => ids.has(item.id))
       .map(item => ({ ...structuredClone(item), id: copyId(item.id) }))];
   }
   const copiedContents = new Set(cells.flatMap(cell => cell.members));

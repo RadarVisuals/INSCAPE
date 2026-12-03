@@ -7,7 +7,7 @@ import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
 
 export function compositionBentoSettings(value) {
-  const area = workbenchArea(value.workbench), frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
+  const area = workbenchArea(value.canvas), frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
   const padding = Math.round(Math.max(0, Math.min(256, ...frames.flatMap(r => [r.left - area.left, r.top - area.top,
     area.left + area.width - r.left - r.width, area.top + area.height - r.top - r.height]))));
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
@@ -60,18 +60,18 @@ export const compositionCellFrames = value => value.cells.map(cell => ({ id: cel
 export function pushCompositionBentoCell(value, id, frame, direction) {
   const { gap, padding } = compositionBentoSettings(value);
   const frames = pushCompositionCellFrames(compositionCellFrames(value), id, frame, direction, gap);
-  const area = containCompositionFrames(workbenchArea(value.workbench), frames, padding);
-  return applyCompositionBentoFrames({ ...value, workbench: { ...value.workbench, area } }, frames);
+  const area = containCompositionFrames(workbenchArea(value.canvas), frames, padding);
+  return applyCompositionBentoFrames({ ...value, canvas: { ...value.canvas, area } }, frames);
 }
 export function resizeCompositionBentoFrame(value, edge, dx, dy) {
   if (!['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge) || !Number.isFinite(dx) || !Number.isFinite(dy))
     throw new Error('Choose a Bento frame edge.');
-  const requested = resizeWorkbenchArea(workbenchArea(value.workbench), edge, { x: dx, y: dy });
+  const requested = resizeWorkbenchArea(workbenchArea(value.canvas), edge, { x: dx, y: dy });
   const area = containCompositionFrames(requested, compositionCellFrames(value), compositionBentoSettings(value).padding);
-  return { ...value, workbench: { ...value.workbench, area } };
+  return { ...value, canvas: { ...value.canvas, area } };
 }
 export function setCompositionBentoSettings(value, settings) {
-  const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = workbenchArea(value.workbench);
+  const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = workbenchArea(value.canvas);
   const changeRadius = Object.hasOwn(settings, 'radius');
   validateCompositionBentoGeometry(next);
   if (changeRadius && (!Number.isFinite(next.radius) || next.radius < 0 || next.radius > 160))
@@ -112,7 +112,7 @@ export function setCompositionBentoSettings(value, settings) {
     }
   }
   const contained = containCompositionFrames(targetArea, frames, next.padding);
-  return applyCompositionBentoFrames({ ...value, ...appearance, bento: { gap: next.gap, padding: next.padding }, workbench: { ...value.workbench, area: contained },
+  return applyCompositionBentoFrames({ ...value, ...appearance, bento: { gap: next.gap, padding: next.padding }, canvas: { ...value.canvas, area: contained },
     cells: changeRadius ? value.cells.map(cell => ({ ...cell, radius: next.radius })) : value.cells }, frames);
 }
 

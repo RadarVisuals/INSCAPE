@@ -1,7 +1,7 @@
 import { editorDecodedAsset } from './editorAssetDimensions.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 
-async function projectCanvas({ current, draft, profileAddress, workbench, library, publicationProfile }) {
+async function projectCanvas({ current, draft, profileAddress, canvas: workbench, library, publicationProfile }) {
   const { records, decodedDimensions } = library;
   const { buildEditorPreviewDocument } =
     await import('../editorPreviewDocument.js');
@@ -17,12 +17,12 @@ async function projectCanvas({ current, draft, profileAddress, workbench, librar
     profile: publicationProfile,
     profileAddress,
     studioDraft: draft,
-    workbench,
+    canvas: workbench,
   });
 }
 
 export default async function prepareWorkbenchPreview(input) {
-  const { current, store, profileAddress, workbench, projectionError, activeWork, publishedDocument } = input;
+  const { current, store, profileAddress, canvas: workbench, projectionError, activeWork, publishedDocument } = input;
   if (!current()) return null;
   if (projectionError || !workbench) throw new Error(projectionError || 'The layout is not ready.');
   if (textRecoveries(store, profileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);

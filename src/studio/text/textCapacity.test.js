@@ -20,18 +20,18 @@ test('16 paginated Text modules and their windows save, reload, publish and rest
     if (index === 3) assert.deepEqual(createStudioDraftStore({ profileAddress, storage }).getDraft().texts, store.getDraft().texts, 'old four-module drafts still load');
   }
   const draft = store.getDraft();
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, index) => createTextPresentation(t.id, index)) };
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, index) => createTextPresentation(t.id, index)) };
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration(), historyLabel: 'Arrange Text modules' }));
   assert.deepEqual(createStudioDraftStore({ profileAddress, storage }).getDraft(), draft);
   assert.throws(() => addTextModule(store, profileAddress), /At most 16/);
   assert.deepEqual(store.getDraft(), draft, 'attempting a seventeenth module preserves saved work');
   const document = buildProfileDocumentV9({ studioDraft: draft, profileAddress, assetRecords: [] });
   assert.equal(document.texts.length, 16);
-  assert.equal(document.workbench.texts.length, 16);
+  assert.equal(document.canvas.texts.length, 16);
   const restored = reconcileStudioDraftFromProfileDocumentV9(document, draft);
   assert.deepEqual(restored.texts, draft.texts);
-  assert.deepEqual(restored.workbench.texts, draft.workbench.texts);
+  assert.deepEqual(restored.canvas.texts, draft.canvas.texts);
   restored.texts.forEach((item, index) => assert.match(JSON.stringify(item.article), new RegExp(`Ending ${index + 1}`)));
   assert.equal(validTextModules([...draft.texts, { ...draft.texts[0], id: 'text:overflow' }]), false);
-  assert.equal(isValidWorkbenchPresentation({ ...draft.workbench, texts: [...draft.workbench.texts, createTextPresentation('text:overflow')] }), false);
+  assert.equal(isValidWorkbenchPresentation({ ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:overflow')] }), false);
 });

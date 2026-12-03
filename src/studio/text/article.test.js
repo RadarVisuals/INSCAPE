@@ -175,18 +175,18 @@ test('selection size and tracking preserve old articles and survive save, undo, 
 test('Text creation saves default and requested Workbench positions atomically', () => {
   const f = fixture(), first = addTextModule(f.store, profile);
   const before = f.store.getDraft();
-  assert.deepEqual(before.workbench.texts, [createTextPresentation(first)], 'default placement is part of the saved document');
-  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, before.workbench);
+  assert.deepEqual(before.canvas.texts, [createTextPresentation(first)], 'default placement is part of the saved document');
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, before.canvas);
   const workbench = createDefaultWorkbenchPresentation();
   workbench.texts = [{ ...createTextPresentation(first), window: { left: 350, top: 400, width: 500, height: 300 } }];
-  const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, workbench });
+  const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: workbench });
   const draft = f.store.getDraft();
-  assert.deepEqual(draft.workbench.texts[0], workbench.texts[0], 'existing live layout survives creation');
-  assert.deepEqual(draft.workbench.texts[1], { id, open: true, window: { left: 1272, top: 930.25, width: 720, height: 680 } });
+  assert.deepEqual(draft.canvas.texts[0], workbench.texts[0], 'existing live layout survives creation');
+  assert.deepEqual(draft.canvas.texts[1], { id, open: true, window: { left: 1272, top: 930.25, width: 720, height: 680 } });
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
-  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().workbench, draft.workbench);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, draft.canvas);
   const edge = addTextModule(f.store, profile, { position: { left: 7990, top: -100 } });
-  assert.deepEqual(f.store.getDraft().workbench.texts.find(text => text.id === edge).window,
+  assert.deepEqual(f.store.getDraft().canvas.texts.find(text => text.id === edge).window,
     { left: 1272, top: 8, width: 720, height: 680 });
   const saved = f.store.getDraft(); f.fail();
   assert.throws(() => addTextModule(f.store, profile, { position: { left: 1000, top: 1000 } }), /could not be saved/);
@@ -324,14 +324,14 @@ test('old draft stays unchanged; text edits save, reopen, undo and reject stale 
 test('publication omits excluded text and editor-only fields; restore retains missing local modules', () => {
   const f = fixture(); addTextModule(f.store, profile); addTextModule(f.store, profile);
   const draft = f.store.getDraft(); draft.texts[0].visibility = 'PUBLIC';
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
-  const doc = build(draft); assert.equal(doc.texts.length, 1); assert.equal(doc.workbench.texts.length, 1); assert.equal(Object.hasOwn(doc.texts[0], 'target'), false);
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
+  const doc = build(draft); assert.equal(doc.texts.length, 1); assert.equal(doc.canvas.texts.length, 1); assert.equal(Object.hasOwn(doc.texts[0], 'target'), false);
   const restored = reconcileStudioDraftFromProfileDocumentV9(doc, draft);
   assert.equal(restored.texts.length, 2); assert.equal(Object.hasOwn(restored.texts[0], 'target'), false);
   const old = build(fixture().store.getDraft());
   const fromOld = reconcileStudioDraftFromProfileDocumentV9(old, draft);
   assert.equal(fromOld.texts.length, 2); assert.ok(fromOld.texts.every(t => t.visibility === 'PRIVATE'));
-  assert.deepEqual(fromOld.workbench.texts, draft.workbench.texts);
+  assert.deepEqual(fromOld.canvas.texts, draft.canvas.texts);
 });
 test('host capture and deletion follow live membership; malformed optional fields return validation failures', () => {
   const f = fixture(); addTextModule(f.store, profile); const item = f.store.getDraft().texts[0];
@@ -341,8 +341,8 @@ test('host capture and deletion follow live membership; malformed optional field
   assert.ok(removeWorkbenchModule(f.store, profile, 'text', item)); assert.equal(f.store.getDraft().texts.length, 0); assert.ok(f.store.undo());
   const draft = f.store.getDraft(), doc = build(draft);
   for (const texts of [null, {}, [null], 'bad']) {
-    assert.equal(validateStudioDraft({ ...draft, texts, workbench: { ...layout, texts } }).valid, false);
-    assert.equal(validateProfileDocumentV9({ ...doc, texts, workbench: { ...layout, texts } }).valid, false);
+    assert.equal(validateStudioDraft({ ...draft, texts, canvas: { ...layout, texts } }).valid, false);
+    assert.equal(validateProfileDocumentV9({ ...doc, texts, canvas: { ...layout, texts } }).valid, false);
   }
 });
 

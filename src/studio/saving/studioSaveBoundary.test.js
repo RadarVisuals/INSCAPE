@@ -16,7 +16,7 @@ function fixture() {
   };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
   addTextModule(root, profile);
-  assert.equal(root.createWorkbench('Second', { generateId: () => 'second' }), 'workbench:second');
+  assert.equal(root.createWorkbench('Second', { generateId: () => 'second' }), 'composition:second');
   addTextModule(root, profile);
   const draft = root.getDraft();
   draft.texts[0].article.title = 'Accepted title';
@@ -138,8 +138,8 @@ test('save boundary retry retains old acceptance until recovery saves and undoes
   const { root, scope, records, storage, faults } = fixture();
   const external = root.getBackupSnapshot();
   external.shared.identityPresentation.alias = 'External shared change';
-  external.workbenches[0].content.texts[0].article.title = 'External inactive change';
-  external.workbenches[1].content.texts[0].article.title = 'External active change';
+  external.compositions[0].content.texts[0].article.title = 'External inactive change';
+  external.compositions[1].content.texts[0].article.title = 'External active change';
   records.set(key, JSON.stringify(external));
   const before = acceptedState(root), snapshot = root.getSnapshot();
   let calls = 0;
@@ -174,7 +174,7 @@ test('save boundary retry retains old acceptance until recovery saves and undoes
   assert.equal(root.getGeneration(), before.generation + 1);
   assert.equal(root.getActivation(), before.activation);
   assert.equal(root.getDraft().identityPresentation.alias, 'Changed again during retry');
-  assert.equal(root.getBackupSnapshot().workbenches[0].content.texts[0].article.title, 'External inactive change');
+  assert.equal(root.getBackupSnapshot().compositions[0].content.texts[0].article.title, 'External inactive change');
   assert.deepEqual(root.getHistory(), { undo: 'Recovered Text', redo: null });
   assert.equal(scope.undo(), true);
   assert.equal(root.getDraft().texts[0].article.title, 'External active change');

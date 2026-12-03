@@ -16,9 +16,9 @@ export function changeTextFrames(store, profile, expected, presentation, frames,
   if (expected.pagination) throw new Error('Turn off Read as pages before adding linked frames.');
   const next = { ...presentation };
   if (frames.length) next.frames = frames; else delete next.frames;
-  const layout = workbench || draft.workbench || createDefaultWorkbenchPresentation();
+  const layout = workbench || draft.canvas || createDefaultWorkbenchPresentation();
   const texts = [...(layout.texts || []).filter(item => item.id !== expected.id), next];
-  if (!store.commitCompletedOperation({ ...draft, workbench: { ...layout, texts } }, {
+  if (!store.commitCompletedOperation({ ...draft, canvas: { ...layout, texts } }, {
     expectedGeneration: generation, historyLabel: frames.length > (presentation.frames?.length || 0) ? 'Add linked Text frame' : 'Remove linked Text frame',
   })) throw new Error('The linked frames could not be saved. Your text and saved layout are unchanged.');
   return next;
@@ -44,10 +44,10 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
         || width > limits.maximumWidth || height > limits.maximumHeight)
         throw new Error(`Text needs at least ${minimumWidth} × ${minimumHeight} px. Enlarge the cell before adding Text.`);
       presentation.window = { ...placed.window };
-    } else presentation.window = { ...presentation.window, ...clampWorkbenchPosition(placed.position, presentation.window, workbenchAreaBounds(workbenchArea(draft.workbench))) };
+    } else presentation.window = { ...presentation.window, ...clampWorkbenchPosition(placed.position, presentation.window, workbenchAreaBounds(workbenchArea(draft.canvas))) };
   }
-  const workbench = placed?.workbench || draft.workbench || createDefaultWorkbenchPresentation();
-  next.workbench = { ...workbench, texts: [...(workbench.texts || []), presentation] };
+  const workbench = placed?.canvas || draft.canvas || createDefaultWorkbenchPresentation();
+  next.canvas = { ...workbench, texts: [...(workbench.texts || []), presentation] };
   const cellId = placed?.cellId ?? store.getEditingCell?.();
   if (!store.commitCompletedOperation(next, { expectedGeneration: generation, historyLabel: 'Add Text',
     ...(cellId ? { newText: item.id } : {}) })) throw new Error('Text module could not be saved.');
@@ -64,7 +64,7 @@ export function duplicateTextModule(store, profile, expected, workbench) {
   prepareTextResize(draft, { expected });
   if (draft.texts.length >= MAX_TEXT_MODULES) throw new Error(`At most ${MAX_TEXT_MODULES} Text modules are supported.`);
   const record = { ...structuredClone(expected), id: `text:${crypto.randomUUID()}` };
-  const layout = workbench || draft.workbench || createDefaultWorkbenchPresentation();
+  const layout = workbench || draft.canvas || createDefaultWorkbenchPresentation();
   const original = layout.texts?.find(item => item.id === expected.id) || createTextPresentation(expected.id);
   const windows = [original.window, ...(original.frames || []).map(frame => frame.window)];
   const left = Math.min(...windows.map(window => window.left)), top = Math.min(...windows.map(window => window.top));
@@ -74,7 +74,7 @@ export function duplicateTextModule(store, profile, expected, workbench) {
   const shift = window => ({ ...window, left: window.left + offset.left - left, top: window.top + offset.top - top });
   const presentation = { ...structuredClone(original), id: record.id, open: true, window: shift(original.window),
     ...(original.frames ? { frames: original.frames.map(frame => ({ id: `text-frame:${crypto.randomUUID()}`, window: shift(frame.window) })) } : {}) };
-  if (!store.commitCompletedOperation({ ...draft, texts: [...draft.texts, record], workbench: { ...layout, texts: [...(layout.texts || []), presentation] } },
+  if (!store.commitCompletedOperation({ ...draft, texts: [...draft.texts, record], canvas: { ...layout, texts: [...(layout.texts || []), presentation] } },
     { expectedGeneration: generation, historyLabel: 'Duplicate Text', historyPresentation: layout }))
     throw new Error('The Text copy could not be saved. Your saved work is unchanged.');
   return record.id;

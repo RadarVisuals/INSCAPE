@@ -80,7 +80,7 @@ export function WorkbenchViewControls({
   const canManageGroups = Boolean(view.store);
   // Owner group tools already render named and artwork stacks and own the
   // shared scene. The publication renderer is only the Visitor's scene owner.
-  const stackContent = !view.store && view.groupContent?.workbenchGroups?.length ? view.groupContent : null;
+  const stackContent = !view.store && view.groupContent?.canvasGroups?.length ? view.groupContent : null;
   const groupsReturnFocus = useRef(null);
   const controlsRef = useRef(null),
     inspectionTarget = useRef(null);
@@ -395,7 +395,7 @@ export function WorkbenchViewControls({
           />
         </Suspense>
       )}
-      {(view.store?.getSnapshot().workbenchIndex || view.groupContent?.workbenchIndex) && (
+      {(view.store?.getSnapshot().cameraPoints || view.groupContent?.cameraPoints) && (
         <Suspense fallback={null}>
           <WorkbenchIndex
             showTrigger={!renderMenuBar}

@@ -4,7 +4,7 @@ import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/focus/focusGeometry.js';
 import { compositionMemberAnchor, editorCellWindow } from './editorCellGeometry.js';
 import { inferCompositionTiling, tilingBounds } from './compositionTiling.js';
-const frame = (value, id) => editorCellWindow(value.workbench, id, value);
+const frame = (value, id) => editorCellWindow(value.canvas, id, value);
 
 export const COMPOSITION_READING_WIDTH = 220;
 
@@ -72,7 +72,7 @@ export function progressiveCompositionFrames(value, cells, scale, gap, heightFor
     }
     return height;
   };
-  const extent = tilingBounds(tiles), area = value.workbench.area;
+  const extent = tilingBounds(tiles), area = value.canvas.area;
   const left = (extent.left - (area?.left ?? 0)) * scale, top = (extent.top - (area?.top ?? 0)) * scale;
   visit(root, left, top, (extent.width - sourceGap) * scale + gap);
   return result;
@@ -84,7 +84,7 @@ export function responsiveCellArtwork(value, cell) {
   if (cell.content || cell.mobile.placements?.length) return null;
   if (!cell.members.some(id => value.imageModules.some(item => item.id === id))) return null;
   const ids = cell.members.filter(id => !id.startsWith('text:')
-    && [...value.workbench.imageModules, ...value.workbench.shapes].some(item => item.id === id && item.open));
+    && [...value.canvas.imageModules, ...value.canvas.shapes].some(item => item.id === id && item.open));
   if (!ids.length || cell.members.length === 1) return null;
   const frames = ids.map(id => frame(value, id));
   const left = Math.min(...frames.map(r => r.left)), top = Math.min(...frames.map(r => r.top));

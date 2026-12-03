@@ -19,7 +19,7 @@ export default function OwnerWorkbenchModules({
   reducedMotion,
   workspaceRef,
   workbenchNavigationRef,
-  keeperDockPositions,
+  companionPositions,
   suspended,
   exiting,
 }) {
@@ -29,8 +29,8 @@ export default function OwnerWorkbenchModules({
   const { register: registerModuleAssetTarget } = modules.targets;
   const keeperRecords = store.keeper
     ? store.keeper.records()
-    : draft.keeperDocks;
-  const savedLayout = draft.workbench;
+    : draft.companions;
+  const savedLayout = draft.canvas;
   const modulePresentations = key => savedLayout?.[key] || [];
 
   return (
@@ -43,7 +43,7 @@ export default function OwnerWorkbenchModules({
             store={store}
             profileAddress={profileAddress}
             hostRef={workspaceRef}
-            dockPositions={keeperDockPositions}
+            dockPositions={companionPositions}
             registerTarget={registerModuleAssetTarget}
             reducedMotion={reducedMotion}
             suspended={suspended}

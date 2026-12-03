@@ -1,5 +1,5 @@
 import { publishedCanvasEntries, canvasDocument } from '../publication/domain/publishedCanvases.js';
-import { resolveWorkbenchDestination } from '../studio/saving/domain/workbenchIndex.js';
+import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
 
 // Call only after document verification. The assembled publication is the sole
 // source, including retained versions of canvases excluded from this update.
@@ -16,7 +16,7 @@ const unavailable = reason => ({ status: 'unavailable', reason });
 function canvasSource(snapshot, reference) {
   if (!snapshot || !reference || reference.profileAddress?.toLowerCase() !== snapshot.profileAddress?.toLowerCase())
     return unavailable('profile');
-  const entry = snapshot.entries.find(entry => entry.id === reference.canvasId);
+  const entry = snapshot.entries.find(entry => entry.id === reference.compositionId);
   return entry ? { status: 'ready', entry, stale: snapshot.stale } : unavailable('canvas');
 }
 
@@ -37,6 +37,6 @@ export function resolvePresentationSource(snapshot, reference) {
 export function resolvePresentationDestination(snapshot, reference) {
   const result = canvasSource(snapshot, reference);
   if (result.status !== 'ready' || !reference.destinationId) return result;
-  const destination = result.entry.draft.workbenchIndex?.destinations.find(item => item.id === reference.destinationId);
+  const destination = result.entry.draft.cameraPoints?.destinations.find(item => item.id === reference.destinationId);
   return destination ? { ...result, destination, view: resolveWorkbenchDestination(destination, result.entry.draft) } : unavailable('destination');
 }

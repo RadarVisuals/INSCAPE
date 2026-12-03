@@ -32,7 +32,7 @@ export default function WorkbenchImageDropTarget({ targetRef, hostRef, suspended
         const cellId = cellAt(hit, cells), editingCell = cells?.editingCellId;
         if (!live || suspended || camera.locked || !host) return null;
         const stack = !cells && host.contains(hit) && hit?.closest('[data-workbench-stack][data-workbench-group-drop]');
-        const group = stack && view.content?.workbenchGroups?.find(item => item.position && item.id === stack.dataset.workbenchStack);
+        const group = stack && view.content?.canvasGroups?.find(item => item.position && item.id === stack.dataset.workbenchStack);
         if (editingCell ? cellId !== editingCell : !group && !cellId && !isWorkbenchBackground(hit, host)) return null;
         const generation = view.store.getGeneration();
         const current = () => live && !latest.current.suspended && !latest.current.camera.locked
@@ -63,7 +63,7 @@ export default function WorkbenchImageDropTarget({ targetRef, hostRef, suspended
             try {
               const artwork = await resolveImageLibraryArtwork(input, dimensions, Boolean(cellId));
               if (!active()) return false;
-              const id = addImageModule(view.store, view.profileAddress, { ...destination, cellId, groupId: group?.id, artwork, workbench: view.getPresentation() });
+              const id = addImageModule(view.store, view.profileAddress, { ...destination, cellId, groupId: group?.id, artwork, canvas: view.getPresentation() });
               if (!group) latest.current.onCreated(id);
               return true;
             } catch (error) { if (active()) latest.current.onError(error.message); return false; }

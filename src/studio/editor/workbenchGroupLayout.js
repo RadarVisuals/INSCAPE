@@ -1,5 +1,5 @@
 import { workbenchSelectionBounds } from './workbenchViewScale.js';
-import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/workbenchGroups.js';
+import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 
 // Derived presentation only: stable order, uniform scaling, and constant gaps.
 // Natural row heights keep small artworks together instead of reserving tall,

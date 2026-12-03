@@ -33,7 +33,7 @@ test('validation is exact and rejects legacy or malformed contract fields', () =
     (draft) => { draft.appearance.guideSize = -9; },
     (draft) => { draft.grids = []; },
     (draft) => { draft.displays = []; },
-    (draft) => { draft.workbench = { version: 1, identity: { open: false, window: { left: 0, top: 0, width: 420 } }, display: {} }; },
+    (draft) => { draft.canvas = { version: 1, identity: { open: false, window: { left: 0, top: 0, width: 420 } }, display: {} }; },
   ]) {
     const draft = createDraft();
     mutate(draft);

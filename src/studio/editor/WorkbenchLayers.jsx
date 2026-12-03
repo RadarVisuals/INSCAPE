@@ -6,7 +6,7 @@ import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Chec
 import { useWorkbenchView } from './WorkbenchViewContext.js';
 import { artworkLocked, artworkRecords, artworkModuleId, artworkWindowIds, layerMembers } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
-import { workbenchGroupModules, WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/workbenchGroups.js';
+import { workbenchGroupModules, WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { cellLayerOutline, workbenchLayerOutline } from './workbenchLayerOutline.js';
 import './workbenchLayers.css';
 import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
@@ -21,7 +21,7 @@ export default function WorkbenchLayers({ open, hidden, onOpen, historyBlocked, 
   const cellContext = useEditorCells(), cells = cellContext?.cells || [];
   const cellsById = new Map(cells.map(cell => [cell.id, cell]));
   const cellOwners = new Map(cells.flatMap(cell => cell.members.map(id => [id, cell.id])));
-  const groups = cellContext ? [] : content?.workbenchGroups || [];
+  const groups = cellContext ? [] : content?.canvasGroups || [];
   const groupOwners = new Map(groups.flatMap(group => group.memberIds.map(id => [id, group])));
   const [expanded, setExpanded] = useState([]), [pending, setPending] = useState(null), [error, setError] = useState('');
   const [grouping, setGrouping] = useState(false), [groupName, setGroupName] = useState('Group');

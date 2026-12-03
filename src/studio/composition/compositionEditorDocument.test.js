@@ -14,7 +14,7 @@ test('six columns wrap progressively while a vertical pair stays together and sa
   const frames = cells.map((cell, index) => ({ id: cell.id, open: true, window: index < 2
     ? { left: 0, top: index * 150, width: 300, height: 150 }
     : { left: (index - 1) * 300, top: 0, width: 300, height: 300 } }));
-  const value = { cells, bento: { gap: 0 }, workbench: { area: { width: 1800, height: 300 }, shapes: frames } };
+  const value = { cells, bento: { gap: 0 }, canvas: { area: { width: 1800, height: 300 }, shapes: frames } };
   const saved = structuredClone(value);
   assert.equal(progressiveCompositionFrames(value, cells, 1, 0, () => 200), null);
   for (const [width, count] of [[1200, 5], [1000, 4], [800, 3], [600, 2], [400, 1]]) {
@@ -160,11 +160,11 @@ test('cell validation rejects cycles, double membership, stale references and un
   const value = sample();
   const invalid = make => { const next = structuredClone(value); make(next); assert.equal(validComposition(next), false); };
   invalid(v => { v.texts = {}; });
-  invalid(v => { v.workbench.texts = {}; });
+  invalid(v => { v.canvas.texts = {}; });
   invalid(v => v.cells[0].members.push(v.cells[0].id));
   invalid(v => v.cells[0].members.push(v.cells[0].members[0]));
   invalid(v => v.cells[0].members.push('shape:missing'));
-  invalid(v => v.workbench.shapes.push({ ...v.workbench.shapes[0], id: 'shape:missing' }));
+  invalid(v => v.canvas.shapes.push({ ...v.canvas.shapes[0], id: 'shape:missing' }));
   invalid(v => v.cells[0].mobile.placements.push({ id: 'shape:missing', window: { left: 0, top: 0, width: 32, height: 32 } }));
 });
 
@@ -207,21 +207,21 @@ test('mobile preview includes visible independent artwork below reflowed cells w
   const layout = compositionResponsiveLayout(value, 390);
   assert.equal(layout.height, layout.windows['shape:free'].top + layout.windows['shape:free'].height);
   assert.ok(layout.height > layout.cells[0].window.height);
-  value.workbench.shapes = value.workbench.shapes.map(item => item.id === 'shape:free' ? { ...item, open: false } : item);
+  value.canvas.shapes = value.canvas.shapes.map(item => item.id === 'shape:free' ? { ...item, open: false } : item);
   const closed = compositionResponsiveLayout(value, 390);
   assert.equal(closed.windows['shape:free'], undefined); assert.equal(closed.height, 80);
 });
 
 test('closed cells and their members do not reserve mobile rows or leak free artwork', () => {
   const value = sample(), owner = value.cells[0].id;
-  value.workbench.shapes = value.workbench.shapes.map(item => item.id === owner ? { ...item, open: false } : item);
+  value.canvas.shapes = value.canvas.shapes.map(item => item.id === owner ? { ...item, open: false } : item);
   const layout = compositionResponsiveLayout(value, 390);
   assert.deepEqual(layout.cells, []); assert.deepEqual(layout.windows, {});
 });
 
 function authoredCanvas(width = 800, height = 500) {
   let value = createCompositionEditorDocument();
-  value.workbench.area = { left: 100, top: 50, width, height };
+  value.canvas.area = { left: 100, top: 50, width, height };
   value.shapes = [{ id: 'shape:canvas-cell', name: 'Authored cell', color: '#123456', opacity: 1, visibility: 'PUBLIC' }];
   value.artworkLayers = ['shape:canvas-cell'];
   value = withCompositionModuleWindow(value, 'shape:canvas-cell', { left: 140, top: 90, width: 320, height: 240 });
@@ -249,7 +249,7 @@ test('native group anchors preserve relative placement and size through cell res
   assert.deepEqual(a, { left: 370, top: 285, width: 60, height: 40 });
   assert.deepEqual(b, { left: 470, top: 325, width: 80, height: 50 });
   assert.deepEqual(next.cells[0].memberAnchors, cell.memberAnchors);
-  const preview = editorCellPreviewTransforms(value.cells, { [cell.id]: { frame } }, value.workbench, value);
+  const preview = editorCellPreviewTransforms(value.cells, { [cell.id]: { frame } }, value.canvas, value);
   assert.deepEqual(preview['shape:a'].frame, a); assert.deepEqual(preview['shape:b'].frame, b);
 });
 
@@ -261,7 +261,7 @@ test('aligned groups shrink with their cells and keep preview, saved geometry an
   const a = compositionModuleWindow(next, 'shape:a'), b = compositionModuleWindow(next, 'shape:b');
   assert.equal(a.width, beforeA.width * .8); assert.equal(b.height, beforeB.height * .8);
   assert.ok(Math.abs((b.left - a.left) - (beforeB.left - beforeA.left) * .8) < .001);
-  const preview = editorCellPreviewTransforms(value.cells, { [cell.id]: { frame } }, value.workbench, value);
+  const preview = editorCellPreviewTransforms(value.cells, { [cell.id]: { frame } }, value.canvas, value);
   assert.deepEqual(preview['shape:a'].frame, a); assert.deepEqual(preview['shape:b'].frame, b);
   assert.deepEqual(next.cells[0].memberAnchors, cell.memberAnchors);
   const smaller = compositionResponsiveLayout(value, 700);
@@ -273,7 +273,7 @@ test('a whole-image frame can remain aligned left across a wide-to-phone reflow 
   const keep = new Set(['shape:header', 'shape:character', 'shape:footer']);
   value.cells = value.cells.filter(cell => keep.has(cell.id));
   value.shapes = value.shapes.filter(shape => keep.has(shape.id));
-  value.workbench.shapes = value.workbench.shapes.filter(shape => keep.has(shape.id));
+  value.canvas.shapes = value.canvas.shapes.filter(shape => keep.has(shape.id));
   value.artworkLayers = value.artworkLayers.filter(id => id.startsWith('image:') || keep.has(id));
   const cell = value.cells.find(item => item.id === 'shape:character'), image = value.imageModules.find(item => item.id === 'image:character');
   const owner = { ...compositionModuleWindow(value, cell.id), width: 1440 };
@@ -371,7 +371,7 @@ test('a small authored canvas remains desktop on a wide viewport rather than sel
 
 test('two half-row cells retain positive widths inside a valid tiny authored canvas', () => {
   let value = createCompositionEditorDocument();
-  value.workbench.area = { left: 0, top: 0, width: 8, height: 8 };
+  value.canvas.area = { left: 0, top: 0, width: 8, height: 8 };
   value.shapes = ['shape:left', 'shape:right'].map(id => ({ id, name: id, color: '#ffffff', opacity: 1, visibility: 'PUBLIC' }));
   value.artworkLayers = value.shapes.map(item => item.id);
   value.cells = value.shapes.map(item => ({ id: item.id, members: [], mobile: { columns: 1, height: 80 } }));

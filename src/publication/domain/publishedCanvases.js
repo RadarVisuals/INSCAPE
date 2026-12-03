@@ -4,7 +4,7 @@ import { FIRST_WORKBENCH_ID, MAX_WORKBENCHES, assertWorkbenchName, assertWorkben
 
 // The root is the entry canvas. Additional canvases contain composition facts
 // only; profile identity, and Keeper have one owner at the root.
-export const CANVAS_CONTENT_KEYS = ['workbench', 'texts', 'imageModules', 'shapes', 'workbenchGroups', 'workbenchIndex', 'artworkLayers', 'composition', ...COMPOSITION_LAYOUT_KEYS];
+export const CANVAS_CONTENT_KEYS = ['canvas', 'texts', 'imageModules', 'shapes', 'canvasGroups', 'cameraPoints', 'artworkLayers', 'composition', ...COMPOSITION_LAYOUT_KEYS];
 export function canvasContent(document) {
   return Object.fromEntries(CANVAS_CONTENT_KEYS.filter(key => Object.hasOwn(document, key)).map(key => [key, structuredClone(document[key])]));
 }
@@ -39,7 +39,7 @@ export function validatePublishedCanvases(document, validate, fail) {
   const details = value => {
     if (!hasAllowedKeys(value, ['id', 'name', 'introduction', 'thumbnailCrop'], ['destinations'])
       || Object.hasOwn(value, 'destinations') && !validPublicationDestinations(value.destinations)
-      || !/^workbench:[A-Za-z0-9_-]{1,80}$/u.test(value.id)) throw new Error('Invalid canvas identity');
+      || !/^composition:[A-Za-z0-9_-]{1,80}$/u.test(value.id)) throw new Error('Invalid canvas identity');
     assertWorkbenchName(value.name); assertWorkbenchIntroduction(value.introduction); assertThumbnailCrop(value.thumbnailCrop);
   };
   try { details(document.canvas); } catch (error) { fail('canvas', 'invalid_canvas', error.message); }

@@ -53,7 +53,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
   const cell = cellContext?.cells.find(item => item.id === record.id);
   const toolbarVisible = active && editable && !cell && !view.presented && view.interactionTool === 'select';
   const cellParent = cellContext?.cells.find(item => item.members.includes(record.id));
-  useClosedArtworkLayout(presentation, setPresentation, view.content?.workbench?.shapes?.find(item => item.id === record.id));
+  useClosedArtworkLayout(presentation, setPresentation, view.content?.canvas?.shapes?.find(item => item.id === record.id));
   const layout = useCallback(window => setPresentation(current => JSON.stringify(current.window) === JSON.stringify(window) ? current : { ...current, window }), []);
   const applyFrame = useCallback(frame => { setCommittedFrame(frame); layout(frame); }, [layout]);
   const resizeTarget = useMemo(() => ({ enabled: editable && !cell, reflow: true, continuousGeometry: true,
@@ -129,7 +129,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     disabled: !editable,
     duplicate: { disabled: Boolean(cell) || records.length >= MAX_SHAPES,
       reason: cell ? 'Duplicating a whole Bento cell is not available.' : records.length >= MAX_SHAPES ? 'At most 32 shapes are supported.' : undefined,
-      run: () => select(addShape(store, profileAddress, { workbench: view.getPresentation() }, record)) },
+      run: () => select(addShape(store, profileAddress, { canvas: view.getPresentation() }, record)) },
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
       { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },

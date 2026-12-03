@@ -20,7 +20,7 @@ test('leaving the workspace saves the live layout and revokes its editor', () =>
   const release = store.guardWorkbenchTransition(() => 'Finish the gesture');
   assert.throws(() => actions.leave(), /Finish the gesture/); release();
   actions.leave();
-  assert.deepEqual(root.readWorkbench(root.getWorkbenchId()).draft.workbench, projection.value);
+  assert.deepEqual(root.readWorkbench(root.getWorkbenchId()).draft.canvas, projection.value);
   assert.equal(root.getActivation(), activation + 1);
   assert.equal(store.isCurrent(), false);
   root.switchWorkbench(root.getWorkbenchId());
@@ -39,7 +39,7 @@ test('browsing saves geometry and enforces departure guards without revoking the
   actions.browse();
   assert.equal(root.getActivation(), activation);
   assert.equal(root.getWorkbenchScope(), store);
-  assert.deepEqual(root.readWorkbench(root.getWorkbenchId()).draft.workbench, projection.value);
+  assert.deepEqual(root.readWorkbench(root.getWorkbenchId()).draft.canvas, projection.value);
   actions.create('Another canvas');
   assert.equal(store.isCurrent(), false, 'opening a different document still revokes the old editor');
 });
@@ -53,11 +53,11 @@ function fixture() {
   const root = createStudioDraftStore({ profileAddress: profile, storage });
   addTextModule(root, profile);
   const draft = root.getDraft();
-  draft.workbench = createDefaultWorkbenchPresentation();
-  draft.workbench.texts = [createTextPresentation(draft.texts[0].id, 0)];
+  draft.canvas = createDefaultWorkbenchPresentation();
+  draft.canvas.texts = [createTextPresentation(draft.texts[0].id, 0)];
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const store = root.getWorkbenchScope();
-  const projection = { value: store.getDraft().workbench, error: null };
+  const projection = { value: store.getDraft().canvas, error: null };
   projection.value.texts[0].window.left += 123;
   let flushes = 0;
   const options = { store, projection, flushLayout: () => { flushes++; return true; } };
@@ -75,8 +75,8 @@ test('renaming saves the visible layout and name together, including backup and 
   actions.rename('  Lunar Desert  ');
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.listWorkbenches()[0].name, 'Lunar Desert');
-  assert.deepEqual(reopened.getDraft().workbench, projection.value);
-  assert.deepEqual(store.getBackupSnapshot().workbenches[0].content.workbench, projection.value);
+  assert.deepEqual(reopened.getDraft().canvas, projection.value);
+  assert.deepEqual(store.getBackupSnapshot().compositions[0].content.canvas, projection.value);
   assert.equal(root.getActivation(), activation, 'renaming does not remount the canvas');
   assert.deepEqual(store.getHistory(), history, 'renaming does not replace content Undo');
 });
@@ -86,7 +86,7 @@ test('deleting a local canvas retains its neighbors, checks pending changes, and
   const first = store.getWorkbenchId();
   const second = actions.create('Study'), third = root.createWorkbench('Another study');
   root.switchWorkbench(second);
-  const scope = root.getWorkbenchScope(), remove = actionsWith({ store: scope, projection: { value: scope.getDraft().workbench } }).remove;
+  const scope = root.getWorkbenchScope(), remove = actionsWith({ store: scope, projection: { value: scope.getDraft().canvas } }).remove;
   const saved = raw(), survivor = root.readWorkbench(first), shared = JSON.parse(saved).shared;
   const removedLayout = workbenchLayoutKey(profile, second);
   const retainedLayouts = [workbenchLayoutKey(profile, first), workbenchLayoutKey('0x' + 'b'.repeat(40), second)];
@@ -115,13 +115,13 @@ test('deleting a local canvas retains its neighbors, checks pending changes, and
 test('a local Bento link to the canvas prevents deletion', () => {
   const { root, actions, raw } = fixture();
   const added = actions.create('Linked canvas');
-  root.switchWorkbench('workbench:main');
+  root.switchWorkbench('composition:main');
   const linked = root.getDraft();
   const { version, ...layout } = createStudioComposition('bento');
   Object.assign(linked, layout);
   linked.cells[0].content = 'link:study';
   linked.links = [{ id: 'link:study', kind: 'source', destination: null,
-    source: { profileAddress: profile, canvasId: added, moduleId: 'text:study' } }];
+    source: { profileAddress: profile, compositionId: added, moduleId: 'text:study' } }];
   assert.ok(root.commitCompletedOperation(linked, { expectedGeneration: root.getGeneration() }));
   root.switchWorkbench(added);
   const saved = raw();
@@ -139,7 +139,7 @@ test('failed rename preserves name, layout and history, and retry commits both',
   faults.write = false;
   actions.rename('Lunar Desert');
   assert.equal(store.listWorkbenches()[0].name, 'Lunar Desert');
-  assert.deepEqual(store.getDraft().workbench, projection.value);
+  assert.deepEqual(store.getDraft().canvas, projection.value);
 });
 
 test('creation captures the departing canvas and delayed actions cannot touch its replacement', () => {
@@ -149,7 +149,7 @@ test('creation captures the departing canvas and delayed actions cannot touch it
   const accepted = raw(), count = flushes();
   assert.notEqual(root.getWorkbenchId(), first);
   assert.deepEqual(root.getDraft().texts, []);
-  assert.deepEqual(JSON.parse(accepted).workbenches[0].content.workbench, projection.value);
+  assert.deepEqual(JSON.parse(accepted).compositions[0].content.canvas, projection.value);
   assert.throws(() => actions.rename('Late rename'), /cannot save/);
   assert.throws(() => actions.switchTo(root.getWorkbenchId()), /cannot save/);
   assert.equal(raw(), accepted);
@@ -167,7 +167,7 @@ test('invalid names and the collection limit preserve saved content', () => {
   for (let index = 1; index < MAX_WORKBENCHES; index++) root.createWorkbench(`Workbench ${index + 1}`);
   const full = raw();
   assert.throws(() => actionsWith({ store: root.getWorkbenchScope(),
-    projection: { value: root.getDraft().workbench } }).create('Overflow'), /up to 30/);
+    projection: { value: root.getDraft().canvas } }).create('Overflow'), /up to 30/);
   assert.equal(raw(), full);
 });
 

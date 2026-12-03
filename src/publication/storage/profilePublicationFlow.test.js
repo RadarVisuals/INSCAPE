@@ -34,7 +34,7 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
     { id: 'text:private', article: createArticle('Private fixture'), visibility: 'PRIVATE' }];
   draft.shapes = [{ id: 'shape:flow', name: 'Backdrop', color: '#123456', opacity: .6, grain: .2, visibility: 'PUBLIC' }];
   const before = structuredClone(draft);
-  const record = appendWorkbench(createWorkbenchCollection(draft), 'workbench:second', 'Second composition', draft);
+  const record = appendWorkbench(createWorkbenchCollection(draft), 'composition:second', 'Second composition', draft);
   // Exercise the replacement with a real, hash-matching IPFS document whose
   // retired metadata makes it invalid under the current profile schema.
   const gatewayUrl = 'https://publication-gateway.invalid/ipfs/';
@@ -53,7 +53,7 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
   if (collectionMode) assert.equal(baseline.errorCode, 'INVALID_DOCUMENT');
   const previousDocument = resolvePublicationBaseline(baseline, filledProfile, { replaceInvalid: collectionMode });
   const document = collectionMode ? buildCanvasPublication({ candidates: canvasPublicationCandidates({ record, assetRecords: filledAssets }),
-    selectedIds: ['workbench:main', 'workbench:second'], includeShared: true, previousDocument }) : build();
+    selectedIds: ['composition:main', 'composition:second'], includeShared: true, previousDocument }) : build();
   if (collectionMode) assert.equal(document.revision, 1);
   const artifact = createCanonicalPublication(document);
   assert.doesNotMatch(artifact.text, /Private fixture|filled-private|text:private/);

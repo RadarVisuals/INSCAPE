@@ -71,11 +71,11 @@ export function applyCompositionLayout(value, settings, seed) {
   let emptySlots = count - value.cells.filter(occupied).length;
   const cells = value.cells.filter(cell => occupied(cell) || emptySlots-- > 0);
   const removed = new Set(value.cells.filter(cell => !cells.includes(cell)).map(cell => cell.id));
-  const area = { ...workbenchArea(value.workbench), width: layout.width, height: layout.height };
+  const area = { ...workbenchArea(value.canvas), width: layout.width, height: layout.height };
   if (!validWorkbenchArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
   let next = { ...value,
     bento: { gap: settings.gap, padding: settings.padding }, cells: [...cells], shapes: value.shapes.filter(shape => !removed.has(shape.id)),
-    workbench: { ...value.workbench, area, shapes: value.workbench.shapes.filter(shape => !removed.has(shape.id)) },
+    canvas: { ...value.canvas, area, shapes: value.canvas.shapes.filter(shape => !removed.has(shape.id)) },
     ...(value.arrangement ? { arrangement: { groups: [] } } : {}) };
   while (next.cells.length < count) {
     const id = `shape:${crypto.randomUUID()}`;

@@ -19,7 +19,7 @@ export function commitWorkbenchSelectionResize(changes) {
     let draft = store.getDraft();
     for (const change of changes) draft = change.prepare(draft, change);
     /** @type {import('../../types/workbench.js').WorkbenchPresentation} */
-    let workbench = first.getPresentation?.() || draft.workbench || createDefaultWorkbenchPresentation();
+    let workbench = first.getPresentation?.() || draft.canvas || createDefaultWorkbenchPresentation();
     for (const change of changes) {
       const id = change.id, key = change.layoutKey;
       const window = { left: change.left, top: change.top, width: change.width, height: change.height };
@@ -37,7 +37,7 @@ export function commitWorkbenchSelectionResize(changes) {
         workbench = { ...workbench, [key]: [...items.filter(item => item.id !== id), next] };
       }
     }
-    draft = { ...draft, workbench };
+    draft = { ...draft, canvas: workbench };
     if (!store.commitCompletedOperation(draft, { expectedGeneration: generation, historyLabel: 'Resize Workbench selection' }))
       throw new Error('The selection could not be saved. Your saved work is unchanged; try again.');
     changes.forEach(change => change.reportError?.(''));

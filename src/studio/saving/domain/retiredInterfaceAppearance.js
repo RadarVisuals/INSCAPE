@@ -27,6 +27,6 @@ export function stripRetiredInterfaceAppearance(result) {
   };
   clean(result);
   if (result.shared) { delete result.shared.menuSurfaceId; clean(result.shared); }
-  for (const item of result.workbenches || []) clean(item.content);
+  for (const item of result.compositions || []) clean(item.content);
   return result;
 }

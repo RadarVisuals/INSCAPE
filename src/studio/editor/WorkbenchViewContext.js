@@ -97,7 +97,7 @@ export function useWorkbenchViewRegistration(id, node, enabled, frame, resizeTar
   // through that same boundary as an individual drag, including local saving.
   currentFrame.move = onPosition;
   const currentResize = useRef(resizeTarget); currentResize.current = resizeTarget;
-  const savedLayout = resizeTarget?.store?.getSnapshot().workbench;
+  const savedLayout = resizeTarget?.store?.getSnapshot().canvas;
   /** @type {{window?: import('../../types/workbench.js').Frame | import('../../types/workbench.js').Position, position?: import('../../types/workbench.js').Position} | undefined} */
   const savedEntry = resizeTarget?.parentTextId ? savedLayout?.texts?.find(item => item.id === resizeTarget.parentTextId)?.frames?.find(item => item.id === id)
     : resizeTarget ? savedLayout?.[resizeTarget.layoutKey]?.find(item => item.id === id) : undefined;

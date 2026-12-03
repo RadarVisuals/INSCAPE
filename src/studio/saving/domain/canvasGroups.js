@@ -7,7 +7,7 @@ export const MAX_WORKBENCH_GROUP_MEMBERS = 128;
 export const WORKBENCH_GROUP_STACK_SIZE = Object.freeze({ width: 180, height: 136 });
 export const validWorkbenchGroupPosition = position => position && Object.keys(position).length === 2
   && ['left', 'top'].every(axis => Number.isFinite(position[axis]) && position[axis] >= -MAX_WORKBENCH_SIZE && position[axis] <= MAX_WORKBENCH_SIZE);
-const groupId = /^workbench-group:[A-Za-z0-9_-]{1,80}$/u;
+const groupId = /^canvas-group:[A-Za-z0-9_-]{1,80}$/u;
 const records = value => Array.isArray(value) ? value : [];
 export const validWorkbenchGroupName = name => typeof name === 'string' && name === name.trim()
   && name.length > 0 && name.length <= 48 && !/[\u0000-\u001f\u007f]/u.test(name);
@@ -24,11 +24,11 @@ export function workbenchGroupModules(draft) {
 export function workbenchMemberIds(draft, windowIds) {
   const modules = workbenchGroupModules(draft);
   return [...new Set(windowIds.map(id => modules.has(id) ? id
-    : draft.workbench?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id).filter(Boolean))];
+    : draft.canvas?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id).filter(Boolean))];
 }
 
 export function workbenchGroupWindowIds(draft, group) {
-  return group.memberIds.flatMap(id => [id, ...(draft.workbench?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
+  return group.memberIds.flatMap(id => [id, ...(draft.canvas?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
 }
 
 export function validWorkbenchGroups(groups, draft) {
@@ -51,10 +51,10 @@ export function validWorkbenchGroups(groups, draft) {
 // Only remove references to modules deleted by this completed operation. Unknown
 // references in a loaded/new record remain validation errors, never silent repair.
 export function reconcileRemovedWorkbenchMembers(previous, candidate) {
-  if (!Array.isArray(candidate?.workbenchGroups) || !candidate.workbenchGroups.length) return candidate;
+  if (!Array.isArray(candidate?.canvasGroups) || !candidate.canvasGroups.length) return candidate;
   const available = workbenchGroupModules(candidate);
   const removed = new Set([...workbenchGroupModules(previous).keys()].filter(id => !available.has(id)));
   if (!removed.size) return candidate;
-  return { ...candidate, workbenchGroups: candidate.workbenchGroups.map(group => !Array.isArray(group?.memberIds) ? group
+  return { ...candidate, canvasGroups: candidate.canvasGroups.map(group => !Array.isArray(group?.memberIds) ? group
     : { ...group, memberIds: group.memberIds.filter(id => !removed.has(id)) }) };
 }

@@ -2,7 +2,7 @@ import { useWorkbenchArea } from './WorkbenchAreaContext.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, Layers } from 'lucide-react';
 import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
-import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/workbenchGroups.js';
+import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { clampWorkbenchPosition } from './workbenchSpace.js';
 
 // Browsing is shared. Only an owner-supplied position action installs authoring

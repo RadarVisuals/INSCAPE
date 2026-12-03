@@ -18,7 +18,7 @@ export default function WorkbenchNavigator({ hostRef, navigation }) {
   const mediaRevision = useSyncExternalStore(view.miniatures.subscribe, view.miniatures.snapshot);
   const scene = useRef(null), map = useRef(null), zoom = useRef(null), root = useRef(null), mapping = useRef(null), dragging = useRef(false);
   const current = useRef(null), resizeObserver = useRef(null), chromeNodes = useRef(new Set());
-  const utility = useWorkbenchUtilityWindow(view.content?.keeperDocks?.length ? 1 : 0, view.navigatorPosition.current,
+  const utility = useWorkbenchUtilityWindow(view.content?.companions?.length ? 1 : 0, view.navigatorPosition.current,
     position => { view.navigatorPosition.current = position; });
   const { items } = useMemo(() => {
     const order = layerIds(view.layers || []), hidden = new Set(view.editorHiddenIds);

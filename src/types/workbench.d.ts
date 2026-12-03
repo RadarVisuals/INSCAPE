@@ -2,14 +2,14 @@ import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from 'reac
 
 /** Prefixes distinguish targets; existing runtime validators still check syntax/length. */
 export type ProfileAddress = `0x${string}`;
-export type WorkbenchId = `workbench:${string}`;
+export type WorkbenchId = `composition:${string}`;
 export type ImageId = `image:${string}`;
 export type ShapeId = `shape:${string}`;
 export type TextId = `text:${string}`;
-export type KeeperId = `keeper:${string}`;
+export type KeeperId = `companion:${string}`;
 export type ModuleId = ImageId | ShapeId | TextId | KeeperId;
 export type TextFrameId = `text-frame:${string}`;
-export type SelectionId = ModuleId | TextFrameId | 'workbench:index';
+export type SelectionId = ModuleId | TextFrameId | 'ui:camera-points';
 export type WindowId = SelectionId;
 /** Activation is a single module or no module; selection can contain several windows. */
 export type ModuleActivation = ModuleId | null;
@@ -46,24 +46,24 @@ export interface WorkbenchPresentation {
   texts?: TextPresentation[];
   imageModules?: ImagePresentation[];
   shapes?: ShapePresentation[];
-  keeperDocks?: { id: KeeperId; position: Position }[];
+  companions?: { id: KeeperId; position: Position }[];
 }
 /** Module payloads remain validated by their own domains, not by this host contract. */
 export interface WorkflowDraft {
   profileAddress: string;
   draftVersion: number;
-  workbench?: WorkbenchPresentation;
+  canvas?: WorkbenchPresentation;
   identityPresentation: { alias: string; [field: string]: unknown };
-  workbenchGroups?: { memberIds: ModuleId[] }[];
+  canvasGroups?: { memberIds: ModuleId[] }[];
   [domainField: string]: unknown;
 }
 export interface WorkbenchCollection {
-  type: 'inscape-local-workbenches';
+  type: 'inscape-local-compositions';
   version: number;
   profileAddress: string;
   activeId: WorkbenchId | null;
   shared: unknown;
-  workbenches: {
+  compositions: {
     id: WorkbenchId;
     name: string;
     introduction?: string;
@@ -135,14 +135,14 @@ export interface WorkbenchScope {
   restoreBackup(candidate: WorkbenchBackup, options?: RestoreOptions): SaveResult;
   createWorkbench(
     name: string,
-    options?: { workbench?: WorkbenchPresentation; layout?: 'canvas' | 'bento'; generateId?: () => string }
+    options?: { canvas?: WorkbenchPresentation; layout?: 'canvas' | 'bento'; generateId?: () => string }
   ): WorkbenchId | false;
   deleteWorkbench(id: WorkbenchId): WorkbenchId | null | false;
-  switchWorkbench(id: WorkbenchId, options?: { workbench?: WorkbenchPresentation }): SaveResult;
-  renameWorkbench(name: string, options?: { workbench?: WorkbenchPresentation }): SaveResult;
+  switchWorkbench(id: WorkbenchId, options?: { canvas?: WorkbenchPresentation }): SaveResult;
+  renameWorkbench(name: string, options?: { canvas?: WorkbenchPresentation }): SaveResult;
   leaveWorkbench(
     value?: undefined,
-    options?: { workbench?: WorkbenchPresentation; retainEditor?: boolean }
+    options?: { canvas?: WorkbenchPresentation; retainEditor?: boolean }
   ): SaveResult;
 }
 /** Mounted editor/visitor windows are reached only after the readable-draft boundary. */

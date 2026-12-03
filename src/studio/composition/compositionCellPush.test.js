@@ -20,13 +20,13 @@ function fixture() {
   const root = createStudioDraftStore({ profileAddress: profile, storage }), scope = createCompositionEditorScope(root);
   scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, width: 1440, height: 900, columns: 3, rows: 1 }, 42, scope.getGeneration());
   const value = root.getDraft(), cells = value.cells;
-  cells.forEach((cell, i) => { value.workbench.shapes.find(s => s.id === cell.id).window = { left: 24 + i * 344, top: 24, width: 320, height: 280 }; });
+  cells.forEach((cell, i) => { value.canvas.shapes.find(s => s.id === cell.id).window = { left: 24 + i * 344, top: 24, width: 320, height: 280 }; });
   assert.ok(root.commitCompletedOperation(value, { expectedGeneration: root.getGeneration() }));
   return { root, scope, storage, ids: cells.map(c => c.id), fail: value => { fail = value; }, edit: (action, ...args) => scope.editBento(action, args, scope.getGeneration()) };
 }
 function valid(value) {
   assert.ok(validCompositionArtwork(value));
-  const { gap, padding } = compositionBentoSettings(value), area = value.workbench.area, frames = compositionCellFrames(value);
+  const { gap, padding } = compositionBentoSettings(value), area = value.canvas.area, frames = compositionCellFrames(value);
   for (const [i, a] of frames.entries()) {
     assert.ok(a.left >= area.left + padding - .001 && a.top >= area.top + padding - .001);
     assert.ok(a.left + a.width <= area.left + area.width - padding + .001 && a.top + a.height <= area.top + area.height - padding + .001);
@@ -46,7 +46,7 @@ test('resizing pushes a chain without resizing neighbours, text or articles; pre
   const f = fixture(), [a, b, c] = f.ids, frame = compositionModuleWindow(f.scope.getComposition(), b);
   const target = { ...f.scope, commitCompletedOperation: (candidate, options) => f.scope.commitInCell(b, candidate, options) };
   const text = addTextModule(target, profile, { window: { ...frame, width: 200, height: 100 } });
-  const before = structuredClone(f.scope.getComposition()), oldText = compositionModuleWindow(before, text), canvases = structuredClone(f.root.getDraft().workbenches);
+  const before = structuredClone(f.scope.getComposition()), oldText = compositionModuleWindow(before, text), canvases = structuredClone(f.root.getDraft().compositions);
   const preview = reconcileCompositionCells(before, resizeCompositionCell(before, a, 'e', 500, 0), { moveContents: true });
   f.edit('resizeCell', a, 'e', 500, 0);
   const after = f.scope.getComposition(); assert.deepEqual(after, preview); valid(after);
@@ -55,7 +55,7 @@ test('resizing pushes a chain without resizing neighbours, text or articles; pre
     assert.deepEqual(next, { ...old, left: old.left + 500 });
   }
   assert.deepEqual(compositionModuleWindow(after, text), { ...oldText, left: oldText.left + 500 });
-  assert.deepEqual(after.texts, before.texts); assert.deepEqual(f.root.getDraft().workbenches, canvases);
+  assert.deepEqual(after.texts, before.texts); assert.deepEqual(f.root.getDraft().compositions, canvases);
   history(f, before, after); f.scope.release();
 });
 
@@ -83,7 +83,7 @@ test('shrinking, moving into an empty gap and deleting never compact neighbours'
   const moved = f.scope.getComposition();
   assert.ok(removeWorkbenchModule(f.scope, profile, 'shape', moved.shapes.find(item => item.id === a)));
   for (const id of [b, c]) assert.deepEqual(compositionModuleWindow(f.scope.getComposition(), id), compositionModuleWindow(before, id));
-  assert.deepEqual(f.scope.getComposition().workbench.area, moved.workbench.area);
+  assert.deepEqual(f.scope.getComposition().canvas.area, moved.canvas.area);
   history(f, moved, f.scope.getComposition());
   assert.notDeepEqual(small, moved); f.scope.release();
 });
@@ -157,8 +157,8 @@ test('repeated native resize and drag proposals never mutate input or change oth
 
 test('global spacing separates diagonal neighbours without resizing or mutating the input', () => {
   const f = fixture(), value = structuredClone(f.scope.getComposition());
-  value.cells.forEach((c,i)=>{value.workbench.shapes.find(s=>s.id===c.id).window={left:24+i*344,top:24+i*304,width:320,height:280};});
-  value.workbench.area.height=1000;
+  value.cells.forEach((c,i)=>{value.canvas.shapes.find(s=>s.id===c.id).window={left:24+i*344,top:24+i*304,width:320,height:280};});
+  value.canvas.area.height=1000;
   const original=structuredClone(value);
   for (const gap of [0,24,40,128,256]) {
     const next=setCompositionBentoSettings(value,{gap}); valid(next);

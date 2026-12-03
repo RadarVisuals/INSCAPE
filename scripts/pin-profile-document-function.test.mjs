@@ -32,7 +32,7 @@ function requestFor(body, overrides = {}) {
 
 function studioReplacement() {
   const record = createWorkbenchCollection(createEmptyStudioDraft(PROFILE));
-  const [work] = record.workbenches;
+  const [work] = record.compositions;
   const { version, ...content } = createStudioComposition('canvas');
   Object.assign(work.content, content);
   const previousDocument = resolvePublicationBaseline({ status: 'INVALID', errorCode: 'INVALID_DOCUMENT', address: PROFILE },
@@ -46,7 +46,7 @@ function studioReplacement() {
 for (const [description, document] of [
   ['replacing an invalid publication with the first Studio canvas in Gallery', studioReplacement()],
   ['an authored profile', publication()],
-  ['the verified profile after its last Gallery work was removed', buildGalleryRemoval(publication(), 'workbench:main', 3)],
+  ['the verified profile after its last Gallery work was removed', buildGalleryRemoval(publication(), 'composition:main', 3)],
 ]) test('Netlify accepts the canonical document for ' + description, async () => {
   const body = canonicalSerializeProfileDocumentV9(document);
   const challenge = uploadTestChallenge(document);

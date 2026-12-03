@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GripVertical, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
-import { MAX_WORKBENCH_DESTINATIONS, workbenchDestinationAnchor } from '../saving/domain/workbenchIndex.js';
+import { MAX_WORKBENCH_DESTINATIONS, workbenchDestinationAnchor } from '../saving/domain/cameraPoints.js';
 
 function selectName(input) {
   if (input) { input.focus(); input.select(); }
@@ -109,8 +109,8 @@ export default function WorkbenchIndexRows({ index, owner, content, getFrame, na
           <label><input type="checkbox" checked={item.visibility === 'PUBLIC'} onChange={event => update({ ...item, visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>
           <label>Follow group<select value={item.follow?.groupId || ''} onChange={event => follow(item, event.target.value)}>
             <option value="">Fixed view</option>
-            {item.follow && !content.workbenchGroups?.some(group => group.id === item.follow.groupId) && <option value={item.follow.groupId}>Removed group</option>}
-            {(content.workbenchGroups || []).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+            {item.follow && !content.canvasGroups?.some(group => group.id === item.follow.groupId) && <option value={item.follow.groupId}>Removed group</option>}
+            {(content.canvasGroups || []).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
           </select></label>
           {item.follow && !workbenchDestinationAnchor(content, item.follow, getFrame) && <p>Using the saved view. Choose a group to reconnect it.</p>}
         </div>}

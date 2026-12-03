@@ -7,7 +7,7 @@ export default function useWorkbenchLayoutPersistence({ profile, workbenchId, dr
   const mountedRevision = useRef(workspaceSession(profile)?.restoreRevision);
   const latest = useRef(null), blocked = useRef(Boolean(initial.blocked));
   const [error, setError] = useState(initial.error || null);
-  const serialized = layout ? JSON.stringify({ baseline: draft.workbench || null, layout, views }) : null;
+  const serialized = layout ? JSON.stringify({ baseline: draft.canvas || null, layout, views }) : null;
   const written = useRef(null);
   const [, reportSaved] = useReducer(revision => revision + 1, 0);
   // Only a committed view may be persisted when its editor leaves.

@@ -1,10 +1,10 @@
 import { COMPOSITION_LAYOUT_KEYS, projectCompositionEditorDocument, pruneCellMembers, restoreCompositionEditorDocument } from '../../studio/composition/compositionEditorDocument.js';
 import { assignSlide, slideOf, slideCount, pruneSwipeLinks } from '../../studio/composition/cellSlides.js';
 import { currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
-import { restoreWorkbenchIndex } from '../../studio/saving/domain/workbenchIndex.js';
+import { restoreWorkbenchIndex } from '../../studio/saving/domain/cameraPoints.js';
 import { artworkLayers, artworkRecords, projectArtworkLayers, reconcileArtworkLayers } from '../../studio/saving/domain/artworkLayers.js';
 import { restorePublishedWorkbenchGroups } from './publishedWorkbenchGroups.js';
-import { reconcileRemovedWorkbenchMembers } from '../../studio/saving/domain/workbenchGroups.js';
+import { reconcileRemovedWorkbenchMembers } from '../../studio/saving/domain/canvasGroups.js';
 import {
   createBlankWorkbenchDraft,
   assertValidStudioDraft,
@@ -48,22 +48,22 @@ export function reconcileStudioDraftFromProfileDocumentV9(documentInput, current
   const keepHidden = (restored, current = [], published = []) => restored.map(item => hidden.has(item.id) && !published.some(value => value.id === item.id)
     ? structuredClone(current.find(value => value.id === item.id)) : item);
   const shapes = keepHidden(restoreShapes(document.shapes, currentDraftInput?.shapes), currentDraftInput?.shapes, document.shapes);
-  const keeperDocks = restoreKeeperDocks(document.keeperDocks, currentDraftInput?.keeperDocks);
+  const companions = restoreKeeperDocks(document.companions, currentDraftInput?.companions);
   const imageModules = keepHidden(restoreImageModules(document.imageModules, currentDraftInput?.imageModules), currentDraftInput?.imageModules, document.imageModules);
   const texts = keepHidden(restoreTextModules(document.texts, currentDraftInput?.texts), currentDraftInput?.texts, document.texts);
-  let workbench = document.workbench ? { ...createDefaultWorkbenchPresentation(), ...structuredClone(document.workbench) } : null;
-  const privateTextWindows = (currentDraftInput?.workbench?.texts || []).filter(w => texts.some(t => t.id === w.id && (t.visibility === 'PRIVATE' || hidden.has(t.id))));
+  let workbench = document.canvas ? { ...createDefaultWorkbenchPresentation(), ...structuredClone(document.canvas) } : null;
+  const privateTextWindows = (currentDraftInput?.canvas?.texts || []).filter(w => texts.some(t => t.id === w.id && (t.visibility === 'PRIVATE' || hidden.has(t.id))));
   if (privateTextWindows.length) {
     workbench ||= createDefaultWorkbenchPresentation();
     workbench.texts = [...(workbench.texts || []), ...structuredClone(privateTextWindows)];
   }
-  const privateShapeWindows = (currentDraftInput?.workbench?.shapes || []).filter(w => shapes.some(shape => shape.id === w.id && (shape.visibility === 'PRIVATE' || hidden.has(shape.id))));
+  const privateShapeWindows = (currentDraftInput?.canvas?.shapes || []).filter(w => shapes.some(shape => shape.id === w.id && (shape.visibility === 'PRIVATE' || hidden.has(shape.id))));
   if (privateShapeWindows.length) {
     workbench ||= createDefaultWorkbenchPresentation();
     workbench.shapes = [...(workbench.shapes || []), ...structuredClone(privateShapeWindows)];
   }
-  const privateImageWindows = (currentDraftInput?.workbench?.imageModules || []).filter(w => imageModules.some(image => image.id === w.id && (image.visibility === 'PRIVATE' || hidden.has(image.id))));
-  if (workbench) delete workbench.keeperDocks;
+  const privateImageWindows = (currentDraftInput?.canvas?.imageModules || []).filter(w => imageModules.some(image => image.id === w.id && (image.visibility === 'PRIVATE' || hidden.has(image.id))));
+  if (workbench) delete workbench.companions;
   if (privateImageWindows.length) {
     workbench ||= createDefaultWorkbenchPresentation();
     workbench.imageModules = [...(workbench.imageModules || []), ...structuredClone(privateImageWindows)];
@@ -73,16 +73,16 @@ export function reconcileStudioDraftFromProfileDocumentV9(documentInput, current
     ...Object.fromEntries(COMPOSITION_LAYOUT_KEYS.filter(key => Object.hasOwn(document, key)).map(key => [key, structuredClone(document[key])])),
     identityPresentation: restoredIdentity(document.identityPresentation),
     ...(document.composition ? { composition: restoreCompositionEditorDocument(document.composition) } : {}),
-    ...(workbench ? { workbench } : {}),
+    ...(workbench ? { canvas: workbench } : {}),
     ...((document.shapes || currentDraftInput?.shapes) ? { shapes } : {}),
-    ...((document.keeperDocks || currentDraftInput?.keeperDocks) ? { keeperDocks } : {}),
+    ...((document.companions || currentDraftInput?.companions) ? { companions } : {}),
     ...((document.imageModules || currentDraftInput?.imageModules) ? { imageModules } : {}),
     ...((document.texts || currentDraftInput?.texts) ? { texts } : {}),
   };
-  const workbenchGroups = restorePublishedWorkbenchGroups(document, currentDraftInput, restored);
-  if (workbenchGroups) restored.workbenchGroups = workbenchGroups;
-  const workbenchIndex = restoreWorkbenchIndex(document.workbenchIndex, currentDraftInput?.workbenchIndex);
-  if (workbenchIndex) restored.workbenchIndex = workbenchIndex;
+  const canvasGroups = restorePublishedWorkbenchGroups(document, currentDraftInput, restored);
+  if (canvasGroups) restored.canvasGroups = canvasGroups;
+  const cameraPoints = restoreWorkbenchIndex(document.cameraPoints, currentDraftInput?.cameraPoints);
+  if (cameraPoints) restored.cameraPoints = cameraPoints;
   if (document.artworkLayers || currentDraftInput?.artworkLayers) {
     if (currentDraftInput?.artworkLayers && JSON.stringify(projectArtworkLayers(currentDraftInput, document)) === JSON.stringify(artworkLayers(document))) {
       restored.artworkLayers = reconcileArtworkLayers(currentDraftInput, { ...restored, artworkLayers: currentDraftInput.artworkLayers }).artworkLayers;
@@ -129,12 +129,12 @@ export function reconcileStudioDraftFromProfileDocumentV9(documentInput, current
     const retainedLinks = (currentDraftInput.links || []).filter(link => restored.cells.some(cell => cell.content === link.id)
       && !restored.links?.some(item => item.id === link.id));
     if (retainedLinks.length) restored.links = [...(restored.links || []), ...structuredClone(retainedLinks)];
-    if (currentDraftInput.workbench?.lockedLayerIds)
-      restored.workbench.lockedLayerIds = currentDraftInput.workbench.lockedLayerIds.filter(id => available.has(id));
+    if (currentDraftInput.canvas?.lockedLayerIds)
+      restored.canvas.lockedLayerIds = currentDraftInput.canvas.lockedLayerIds.filter(id => available.has(id));
   }
-  if (currentDraftInput?.workbench?.keeperDocks) {
-    restored.workbench ||= createDefaultWorkbenchPresentation();
-    restored.workbench.keeperDocks = structuredClone(currentDraftInput.workbench.keeperDocks);
+  if (currentDraftInput?.canvas?.companions) {
+    restored.canvas ||= createDefaultWorkbenchPresentation();
+    restored.canvas.companions = structuredClone(currentDraftInput.canvas.companions);
   }
   return currentStudioDraft(reconcileRemovedWorkbenchMembers(currentDraftInput, restored));
 }

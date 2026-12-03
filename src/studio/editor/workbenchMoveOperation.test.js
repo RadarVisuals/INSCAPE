@@ -20,12 +20,12 @@ function fixture({ group = false, visitor = false, scale = 1 } = {}) {
   const state = { transforms: {}, applied: [], errors: [] };
   const registry = { entries: new Map(), frames: new Map() };
   ids.forEach(id => {
-    const frame = { ...content.workbench.shapes.find(item => item.id === id).window };
+    const frame = { ...content.canvas.shapes.find(item => item.id === id).window };
     registry.entries.set(id, { isConnected: true, hasAttribute: () => false, frame });
     registry.frames.set(id, { current: frame, move(position) { state.applied.push({ id, ...position }); } });
   });
   const origin = visitor ? { kind: 'visitor', isCurrent: () => current }
-    : { kind: 'owner', store, profileAddress: profile, getPresentation: () => content.workbench, isCurrent: () => current };
+    : { kind: 'owner', store, profileAddress: profile, getPresentation: () => content.canvas, isCurrent: () => current };
   const options = { origin, selection: { ids, selectedIds: ids, content, layers: artworkLayers(content) }, registry,
     geometry: { scale, rectangle: nodes => workbenchSelectionBounds(nodes.map(node => ({
       ...node.frame, left: node.frame.left * scale, top: node.frame.top * scale,
@@ -65,7 +65,7 @@ test('a composition layer has authored position and one Undo without an artwork 
   assert.equal(move.mode, 'authored');
   move.preview({ x: 20, y: 10 });
   assert.ok(move.commit());
-  const frame = (draft, id) => draft.workbench.shapes.find(entry => entry.id === id).window;
+  const frame = (draft, id) => draft.canvas.shapes.find(entry => entry.id === id).window;
   assert.equal(frame(f.store.getDraft(), shape).left, frame(before, shape).left + 20);
   assert.deepEqual(frame(f.store.getDraft(), other), frame(before, other));
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);

@@ -4,7 +4,7 @@ import { changeWorkbenchSelection as change, initialWorkbenchSelection as initia
 
 const content = () => ({
   imageModules: [{ id: 'image:a' }, { id: 'image:b' }], shapes: [{ id: 'shape:a' }], texts: [{ id: 'text:a' }],
-  workbench: { texts: [{ id: 'text:a', frames: [{ id: 'text-frame:a' }] }] },
+  canvas: { texts: [{ id: 'text:a', frames: [{ id: 'text-frame:a' }] }] },
   artworkLayers: ['image:a', 'image:b', 'shape:a', 'text:a'],
 });
 test('Layers replacement and additive toggles derive the surviving and empty tool target', () => {
@@ -33,7 +33,7 @@ test('continuation windows stay distinct while a single frame targets its Text o
   assert.equal(change(state, { type: 'focus', id: 'text:a' }, draft), state);
   state = change(state, { type: 'layers', ids: ['text:a'] }, draft);
   assert.deepEqual(state.ids, ['text:a', 'text-frame:a']); assert.equal(target(state, draft), null);
-  const next = structuredClone(draft); next.workbench.texts[0].frames = [];
+  const next = structuredClone(draft); next.canvas.texts[0].frames = [];
   state = reconcile(state, next);
   assert.deepEqual(state.ids, ['text:a']); assert.equal(target(state, next), 'text:a');
 });

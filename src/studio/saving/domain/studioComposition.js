@@ -12,7 +12,7 @@ export function createStudioComposition(layout) {
   const blank = createCompositionEditorDocument();
   if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, COMPOSITION_LAYOUT_DEFAULTS, 1));
   if (layout !== 'canvas') throw new Error('Choose Canvas or Bento.');
-  return { ...blank, workbench: { ...blank.workbench, area: { ...DEFAULT_WORKBENCH_AREA } } };
+  return { ...blank, canvas: { ...blank.canvas, area: { ...DEFAULT_WORKBENCH_AREA } } };
 }
 
 export function createStudioDraft(profileAddress, layout = 'canvas') {
@@ -42,12 +42,12 @@ export function currentStudioDraft(input, livePresentation) {
     return result;
   };
   const next = { ...blank, ...outer };
-  const presentation = { ...blank.workbench, ...outer.workbench, ...livePresentation };
+  const presentation = { ...blank.canvas, ...outer.canvas, ...livePresentation };
   if (composition) {
     const { version: _version, ...content } = composition;
     Object.assign(next, content);
-    Object.assign(presentation, composition.workbench);
-    const area = outer.workbench?.area;
+    Object.assign(presentation, composition.canvas);
+    const area = outer.canvas?.area;
     if (area) {
       const other = presentation.area, left = Math.min(area.left || 0, other.left || 0), top = Math.min(area.top || 0, other.top || 0);
       presentation.area = { left, top, width: Math.max((area.left || 0) + area.width, (other.left || 0) + other.width) - left,
@@ -58,13 +58,13 @@ export function currentStudioDraft(input, livePresentation) {
   for (const key of Object.keys(defaults)) {
     const items = mergeRecords(outer[key], composition?.[key]);
     next[key] = items;
-    const positions = new Map(mergeRecords((livePresentation || outer.workbench)?.[key], composition?.workbench[key]).map(item => [item.id, item]));
+    const positions = new Map(mergeRecords((livePresentation || outer.canvas)?.[key], composition?.canvas[key]).map(item => [item.id, item]));
     presentation[key] = items.map((item, index) => positions.get(item.id) || defaults[key](item.id, index));
   }
-  next.workbench = presentation;
+  next.canvas = presentation;
   next.artworkLayers = composition ? [...artworkLayers(outer), ...artworkLayers(composition)] : artworkLayers(outer);
-  if (outer.workbench?.keeperDocks) next.workbench.keeperDocks = outer.workbench.keeperDocks;
-  const locks = [...new Set([...(outer.workbench?.lockedLayerIds || []), ...(composition?.workbench.lockedLayerIds || [])])];
-  if (locks.length) next.workbench.lockedLayerIds = locks;
+  if (outer.canvas?.companions) next.canvas.companions = outer.canvas.companions;
+  const locks = [...new Set([...(outer.canvas?.lockedLayerIds || []), ...(composition?.canvas.lockedLayerIds || [])])];
+  if (locks.length) next.canvas.lockedLayerIds = locks;
   return assertValidStudioDraft(next);
 }

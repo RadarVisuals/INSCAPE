@@ -24,7 +24,7 @@ function addLegacyTexture(store, placed = {}) {
   const presentation = createShapePresentation(id);
   presentation.window = { ...presentation.window, ...placed.position, ...placed.size };
   assert.ok(store.commitCompletedOperation({ ...draft, shapes: [...(draft.shapes || []), record],
-    workbench: { ...draft.workbench, shapes: [...(draft.workbench?.shapes || []), presentation] } }, { expectedGeneration: store.getGeneration() }));
+    canvas: { ...draft.canvas, shapes: [...(draft.canvas?.shapes || []), presentation] } }, { expectedGeneration: store.getGeneration() }));
   return id;
 }
 const build = draft => buildProfileDocumentV9({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
@@ -127,7 +127,7 @@ test('Grid and noise Texture retain transparent-pattern settings through editing
   editShape(store, profile, privateGrid, { visibility: 'PRIVATE' });
   const publicOnly = build(store.getDraft());
   assert.ok(!publicOnly.shapes.some(item => item.id === privateGrid.id));
-  assert.ok(!publicOnly.workbench.shapes.some(item => item.id === privateGrid.id));
+  assert.ok(!publicOnly.canvas.shapes.some(item => item.id === privateGrid.id));
 });
 
 test('Pattern validation rejects unknown variants, mixed settings and invalid ranges without saving partial changes', () => {
@@ -180,11 +180,11 @@ test('Optional Shape grain preserves old flat records and survives edit, undo, d
 test('Shape creation, duplication, order, colour and dimensions survive undo and reload', () => {
   const { store, storage } = fixture(), before = store.getDraft();
   const first = addShape(store, profile, { position: { left: 450.5, top: 320.25 } });
-  assert.deepEqual(store.getDraft().workbench.shapes[0].window, { left: 450.5, top: 320.25, width: 288, height: 288 });
+  assert.deepEqual(store.getDraft().canvas.shapes[0].window, { left: 450.5, top: 320.25, width: 288, height: 288 });
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before); assert.ok(store.redo());
   editShape(store, profile, store.getDraft().shapes[0], { color: '#ff6600', opacity: .4 });
   const duplicate = addShape(store, profile, null, store.getDraft().shapes[0]);
-  assert.deepEqual(store.getDraft().workbench.shapes[1].window, { left: 474.5, top: 344.25, width: 288, height: 288 });
+  assert.deepEqual(store.getDraft().canvas.shapes[1].window, { left: 474.5, top: 344.25, width: 288, height: 288 });
   assert.equal(store.getDraft().shapes[1].color, '#ff6600');
   editArtworkLayers(store, profile, { type: 'order', ids: [duplicate], direction: 'back' });
   assert.deepEqual(layerIds(artworkLayers(store.getDraft())), [duplicate, first]);
@@ -195,26 +195,26 @@ test('Shape creation, duplication, order, colour and dimensions survive undo and
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.getDraft(), store.getDraft());
   assert.ok(removeWorkbenchModule(store, profile, 'shape', expected));
-  assert.equal(store.getDraft().workbench.shapes.length, 1); assert.ok(store.undo());
-  assert.equal(store.getDraft().workbench.shapes.length, 2);
+  assert.equal(store.getDraft().canvas.shapes.length, 1); assert.ok(store.undo());
+  assert.equal(store.getDraft().canvas.shapes.length, 2);
 });
 
 test('drawn rectangles save their size and clamped position together without changing default shapes', () => {
   const { store, storage } = fixture(), before = store.getDraft();
   const id = addShape(store, profile, { position: { left: 3900, top: -10 }, size: { width: 450.5, height: 120.25 } });
-  const rectangle = store.getDraft().workbench.shapes.find(item => item.id === id);
+  const rectangle = store.getDraft().canvas.shapes.find(item => item.id === id);
   assert.deepEqual(rectangle.window, { left: 1541.5, top: 8, width: 450.5, height: 120.25 });
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
   assert.ok(store.redo());
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), store.getDraft());
   const published = build(store.getDraft());
-  assert.deepEqual(published.workbench.shapes[0].window, rectangle.window);
+  assert.deepEqual(published.canvas.shapes[0].window, rectangle.window);
   const defaultId = addShape(store, profile);
-  assert.deepEqual(store.getDraft().workbench.shapes.find(item => item.id === defaultId).window,
+  assert.deepEqual(store.getDraft().canvas.shapes.find(item => item.id === defaultId).window,
     { left: 120, top: 120, width: 288, height: 288 });
   const source = store.getDraft().shapes.find(item => item.id === id);
   const duplicateId = addShape(store, profile, { size: { width: 20, height: 20 } }, source);
-  const duplicate = store.getDraft().workbench.shapes.find(item => item.id === duplicateId).window;
+  const duplicate = store.getDraft().canvas.shapes.find(item => item.id === duplicateId).window;
   assert.equal(duplicate.width, rectangle.window.width);
   assert.equal(duplicate.height, rectangle.window.height);
 });
@@ -237,13 +237,13 @@ test('Shape publication retains order and geometry, excludes private shapes, and
   editShape(store, profile, store.getDraft().shapes[1], { visibility: 'PRIVATE' });
   const current = store.getDraft(), doc = build(current);
   assert.deepEqual(doc.shapes.map(item => item.id), [current.shapes[0].id, current.shapes[2].id]);
-  assert.equal(doc.workbench.shapes.length, 2); assert.ok(validShapes(doc.shapes, true));
+  assert.equal(doc.canvas.shapes.length, 2); assert.ok(validShapes(doc.shapes, true));
   const restored = reconcileStudioDraftFromProfileDocumentV9(doc, current);
   assert.equal(restored.shapes.length, 3); assert.equal(restored.shapes[2].visibility, 'PRIVATE');
   const fromOld = reconcileStudioDraftFromProfileDocumentV9(old, current);
   assert.deepEqual(fromOld.shapes, current.shapes.map(item => ({ ...item, visibility: 'PRIVATE' })));
-  assert.deepEqual(fromOld.workbench.shapes, current.workbench.shapes);
-  const invalid = structuredClone(doc); invalid.workbench.shapes[0].id = 'shape:missing';
+  assert.deepEqual(fromOld.canvas.shapes, current.canvas.shapes);
+  const invalid = structuredClone(doc); invalid.canvas.shapes[0].id = 'shape:missing';
   assert.equal(validateProfileDocumentV9(invalid).valid, false);
 });
 
@@ -262,7 +262,7 @@ test('Live shape layouts are captured once and removed membership cannot return 
   const { store, storage } = fixture(); addShape(store, profile);
   const draft = store.getDraft(), id = draft.shapes[0].id;
   const live = { id, open: true, window: { left: 800, top: 900, width: 48, height: 600 } };
-  const layout = captureWorkbenchPresentation({ layout: draft.workbench, shapes: draft.shapes, shapePresentations: { [id]: live },
+  const layout = captureWorkbenchPresentation({ layout: draft.canvas, shapes: draft.shapes, shapePresentations: { [id]: live },
     hasPrimaryDisplay: false, identityOpen: false }).value;
   assert.deepEqual(layout.shapes, [live]);
   assert.ok(saveWorkbenchLayout(profile, draft, layout, {}, storage));
@@ -288,12 +288,12 @@ test('Texture is retired from creation, legacy records survive, and multi-select
 test('new grids and spacing edits complete cells atomically while existing partial layouts survive reload', () => {
   const { store, storage } = fixture();
   const id = addShape(store, profile, { kind: 'grid', size: { width: 340, height: 420 } });
-  assert.deepEqual(store.getDraft().workbench.shapes[0].window, { left: 120, top: 120, width: 360, height: 432 });
-  const old = store.getDraft(); old.workbench.shapes[0].window.width = 341;
+  assert.deepEqual(store.getDraft().canvas.shapes[0].window, { left: 120, top: 120, width: 360, height: 432 });
+  const old = store.getDraft(); old.canvas.shapes[0].window.width = 341;
   assert.ok(store.commitCompletedOperation(old, { expectedGeneration: store.getGeneration() }));
-  assert.equal(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().workbench.shapes[0].window.width, 341);
+  assert.equal(createStudioDraftStore({ profileAddress: profile, storage }).getDraft().canvas.shapes[0].window.width, 341);
   editShape(store, profile, store.getDraft().shapes[0], { grid: { spacing: 25, lineWidth: 1 } });
-  assert.deepEqual(store.getDraft().workbench.shapes[0].window, { left: 120, top: 120, width: 350, height: 450 });
+  assert.deepEqual(store.getDraft().canvas.shapes[0].window, { left: 120, top: 120, width: 350, height: 450 });
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), old);
   assert.ok(store.redo());
   assert.ok(validateProfileDocumentV9(build(store.getDraft())).valid);

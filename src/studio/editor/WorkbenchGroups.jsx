@@ -2,12 +2,12 @@ import { useWorkbenchArea } from './WorkbenchAreaContext.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { clampWorkbenchPosition } from './workbenchSpace.js';
-import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/workbenchGroups.js';
+import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { Image, Layers, Monitor, Square, Type, X } from 'lucide-react';
 import WorkbenchToolPanel from './WorkbenchToolPanel.jsx';
 import { editWorkbenchGroups } from '../saving/workbenchGroupSession.js';
-import { workbenchGroupModules, workbenchGroupWindowIds, workbenchMemberIds } from '../saving/domain/workbenchGroups.js';
-import './workbenchGroups.css';
+import { workbenchGroupModules, workbenchGroupWindowIds, workbenchMemberIds } from '../saving/domain/canvasGroups.js';
+import './canvasGroups.css';
 import { useWorkbenchGroupScene, WorkbenchGroupStacks } from './WorkbenchGroupScene.jsx';
 
 const layerIcons = { text: Type, image: Image, shape: Square };
@@ -26,7 +26,7 @@ export default function WorkbenchGroups({ view, hostRef, positionArtwork, locked
   const [dropTarget, setDropTarget] = useState(null);
   const trigger = useRef(null), manageTrigger = useRef(null), input = useRef(null), heading = useRef(null);
   const scene = useWorkbenchGroupScene({ view, content: draft, navigation, sceneRef, disabled });
-  const groups = draft.workbenchGroups || EMPTY_GROUPS, active = groups.find(group => group.id === activeId);
+  const groups = draft.canvasGroups || EMPTY_GROUPS, active = groups.find(group => group.id === activeId);
   const modules = workbenchGroupModules(draft), selected = view.selectionMode === 'activation' ? [] : workbenchMemberIds(draft, selection);
   const grouped = new Set(groups.flatMap(group => group.memberIds));
   const available = selected.filter(id => !grouped.has(id));

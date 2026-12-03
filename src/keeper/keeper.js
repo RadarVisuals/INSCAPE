@@ -3,7 +3,7 @@ import { validateProfileDocumentV9Asset } from '../publication/domain/profileDoc
 import { validKeeperSwim } from './keeperSwim.js';
 
 export const MAX_KEEPER_DOCKS = 4;
-export const KEEPER_ID = /^keeper:[A-Za-z0-9_-]{1,80}$/u;
+export const KEEPER_ID = /^companion:[A-Za-z0-9_-]{1,80}$/u;
 // The compact Keeper surface.
 export const KEEPER_DOCK_SIZE = { width: 176, height: 188 };
 export const KEEPER_SIZE = Object.freeze({ min: 64, max: 384, default: 192, legacy: 128 });

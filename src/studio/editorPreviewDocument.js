@@ -9,7 +9,7 @@ export function buildEditorPreviewDocument({
   profileAddress,
   revision = 1,
   studioDraft,
-  workbench,
+  canvas: workbench,
 }) {
   return buildProfileDocumentV9Candidate({
     assetRecords,
@@ -19,7 +19,7 @@ export function buildEditorPreviewDocument({
     profileIdentity: profile,
     revision,
     studioDraft,
-    workbench,
+    canvas: workbench,
   });
 }
 

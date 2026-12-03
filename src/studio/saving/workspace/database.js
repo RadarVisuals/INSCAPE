@@ -1,6 +1,6 @@
 const DATABASE = 'inscape-workspaces';
 const META = 'profiles', DATA = 'records';
-const kinds = ['library', 'workbenches', 'textRecovery'];
+const kinds = ['library', 'compositions', 'textRecovery'];
 
 function bookkeeping(header) {
   return {

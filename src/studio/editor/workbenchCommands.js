@@ -29,7 +29,7 @@ export default function workbenchCommands({
 }) {
   // One creation menu/dispatcher serves both the context menu and toolbar.
   const addCommands = [
-    { id: 'workbench-index', label: draft.workbenchIndex ? 'OPEN INDEX' : 'INDEX' },
+    { id: 'workbench-index', label: draft.cameraPoints ? 'OPEN INDEX' : 'INDEX' },
     {
       disabled: (draft.texts?.length || 0) >= MAX_TEXT_MODULES,
       id: 'text',
@@ -47,7 +47,7 @@ export default function workbenchCommands({
       label: 'GRID SHAPE',
     },
     {
-      disabled: (draft.keeperDocks?.length || 0) >= MAX_KEEPER_DOCKS,
+      disabled: (draft.companions?.length || 0) >= MAX_KEEPER_DOCKS,
       id: 'keeper',
       label: 'KEEPER DOCK',
     },

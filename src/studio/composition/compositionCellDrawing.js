@@ -22,7 +22,7 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
     mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
   const next = { ...value, bento: { gap, padding }, cells: [...value.cells, cell],
     shapes: [...value.shapes, { ...appearance, id, name: 'Cell ' + (value.cells.length + 1) }],
-    workbench: { ...value.workbench, shapes: [...value.workbench.shapes, { id, open: true, window: frame }] } };
+    canvas: { ...value.canvas, shapes: [...value.canvas.shapes, { id, open: true, window: frame }] } };
   return pushCompositionBentoCell(next, id, frame, direction);
 }
 
@@ -31,7 +31,7 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
 // cancellation and the single guarded save on release.
 export function createCompositionCellDrawGesture(origin, id, start, scale, sourceId, gridStep = WORKBENCH_GRID_STEP) {
   if (![start.x,start.y,scale].every(Number.isFinite) || scale <= 0) throw new Error('Choose a valid drawing position.');
-  const { gap, padding } = compositionBentoSettings(origin), area = workbenchArea(origin.workbench);
+  const { gap, padding } = compositionBentoSettings(origin), area = workbenchArea(origin.canvas);
   const grid = { x: (area.left + padding) * scale, y: (area.top + padding) * scale };
   const targets = compositionCellFrames(origin).map(r => ({ ...r, left: r.left*scale, top: r.top*scale, width: r.width*scale, height: r.height*scale }));
   const limits = compositionCellSizeLimits(origin,id);

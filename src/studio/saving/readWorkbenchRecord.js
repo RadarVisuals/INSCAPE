@@ -48,7 +48,7 @@ export function readWorkbenchRecord(raw, profile, readLayout) {
     reason = 'validation_failed';
     if (isWorkbenchCollection(candidate)) {
       let record = assertValidWorkbenchCollection(candidate);
-      for (const item of record.workbenches) record = replaceWorkbenchDraft(record, item.id, adopt(projectWorkbenchDraft(candidate, item.id), item.id));
+      for (const item of record.compositions) record = replaceWorkbenchDraft(record, item.id, adopt(projectWorkbenchDraft(candidate, item.id), item.id));
       record = assertValidWorkbenchCollection(record);
       if (record.profileAddress !== profile) throw new Error('Profile mismatch');
       return { raw, record, draft: record.activeId === null ? null : projectWorkbenchDraft(record),
@@ -70,7 +70,7 @@ export function readWorkbenchRecord(raw, profile, readLayout) {
     };
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'STUDIO_LAYOUT_UNAVAILABLE') return { raw, draft: null,
-      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE, reason: 'layout_read_failed', issues: [{ path: 'workbench', code: error.code, message: error.message }] }) };
+      state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE, reason: 'layout_read_failed', issues: [{ path: 'canvas', code: error.code, message: error.message }] }) };
     if (error instanceof Error && 'code' in error && error.code === 'STUDIO_DOCUMENT_CONFLICT') issues = [{ path: '$', code: error.code, message: error.message }];
     // Corruption is represented below without exposing the stored bytes.
   }

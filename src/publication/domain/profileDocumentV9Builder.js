@@ -1,6 +1,6 @@
 import { compositionReferenceCount } from '../../studio/composition/compositionReferenceCount.js';
 import { projectCompositionEditorDocument } from '../../studio/composition/compositionEditorDocument.js';
-import { projectWorkbenchIndex } from '../../studio/saving/domain/workbenchIndex.js';
+import { projectWorkbenchIndex } from '../../studio/saving/domain/cameraPoints.js';
 import { projectPublishedWorkbenchGroups } from './publishedWorkbenchGroups.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
@@ -49,7 +49,7 @@ export function buildProfileDocumentV9Candidate({
   profileIdentity,
   revision = 1,
   studioDraft,
-  workbench,
+  canvas: workbench,
 }) {
   const address = normalizeProfileAddress(profileAddress);
   if (!address) throw new TypeError('A valid Universal Profile address is required');
@@ -68,11 +68,11 @@ export function buildProfileDocumentV9Candidate({
   const avatarAsset = identity.avatar.mode === 'inscape' && identity.avatar.stableAssetId
     ? resolveAvatarAsset(identity.avatar.stableAssetId, identity.avatar.selectedMedia)
     : null;
-  const { version: _artworkVersion, ...publicArtwork } = projectCompositionEditorDocument({ ...draft, workbench: workbench || draft.workbench });
-  const { shapes, imageModules, texts, workbench: publicWorkbench } = publicArtwork;
-  const keeperDocks = draft.keeperDocks ? projectKeeperDocks(draft.keeperDocks) : undefined;
-  const workbenchGroups = projectPublishedWorkbenchGroups(draft.workbenchGroups, { texts, imageModules, shapes, keeperDocks });
-  const workbenchIndex = projectWorkbenchIndex(draft.workbenchIndex, { workbench: publicWorkbench, workbenchGroups, texts, imageModules, shapes, keeperDocks });
+  const { version: _artworkVersion, ...publicArtwork } = projectCompositionEditorDocument({ ...draft, canvas: workbench || draft.canvas });
+  const { shapes, imageModules, texts, canvas: publicWorkbench } = publicArtwork;
+  const companions = draft.companions ? projectKeeperDocks(draft.companions) : undefined;
+  const canvasGroups = projectPublishedWorkbenchGroups(draft.canvasGroups, { texts, imageModules, shapes, companions });
+  const cameraPoints = projectWorkbenchIndex(draft.cameraPoints, { canvas: publicWorkbench, canvasGroups, texts, imageModules, shapes, companions });
   return assertValidProfileDocumentV9Candidate({
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE,
     version: INSCAPE_PROFILE_DOCUMENT_VERSION,
@@ -94,9 +94,9 @@ export function buildProfileDocumentV9Candidate({
       visibility: { ...identity.visibility },
     },
     ...publicArtwork,
-    ...(workbenchGroups.length ? { workbenchGroups } : {}),
-    ...(workbenchIndex ? { workbenchIndex } : {}),
-    ...(keeperDocks?.length ? { keeperDocks } : {}),
+    ...(canvasGroups.length ? { canvasGroups } : {}),
+    ...(cameraPoints ? { cameraPoints } : {}),
+    ...(companions?.length ? { companions } : {}),
   });
 }
 
@@ -104,5 +104,5 @@ export function countProfileDocumentV9Assets(document) {
   const value = assertValidProfileDocumentV9(document);
   const countCanvas = value => compositionReferenceCount(value) + compositionReferenceCount(value.composition);
   return countCanvas(value) + (value.canvases || []).reduce((sum, item) => sum + countCanvas(item.content), 0)
-    + (value.identityPresentation.avatar.asset ? 1 : 0) + keeperReferenceCount(value.keeperDocks);
+    + (value.identityPresentation.avatar.asset ? 1 : 0) + keeperReferenceCount(value.companions);
 }

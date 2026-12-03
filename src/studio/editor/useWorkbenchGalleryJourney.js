@@ -10,7 +10,7 @@ export default function useWorkbenchGalleryJourney({
   profileAddress,
   compositionId,
   resolution,
-  workbench,
+  canvas: workbench,
   workspaceMotion,
   workspaceRef,
 }) {

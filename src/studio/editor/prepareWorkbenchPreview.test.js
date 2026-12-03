@@ -9,11 +9,11 @@ import { createArticle } from '../text/domain/article.js';
 import prepareWorkbenchPreview from './prepareWorkbenchPreview.js';
 
 const profileAddress = '0x1111111111111111111111111111111111111111';
-const activeWork = { id: 'workbench:study', name: 'Current study' };
+const activeWork = { id: 'composition:study', name: 'Current study' };
 
 function addCaption(document, id, title, visibility) {
   document.texts.push({ id, visibility, article: createArticle(title) });
-  document.workbench.texts.push(createTextPresentation(id));
+  document.canvas.texts.push(createTextPresentation(id));
   document.artworkLayers.push(id);
 }
 
@@ -22,7 +22,7 @@ function inputs(draft, composition) {
   return {
     current: () => true, activeWork, draft, profileAddress,
     store: { getProfileAddress: () => profileAddress, getGeneration: () => 1 },
-    workbench: composition?.workbench || draft.workbench, publicationProfile: { name: 'Maker' },
+    canvas: composition?.canvas || draft.canvas, publicationProfile: { name: 'Maker' },
     library: { assetsById: new Map(), decodedDimensions: new Map(), records: [] },
   };
 }
@@ -56,12 +56,12 @@ test('an obsolete composition preview request yields no preview', async () => {
 test('linked sources come from the same profile publication and never from unselected local works', async () => {
   const draft = createEmptyStudioDraft(profileAddress);
   const composition = createStudioComposition('canvas');
-  const sourceId = 'workbench:source';
+  const sourceId = 'composition:source';
   function publication(address) {
     const sharedDraft = createEmptyStudioDraft(address);
     let collection = createWorkbenchCollection(sharedDraft);
     collection = appendWorkbench(collection, sourceId, 'Published source', sharedDraft);
-    collection = appendWorkbench(collection, 'workbench:unpublished', 'Unpublished source', sharedDraft);
+    collection = appendWorkbench(collection, 'composition:unpublished', 'Unpublished source', sharedDraft);
     const candidates = canvasPublicationCandidates({ record: collection, profile: { name: 'Maker' }, assetRecords: [] });
     return buildCanvasPublication({ candidates, selectedIds: [sourceId], includeShared: true });
   }
@@ -75,7 +75,7 @@ test('a canvas without a cell document previews only its public writing, using t
   const draft = createEmptyStudioDraft(profileAddress);
   draft.texts = [];
   draft.artworkLayers = [];
-  draft.workbench = { ...createDefaultWorkbenchPresentation(), texts: [] };
+  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: [] };
   addCaption(draft, 'text:public', 'Edited title', 'PUBLIC');
   addCaption(draft, 'text:private', 'Hidden title', 'PRIVATE');
   const before = structuredClone(draft);

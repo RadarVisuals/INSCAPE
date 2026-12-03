@@ -76,7 +76,7 @@ export function withCompositionMemberAnchors(cell, anchors) {
 // Native Image dimensions belong to the image record; Text/Shape dimensions
 // belong to their existing Workbench presentation. There is no second cell rect.
 export function compositionModuleWindow(value, id) {
-  return editorCellWindow(value.workbench, id, value) ?? null;
+  return editorCellWindow(value.canvas, id, value) ?? null;
 }
 export function withCompositionModuleWindow(value, id, window) {
   if (!validWindow(window)) throw new Error('Choose a valid layer position and size.');
@@ -85,13 +85,13 @@ export function withCompositionModuleWindow(value, id, window) {
   const key = keys.find(key => value[key]?.some(item => item.id === id));
   if (!key) throw new Error('This layer is no longer available.');
   const image = key === 'imageModules';
-  const entries = value.workbench[key] || [];
+  const entries = value.canvas[key] || [];
   const previous = entries.find(item => item.id === id);
   const base = previous || { id, open: true };
   const placement = image ? { ...base, position: { left: window.left, top: window.top } } : { ...base, window: { ...window } };
   return { ...value, ...(image ? { imageModules: value.imageModules.map(item => item.id === id
     ? { ...item, width: Math.round(window.width), height: Math.round(window.height) } : item) } : {}),
-  workbench: { ...value.workbench, [key]: previous ? entries.map(item => item === previous ? placement : item) : [...entries, placement] } };
+  canvas: { ...value.canvas, [key]: previous ? entries.map(item => item === previous ? placement : item) : [...entries, placement] } };
 }
 export function validCompositionInnerLines(lines) {
   if (lines?.hidden !== true) return validShapeOutline(lines);
@@ -105,7 +105,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
 export const COMPOSITION_LAYOUT_KEYS = ['cells', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
-const COMPOSITION_RECORD_KEYS = ['workbench', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
+const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
     .filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]])) };
@@ -114,14 +114,14 @@ export function compositionDocumentFields(value) {
 export function validCompositionEditorDocument(value, published = false) {
   if (published) value = compositionArtworkFields(value);
   return exact(value, ['version', ...COMPOSITION_RECORD_KEYS, 'cells'], COMPOSITION_LAYOUT_KEYS.filter(key => key !== 'cells'))
-    && value.version === 3 && !value.workbench?.keeperDocks?.length
+    && value.version === 3 && !value.canvas?.companions?.length
     && validCompositionArtwork(value, published);
 }
 
 export function validCompositionArtwork(value, published = false) {
   if (!value || Object.hasOwn(value, 'stackOrder') && value.stackOrder !== 'manual'
     || !Array.isArray(value.cells) || value.cells.length > 32
-    || !isValidWorkbenchPresentation(value.workbench, value.cells, { published })
+    || !isValidWorkbenchPresentation(value.canvas, value.cells, { published })
     || !validShapes(value.shapes, published) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
     || !validTextModules(value.texts, published)
@@ -135,7 +135,7 @@ export function validCompositionArtwork(value, published = false) {
     || Object.hasOwn(value, 'bento') && (!exact(value.bento, ['gap', 'padding']) || ![value.bento.gap, value.bento.padding].every(n => Number.isInteger(n) && number(n, 0, 256)))) return false;
   const all = new Set(idsOf(value)), cellIds = new Set(), members = new Set();
   for (const key of keys) {
-    const placed = value.workbench[key] || [];
+    const placed = value.canvas[key] || [];
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
@@ -206,23 +206,23 @@ export function projectCompositionEditorDocument(value) {
   const records = { shapes: project(value.shapes, projectShapes), imageModules: project(value.imageModules, projectImageModules), texts: project(value.texts, projectTextModules) };
   const allowed = new Set(idsOf(records));
   const cells = pruneSwipeLinks(value.cells.filter(cell => allowed.has(cell.id)).map(cell => pruneCellMembers(cell, allowed)));
-  const workbench = filterLayout(value.workbench, allowed);
+  const workbench = filterLayout(value.canvas, allowed);
   delete workbench.lockedLayerIds;
-  delete workbench.keeperDocks;
-  return structuredClone({ ...compositionDocumentFields(value), ...records, cells, workbench,
+  delete workbench.companions;
+  return structuredClone({ ...compositionDocumentFields(value), ...records, cells, canvas: workbench,
     artworkLayers: layerIds(artworkLayers(value)).filter(id => allowed.has(id)),
     ...(value.arrangement ? { arrangement: pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id)) } : {}),
     ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) });
 }
 export const restoreCompositionEditorDocument = value => ({ ...structuredClone(compositionArtworkFields(value)),
-  workbench: { ...createDefaultWorkbenchPresentation(), ...structuredClone(value.workbench) }, shapes: restoreShapes(value.shapes),
+  canvas: { ...createDefaultWorkbenchPresentation(), ...structuredClone(value.canvas) }, shapes: restoreShapes(value.shapes),
   imageModules: restoreImageModules(value.imageModules), texts: restoreTextModules(value.texts) });
 
 export function createCompositionEditorDocument() {
   const workbench = createDefaultWorkbenchPresentation();
   workbench.area = { left: 0, top: 0, width: 1440, height: 900 };
   for (const key of keys) workbench[key] = [];
-  return { version: 3, workbench, imageModules: [], texts: [], shapes: [], artworkLayers: [], cells: [] };
+  return { version: 3, canvas: workbench, imageModules: [], texts: [], shapes: [], artworkLayers: [], cells: [] };
 }
 
 // Deleting content prunes membership; changing a cell rect carries untouched
@@ -239,7 +239,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
   const removed = new Set(previous.cells.filter(cell => !backgrounds.has(cell.id))
     .flatMap(cell => cell.members).filter(id => !retained.has(id)));
   const records = removed.size ? Object.fromEntries(keys.map(key => [key, candidate[key].filter(item => !removed.has(item.id))])) : null;
-  let next = records ? { ...candidate, ...records, workbench: filterLayout(candidate.workbench, new Set(idsOf(records))) } : candidate;
+  let next = records ? { ...candidate, ...records, canvas: filterLayout(candidate.canvas, new Set(idsOf(records))) } : candidate;
   next = reconcileArtworkLayers(previous, next);
   const available = new Set(idsOf(next));
   next = { ...next, cells: pruneSwipeLinks(next.cells.filter(cell => next.shapes.some(shape => shape.id === cell.id)).map(cell => pruneCellMembers(cell, available))) };
@@ -294,10 +294,10 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
 }
 
 export function compositionResponsiveLayout(value, viewportWidth) {
-  const area = workbenchArea(value.workbench);
+  const area = workbenchArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
   const width = Math.min(viewportWidth, area.width), scale = width / area.width;
-  const open = id => keys.some(key => value.workbench[key]?.some(item => item.id === id && item.open));
+  const open = id => keys.some(key => value.canvas[key]?.some(item => item.id === id && item.open));
   let visible = value.cells.filter(cell => open(cell.id));
   const hidden = new Set(value.cells.filter(cell => !open(cell.id)).flatMap(cell => [cell.id, ...cell.members]));
   const windows = Object.fromEntries(idsOf(value).filter(id => open(id) && !hidden.has(id)).map(id => {

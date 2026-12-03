@@ -69,13 +69,13 @@ test('gallery ordering persists atomically without activating, editing or changi
   assert.equal(store.getWorkbenchId(), third); assert.equal(store.getActivation(), activation);
   assert.deepEqual(store.getSnapshot(), before); assert.deepEqual(store.getHistory(), history);
   const saved = raw();
-  for (const invalid of [[third], [third, third, second], [third, second, 'workbench:missing']]) assert.equal(store.reorderWorkbenches(invalid), false);
+  for (const invalid of [[third], [third, third, second], [third, second, 'composition:missing']]) assert.equal(store.reorderWorkbenches(invalid), false);
   faults.write = true;
   assert.equal(store.reorderWorkbenches([...ids].reverse()), false); assert.equal(raw(), saved);
   assert.deepEqual(store.listWorkbenches().map(item => item.id), ids);
   faults.write = false;
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).listWorkbenches().map(item => item.id), ids);
-  assert.deepEqual(parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile).draft.workbenches.map(item => item.id), ids);
+  assert.deepEqual(parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile).draft.compositions.map(item => item.id), ids);
   assert.equal(store.getWorkbenchScope().reorderWorkbenches, undefined, 'modules have no collection reorder authority');
   storage.setItem(studioDraftKey(profile), saved + ' ');
   assert.equal(store.reorderWorkbenches([...ids].reverse()), false, 'another window blocks stale order writes');
@@ -95,7 +95,7 @@ test('overview details belong to the selected Workbench and roundtrip through re
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.readWorkbench(FIRST_WORKBENCH_ID), selected);
   const backup = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
-  assert.equal(backup.draft.workbenches[0].introduction, selected.introduction);
+  assert.equal(backup.draft.compositions[0].introduction, selected.introduction);
   assert.ok(store.updateWorkbenchDetails(FIRST_WORKBENCH_ID, { name: 'Lunar Desert', introduction: '' }));
   assert.equal(store.readWorkbench(FIRST_WORKBENCH_ID).introduction, '');
 });
@@ -121,7 +121,7 @@ test('thumbnail framing is per canvas, atomic, reloadable and excluded from comp
   const before = raw(), activation = store.getActivation(), history = store.getHistory();
   for (const invalid of [{ ...crop, x: -1 }, { ...crop, y: Infinity }, { ...crop, zoom: 5 }, { ...crop, extra: true }]) {
     assert.throws(() => store.updateWorkbenchDetails(FIRST_WORKBENCH_ID, { ...details, thumbnailCrop: invalid }), /thumbnail crop/);
-    const record = JSON.parse(before); record.workbenches[0].thumbnailCrop = invalid;
+    const record = JSON.parse(before); record.compositions[0].thumbnailCrop = invalid;
     assert.throws(() => assertValidWorkbenchCollection(record), /thumbnail crop/);
   }
   faults.write = true;
@@ -137,7 +137,7 @@ test('thumbnail framing is per canvas, atomic, reloadable and excluded from comp
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.readWorkbench(FIRST_WORKBENCH_ID), store.readWorkbench(FIRST_WORKBENCH_ID));
   const backup = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
-  assert.deepEqual(backup.draft.workbenches[0].thumbnailCrop, { x: .3, y: .7, zoom: 2 });
+  assert.deepEqual(backup.draft.compositions[0].thumbnailCrop, { x: .3, y: .7, zoom: 2 });
   assert.ok(store.updateWorkbenchDetails(FIRST_WORKBENCH_ID, { name: 'Renamed', introduction: 'Still cropped' }));
   assert.equal(store.readWorkbench(FIRST_WORKBENCH_ID).thumbnailCrop.zoom, 2, 'editing details retains crop');
   assert.ok(store.updateWorkbenchDetails(FIRST_WORKBENCH_ID, { ...details, thumbnailCrop: null }));
@@ -151,7 +151,7 @@ test('active saves stay detached and atomic across invalid edits, failed writes 
   addTextModule(store, profile);
   edit(store, draft => { draft.texts[0].article.title = 'Inactive content'; });
   store.switchWorkbench(FIRST_WORKBENCH_ID);
-  const inactive = JSON.parse(raw()).workbenches.find(item => item.id === other);
+  const inactive = JSON.parse(raw()).compositions.find(item => item.id === other);
   const draft = store.getDraft(), before = raw(), generation = store.getGeneration(), history = store.getHistory();
   draft.texts[0].article.title = 'Accepted active edit';
   faults.write = true;
@@ -168,7 +168,7 @@ test('active saves stay detached and atomic across invalid edits, failed writes 
   assert.equal(raw(), accepted);
   assert.ok(store.undo()); assert.ok(store.redo());
   const collection = JSON.parse(raw());
-  assert.deepEqual(collection.workbenches.find(item => item.id === other), inactive);
+  assert.deepEqual(collection.compositions.find(item => item.id === other), inactive);
   assert.doesNotThrow(() => assertValidWorkbenchCollection(collection));
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(reopened.getSnapshot().texts[0].article.title, 'Accepted active edit');
@@ -183,7 +183,7 @@ test('shared changes still validate the byte limit of an inactive full Workbench
   for (const text of full.texts) text.article.content.content = [{
     type: 'paragraph', content: [{ type: 'text', text: 'a'.repeat(170000) }],
   }];
-  full.workbench.texts = full.texts.map((text, i) => createTextPresentation(text.id, i));
+  full.canvas.texts = full.texts.map((text, i) => createTextPresentation(text.id, i));
   full.artworkLayers = full.texts.map(text => text.id);
   const remaining = SYSTEM_WORKFLOW_LIMITS.maxJsonBytes - 32 - new TextEncoder().encode(JSON.stringify(full)).length;
   assert.ok(remaining > 0 && remaining < 20000);
@@ -215,7 +215,7 @@ test('incremental saves reject external edits and retry only against a fully val
     draft.texts[0].article.title = 'Rebased edit'; return draft;
   }, { expectedGeneration: generation }));
   assert.equal(store.getSnapshot().identityPresentation.alias, 'Another edit');
-  const corrupt = JSON.parse(raw()); corrupt.workbenches[0].content.texts = 'broken';
+  const corrupt = JSON.parse(raw()); corrupt.compositions[0].content.texts = 'broken';
   storage.setItem(studioDraftKey(profile), JSON.stringify(corrupt));
   const corruptRaw = raw();
   assert.equal(store.retryCompletedOperation(draft => draft, { expectedGeneration: store.getGeneration() }), false);
@@ -228,7 +228,7 @@ test('two named Workbenches retain separate modules, dimensions, layout and edit
   edit(store, draft => {
     draft.texts[0].article.title = 'Lunar article';
     draft.imageModules[0].name = 'Lunar image';
-    draft.workbench.area = { width: 1200, height: 900 };
+    draft.canvas.area = { width: 1200, height: 900 };
   });
   assert.ok(store.renameWorkbench('Lunar Desert'));
   const a = store.getDraft();
@@ -238,9 +238,9 @@ test('two named Workbenches retain separate modules, dimensions, layout and edit
   assert.deepEqual(store.getDraft().imageModules, []);
   assert.deepEqual(store.getDraft().shapes, []);
   assert.equal(Object.hasOwn(store.getDraft(), 'grids'), false);
-  assert.deepEqual(store.getDraft().keeperDocks, a.keeperDocks, 'one shared Keeper configuration');
+  assert.deepEqual(store.getDraft().companions, a.companions, 'one shared Keeper configuration');
   addTextModule(store, profile); addImageModule(store, profile); addShape(store, profile);
-  edit(store, draft => { draft.texts[0].article.title = 'Studies article'; draft.workbench.area = { width: 640, height: 480 }; });
+  edit(store, draft => { draft.texts[0].article.title = 'Studies article'; draft.canvas.area = { width: 640, height: 480 }; });
   const b = store.getDraft();
   assert.ok(store.switchWorkbench(FIRST_WORKBENCH_ID));
   assert.deepEqual(store.getDraft(), a);
@@ -369,7 +369,7 @@ test('corrupt or externally changed collections are never replaced with an empty
   const { store, records, storage, raw } = fixture();
   const b = store.createWorkbench('B'), accepted = store.getDraft();
   const collection = JSON.parse(raw());
-  collection.workbenches[0].content.texts = 'broken';
+  collection.compositions[0].content.texts = 'broken';
   const invalid = JSON.stringify(collection); records.set(studioDraftKey(profile), invalid);
   assert.equal(store.switchWorkbench(FIRST_WORKBENCH_ID), false);
   assert.equal(store.getWorkbenchId(), b); assert.deepEqual(store.getDraft(), accepted);
@@ -399,30 +399,30 @@ test('retry cannot apply an operation to a different externally selected Workben
 test('shared Keeper edits survive switching and reopening the editor without duplicating configuration', () => {
   const { store, storage, raw } = fixture();
   addKeeperDock(store, profile);
-  const keeper = store.getDraft().keeperDocks[0];
+  const keeper = store.getDraft().companions[0];
   store.createWorkbench('B');
   assert.ok(saveKeeperDock(store, profile, keeper, { name: 'Shared inhabitant' }));
   assert.ok(store.switchWorkbench(FIRST_WORKBENCH_ID));
   const reopened = createStudioDraftStore({ profileAddress: profile, storage, requireEditor: true });
-  assert.equal(reopened.getDraft().keeperDocks.length, 1);
-  assert.equal(reopened.getDraft().keeperDocks[0].name, 'Shared inhabitant');
-  assert.ok(saveKeeperDock(reopened, profile, reopened.getDraft().keeperDocks[0], { size: 120 }));
+  assert.equal(reopened.getDraft().companions.length, 1);
+  assert.equal(reopened.getDraft().companions[0].name, 'Shared inhabitant');
+  assert.ok(saveKeeperDock(reopened, profile, reopened.getDraft().companions[0], { size: 120 }));
   const collection = JSON.parse(raw());
-  assert.equal(collection.shared.keeperDocks.length, 1);
-  assert.ok(collection.workbenches.every(item => !Object.hasOwn(item.content, 'keeperDocks')));
-  assert.ok(collection.workbenches.every(item => projectWorkbenchDraft(collection, item.id).keeperDocks[0].size === 120));
+  assert.equal(collection.shared.companions.length, 1);
+  assert.ok(collection.compositions.every(item => !Object.hasOwn(item.content, 'companions')));
+  assert.ok(collection.compositions.every(item => projectWorkbenchDraft(collection, item.id).companions[0].size === 120));
 });
 
 test('layout caches are composition-scoped and cannot recreate another canvas', () => {
   const { store, storage } = fixture();
   addShape(store, profile); const a = store.getDraft();
-  assert.ok(saveWorkbenchLayout(profile, a, a.workbench, {}, storage, FIRST_WORKBENCH_ID));
+  assert.ok(saveWorkbenchLayout(profile, a, a.canvas, {}, storage, FIRST_WORKBENCH_ID));
   const b = store.createWorkbench('B'); addTextModule(store, profile);
   const draftB = store.getDraft();
   assert.deepEqual(loadWorkbenchLayout(profile, draftB, storage, b), { layout: null, views: {} });
-  assert.ok(saveWorkbenchLayout(profile, draftB, draftB.workbench, {}, storage, b));
-  assert.deepEqual(loadWorkbenchLayout(profile, a, storage, FIRST_WORKBENCH_ID).layout, a.workbench);
-  assert.deepEqual(loadWorkbenchLayout(profile, draftB, storage, b).layout, draftB.workbench);
+  assert.ok(saveWorkbenchLayout(profile, draftB, draftB.canvas, {}, storage, b));
+  assert.deepEqual(loadWorkbenchLayout(profile, a, storage, FIRST_WORKBENCH_ID).layout, a.canvas);
+  assert.deepEqual(loadWorkbenchLayout(profile, draftB, storage, b).layout, draftB.canvas);
 });
 
 test('all-Workbench backups roundtrip both compositions and reject partial replacement', () => {
@@ -436,9 +436,9 @@ test('all-Workbench backups roundtrip both compositions and reject partial repla
   assert.ok(restoreWorkbenchBackup(target.store, backup, { expectedGeneration: target.store.getGeneration() }, target.storage).saved);
   assert.deepEqual(target.store.getBackupSnapshot(), backup.draft);
   const portable = JSON.parse(serializeWorkbenchBackup(source.store.getBackupSnapshot())).draft;
-  for (const { content } of portable.workbenches) {
+  for (const { content } of portable.compositions) {
     assert.equal(Object.hasOwn(content, 'grids'), false);
-    assert.equal(Object.hasOwn(content.workbench || {}, 'display'), false);
+    assert.equal(Object.hasOwn(content.canvas || {}, 'display'), false);
   }
   const before = target.raw();
   assert.equal(restoreWorkbenchBackup(target.store, single, { expectedGeneration: target.store.getGeneration() }, target.storage).saved, false);
@@ -450,7 +450,7 @@ test('all-Workbench backups roundtrip both compositions and reject partial repla
   assert.equal(target.raw(), before);
   removeGuard();
   const invalid = structuredClone(backup.draft);
-  invalid.workbenches[1].content.keeperDocks = [];
+  invalid.compositions[1].content.companions = [];
   assert.throws(() => assertValidWorkbenchCollection(invalid));
 });
 
@@ -672,7 +672,7 @@ test('bulk deletion removes linked drafts together but protects links owned by s
   const second = store.createWorkbench('Second', { generateId: () => 'second' });
   store.switchWorkbench(first);
   edit(store, draft => { draft.links = [{ id: 'link:second', kind: 'source', destination: null,
-    source: { profileAddress: profile, canvasId: second, moduleId: 'text:source' } }]; });
+    source: { profileAddress: profile, compositionId: second, moduleId: 'text:source' } }]; });
   const before = raw();
   assert.throws(() => store.deleteWorkbenches([second]), /linked drafts together/);
   assert.equal(raw(), before);
@@ -686,7 +686,7 @@ test('bulk deletion keeps the surviving active document and its Undo history', (
   const first = store.getWorkbenchId();
   const second = store.createWorkbench('Second', { generateId: () => 'second' });
   const third = store.createWorkbench('Third', { generateId: () => 'third' });
-  edit(store, draft => { draft.workbench.area.width += 40; });
+  edit(store, draft => { draft.canvas.area.width += 40; });
   const active = store.getWorkbenchScope(), history = store.getHistory(), draft = store.getDraft();
   assert.ok(store.deleteWorkbenches([first, second]));
   assert.ok(active.isCurrent());

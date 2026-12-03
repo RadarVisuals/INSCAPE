@@ -6,14 +6,14 @@ import { artworkLayers, artworkModuleId, artworkWindowIds } from '../saving/doma
 // retained after arrival; it replaces the old handles-only discriminator.
 const sameIds = (left, right) => left.length === right.length && left.every((id, index) => id === right[index]);
 const modules = content => [
-  ...['imageModules', 'shapes', 'texts', 'keeperDocks'].flatMap(key => (content?.[key] || []).map(item => item.id)),
+  ...['imageModules', 'shapes', 'texts', 'companions'].flatMap(key => (content?.[key] || []).map(item => item.id)),
 ];
 function availableIds(content) {
   const ids = new Set(modules(content));
-  for (const text of content?.workbench?.texts || []) {
+  for (const text of content?.canvas?.texts || []) {
     if (ids.has(text.id)) for (const frame of text.frames || []) ids.add(frame.id);
   }
-  ids.add('workbench:index');
+  ids.add('ui:camera-points');
   return ids;
 }
 function choose(state, ids, mode = 'explicit', blockId = state.blockId) {

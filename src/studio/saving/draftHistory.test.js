@@ -70,7 +70,7 @@ test('large article history stays bounded after grouped entry growth and retains
   const {store}=setup();
   const initial=store.getDraft();
   initial.texts=[{id:'text:history',visibility:'PRIVATE',article:createArticle()}];
-  initial.workbench.texts = initial.texts.map((text, i) => createTextPresentation(text.id, i));
+  initial.canvas.texts = initial.texts.map((text, i) => createTextPresentation(text.id, i));
   assert.equal(store.commitCompletedOperation(initial,{expectedGeneration:store.getGeneration()}),true);
   store.reload();
   for(let edit=0;edit<30;edit++) {

@@ -51,7 +51,7 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
       width: innerWidth,
     })
   );
-  const [keeperDockPositions] = useState(() => editorPreferences.ref('keeper'));
+  const [companionPositions] = useState(() => editorPreferences.ref('keeper'));
   const [workbenchPreferenceStore] = useState(() =>
     createWorkbenchPreferencesStore({
       profile: props.profileAddress,
@@ -179,7 +179,7 @@ function LocalWorkbenchSession({ component: Session, rootStore, ...props }) {
         documentNavigation={{ items: store.listWorkbenches(), activeId: scope.getWorkbenchId(), select: selectDocument, create: createDocument, rename: renameDocument, remove: removeDocument }}
         editorPreferences={editorPreferences}
         workbenchPreferenceStore={workbenchPreferenceStore}
-        keeperDockPositions={keeperDockPositions}
+        companionPositions={companionPositions}
         navigatorPosition={navigatorPosition}
         focusWorkbench={activation > 0 || Boolean(props.requestedWorkId)}
       />

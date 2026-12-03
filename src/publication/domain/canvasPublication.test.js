@@ -20,9 +20,9 @@ const address = '0x' + '1'.repeat(40);
 function fixture() {
   const draft = createEmptyStudioDraft(address, { generateId: () => 'first' });
   let record = createWorkbenchCollection(draft);
-  record.workbenches[0].name = 'First canvas';
-  record = appendWorkbench(record, 'workbench:second', 'Second canvas', draft);
-  record = appendWorkbench(record, 'workbench:private', 'Never published', draft);
+  record.compositions[0].name = 'First canvas';
+  record = appendWorkbench(record, 'composition:second', 'Second canvas', draft);
+  record = appendWorkbench(record, 'composition:private', 'Never published', draft);
   return record;
 }
 function setComposition(entry, composition) {
@@ -35,22 +35,22 @@ const publish = (record, selectedIds, previousDocument = null, includeShared = !
 
 test('Studio opens a published-only work and its linked source in one local save, preserving private drafts', () => {
   const record = fixture();
-  const [, work, source] = record.workbenches;
+  const [, work, source] = record.compositions;
   work.introduction = 'A linked study';
   work.thumbnailCrop = { x: 0.4, y: 0.6, zoom: 2 };
   for (const [entry, target] of [[work, source], [source, work]]) {
     const composition = createStudioComposition('bento');
     const text = 'text:caption';
     composition.texts.push({ id: text, visibility: 'PUBLIC', article: createArticle(entry.name) });
-    composition.workbench.texts.push(createTextPresentation(text));
+    composition.canvas.texts.push(createTextPresentation(text));
     composition.artworkLayers.push(text);
     composition.links = [{ id: 'link:caption', kind: 'source', destination: null,
-      source: { profileAddress: address, canvasId: target.id, moduleId: text } }];
+      source: { profileAddress: address, compositionId: target.id, moduleId: text } }];
     composition.cells[0].content = 'link:caption';
     setComposition(entry, composition);
   }
-  record.workbenches.push({ ...work, id: 'workbench:other', name: 'Another published work' });
-  const resolution = { status: 'RESOLVED', document: publish(record, record.workbenches.map(item => item.id)) };
+  record.compositions.push({ ...work, id: 'composition:other', name: 'Another published work' });
+  const resolution = { status: 'RESOLVED', document: publish(record, record.compositions.map(item => item.id)) };
   const values = new Map();
   let writes = 0;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes++; values.set(key, value); } };
@@ -63,7 +63,7 @@ test('Studio opens a published-only work and its linked source in one local save
   assert.deepEqual(store.getBackupSnapshot(), before);
   storage.setItem = write;
   assert.throws(() => openStudioWorkbench(store, work.id, { ...resolution, status: 'INVALID' }), /no editable canvas/);
-  assert.throws(() => openStudioWorkbench(store, 'workbench:unknown', resolution), /no editable canvas/);
+  assert.throws(() => openStudioWorkbench(store, 'composition:unknown', resolution), /no editable canvas/);
   const count = writes;
   assert.equal(openStudioWorkbench(store, work.id, resolution), true);
   assert.equal(writes, count + 1);
@@ -71,8 +71,8 @@ test('Studio opens a published-only work and its linked source in one local save
   assert.equal(loaded.getWorkbenchId(), work.id);
   const saved = loaded.getBackupSnapshot();
   assert.deepEqual(saved.shared, before.shared);
-  assert.deepEqual(saved.workbenches.slice(0, 2), before.workbenches);
-  assert.deepEqual(saved.workbenches.slice(2).map(item => item.id), [work.id, source.id]);
+  assert.deepEqual(saved.compositions.slice(0, 2), before.compositions);
+  assert.deepEqual(saved.compositions.slice(2).map(item => item.id), [work.id, source.id]);
   assert.deepEqual(loaded.readWorkbench(work.id).draft.links, work.content.links);
   assert.deepEqual(loaded.readWorkbench(work.id).thumbnailCrop, work.thumbnailCrop);
   assert.equal(loaded.readWorkbench(work.id).introduction, work.introduction);
@@ -89,9 +89,9 @@ test('an invalid document can be replaced explicitly from selected local content
   assert.throws(() => resolvePublicationBaseline(resolution, address), /Confirm replacement/);
   const previousDocument = resolvePublicationBaseline(resolution, address, { replaceInvalid: true });
   assert.equal(previousDocument, null);
-  const document = publish(record, ['workbench:second'], previousDocument);
+  const document = publish(record, ['composition:second'], previousDocument);
   assert.equal(document.revision, 1);
-  assert.deepEqual(publishedCanvasEntries(document).map(item => item.id), ['workbench:second']);
+  assert.deepEqual(publishedCanvasEntries(document).map(item => item.id), ['composition:second']);
   assert.doesNotMatch(canonicalSerializeProfileDocumentV9(document), /Private scene|Never published|untrusted/);
   assert.deepEqual(parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(document)), document);
   assert.deepEqual(record, before);
@@ -105,7 +105,7 @@ test('replacement consent cannot bypass pending reads, integrity failures or ano
     assert.equal(canReplaceInvalidPublication(resolution, address), false);
     assert.throws(() => resolvePublicationBaseline(resolution, address, { replaceInvalid: true }), /latest publication/);
   }
-  const document = publish(fixture(), ['workbench:main', 'workbench:second']);
+  const document = publish(fixture(), ['composition:main', 'composition:second']);
   assert.deepEqual(resolvePublicationBaseline({ status: 'RESOLVED', document }, address), document);
   assert.throws(() => resolvePublicationBaseline({ status: 'RESOLVED', document }, '0x' + '2'.repeat(40)), /belong to this profile/);
   assert.throws(() => resolvePublicationBaseline({ status: 'RESOLVED', document: { untrusted: true } }, address));
@@ -114,30 +114,30 @@ test('replacement consent cannot bypass pending reads, integrity failures or ano
 
 test('scoped publication publishes selected canvases only, retains unselected revisions and excludes private content', () => {
   const record = fixture(), before = structuredClone(record);
-  const first = publish(record, ['workbench:main', 'workbench:second']);
+  const first = publish(record, ['composition:main', 'composition:second']);
   assert.deepEqual(record, before);
   assert.equal(publishedCanvasEntries(first).length, 2);
   assert.ok(!canonicalSerializeProfileDocumentV9(first).includes('Private scene'));
   assert.ok(!canonicalSerializeProfileDocumentV9(first).includes('Never published'));
-  record.workbenches[0].name = 'Changed first';
-  record.workbenches[1].name = 'Unpublished second edit';
+  record.compositions[0].name = 'Changed first';
+  record.compositions[1].name = 'Unpublished second edit';
   record.shared.identityPresentation.alias = 'Local identity edit';
-  const next = publish(record, ['workbench:main'], first);
+  const next = publish(record, ['composition:main'], first);
   assert.equal(next.canvas.name, 'Changed first');
   assert.deepEqual(next.canvases, first.canvases);
   assert.deepEqual(next.identityPresentation, first.identityPresentation);
   assert.equal(next.revision, 2);
   assert.deepEqual(parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(next)), next);
   assert.equal(publish(record, [], next, true).identityPresentation.alias, 'Local identity edit');
-  assert.equal(canvasPublicationChanges(project(record), next).find(item => item.id === 'workbench:second').changed, true);
-  assert.equal(canvasPublicationChanges(project(record), next).find(item => item.id === 'workbench:main').changed, false);
+  assert.equal(canvasPublicationChanges(project(record), next).find(item => item.id === 'composition:second').changed, true);
+  assert.equal(canvasPublicationChanges(project(record), next).find(item => item.id === 'composition:main').changed, false);
 });
 
 test('publication rejects empty/unknown scope and invalid shared, nested, duplicate and private canvas records', () => {
-  const record = fixture(), first = publish(record, ['workbench:main', 'workbench:second']);
+  const record = fixture(), first = publish(record, ['composition:main', 'composition:second']);
   assert.throws(() => publish(record, [], first), /Select/);
-  assert.throws(() => publish(record, ['workbench:missing']), /unavailable/);
-  assert.throws(() => publish(record, ['workbench:main'], null, false), /profile details/);
+  assert.throws(() => publish(record, ['composition:missing']), /unavailable/);
+  assert.throws(() => publish(record, ['composition:main'], null, false), /profile details/);
   for (const change of [
     doc => { doc.canvases[0].id = doc.canvas.id; },
     doc => { doc.canvases[0].content.profile = { address }; },
@@ -146,7 +146,7 @@ test('publication rejects empty/unknown scope and invalid shared, nested, duplic
     doc => { doc.canvases[0].content.metadata = { worldCover: { grid: {} } }; },
     doc => { doc.canvases[0].content.appearance = { menuSurfaceId: 'mist' }; },
     doc => { doc.canvases[0].content.grids = []; },
-    doc => { doc.canvases = Array.from({ length: 30 }, (_, i) => ({ ...doc.canvases[0], id: `workbench:extra-${i}` })); },
+    doc => { doc.canvases = Array.from({ length: 30 }, (_, i) => ({ ...doc.canvases[0], id: `composition:extra-${i}` })); },
   ]) {
     const invalid = structuredClone(first); change(invalid);
     assert.equal(validateProfileDocumentV9(invalid).valid, false);
@@ -159,8 +159,8 @@ test('a published collection restores all public canvases in order', () => {
   const store = createStudioDraftStore({ profileAddress: address, storage });
   const draft = createEmptyStudioDraft(address);
   let record = createWorkbenchCollection(draft);
-  for (let i = 2; i <= 30; i++) record = appendWorkbench(record, `workbench:piece-${i}`, `Piece ${i}`, draft);
-  const ids = record.workbenches.map(item => item.id);
+  for (let i = 2; i <= 30; i++) record = appendWorkbench(record, `composition:piece-${i}`, `Piece ${i}`, draft);
+  const ids = record.compositions.map(item => item.id);
   const document = parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(publish(record, ids)));
   assert.ok(restorePublished(store, document));
   assert.deepEqual(store.listWorkbenches().map(item => item.id), ids);
@@ -169,15 +169,15 @@ test('a published collection restores all public canvases in order', () => {
 });
 
 test('all published works share Gallery and old placement metadata is omitted on the next explicit revision', () => {
-  const record = fixture(), ids = ['workbench:main', 'workbench:second'];
+  const record = fixture(), ids = ['composition:main', 'composition:second'];
   const first = publish(record, ids);
   first.canvas.destinations = ['profile']; first.canvases[0].destinations = ['gallery', 'profile'];
   const original = structuredClone(first);
   assert.equal(validateProfileDocumentV9(first).valid, true);
   assert.deepEqual(publishedCanvasEntries(first).map(item => item.id), ids);
   assert.equal(canvasPublicationChanges(project(record), first).filter(item => ids.includes(item.id)).some(item => item.changed), false);
-  record.workbenches[1].name = 'Pending local edit';
-  const next = buildCanvasPublication({ candidates: project(record), selectedIds: ['workbench:main'], previousDocument: first });
+  record.compositions[1].name = 'Pending local edit';
+  const next = buildCanvasPublication({ candidates: project(record), selectedIds: ['composition:main'], previousDocument: first });
   assert.deepEqual(publishedCanvasEntries(next).map(item => item.id), ids);
   assert.ok(publishedCanvasEntries(next).every(item => !Object.hasOwn(item, 'destinations')));
   assert.doesNotMatch(canonicalSerializeProfileDocumentV9(next), /Pending local edit/);
@@ -198,11 +198,11 @@ test('named Studio composition survives publication and fresh restore with priva
   for (const text of [free, member, secret]) {
     composition.texts.push(text);
     composition.artworkLayers.push(text.id);
-    composition.workbench.texts.push(createTextPresentation(text.id));
+    composition.canvas.texts.push(createTextPresentation(text.id));
   }
   composition.cells[0].members = [member.id];
-  setComposition(record.workbenches[1], composition);
-  const bytes = canonicalSerializeProfileDocumentV9(publish(record, ['workbench:main', 'workbench:second']));
+  setComposition(record.compositions[1], composition);
+  const bytes = canonicalSerializeProfileDocumentV9(publish(record, ['composition:main', 'composition:second']));
   const doc = parseProfileDocumentV9Json(bytes);
   for (const content of [doc, doc.canvases[0].content]) {
     for (const key of ['grids', 'artboard', 'appearance', 'geometry']) assert.equal(Object.hasOwn(content, key), false);
@@ -222,40 +222,40 @@ test('named Studio composition survives publication and fresh restore with priva
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, doc));
-  const restored = store.readWorkbench('workbench:second').draft;
+  const restored = store.readWorkbench('composition:second').draft;
   assert.deepEqual(restored.texts.map(t => t.id), [free.id, member.id]);
   assert.deepEqual(restored.cells, published.cells);
 });
 
 test('named Bento sources resolve against selected and retained named works, including after hydration', () => {
   const record = fixture();
-  const link = { id: 'link:title', kind: 'source', source: { profileAddress: address, canvasId: 'workbench:second', moduleId: 'text:title' }, destination: null };
+  const link = { id: 'link:title', kind: 'source', source: { profileAddress: address, compositionId: 'composition:second', moduleId: 'text:title' }, destination: null };
   const linked = createStudioComposition('bento');
   linked.links = [link]; linked.cells[0].content = link.id;
-  setComposition(record.workbenches[0], linked);
+  setComposition(record.compositions[0], linked);
   const source = createStudioComposition('canvas');
   source.texts.push({ id: 'text:title', visibility: 'PUBLIC', article: createArticle('Title') });
-  source.workbench.texts.push(createTextPresentation('text:title'));
+  source.canvas.texts.push(createTextPresentation('text:title'));
   source.artworkLayers.push('text:title');
-  setComposition(record.workbenches[1], source);
-  assert.throws(() => publish(record, ['workbench:main']), /Linked content/);
-  const first = publish(record, ['workbench:second']);
-  const document = publish(record, ['workbench:main'], first);
+  setComposition(record.compositions[1], source);
+  assert.throws(() => publish(record, ['composition:main']), /Linked content/);
+  const first = publish(record, ['composition:second']);
+  const document = publish(record, ['composition:main'], first);
   assert.deepEqual(document.canvases[0].content.links, [link]);
-  assert.throws(() => buildGalleryRemoval(document, 'workbench:second'), /break published links in .*First canvas/);
-  const empty = buildGalleryRemoval(document, ['workbench:main', 'workbench:second']);
+  assert.throws(() => buildGalleryRemoval(document, 'composition:second'), /break published links in .*First canvas/);
+  const empty = buildGalleryRemoval(document, ['composition:main', 'composition:second']);
   assert.deepEqual(publishedCanvasEntries(empty), []);
   source.texts[0].visibility = 'PRIVATE';
-  assert.throws(() => publish(record, ['workbench:second'], document), /Linked content/);
+  assert.throws(() => publish(record, ['composition:second'], document), /Linked content/);
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, document));
-  assert.deepEqual(store.readWorkbench('workbench:main').draft.links, [link]);
+  assert.deepEqual(store.readWorkbench('composition:main').draft.links, [link]);
 });
 
 test('removal deletes former Profile-only and dual-placement works from the publication', () => {
-  const ids = ['workbench:main', 'workbench:second'];
+  const ids = ['composition:main', 'composition:second'];
   const published = publish(fixture(), ids);
   published.canvas.destinations = ['profile']; published.canvases[0].destinations = ['gallery', 'profile'];
   const original = structuredClone(published);
@@ -271,9 +271,9 @@ test('removal deletes former Profile-only and dual-placement works from the publ
 
 test('physical removal handles primary and secondary works without altering retained works', () => {
   const record = fixture();
-  setComposition(record.workbenches[0], createStudioComposition('bento'));
+  setComposition(record.compositions[0], createStudioComposition('bento'));
   const doc = buildCanvasPublication({ candidates: project(record), includeShared: true,
-    selectedIds: ['workbench:main', 'workbench:second'] });
+    selectedIds: ['composition:main', 'composition:second'] });
   const [primary, second] = publishedCanvasEntries(doc);
   const original = structuredClone(doc);
   const removedPrimary = buildGalleryRemoval(doc, primary.id, doc.exportedAt);
@@ -288,9 +288,9 @@ test('physical removal handles primary and secondary works without altering reta
 
 test('removing the last work leaves an empty verified profile and supports a later publication', () => {
   const record = fixture();
-  setComposition(record.workbenches[0], createStudioComposition('bento'));
+  setComposition(record.compositions[0], createStudioComposition('bento'));
   record.shared.identityPresentation.alias = 'Public identity';
-  const named = publish(record, ['workbench:main']);
+  const named = publish(record, ['composition:main']);
   const implicit = structuredClone(named);
   delete implicit.canvas; delete implicit.canvases;
   for (const doc of [named, implicit]) {
@@ -303,23 +303,23 @@ test('removing the last work leaves an empty verified profile and supports a lat
     assert.doesNotMatch(canonicalSerializeProfileDocumentV9(empty), /Public scene|First canvas/);
     assert.deepEqual(parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(empty)), empty);
     assert.deepEqual(publishedCanvasEntries(empty), []);
-    for (const key of ['profile', 'documentId', 'identityPresentation', 'createdAt', 'keeperDocks']) assert.deepEqual(empty[key], doc[key]);
+    for (const key of ['profile', 'documentId', 'identityPresentation', 'createdAt', 'companions']) assert.deepEqual(empty[key], doc[key]);
     assert.equal(empty.revision, doc.revision + 1);
     assert.throws(() => buildGalleryRemoval(empty, id), /no longer in the published Gallery/);
     assert.throws(() => buildGalleryRemoval({ ...empty, revision: -1 }, id), /Revision/);
-    for (const extra of [{ cells: record.workbenches[0].content.cells }, { grids: [] }, { canvases: [{ id }] }]) {
+    for (const extra of [{ cells: record.compositions[0].content.cells }, { grids: [] }, { canvases: [{ id }] }]) {
       assert.equal(validateProfileDocumentV9({ ...empty, ...extra }).valid, false);
     }
     const shared = buildCanvasPublication({ candidates: project(record), selectedIds: [], includeShared: true, previousDocument: empty });
     assert.deepEqual(publishedCanvasEntries(shared), []);
-    const again = buildCanvasPublication({ candidates: project(record), selectedIds: ['workbench:second'], previousDocument: empty });
-    assert.deepEqual(publishedCanvasEntries(again).map(item => item.id), ['workbench:second']);
+    const again = buildCanvasPublication({ candidates: project(record), selectedIds: ['composition:second'], previousDocument: empty });
+    assert.deepEqual(publishedCanvasEntries(again).map(item => item.id), ['composition:second']);
   }
 });
 
 test('batch Gallery removal promotes the first surviving work in one revision', () => {
   const record = fixture();
-  const [first, second, third] = record.workbenches.map(item => item.id);
+  const [first, second, third] = record.compositions.map(item => item.id);
   const ids = [first, second, third];
   const common = { candidates: project(record), includeShared: true, selectedIds: ids };
   const published = buildCanvasPublication(common);
@@ -335,7 +335,7 @@ test('batch Gallery removal promotes the first surviving work in one revision', 
   assert.deepEqual(result.identityPresentation, published.identityPresentation);
   assert.deepEqual(result.profile, published.profile);
   assert.deepEqual(parseProfileDocumentV9Json(canonicalSerializeProfileDocumentV9(result)), result);
-  for (const invalid of [[], [first, first], [second, 'workbench:missing']]) assert.throws(() => remove(invalid), /Select|selected work/);
+  for (const invalid of [[], [first, first], [second, 'composition:missing']]) assert.throws(() => remove(invalid), /Select|selected work/);
   assert.throws(() => buildGalleryRemoval(result, [first, third]), /no longer in the published Gallery/);
   assert.deepEqual(published, original);
 
@@ -350,18 +350,18 @@ test('batch Gallery removal promotes the first surviving work in one revision', 
 
 test('mutually linked Gallery works can be removed together, and only surviving link owners block removal', () => {
   const record = fixture();
-  const [first, second, third] = record.workbenches.map(item => item.id);
+  const [first, second, third] = record.compositions.map(item => item.id);
   function linkedTo(id) {
     const composition = createStudioComposition('bento');
-    composition.links = [{ id: 'link:title', kind: 'source', source: { profileAddress: address, canvasId: id, moduleId: 'text:title' }, destination: null }];
+    composition.links = [{ id: 'link:title', kind: 'source', source: { profileAddress: address, compositionId: id, moduleId: 'text:title' }, destination: null }];
     composition.cells[0].content = 'link:title';
     composition.texts.push({ id: 'text:title', visibility: 'PUBLIC', article: createArticle('Title') });
-    composition.workbench.texts.push(createTextPresentation('text:title'));
+    composition.canvas.texts.push(createTextPresentation('text:title'));
     composition.artworkLayers.push('text:title');
     return composition;
   }
-  setComposition(record.workbenches[0], linkedTo(second));
-  setComposition(record.workbenches[1], linkedTo(first));
+  setComposition(record.compositions[0], linkedTo(second));
+  setComposition(record.compositions[1], linkedTo(first));
   const both = publish(record, [first, second]);
   assert.throws(() => buildGalleryRemoval(both, first), /break published links in .*Second canvas/);
   assert.throws(() => buildGalleryRemoval(both, second), /break published links in .*First canvas/);
@@ -369,8 +369,8 @@ test('mutually linked Gallery works can be removed together, and only surviving 
   assert.deepEqual(publishedCanvasEntries(empty), []);
   assert.equal(empty.revision, both.revision + 1);
 
-  record.workbenches[2].name = 'Third canvas';
-  setComposition(record.workbenches[2], linkedTo(first));
+  record.compositions[2].name = 'Third canvas';
+  setComposition(record.compositions[2], linkedTo(first));
   const shared = publish(record, [third], both);
   const before = structuredClone(shared);
   assert.throws(() => buildGalleryRemoval(shared, [first, second]), error =>
@@ -382,7 +382,7 @@ test('mutually linked Gallery works can be removed together, and only surviving 
 
 test('current v9 documents validate with optional Gallery destinations and Studio composition content', () => {
   const record = fixture();
-  const [first, second] = record.workbenches.map(item => item.id);
+  const [first, second] = record.compositions.map(item => item.id);
   const modern = publish(record, [first, second]);
   const legacy = structuredClone(modern);
   delete legacy.canvas.destinations;
@@ -413,9 +413,9 @@ test('current v9 documents validate with optional Gallery destinations and Studi
 test('publishing named compositions omits retired profile data and placement controls', () => {
   const record = fixture();
   record.shared.reception = { corrupt: true };
-  record.workbenches[0].name = 'The Last one';
-  setComposition(record.workbenches[0], createStudioComposition('bento'));
-  const document = publish(record, ['workbench:main']);
+  record.compositions[0].name = 'The Last one';
+  setComposition(record.compositions[0], createStudioComposition('bento'));
+  const document = publish(record, ['composition:main']);
   assert.deepEqual(publishedCanvasEntries(document).map(entry => entry.name), ['The Last one']);
   assert.equal(Object.hasOwn(document.canvas, 'destinations'), false);
   assert.doesNotMatch(JSON.stringify(document), /"reception(?:Destinations)?"/iu);
@@ -423,15 +423,15 @@ test('publishing named compositions omits retired profile data and placement con
 
 test('an existing signed ordinary Bento stays readable and a new revision emits only its artwork fields', () => {
   const record = fixture();
-  setComposition(record.workbenches[0], createStudioComposition('bento'));
-  const document = publish(record, ['workbench:main']);
+  setComposition(record.compositions[0], createStudioComposition('bento'));
+  const document = publish(record, ['composition:main']);
   const composition = projectComposition(createStudioComposition('bento'));
   for (const key of CANVAS_CONTENT_KEYS) delete document[key];
   document.composition = composition;
   document.composition.branding = { name: '', logo: null };
   const bytes = JSON.stringify(document);
   const verified = parseProfileDocumentV9Json(bytes);
-  const next = publish(record, ['workbench:second'], verified);
+  const next = publish(record, ['composition:second'], verified);
   assert.equal(JSON.stringify(verified), bytes);
   assert.equal(Object.hasOwn(next.composition, 'branding'), false);
   assert.deepEqual(next.composition.cells, verified.composition.cells);

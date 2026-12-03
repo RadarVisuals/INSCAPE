@@ -11,7 +11,7 @@ export function editArtworkLayers(store, profile, action, expectedGeneration = s
   if (action.type === 'lock') {
     if (!ids.length || ids.some(id => !artworkRecords(draft).some(item => item.id === id))) throw new Error('Select an available layer.');
     if (store.setArtworkLocks) return store.setArtworkLocks(ids, action.lock);
-    next = withArtworkLocks({ ...draft, workbench: draft.workbench || presentation || createDefaultWorkbenchPresentation() }, ids, action.lock);
+    next = withArtworkLocks({ ...draft, canvas: draft.canvas || presentation || createDefaultWorkbenchPresentation() }, ids, action.lock);
     label = action.lock ? 'Lock artwork' : 'Unlock artwork';
   } else if (ids.some(id => artworkLocked(draft, id, store.getCells?.()))) {
     throw new Error('Unlock this layer before changing it.');
@@ -46,10 +46,10 @@ export function editArtworkLayers(store, profile, action, expectedGeneration = s
     const ids = new Set(action.ids), records = artworkRecords(draft);
     if (!ids.size || [...ids].some(id => !records.some(item => item.id === id))) throw new Error('The selection changed. Try again.');
     // Capture live geometry before deletion so Undo restores the exact frames.
-    if (presentation) next.workbench = structuredClone(presentation);
+    if (presentation) next.canvas = structuredClone(presentation);
     for (const key of ['imageModules', 'texts', 'shapes']) {
       if (next[key]) next[key] = next[key].filter(item => !ids.has(item.id));
-      if (next.workbench?.[key]) next.workbench = { ...next.workbench, [key]: next.workbench[key].filter(item => !ids.has(item.id)) };
+      if (next.canvas?.[key]) next.canvas = { ...next.canvas, [key]: next.canvas[key].filter(item => !ids.has(item.id)) };
     }
     // The store reconciles both block and navigation membership atomically.
     next.artworkLayers = layers;

@@ -62,7 +62,7 @@ function fixture() {
     hiddenModuleIds: [],
     editorHiddenIds: [],
     scale: 1,
-    getPresentation: () => scope.getSnapshot().workbench,
+    getPresentation: () => scope.getSnapshot().canvas,
     selectLayers: ids => {
       view.selection = ids;
     },
@@ -312,7 +312,7 @@ function moveFixture({ group = false } = {}) {
       commit: (_pointer, ids) => {
         calls.push('commit group');
         if (!group) return false;
-        const expected = f.scope.getDraft().workbenchGroups.find(item => item.id === groupId);
+        const expected = f.scope.getDraft().canvasGroups.find(item => item.id === groupId);
         editWorkbenchGroups(f.scope, profile, { type: 'members', id: groupId, expected, memberIds: ids });
         return true;
       },
@@ -358,8 +358,8 @@ for (const group of [true, false])
     assert.equal(f.writes(), writes + 1);
     const after = f.scope.getDraft();
     if (group) {
-      assert.deepEqual(after.workbenchGroups.find(item => item.id === f.groupId).memberIds, [f.id]);
-      assert.deepEqual(after.workbench, before.workbench, 'membership drop cannot move artwork');
+      assert.deepEqual(after.canvasGroups.find(item => item.id === f.groupId).memberIds, [f.id]);
+      assert.deepEqual(after.canvas, before.canvas, 'membership drop cannot move artwork');
     } else assert.deepEqual(after.cells.find(item => item.id === f.cellId).members, [f.id]);
     assert.equal(f.scope.undo(), true);
     assert.deepEqual(f.scope.getDraft(), before);

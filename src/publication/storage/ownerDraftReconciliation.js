@@ -29,7 +29,7 @@ export function publishedWorkbenchCollection(document) {
   const first = restoreCanvasDraft(document, entries[0]);
   let collection = createWorkbenchCollection(first);
   const { id, name, introduction, thumbnailCrop } = entries[0];
-  Object.assign(collection.workbenches[0], { id, name, introduction, thumbnailCrop });
+  Object.assign(collection.compositions[0], { id, name, introduction, thumbnailCrop });
   for (const entry of entries.slice(1)) {
     collection = appendWorkbench(collection, entry.id, entry.name, restoreCanvasDraft(document, entry),
       { introduction: entry.introduction, thumbnailCrop: entry.thumbnailCrop });
@@ -56,7 +56,7 @@ export function openStudioWorkbench(store, id, resolution) {
     recovered.push({ id: key, name, introduction, thumbnailCrop, draft: restoreCanvasDraft(document, entry) });
     for (const link of (entry.content.composition || entry.content).links || []) {
       for (const ref of [link.destination, link.source, link.controller, ...Object.values(link.sources || {})]) {
-        if (ref?.profileAddress === document.profile.address) required.add(ref.canvasId);
+        if (ref?.profileAddress === document.profile.address) required.add(ref.compositionId);
       }
     }
   }

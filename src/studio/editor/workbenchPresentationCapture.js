@@ -19,7 +19,7 @@ export function captureWorkbenchPresentation({
   try {
     // Optional collections are rebuilt from authored membership. Saved layouts
     // and live reports are fallbacks for those IDs only, including after Undo.
-    const { texts: savedTexts, imageModules: savedImages, shapes: savedShapes, keeperDocks: savedKeepers, ...base } = layout;
+    const { texts: savedTexts, imageModules: savedImages, shapes: savedShapes, companions: savedKeepers, ...base } = layout;
     return { error: null, value: {
       ...base,
       ...(shapes ? { shapes: shapes.map((item, index) => shapePresentations[item.id]

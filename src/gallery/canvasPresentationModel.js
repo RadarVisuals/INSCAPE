@@ -1,6 +1,6 @@
-import { resolveWorkbenchDestination } from '../studio/saving/domain/workbenchIndex.js';
+import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
 import { createProfileDocumentV9AssetDossier } from '../profile/profileDocumentV9AssetDossier.js';
-export const canvasDestinations = draft => (draft.workbenchIndex?.destinations || []).map(item => ({
+export const canvasDestinations = draft => (draft.cameraPoints?.destinations || []).map(item => ({
   id: item.id, name: item.name, view: resolveWorkbenchDestination(item, draft),
 }));
 

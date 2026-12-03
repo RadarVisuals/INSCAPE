@@ -76,7 +76,7 @@ export function WorkbenchSession({
   onDraftRestored,
   sharedStore,
   focusWorkbench,
-  keeperDockPositions,
+  companionPositions,
   navigatorPosition,
   editorPreferences,
   workbenchPreferenceStore,
@@ -216,7 +216,7 @@ export function WorkbenchSession({
     profileAddress,
     compositionId,
     resolution,
-    workbench,
+    canvas: workbench,
     workspaceMotion,
     workspaceRef,
   });
@@ -242,7 +242,7 @@ export function WorkbenchSession({
     const timeout = globalThis.setTimeout(dismissNotice, 4_500);
     return () => globalThis.clearTimeout(timeout);
   }, [noticeMessage, dismissNotice, restoreWarning]);
-  const previewPresentation = JSON.stringify({ workbench, profile: publicationProfile });
+  const previewPresentation = JSON.stringify({ canvas: workbench, profile: publicationProfile });
   const livePreviewPresentation = useRef(previewPresentation);
   livePreviewPresentation.current = previewPresentation;
   const openPreview = trigger => {
@@ -259,7 +259,7 @@ export function WorkbenchSession({
           draft: workbenchController.draft,
           store: sharedStore,
           profileAddress,
-          workbench,
+          canvas: workbench,
           projectionError: workbenchProjection.error,
           library,
           publicationProfile,
@@ -519,7 +519,7 @@ export function WorkbenchSession({
                     library={library}
                     workspaceRef={workspaceRef}
                     workbenchNavigationRef={workbenchNavigationRef}
-                    keeperDockPositions={keeperDockPositions}
+                    companionPositions={companionPositions}
                     suspended={canvasSuspended}
                   />
                   <EditorPanelLayer
@@ -536,7 +536,7 @@ export function WorkbenchSession({
                             throw Error(
                               workbenchProjection.error || 'The current layout is not ready. Try again.'
                             );
-                          return { ...sharedStore.getDraft(), workbench };
+                          return { ...sharedStore.getDraft(), canvas: workbench };
                         }}
                         onRestored={warning => {
                           layoutPersistence.discard();
@@ -632,7 +632,7 @@ export function WorkbenchSession({
                         publishedResolution={publishedResolution}
                         phase={publicationPresence.phase}
                         studioDraft={workbenchController.draft}
-                        workbench={workbench}
+                        canvas={workbench}
                         onSaveWorkbench={() => workbenchController.saveWorkbench(workbench)}
                         preparationError={
                           pendingText.length ? TEXT_RECOVERY_MESSAGE : workbenchProjection.error

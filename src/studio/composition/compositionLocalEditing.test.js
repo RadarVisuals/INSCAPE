@@ -25,10 +25,10 @@ function fixture() {
     ['shape:bio', { left: 16, top: 957, width: 479, height: 191 }],
     ['shape:right', { left: 511, top: 166, width: 1266, height: 982 }],
   ];
-  const draft = root.getDraft(), value = draft, shape = value.shapes[0], cell = value.cells[0], placement = value.workbench.shapes[0];
+  const draft = root.getDraft(), value = draft, shape = value.shapes[0], cell = value.cells[0], placement = value.canvas.shapes[0];
   value.shapes = entries.map(([id]) => ({ ...shape, id, name: id.slice(6) }));
   value.cells = entries.map(([id]) => ({ ...structuredClone(cell), id, members: [] }));
-  value.workbench.shapes = entries.map(([id, window]) => ({ ...placement, id, window }));
+  value.canvas.shapes = entries.map(([id, window]) => ({ ...placement, id, window }));
   value.artworkLayers = entries.map(([id]) => id);
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   const edit = (action, ...args) => scope.editBento(action, args, scope.getGeneration()), text = {};
@@ -42,7 +42,7 @@ function fixture() {
 const frame = compositionModuleWindow;
 function bounded(value) {
   assert.ok(validCompositionArtwork(value));
-  const { width, height, gap, padding } = compositionBentoSettings(value), area = value.workbench.area;
+  const { width, height, gap, padding } = compositionBentoSettings(value), area = value.canvas.area;
   const frames = value.cells.map(cell => frame(value, cell.id));
   for (const [i, a] of frames.entries()) {
     assert.ok(a.left >= area.left + padding && a.top >= area.top + padding);
@@ -64,7 +64,7 @@ function historyAndReload(f, before, after) {
   assert.ok(f.scope.redo()); assert.deepEqual(f.scope.getComposition(), after);
   const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage: f.storage }));
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
-  assert.deepEqual(restoreCompositionEditorDocument(projectCompositionEditorDocument(after)).workbench.texts, after.workbench.texts);
+  assert.deepEqual(restoreCompositionEditorDocument(projectCompositionEditorDocument(after)).canvas.texts, after.canvas.texts);
 }
 
 test('moving the bottom strip into the right column retains text in preview, commit, Undo and reload', () => {
@@ -72,7 +72,7 @@ test('moving the bottom strip into the right column retains text in preview, com
   const before = f.scope.getComposition(), destination = { left: 511, top: 166 };
   const next = moveCompositionBentoCell(before, 'shape:new', destination);
   const transforms = Object.fromEntries(before.cells.map(cell => [cell.id, { frame: frame(next, cell.id), cellMoveContents: true }]));
-  const preview = editorCellPreviewTransforms(before.cells, transforms, before.workbench, before);
+  const preview = editorCellPreviewTransforms(before.cells, transforms, before.canvas, before);
   f.edit('moveCell', 'shape:new', destination);
   const after = f.scope.getComposition(); bounded(after); retainedText(before, after, f.text);
   for (const id of Object.values(f.text)) assert.deepEqual(preview[id].frame, frame(after, id));
@@ -80,7 +80,7 @@ test('moving the bottom strip into the right column retains text in preview, com
 });
 
 for (const side of ['top', 'bottom', 'left', 'right']) test(`adding ${side} of a cell preserves the selected size, text, identity and all other cell sizes`, () => {
-  const f = fixture(), before = f.scope.getComposition(), canvas = structuredClone(f.root.getDraft().workbenches);
+  const f = fixture(), before = f.scope.getComposition(), canvas = structuredClone(f.root.getDraft().compositions);
   drawBesideCell(f.scope, 'shape:intro', side, 'shape:new');
   const after = f.scope.getComposition(), source = frame(before, 'shape:intro'), target = frame(after, 'shape:intro'), added = frame(after, 'shape:new');
   assert.equal(target.width, source.width); assert.equal(target.height, source.height);
@@ -90,7 +90,7 @@ for (const side of ['top', 'bottom', 'left', 'right']) test(`adding ${side} of a
   assert.equal(added[size], horizontal ? 320 : 240);
   assert.deepEqual(after.cells.find(c => c.id === 'shape:intro'), before.cells.find(c => c.id === 'shape:intro'));
   assert.deepEqual(after.shapes.find(s => s.id === 'shape:intro'), before.shapes.find(s => s.id === 'shape:intro'));
-  assert.deepEqual(f.root.getDraft().workbenches, canvas);
+  assert.deepEqual(f.root.getDraft().compositions, canvas);
   retainedText(before, after, f.text); bounded(after); historyAndReload(f, before, after); f.scope.release();
 });
 
@@ -101,7 +101,7 @@ test('adding below the right region leaves header, left rows, and all existing t
   for (const id of ['shape:header', 'shape:intro', 'shape:portrait', 'shape:right', ...Object.values(f.text)]) assert.deepEqual(frame(after, id), frame(before, id));
   assert.deepEqual(frame(after, 'shape:bio'), frame(before, 'shape:bio'));
   assert.deepEqual(frame(after, 'shape:new'), { left: 511, top: 1164, width: 1266, height: 240 });
-  assert.equal(after.workbench.area.height, 1420); bounded(after); f.scope.release();
+  assert.equal(after.canvas.area.height, 1420); bounded(after); f.scope.release();
 });
 
 test('numeric height keeps the top edge fixed, translates later rows and is exactly reversible', () => {
@@ -171,8 +171,8 @@ test('interlocking cells support independent growth without flattening authored 
   const unitX = 1777 / 3, unitY = 1148 / 3;
   const regions = [[0, 0, 2, 1], [2, 0, 1, 2], [1, 2, 2, 1], [0, 1, 1, 2], [1, 1, 1, 1]];
   value.cells = value.cells.map(cell => ({ ...cell, members: [] }));
-  value.texts = []; value.workbench.texts = []; value.artworkLayers = value.cells.map(cell => cell.id);
-  value.workbench.shapes = value.workbench.shapes.map((item, i) => {
+  value.texts = []; value.canvas.texts = []; value.artworkLayers = value.cells.map(cell => cell.id);
+  value.canvas.shapes = value.canvas.shapes.map((item, i) => {
     const [x, y, w, h] = regions[i];
     return { ...item, window: { left: 16 + x * unitX, top: 16 + y * unitY, width: w * unitX - 16, height: h * unitY - 16 } };
   });

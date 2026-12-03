@@ -6,7 +6,7 @@ import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
 import { useWorkbenchView } from './WorkbenchViewContext.js';
 import { fitWorkbenchArea, resizeWorkbenchArea, MIN_WORKBENCH_SIZE, MAX_WORKBENCH_SIZE } from '../saving/domain/workbenchArea.js';
 import { resizeWorkbenchCanvas } from '../saving/workbenchAreaSession.js';
-import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/workbenchGroups.js';
+import { WORKBENCH_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import './workbenchCanvasControls.css';
 
 export default function WorkbenchCanvasControls({ hostRef, navigation, historyBlocked, open: controlledOpen, onOpenChange, returnFocus }) {
@@ -82,7 +82,7 @@ export default function WorkbenchCanvasControls({ hostRef, navigation, historyBl
       return [{ left: frame.left * transform.scale + transform.x, top: frame.top * transform.scale + transform.y,
         width: frame.width * transform.scale, height: frame.height * transform.scale }];
     });
-    for (const group of draft.workbenchGroups || []) if (group.position) frames.push({ ...group.position, ...WORKBENCH_GROUP_STACK_SIZE });
+    for (const group of draft.canvasGroups || []) if (group.position) frames.push({ ...group.position, ...WORKBENCH_GROUP_STACK_SIZE });
     try {
       const area = fitWorkbenchArea(frames);
       if (!area) { setError('Open some content on the canvas first.'); return; }

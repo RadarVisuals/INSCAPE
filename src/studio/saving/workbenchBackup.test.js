@@ -30,8 +30,8 @@ test('private Workbench backup restores complete content and geometry into empty
   const file = JSON.parse(source).draft;
   assert.equal(Object.hasOwn(file, 'grids'), false);
   assert.equal(Object.hasOwn(file, 'displays'), false);
-  assert.equal(Object.hasOwn(file.workbench, 'display'), false);
-  assert.equal(Object.hasOwn(file.workbench, 'displays'), false);
+  assert.equal(Object.hasOwn(file.canvas, 'display'), false);
+  assert.equal(Object.hasOwn(file.canvas, 'displays'), false);
   assert.deepEqual(backup.draft, draft);
   const target = setup();
   assert.equal(target.store.restoreBackup(backup.draft, { expectedGeneration: 0 }), true);
@@ -110,7 +110,7 @@ test('merge keeps local order, nested filing, selections and shared work when a 
   incoming.curatedImageSelections = [{ assetId:'one', url:'https://example.test/incoming.webp' }];
   incoming.folders[0].name = 'Other name'; incoming.folders[0].assetIds.push('two');
   incoming.folders[1].assetIds = ['two'];
-  const rows = library => ({library, workbenches:null, textRecovery:null});
+  const rows = library => ({library, compositions:null, textRecovery:null});
   const { workspace, stats } = mergeBackup(rows(local), rows(incoming));
   assert.deepEqual(workspace.library.curatedAssetIds, ['one','local-only','two']);
   assert.deepEqual(workspace.library.favorites, ['local-only','two']);
@@ -136,6 +136,6 @@ test('opening a mixed single Studio draft preserves artwork and only saves curre
   const saved = records.get(studioDraftKey(profile));
   assert.doesNotMatch(saved, /"reception"/iu);
   const copy = parseWorkbenchBackup(serializeWorkbenchBackup(store.getBackupSnapshot()), profile);
-  assert.deepEqual(copy.draft.workbenches[0].content.cells, draft.composition.cells);
-  assert.equal(Object.hasOwn(copy.draft.workbenches[0].content, 'composition'), false);
+  assert.deepEqual(copy.draft.compositions[0].content.cells, draft.composition.cells);
+  assert.equal(Object.hasOwn(copy.draft.compositions[0].content, 'composition'), false);
 });

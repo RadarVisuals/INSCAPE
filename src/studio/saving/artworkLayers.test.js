@@ -24,11 +24,11 @@ test('Canvas layer locks protect positions, survive reload and undo, and stay pr
   const { store, edit, storage } = setup(), before = store.getDraft();
   edit({ type: 'lock', ids: group.ids, lock: true });
   const locked = store.getDraft();
-  assert.deepEqual(locked.workbench.lockedLayerIds, group.ids);
-  assert.deepEqual(publish(locked).workbench, publish(before).workbench);
+  assert.deepEqual(locked.canvas.lockedLayerIds, group.ids);
+  assert.deepEqual(publish(locked).canvas, publish(before).canvas);
   assert.throws(() => edit({ type: 'delete', ids: group.ids }), /Unlock/);
   const moved = store.getDraft();
-  moved.workbench.imageModules[0].position.left += 30;
+  moved.canvas.imageModules[0].position.left += 30;
   assert.equal(store.commitCompletedOperation(moved, { expectedGeneration: store.getGeneration() }), false);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
   assert.ok(store.redo());
@@ -41,7 +41,7 @@ test('formation anchors at the frontmost member and preserves content/geometry t
   const f = setup(), before = f.store.getDraft(); f.edit(group);
   const after = f.store.getDraft();
   assert.deepEqual(after.artworkLayers, ['shape:landscape', 'text:mist', { id: group.id, name: group.name, children: group.ids }]);
-  assert.deepEqual(after.workbench, before.workbench); assert.deepEqual(after.imageModules, before.imageModules);
+  assert.deepEqual(after.canvas, before.canvas); assert.deepEqual(after.imageModules, before.imageModules);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.deepEqual(f.store.getDraft(), after);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), after);
@@ -57,8 +57,8 @@ test('stacking is one private layout edit and does not duplicate group membershi
   edit(action);
   const after = store.getDraft();
   assert.deepEqual(after.artworkLayers.at(-1), { ...before.artworkLayers.at(-1), stackPosition: action.position });
-  assert.deepEqual(after.workbenchGroups, before.workbenchGroups);
-  assert.deepEqual(after.workbench, before.workbench);
+  assert.deepEqual(after.canvasGroups, before.canvasGroups);
+  assert.deepEqual(after.canvas, before.canvas);
   assert.deepEqual(publish(after).artworkLayers, publish(before).artworkLayers);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
   assert.ok(store.undo());
@@ -67,7 +67,7 @@ test('stacking is one private layout edit and does not duplicate group membershi
   const move = { ...action, from: action.position, position: { left: 260, top: 150 } };
   edit(move);
   const moved = store.getDraft();
-  assert.deepEqual(moved.workbench, before.workbench);
+  assert.deepEqual(moved.canvas, before.canvas);
   assert.throws(() => edit(move), /stack moved/);
   assert.deepEqual(store.getDraft(), moved);
   assert.ok(store.undo());
@@ -102,11 +102,11 @@ test('failed and stale operations preserve accepted bytes, history and the whole
 });
 test('batch deletion and Undo preserve artwork, shared source, live layout, blocks and navigation membership', () => {
   const f = setup(); f.edit(group);
-  const draft = f.store.getDraft(); draft.workbenchGroups = [{ id: 'workbench-group:old', name: 'Old navigation', memberIds: group.ids }];
+  const draft = f.store.getDraft(); draft.canvasGroups = [{ id: 'canvas-group:old', name: 'Old navigation', memberIds: group.ids }];
   assert.ok(f.store.commitCompletedOperation(draft, { expectedGeneration: f.store.getGeneration() }));
   const before = f.store.getDraft(); f.edit({ type: 'delete', ids: ['image:eyes', 'text:mist'] });
   assert.deepEqual(f.store.getDraft().imageModules, before.imageModules.slice(0, 1));
-  assert.deepEqual(f.store.getDraft().workbenchGroups[0].memberIds, ['image:body']);
+  assert.deepEqual(f.store.getDraft().canvasGroups[0].memberIds, ['image:body']);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
   assert.ok(f.store.redo()); assert.equal(f.store.getDraft().imageModules.length, 1);
 });
@@ -123,17 +123,17 @@ test('additions append once; public order filters private content and never expo
 });
 test('block movement is atomic, restores geometry and rejects failed storage', () => {
   const f = setup(); f.edit(group); const before = f.store.getDraft();
-  const changes = before.workbench.imageModules.map(item => ({ id: item.id, left: item.position.left + 50, top: item.position.top + 30 }));
-  moveWorkbenchSelection(f.store, profile, changes, before.workbench);
-  assert.equal(f.store.getDraft().workbench.imageModules[1].position.left, 430);
+  const changes = before.canvas.imageModules.map(item => ({ id: item.id, left: item.position.left + 50, top: item.position.top + 30 }));
+  moveWorkbenchSelection(f.store, profile, changes, before.canvas);
+  assert.equal(f.store.getDraft().canvas.imageModules[1].position.left, 430);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
-  f.fail(true); assert.throws(() => moveWorkbenchSelection(f.store, profile, changes, before.workbench)); assert.deepEqual(f.store.getDraft(), before);
+  f.fail(true); assert.throws(() => moveWorkbenchSelection(f.store, profile, changes, before.canvas)); assert.deepEqual(f.store.getDraft(), before);
 });
 test('delete captures a live unsaved layout in the same write and Undo restores it', () => {
-  const f = setup(), live = structuredClone(f.store.getDraft().workbench);
+  const f = setup(), live = structuredClone(f.store.getDraft().canvas);
   live.imageModules[0].position = { left: 800, top: 900 };
   editArtworkLayers(f.store, profile, { type: 'delete', ids: ['image:body'] }, f.store.getGeneration(), live);
-  assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().workbench, live);
+  assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().canvas, live);
   assert.ok(f.store.redo()); assert.equal(f.store.getDraft().imageModules.length, 1);
 });
 
@@ -162,15 +162,15 @@ test('a private block member is filtered without losing local grouping on reconc
 test('block movement rejects a stale gesture and restores unsaved live positions with Undo', () => {
   const f = setup(); f.edit(group); const generation = f.store.getGeneration();
   f.edit({ type: 'order', ids: group.ids, direction: 'back' });
-  assert.throws(() => moveWorkbenchSelection(f.store, profile, [], f.store.getDraft().workbench, generation), /changed/);
-  const live = structuredClone(f.store.getDraft().workbench); live.imageModules[0].position.left = 800;
+  assert.throws(() => moveWorkbenchSelection(f.store, profile, [], f.store.getDraft().canvas, generation), /changed/);
+  const live = structuredClone(f.store.getDraft().canvas); live.imageModules[0].position.left = 800;
   moveWorkbenchSelection(f.store, profile, [{ id: 'image:body', left: 850, top: 180 }, { id: 'image:eyes', left: 430, top: 280 }], live);
-  assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().workbench, live);
+  assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().canvas, live);
 });
 
 test('moving a new Image captures its visible start without saving another Image’s local position', () => {
   const { store } = setup(), id = addImageModule(store, profile);
-  const saved = store.getDraft().workbench, live = structuredClone(saved);
+  const saved = store.getDraft().canvas, live = structuredClone(saved);
   const start = { left: 180, top: 140 };
   live.imageModules.push({ id, open: true, position: start });
   live.imageModules[0].position.left += 100;
@@ -179,9 +179,9 @@ test('moving a new Image captures its visible start without saving another Image
   move(start);
   assert.equal(store.getGeneration(), generation);
   move({ left: 240, top: 140 });
-  assert.deepEqual(store.getDraft().workbench.imageModules.at(-1).position, { left: 240, top: 140 });
-  assert.deepEqual(store.getDraft().workbench.imageModules[0], saved.imageModules[0]);
+  assert.deepEqual(store.getDraft().canvas.imageModules.at(-1).position, { left: 240, top: 140 });
+  assert.deepEqual(store.getDraft().canvas.imageModules[0], saved.imageModules[0]);
   assert.equal(store.getHistory().undo, 'Move Image');
   assert.ok(store.undo());
-  assert.deepEqual(store.getDraft().workbench.imageModules.at(-1).position, start);
+  assert.deepEqual(store.getDraft().canvas.imageModules.at(-1).position, start);
 });

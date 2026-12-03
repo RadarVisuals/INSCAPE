@@ -15,7 +15,7 @@ test('editor preferences round-trip all dock panes, hidden tabs and profile-leve
   store.section('library').update(current => ({ ...current, sort: 'title-desc', query: 'moon', navigationMode: 'icons', assetSize: 240, hideLabels: true, libraryWidth: 520, relationshipView: 'created', collapsedSections: ['section:one'], view: { kind: 'category', id: 'category:one' }, collection: 'Studies', sidebarWidth: 220 }));
   store.ref('navigator').current = { left: 300, top: 500 };
   store.section('creationBar').update(false);
-  store.ref('keeper').current = { 'keeper:one': { left: 510, top: 500 } };
+  store.ref('keeper').current = { 'companion:one': { left: 510, top: 500 } };
   store.section('colourPickers').update(['Text']);
   store.tools.change({ type: 'place', tabs: ['Library'], frame: { left: 300, top: 120, width: 540, height: 600 } });
   store.tools.change({ type: 'open', tab: 'Library' });

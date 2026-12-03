@@ -66,7 +66,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     const origin = store.getComposition(), next = setCompositionBentoSettings(origin, settings);
     if (!preview.current) preview.current = { previous: live.current.view.transforms, generation: store.getGeneration() };
     preview.current.next = next;
-    setAreaPreview(next.workbench.area);
+    setAreaPreview(next.canvas.area);
     live.current.view.setTransforms({ ...preview.current.previous, ...Object.fromEntries(origin.cells.map(cell => [cell.id,
       { scale: 1, x: 0, y: 0, frame: compositionModuleWindow(next, cell.id), cellMoveContents: true, cellRadius: next.cells.find(item => item.id === cell.id).radius }])) });
     setPreviewing(true);
@@ -94,7 +94,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     perform(() => {
       flush();
       const origin = store.getComposition(), generation = store.getGeneration();
-      if (edge !== 'draw' && origin.workbench.lockedLayerIds?.includes(cellId)) return;
+      if (edge !== 'draw' && origin.canvas.lockedLayerIds?.includes(cellId)) return;
       const { scale, offset } = camera.getCamera(), target = event.currentTarget, previous = view.transforms;
       const drawing = edge === 'draw';
       if (drawing) cellId = 'shape:' + crypto.randomUUID();
@@ -139,7 +139,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             const screenRect = r => r && ({ ...r, left: r.left + offset.x, top: r.top + offset.y });
             setSnapGuides(guides.map(m => ({ ...m, rect: screenRect(m.rect), target: screenRect(m.target),
               value: m.value + offset[m.axis], targetEdge: m.targetEdge + offset[m.axis] })));
-            setAreaPreview(next.workbench.area);
+            setAreaPreview(next.canvas.area);
             const layerTransforms = (proposal.action === 'placeCells' ? proposal.args[1] || [] : []).map(({ id, left, top }) => {
               const frame = compositionModuleWindow(origin, id);
               return [id, { scale: 1, x: left - frame.left, y: top - frame.top }];
@@ -210,11 +210,11 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     setImageCell(cellId);
   });
   useEffect(() => context.registerContentActions({ addText, addImage: openImage }));
-  const { workbench, cells, imageModules, bento } = composition, transforms = view.transforms;
+  const { canvas: workbench, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
   // Native geometry and previews use the same frames. Empty shape presentation is
   // optional in saved text-only compositions and must not be written just to render.
-  const painted = useMemo(() => ({ cells, imageModules, bento, workbench: { ...workbench,
+  const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...workbench,
     shapes: (workbench.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, window: transforms[item.id].frame } : item) } }),
   [workbench, cells, imageModules, bento, transforms]);
   const settings = compositionBentoSettings(composition);
@@ -234,7 +234,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   return <>
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.workbench.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
+      {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
         const r = transform?.frame || compositionModuleWindow(composition, cell.id);
         const frame = project(r), factor = transform?.scale ?? 1;
@@ -251,7 +251,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-workbench-selection-tools
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.workbench.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
+      {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
