@@ -102,7 +102,7 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    <div className="curation-rooms"><StudioRooms current="library" onScapes={destinations.Studio} /></div>
+    <div className="curation-rooms"><StudioRooms current="library" onScapes={destinations.Studio} onWriting={destinations.StudioWriting} /></div>
     <main ref={bounds} className="curation-panels">
       <LibraryPane role="source" boundsRef={bounds} data={source} active={active === 'source'} onActivate={() => setActive('source')} />
       <LibraryPane role="destination" boundsRef={bounds} data={destination} commands={commands} active={active === 'destination'} onActivate={() => setActive('destination')} />

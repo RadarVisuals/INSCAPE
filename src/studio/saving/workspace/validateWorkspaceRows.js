@@ -2,6 +2,7 @@ import { textWindowRecovery } from '../../text/textEditRecovery.js';
 import { normalizeWorkspace } from '../../../library/storage/libraryWorkspaceStorage.js';
 import { readCompositionRecord } from '../readCompositionRecord.js';
 import { normalizeProfileAddress } from '../../../library/config.js';
+import { readWriting } from '../../../writing/domain/writingCollection.js';
 
 export { pendingProfileText } from '../../text/textEditRecovery.js';
 
@@ -21,6 +22,7 @@ export function validateWorkspaceRows(rows, profile, verified = false) {
     const address = normalizeProfileAddress(profile);
     if (!address || readCompositionRecord(rows.compositions, address).state.status !== 'valid') throw Error('Invalid saved scape or article draft.');
   }
+  if (rows.writing != null) readWriting(rows.writing, profile);
   if (rows.textRecovery !== null) {
     const stored = JSON.parse(rows.textRecovery);
     if (!Array.isArray(stored)) throw Error('Invalid text recovery record.');

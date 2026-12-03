@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
+import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
+import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
+import VisitorLightField from '../profile/VisitorLightField.jsx';
+import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
+import { useWriting } from './writingStore.js';
+import WritingDesk from './WritingDesk.jsx';
+import '../profile/visitorProfile.css';
+import '../studio/studioScapes.css';
+import './writing.css';
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// The first words of the body, for the miniature page in the overview.
+function opening(entry) {
+  const words = [];
+  const visit = node => {
+    if (words.join(' ').length > 420) return;
+    if (node.type === 'text') words.push(node.text);
+    for (const child of node.content || []) visit(child);
+  };
+  visit(entry.article.content);
+  return words.join(' ');
+}
+
+function ArticleLeaf({ entry, onOpen, onRemove }) {
+  const [confirming, setConfirming] = useState(false);
+  const title = entry.article.title || 'Untitled article';
+  return <li className="writing-card">
+    <button type="button" className="writing-card-page" onClick={onOpen} aria-label={'Open ' + title}>
+      <time dateTime={entry.updatedAt}>{dateFormat.format(new Date(entry.updatedAt))}</time>
+      <strong>{title}</strong>
+      {entry.introduction && <span className="writing-card-introduction">{entry.introduction}</span>}
+      <span className="writing-card-opening">{opening(entry)}</span>
+    </button>
+    <div className="writing-card-actions">
+      {confirming ? <>
+        <span>Delete this article?</span>
+        <button type="button" className="writing-card-delete" onClick={onRemove}>Delete</button>
+        <button type="button" onClick={() => setConfirming(false)}>Keep</button>
+      </> : <button type="button" aria-label={'Delete ' + title} title="Delete" onClick={() => setConfirming(true)}>
+        <Trash2 size={15} aria-hidden="true" />
+      </button>}
+    </div>
+  </li>;
+}
+
+export default function WritingRoom(props) {
+  return <WorkspaceBoundary profile={props.profileAddress}><WritingWorkspace {...props} /></WorkspaceBoundary>;
+}
+
+function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinations, account, onDisconnect }) {
+  useStartupDestinationReady();
+  const { writing, error, update } = useWriting(profileAddress);
+  const [actionError, setActionError] = useState('');
+  const open = writing?.articles.find(entry => entry.id === articleId) || null;
+
+  const act = action => {
+    try { setActionError(''); return action(); }
+    catch (cause) { setActionError(cause.message); return null; }
+  };
+  const create = () => act(() => {
+    const entry = createWritingArticle();
+    update(current => addArticle(current, entry));
+    onOpenArticle(entry.id);
+  });
+  // An article you opened and left empty is not kept.
+  const close = () => {
+    if (open && articleIsEmpty(open)) act(() => update(current => removeArticle(current, open.id)));
+    onOpenArticle(null);
+  };
+
+  return <div className="visitor-publication writing-room studio__token-scope">
+    <VisitorLightField />
+    <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
+      onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
+      ownerDestinations={destinations} onDisconnect={onDisconnect} />
+    {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close} />
+      : <main className="studio-overview writing-overview">
+        <h1 className="studio-visually-hidden">Writing</h1>
+        <StudioRooms current="writing" onScapes={destinations.Studio} onLibrary={destinations.Curation} />
+        {(error || actionError) && <p role="alert" className="visitor-notice">{error || actionError}</p>}
+        {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
+        {writing && <>
+          <div className="studio-scapes-bar writing-bar">
+            <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser` : 'Nothing written yet.'}</p>
+            <button type="button" className="studio-accent-button writing-new" onClick={create}><Plus size={16} aria-hidden="true" />New article</button>
+          </div>
+          {writing.articles.length > 0 && <ul className="writing-cards">
+            {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry}
+              onOpen={() => onOpenArticle(entry.id)}
+              onRemove={() => act(() => update(current => removeArticle(current, entry.id)))} />)}
+          </ul>}
+        </>}
+      </main>}
+  </div>;
+}

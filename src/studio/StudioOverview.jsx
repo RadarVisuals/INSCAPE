@@ -172,7 +172,7 @@ export default function StudioOverview({
       />
       <main className="studio-overview">
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current="scapes" onLibrary={ownerDestinations?.Curation} />
+        <StudioRooms current="scapes" onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && (

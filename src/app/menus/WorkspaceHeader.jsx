@@ -56,6 +56,7 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
   if (destinations.Studio && destinations.Curation) registerGroup('destination:Studio', [
     { id: 'scapes', label: 'Scapes', run: destinations.Studio, disabled: blocked },
     { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
+    ...(destinations.StudioWriting ? [{ id: 'writing', label: 'Writing', run: destinations.StudioWriting, disabled: blocked }] : []),
   ]);
   const commands = [
     ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),

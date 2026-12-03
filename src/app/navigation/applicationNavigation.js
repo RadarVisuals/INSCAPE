@@ -11,6 +11,8 @@ function profileIntent(value) {
       ? { editor: 'canvas', workId: value.workId } : { gallery: true };
   }
   if (value?.curation) return { curation: true };
+  if (value?.studioWriting) return { studioWriting: true,
+    ...(/^article:[A-Za-z0-9_-]{1,80}$/u.test(value.articleId) && { articleId: value.articleId }) };
   if (value?.writing) return { writing: true };
   const moduleId = value?.target?.moduleId;
   return {
@@ -27,19 +29,22 @@ export function readApplicationRoute(locationLike) {
   const address = normalizeProfileAddress(params.get('view'));
   const gallery = params.get('tab') === 'gallery';
   return address ? { kind: 'profile', address, ...profileIntent({ editor: params.get('editor'), workId: params.get('work'),
-    newComposition: params.get('new') === '1', curation: params.get('tab') === 'curation', writing: params.get('tab') === 'writing', gallery, canvas: params.get('canvas') === '1',
+    newComposition: params.get('new') === '1', curation: params.get('tab') === 'curation',
+    studioWriting: params.get('tab') === 'studio-writing', articleId: params.get('article'), writing: params.get('tab') === 'writing', gallery, canvas: params.get('canvas') === '1',
     target: { moduleId: params.get('module') } }) }
     : { kind: 'home' };
 }
 
 export function applicationRouteUrl(locationLike, route) {
   const url = new URL(locationLike.href);
-  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'new']) url.searchParams.delete(key);
+  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'new', 'article']) url.searchParams.delete(key);
   if (route.kind === 'profile') {
     url.searchParams.set('view', route.address);
     const intent = profileIntent(route);
     if (intent.editor) url.searchParams.set('editor', 'studio');
     if (intent.curation) url.searchParams.set('tab', 'curation');
+    if (intent.studioWriting) url.searchParams.set('tab', 'studio-writing');
+    if (intent.articleId) url.searchParams.set('article', intent.articleId);
     if (intent.writing) url.searchParams.set('tab', 'writing');
     if (intent.newComposition) url.searchParams.set('new', '1');
     if (intent.workId) url.searchParams.set('work', intent.workId);
@@ -65,7 +70,7 @@ export function resolveApplicationDestination(route, authority) {
   if (!Object.keys(intent).length) return { kind: 'public', address };
   // The explicit address may start its public read while the wallet reconnects.
   // Wait before choosing an owner surface or restoring its Gallery preferences.
-  if (!settled && !intent.target && (intent.editor || intent.curation || intent.canvas || intent.gallery))
+  if (!settled && !intent.target && (intent.editor || intent.curation || intent.studioWriting || intent.canvas || intent.gallery))
     return { kind: 'pending', address };
   if (intent.writing) return { kind: 'public', address, writing: true };
   const works = intent.canvas && !intent.target;
@@ -76,6 +81,8 @@ export function resolveApplicationDestination(route, authority) {
     workspaceProfileAddress: connected, viewedProfileAddress: address,
   });
   if (intent.curation) return owner ? { kind: 'curation', address } : { kind: 'public', address };
+  if (intent.studioWriting) return owner ? { kind: 'studio-writing', address, ...(intent.articleId && { articleId: intent.articleId }) }
+    : { kind: 'public', address, writing: true };
   if (intent.editor === 'canvas') return owner ? { kind: 'studio', address, worksEditorId: intent.workId }
     : { kind: 'public', address, canvas: true };
   if (intent.editor === 'studio') return owner ? { kind: 'studio', address, ...(intent.newComposition && { newComposition: true }) }
@@ -97,7 +104,7 @@ export function studioOrigin(previous, address, saved) {
 
 export function disconnectRoute(route, destination, signedInAddress) {
   const ownProfile = destination.kind === 'public' && destination.address === normalizeProfileAddress(signedInAddress);
-  if (route.kind === 'home' || ownProfile || ['studio', 'curation'].includes(destination.kind)) {
+  if (route.kind === 'home' || ownProfile || ['studio', 'curation', 'studio-writing'].includes(destination.kind)) {
     return { kind: 'home' };
   }
   return route;

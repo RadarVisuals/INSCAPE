@@ -18,6 +18,7 @@ import { createStandaloneWalletLoader, hasPersistedStandaloneConnection } from '
 import { normalizeProfileAddress } from '../library/config.js';
 
 const CurationPage = lazy(() => import('../library/CurationPage.jsx'));
+const WritingRoom = lazy(() => import('../writing/WritingRoom.jsx'));
 const PublishedProfileBoundary = lazy(() => import('../profile/PublishedProfileBoundary.jsx'));
 const PublicationConfirmation = lazy(() => import('../publication/PublicationConfirmation.jsx'));
 
@@ -80,7 +81,7 @@ function App() {
   // continues loading inside that destination. Sign-in is immediately available.
   const route = navigation.route;
   const surface = destination.kind === 'public' ? (destination.target ? 'Composition' : destination.writing ? 'Writing' : destination.canvas ? 'Gallery' : 'Profile')
-    : route.curation ? 'Curation' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
+    : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.motion;
@@ -197,6 +198,7 @@ function App() {
     Gallery: () => navigation.openCanvas(connectedProfileAddress),
     Writing: () => navigation.openWriting(connectedProfileAddress),
     Curation: canOpenStudio ? () => navigation.openCuration(connectedProfileAddress) : undefined,
+    StudioWriting: canOpenStudio ? () => navigation.openStudioWriting(connectedProfileAddress) : undefined,
     Studio: canOpenStudio ? () => navigation.openStudio(connectedProfileAddress) : undefined,
   } : undefined;
 
@@ -267,6 +269,10 @@ function App() {
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
               <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
                 account={connectedProfile} onDisconnect={disconnectStandalone} />
+            </Suspense> : destination.kind === 'studio-writing' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Writing…</div>}>
+              <WritingRoom key={destination.address} profileAddress={destination.address} articleId={destination.articleId || null}
+                onOpenArticle={id => navigation.openStudioWriting(destination.address, id)}
+                destinations={ownerDestinations} account={connectedProfile} onDisconnect={disconnectStandalone} />
             </Suspense> : localOwnerRoute ? ownerWorkspace : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
             <PublishedProfileBoundary address={viewedProfileAddress} resolution={publishedResolution}
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}

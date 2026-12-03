@@ -1,5 +1,6 @@
 import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection } from './domain/compositionCollection.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
+import { assertValidWriting, MAX_ARTICLES } from '../../writing/domain/writingCollection.js';
 
 export function equivalent(a, b) {
   if (a === b) return true;
@@ -155,6 +156,29 @@ function mergeLibrary(local, incoming, stats) {
   return normalizeWorkspace(result, profile);
 }
 
+// Articles merge by id. A different article under a known id keeps the local
+// one and arrives as a separate copy, so no writing is ever overwritten.
+function mergeWriting(local, incoming, stats, importKey) {
+  if (!incoming) return local ?? null;
+  if (!local) {
+    stats.new.push(...incoming.articles.map(entry => entry.article.title || 'Untitled article'));
+    return incoming;
+  }
+  const articles = [...local.articles];
+  for (const entry of incoming.articles) {
+    const label = 'Article ' + (entry.article.title || 'Untitled');
+    const current = articles.find(item => item.id === entry.id);
+    classify(stats, label, current, entry);
+    if (!current) articles.push(entry);
+    else if (!equivalent(current, entry)) {
+      const id = (entry.id + '-' + (importKey || 'copy').slice(0, 12)).slice(0, 88);
+      if (!articles.some(item => item.id === id)) articles.push({ ...entry, id });
+    }
+  }
+  if (articles.length > MAX_ARTICLES) throw Error(`This restore needs ${articles.length} articles. Writing can hold ${MAX_ARTICLES}. Your workspace has not been changed.`);
+  return assertValidWriting({ ...local, articles });
+}
+
 export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) {
   const stats = { new: [], identical: [], conflicts: [] }, ids = new Map();
   const compositions = mergeWorks(local.compositions, incoming.compositions, stats, ids, copyLabel, importKey);
@@ -171,5 +195,6 @@ export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) 
     }
     contexts.set(dest, merged);
   }
-  return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null }, stats };
+  const writing = mergeWriting(local.writing, incoming.writing, stats, importKey);
+  return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null, writing }, stats };
 }

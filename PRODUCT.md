@@ -55,9 +55,19 @@ werkbaar voor wie duizenden NFT's heeft.
 de studio leeft. Kan metadata lezen en reageren. Idee voor later: bezoekers
 onthalen op basis van hun LSP3-profiel of de metadata van het werk.
 
-**Writing** (komt nog) — een blog op het profiel. Losse artikels die je
-expliciet aan Writing vastpint. Links in een artikel kunnen naar een
-camerapunt op een werk springen.
+**Writing** — artikels op het profiel, los van scapes. Een artikel is een
+blad: titel, korte inleiding en tekst, met afbeeldingen uit je library tussen
+de tekst. In de Studio heeft Writing een eigen ruimte waar je groot en zonder
+afleiding schrijft; een artikel zit nooit in een kader of op een canvas.
+Gepubliceerd betekent: het staat in Writing.
+- Lezen gaat per blad: lange verhalen sla je om in plaats van te scrollen.
+- Zinnen kunnen aan een camerapunt in een werk gekoppeld zijn. Tik je op zo'n
+  zin, dan komt het werk naast de tekst en vliegt de camera naar dat punt.
+- Het werkt ook omgekeerd: vanuit een werk in de Gallery open je het artikel
+  ernaast, en bij een camerapunt slaat de tekst om naar de zin die erbij hoort.
+
+Klaar: de Writing-ruimte in de Studio (schrijven en lokaal bewaren). Nog te
+doen: afbeeldingen in de tekst, publiceren, de leesweergave en de koppelingen.
 
 ## Opslag en publicatie
 

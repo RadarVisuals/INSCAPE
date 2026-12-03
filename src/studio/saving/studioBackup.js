@@ -88,8 +88,8 @@ function finishRestore(storage, profile, layoutIds) {
 }
 
 const workspaceKind = 'inscape-workspace-backup';
-const workspaceBackupVersion = 4;
-const recordKinds = ['library', 'compositions', 'textRecovery'];
+const workspaceBackupVersion = 5;
+const recordKinds = ['library', 'compositions', 'textRecovery', 'writing'];
 const decoded = rows => Object.fromEntries(recordKinds.map(key => [key, JSON.parse(rows[key])]));
 const encoded = workspace => Object.fromEntries(recordKinds.map(key => [key, workspace[key] === null ? null : JSON.stringify(workspace[key])]));
 function exactRecord(value, keys) {
@@ -142,21 +142,18 @@ export function parseStudioBackup(source, profile) {
   let value;
   try { value = JSON.parse(source); } catch { throw Error('Choose a valid INSCAPE Studio JSON backup.'); }
   if (value?.kind !== workspaceKind) return parseLegacyStudioBackup(source, profile);
-  if (![3, workspaceBackupVersion].includes(value.schemaVersion)) throw Error('Unsupported workspace backup schema version: ' + value.schemaVersion);
+  if (value.schemaVersion !== workspaceBackupVersion) throw Error('Unsupported workspace backup schema version: ' + value.schemaVersion);
   const active = normalizeProfileAddress(profile);
   if (!active || value.chainId !== LUKSO_CHAIN_ID || value.profileAddress !== active)
     throw Error('Open the matching workspace for profile ' + value.profileAddress + ' on chain ' + value.chainId + '.');
-  const publicationKeys = value.schemaVersion === 4 ? ['publication'] : [];
-  if (publicationKeys.length) {
-    const publication = value.publication;
-    if (publication?.status === 'verified' && exactRecord(publication, ['status', 'document'])) {
-      const document = assertValidProfileDocument(publication.document);
-      if (document.profile.address !== active) throw Error('The publication belongs to a different profile.');
-    } else if (!exactRecord(publication, ['status']) || !['unpublished', 'local-only'].includes(publication.status)) {
-      throw Error('Invalid publication in workspace backup.');
-    }
+  const publication = value.publication;
+  if (publication?.status === 'verified' && exactRecord(publication, ['status', 'document'])) {
+    const document = assertValidProfileDocument(publication.document);
+    if (document.profile.address !== active) throw Error('The publication belongs to a different profile.');
+  } else if (!exactRecord(publication, ['status']) || !['unpublished', 'local-only'].includes(publication.status)) {
+    throw Error('Invalid publication in workspace backup.');
   }
-  if (!exactRecord(value, [...publicationKeys, 'kind','schemaVersion','chainId','profileAddress','exportedAt','workspaceRevision','workspace'])
+  if (!exactRecord(value, ['publication', 'kind','schemaVersion','chainId','profileAddress','exportedAt','workspaceRevision','workspace'])
     || !Number.isSafeInteger(value.workspaceRevision) || value.workspaceRevision < 0
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
@@ -222,7 +219,8 @@ export async function exportWorkspaceBackup(address, requestDownload, resolvePub
 export function workspaceCounts(workspace) {
   const draft = workspace.compositions;
   return (workspace.library?.folders.length || 0) + ' folders, ' + assetIds(workspace.library).length + ' assets, '
-    + (draft?.compositions?.length ?? (draft ? 1 : 0)) + ' scape drafts';
+    + (draft?.compositions?.length ?? (draft ? 1 : 0)) + ' scape drafts, '
+    + (workspace.writing?.articles.length || 0) + ' articles';
 }
 
 async function checkCapacity(rows, before) {
@@ -245,7 +243,7 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
     try { return [key, JSON.parse(base.rows[key])]; }
     catch (error) { if (mode === 'replace' && key === 'compositions') return [key, null]; throw error; }
   }));
-  const incoming = legacy ? { library: null, compositions: backup.draft, textRecovery: null } : backup.workspace;
+  const incoming = legacy ? { library: null, compositions: backup.draft, textRecovery: null, writing: null } : backup.workspace;
   // Stable per-file IDs keep repeated Merge operations from multiplying conflicts.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
   const importKey = Array.from(new Uint8Array(digest, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('');

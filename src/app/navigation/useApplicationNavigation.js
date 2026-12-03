@@ -79,6 +79,10 @@ export default function useApplicationNavigation(authority) {
     const normalized = normalizeProfileAddress(address);
     if (normalized) navigate({ kind: 'profile', address: normalized, curation: true });
   }, [navigate]);
+  const openStudioWriting = useCallback((address, articleId) => {
+    const normalized = normalizeProfileAddress(address);
+    if (normalized) navigate({ kind: 'profile', address: normalized, studioWriting: true, ...(articleId && { articleId }) });
+  }, [navigate]);
   const closeCuration = useCallback(() => {
     if (window.history.state?.inscapeCurationParent) window.history.back();
     else navigate({ kind: 'profile', address: current.current.address }, { replace: true });
@@ -140,5 +144,5 @@ export default function useApplicationNavigation(authority) {
     };
   }, [authority, navigate]);
   const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Studio';
-  return { departureGuard, motion, route, destination, openCuration, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
+  return { departureGuard, motion, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
 }

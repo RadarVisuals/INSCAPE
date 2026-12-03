@@ -140,3 +140,13 @@ test('profile visits retain the addressed artist across sign-in while home follo
   assert.deepEqual(disconnectRoute(studio, resolveApplicationDestination(studio, owner)), route(''));
   assert.deepEqual(resolveApplicationDestination(route(''), signedOut), { kind: 'entry', address: null });
 });
+test('the Writing room of the Studio opens only for its owner and keeps the open article in the URL', () => {
+  const writingRoute = route('?view=' + A + '&tab=studio-writing&article=article:abc');
+  assert.deepEqual(writingRoute, { kind: 'profile', address: A, studioWriting: true, articleId: 'article:abc' });
+  assert.deepEqual(resolveApplicationDestination(writingRoute, owner), { kind: 'studio-writing', address: A, articleId: 'article:abc' });
+  assert.deepEqual(resolveApplicationDestination(writingRoute, signedOut), { kind: 'public', address: A, writing: true });
+  assert.equal(resolveApplicationDestination(writingRoute, { ...owner, status: 'pending' }).kind, 'pending');
+  const url = applicationRouteUrl({ href: 'https://inscape.test/?view=' + A }, writingRoute);
+  assert.equal(url, '/?view=' + A + '&tab=studio-writing&article=article%3Aabc');
+  assert.deepEqual(route('?view=' + A + '&tab=studio-writing&article=bad id'), { kind: 'profile', address: A, studioWriting: true });
+});
