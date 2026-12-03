@@ -1,6 +1,6 @@
 import { observeInitialArtwork } from '../app/navigation/initialArtworkPaint.js';
 import { useLayoutEffect, useRef, useState } from 'react';
-import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
+import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 
 const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
 
@@ -31,7 +31,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
   }, [journey, targetReady]);
   useLayoutEffect(() => {
     if (!plan) return;
-    const node = surface.current, canvas = node.querySelector('.workbench-overview-canvas');
+    const node = surface.current, canvas = node.querySelector('.composition-overview-canvas');
     const baseScale = parseFloat(canvas.style.width) / journey.source.model.area.width;
     const frame = value => ({ left: `${value.frame.left}px`, top: `${value.frame.top}px`, width: `${value.frame.width}px`,
       height: `${value.frame.height}px`, borderRadius: `${value.radius}px`, boxShadow: value.shadow || 'none',
@@ -52,7 +52,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     const animations = [node.animate(move(frame), options), canvas.animate(move(paint), options)];
     animations.push(canvas.parentElement.animate(move(value => value.mount || bareMount), options));
     if (journey.direction === 'grid' || journey.direction === 'list' || plan.from.fadeIn) {
-      const selector = hostRef.current?.dataset.layout === 'grid' ? '.workbench-overview-grid-host'
+      const selector = hostRef.current?.dataset.layout === 'grid' ? '.composition-overview-grid-host'
         : '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle';
       for (const control of hostRef.current?.querySelectorAll(selector) || []) {
         animations.push(control.animate([{ opacity: 0, easing: 'ease-in-out' }, { opacity: 1 }], options));
@@ -92,7 +92,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
   const scale = plan?.scale || source.paint.scale;
   return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
     style={{ opacity: source.fadeIn ? 0 : undefined, left: source.frame.left, top: source.frame.top, width: source.frame.width, height: source.frame.height, borderRadius: source.radius, boxShadow: source.shadow, background: journey.address && journey.direction === 'overview' ? 'transparent' : source.background }}>
-    <WorkbenchOverviewPreview model={model} name={name} viewport={plan?.to.frame || source.frame}
+    <CompositionOverviewPreview model={model} name={name} viewport={plan?.to.frame || source.frame}
       mountStyle={source.mount} camera={{ scale, offset: { x: source.paint.left - model.area.left * scale, y: source.paint.top - model.area.top * scale } }} presenting />
   </div>;
 }

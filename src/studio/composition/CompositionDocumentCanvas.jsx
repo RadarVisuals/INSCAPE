@@ -154,7 +154,7 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: sourceRect.width, height: sourceRect.height, transformOrigin: '0 0', transform: `scale(${paintScale})` }),
         ...(slide != null && { '--layer-slide': slide }),
-        '--workbench-content-width': `${contentRect.width}px`, '--workbench-paint-width': `${contentRect.width}px`, '--workbench-paint-height': `${contentRect.height}px`, '--workbench-content-scale': 1,
+        '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
           id={id} item={record(id)} cell={paintScale === 1 ? cell : worldCells.get(cell?.id)} rect={contentRect}
           composition={composition} reportOverflow={reportOverflow} flow={flow} flowIndex={flowIndex} /></div>;

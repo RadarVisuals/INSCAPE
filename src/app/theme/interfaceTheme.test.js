@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInterfaceThemeStore, INTERFACE_THEME_KEY, INTERFACE_PALETTE_KEY, interfacePalettes } from './interfaceTheme.js';
 import { createEmptyStudioDraft, assertValidStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { createWorkbenchCollection, assertValidWorkbenchCollection } from '../../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, assertValidCompositionCollection } from '../../studio/saving/domain/compositionCollection.js';
 
 test('one device appearance persists independently of profile and artwork records', () => {
   const records = new Map([['composition', 'authored content']]);
@@ -40,8 +40,8 @@ test('existing drafts discard retired interface choices without rewriting artwor
   assert.deepEqual(clean.grids, draft.grids); assert.equal(clean.appearance.surfaceId, draft.appearance.surfaceId);
   assert.equal(Object.hasOwn(clean.appearance, 'menuSurfaceId'), false);
   assert.equal(Object.hasOwn(clean.identityPresentation, 'dossierSurface'), false);
-  const collection = createWorkbenchCollection(clean); collection.shared.menuSurfaceId = 'graphite';
-  const result = assertValidWorkbenchCollection(collection);
+  const collection = createCompositionCollection(clean); collection.shared.menuSurfaceId = 'graphite';
+  const result = assertValidCompositionCollection(collection);
   assert.equal(Object.hasOwn(result.shared, 'menuSurfaceId'), false);
   assert.deepEqual(result.compositions, collection.compositions);
 });

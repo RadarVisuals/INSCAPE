@@ -13,7 +13,7 @@ export default function EditorToolbarPopover({ label, trigger, triggerRef, class
     <button ref={triggerRef} type="button" className={`editor-object-toolbar-button ${className}`} disabled={disabled} popovertarget={id}
       aria-label={label} title={label} aria-expanded={open} aria-haspopup="dialog">{trigger}</button>
     {createPortal(<div id={id} ref={panel} popover="auto" role="dialog" tabIndex={-1} aria-label={label}
-      className={`editor-toolbar-popover workbench-editor-panel ${panelClassName}`} data-workbench-selection-tools data-system-workflow-overlay
+      className={`editor-toolbar-popover space-editor-panel ${panelClassName}`} data-space-selection-tools data-system-workflow-overlay
       data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
       onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
       {(open || keepMounted) && !disabled && children}

@@ -1,5 +1,5 @@
 import { buildProfileDocumentAsset } from '../../publication/domain/profileDocumentAsset.js';
-import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
 import { studioDraftKey } from '../saving/studioDraftStore.js';
 
@@ -78,7 +78,7 @@ export function createEditorReviewStorage() {
       artwork: { id: 'artwork:review-' + index, asset: buildProfileDocumentAsset(asset, asset.id), crop: null,
         transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } };
   });
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map(({ id }, index) =>
+  draft.canvas = { ...createDefaultCanvasLayout(), imageModules: draft.imageModules.map(({ id }, index) =>
     ({ id, open: true, position: { left: 240 + index * 200, top: 160 } })) };
   const values = new Map([[studioDraftKey(OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE), JSON.stringify(draft)]]);
   let writeCount = 0;

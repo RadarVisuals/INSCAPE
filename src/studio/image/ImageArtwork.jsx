@@ -79,7 +79,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     {status !== 'ready' && loadState.show && (!preview || status === 'failed')
       && renderStatus(<span role="status">
         {status === 'failed' ? <>Artwork unavailable.<button type="button" className="workflow-tactile-control"
-          data-workbench-recovery-control onClick={onRetry}>Retry artwork</button></> : 'Loading artwork…'}
+          data-space-recovery-control onClick={onRetry}>Retry artwork</button></> : 'Loading artwork…'}
       </span>, status)}
   </>;
 }

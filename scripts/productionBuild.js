@@ -235,7 +235,7 @@ export const PRODUCTION_BUDGETS = Object.freeze({
   // Unified Composition Settings, persistent colour tools with scoped eyedropper,
   // and exact Library image selection: final measured aggregate 2,682,359 raw.
   // Add 7 kB to the aggregate raw allowance; compressed/startup limits stay fixed.
-  // Restoring the separate public overview shares WorkbenchOverview with its
+  // Restoring the separate public overview shares CompositionOverview with its
   // owner route again. Rollup emits seven more shared chunks/import facades;
   // the measured aggregate is 2,685,621 raw / 881,633 gzip. Bound that split
   // by 3 kB in each aggregate limit; startup, owner and wallet limits stay fixed.

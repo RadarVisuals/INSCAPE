@@ -1,5 +1,5 @@
 import { publishedCompositions, compositionDocument } from '../publication/domain/publishedCompositions.js';
-import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
+import { resolveCameraPoint } from '../studio/saving/domain/cameraPoints.js';
 
 // Call only after document verification. The assembled publication is the sole
 // source, including retained versions of canvases excluded from this update.
@@ -38,5 +38,5 @@ export function resolvePresentationDestination(snapshot, reference) {
   const result = canvasSource(snapshot, reference);
   if (result.status !== 'ready' || !reference.destinationId) return result;
   const destination = result.entry.draft.cameraPoints?.destinations.find(item => item.id === reference.destinationId);
-  return destination ? { ...result, destination, view: resolveWorkbenchDestination(destination, result.entry.draft) } : unavailable('destination');
+  return destination ? { ...result, destination, view: resolveCameraPoint(destination, result.entry.draft) } : unavailable('destination');
 }

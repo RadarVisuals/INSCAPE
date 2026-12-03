@@ -2,15 +2,15 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ImageLiftArtwork from './ImageLiftArtwork.jsx';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
-import { useWorkbenchInspectionLock } from '../editor/WorkbenchCamera.jsx';
+import { useSpaceInspectionLock } from '../editor/SpaceCamera.jsx';
 
 export default function ImageLift({ source, entry, reducedMotion, onClose, status }) {
-  useWorkbenchInspectionLock();
+  useSpaceInspectionLock();
   const [scene, setScene] = useState(null), [closing, setClosing] = useState(false);
   const returnButton = useRef(null), returnId = useId();
   const liveSvg = projectedSvgArtworkFor(source, entry.media.src);
   // Use the same stacking context as the retained Image window. The artwork
-  // stays above the backdrop without elevating the rest of the Workbench.
+  // stays above the backdrop without elevating the rest of the Space.
   const overlayHost = source?.closest('.system-workflow') || document.body;
   useLayoutEffect(() => {
     if (!liveSvg) return undefined;

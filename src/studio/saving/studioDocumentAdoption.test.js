@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
-import { createBlankWorkbenchDraft } from './domain/studioDraft.js';
+import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { createStudioComposition, currentStudioDraft } from './domain/studioComposition.js';
-import { createWorkbenchCollection, appendWorkbench, projectWorkbenchDraft } from './domain/workbenchCollection.js';
-import { saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
+import { createCompositionCollection, appendComposition, projectCompositionDraft } from './domain/compositionCollection.js';
+import { saveSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { addShape } from '../shape/shapeSession.js';
 import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
@@ -49,19 +49,19 @@ test('current saved nested and free artwork become one document without a write 
 
 test('matching cached geometry is captured for every current free document and saved on the next operation', () => {
   const first = freeDraft(), second = freeDraft();
-  const collection = appendWorkbench(createWorkbenchCollection(first), 'composition:second', 'Second', second);
+  const collection = appendComposition(createCompositionCollection(first), 'composition:second', 'Second', second);
   for (const item of collection.compositions) delete item.content.cells;
   const state = fixture(collection);
   const live = structuredClone(first.canvas);
   live.shapes[0].window.left = 570;
-  assert.ok(saveWorkbenchLayout(profile, first, live, {}, state.storage, 'composition:main'));
+  assert.ok(saveSpaceLayout(profile, first, live, {}, state.storage, 'composition:main'));
   const raw = state.data.get(state.key), root = state.open();
-  assert.deepEqual(root.readWorkbench('composition:main').draft.canvas.shapes, live.shapes);
-  assert.deepEqual(root.readWorkbench('composition:second').draft.canvas.shapes, second.canvas.shapes);
+  assert.deepEqual(root.readComposition('composition:main').draft.canvas.shapes, live.shapes);
+  assert.deepEqual(root.readComposition('composition:second').draft.canvas.shapes, second.canvas.shapes);
   assert.equal(state.data.get(state.key), raw);
-  assert.ok(root.renameWorkbench('Reopened'));
+  assert.ok(root.renameComposition('Reopened'));
   const saved = JSON.parse(state.data.get(state.key));
-  assert.deepEqual(projectWorkbenchDraft(saved, 'composition:main').canvas.shapes, live.shapes);
+  assert.deepEqual(projectCompositionDraft(saved, 'composition:main').canvas.shapes, live.shapes);
   assert.deepEqual(state.open().getBackupSnapshot(), root.getBackupSnapshot());
 });
 
@@ -79,7 +79,7 @@ test('conflicting current artwork IDs fail closed and retain the complete origin
 });
 
 test('adoption is idempotent and keeps current window ordering and omitted optional geometry', () => {
-  const current = currentStudioDraft(createBlankWorkbenchDraft(profile));
+  const current = currentStudioDraft(createBlankCompositionDraft(profile));
   delete current.canvas.area;
   delete current.canvas.shapes;
   assert.deepEqual(currentStudioDraft(current), current);

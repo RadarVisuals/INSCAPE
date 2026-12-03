@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { FIRST_WORKBENCH_ID } from '../saving/domain/workbenchCollection.js';
+import { FIRST_COMPOSITION_ID } from '../saving/domain/compositionCollection.js';
 import EditorShell from '../EditorShell.jsx';
 import {
   createEditorReviewStorage,
@@ -12,7 +12,7 @@ import {
 export default function EditorDevelopmentEntrance() {
   const storage = useMemo(createEditorReviewStorage, []);
   return <EditorShell ownerAuthoringEnabled workspaceProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE} viewedProfileAddress={OWNER_SYSTEM_WORKFLOW_REVIEW_PROFILE}
-    requestedWorkId={FIRST_WORKBENCH_ID} reviewStorage={storage} reviewAssets={OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS} reviewCategories={OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES}
+    requestedWorkId={FIRST_COMPOSITION_ID} reviewStorage={storage} reviewAssets={OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS} reviewCategories={OWNER_SYSTEM_WORKFLOW_REVIEW_CATEGORIES}
     reviewActivity={OWNER_SYSTEM_WORKFLOW_REVIEW_ACTIVITY}
     publishedResolution={{ status: 'UNAVAILABLE' }}
     reviewProfile={{

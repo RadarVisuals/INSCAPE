@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MoreVertical, Plus } from 'lucide-react';
-import WorkbenchOverviewPreview from '../gallery/WorkbenchOverviewPreview.jsx';
+import CompositionOverviewPreview from '../gallery/CompositionOverviewPreview.jsx';
 import './studioScapes.css';
 
 function statusText(scape) {
@@ -78,7 +78,7 @@ function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
         onClick={() => (selecting ? onToggle(scape.id) : actions.edit(scape))}
       >
         {scape.model.items.length ? (
-          <WorkbenchOverviewPreview model={scape.model} name={scape.name} thumbnail crop={scape.thumbnailCrop} />
+          <CompositionOverviewPreview model={scape.model} name={scape.name} thumbnail crop={scape.thumbnailCrop} />
         ) : (
           <span className="studio-scape-empty">Empty</span>
         )}

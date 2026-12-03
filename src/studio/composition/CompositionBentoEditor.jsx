@@ -1,15 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
 import { Image, Type, CornerDownRight, Grid2X2 } from 'lucide-react';
-import { useWorkbenchView } from '../editor/WorkbenchViewContext.js';
-import { useWorkbenchCamera } from '../editor/WorkbenchCamera.jsx';
-import { useWorkbenchArea } from '../editor/WorkbenchAreaContext.jsx';
+import { useSpaceView } from '../editor/SpaceViewContext.js';
+import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
+import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
-import { createWorkbenchGestures } from '../editor/workbenchGestures.js';
+import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
 import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
@@ -18,8 +18,8 @@ import { compositionBentoKeyboardTarget } from './compositionBentoInsertion.js';
 import { createCellClusterGesture, createCompositionCellGesture } from './compositionCellGesture.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
 import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.js';
-import { isWorkbenchHandSurface } from '../editor/useWorkbenchPan.js';
-import { WorkbenchSnapGuideOverlay } from '../editor/WorkbenchSnapGuides.jsx';
+import { isSpaceHandSurface } from '../editor/useSpacePan.js';
+import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import CompositionBentoPanel from './CompositionBentoPanel.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -29,7 +29,7 @@ import './compositionBento.css';
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Bento geometry.
 function CellFillAction({ id }) {
-  const view = useWorkbenchView();
+  const view = useSpaceView();
   useSyncExternalStore(view.subscribeTools, view.toolsSnapshot);
   return view.toolSources.get(id)?.current.cellFill ?? null;
 }
@@ -39,9 +39,9 @@ export default function CompositionBentoEditor(props) {
   return context ? <BentoEditor key={context.store.getProfileAddress()} context={context} {...props} /> : null;
 }
 function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpacing, disabled, navigation, flushLayout, library, libraryPreferences }) {
-  const view = useWorkbenchView(), camera = useWorkbenchCamera(), store = context.store;
+  const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
   const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
-  const { area, setPreview: setAreaPreview } = useWorkbenchArea();
+  const { area, setPreview: setAreaPreview } = useCanvasArea();
   const [dragging, setDragging] = useState(null), [error, setError] = useState(''), [imageCell, setImageCell] = useState(null);
   const imageTarget = useRef(null), preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
@@ -51,7 +51,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   useLayoutEffect(() => { neighbourMotion.paint(); }, [neighbourMotion, view.transforms]);
   useEffect(() => () => neighbourMotion.dispose(), [neighbourMotion]);
   live.current = { view, context, disabled, flushLayout };
-  const [gestures] = useState(() => createWorkbenchGestures({
+  const [gestures] = useState(() => createSpaceGestures({
     getHost: () => gestureHost.current,
     restoreTransforms: transforms => live.current.view.setTransforms(transforms),
   }));
@@ -84,7 +84,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       if (gestures.isActive()) cancel();
       if (preview.current?.generation !== store.getGeneration()) cancelPreview();
     });
-    const unguard = store.guardWorkbenchTransition(() => { cancelPreview(); return gestures.isActive() ? 'Finish or cancel the bento gesture before leaving Studio.' : null; });
+    const unguard = store.guardSpaceTransition(() => { cancelPreview(); return gestures.isActive() ? 'Finish or cancel the bento gesture before leaving Studio.' : null; });
     return () => { cancel(); cancelPreview(); imageRequest.current = null; unsubscribe(); unguard(); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility); };
   }, [store, cancelPreview, gestures, cancel]);
   useEffect(() => { if (disabled) { cancel(); cancelPreview(); imageRequest.current = null; setImageCell(null); } }, [disabled, cancelPreview, cancel]);
@@ -176,7 +176,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     if (!host) return;
     const down = event => {
       if (live.current.view.interactionTool !== 'cell' || event.isPrimary === false || event.ctrlKey || event.metaKey
-        || host.hasAttribute('data-workbench-pan-ready') || !isWorkbenchHandSurface(event.target, host)) return;
+        || host.hasAttribute('data-space-pan-ready') || !isSpaceHandSurface(event.target, host)) return;
       live.current.start(event, null, 'draw');
     };
     host.addEventListener('pointerdown', down, true);
@@ -210,16 +210,16 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     setImageCell(cellId);
   });
   useEffect(() => context.registerContentActions({ addText, addImage: openImage }));
-  const { canvas: workbench, cells, imageModules, bento } = composition, transforms = view.transforms;
+  const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
   // Native geometry and previews use the same frames. Empty shape presentation is
   // optional in saved text-only compositions and must not be written just to render.
-  const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...workbench,
-    shapes: (workbench.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, window: transforms[item.id].frame } : item) } }),
-  [workbench, cells, imageModules, bento, transforms]);
+  const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...canvas,
+    shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, window: transforms[item.id].frame } : item) } }),
+  [canvas, cells, imageModules, bento, transforms]);
   const settings = compositionBentoSettings(composition);
-  const lineFrames = useMemo(() => cells.filter(cell => workbench.shapes?.find(item => item.id === cell.id)?.open)
-    .map(cell => compositionModuleWindow(painted, cell.id)), [cells, workbench, painted]);
+  const lineFrames = useMemo(() => cells.filter(cell => canvas.shapes?.find(item => item.id === cell.id)?.open)
+    .map(cell => compositionModuleWindow(painted, cell.id)), [cells, canvas, painted]);
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
@@ -249,7 +249,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       <CompositionInnerLines frames={lineFrames} gap={preview.current?.next.bento?.gap ?? settings.gap}
         appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
     </div>
-    {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-workbench-selection-tools
+    {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
@@ -300,7 +300,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       </div>}
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
-      <WorkbenchSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
+      <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
           {view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
             <span className="editor-object-toolbar-label">Cell</span>
             {!blocked && !previewing && <CellFillAction key={selected.id} id={selected.id} />}
@@ -322,6 +322,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} selectionEnabled active /></Suspense>}
-    {error && <p className="composition-bento-error" role="alert" data-workbench-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
+    {error && <p className="composition-bento-error" role="alert" data-space-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
   </>;
 }

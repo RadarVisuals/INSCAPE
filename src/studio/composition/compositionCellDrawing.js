@@ -1,10 +1,10 @@
-import { workbenchArea } from '../saving/domain/workbenchArea.js';
+import { canvasArea } from '../saving/domain/canvasArea.js';
 import { SHAPE_ID } from '../shape/shapes.js';
 import { compositionCellSizeLimits, compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionCellFrames, pushCompositionBentoCell } from './compositionBento.js';
-import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/workbenchEdgeSnap.js';
-import { WORKBENCH_GRID_STEP } from '../editor/workbenchGrid.js';
+import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/spaceEdgeSnap.js';
+import { SPACE_GRID_STEP } from '../editor/spaceGrid.js';
 import { compositionFramesOverlap, stopCompositionCellFrame } from './compositionCellPush.js';
 
 // One completed creation: shape, cell, neighbours and canvas are authored together.
@@ -29,9 +29,9 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
 // The same world grid, edge magnets and screen-space retention as moving/resizing.
 // This owns only a temporary proposal; the editor's existing gesture owns capture,
 // cancellation and the single guarded save on release.
-export function createCompositionCellDrawGesture(origin, id, start, scale, sourceId, gridStep = WORKBENCH_GRID_STEP) {
+export function createCompositionCellDrawGesture(origin, id, start, scale, sourceId, gridStep = SPACE_GRID_STEP) {
   if (![start.x,start.y,scale].every(Number.isFinite) || scale <= 0) throw new Error('Choose a valid drawing position.');
-  const { gap, padding } = compositionBentoSettings(origin), area = workbenchArea(origin.canvas);
+  const { gap, padding } = compositionBentoSettings(origin), area = canvasArea(origin.canvas);
   const grid = { x: (area.left + padding) * scale, y: (area.top + padding) * scale };
   const targets = compositionCellFrames(origin).map(r => ({ ...r, left: r.left*scale, top: r.top*scale, width: r.width*scale, height: r.height*scale }));
   const limits = compositionCellSizeLimits(origin,id);

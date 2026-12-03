@@ -11,7 +11,7 @@ function fixture() {
   const data = new Map(); let failed = false;
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { if (failed) throw Error('Full'); data.set(key, value); }, removeItem: key => data.delete(key) };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
-  addShape(root.getWorkbenchScope(), profile);
+  addShape(root.getCompositionScope(), profile);
   const scope = createCompositionEditorScope(root);
   const apply = (settings = {}, seed = 42) => scope.generateCellLayout({ ...defaults, ...settings }, seed, scope.getGeneration());
   return { root, scope, apply, storage, fail: value => { failed = value; } };

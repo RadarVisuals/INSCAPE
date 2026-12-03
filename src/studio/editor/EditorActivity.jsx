@@ -2,7 +2,7 @@ import { Check, History, RefreshCw, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditorPanelPresence } from './useEditorPanels.js';
 import { clearEditorDocumentSelection } from './editorSelection.js';
-import './workbenchToolPanel.css';
+import './spaceToolPanel.css';
 import './activity.css';
 
 const TABS = ['ALL', 'ASSETS', 'LYX', 'SOCIAL'];
@@ -60,12 +60,12 @@ export default function EditorActivity({ activity, onClose, phase }) {
   const closing = phase === 'closing' || expanded && historyPresence.phase === 'closing';
   const Surface = expanded ? 'section' : 'aside';
   return <Surface aria-hidden={closing || undefined} aria-label={expanded ? 'Full activity history' : 'Activity notifications'}
-    className={`workbench-tool-panel activity-panel system-workflow__activity-${expanded ? 'history' : 'drawer'} system-workflow__motion-panel`}
+    className={`space-tool-panel activity-panel system-workflow__activity-${expanded ? 'history' : 'drawer'} system-workflow__motion-panel`}
     data-workflow-material="tactile" data-workflow-finish="flat"
     data-panel-phase={expanded ? historyPresence.phase : undefined} inert={closing ? '' : undefined}
     onTransitionEnd={event => { if (expanded && event.propertyName === 'transform') historyPresence.completeTransition(); }}>
-    <header className="workbench-tool-panel-header"><h2>{expanded ? 'Activity history' : 'Activity'}</h2>
-      <button className="workbench-tool-panel-close" aria-label={expanded ? 'Close full activity history' : 'Close activity'}
+    <header className="space-tool-panel-header"><h2>{expanded ? 'Activity history' : 'Activity'}</h2>
+      <button className="space-tool-panel-close" aria-label={expanded ? 'Close full activity history' : 'Close activity'}
         title={expanded ? 'Return to recent activity' : 'Close activity'} onClick={expanded ? closeHistory : onClose} type="button"><X aria-hidden="true" /></button>
     </header>
     {expanded && <label className="activity-search"><Search aria-hidden="true" size={14} />

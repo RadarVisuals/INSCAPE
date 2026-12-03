@@ -3,9 +3,9 @@ import { useStartupDestinationReady } from '../../signIn/StartupDestinationConte
 import { useContext, useLayoutEffect, useState } from 'react';
 import { GalleryStudioMotion, useGalleryStudioDestination } from '../../app/navigation/galleryStudioMotion.js';
 import { fitCanvasRegion } from '../../gallery/fitCanvasRegion.js';
-import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
+import { useSpaceCamera } from './SpaceCamera.jsx';
 import { captureOverviewCanvas } from '../../gallery/overviewCanvasFrame.js';
-import '../../gallery/workbenchOverview.css';
+import '../../gallery/compositionOverview.css';
 
 // The camera and the lazy artwork modules have separate lifecycles. Release the
 // outgoing screen once the fitted plane can paint its visible content or recovery.
@@ -13,7 +13,7 @@ function useStudioEntryPaint(hostRef, fitted) {
   const [painted, setPainted] = useState(false);
   useLayoutEffect(() => {
     if (!fitted) { setPainted(false); return; }
-    const plane = hostRef.current?.querySelector('.workbench-canvas-content:not([data-suspended])');
+    const plane = hostRef.current?.querySelector('.space-canvas-content:not([data-suspended])');
     if (!plane) return;
     return observeInitialArtwork(plane, () => setPainted(true));
   }, [hostRef, fitted]);
@@ -23,7 +23,7 @@ function useStudioEntryPaint(hostRef, fitted) {
 // A temporary read-only paint surface joins the two existing views. It never
 // changes the editor camera, authored geometry, or the overview's crop.
 export default function OwnerWorkspaceMotion({ hostRef, motionRef, journey }) {
-  const { getCamera, entryFramed } = useWorkbenchCamera();
+  const { getCamera, entryFramed } = useSpaceCamera();
   const entryPainted = useStudioEntryPaint(hostRef, entryFramed);
   useStartupDestinationReady(entryPainted);
   const routeMotion = useContext(GalleryStudioMotion);
@@ -47,9 +47,9 @@ export default function OwnerWorkspaceMotion({ hostRef, motionRef, journey }) {
     return () => { motionRef.current = null; };
   }, [getCamera, hostRef, motionRef, publicSurface]);
   const routeTrip = journey?.address ? journey : null;
-  const layers = () => hostRef.current.querySelectorAll('.workbench-canvas-content:not([data-suspended])');
+  const layers = () => hostRef.current.querySelectorAll('.space-canvas-content:not([data-suspended])');
   useGalleryStudioDestination(routeTrip, entryPainted ? routeTrip : null, hostRef, source => {
-    const plane = hostRef.current.querySelector('.workbench-canvas-content:not([data-suspended])');
+    const plane = hostRef.current.querySelector('.space-canvas-content:not([data-suspended])');
     if (!plane) return null;
     const style = plane.style, host = hostRef.current.getBoundingClientRect();
     const size = key => parseFloat(style.getPropertyValue('--canvas-' + key));

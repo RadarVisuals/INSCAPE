@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import useWorkbenchPan from '../studio/editor/useWorkbenchPan.js';
-import { zoomWorkbenchCamera } from '../studio/editor/workbenchViewScale.js';
-import { interpolateWorkbenchCamera, restoreWorkbenchCamera, workbenchDestinationCamera } from '../studio/editor/workbenchNavigation.js';
+import useSpacePan from '../studio/editor/useSpacePan.js';
+import { zoomSpaceCamera } from '../studio/editor/spaceViewScale.js';
+import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../studio/editor/spaceNavigation.js';
 
 const galleryHome = Symbol('gallery home');
 
@@ -18,7 +18,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, destinationId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
   }, [memory]);
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
-  const fit = useCallback(region => workbenchDestinationCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
+  const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
   const travel = useCallback((next, duration = 360) => {
     stop();
     if (!next) return;
@@ -26,7 +26,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const start = live.current, started = performance.now();
     const tick = time => {
       const progress = Math.min(1, (time - started) / duration);
-      commit(interpolateWorkbenchCamera(start, next, 1 - (1 - progress) ** 3));
+      commit(interpolateSpaceCamera(start, next, 1 - (1 - progress) ** 3));
       motion.current = progress < 1 ? requestAnimationFrame(tick) : null;
     };
     motion.current = requestAnimationFrame(tick);
@@ -41,12 +41,12 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (fitTarget.current === galleryHome) {
         const area = latest.current.area;
         const scale = Math.max(next.width / area.width, next.height / area.height);
-        commit(workbenchDestinationCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
+        commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
       const saved = live.current || memory.current?.camera;
-      commit(region ? fit(region) : saved ? restoreWorkbenchCamera(saved, previous, next) : fit(latest.current.area));
+      commit(region ? fit(region) : saved ? restoreSpaceCamera(saved, previous, next) : fit(latest.current.area));
     };
     measure();
     const observer = new ResizeObserver(measure); observer.observe(host);
@@ -55,9 +55,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const free = useCallback(next => { fitTarget.current = null; setDestinationId(null); commit(next); }, [commit]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
-  // Reuse the Workbench's Space/Hand gesture, Escape cancellation and capture
+  // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
-  const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useWorkbenchPan(hostRef, disabled, { getOffset, update: updateOffset, onBegin: stop, hand: true });
+  const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled, { getOffset, update: updateOffset, onBegin: stop, hand: true });
   const zoom = useCallback((factor, anchor, stepped = true) => {
     if (latest.current.disabled || !live.current || !size.current) return;
     releaseAbandonedGesture();
@@ -66,7 +66,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const direction = Math.sign(factor - 1);
     const pending = motion.current !== null && zoomTarget.current;
     const base = stepped && pending?.direction === direction ? pending.scale : current.scale;
-    const next = zoomWorkbenchCamera(current.scale, current.offset, base * factor,
+    const next = zoomSpaceCamera(current.scale, current.offset, base * factor,
       anchor || { x: size.current.width / 2, y: size.current.height / 2 }, { min: minimum, max: 4 });
     if (smoothZoom && stepped) {
       fitTarget.current = null; setDestinationId(null);

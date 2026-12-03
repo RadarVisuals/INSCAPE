@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
-import WorkbenchBackupControls from '../saving/WorkbenchBackupControls.jsx';
+import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
-import { bindWorkbenchTextRecovery } from '../text/textEditRecovery.js';
+import { bindTextWindowRecovery } from '../text/textEditRecovery.js';
 
 const EditorRuntime = lazy(() => import('./EditorRuntime.jsx'));
 
@@ -63,7 +63,7 @@ function ReconciliationSession(props) {
   const [store, setStore] = useState(openStore);
   // A requested scape that is not a local draft is recovered from the publication.
   const needsPublication = useMemo(
-    () => Boolean(requestedWorkId) && !store.listWorkbenches().some(item => item.id === requestedWorkId),
+    () => Boolean(requestedWorkId) && !store.listCompositions().some(item => item.id === requestedWorkId),
     [store, requestedWorkId]
   );
   const publishedResolution = props.publishedResolution;
@@ -78,7 +78,7 @@ function ReconciliationSession(props) {
   };
   useEffect(() => {
     if (waiting) return;
-    if (store.getWorkbenchId()) bindWorkbenchTextRecovery(store);
+    if (store.getCompositionId()) bindTextWindowRecovery(store);
     const record = store.getRecordState();
     if (['absent', 'valid'].includes(record.status)) {
       setFailure(null);
@@ -140,7 +140,7 @@ function ReconciliationSession(props) {
           </p>
         ))}
         {failure?.store && (
-          <WorkbenchBackupControls
+          <StudioBackupControls
             store={failure.store}
             storage={reviewStorage ?? globalThis.localStorage}
             onRestored={warning => {
@@ -171,7 +171,7 @@ function ReconciliationSession(props) {
     return (
       <ResumeDocument
         reviewPublication={props.initialPublicationReview}
-        id={store.getWorkbenchId()}
+        id={store.getCompositionId()}
         onOpen={props.onEditorDocumentChange}
         onManage={props.onManageCompositions}
       />

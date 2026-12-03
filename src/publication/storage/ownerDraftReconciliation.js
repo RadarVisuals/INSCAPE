@@ -2,7 +2,7 @@ import { normalizeProfileAddress } from '../../library/config.js';
 import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
 import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
 import { compositionDocument, publishedCompositions } from '../domain/publishedCompositions.js';
-import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
 
 export { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
 
@@ -21,24 +21,24 @@ function restoreCompositionDraft(document, entry) {
 }
 
 // The caller supplies an already validated publication for this profile.
-export function publishedWorkbenchCollection(document) {
+export function publishedCompositionCollection(document) {
   if (!document.compositions.length) return null;
   const entries = publishedCompositions(document);
   const first = restoreCompositionDraft(document, entries[0]);
-  let collection = createWorkbenchCollection(first);
+  let collection = createCompositionCollection(first);
   const { id, name, introduction, thumbnailCrop } = entries[0];
   Object.assign(collection.compositions[0], { id, name, introduction, thumbnailCrop });
   for (const entry of entries.slice(1)) {
-    collection = appendWorkbench(collection, entry.id, entry.name, restoreCompositionDraft(document, entry),
+    collection = appendComposition(collection, entry.id, entry.name, restoreCompositionDraft(document, entry),
       { introduction: entry.introduction, thumbnailCrop: entry.thumbnailCrop });
   }
   collection.activeId = id;
   return collection;
 }
 
-export function openStudioWorkbench(store, id, resolution) {
-  const localIds = new Set(store.listWorkbenches().map(item => item.id));
-  if (localIds.has(id)) return store.switchWorkbench(id);
+export function openStudioSpace(store, id, resolution) {
+  const localIds = new Set(store.listCompositions().map(item => item.id));
+  if (localIds.has(id)) return store.switchComposition(id);
   const document = ['RESOLVED', 'STALE'].includes(resolution?.status)
     && matchingDocument(resolution.document, store.getProfileAddress());
   const published = new Map(document ? publishedCompositions(document).map(entry => [entry.id, entry]) : []);
@@ -58,5 +58,5 @@ export function openStudioWorkbench(store, id, resolution) {
       }
     }
   }
-  return store.switchWorkbench(id, { recovered });
+  return store.switchComposition(id, { recovered });
 }

@@ -51,12 +51,12 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
     onPreview: patch => onPreview(patch ? changeAppearance(patch) : null),
   };
   if (compact) return <EditorToolbarPopover label={target === 'title' ? 'Title color' : 'Text color'} disabled={picker.disabled}
-    trigger={<span className="workbench-inspector-swatch" data-mixed={body && colors.size > 1 || undefined} style={{ backgroundColor: color }} />}>
+    trigger={<span className="space-inspector-swatch" data-mixed={body && colors.size > 1 || undefined} style={{ backgroundColor: color }} />}>
     <strong>{colors.size > 1 ? 'Mixed text colors' : target === 'title' ? 'Title color' : 'Text color'}</strong>
     <CommittedColourControls key={picker.scopeKey} {...picker} variant="inspector" />
   </EditorToolbarPopover>;
   return <>
-    <div className="workbench-inspector-row workbench-color-target"><span>Apply to</span>
+    <div className="space-inspector-row space-color-target"><span>Apply to</span>
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Color target" value={target} onChange={onTarget}
         options={[{ value: 'body', label: selection?.empty ? 'Text at cursor' : 'Selected text', disabled: !bodyAvailable },
           { value: 'default', label: 'Article default text' }, { value: 'title', label: 'Article title' },
@@ -64,7 +64,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
           ...ARTICLE_STYLE_ROLES.map(role => ({ value: role.id, label: `${role.label} (all)` }))]} />
     </div>
     {body && colors.size > 1 && <p>Mixed colors</p>}
-    {target === 'background' && <div className="workbench-inspector-row"><span>Background</span>
+    {target === 'background' && <div className="space-inspector-row"><span>Background</span>
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Text background" disabled={disabled} value={appearance.background === null ? 'none' : 'color'}
         options={[{ value: 'none', label: 'None' }, { value: 'color', label: 'Color' }]}
         onChange={value => onChange(changeAppearance({ color: value === 'none' ? null : '#101111' }))} />

@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { artworkRetention } from './artworkRetention.js';
 
 // Never start an offscreen document. Keep one already requested by its placement
-// briefly, without transferring ownership or keeping an inactive Workbench alive.
+// briefly, without transferring ownership or keeping an inactive Space alive.
 export function useRetainedArtwork(src, requested) {
   const [retained, setRetained] = useState(null);
   useLayoutEffect(() => {

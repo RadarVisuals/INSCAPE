@@ -1,30 +1,30 @@
-import { avoidWorkbenchControl } from './avoidWorkbenchControl.js';
-import { useWorkbenchArea } from './WorkbenchAreaContext.jsx';
+import { avoidSpaceControl } from './avoidSpaceControl.js';
+import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { useWorkbenchPlacement } from './WorkbenchPlacement.jsx';
-import { useWorkbenchHostView, workbenchModuleTransform, useWorkbenchViewRegistration } from './WorkbenchViewContext.js';
-import { workbenchViewStyle } from './workbenchViewScale.js';
-import { workbenchPaintGeometry } from './workbenchPaintGeometry.js';
-import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
+import { useSpacePlacement } from './SpacePlacement.jsx';
+import { useSpaceHostView, spaceModuleTransform, useSpaceViewRegistration } from './SpaceViewContext.js';
+import { spaceViewStyle } from './spaceViewScale.js';
+import { spacePaintGeometry } from './spacePaintGeometry.js';
+import { useSpaceCamera } from './SpaceCamera.jsx';
 import EditorDetachedWindow from './EditorDetachedWindow.jsx';
-import { snapWorkbenchCoordinate, WORKBENCH_GRID_STEP } from './workbenchGrid.js';
-import { clampWorkbenchPosition } from './workbenchSpace.js';
-import { clampEditorWindowPosition, resizeWorkbenchWindow, paintWorkbenchResizeControls, workbenchResizeControl, WORKBENCH_RESIZE_EDGES } from './editorWindowGeometry.js';
+import { snapSpaceCoordinate, SPACE_GRID_STEP } from './spaceGrid.js';
+import { clampSpacePosition } from './spaceGeometry.js';
+import { clampEditorWindowPosition, resizeSpaceWindow, paintSpaceResizeControls, spaceResizeControl, SPACE_RESIZE_EDGES } from './editorWindowGeometry.js';
 
 // The host owns gestures and temporary geometry. A module's resize target owns
 // validation and persistence; companion tools retain only their screen layout.
-export function WorkbenchWindow({ avoidControls, children, background, compact, chrome, className = '', label, controls, title, titleContent, objectToolbar = false, width = 320, resizable = true, resizableWidth = false, initialHeight = 420, minimumHeight = 180, minimumWidth = 240, initialX = 18, initialY = 72, fitContent = false, fitContentFromTop = false, onLayoutChange, snapToGrid = false, placementModule = false, viewId, active, surfaceStyle, surfacePreviewFrame, resizeTarget, committedFrame, externalControls = false, frameControls, controlsGap = 28, cssPixelSurface = false, subpixelEdges = false, externalControlsHost: controlsHost, externalControlsClassName = '', moveFromContent = false, registerView = true, screenSized = false, preserveAuthoredLayout = false, onLayoutCommit, viewportBottom, viewportInsets }) {
-  const { editingBounds: areaBounds, area, showOutside, canvasHost } = useWorkbenchArea();
-  const view = useWorkbenchHostView();
+export function SpaceWindow({ avoidControls, children, background, compact, chrome, className = '', label, controls, title, titleContent, objectToolbar = false, width = 320, resizable = true, resizableWidth = false, initialHeight = 420, minimumHeight = 180, minimumWidth = 240, initialX = 18, initialY = 72, fitContent = false, fitContentFromTop = false, onLayoutChange, snapToGrid = false, placementModule = false, viewId, active, surfaceStyle, surfacePreviewFrame, resizeTarget, committedFrame, externalControls = false, frameControls, controlsGap = 28, cssPixelSurface = false, subpixelEdges = false, externalControlsHost: controlsHost, externalControlsClassName = '', moveFromContent = false, registerView = true, screenSized = false, preserveAuthoredLayout = false, onLayoutCommit, viewportBottom, viewportInsets }) {
+  const { editingBounds: areaBounds, area, showOutside, canvasHost } = useCanvasArea();
+  const view = useSpaceHostView();
   // A hidden artwork's toolbar belongs with its inert window, outside the portal.
   const externalControlsHost = viewId && (view.hiddenModuleIds?.includes(viewId) || view.editorHiddenIds?.includes(viewId)) ? null : controlsHost;
-  const { offset, getCamera, subscribeCameraPaint } = useWorkbenchCamera();
+  const { offset, getCamera, subscribeCameraPaint } = useSpaceCamera();
   const isCompact = Boolean(compact);
   const transformed = Boolean(viewId) && !compact;
   const anchored = transformed && screenSized;
-  const camera = transformed ? workbenchModuleTransform(view, viewId) : { scale: 1, x: 0, y: 0 };
+  const camera = transformed ? spaceModuleTransform(view, viewId) : { scale: 1, x: 0, y: 0 };
   const node = useRef(null), measuredContent = useRef(null), gesture = useRef(null), latest = useRef(null);
   const header = useRef(null), externalControlNode = useRef(null);
   const restoreHeaderFocus = useRef(false);
@@ -69,7 +69,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
   const screen = transformed ? { left: current.left * camera.scale + camera.x + offset.x,
     top: current.top * camera.scale + camera.y + offset.y, width: current.width * (anchored ? 1 : camera.scale), height: current.height * (anchored ? 1 : camera.scale) }
     : { ...current, width: Math.min(current.width, screenRight - screenLeft - 8) };
-  const paint = workbenchPaintGeometry(screen, density);
+  const paint = spacePaintGeometry(screen, density);
   const painted = Object.fromEntries(Object.entries(paint).map(([key, value]) => [key, value / density]));
   // External module controls must clear both the viewport and their canvas clip.
   // Floating tools and explicitly presented artwork remain viewport-owned.
@@ -77,13 +77,13 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     && !camera.presented && canvasHost?.contains(node.current);
   const controlsTop = clippedControls ? Math.max(0, offset.y + area.top * view.scale) : 0;
   const controlsHeight = header.current?.offsetHeight || (objectToolbar ? 34 : 28);
-  const placement = useWorkbenchPlacement(node, placementModule && !compact, camera.scale, true, screen);
+  const placement = useSpacePlacement(node, placementModule && !compact, camera.scale, true, screen);
   // A module can opt into the same free-corner geometry for its selection.
   // Keep snapping, constraints and camera conversion in this existing host.
   const registeredResizeTarget = useMemo(() => resizeTarget?.resizeCorner ? {
     ...resizeTarget, resizeCorner: (...args) => latest.current.resizeTo(...args),
   } : resizeTarget, [resizeTarget]);
-  useWorkbenchViewRegistration(viewId, node, registerView && !compact, base, registeredResizeTarget,
+  useSpaceViewRegistration(viewId, node, registerView && !compact, base, registeredResizeTarget,
     position => setFrame(current => ({ ...current, ...position })));
   const canResize = (!preserveAuthoredLayout || base.width >= minimumWidth && base.height >= minimumHeight) && !camera.presented && resizable && !fitContent && !compact && (!resizeTarget?.store || resizeTarget.enabled);
   const local = transformed ? view.transforms[viewId] : null;
@@ -112,7 +112,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
       const x = anchor.current.left * scale + offset.x, y = anchor.current.top * scale + offset.y;
       element.style.left = `${x}px`; element.style.top = `${y}px`;
       const screen = { left: x, top: y, width: current.width * localScale * scale, height: current.height * localScale * scale };
-      paintWorkbenchResizeControls(element, screen, viewport);
+      paintSpaceResizeControls(element, screen, viewport);
       element.style.setProperty('--controls-frame-width', `${screen.width}px`);
       element.style.setProperty('--controls-frame-height', `${screen.height}px`);
       bar.style.setProperty('--toolbar-screen-x', `${x}px`);
@@ -181,7 +181,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
   }, []);
   useLayoutEffect(() => { latest.current.finish(true); }, [camera.scale, camera.x, camera.y, offset.x, offset.y, isCompact, canResize, moveFromContent, resizeTarget?.expected]);
   const lastCommittedFrame = useRef(committedFrame);
-  // Tools belong to the viewport. Authored module positions remain in Workbench
+  // Tools belong to the viewport. Authored module positions remain in Space
   // coordinates and are never rewritten just because the browser got smaller.
   useLayoutEffect(() => {
     // Apply a new controlled layout before clamping. Clamping the old frame in
@@ -235,7 +235,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     if (!rectangle.height || !controls.length) return;
     const controlBounds = { left: Math.min(...controls.map(rect => rect.left)), right: Math.max(...controls.map(rect => rect.right)),
       top: Math.min(...controls.map(rect => rect.top)), bottom: Math.max(...controls.map(rect => rect.bottom)) };
-    const next = avoidWorkbenchControl({ left: rectangle.left, top: rectangle.top, width: rectangle.width, height: rectangle.height },
+    const next = avoidSpaceControl({ left: rectangle.left, top: rectangle.top, width: rectangle.width, height: rectangle.height },
       controlBounds, { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom }, 8, minimumHeight);
     // DOM layout can round a fractional recovery-control edge. Do not schedule
     // another layout update when React already holds the requested position:
@@ -247,9 +247,9 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
   const positionFor = (candidate, altKey) => {
     const snapping = snapToGrid && !altKey;
     const placed = placement.position(candidate, current, {
-      left: snapWorkbenchCoordinate(candidate.left, snapping), top: snapWorkbenchCoordinate(candidate.top, snapping),
+      left: snapSpaceCoordinate(candidate.left, snapping), top: snapSpaceCoordinate(candidate.top, snapping),
     }, altKey);
-    if (viewId) return { ...base, ...clampWorkbenchPosition(placed, anchored ? { width: base.width / camera.scale, height: base.height / camera.scale } : base, areaBounds) };
+    if (viewId) return { ...base, ...clampSpacePosition(placed, anchored ? { width: base.width / camera.scale, height: base.height / camera.scale } : base, areaBounds) };
     const size = contentFromTop ? { ...base, height: Math.min(base.height, minimumHeight) } : base;
     const position = clampEditorWindowPosition({ x: placed.left, y: placed.top }, size,
       { width: screenRight, height: toolViewportBottom });
@@ -257,9 +257,9 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
   };
   const resizeTo = (origin, edge, delta, altKey) => {
     const sizeScale = anchored ? camera.scale : 1;
-    const next = (resizeTarget?.resizeCorner || resizeWorkbenchWindow)({ ...origin, width: origin.width / sizeScale, height: origin.height / sizeScale }, edge, delta,
+    const next = (resizeTarget?.resizeCorner || resizeSpaceWindow)({ ...origin, width: origin.width / sizeScale, height: origin.height / sizeScale }, edge, delta,
       { width: (resizeTarget?.minimumWidth ?? minimumWidth) / sizeScale, height: (resizeTarget?.minimumHeight ?? minimumHeight) / sizeScale }, bounds,
-      resizeTarget?.constrainFrame ? undefined : (axis, side, value) => placement.edge(axis, side, value, origin, altKey) ?? snapWorkbenchCoordinate(value, snapToGrid && !altKey));
+      resizeTarget?.constrainFrame ? undefined : (axis, side, value) => placement.edge(axis, side, value, origin, altKey) ?? snapSpaceCoordinate(value, snapToGrid && !altKey));
     if (preserveAuthoredLayout) {
       if (!delta.x) { next.left = frame.left; next.width = frame.width; }
       if (!delta.y) { next.top = frame.top; next.height = frame.height; }
@@ -290,7 +290,7 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     if (camera.presented || event.target !== event.currentTarget || !event.key.startsWith('Arrow')) return;
     event.preventDefault(); event.stopPropagation(); placement.begin(event);
     const step = edge && resizeTarget?.resizeStep ? resizeTarget.resizeStep * (event.shiftKey ? 10 : 1)
-      : snapToGrid && !event.altKey ? placement.step() || WORKBENCH_GRID_STEP : event.shiftKey ? WORKBENCH_GRID_STEP : 8;
+      : snapToGrid && !event.altKey ? placement.step() || SPACE_GRID_STEP : event.shiftKey ? SPACE_GRID_STEP : 8;
     const delta = { x: event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0,
       y: event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0 };
     if (edge) commitResize(resizeTo(base, edge, anchored ? { x: delta.x / camera.scale, y: delta.y / camera.scale } : delta, event.altKey));
@@ -298,30 +298,30 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
     placement.finish();
   };
   const pointerProps = { onPointerMove: move, onPointerUp: () => finish(), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
-  return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} workbenchPan={transformed && !anchored}
-    className={`system-workflow__instrument-window ${externalControls ? 'workbench-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
+  return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} spacePan={transformed && !anchored}
+    className={`system-workflow__instrument-window ${externalControls ? 'space-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
     objectToolbar={objectToolbar} headerRef={setHeader} renderChrome={externalControlsHost ? (bar, handles) => createPortal(<div className={externalControlsClassName}>
-      <div ref={externalControlNode} className={`workbench-window--external-controls workbench-window-controls ${className}`} data-window-chrome={chrome}>{bar}{handles}{frameControls}</div>
+      <div ref={externalControlNode} className={`space-window--external-controls space-window-controls ${className}`} data-window-chrome={chrome}>{bar}{handles}{frameControls}</div>
     </div>, externalControlsHost) : undefined}
-    headerPointerProps={{ 'aria-label': `Move ${label} window`, 'data-workbench-selectable': registerView && viewId ? true : undefined,
-      'data-workbench-view-id': externalControlsHost ? viewId : undefined,
+    headerPointerProps={{ 'aria-label': `Move ${label} window`, 'data-space-selectable': registerView && viewId ? true : undefined,
+      'data-space-view-id': externalControlsHost ? viewId : undefined,
       'data-controls-below': !externalControlsHost && externalControls && painted.top < controlsTop + controlsHeight + controlsGap || undefined, 'aria-keyshortcuts': registerView && viewId ? 'Shift+Enter' : undefined,
       tabIndex: 0, onKeyDown: event => key(event), onPointerDown: event => begin(event, 'move'), ...pointerProps }}
     controls={controls} titleContent={titleContent} background={background} compactContent={compact?.content} chrome={chrome}
-    contentPointerProps={moveFromContent ? { 'data-content-move': true, 'data-workbench-selectable': Boolean(viewId) || undefined,
+    contentPointerProps={moveFromContent ? { 'data-content-move': true, 'data-space-selectable': Boolean(viewId) || undefined,
       onPointerDown: event => begin(event, 'content-move'), ...pointerProps } : undefined}
-    style={{ ...surfaceStyle, ...(externalControls && { '--workbench-controls-gap': `${controlsGap}px` }), '--workbench-pan-scale': camera.scale, '--workbench-control-scale': density, '--detached-window-width': `${surfaceFrame.width}px`,
-      '--workbench-tool-maximum-height': `${toolMaximumHeight}px`,
+    style={{ ...surfaceStyle, ...(externalControls && { '--space-controls-gap': `${controlsGap}px` }), '--space-pan-scale': camera.scale, '--space-control-scale': density, '--detached-window-width': `${surfaceFrame.width}px`,
+      '--space-tool-maximum-height': `${toolMaximumHeight}px`,
       left: current.left, top: current.top, height: current.height, maxHeight: viewId ? 'none' : toolMaximumHeight,
       ...(anchored ? { left: painted.left, top: painted.top, width: painted.width, height: painted.height }
-        : transformed ? workbenchViewStyle(camera.scale, surfaceFrame.left, surfaceFrame.top, surfaceFrame.width, surfaceFrame.height, camera.x, camera.y, offset, cssPixelSurface, subpixelEdges) : {}), ...compact?.style }}
-    resizeHandles={canResize && !surfacePreviewFrame && WORKBENCH_RESIZE_EDGES.filter(([edge]) => resizableWidth || ['n', 's'].includes(edge)).map(([edge, name]) =>
+        : transformed ? spaceViewStyle(camera.scale, surfaceFrame.left, surfaceFrame.top, surfaceFrame.width, surfaceFrame.height, camera.x, camera.y, offset, cssPixelSurface, subpixelEdges) : {}), ...compact?.style }}
+    resizeHandles={canResize && !surfacePreviewFrame && SPACE_RESIZE_EDGES.filter(([edge]) => resizableWidth || ['n', 's'].includes(edge)).map(([edge, name]) =>
       <div key={edge} className={`system-workflow__detached-window-resize is-${edge}`} data-resize-edge={externalControlsHost ? edge : undefined}
         aria-label={edge === 'se' ? `Resize ${label} window` : !resizableWidth && edge === 's' ? `Resize ${label} height` : `Resize ${label} from ${name}`}
         role="separator" tabIndex={0} aria-orientation={['w', 'e'].includes(edge) ? 'vertical' : 'horizontal'}
         aria-valuenow={Math.round(['w', 'e'].includes(edge) ? current.width : current.height)}
         aria-valuetext={`${Math.round(current.width)} by ${Math.round(current.height)} pixels`}
-        style={workbenchResizeControl(edge, painted, viewport, globalThis.devicePixelRatio || 1)} onKeyDown={event => key(event, edge)}
+        style={spaceResizeControl(edge, painted, viewport, globalThis.devicePixelRatio || 1)} onKeyDown={event => key(event, edge)}
         onPointerDown={event => begin(event, 'resize', edge)} {...pointerProps} />)}
     surfaceClassName="system-workflow__instrument-content">
     {fitContent ? <div ref={measuredContent}>{children}</div> : children}
@@ -330,12 +330,12 @@ export function WorkbenchWindow({ avoidControls, children, background, compact, 
 
 export default function DisplayInstrumentWindow({ children, instrument, onClose, title, layout, onLayoutChange }) {
   const label = instrument === 'layers' ? 'Layers' : instrument === 'appearance' ? 'Appearance' : 'Artwork info';
-  return <WorkbenchWindow chrome="tactile" className="workbench-tool-window"  label={label} title={title}
+  return <SpaceWindow chrome="tactile" className="space-tool-window"  label={label} title={title}
     width={320} resizable={false} fitContent fitContentFromTop initialHeight={480} minimumHeight={96}
     initialX={layout?.left ?? 18} initialY={layout?.top ?? (instrument === 'metadata' ? 260 : 24)}
     onLayoutChange={onLayoutChange}
     controls={<button aria-label={`Close ${label}`} className="workflow-tactile-control system-workflow__window-cap"
       onClick={onClose} type="button"><X /></button>}>
     <div onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); onClose(); } }}>{children}</div>
-  </WorkbenchWindow>;
+  </SpaceWindow>;
 }

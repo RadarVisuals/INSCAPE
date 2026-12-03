@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import ToolPanel from '../editor/WorkbenchToolPanel.jsx';
+import ToolPanel from '../editor/SpaceToolPanel.jsx';
 import { applyCompositionLayout, compositionLayoutCountRange, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings } from './compositionBento.js';
 import { compositionModuleWindow, visibleCompositionInnerLines } from './compositionEditorDocument.js';
@@ -112,8 +112,8 @@ export default function CompositionBentoPanel({ composition, onClose, run, gener
   const [frame, setFrame] = useState(() => ({ left: innerWidth - 340, top: navigationTop + 16, width: 324, height: 1 }));
   return <ToolPanel title="Bento" label="Bento settings" closeLabel="Close Bento" chrome="flat"
     frame={frame} onFrameChange={setFrame} onClose={onClose} navigationTop={navigationTop}
-    minimumWidth={290} fitContentHeight className="composition-bento-panel workbench-tool-controls"
-    role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-workbench-selection-tools data-system-workflow-overlay
+    minimumWidth={290} fitContentHeight className="composition-bento-panel space-tool-controls"
+    role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-space-selection-tools data-system-workflow-overlay
     onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
     <div className="composition-bento-modes" role="group" aria-label="Bento task">
       <Control disabled={empty} aria-pressed={mode === 'current'} onClick={() => { cancelPreview(); setMode('current'); }}>Current grid</Control>
@@ -173,7 +173,7 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
               onChange: patch => change(colorPatch(key, patch)) };
             return <FieldRow key={key} label={label}>
               <EditorToolbarPopover label={`${label} color`} className="composition-bento-color" disabled={blocked}
-                trigger={<><span className="workbench-inspector-swatch" style={{ backgroundColor: color, opacity }} aria-hidden="true" />
+                trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color, opacity }} aria-hidden="true" />
                   <span>{color.slice(1).toUpperCase()}</span><span>{Math.round(opacity * 100)}%</span></>}>
                 <strong>{label}</strong><CommittedColourControls {...controls} variant="inspector" />
                 <CommittedOpacityControl {...controls} opacity={opacity} label={`${label} opacity`} />

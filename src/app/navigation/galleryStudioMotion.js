@@ -25,7 +25,7 @@ export function useGalleryStudioMotion(authority) {
     const from = resolveApplicationDestination(previous, account.current);
     const to = resolveApplicationDestination(next, account.current);
     const gallery = page => page.kind === 'public' && page.canvas && !page.target;
-    const studio = page => page.kind === 'workbench' && !page.canvas && !page.newComposition;
+    const studio = page => page.kind === 'studio' && !page.canvas && !page.newComposition;
     let trip = null;
     if (from.address && from.address === to.address) {
       const entering = gallery(from) && studio(to) && to.worksEditorId;
@@ -46,7 +46,7 @@ export function useGalleryStudioMotion(authority) {
     const publicTabChange = from.kind === 'public' && to.kind === 'public'
       && (Boolean(from.canvas) !== Boolean(to.canvas) || Boolean(from.writing) !== Boolean(to.writing)
         || from.target?.moduleId !== to.target?.moduleId);
-    const managerChange = from.kind === 'workbench' && to.kind === 'workbench'
+    const managerChange = from.kind === 'studio' && to.kind === 'studio'
       && Boolean(from.canvas) !== Boolean(to.canvas);
     const handoff = !trip && snapshots && from.address && from.address === to.address && (from.kind !== to.kind || publicTabChange || managerChange)
       && ![from.kind, to.kind].includes('pending');
@@ -58,7 +58,7 @@ export function useGalleryStudioMotion(authority) {
     }
     if (!snapshots) {
       const host = trip.direction === 'overview' && endpoints.current.editor?.hostRef?.current;
-      const artwork = host && (surface.current || host.querySelector('.workbench-canvas-content:not([data-suspended])'));
+      const artwork = host && (surface.current || host.querySelector('.space-canvas-content:not([data-suspended])'));
       if (!artwork) { commit(); return; }
       // Without browser snapshots, finish fading the live Studio before releasing it.
       // No draft model or DOM is retained by Gallery.

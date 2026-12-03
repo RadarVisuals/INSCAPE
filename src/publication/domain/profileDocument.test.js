@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
+import { createDefaultCanvasLayout } from './canvasLayout.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocument } from './profileDocumentBuilder.js';
 import {
@@ -171,7 +171,7 @@ test('v9 validation is exact, v9-only, quantity bounded, and rejects private or 
     (value) => { value.documentType = 'OS_UNDERNEATH_PROFILE'; },
     (value) => { value.lattice = {}; },
     (value) => { value.miniApps = []; },
-    (value) => { value.canvas = { ...createDefaultWorkbenchPresentation(), miniApps: [] }; },
+    (value) => { value.canvas = { ...createDefaultCanvasLayout(), miniApps: [] }; },
   ]) {
     const candidate = structuredClone(source);
     mutate(candidate);

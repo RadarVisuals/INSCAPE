@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
-import { WorkbenchViewProvider, WorkbenchViewControls } from '../studio/editor/WorkbenchView.jsx';
-import WorkbenchCanvasContent from '../studio/editor/WorkbenchCanvasContent.jsx';
+import { SpaceViewProvider, SpaceViewControls } from '../studio/editor/SpaceView.jsx';
+import SpaceCanvasContent from '../studio/editor/SpaceCanvasContent.jsx';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { useProfileIdentity } from './identity/index.js';
 import { createPublishedIdentityRackViewModel } from './publishedIdentityRackViewModel.js';
@@ -11,15 +11,15 @@ import '../artwork/focus/focusMenuSurface.css';
 import '../studio/editor/editor.css';
 import './visitorGridWorld.css';
 
-const ImageWorkbench = lazy(() => import('../studio/image/ImageWorkbench.jsx'));
-const ShapeWorkbench = lazy(() => import('../studio/shape/ShapeWorkbench.jsx'));
-const KeeperWorkbench = lazy(() => import('../keeper/KeeperWorkbench.jsx'));
-const TextWorkbench = lazy(() => import('../studio/text/TextWorkbench.jsx'));
+const ImageWindows = lazy(() => import('../studio/image/ImageWindows.jsx'));
+const ShapeWindows = lazy(() => import('../studio/shape/ShapeWindows.jsx'));
+const KeeperWindows = lazy(() => import('../keeper/KeeperWindows.jsx'));
+const TextWindows = lazy(() => import('../studio/text/TextWindows.jsx'));
 
 
 export default function ProfileDocumentVisitor(props) {
   return <SharedDisplayToolsProvider key={[props.document.profile.address, props.document.documentId, props.document.revision].join(':')}>
-    <WorkbenchViewProvider groupContent={props.document}><ProfileDocumentSession {...props} /><VisitorEntryFocus target={props.entryTarget} /></WorkbenchViewProvider></SharedDisplayToolsProvider>;
+    <SpaceViewProvider groupContent={props.document}><ProfileDocumentSession {...props} /><VisitorEntryFocus target={props.entryTarget} /></SpaceViewProvider></SharedDisplayToolsProvider>;
 }
 
 function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, renderHeader }) {
@@ -32,11 +32,11 @@ function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, rende
     document, identity: profileIdentity,
   }), [document, profileIdentity]);
 
-  return <main ref={rootRef} tabIndex={-1} className="visitor-grid-world system-workflow" data-workbench data-public-header={renderHeader ? true : undefined} data-layout={layout.mode}
+  return <main ref={rootRef} tabIndex={-1} className="visitor-grid-world system-workflow" data-space data-public-header={renderHeader ? true : undefined} data-layout={layout.mode}
     aria-label="Published INSCAPE composition" data-lattice-menu-surface data-guide-mode={document.appearance?.guideMode}
     >
     {renderHeader?.(identityRack)}
-    <WorkbenchViewControls entryTarget={entryTarget} hostRef={rootRef} />
+    <SpaceViewControls entryTarget={entryTarget} hostRef={rootRef} />
     <SharedDisplayToolWindows readOnly  />
     <footer className="visitor-grid-world__dock"><nav aria-label="Published profile navigation">
       <SharedDisplayToolsLauncher readOnly  />
@@ -45,21 +45,21 @@ function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, rende
         {onExit && <button onClick={onExit} type="button">EXIT</button>}
       </div>}
     </nav>{!renderHeader && <strong aria-label="INSCAPE" className="visitor-grid-world__brand"><span aria-hidden="true" /></strong>}</footer>
-    <WorkbenchCanvasContent>
+    <SpaceCanvasContent>
     {document.companions?.length > 0 && <Suspense fallback={null}>
-      <KeeperWorkbench records={document.companions} profileAddress={document.profile.address}
+      <KeeperWindows records={document.companions} profileAddress={document.profile.address}
         hostRef={rootRef} reducedMotion={layout.reducedMotion} />
     </Suspense>}
     {document.shapes?.length > 0 && <Suspense fallback={null}>
-      <ShapeWorkbench records={document.shapes} presentations={document.canvas?.shapes} profileAddress={document.profile.address} />
+      <ShapeWindows records={document.shapes} presentations={document.canvas?.shapes} profileAddress={document.profile.address} />
     </Suspense>}
     {document.imageModules?.length > 0 && <Suspense fallback={<p role="status">Opening Image…</p>}>
-      <ImageWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.imageModules} presentations={document.canvas?.imageModules} profileAddress={document.profile.address} />
+      <ImageWindows initiallyOpenId={entryTarget?.moduleId} records={document.imageModules} presentations={document.canvas?.imageModules} profileAddress={document.profile.address} />
     </Suspense>}
     {document.texts?.length > 0 && <Suspense fallback={<p role="status">Opening Text…</p>}>
-      <TextWorkbench initiallyOpenId={entryTarget?.moduleId} records={document.texts} presentations={document.canvas?.texts} profileAddress={document.profile.address} />
+      <TextWindows initiallyOpenId={entryTarget?.moduleId} records={document.texts} presentations={document.canvas?.texts} profileAddress={document.profile.address} />
     </Suspense>}
-    </WorkbenchCanvasContent>
+    </SpaceCanvasContent>
 
   </main>;
 }

@@ -1,4 +1,4 @@
-import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createTextPresentation } from '../../publication/domain/canvasLayout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';

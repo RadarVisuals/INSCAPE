@@ -1,6 +1,6 @@
 import { COMPOSITION_LAYOUT_KEYS } from '../../studio/composition/compositionEditorDocument.js';
 import { hasAllowedKeys } from '../../app/recordValidation.js';
-import { MAX_WORKBENCHES, assertWorkbenchName, assertWorkbenchIntroduction, assertThumbnailCrop } from '../../studio/saving/domain/workbenchCollection.js';
+import { MAX_COMPOSITIONS, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop } from '../../studio/saving/domain/compositionCollection.js';
 
 // A published profile document holds the shared profile data once, plus a
 // list of compositions. Each composition keeps its artwork in `content`.
@@ -27,15 +27,15 @@ export function compositionDocument(document, entry) {
   return { ...sharedProfileFields(document), ...entry.content };
 }
 export function validatePublishedCompositions(document, validate, fail) {
-  if (!Array.isArray(document.compositions) || document.compositions.length > MAX_WORKBENCHES) {
-    fail('compositions', 'invalid_compositions', `Publish at most ${MAX_WORKBENCHES} compositions`); return;
+  if (!Array.isArray(document.compositions) || document.compositions.length > MAX_COMPOSITIONS) {
+    fail('compositions', 'invalid_compositions', `Publish at most ${MAX_COMPOSITIONS} compositions`); return;
   }
   const ids = new Set();
   for (const entry of document.compositions) {
     try {
       const { content, ...details } = entry || {};
       if (!hasAllowedKeys(details, DETAIL_KEYS) || !COMPOSITION_ID.test(details.id)) throw new Error('Invalid composition identity');
-      assertWorkbenchName(details.name); assertWorkbenchIntroduction(details.introduction); assertThumbnailCrop(details.thumbnailCrop);
+      assertCompositionName(details.name); assertCompositionIntroduction(details.introduction); assertThumbnailCrop(details.thumbnailCrop);
       if (ids.has(details.id)) throw new Error('Duplicate composition');
       ids.add(details.id);
       if (!content || typeof content !== 'object' || Array.isArray(content) || Object.keys(content).some(key => !COMPOSITION_CONTENT_KEYS.includes(key)))

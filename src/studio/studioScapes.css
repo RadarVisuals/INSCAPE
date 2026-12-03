@@ -104,7 +104,7 @@
   transition: border-color 160ms ease;
 }
 .studio-scape-empty { display: grid; place-items: center; height: 100%; color: color-mix(in srgb, var(--interface-ink) 40%, transparent); font-size: 13px; }
-.studio-scape-thumbnail .workbench-overview-preview { width: 100%; height: 100%; margin: 0; pointer-events: none; }
+.studio-scape-thumbnail .composition-overview-preview { width: 100%; height: 100%; margin: 0; pointer-events: none; }
 .studio-overview .studio-scape-thumbnail:hover { border-color: color-mix(in srgb, var(--interface-ink) 40%, transparent); }
 .studio-scape[data-selected] .studio-scape-thumbnail { border-color: var(--inscape-accent); box-shadow: 0 0 0 1px var(--inscape-accent); }
 
@@ -233,12 +233,12 @@
 }
 
 /* Name, description and starting layout of a scape. */
-.studio-dialog .workbench-overview-form { display: grid; gap: 18px; }
-.studio-dialog .workbench-overview-form h2 { margin: 0 0 4px; font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
-.studio-dialog .workbench-overview-form label { display: grid; gap: 8px; font-size: 13px; color: var(--studio-muted); }
-.studio-dialog .workbench-overview-form label > span { margin-left: 6px; opacity: .7; }
-.studio-dialog .workbench-overview-form small { justify-self: end; font-size: 12px; }
-.studio-dialog .workbench-overview-form :is(input, textarea, select) {
+.studio-dialog .composition-overview-form { display: grid; gap: 18px; }
+.studio-dialog .composition-overview-form h2 { margin: 0 0 4px; font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+.studio-dialog .composition-overview-form label { display: grid; gap: 8px; font-size: 13px; color: var(--studio-muted); }
+.studio-dialog .composition-overview-form label > span { margin-left: 6px; opacity: .7; }
+.studio-dialog .composition-overview-form small { justify-self: end; font-size: 12px; }
+.studio-dialog .composition-overview-form :is(input, textarea, select) {
   box-sizing: border-box;
   width: 100%;
   min-height: 40px;
@@ -250,17 +250,17 @@
   font: inherit;
   font-size: 15px;
 }
-.studio-dialog .workbench-overview-form textarea { min-height: 100px; resize: vertical; }
-.studio-dialog .workbench-overview-form :is(input, textarea, select):focus-visible {
+.studio-dialog .composition-overview-form textarea { min-height: 100px; resize: vertical; }
+.studio-dialog .composition-overview-form :is(input, textarea, select):focus-visible {
   outline: 2px solid var(--inscape-accent);
   outline-offset: 1px;
 }
-.studio-dialog .workbench-overview-form [role='alert'] { margin: 0; color: var(--inscape-accent); font-size: 14px; }
+.studio-dialog .composition-overview-form [role='alert'] { margin: 0; color: var(--inscape-accent); font-size: 14px; }
 /* Thumbnail crop: a square preview you drag, plus zoom. */
-.studio-dialog .workbench-thumbnail-crop { display: grid; gap: 16px; }
-.studio-dialog .workbench-thumbnail-crop h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
-.studio-dialog .workbench-thumbnail-crop p { margin: 0; font-size: 13px; color: var(--studio-muted); }
-.studio-dialog .workbench-thumbnail-crop-preview {
+.studio-dialog .space-thumbnail-crop { display: grid; gap: 16px; }
+.studio-dialog .space-thumbnail-crop h2 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.01em; }
+.studio-dialog .space-thumbnail-crop p { margin: 0; font-size: 13px; color: var(--studio-muted); }
+.studio-dialog .space-thumbnail-crop-preview {
   display: block;
   justify-self: center;
   width: min(100%, calc(48dvh * var(--thumbnail-ratio)));
@@ -273,16 +273,16 @@
   cursor: grab;
   touch-action: none;
 }
-.studio-dialog .workbench-thumbnail-crop-preview:active { cursor: grabbing; }
-.studio-dialog .workbench-thumbnail-crop-preview:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
-.studio-dialog .workbench-thumbnail-crop-preview .workbench-overview-preview { position: relative; width: 100%; height: 100%; margin: 0; overflow: hidden; pointer-events: none; }
-.studio-dialog .workbench-thumbnail-crop-zoom { display: grid; gap: 8px; font-size: 13px; color: var(--studio-muted); }
-.studio-dialog .workbench-thumbnail-crop-zoom > span { display: flex; justify-content: space-between; }
-.studio-dialog .workbench-thumbnail-crop-zoom input { width: 100%; accent-color: var(--inscape-accent); }
-.studio-dialog .workbench-thumbnail-crop .workbench-overview-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
+.studio-dialog .space-thumbnail-crop-preview:active { cursor: grabbing; }
+.studio-dialog .space-thumbnail-crop-preview:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+.studio-dialog .space-thumbnail-crop-preview .composition-overview-preview { position: relative; width: 100%; height: 100%; margin: 0; overflow: hidden; pointer-events: none; }
+.studio-dialog .space-thumbnail-crop-zoom { display: grid; gap: 8px; font-size: 13px; color: var(--studio-muted); }
+.studio-dialog .space-thumbnail-crop-zoom > span { display: flex; justify-content: space-between; }
+.studio-dialog .space-thumbnail-crop-zoom input { width: 100%; accent-color: var(--inscape-accent); }
+.studio-dialog .space-thumbnail-crop .composition-overview-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; }
 
-.studio-dialog .workbench-overview-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; margin-top: 6px; }
-.studio-dialog .workbench-overview-actions button {
+.studio-dialog .composition-overview-actions { display: flex; flex-direction: row-reverse; justify-content: flex-start; gap: 8px; margin-top: 6px; }
+.studio-dialog .composition-overview-actions button {
   min-height: 36px;
   padding: 0 18px;
   border: 1px solid var(--studio-line);
@@ -293,15 +293,15 @@
   font-size: 14px;
   cursor: pointer;
 }
-.studio-dialog .workbench-overview-actions button:hover { background: var(--studio-well); }
-.studio-dialog .workbench-overview-actions .workbench-overview-primary {
+.studio-dialog .composition-overview-actions button:hover { background: var(--studio-well); }
+.studio-dialog .composition-overview-actions .composition-overview-primary {
   border-color: transparent;
   background: var(--inscape-accent);
   color: var(--inscape-on-accent);
   font-weight: 500;
 }
-.studio-dialog .workbench-overview-actions .workbench-overview-primary:hover { background: var(--inscape-accent); filter: brightness(1.08); }
-.studio-dialog .workbench-overview-actions button:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+.studio-dialog .composition-overview-actions .composition-overview-primary:hover { background: var(--inscape-accent); filter: brightness(1.08); }
+.studio-dialog .composition-overview-actions button:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
 
 @media (max-width: 700px) {
   .studio-overview { padding: 32px 20px 120px; }

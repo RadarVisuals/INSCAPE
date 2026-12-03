@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { restoreTextToolsView } from './sharedTextToolsState.js';
 import { createArticle } from './domain/article.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
-import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { loadWorkbenchLayout, saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
+import { createDefaultCanvasLayout, createTextPresentation } from '../../publication/domain/canvasLayout.js';
+import { loadSpaceLayout, saveSpaceLayout } from '../editor/spaceLayoutStorage.js';
 
 test('initial Text target follows available articles without changing modes or content', () => {
   const records = ['text:a', 'text:b', 'text:c'].map(id => ({ id, article: createArticle(), visibility: 'PRIVATE' }));
@@ -21,13 +21,13 @@ test('initial Text target follows available articles without changing modes or c
 test('article modes and target restore independently of authored data', () => {
   const profile = `0x${'1'.repeat(40)}`, draft = createEmptyStudioDraft(profile);
   draft.texts = [{ id: 'text:a', article: createArticle(), visibility: 'PRIVATE' }];
-  const layout = createDefaultWorkbenchPresentation(); layout.texts = [createTextPresentation('text:a')];
+  const layout = createDefaultCanvasLayout(); layout.texts = [createTextPresentation('text:a')];
   const map = new Map(), storage = { getItem: key => map.get(key), setItem: (key, value) => map.set(key, value) };
   const before = JSON.stringify(draft);
   const views = { 'text:a': { mode: 'write' },
     'ui:tools': { layers: false, metadata: false, windows: {}, targetId: 'text:a' } };
-  assert.ok(saveWorkbenchLayout(profile, draft, layout, views, storage));
-  assert.deepEqual(loadWorkbenchLayout(profile, draft, storage).views, views);
+  assert.ok(saveSpaceLayout(profile, draft, layout, views, storage));
+  assert.deepEqual(loadSpaceLayout(profile, draft, storage).views, views);
   assert.equal(JSON.stringify(draft), before);
-  assert.deepEqual(loadWorkbenchLayout(`0x${'2'.repeat(40)}`, draft, storage).views, {});
+  assert.deepEqual(loadSpaceLayout(`0x${'2'.repeat(40)}`, draft, storage).views, {});
 });

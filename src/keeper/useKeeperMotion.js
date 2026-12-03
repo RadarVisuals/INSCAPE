@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createKeeperMotion, releaseKeeper, returnKeeper, stepKeeper, faceKeeperPointer, keeperZone, keeperViewport, moveKeeperTo, steerKeeper, beginKeeperReaction, stopKeeperReaction } from './keeperMotion.js';
 import { captureKeeperScene } from './keeperScene.js';
 
-// The module owns this temporary animation. The Workbench only supplies its host
+// The module owns this temporary animation. The Space only supplies its host
 // and dock geometry; no animation frame writes into the draft or layout cache.
 export function useKeeperMotion({ dock, actor, rigActor, hostRef, enabled, reducedMotion, faces, size, movement = 'flip', swim, paused = false, onPosition, getSelection }) {
   const viewport = useCallback(() => keeperViewport(size, innerWidth, innerHeight), [size]);
@@ -63,7 +63,7 @@ export function useKeeperMotion({ dock, actor, rigActor, hostRef, enabled, reduc
     let press = null, following = null, contextPointer = null, inactive = false;
     const canSwim = () => rigged && !reducedMotion && motion.current?.phase === 'free';
     const point = event => ({ x: event.clientX, y: event.clientY });
-    // A hold starts on empty Workbench space, then follows across child windows
+    // A hold starts on empty space, then follows across child windows
     // without taking pointer capture from their controls or the host.
     const follow = event => {
       if (event.pointerId !== following) return;
@@ -95,7 +95,7 @@ export function useKeeperMotion({ dock, actor, rigActor, hostRef, enabled, reduc
       if (!canSwim() || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
       // Match the host's empty-space surfaces. Editing, controls and dragging
       // keep their input; background clicks and right-button holds steer swimming.
-      if (event.target !== host && !event.target.matches?.('.system-workflow__workbench')) return;
+      if (event.target !== host && !event.target.matches?.('.system-workflow__space')) return;
       if (event.button === 2 && event.pointerType === 'mouse') {
         following = event.pointerId; contextPointer = event.pointerId;
         steer(point(event));

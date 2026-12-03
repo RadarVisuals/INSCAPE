@@ -1,4 +1,4 @@
-import { isWorkbenchCollection, createWorkbenchCollection, projectWorkbenchDraft } from '../../studio/saving/domain/workbenchCollection.js';
+import { isCompositionCollection, createCompositionCollection, projectCompositionDraft } from '../../studio/saving/domain/compositionCollection.js';
 import { buildCompositionDocument } from './profileDocumentBuilder.js';
 import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
@@ -27,10 +27,10 @@ const canonical = value => JSON.stringify(value, function (key, item) {
 });
 // Every local composition, built as it would be published.
 export function compositionPublicationCandidates({ record, assetRecords, profile }) {
-  const collection = isWorkbenchCollection(record) ? record : createWorkbenchCollection(record);
+  const collection = isCompositionCollection(record) ? record : createCompositionCollection(record);
   return collection.compositions.map(item => {
     try {
-      const document = buildCompositionDocument({ studioDraft: projectWorkbenchDraft(collection, item.id),
+      const document = buildCompositionDocument({ studioDraft: projectCompositionDraft(collection, item.id),
         profileAddress: collection.profileAddress, profileIdentity: profile, assetRecords });
       return { ...compositionDetails(item), content: compositionContent(document), document };
     } catch (error) { return { ...compositionDetails(item), error: error.message }; }

@@ -1,6 +1,6 @@
 import createQr from 'qrcode-generator';
 
-// A fixed light scan surface keeps the code readable in every Workbench theme.
+// A fixed light scan surface keeps the code readable in every Space theme.
 export function createAddressQrImage(address) {
   const qr = createQr(0, 'M');
   qr.addData(address);

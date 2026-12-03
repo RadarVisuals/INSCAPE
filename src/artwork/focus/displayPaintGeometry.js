@@ -12,7 +12,7 @@ export function projectDisplayStageViewport(geometry, viewport) {
 
 // Share rounded endpoints, never round position and width independently.
 // This is paint geometry only: authored coordinates and saved window sizes
-// remain continuous. A Workbench Stage already uses physical pixels (scale 1).
+// remain continuous. A Space Stage already uses physical pixels (scale 1).
 export function displayPaintRectangle(rectangle, scale = 1) {
   const pixel = value => Math.round(Math.round(value * scale * 1e7) / 1e7);
   const left = pixel(rectangle.left), top = pixel(rectangle.top);

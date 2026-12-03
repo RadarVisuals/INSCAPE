@@ -1,37 +1,37 @@
 // @ts-check
 import { authoredStorage, confirmWorkspaceSaved, hydrateWorkspace, workspaceSession } from './workspace/profileWorkspace.js';
-import { reconcileRemovedWorkbenchMembers } from './domain/canvasGroups.js';
+import { reconcileRemovedSpaceMembers } from './domain/canvasGroups.js';
 import { assertLockedCellMembersUnchanged } from '../composition/compositionEditGuards.js';
 import { reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
 import { changesLockedArtwork, reconcileArtworkLayers } from './domain/artworkLayers.js';
 import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
-import { createBlankWorkbenchDraft } from './domain/studioDraft.js';
-import { loadWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
-import { workbenchLayoutKey } from './workbenchLayoutKey.js';
-import { readWorkbenchRecord, SYSTEM_WORKFLOW_RECORD_STATUS, validateStoredDraft } from './readWorkbenchRecord.js';
+import { createBlankCompositionDraft } from './domain/studioDraft.js';
+import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
+import { canvasLayoutKey } from './canvasLayoutKey.js';
+import { readCompositionRecord, SYSTEM_WORKFLOW_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistory.js';
-import { bindWorkbenchTextRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
+import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import {
-  FIRST_WORKBENCH_ID, WORKBENCH_COLLECTION_LIMIT, isWorkbenchCollection, createEmptyWorkbenchCollection, createWorkbenchCollection, assertValidWorkbenchCollection,
-  projectWorkbenchDraft, replaceWorkbenchDraft, appendWorkbench, removeWorkbenches, assertWorkbenchName, assertWorkbenchIntroduction, assertThumbnailCrop,
-} from './domain/workbenchCollection.js';
+  FIRST_COMPOSITION_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
+  projectCompositionDraft, replaceCompositionDraft, appendComposition, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
+} from './domain/compositionCollection.js';
 
-/** @typedef {import('../../types/workbench.js').WorkflowDraft} WorkflowDraft */
-/** @typedef {import('../../types/workbench.js').WorkbenchCollection} WorkbenchCollection */
-/** @typedef {import('../../types/workbench.js').WorkbenchScope} WorkbenchScope */
-/** @typedef {import('../../types/workbench.js').RecordState} RecordState */
+/** @typedef {import('../../types/studio.js').WorkflowDraft} WorkflowDraft */
+/** @typedef {import('../../types/studio.js').CompositionCollection} CompositionCollection */
+/** @typedef {import('../../types/studio.js').CompositionScope} CompositionScope */
+/** @typedef {import('../../types/studio.js').RecordState} RecordState */
 /** @typedef {{path: (string | number)[], before: unknown, after: unknown}} HistoryChange */
 /** @typedef {{changes: HistoryChange[], label: string}} HistoryEntry */
 /** @typedef {{undo: HistoryEntry[], redo: HistoryEntry[], acceptedRaw?: string | null}} History */
-/** @typedef {import('./readWorkbenchRecord.js').LoadedDraft} LoadedDraft */
-/** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/workbench.js').WorkbenchId, api?: WorkbenchScope}} ScopedSession */
+/** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
+/** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
 export const SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION = 1;
 export const SYSTEM_WORKFLOW_DRAFT_KEY_PREFIX =
   `inscape.compositions.v${SYSTEM_WORKFLOW_DRAFT_STORAGE_VERSION}:`;
-export { SYSTEM_WORKFLOW_RECORD_STATUS } from './readWorkbenchRecord.js';
+export { SYSTEM_WORKFLOW_RECORD_STATUS } from './readCompositionRecord.js';
 
 /** @param {string} code @param {string} message */
 function storeError(code, message) {
@@ -89,8 +89,8 @@ function reuseUnchanged(previous, next) {
 }
 
 /**
- * @param {{profileAddress?: import('../../types/workbench.js').ProfileAddress,
- * storage?: import('../../types/workbench.js').DraftStorage, requireEditor?: boolean, startEmpty?: boolean}} [options]
+ * @param {{profileAddress?: import('../../types/studio.js').ProfileAddress,
+ * storage?: import('../../types/studio.js').DraftStorage, requireEditor?: boolean, startEmpty?: boolean}} [options]
  */
 export function createStudioDraftStore({
   profileAddress,
@@ -104,10 +104,10 @@ export function createStudioDraftStore({
   let writeAccess = requireEditor ? captureProfileDraftWriteAccess(activeProfileAddress, leaseStorage) : () => true;
   let generation = 0;
   /** @type {WorkflowDraft | null} */ let currentDraft = null;
-  /** @type {WorkflowDraft | WorkbenchCollection | null} */ let currentRecord = null;
+  /** @type {WorkflowDraft | CompositionCollection | null} */ let currentRecord = null;
   let activation = 0;
   /** @type {ScopedSession | null} */ let scopedSession = null;
-  /** @type {Map<object, {activation: number, check: import('../../types/workbench.js').TransitionGuard}>} */ const transitionGuards = new Map();
+  /** @type {Map<object, {activation: number, check: import('../../types/studio.js').TransitionGuard}>} */ const transitionGuards = new Map();
   /** @type {RecordState | null} */ let recordState = null;
   /** @type {string | null | undefined} */ let acceptedRaw;
   /** @type {string | null} */ let lastCommitFailure = null;
@@ -122,8 +122,8 @@ export function createStudioDraftStore({
     return size + /** @type {number} */ (historySizes.get(entry));
   }, 0);
   /** @type {{before: WorkflowDraft, entry: HistoryEntry | null} | null} */ let historyGroup = null;
-  const workbenchId = () => isWorkbenchCollection(currentRecord) ? /** @type {WorkbenchCollection} */ (currentRecord).activeId : FIRST_WORKBENCH_ID;
-  const historyKey = () => `${activeProfileAddress}/${workbenchId()}`;
+  const compositionId = () => isCompositionCollection(currentRecord) ? /** @type {CompositionCollection} */ (currentRecord).activeId : FIRST_COMPOSITION_ID;
+  const historyKey = () => `${activeProfileAddress}/${compositionId()}`;
   const clearProfileHistory = () => {
     for (const key of histories.keys()) if (key.startsWith(`${activeProfileAddress}/`)) histories.delete(key);
   };
@@ -152,11 +152,11 @@ export function createStudioDraftStore({
     }
     if (raw === null) return {
       raw,
-      ...(startEmpty ? { record: deepFreeze(createEmptyWorkbenchCollection(createBlankWorkbenchDraft(profile))), draft: null } : { draft: createEmpty(profile) }),
+      ...(startEmpty ? { record: deepFreeze(createEmptyCompositionCollection(createBlankCompositionDraft(profile))), draft: null } : { draft: createEmpty(profile) }),
       state: Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.ABSENT }),
     };
-    const loaded = readWorkbenchRecord(raw, profile, (draft, id) => {
-      const cached = loadWorkbenchLayout(profile, draft, storage, id);
+    const loaded = readCompositionRecord(raw, profile, (draft, id) => {
+      const cached = loadSpaceLayout(profile, draft, storage, id);
       if (cached?.blocked) throw Object.assign(new Error(cached.error), { code: 'STUDIO_LAYOUT_UNAVAILABLE' });
       return cached?.layout;
     });
@@ -192,7 +192,7 @@ export function createStudioDraftStore({
 
   // Reject stale commands locally. The database rechecks the bytes inside the write transaction.
   const storageStillCurrent = () => {
-    try { return Boolean(storage?.getItem) && /** @type {import('../../types/workbench.js').DraftStorage} */ (storage).getItem(studioDraftKey(activeProfileAddress)) === acceptedRaw; }
+    try { return Boolean(storage?.getItem) && /** @type {import('../../types/studio.js').DraftStorage} */ (storage).getItem(studioDraftKey(activeProfileAddress)) === acceptedRaw; }
     catch { return false; }
   };
 
@@ -211,7 +211,7 @@ export function createStudioDraftStore({
     // is never a writable operation candidate or a second cached document.
     getSnapshot() {
       if (!currentDraft) {
-        if (workbenchId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
+        if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
         const unavailable = /** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE;
         throw storeError(
           unavailable ? 'SYSTEM_WORKFLOW_STORAGE_UNAVAILABLE' : 'SYSTEM_WORKFLOW_DRAFT_CORRUPT',
@@ -231,35 +231,35 @@ export function createStudioDraftStore({
     getProfileAddress() {
       return activeProfileAddress;
     },
-    getWorkbenchId: workbenchId,
+    getCompositionId: compositionId,
     getActivation: () => activation,
-    isCollection: () => isWorkbenchCollection(currentRecord),
-    /** @returns {{id: import('../../types/workbench.js').WorkbenchId, name: string}[]} */
-    listWorkbenches: () => isWorkbenchCollection(currentRecord)
-      ? /** @type {WorkbenchCollection} */ (currentRecord).compositions.map(({ id, name }) => ({ id, name }))
-      : [{ id: FIRST_WORKBENCH_ID, name: 'Workbench 1' }],
+    isCollection: () => isCompositionCollection(currentRecord),
+    /** @returns {{id: import('../../types/studio.js').CompositionId, name: string}[]} */
+    listCompositions: () => isCompositionCollection(currentRecord)
+      ? /** @type {CompositionCollection} */ (currentRecord).compositions.map(({ id, name }) => ({ id, name }))
+      : [{ id: FIRST_COMPOSITION_ID, name: 'Scape 1' }],
     // The overview reads one selected composition without activating an editor.
     // Returned content shares only the store's immutable, validated records.
-    /** @param {import('../../types/workbench.js').WorkbenchId} id */
-    readWorkbench(id) {
-      if (!isWorkbenchCollection(currentRecord)) return id === FIRST_WORKBENCH_ID
-        ? Object.freeze({ id, name: 'Workbench 1', introduction: '', thumbnailCrop: null, draft: api.getSnapshot() }) : null;
-      const collection = /** @type {WorkbenchCollection} */ (currentRecord);
+    /** @param {import('../../types/studio.js').CompositionId} id */
+    readComposition(id) {
+      if (!isCompositionCollection(currentRecord)) return id === FIRST_COMPOSITION_ID
+        ? Object.freeze({ id, name: 'Scape 1', introduction: '', thumbnailCrop: null, draft: api.getSnapshot() }) : null;
+      const collection = /** @type {CompositionCollection} */ (currentRecord);
       const item = collection.compositions.find(item => item.id === id);
       return item ? Object.freeze({ id, name: item.name, introduction: item.introduction || '', thumbnailCrop: item.thumbnailCrop || null,
-        draft: deepFreeze(projectWorkbenchDraft(collection, id)) }) : null;
+        draft: deepFreeze(projectCompositionDraft(collection, id)) }) : null;
     },
-    /** @param {import('../../types/workbench.js').WorkbenchId} id @param {{name: string, introduction: string, thumbnailCrop?: import('../../types/workbench.js').ThumbnailCrop | null}} details */
-    updateWorkbenchDetails(id, { name, introduction, thumbnailCrop }) {
-      assertWorkbenchName(name); assertWorkbenchIntroduction(introduction);
+    /** @param {import('../../types/studio.js').CompositionId} id @param {{name: string, introduction: string, thumbnailCrop?: import('../../types/studio.js').ThumbnailCrop | null}} details */
+    updateSpaceDetails(id, { name, introduction, thumbnailCrop }) {
+      assertCompositionName(name); assertCompositionIntroduction(introduction);
       if (thumbnailCrop !== undefined) assertThumbnailCrop(thumbnailCrop);
       const collection = withCurrentLayout();
       if (!collection.compositions.some(item => item.id === id)) return false;
       return persistCollection({ ...collection, compositions: collection.compositions.map(item => item.id === id
         ? { ...item, name, introduction, ...(thumbnailCrop === undefined ? {} : { thumbnailCrop }) } : item) }, { checkEdits: true });
     },
-    /** @param {import('../../types/workbench.js').WorkbenchId[]} ids */
-    reorderWorkbenches(ids) {
+    /** @param {import('../../types/studio.js').CompositionId[]} ids */
+    reorderSpaces(ids) {
       const collection = withCurrentLayout();
       if (ids.length !== collection.compositions.length || new Set(ids).size !== ids.length
         || ids.some(id => !collection.compositions.some(item => item.id === id))) return false;
@@ -268,78 +268,78 @@ export function createStudioDraftStore({
     // Export the whole local collection; the supplied active view captures live
     // geometry without treating panel/camera state as another authored document.
     getBackupSnapshot(draft = currentDraft) {
-      if (workbenchId() === null) return detached(currentRecord);
-      return isWorkbenchCollection(currentRecord)
-        ? assertValidWorkbenchCollection(replaceWorkbenchDraft(currentRecord, workbenchId(), draft))
+      if (compositionId() === null) return detached(currentRecord);
+      return isCompositionCollection(currentRecord)
+        ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation, layout?: 'canvas' | 'bento', generateId?: () => string}} [options] */
-    createWorkbench(name, { canvas: workbench, layout, generateId = () => globalThis.crypto.randomUUID() } = {}) {
-      assertWorkbenchName(name);
-      const collection = withCurrentLayout(workbench);
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, layout?: 'canvas' | 'bento', generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, layout, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(canvas);
       const fresh = createStudioDraft(activeProfileAddress, layout);
-      /** @type {import('../../types/workbench.js').WorkbenchId} */
+      /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
-      const next = appendWorkbench(collection, id, name, fresh);
+      const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
-    /** @param {import('../../types/workbench.js').WorkbenchId} id @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation,
-     * recovered?: { id: string, name: string, draft: WorkflowDraft, introduction: string, thumbnailCrop: import('../../types/workbench.js').ThumbnailCrop | null }[]}} [options] */
-    switchWorkbench(id, { canvas: workbench, recovered = [] } = {}) {
+    /** @param {import('../../types/studio.js').CompositionId} id @param {{canvas?: import('../../types/studio.js').CanvasLayout,
+     * recovered?: { id: string, name: string, draft: WorkflowDraft, introduction: string, thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null }[]}} [options] */
+    switchComposition(id, { canvas: canvas, recovered = [] } = {}) {
       if (!id) return false;
-      if (id === workbenchId()) return true;
-      let collection = withCurrentLayout(workbench);
+      if (id === compositionId()) return true;
+      let collection = withCurrentLayout(canvas);
       for (const item of recovered) {
         if (item.draft.profileAddress !== activeProfileAddress) return reject('invalid');
-        collection = appendWorkbench(collection, item.id, item.name, item.draft,
+        collection = appendComposition(collection, item.id, item.name, item.draft,
           { introduction: item.introduction, thumbnailCrop: item.thumbnailCrop });
       }
       if (!collection.compositions.some(item => item.id === id)) return false;
       return persistCollection({ ...collection, activeId: id }, { changeContext: true });
     },
-    /** @param {import('../../types/workbench.js').WorkbenchId} id */
-    deleteWorkbench(id, { fromManager = false } = {}) {
-      if (!fromManager && id !== workbenchId()) throw new Error('Reopen the canvas you want to delete.');
-      return api.deleteWorkbenches([id]) ? workbenchId() : false;
+    /** @param {import('../../types/studio.js').CompositionId} id */
+    deleteComposition(id, { fromManager = false } = {}) {
+      if (!fromManager && id !== compositionId()) throw new Error('Reopen the canvas you want to delete.');
+      return api.deleteCompositions([id]) ? compositionId() : false;
     },
-    /** @param {import('../../types/workbench.js').WorkbenchId[]} ids @param {{expectedGeneration?: number}} [options] */
-    deleteWorkbenches(ids, { expectedGeneration = generation } = {}) {
+    /** @param {import('../../types/studio.js').CompositionId[]} ids @param {{expectedGeneration?: number}} [options] */
+    deleteCompositions(ids, { expectedGeneration = generation } = {}) {
       if (expectedGeneration !== generation) return reject('stale');
-      const next = removeWorkbenches(withCurrentLayout(), ids);
-      const activeId = workbenchId();
+      const next = removeCompositions(withCurrentLayout(), ids);
+      const activeId = compositionId();
       if (!persistCollection(next, { changeContext: activeId !== null && ids.includes(activeId), checkEdits: true })) return false;
       for (const id of ids) {
         histories.delete(`${activeProfileAddress}/${id}`);
         // Layout is only a cache; confirmed draft removal is authoritative.
-        try { storage?.removeItem?.(workbenchLayoutKey(activeProfileAddress, id)); } catch { /* Never read for an absent work. */ }
+        try { storage?.removeItem?.(canvasLayoutKey(activeProfileAddress, id)); } catch { /* Never read for an absent work. */ }
       }
       return true;
     },
-    /** @param {string} name @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation}} [options] */
-    renameWorkbench(name, { canvas: workbench } = {}) {
-      assertWorkbenchName(name);
-      const collection = withCurrentLayout(workbench);
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout}} [options] */
+    renameComposition(name, { canvas: canvas } = {}) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(canvas);
       return persistCollection({ ...collection, compositions: collection.compositions.map(item =>
-        item.id === collection.activeId ? { ...item, name } : item) }, { checkEdits: Boolean(workbench) });
+        item.id === collection.activeId ? { ...item, name } : item) }, { checkEdits: Boolean(canvas) });
     },
     // Browsing within the mounted workspace keeps its editor handle. A real
     // departure still revokes it; both paths enforce the same transition guards.
-    /** @param {undefined} _value @param {{workbench?: import('../../types/workbench.js').WorkbenchPresentation, retainEditor?: boolean}} [options] */
-    leaveWorkbench(_value, { canvas: workbench, retainEditor = false } = {}) {
-      return persistCollection(withCurrentLayout(workbench), { changeContext: !retainEditor, checkEdits: true });
+    /** @param {undefined} _value @param {{canvas?: import('../../types/studio.js').CanvasLayout, retainEditor?: boolean}} [options] */
+    leaveSpace(_value, { canvas: canvas, retainEditor = false } = {}) {
+      return persistCollection(withCurrentLayout(canvas), { changeContext: !retainEditor, checkEdits: true });
     },
-    /** @param {import('../../types/workbench.js').TransitionGuard} check */
-    guardWorkbenchTransition(check) {
+    /** @param {import('../../types/studio.js').TransitionGuard} check */
+    guardSpaceTransition(check) {
       const token = {};
       transitionGuards.set(token, { activation, check });
       return () => transitionGuards.delete(token);
     },
     // An activation owns its store handle. A delayed operation keeps its old
     // readable snapshot, but can never write after A → B → A.
-    /** @returns {import('../../types/workbench.js').WorkbenchScope} */
-    getWorkbenchScope() {
-      if (scopedSession?.activation === activation) return /** @type {WorkbenchScope} */ (scopedSession.api);
-      const id = workbenchId();
+    /** @returns {import('../../types/studio.js').CompositionScope} */
+    getCompositionScope() {
+      if (scopedSession?.activation === activation) return /** @type {CompositionScope} */ (scopedSession.api);
+      const id = compositionId();
       if (id === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
       /** @type {ScopedSession} */ const session = { activation, snapshot: currentDraft, generation, profile: activeProfileAddress, id };
       const current = () => session.activation === activation;
@@ -353,7 +353,7 @@ export function createStudioDraftStore({
       const write = method => (...args) => writable() ? method(...args) : false;
       // Only the root owns profile/reload/reset and acquiring another scope.
       // New root methods never become capabilities of an existing editor.
-      session.api = Object.freeze(/** @satisfies {import('../../types/workbench.js').WorkbenchScope} */ ({
+      session.api = Object.freeze(/** @satisfies {import('../../types/studio.js').CompositionScope} */ ({
         hasWriteAccess: writable,
         beginHistoryGroup: write(api.beginHistoryGroup),
         endHistoryGroup: write(api.endHistoryGroup),
@@ -362,25 +362,25 @@ export function createStudioDraftStore({
         commitCompletedOperation: write(api.commitCompletedOperation),
         retryCompletedOperation: write(api.retryCompletedOperation),
         restoreBackup: write(api.restoreBackup),
-        createWorkbench: write(api.createWorkbench),
-        deleteWorkbench: write(api.deleteWorkbench),
-        switchWorkbench: write(api.switchWorkbench),
-        renameWorkbench: write(api.renameWorkbench),
-        leaveWorkbench: write(api.leaveWorkbench),
+        createComposition: write(api.createComposition),
+        deleteComposition: write(api.deleteComposition),
+        switchComposition: write(api.switchComposition),
+        renameComposition: write(api.renameComposition),
+        leaveSpace: write(api.leaveSpace),
         getHistory: api.getHistory,
         getRecordState: api.getRecordState,
         getLastCommitFailure: api.getLastCommitFailure,
         isCollection: api.isCollection,
-        listWorkbenches: api.listWorkbenches,
+        listCompositions: api.listCompositions,
         getBackupSnapshot: api.getBackupSnapshot,
         whenCommitted: () => storage === leaseStorage || confirmWorkspaceSaved(session.profile),
         getProfileAddress: () => session.profile,
-        getWorkbenchId: () => session.id,
+        getCompositionId: () => session.id,
         getSnapshot: () => current() ? api.getSnapshot() : session.snapshot,
         getDraft: () => detached(current() ? api.getSnapshot() : session.snapshot),
         getGeneration: () => current() ? generation : session.generation,
         subscribe: listener => api.subscribe(() => { if (current()) listener(); }),
-        guardWorkbenchTransition: check => writable() ? api.guardWorkbenchTransition(check) : () => {},
+        guardSpaceTransition: check => writable() ? api.guardSpaceTransition(check) : () => {},
         isCurrent: current,
         release() {
           if (!current()) return;
@@ -388,7 +388,7 @@ export function createStudioDraftStore({
         },
       }));
       scopedSession = session;
-      bindWorkbenchTextRecovery(session.api);
+      bindTextWindowRecovery(session.api);
       return session.api;
     },
 
@@ -438,7 +438,7 @@ export function createStudioDraftStore({
       // History paths belong to the exact accepted record. A different tab may
       // reorder Grids while this profile is inactive, so matching leaf values
       // alone cannot establish that an old index still identifies its owner.
-      const returningKey = `${next}/${isWorkbenchCollection(loaded.record) ? /** @type {WorkbenchCollection} */ (loaded.record).activeId : FIRST_WORKBENCH_ID}`;
+      const returningKey = `${next}/${isCompositionCollection(loaded.record) ? /** @type {CompositionCollection} */ (loaded.record).activeId : FIRST_COMPOSITION_ID}`;
       const returningHistory = histories.get(returningKey);
       if (returningHistory && returningHistory.acceptedRaw !== loaded.raw) histories.delete(returningKey);
       activeProfileAddress = next;
@@ -452,49 +452,49 @@ export function createStudioDraftStore({
     },
 
     getLastCommitFailure() { return lastCommitFailure; },
-    /** @param {unknown} candidate @param {import('../../types/workbench.js').RestoreOptions} [options] */
+    /** @param {unknown} candidate @param {import('../../types/studio.js').RestoreOptions} [options] */
     restoreBackup(candidate, { expectedGeneration, expectedFingerprint } = {}) {
       if (/** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.UNAVAILABLE
         || (/** @type {RecordState} */ (recordState).status === SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT && expectedFingerprint !== /** @type {RecordState} */ (recordState).fingerprint)) return false;
-      if (isWorkbenchCollection(candidate)) {
+      if (isCompositionCollection(candidate)) {
         if (expectedGeneration !== generation) return false;
         return persistCollection(candidate, { changeContext: true, restore: true });
       }
       // A single-composition backup can populate an empty Studio without replacing another work.
-      if (workbenchId() === null) {
+      if (compositionId() === null) {
         if (expectedGeneration !== generation) return false;
         let next;
-        try { next = createWorkbenchCollection(candidate); } catch { return reject('invalid'); }
+        try { next = createCompositionCollection(candidate); } catch { return reject('invalid'); }
         return persistCollection(next, { changeContext: true, restore: true });
       }
-      if (isWorkbenchCollection(currentRecord)) return false;
+      if (isCompositionCollection(currentRecord)) return false;
       return commit(candidate, { expectedGeneration, recordHistory: false }, null, true);
     },
-    /** @param {(draft: import('../../types/workbench.js').WorkflowDraft) => import('../../types/workbench.js').WorkflowDraft | null | false} createCandidate @param {import('../../types/workbench.js').CommitOptions} [options] */
+    /** @param {(draft: import('../../types/studio.js').WorkflowDraft) => import('../../types/studio.js').WorkflowDraft | null | false} createCandidate @param {import('../../types/studio.js').CommitOptions} [options] */
     retryCompletedOperation(createCandidate, options = {}) {
       const loaded = load(activeProfileAddress);
       if (!loaded.draft) {
         return reject(loaded.state.status === SYSTEM_WORKFLOW_RECORD_STATUS.CORRUPT ? 'corrupt' : 'read_failed');
       }
-      if (isWorkbenchCollection(loaded.record) !== isWorkbenchCollection(currentRecord)
-        || isWorkbenchCollection(loaded.record) && /** @type {WorkbenchCollection} */ (loaded.record).activeId !== workbenchId()) {
+      if (isCompositionCollection(loaded.record) !== isCompositionCollection(currentRecord)
+        || isCompositionCollection(loaded.record) && /** @type {CompositionCollection} */ (loaded.record).activeId !== compositionId()) {
         return reject('changed');
       }
       const candidate = createCandidate(detached(loaded.draft));
       if (!candidate) return false;
       return commit(candidate, options, loaded);
     },
-    /** @param {unknown} candidate @param {import('../../types/workbench.js').CommitOptions} [options] */
+    /** @param {unknown} candidate @param {import('../../types/studio.js').CommitOptions} [options] */
     commitCompletedOperation(candidate, options = {}) { return commit(candidate, options); },
   };
-  /** @param {import('../../types/workbench.js').WorkbenchPresentation} [workbench] @returns {WorkbenchCollection} */
-  function withCurrentLayout(workbench) {
-    if (workbenchId() === null) return /** @type {WorkbenchCollection} */ (currentRecord);
-    const draft = workbench ? { ...api.getDraft(), canvas: detached(workbench) } : api.getDraft();
+  /** @param {import('../../types/studio.js').CanvasLayout} [canvas] @returns {CompositionCollection} */
+  function withCurrentLayout(canvas) {
+    if (compositionId() === null) return /** @type {CompositionCollection} */ (currentRecord);
+    const draft = canvas ? { ...api.getDraft(), canvas: detached(canvas) } : api.getDraft();
     const validated = validateStoredDraft(draft, activeProfileAddress).value;
-    if (!validated) throw new Error('The current Workbench layout is not ready. Finish the edit and try again.');
-    return isWorkbenchCollection(currentRecord)
-      ? replaceWorkbenchDraft(currentRecord, workbenchId(), validated) : /** @type {WorkbenchCollection} */ (createWorkbenchCollection(validated));
+    if (!validated) throw new Error('The current canvas layout is not ready. Finish the edit and try again.');
+    return isCompositionCollection(currentRecord)
+      ? replaceCompositionDraft(currentRecord, compositionId(), validated) : /** @type {CompositionCollection} */ (createCompositionCollection(validated));
   }
   /** @param {string} reason */
   function reject(reason) {
@@ -508,7 +508,7 @@ export function createStudioDraftStore({
   function persistCollection(candidate, { changeContext = false, checkEdits = changeContext, restore = false } = {}) {
     if (!writeAccess()) return reject('editor_unavailable');
     if (checkEdits) {
-      if (workbenchId() !== null && textRecoveries(api.getWorkbenchScope(), activeProfileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      if (compositionId() !== null && textRecoveries(api.getCompositionScope(), activeProfileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       for (const guard of transitionGuards.values()) if (guard.activation === activation) {
         const reason = guard.check();
         if (reason) throw new Error(reason);
@@ -516,7 +516,7 @@ export function createStudioDraftStore({
     }
     let next;
     try {
-      next = assertValidWorkbenchCollection(candidate);
+      next = assertValidCompositionCollection(candidate);
       if (next.profileAddress !== activeProfileAddress) return reject('invalid');
     } catch { return reject('invalid'); }
     if (!storage?.setItem) return reject('write_failed');
@@ -531,7 +531,7 @@ export function createStudioDraftStore({
     // Revoke the departing handle before publishing the arriving snapshot.
     if (changeContext) { activation++; transitionGuards.clear(); }
     currentRecord = deepFreeze(reuseUnchanged(currentRecord, next));
-    currentDraft = next.activeId === null ? null : deepFreeze(reuseUnchanged(currentDraft, projectWorkbenchDraft(currentRecord)));
+    currentDraft = next.activeId === null ? null : deepFreeze(reuseUnchanged(currentDraft, projectCompositionDraft(currentRecord)));
     acceptedRaw = raw;
     recordState = Object.freeze({ status: SYSTEM_WORKFLOW_RECORD_STATUS.VALID });
     generation++;
@@ -539,7 +539,7 @@ export function createStudioDraftStore({
     notify();
     return true;
   }
-  /** @param {unknown} candidate @param {import('../../types/workbench.js').CommitOptions} [options] @param {ReturnType<typeof load> | null} [recovered] @param {boolean} [restore] @param {(() => void) | null} [acceptHistory] */
+  /** @param {unknown} candidate @param {import('../../types/studio.js').CommitOptions} [options] @param {ReturnType<typeof load> | null} [recovered] @param {boolean} [restore] @param {(() => void) | null} [acceptHistory] */
   function commit(candidate, { expectedGeneration, historyLabel, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
       if (!writeAccess()) return reject('editor_unavailable');
       if (expectedGeneration !== generation || (!currentDraft && !restore)) return reject('stale');
@@ -548,7 +548,7 @@ export function createStudioDraftStore({
         const before = historyPresentation ? { ...currentDraft, canvas: historyPresentation } : recovered?.draft || currentDraft;
         if (!restore && candidate && typeof candidate === 'object' && Object.hasOwn(candidate, 'composition')) return reject('invalid');
         const next = restore ? currentStudioDraft(candidate) : acceptHistory ? candidate : reconcileCompositionCells(before,
-          reconcileArtworkLayers(before, reconcileRemovedWorkbenchMembers(before, candidate)), cellReconciliation);
+          reconcileArtworkLayers(before, reconcileRemovedSpaceMembers(before, candidate)), cellReconciliation);
         validated = validateStoredDraft(next, activeProfileAddress).value;
       } catch { return reject('invalid'); }
       if (!validated) return reject('invalid');
@@ -563,24 +563,24 @@ export function createStudioDraftStore({
       } catch { return reject('read_failed'); }
       const baseRecord = recovered?.record || currentRecord;
       let nextRecord = draft;
-      if (isWorkbenchCollection(baseRecord)) {
+      if (isCompositionCollection(baseRecord)) {
         try {
-          nextRecord = replaceWorkbenchDraft(baseRecord, workbenchId(), draft);
-          nextRecord.shared = reuseUnchanged(/** @type {WorkbenchCollection} */ (baseRecord).shared, nextRecord.shared);
+          nextRecord = replaceCompositionDraft(baseRecord, compositionId(), draft);
+          nextRecord.shared = reuseUnchanged(/** @type {CompositionCollection} */ (baseRecord).shared, nextRecord.shared);
           // The base is already validated and frozen (including on recovery).
           // Only this validated draft can replace its active content. Unchanged
           // compositions need no new validation or copies. A shared change can
           // affect every projection, including its byte limit, so validate all.
-          if (nextRecord.shared !== /** @type {WorkbenchCollection} */ (baseRecord).shared)
-            nextRecord = assertValidWorkbenchCollection(nextRecord);
+          if (nextRecord.shared !== /** @type {CompositionCollection} */ (baseRecord).shared)
+            nextRecord = assertValidCompositionCollection(nextRecord);
         }
         catch { return reject('invalid'); }
       }
       const raw = JSON.stringify(nextRecord);
       // UTF-8 uses at most three bytes per UTF-16 code unit. Avoid allocating a
       // full encoded collection when that upper bound already fits the limit.
-      if (isWorkbenchCollection(nextRecord) && raw.length * 3 > WORKBENCH_COLLECTION_LIMIT
-        && new TextEncoder().encode(raw).length > WORKBENCH_COLLECTION_LIMIT) return reject('invalid');
+      if (isCompositionCollection(nextRecord) && raw.length * 3 > COMPOSITION_COLLECTION_LIMIT
+        && new TextEncoder().encode(raw).length > COMPOSITION_COLLECTION_LIMIT) return reject('invalid');
       // A destructive composition edit captures the departing live layout for
       // Undo in this same write. It cannot mutate content or claim a prior save.
       const historyBefore = historyPresentation ? validateStoredDraft({ ...currentDraft, canvas: historyPresentation }, activeProfileAddress).value

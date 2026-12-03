@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
+import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { normalizeCropForMask } from '../artwork/focus/focusCrop.js';
 import { createStudioCropPanGesture, updateStudioCropPanGesture, SYSTEM_WORKFLOW_DEFAULT_CROP } from '../studio/saving/studioCrop.js';
 import './thumbnailCrop.css';
@@ -14,12 +14,12 @@ export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCa
   };
   const update = value => setCrop(normalizeCropForMask(value, mask(), model.area));
   const value = crop || SYSTEM_WORKFLOW_DEFAULT_CROP;
-  return <form className="workbench-thumbnail-crop" onKeyDown={event => {
+  return <form className="space-thumbnail-crop" onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancel(); }
   }} onSubmit={event => { event.preventDefault(); try { onSave(crop); } catch (failure) { setError(failure.message); } }}>
     <h2>Thumbnail crop</h2>
     <p id="thumbnail-crop-help">Drag to position, then zoom to frame the thumbnail. Arrow keys also move it.</p>
-    <button ref={preview} type="button" className="workbench-thumbnail-crop-preview" aria-label="Reposition thumbnail" aria-describedby="thumbnail-crop-help"
+    <button ref={preview} type="button" className="space-thumbnail-crop-preview" aria-label="Reposition thumbnail" aria-describedby="thumbnail-crop-help"
       style={{ '--thumbnail-ratio': ratio }}
       onPointerDown={event => {
         if (event.button !== 0) return;
@@ -44,14 +44,14 @@ export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCa
         const current = normalizeCropForMask(value, mask(), model.area);
         update({ ...current, x: Math.max(0, Math.min(1, current.x + direction[0] * step)), y: Math.max(0, Math.min(1, current.y + direction[1] * step)) });
       }}>
-      <WorkbenchOverviewPreview model={model} name={selected.name} thumbnail crop={crop} />
+      <CompositionOverviewPreview model={model} name={selected.name} thumbnail crop={crop} />
     </button>
-    <label className="workbench-thumbnail-crop-zoom"><span>Zoom <output>{Math.round(value.zoom * 100)}%</output></span>
+    <label className="space-thumbnail-crop-zoom"><span>Zoom <output>{Math.round(value.zoom * 100)}%</output></span>
       <input type="range" aria-label="Thumbnail zoom" min="1" max="4" step=".05" value={value.zoom} onChange={event => update({ ...value, zoom: Number(event.target.value) })} /></label>
-    <p className="workbench-thumbnail-crop-note">Only the gallery thumbnail changes. Your full canvas stays intact.</p>
+    <p className="space-thumbnail-crop-note">Only the gallery thumbnail changes. Your full canvas stays intact.</p>
     {error && <p role="alert">{error}</p>}
-    <div className="workbench-overview-actions">
-      <button type="submit" className="workbench-overview-primary">Save crop</button>
+    <div className="composition-overview-actions">
+      <button type="submit" className="composition-overview-primary">Save crop</button>
       <button type="button" onClick={() => setCrop(null)}>Auto fill</button>
       <button type="button" onClick={onCancel}>Cancel</button>
     </div>

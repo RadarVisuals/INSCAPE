@@ -1,7 +1,7 @@
-import { resolveWorkbenchDestination } from '../studio/saving/domain/cameraPoints.js';
+import { resolveCameraPoint } from '../studio/saving/domain/cameraPoints.js';
 import { createProfileDocumentAssetDossier } from '../profile/profileDocumentAssetDossier.js';
 export const canvasDestinations = draft => (draft.cameraPoints?.destinations || []).map(item => ({
-  id: item.id, name: item.name, view: resolveWorkbenchDestination(item, draft),
+  id: item.id, name: item.name, view: resolveCameraPoint(item, draft),
 }));
 
 // Keep source metadata separate from the composition and retain every placement.

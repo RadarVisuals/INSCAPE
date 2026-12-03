@@ -1,7 +1,7 @@
 import { resolveLibraryImageAsset } from '../../library/resolveLibraryImageAsset.js';
 import { IMAGE_FILL_CROP } from './imageModule.js';
 
-// Both a new Workbench Image and replacement artwork retain the Library source.
+// Both a new Space Image and replacement artwork retain the Library source.
 // Bento requests a complete, centred image; ordinary canvas insertion keeps Fill.
 export async function resolveImageLibraryArtwork(input, decoded, fitInside = false) {
   const asset = await resolveLibraryImageAsset(input, decoded);

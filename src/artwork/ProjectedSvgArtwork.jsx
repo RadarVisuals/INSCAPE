@@ -150,7 +150,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
         if (!active || !target) return;
         setLift(projection.viewport);
         // Map the inspection viewport into the unchanged containing block.
-        // Both may be scaled (Workbench zoom, Image density, Display zoom).
+        // Both may be scaled (Zoom, Image density, Display zoom).
         // Measure only when geometry changes, never on animation frames.
         paintHost.style.width = `${projection.viewport.width}px`;
         paintHost.style.height = `${projection.viewport.height}px`;

@@ -2,7 +2,7 @@ import { keeperReaction } from './keeperReactions.js';
 import { keeperMetadataReference } from './keeperMetadata.js';
 
 // Modules explicitly expose title, source and token cues for their rendered art.
-// Read only this Keeper's Workbench at Send time; never scrape text documents,
+// Read only this Keeper's Space at Send time; never scrape text documents,
 // account panels, private metadata or other browser tabs.
 export function captureKeeperScene(host, origin, pointer, { gestures, shareArtwork, layered, reducedMotion, selectedModuleIds = [] }) {
   const win = host?.ownerDocument.defaultView;
@@ -20,9 +20,9 @@ export function captureKeeperScene(host, origin, pointer, { gestures, shareArtwo
   };
   const modules = new Set(shareArtwork && Array.isArray(selectedModuleIds) ? selectedModuleIds.slice(0, 128) : []);
   const nodes = shareArtwork && host ? [...host.querySelectorAll('[data-artwork-context-id][data-artwork-context-title]')].slice(0, 128) : [];
-  // Workbench module selection takes precedence over retained selections inside
+  // Space module selection takes precedence over retained selections inside
   // other Displays. Both are read from their existing owners, only at Send time.
-  const selected = node => modules.size ? modules.has(node.closest?.('[data-workbench-view-id]')?.dataset.workbenchViewId)
+  const selected = node => modules.size ? modules.has(node.closest?.('[data-space-view-id]')?.dataset.spaceViewId)
     : Boolean(node.closest?.('[data-artwork-context-selected="true"]'));
   const selectedCount = nodes.filter(selected).length;
   const selection = { kind: modules.size ? 'modules' : selectedCount ? 'artworks' : 'none', count: modules.size || selectedCount };
@@ -34,7 +34,7 @@ export function captureKeeperScene(host, origin, pointer, { gestures, shareArtwo
       || Math.hypot(a.point.x - origin.x, a.point.y - origin.y) - Math.hypot(b.point.x - origin.x, b.point.y - origin.y)).slice(0, 8);
   if (selection.kind !== 'none') {
     const shared = candidates.filter(item => item.selected);
-    const represented = new Set(shared.map(item => item.node.closest?.('[data-workbench-view-id]')?.dataset.workbenchViewId));
+    const represented = new Set(shared.map(item => item.node.closest?.('[data-space-view-id]')?.dataset.spaceViewId));
     selection.complete = nodes.length < 128 && shared.length === selectedCount && (!modules.size || represented.size === modules.size);
   }
   const scene = { gestures, layered, reducedMotion, pointer: Boolean(pointer), ...(shareArtwork && { selection }),

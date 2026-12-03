@@ -26,8 +26,8 @@ export default function EditorPanelLayer({
   profileAddress,
   onClose,
   panels,
-  workbenchPreferences,
-  onWorkbenchPreferencesChange,
+  spacePreferences,
+  onSpacePreferencesChange,
   backupControls,
   canvasGuides = true,
 }) {
@@ -52,14 +52,14 @@ export default function EditorPanelLayer({
             aria-label="Backup"
             data-workflow-material="tactile"
             data-workflow-finish="flat"
-            className="workbench-tool-panel system-workflow__settings system-workflow__motion-panel"
+            className="space-tool-panel system-workflow__settings system-workflow__motion-panel"
             inert={show('backup').phase === 'closing' ? '' : undefined}
           >
-            <header className="workbench-tool-panel-header">
+            <header className="space-tool-panel-header">
               <h2>Backup</h2>
               <button
                 type="button"
-                className="workbench-tool-panel-close"
+                className="space-tool-panel-close"
                 aria-label="Close Backup"
                 onClick={onClose}
               >
@@ -79,9 +79,9 @@ export default function EditorPanelLayer({
             profileAddress={profileAddress}
             canvasGuides={canvasGuides}
             onClose={onClose}
-            onWorkbenchPreferencesChange={onWorkbenchPreferencesChange}
+            onSpacePreferencesChange={onSpacePreferencesChange}
             phase={show('settings').phase}
-            workbenchPreferences={workbenchPreferences}
+            spacePreferences={spacePreferences}
           />
         </PanelPresence>
       )}

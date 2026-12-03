@@ -4,8 +4,8 @@ import {
   clampEditorWindowHeight,
   clampEditorWindowPosition,
   presentationBoardAdjacentWindowGeometry,
-  resizeWorkbenchWindow,
-  workbenchResizeControl,
+  resizeSpaceWindow,
+  spaceResizeControl,
 } from './editorWindowGeometry.js';
 
 test('all visible resize marks are inside their pointer targets, centred at normal sizes', () => {
@@ -13,7 +13,7 @@ test('all visible resize marks are inside their pointer targets, centred at norm
   for (const size of [8, 32, 80, 240]) {
     const screen = { left: 120, top: 120, width: size, height: size };
     for (const edge of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
-      const control = workbenchResizeControl(edge, screen, viewport);
+      const control = spaceResizeControl(edge, screen, viewport);
       const x = parseFloat(control['--resize-mark-x']), y = parseFloat(control['--resize-mark-y']);
       assert.ok(x >= 0 && x + 8 <= 28 && y >= 0 && y + 8 <= 28, `${edge}: ${size}px visible mark falls outside click target`);
       if (size >= 56) assert.deepEqual([x, y], [10, 10], `${edge}: click target is centred on the visible mark`);
@@ -25,15 +25,15 @@ test('each resize edge preserves its opposite edge and enforces minimum dimensio
   const frame = { left: 120, top: 180, width: 360, height: 420 };
   const minimum = { width: 180, height: 100 }, bounds = { left: 8, top: 8, right: 7992, bottom: 7992 };
   for (const edge of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
-    const next = resizeWorkbenchWindow(frame, edge, { x: 80, y: 40 }, minimum, bounds);
+    const next = resizeSpaceWindow(frame, edge, { x: 80, y: 40 }, minimum, bounds);
     assert.equal(edge.includes('w') ? next.left + next.width : next.left, edge.includes('w') ? 480 : 120);
     assert.equal(edge.includes('n') ? next.top + next.height : next.top, edge.includes('n') ? 600 : 180);
     assert.equal(next.width, frame.width + (edge.includes('w') ? -80 : edge.includes('e') ? 80 : 0));
     assert.equal(next.height, frame.height + (edge.includes('n') ? -40 : edge.includes('s') ? 40 : 0));
-    const smallest = resizeWorkbenchWindow(frame, edge, { x: edge.includes('w') ? 9999 : -9999, y: edge.includes('n') ? 9999 : -9999 }, minimum, bounds);
+    const smallest = resizeSpaceWindow(frame, edge, { x: edge.includes('w') ? 9999 : -9999, y: edge.includes('n') ? 9999 : -9999 }, minimum, bounds);
     assert.ok(smallest.width >= 180 && smallest.height >= 100);
   }
-  assert.deepEqual(resizeWorkbenchWindow(frame, 'nw', { x: -9999, y: -9999 }, minimum, bounds), { left: 8, top: 8, width: 472, height: 592 });
+  assert.deepEqual(resizeSpaceWindow(frame, 'nw', { x: -9999, y: -9999 }, minimum, bounds), { left: 8, top: 8, width: 472, height: 592 });
 });
 
 test('a free corner never snaps an axis the pointer did not move', () => {
@@ -41,7 +41,7 @@ test('a free corner never snaps an axis the pointer did not move', () => {
   const bounds = { left: 0, top: 0, right: 1000, bottom: 1000 };
   for (const edge of ['nw', 'ne', 'sw', 'se']) for (const axis of ['x', 'y']) {
     const calls = [];
-    const resized = resizeWorkbenchWindow(frame, edge, { x: axis === 'x' ? 10 : 0, y: axis === 'y' ? 10 : 0 },
+    const resized = resizeSpaceWindow(frame, edge, { x: axis === 'x' ? 10 : 0, y: axis === 'y' ? 10 : 0 },
       { width: 8, height: 8 }, bounds, (a, side, value) => { calls.push(a); return Math.round(value / 24) * 24; });
     assert.deepEqual(calls, [axis]);
     assert.equal(resized[axis === 'x' ? 'height' : 'width'], frame[axis === 'x' ? 'height' : 'width']);
@@ -57,8 +57,8 @@ test('odd-size resize marks align to physical pixels without moving hit targets 
     { left: 8.8, top: 9.6, width: 8.8, height: 9.6 },
   ]) for (const edge of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
     const original = structuredClone(screen);
-    const control = workbenchResizeControl(edge, screen, viewport, density);
-    const baseline = workbenchResizeControl(edge, screen, viewport, 1);
+    const control = spaceResizeControl(edge, screen, viewport, density);
+    const baseline = spaceResizeControl(edge, screen, viewport, 1);
     assert.deepEqual([control.left, control.top], [baseline.left, baseline.top], 'hit target stays at the actual resize anchor');
     const mark = { x: parseFloat(control['--resize-mark-x']), y: parseFloat(control['--resize-mark-y']) };
     for (const [axis, start] of [['x', 'left'], ['y', 'top']]) {
@@ -70,7 +70,7 @@ test('odd-size resize marks align to physical pixels without moving hit targets 
   }
 });
 
-test('detached Workbench windows reclamp from wide to narrow using their measured size', () => {
+test('detached space windows reclamp from wide to narrow using their measured size', () => {
   assert.deepEqual(clampEditorWindowPosition(
     { x: 1122, y: 72 }, { width: 286, height: 187 }, { width: 390, height: 668 },
   ), { x: 96, y: 72 });

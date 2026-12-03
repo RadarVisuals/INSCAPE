@@ -1,21 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../studio/saving/domain/studioDraft.js';
-import { createWorkbenchCollection, appendWorkbench } from '../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition } from '../studio/saving/domain/compositionCollection.js';
 import { buildCompositionPublication, compositionPublicationCandidates } from '../publication/domain/compositionPublication.js';
 import { createArticle } from '../studio/text/domain/article.js';
 import { publishedPresentationSnapshot, resolvePresentationSource, resolvePresentationDestination } from './presentationSources.js';
-import { createDefaultWorkbenchPresentation, createTextPresentation } from '../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout, createTextPresentation } from '../publication/domain/canvasLayout.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 function fixture() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'one' });
   draft.texts = [{ id: 'text:story', visibility: 'PUBLIC', article: createArticle('First') },
     { id: 'text:static', visibility: 'PUBLIC', article: createArticle('Static') }];
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: [createTextPresentation('text:story'), createTextPresentation('text:static', 1)] };
-  let record = createWorkbenchCollection(draft);
-  record = appendWorkbench(record, 'composition:other', 'Other canvas', draft);
-  record = appendWorkbench(record, 'composition:private', 'Private canvas', draft);
+  draft.canvas = { ...createDefaultCanvasLayout(), texts: [createTextPresentation('text:story'), createTextPresentation('text:static', 1)] };
+  let record = createCompositionCollection(draft);
+  record = appendComposition(record, 'composition:other', 'Other canvas', draft);
+  record = appendComposition(record, 'composition:private', 'Private canvas', draft);
   return { draft, record };
 }
 function publish(record, selectedIds, previousDocument = null) {

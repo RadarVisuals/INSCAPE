@@ -1,10 +1,10 @@
 import { saveKeeperDock } from '../../keeper/keeperSession.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
 import { editCellSlides, slideIndex, slideKey, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { moveCompositionBentoCell, placeCompositionBentoCells } from './compositionBentoInsertion.js';
-import { bindWorkbenchTextRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
+import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { resizeCompositionBentoFrame, setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine } from './compositionBento.js';
@@ -21,7 +21,7 @@ const lockedLayerError = () => Object.assign(new Error('Unlock this layer before
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const moduleKeys = ['imageModules', 'texts', 'shapes'];
 // Preserve host-only values when capturing a Composition edit.
-const compositionWorkbench = (presentation, saved) => {
+const compositionSpace = (presentation, saved) => {
   const next = { ...presentation };
   for (const key of ['companions', 'lockedLayerIds']) {
     if (Object.hasOwn(saved, key)) next[key] = saved[key]; else delete next[key];
@@ -31,9 +31,9 @@ const compositionWorkbench = (presentation, saved) => {
 const recordIds = draft => moduleKeys.flatMap(key => (draft[key] || []).map(item => item.id));
 
 export function createCompositionEditorScope(rootStore, options = {}) {
-  const documentId = options.documentId ?? rootStore.getWorkbenchId();
-  if (documentId !== rootStore.getWorkbenchId()) throw new Error('Reopen the composition to edit it.');
-  const underlying = rootStore.getWorkbenchScope();
+  const documentId = options.documentId ?? rootStore.getCompositionId();
+  if (documentId !== rootStore.getCompositionId()) throw new Error('Reopen the composition to edit it.');
+  const underlying = rootStore.getCompositionScope();
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
   let slidePositions = {};
@@ -103,7 +103,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!writable()) throw new Error('This composition is no longer active.');
     const generation = underlying.getGeneration(), original = underlying.getSnapshot();
     const before = presentation ? reconcileCompositionCells(original,
-      { ...original, canvas: compositionWorkbench(structuredClone(presentation), original.canvas) }) : original;
+      { ...original, canvas: compositionSpace(structuredClone(presentation), original.canvas) }) : original;
     const composition = make(before);
     if (changesLockedArtwork(original, composition)) throw lockedLayerError();
     if (same(composition, original)) return true;
@@ -121,10 +121,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     keeper: Object.freeze({
       records: () => current() ? underlying.getSnapshot().companions : undefined,
       save: (expected, changes) => writable() && saveKeeperDock(rootStore, profile, expected, changes),
-      remove: expected => writable() && removeWorkbenchModule(rootStore, profile, 'keeper', expected),
+      remove: expected => writable() && removeCompositionModule(rootStore, profile, 'keeper', expected),
     }),
     isCurrent: current, hasWriteAccess: writable,
-    getProfileAddress: () => profile, getWorkbenchId: () => documentId, getRecoveryContext: () => documentId,
+    getProfileAddress: () => profile, getCompositionId: () => documentId, getRecoveryContext: () => documentId,
     getSnapshot: read, getDraft: () => structuredClone(read()), getGeneration: underlying.getGeneration,
     getHistory: underlying.getHistory, getRecordState: underlying.getRecordState, getLastCommitFailure: () => commitFailure || underlying.getLastCommitFailure(),
     whenCommitted: underlying.whenCommitted,
@@ -150,14 +150,14 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     },
     undo: () => writable() && underlying.undo(), redo: () => writable() && underlying.redo(),
     beginHistoryGroup: () => writable() && underlying.beginHistoryGroup(), endHistoryGroup: () => writable() && underlying.endHistoryGroup(),
-    isCollection: underlying.isCollection, listWorkbenches: underlying.listWorkbenches,
+    isCollection: underlying.isCollection, listCompositions: underlying.listCompositions,
     restoreBackup: underlying.restoreBackup,
-    createWorkbench: underlying.createWorkbench, deleteWorkbench: underlying.deleteWorkbench,
-    switchWorkbench: underlying.switchWorkbench, renameWorkbench: underlying.renameWorkbench,
-    leaveWorkbench: underlying.leaveWorkbench,
-    guardWorkbenchTransition: check => {
+    createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
+    switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,
+    leaveSpace: underlying.leaveSpace,
+    guardSpaceTransition: check => {
       guards.add(check);
-      const stop = underlying.guardWorkbenchTransition(check);
+      const stop = underlying.guardSpaceTransition(check);
       return () => { guards.delete(check); stop(); };
     },
     getCells: () => { read(); return current() ? snapshot.cells : []; },
@@ -251,6 +251,6 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!current()) { editingCell = null; return; }
     read(); listeners.forEach(listener => listener());
   });
-  bindWorkbenchTextRecovery(api);
+  bindTextWindowRecovery(api);
   return api;
 }

@@ -84,20 +84,20 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
 }
 
 export default function PublishedProfileBoundary({
-  address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations, onReturnToWorkbench,
+  address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations, onReturnToSpace,
   onManageWorks, onNewComposition, onEditComposition, onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
-  const returnToWorkbench = ownProfile ? onReturnToWorkbench : null;
+  const returnToSpace = ownProfile ? onReturnToSpace : null;
   const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;
-  const editComposition = returnToWorkbench ? onEditComposition : undefined;
-  const createComposition = returnToWorkbench ? onNewComposition : undefined;
-  const manageWorks = returnToWorkbench ? onManageWorks : undefined;
+  const editComposition = returnToSpace ? onEditComposition : undefined;
+  const createComposition = returnToSpace ? onNewComposition : undefined;
+  const manageWorks = returnToSpace ? onManageWorks : undefined;
   const navigation = { onManageWorks: manageWorks, onNewComposition: createComposition, account: connectedProfile, ownerDestinations, onConnect, onDisconnect, onOpenWriting, onOpenOverview, onOpenCanvas,
-    onReturnToWorkbench: returnToWorkbench, onEditComposition: editComposition };
-  const reviewReplacement = returnToWorkbench && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
+    onReturnToSpace: returnToSpace, onEditComposition: editComposition };
+  const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
   if (!visibleDocument) return <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
     state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement} onNewComposition={createComposition} onManageWorks={manageWorks}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}

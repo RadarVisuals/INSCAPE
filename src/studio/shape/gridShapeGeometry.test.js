@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gridShapeFrame, wholeGridCells } from './gridShapeGeometry.js';
-import { resizeWorkbenchWindow } from '../editor/editorWindowGeometry.js';
+import { resizeSpaceWindow } from '../editor/editorWindowGeometry.js';
 
 test('growing completes the last cell, shrinking removes whole cells and exact dimensions stay exact', () => {
   assert.equal(wholeGridCells(4000, 24), 4008);
@@ -11,11 +11,11 @@ test('growing completes the last cell, shrinking removes whole cells and exact d
   assert.equal(wholeGridCells(1, 24), 24);
   assert.equal(wholeGridCells(300.00000000001, 12.5), 300);
 });
-test('every resize edge retains its opposite anchor and uses complete cells at the workbench boundary', () => {
+test('every resize edge retains its opposite anchor and uses complete cells at the canvas boundary', () => {
   const original = { left: 103, top: 207, width: 288, height: 288 };
   const bounds = { left: 8, top: 8, right: 3992, bottom: 3992 };
   for (const edge of ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se']) {
-    const candidate = resizeWorkbenchWindow(original, edge, { x: 47, y: 61 }, { width: 24, height: 24 }, bounds);
+    const candidate = resizeSpaceWindow(original, edge, { x: 47, y: 61 }, { width: 24, height: 24 }, bounds);
     const result = gridShapeFrame(candidate, 24, { edge, bounds });
     assert.equal(result.width % 24, 0); assert.equal(result.height % 24, 0);
     assert.equal(edge.includes('w') ? result.left + result.width : result.left, edge.includes('w') ? 391 : 103);

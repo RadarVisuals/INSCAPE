@@ -11,7 +11,7 @@ import { resizeCompositionCell, setCompositionCellSize } from './compositionCell
 import { moveCompositionBentoCell } from './compositionBentoInsertion.js';
 import { pushCompositionCellFrames } from './compositionCellPush.js';
 import { addTextModule } from '../text/textSession.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 
 const profile = '0x' + '7'.repeat(40);
 function fixture() {
@@ -81,7 +81,7 @@ test('shrinking, moving into an empty gap and deleting never compact neighbours'
   f.edit('moveCell', a, { left: 24, top: 500 });
   for (const id of [b, c]) assert.deepEqual(compositionModuleWindow(f.scope.getComposition(), id), compositionModuleWindow(before, id));
   const moved = f.scope.getComposition();
-  assert.ok(removeWorkbenchModule(f.scope, profile, 'shape', moved.shapes.find(item => item.id === a)));
+  assert.ok(removeCompositionModule(f.scope, profile, 'shape', moved.shapes.find(item => item.id === a)));
   for (const id of [b, c]) assert.deepEqual(compositionModuleWindow(f.scope.getComposition(), id), compositionModuleWindow(before, id));
   assert.deepEqual(f.scope.getComposition().canvas.area, moved.canvas.area);
   history(f, moved, f.scope.getComposition());

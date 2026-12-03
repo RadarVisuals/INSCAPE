@@ -33,6 +33,6 @@ export function applyDraftChanges(draft, changes, direction) {
 export function draftChangeLabel(changes) {
   const key = changes[0]?.path[0];
   return ({ texts: 'Edit · Text', imageModules: 'Edit · Image', shapes: 'Edit · Shape', companions: 'Edit · Keeper',
-    identityPresentation: 'Edit · Identity', canvas: 'Edit · Workbench',
+    identityPresentation: 'Edit · Identity', canvas: 'Edit · Canvas',
     appearance: 'Edit appearance' })[key] || 'Edit';
 }

@@ -21,7 +21,7 @@ export function SharedDisplayToolsLauncher({ readOnly = false, onOpen }) {
       setAnchor(anchor ? null : { x: rect.left, y: rect.top });
     }}><Wrench size={14} /><span>Tools</span></button>
     {anchor && createPortal(<RackMenu anchor={anchor} commands={displayToolCommands(readOnly)}
-      label="Workbench tools"  returnFocus={trigger.current}
+      label="Tools"  returnFocus={trigger.current}
       onClose={() => setAnchor(null)} onCommand={id => {
         onOpen?.();
         tools.command(id.slice(5), true, trigger.current);
@@ -101,7 +101,7 @@ export function MetadataDockContent() {
   const host = useCallback(node => registerHost('metadata', node), [registerHost]);
   const available = tools.isAvailable('metadata');
   return <div>
-    {!available && <p className="workbench-tools-empty">Select one artwork with source information.</p>}
+    {!available && <p className="space-tools-empty">Select one artwork with source information.</p>}
     <div ref={host} data-shared-tool="metadata" hidden={!available} />
   </div>;
 }

@@ -5,19 +5,19 @@ import { createStudioComposition, currentStudioDraft } from '../../studio/saving
 import { validCompositionArtwork as validComposition } from '../../studio/composition/compositionEditorDocument.js';
 import { validCompositionLinks } from './compositionLinks.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { createWorkbenchCollection, appendWorkbench, projectWorkbenchDraft } from '../../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition, projectCompositionDraft } from '../../studio/saving/domain/compositionCollection.js';
 import { createArticle } from '../../studio/text/domain/article.js';
 import { compositionPublicationCandidates, buildCompositionPublication } from './compositionPublication.js';
 import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
-import { serializeWorkbenchBackup, parseWorkbenchBackup } from '../../studio/saving/workbenchBackup.js';
+import { serializeStudioBackup, parseStudioBackup } from '../../studio/saving/studioBackup.js';
 const profile = '0x' + '1'.repeat(40);
 const source = (moduleId = 'text:story', compositionId = 'composition:second') => ({ profileAddress: profile, compositionId, moduleId });
 const link = () => ({ id: 'link:story', kind: 'source', source: source(), destination: null });
 const withLink = () => {
   const draft = createEmptyStudioDraft(profile, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
-  const record = appendWorkbench(createWorkbenchCollection(draft), 'composition:second', 'Second canvas', currentStudioDraft(draft));
+  const record = appendComposition(createCompositionCollection(draft), 'composition:second', 'Second canvas', currentStudioDraft(draft));
   const composition = createStudioComposition('bento');
   composition.links = [link()];
   composition.cells[0].content = link().id;
@@ -66,7 +66,7 @@ test('link edits use canonical save, undo, redo, quota failure, reload and priva
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { if (fail) throw Error('full'); values.set(key, value); }, removeItem: key => values.delete(key) };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
   assert.equal(root.restoreBackup(withLink(), { expectedGeneration: root.getGeneration() }), true);
-  const store = root.getWorkbenchScope(), original = store.getSnapshot();
+  const store = root.getCompositionScope(), original = store.getSnapshot();
   const edited = { ...original, links: [{ ...link(), source: source('text:missing') }] };
   const saveComposition = (scope, before, next) => {
     if (!scope.isCurrent() || !scope.commitCompletedOperation(next, { expectedGeneration: scope.getGeneration() }))
@@ -78,8 +78,8 @@ test('link edits use canonical save, undo, redo, quota failure, reload and priva
   assert.equal(store.undo(), true); assert.deepEqual(store.getSnapshot(), original);
   assert.equal(store.redo(), true); assert.deepEqual(store.getSnapshot(), edited);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), edited);
-  const backup = parseWorkbenchBackup(serializeWorkbenchBackup(root.getBackupSnapshot()), profile);
-  assert.deepEqual(projectWorkbenchDraft(backup.draft), edited);
+  const backup = parseStudioBackup(serializeStudioBackup(root.getBackupSnapshot()), profile);
+  assert.deepEqual(projectCompositionDraft(backup.draft), edited);
   const restored = createStudioDraftStore({ profileAddress: profile, storage: { getItem: () => null, setItem: () => {} } });
   assert.equal(restored.restoreBackup(backup.draft, { expectedGeneration: restored.getGeneration() }), true);
   assert.deepEqual(restored.getSnapshot(), edited);

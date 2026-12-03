@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorPreferencesStore, editorPreferencesKey } from './editorPreferencesStore.js';
-import { validToolDockLayout, createToolDockLayout } from './workbenchToolDockState.js';
+import { validToolDockLayout, createToolDockLayout } from './spaceToolDockState.js';
 const storage = () => { const data = new Map(); return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }; };
 const make = (disk, profile = 'alice', more = {}) => createEditorPreferencesStore({ storage: disk, profile, delay: 100000, ...more });
 

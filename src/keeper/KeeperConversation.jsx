@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Settings2, X } from 'lucide-react';
-import { useWorkbenchView } from '../studio/editor/WorkbenchViewContext.js';
+import { useSpaceView } from '../studio/editor/SpaceViewContext.js';
 
 const KeeperAIConversation = import.meta.env.DEV ? lazy(() => import('./KeeperAIConversation.jsx')) : null;
 
@@ -15,7 +15,7 @@ export function KeeperConversation({
   cancelReaction,
   onPosition,
 }) {
-  const { navigationTop = 0 } = useWorkbenchView();
+  const { navigationTop = 0 } = useSpaceView();
   const panel = useRef(null),
     passage = useRef(null),
     closeButton = useRef(null),
@@ -154,7 +154,7 @@ export function KeeperConversation({
   return (
     <section
       ref={panel}
-      data-workbench-selection-tools
+      data-space-selection-tools
       className={`keeper-conversation${mode === 'ai' ? ' keeper-conversation--ai' : ''}`}
       role="dialog"
       aria-labelledby={titleId}

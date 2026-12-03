@@ -1,16 +1,16 @@
 import { createPortal } from 'react-dom';
-import { useWorkbenchArea } from '../studio/editor/WorkbenchAreaContext.jsx';
+import { useCanvasArea } from '../studio/editor/CanvasAreaContext.jsx';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
-import ToolPanel from '../studio/editor/WorkbenchToolPanel.jsx';
+import ToolPanel from '../studio/editor/SpaceToolPanel.jsx';
 import './profileLibraryPicker.css';
 
 const subscribeNone = () => () => {};
 
 // The host supplies explicit receivers. Browsing, click/drag threshold, fading,
-// cancellation and asynchronous destination capture are the Workbench's path.
+// cancellation and asynchronous destination capture are the Space's path.
 export default function ProfileLibraryPicker({ library, onClose, placementScope, placementTargetRef, preferences, framePreferences, boundsRef, initialTop = 16, selectionEnabled, active = true, onActivate, onPlacingChange, label = 'Choose Profile image', selectionAction = 'Use selected image' }) {
-  const { canvasHost } = useWorkbenchArea();
+  const { canvasHost } = useCanvasArea();
   const [localFrames, setLocalFrames] = useState({}), [placing, setPlacing] = useState(false);
   const frames = useSyncExternalStore(framePreferences?.subscribe || subscribeNone, framePreferences?.getSnapshot || (() => localFrames));
   const [initial] = useState(() => ({ left: 16, top: initialTop,
@@ -23,8 +23,8 @@ export default function ProfileLibraryPicker({ library, onClose, placementScope,
   };
   const handlePlacing = useCallback(next => { setPlacing(next); onPlacingChange?.(next); }, [onPlacingChange]);
   const panel = <ToolPanel title="Library" label="Library" closeLabel="Close Library" onClose={onClose} chrome="flat"
-    data-workflow-material="tactile" data-workflow-finish="flat" data-workbench-selection-tools
-    className={`composition-library-window workbench-tool-controls${placing ? ' is-placing' : ''}`}
+    data-workflow-material="tactile" data-workflow-finish="flat" data-space-selection-tools
+    className={`composition-library-window space-tool-controls${placing ? ' is-placing' : ''}`}
     frame={frames.library || initial} onFrameChange={updateFrame} boundsRef={boundsRef} active={active} onActivate={onActivate}
     minimumWidth={280} minimumHeight={300}>
     {renderHeader => <>{renderHeader()}<LibraryWorkspace className="composition-library" label={label} phase="open" resizable={false} overlayPlacement embedded

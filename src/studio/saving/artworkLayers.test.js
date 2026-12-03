@@ -8,8 +8,8 @@ import { buildCompositionDocument } from '../../publication/domain/profileDocume
 import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { addImageModule } from '../image/imageModuleSession.js';
-import { moveWorkbenchSelection } from './moveWorkbenchSelection.js';
-import { FIRST_WORKBENCH_ID } from './domain/workbenchCollection.js';
+import { moveSpaceSelection } from './moveSpaceSelection.js';
+import { FIRST_COMPOSITION_ID } from './domain/compositionCollection.js';
 function setup() {
   const values = new Map([[studioDraftKey(profile), JSON.stringify(layersDraft())]]);
   let fail = false;
@@ -124,10 +124,10 @@ test('additions append once; public order filters private content and never expo
 test('block movement is atomic, restores geometry and rejects failed storage', () => {
   const f = setup(); f.edit(group); const before = f.store.getDraft();
   const changes = before.canvas.imageModules.map(item => ({ id: item.id, left: item.position.left + 50, top: item.position.top + 30 }));
-  moveWorkbenchSelection(f.store, profile, changes, before.canvas);
+  moveSpaceSelection(f.store, profile, changes, before.canvas);
   assert.equal(f.store.getDraft().canvas.imageModules[1].position.left, 430);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
-  f.fail(true); assert.throws(() => moveWorkbenchSelection(f.store, profile, changes, before.canvas)); assert.deepEqual(f.store.getDraft(), before);
+  f.fail(true); assert.throws(() => moveSpaceSelection(f.store, profile, changes, before.canvas)); assert.deepEqual(f.store.getDraft(), before);
 });
 test('delete captures a live unsaved layout in the same write and Undo restores it', () => {
   const f = setup(), live = structuredClone(f.store.getDraft().canvas);
@@ -137,14 +137,14 @@ test('delete captures a live unsaved layout in the same write and Undo restores 
   assert.ok(f.store.redo()); assert.equal(f.store.getDraft().imageModules.length, 1);
 });
 
-test('order and blocks remain scoped to their Workbench through switching, Undo and reload', () => {
+test('order and blocks remain scoped to their space through switching, Undo and reload', () => {
   const f = setup(); f.edit(group); const a = f.store.getDraft();
-  const bId = f.store.createWorkbench('Studies'), imageId = addImageModule(f.store, profile);
+  const bId = f.store.createComposition('Studies'), imageId = addImageModule(f.store, profile);
   f.edit({ type: 'order', ids: [imageId], direction: 'front' });
   const b = f.store.getDraft();
-  assert.ok(f.store.switchWorkbench(FIRST_WORKBENCH_ID)); assert.deepEqual(f.store.getDraft(), a);
+  assert.ok(f.store.switchComposition(FIRST_COMPOSITION_ID)); assert.deepEqual(f.store.getDraft(), a);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().artworkLayers, layersDraft().artworkLayers);
-  assert.ok(f.store.switchWorkbench(bId)); assert.deepEqual(f.store.getDraft(), b);
+  assert.ok(f.store.switchComposition(bId)); assert.deepEqual(f.store.getDraft(), b);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft(), b);
 });
 
@@ -162,9 +162,9 @@ test('a private block member is filtered without losing local grouping on reconc
 test('block movement rejects a stale gesture and restores unsaved live positions with Undo', () => {
   const f = setup(); f.edit(group); const generation = f.store.getGeneration();
   f.edit({ type: 'order', ids: group.ids, direction: 'back' });
-  assert.throws(() => moveWorkbenchSelection(f.store, profile, [], f.store.getDraft().canvas, generation), /changed/);
+  assert.throws(() => moveSpaceSelection(f.store, profile, [], f.store.getDraft().canvas, generation), /changed/);
   const live = structuredClone(f.store.getDraft().canvas); live.imageModules[0].position.left = 800;
-  moveWorkbenchSelection(f.store, profile, [{ id: 'image:body', left: 850, top: 180 }, { id: 'image:eyes', left: 430, top: 280 }], live);
+  moveSpaceSelection(f.store, profile, [{ id: 'image:body', left: 850, top: 180 }, { id: 'image:eyes', left: 430, top: 280 }], live);
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft().canvas, live);
 });
 
@@ -174,7 +174,7 @@ test('moving a new Image captures its visible start without saving another Image
   const start = { left: 180, top: 140 };
   live.imageModules.push({ id, open: true, position: start });
   live.imageModules[0].position.left += 100;
-  const move = position => moveWorkbenchSelection(store, profile, [{ id, from: start, ...position }], live);
+  const move = position => moveSpaceSelection(store, profile, [{ id, from: start, ...position }], live);
   const generation = store.getGeneration();
   move(start);
   assert.equal(store.getGeneration(), generation);

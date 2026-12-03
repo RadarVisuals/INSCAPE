@@ -29,7 +29,7 @@ function EditingSession({ profileAddress, children, onView, viewLabel = 'View pu
       <header><span>INSCAPE</span><h1>{loading ? 'Checking editing access…' : 'This tab is view-only'}</h1></header>
       <div className="published-profile-status__body">
         <p role="status">{status === 'busy'
-          ? 'This profile is being edited in another tab. Close that editor or leave its Workbench before editing here.'
+          ? 'This profile is being edited in another tab. Close that editor or leave Studio before editing here.'
           : loading ? 'Checking whether this profile is open in another editor.'
             : status === 'released' ? 'Editing access was released when you left this page. Try editing here again.'
               : status === 'unavailable' ? 'The browser could not reserve editing access. Try again.'
@@ -38,7 +38,7 @@ function EditingSession({ profileAddress, children, onView, viewLabel = 'View pu
         <div className="published-profile-actions">
           {!loading && <button type="button" className="published-profile-retry" onClick={({ currentTarget: button }) => {
             // The recovery button is about to unmount. Keep keyboard focus in
-            // the stable destination while its Workbench finishes loading.
+            // the stable destination while its Space finishes loading.
             if (document.activeElement === button)
               button.closest('.application-interface')?.focus({ preventScroll: true });
             // The previous ready signal belongs to the recovery screen.

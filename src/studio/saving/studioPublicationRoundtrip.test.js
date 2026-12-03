@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStudioDraft } from './domain/studioComposition.js';
 import { assertValidStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
-import { createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createTextPresentation } from '../../publication/domain/canvasLayout.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument as restore } from '../../publication/domain/profileDocumentReconciliation.js';
 import { slideOf } from '../composition/cellSlides.js';

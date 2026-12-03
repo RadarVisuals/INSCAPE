@@ -3,14 +3,14 @@ import { Home } from 'lucide-react';
 import './navigator.css';
 
 export function NavigatorHome({ onClick, disabled, label = 'Fit canvas in view' }) {
-  return <button type="button" className="workbench-tool-panel-close" aria-label={label}
+  return <button type="button" className="space-tool-panel-close" aria-label={label}
     title={label} disabled={disabled} onClick={onClick}><Home size={16} strokeWidth={1.6} /></button>;
 }
 
 // Both the reference and the real camera use this pointer/keyboard contract.
 // The camera can paint just the view frame without rendering the miniature.
 export const NavigatorMap = forwardRef(function NavigatorMap({ view, frameSize, children, onViewChange,
-  onBegin, onEnd, readView, disabled = false, label = 'Navigate Workbench', className = '', clamp = value => Math.max(0, Math.min(100, value)) }, ref) {
+  onBegin, onEnd, readView, disabled = false, label = 'Navigate the space', className = '', clamp = value => Math.max(0, Math.min(100, value)) }, ref) {
   const node = useRef(null), frame = useRef(null), drag = useRef(null), latest = useRef(null);
   const [dragging, setDragging] = useState(false);
   latest.current = { view, onViewChange, onBegin, onEnd, readView, clamp, disabled };
@@ -81,7 +81,7 @@ export const NavigatorMap = forwardRef(function NavigatorMap({ view, frameSize, 
   </div>;
 });
 
-export const NavigatorZoom = forwardRef(function NavigatorZoom({ zoom, onChange, disabled, label = 'Workbench zoom' }, ref) {
+export const NavigatorZoom = forwardRef(function NavigatorZoom({ zoom, onChange, disabled, label = 'Zoom' }, ref) {
   const input = useRef(null), output = useRef(null);
   useEffect(() => { if (input.current) input.current.value = String(zoom); }, [zoom]);
   useImperativeHandle(ref, () => ({ paint(value) {

@@ -1,4 +1,4 @@
-/* Intrinsic colour-control layout also applies outside the Workbench host. */
+/* Intrinsic colour-control layout also applies outside the Space host. */
 .ds-colour-instructions { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ds-colour-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; width: 100%; }
 .ds-colour-sampling { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }

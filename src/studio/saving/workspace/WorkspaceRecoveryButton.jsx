@@ -8,7 +8,7 @@ export default function WorkspaceRecoveryButton({ profile, disabled = false }) {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   async function recover() {
     try {
-      const { serializeWorkspaceRecovery } = await import('../workbenchBackup.js');
+      const { serializeWorkspaceRecovery } = await import('../studioBackup.js');
       if (!mounted.current) return;
       download(serializeWorkspaceRecovery(profile), `inscape-workspace-recovery-${profile.slice(2, 10)}.json`);
       setMessage('Check your downloads for the private recovery file before closing this tab.');

@@ -26,7 +26,7 @@ export default function TextPaddingHandles({ article, frame, preview, onPreview,
   function cancel() {
     if (drag.current) { drag.current = null; onPreview(null); }
   }
-  return <div ref={surface} className="text-padding-handles" data-workbench-selection-tools>
+  return <div ref={surface} className="text-padding-handles" data-space-selection-tools>
     {sides.map((side, index) => {
       const mirrored = index % 2 ? transform.mirrorX : transform.mirrorY;
       const edge = sides[(index + (mirrored ? 2 : 0) + (transform.quarterTurns || 0)) % 4];

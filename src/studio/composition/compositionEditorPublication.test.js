@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { createStudioComposition, currentStudioDraft } from '../saving/domain/studioComposition.js';
 import { validCompositionArtwork as validComposition } from './compositionEditorDocument.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
-import { createWorkbenchCollection, appendWorkbench } from '../saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition } from '../saving/domain/compositionCollection.js';
 import { compositionPublicationCandidates, buildCompositionPublication } from '../../publication/domain/compositionPublication.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { publishedPresentationSnapshot, resolvePresentationSource } from '../../gallery/presentationSources.js';
-import { serializeWorkbenchBackup, parseWorkbenchBackup, summarizeWorkbenchBackup } from '../saving/workbenchBackup.js';
+import { serializeStudioBackup, parseStudioBackup, summarizeStudioBackup } from '../saving/studioBackup.js';
 import { createArticle } from '../text/domain/article.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 function fixture() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
-  const collection = appendWorkbench(createWorkbenchCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
+  const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
   const old = createStudioComposition('bento');
   old.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   old.cells[0].content = 'link:story';
@@ -58,8 +58,8 @@ test('private native cells do not expose linked references in public Composition
 
 test('native Composition can be backed up with the real canvas collection and summarized', () => {
   const record = fixture();
-  const restored = parseWorkbenchBackup(serializeWorkbenchBackup(record), profileAddress).draft;
+  const restored = parseStudioBackup(serializeStudioBackup(record), profileAddress).draft;
   assert.deepEqual(restored, record);
-  assert.match(summarizeWorkbenchBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Bento cells'));
+  assert.match(summarizeStudioBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Bento cells'));
 });
 

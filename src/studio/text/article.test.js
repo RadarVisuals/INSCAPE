@@ -6,11 +6,11 @@ import { addTextModule, saveTextModule } from './textSession.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
-import { createDefaultWorkbenchPresentation, createTextPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout, createTextPresentation } from '../../publication/domain/canvasLayout.js';
 import { validateStudioDraft } from '../saving/domain/studioDraft.js';
 import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
-import { captureWorkbenchPresentation } from '../editor/workbenchPresentationCapture.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
+import { captureCanvasLayout } from '../editor/canvasLayoutCapture.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;
@@ -172,16 +172,16 @@ test('selection size and tracking preserve old articles and survive save, undo, 
     assert.throws(() => assertArticle({ ...article, appearance: { ...article.appearance, titleLetterSpacing } }));
 });
 
-test('Text creation saves default and requested Workbench positions atomically', () => {
+test('Text creation saves default and requested space positions atomically', () => {
   const f = fixture(), first = addTextModule(f.store, profile);
   const before = f.store.getDraft();
   assert.deepEqual(before.canvas.texts, [createTextPresentation(first)], 'default placement is part of the saved document');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, before.canvas);
-  const workbench = createDefaultWorkbenchPresentation();
-  workbench.texts = [{ ...createTextPresentation(first), window: { left: 350, top: 400, width: 500, height: 300 } }];
-  const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: workbench });
+  const canvas = createDefaultCanvasLayout();
+  canvas.texts = [{ ...createTextPresentation(first), window: { left: 350, top: 400, width: 500, height: 300 } }];
+  const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: canvas });
   const draft = f.store.getDraft();
-  assert.deepEqual(draft.canvas.texts[0], workbench.texts[0], 'existing live layout survives creation');
+  assert.deepEqual(draft.canvas.texts[0], canvas.texts[0], 'existing live layout survives creation');
   assert.deepEqual(draft.canvas.texts[1], { id, open: true, window: { left: 1272, top: 930.25, width: 720, height: 680 } });
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, draft.canvas);
@@ -324,7 +324,7 @@ test('old draft stays unchanged; text edits save, reopen, undo and reject stale 
 test('publication omits excluded text and editor-only fields; restore retains missing local modules', () => {
   const f = fixture(); addTextModule(f.store, profile); addTextModule(f.store, profile);
   const draft = f.store.getDraft(); draft.texts[0].visibility = 'PUBLIC';
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
+  draft.canvas = { ...createDefaultCanvasLayout(), texts: draft.texts.map((t, i) => createTextPresentation(t.id, i)) };
   const doc = build(draft); assert.equal(doc.texts.length, 1); assert.equal(doc.canvas.texts.length, 1); assert.equal(Object.hasOwn(doc.texts[0], 'target'), false);
   const restored = reconcileStudioDraftFromProfileDocument(doc, draft);
   assert.equal(restored.texts.length, 2); assert.equal(Object.hasOwn(restored.texts[0], 'target'), false);
@@ -335,10 +335,10 @@ test('publication omits excluded text and editor-only fields; restore retains mi
 });
 test('host capture and deletion follow live membership; malformed optional fields return validation failures', () => {
   const f = fixture(); addTextModule(f.store, profile); const item = f.store.getDraft().texts[0];
-  const layout = { ...createDefaultWorkbenchPresentation(), texts: [createTextPresentation(item.id)] };
-  const capture = captureWorkbenchPresentation({ layout, texts: [], displayOpen: true, identityOpen: false, assetRecords: [] });
+  const layout = { ...createDefaultCanvasLayout(), texts: [createTextPresentation(item.id)] };
+  const capture = captureCanvasLayout({ layout, texts: [], displayOpen: true, identityOpen: false, assetRecords: [] });
   assert.deepEqual(capture.value.texts, []);
-  assert.ok(removeWorkbenchModule(f.store, profile, 'text', item)); assert.equal(f.store.getDraft().texts.length, 0); assert.ok(f.store.undo());
+  assert.ok(removeCompositionModule(f.store, profile, 'text', item)); assert.equal(f.store.getDraft().texts.length, 0); assert.ok(f.store.undo());
   const draft = f.store.getDraft(), doc = build(draft);
   for (const texts of [null, {}, [null], 'bad']) {
     assert.equal(validateStudioDraft({ ...draft, texts, canvas: { ...layout, texts } }).valid, false);

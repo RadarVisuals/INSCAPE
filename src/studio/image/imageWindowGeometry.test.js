@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { imageWindowGeometry, imageWindowPosition, resizeImageGeometry } from './imageWindowGeometry.js';
-import { workbenchResizeControl } from '../editor/editorWindowGeometry.js';
-import { modulePositionMatch } from '../editor/workbenchEdgeSnap.js';
+import { spaceResizeControl } from '../editor/editorWindowGeometry.js';
+import { modulePositionMatch } from '../editor/spaceEdgeSnap.js';
 
 test('free movement never resizes the projected canvas; all four snapped edges survive round trip', () => {
   for (const density of [1,1.25,2]) for (const scale of [.25,.33,.67,.99,1,1.01,1.37,2]) {
@@ -100,7 +100,7 @@ test('large Image resizing changes its visible size through the camera instead o
 test('Image resize targets fit inside the viewport without moving their marks or bringing offscreen controls into view', () => {
   const viewport = { width: 390, height: 844 }, screen = { left: 8, top: 8, width: 374, height: 120 };
   for (const edge of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
-    const control = workbenchResizeControl(edge, screen, viewport);
+    const control = spaceResizeControl(edge, screen, viewport);
     assert.ok(screen.left + control.left >= 0 && screen.left + control.left + 28 <= 390);
     assert.ok(screen.top + control.top >= 0 && screen.top + control.top + 28 <= 844);
     const x = edge.includes('w') ? 0 : edge.includes('e') ? screen.width : screen.width / 2;
@@ -109,7 +109,7 @@ test('Image resize targets fit inside the viewport without moving their marks or
     assert.equal(control.top + parseFloat(control['--resize-mark-y']) + 4, y);
   }
   const offscreen = { ...screen, left: -1000, top: -1000 };
-  const control = workbenchResizeControl('se', offscreen, viewport);
+  const control = spaceResizeControl('se', offscreen, viewport);
   assert.ok(offscreen.left + control.left + 28 < 0);
   assert.ok(offscreen.top + control.top + 28 < 0);
 });

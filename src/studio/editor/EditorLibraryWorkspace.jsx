@@ -15,7 +15,7 @@ const sourceFor = (asset) => asset?.previewSrc || asset?.src || asset?.imageUrl 
 const ownerLibraryPreviewRecords = new Map();
 
 export default function EditorLibraryWorkspace({ authoringLocked = false, categoryCommands, placementScope, data, onClose, phase, open = phase !== 'closing' && phase !== 'closed',
-  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, workbenchImageTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, selectionAction, selectionEnabled = true, onPlacingChange, header, embedded = false }) {
+  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, selectionAction, selectionEnabled = true, onPlacingChange, header, embedded = false }) {
   // Host closure invalidates pending drops immediately, before exit animation.
   const libraryClosed = !open;
   const workspace = useBrowserWorkspace(data, previewRecords, preferences, preferenceStore, !libraryClosed);
@@ -157,10 +157,10 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         const bounds = target.node.getBoundingClientRect();
         return { kind, label, rectangle: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height } };
       };
-      const workbench = workbenchImageTargetRef?.current;
-      const workbenchTarget = workbench?.targetAt?.(point);
+      const canvas = imageDropTargetRef?.current;
+      const spaceTarget = canvas?.targetAt?.(point);
       const moduleTarget = active.moduleTarget?.targetAt?.(point) || active.moduleTarget;
-      if (!workbenchTarget?.acceptsModuleSurface && moduleTarget && moduleAssetTargetRef?.current === active.moduleTarget && moduleTarget.node?.contains(hit)) {
+      if (!spaceTarget?.acceptsModuleSurface && moduleTarget && moduleAssetTargetRef?.current === active.moduleTarget && moduleTarget.node?.contains(hit)) {
         return { preview: () => surfacePreview(moduleTarget, 'module', moduleTarget.label),
           isCurrent: () => moduleAssetTargetRef?.current === active.moduleTarget
             && active.moduleTarget?.has?.(moduleTarget) !== false && moduleTarget.node?.isConnected,
@@ -168,7 +168,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       }
       // The native Composition scope can explicitly accept a cell's surface as
       // its canvas. Other modules still reject drops outside registered targets.
-      if (hit?.closest('[data-workbench-module]') && !workbenchTarget) return { preview: () => null, isCurrent: () => true,
+      if (hit?.closest('[data-space-module]') && !spaceTarget) return { preview: () => null, isCurrent: () => true,
         place: () => false, rejection: 'This module cannot accept artwork here.' };
       const shortcut = shortcutTargetRef?.current?.targetAt?.(point) || shortcutTargetRef?.current;
       if (shortcut?.node?.contains(hit)) {
@@ -178,10 +178,10 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
           place: () => shortcut.placeAsset(asset), rejection: 'This shortcut could not accept the artwork.' };
       }
       const placement = active.target?.targetAt?.(point);
-      const target = placement || workbenchTarget;
+      const target = placement || spaceTarget;
       if (!target) return null;
       return { preview: dimensions => target.previewAt(point, dimensions, options),
-        isCurrent: () => target.isCurrent?.() !== false && (placement || workbenchImageTargetRef?.current === workbench),
+        isCurrent: () => target.isCurrent?.() !== false && (placement || imageDropTargetRef?.current === canvas),
         place: (dimensions, preview, isCurrent) => dimensions && preview?.destination
           && target.placeAsset(asset, dimensions, preview.destination, isCurrent),
         reject: target.rejectDrop, rejection: 'Artwork could not be placed here.' };
@@ -271,9 +271,9 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   };
   useEffect(() => { cleanup(); setDropFeedback(null); }, [placementContext]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; cleanup(); }; }, []);
-  return <EditorWorkspaceShell className={`system-workflow__library system-workflow__library-editor workbench-editor-panel ${className}`} label={label} phase={phase}
-    header={header || (onClose && <header className="workbench-tool-panel-header system-workflow__library-header"><span>Library</span>
-      <button type="button" className="workbench-tool-panel-close" aria-label="Close Library" onClick={onClose}><X /></button></header>)} embedded={embedded} palette="editor"
+  return <EditorWorkspaceShell className={`system-workflow__library system-workflow__library-editor space-editor-panel ${className}`} label={label} phase={phase}
+    header={header || (onClose && <header className="space-tool-panel-header system-workflow__library-header"><span>Library</span>
+      <button type="button" className="space-tool-panel-close" aria-label="Close Library" onClick={onClose}><X /></button></header>)} embedded={embedded} palette="editor"
     style={libraryWidth === null ? undefined : { '--workflow-library-width': `${libraryWidth}px` }}
     resizeHandle={resizable && <button aria-label="Resize Library" className="system-workflow__library-resize" type="button"
       onPointerDown={(event) => {
@@ -310,7 +310,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       } }} />
     {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="system-workflow__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
       {dragPreview.kind !== 'stack' && sourceFor(dragPreview.asset) && <img alt="" src={sourceFor(dragPreview.asset)} />}
-      <span>{dragPreview.label || (dragPreview.kind === 'workbench-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
+      <span>{dragPreview.label || (dragPreview.kind === 'space-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
     </div>, workspaceRef?.current || document.body)}
   </EditorWorkspaceShell>;
 }

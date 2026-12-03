@@ -1,7 +1,7 @@
 // Temporary topology reconstructed from canonical rectangles. Never persisted.
 const EPS = .001;
-export { workbenchSelectionBounds as tilingBounds } from '../editor/workbenchViewScale.js';
-import { workbenchSelectionBounds as tilingBounds } from '../editor/workbenchViewScale.js';
+export { spaceSelectionBounds as tilingBounds } from '../editor/spaceViewScale.js';
+import { spaceSelectionBounds as tilingBounds } from '../editor/spaceViewScale.js';
 export function inferCompositionTiling(frames) {
   if (!frames.length) return null;
   const bounds = tilingBounds(frames);

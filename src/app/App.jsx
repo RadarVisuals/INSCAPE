@@ -48,7 +48,7 @@ function App() {
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
   const interfaceVisible = ['interface', 'complete'].includes(revealStage);
-  const ownerAuthoringEnabled = destination.kind === 'workbench';
+  const ownerAuthoringEnabled = destination.kind === 'studio';
   const connectedWorkspaceProfileAddress = ownerAuthoringEnabled ? viewedProfileAddress : null;
   const getWalletPublicationContext = useCallback(() => useWalletStore.getState(), []);
   const localOwnerRoute = ownerAuthoringEnabled;
@@ -274,7 +274,7 @@ function App() {
             onRetry={retryPublishedProfile}
             onReviewReplacement={ownViewedProfile ? () => navigation.openStudio(viewedProfileAddress, { reviewPublication: true }) : undefined}
             returnProfileAddress={connectedProfileAddress}
-            onReturnToWorkbench={ownViewedProfile ? ownerDestinations.Studio : undefined}
+            onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onEditComposition={ownViewedProfile ? id => navigation.editWork(viewedProfileAddress, id) : undefined}
             onManageWorks={ownViewedProfile ? () => navigation.manageCompositions(viewedProfileAddress) : undefined}
             onNewComposition={ownViewedProfile ? () => navigation.openStudio(viewedProfileAddress, { create: true }) : undefined}

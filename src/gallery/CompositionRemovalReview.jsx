@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import EditorPublicationRack from '../studio/editor/EditorPublicationRack.jsx';
-import WorkbenchDestinationPanel from '../studio/editor/WorkbenchDestinationPanel.jsx';
-import { workbenchSaveError } from '../studio/editor/namedWorkbenchActions.js';
+import CameraPointPanel from '../studio/editor/CameraPointPanel.jsx';
+import { compositionSaveError } from '../studio/editor/compositionActions.js';
 import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
 import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
 import '../profile/publicUtilityPanel.css';
@@ -40,12 +40,12 @@ export default function CompositionRemovalReview({
         if (store.getGeneration() !== request.generation)
           throw new Error('Local drafts changed while this review was open. Close it and review them again.');
         if (
-          !store.deleteWorkbenches(
+          !store.deleteCompositions(
             request.drafts.map(item => item.id),
             { expectedGeneration: request.generation }
           )
         )
-          throw workbenchSaveError(store);
+          throw compositionSaveError(store);
         localCommitted.current = true;
       }
       if (request.drafts.length && !(await store.whenCommitted()))
@@ -122,8 +122,8 @@ export default function CompositionRemovalReview({
           }}
         />
       ) : (
-        <WorkbenchDestinationPanel title={title} onClose={onClose} closeDisabled={busy}>
-          <div className="workbench-destination-body">
+        <CameraPointPanel title={title} onClose={onClose} closeDisabled={busy}>
+          <div className="camera-point-body">
             <p>
               Delete {request.drafts.length} {request.drafts.length === 1 ? 'draft' : 'drafts'} and their edit
               history from this device?
@@ -140,7 +140,7 @@ export default function CompositionRemovalReview({
             {error && <p role="alert">{error}</p>}
             <button
               type="button"
-              className="workbench-destination-action"
+              className="camera-point-action"
               disabled={busy}
               onClick={() => finishLocal()}
             >
@@ -150,11 +150,11 @@ export default function CompositionRemovalReview({
                   ? 'Retry saving'
                   : 'Delete selected drafts'}
             </button>
-            <button type="button" className="workbench-destination-action" disabled={busy} onClick={onClose}>
+            <button type="button" className="camera-point-action" disabled={busy} onClick={onClose}>
               Cancel
             </button>
           </div>
-        </WorkbenchDestinationPanel>
+        </CameraPointPanel>
       )}
     </dialog>
   );

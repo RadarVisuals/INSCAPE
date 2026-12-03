@@ -56,8 +56,8 @@ test('the retired Pixi stage remains outside the active application root', () =>
 
 test('selected owner workflow does not restore the legacy Gallery workspace', () => {
   const runtimeSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
-  const modulesSource = readFileSync(new URL('../studio/editor/OwnerWorkbenchModules.jsx', import.meta.url), 'utf8');
-  assert.match(runtimeSource, /<OwnerWorkbenchModules/u);
+  const modulesSource = readFileSync(new URL('../studio/editor/EditorModules.jsx', import.meta.url), 'utf8');
+  assert.match(runtimeSource, /<EditorModules/u);
   assert.doesNotMatch(modulesSource, /OwnerDisplayInstance/u);
   assert.doesNotMatch(runtimeSource, /GalleryWorld|CreationsBrowser|UpperWorldSurface|SpatialLevelNavigation/u);
   assert.doesNotMatch(modulesSource, /GalleryWorld|CreationsBrowser|UpperWorldSurface|SpatialLevelNavigation/u);
@@ -101,16 +101,16 @@ test('selected owner and Visitor omit the retired upper-world topology', () => {
   assert.doesNotMatch(`${ownerSource}\n${visitorSource}`, /UpperWorldSurface|SpatialLevelNavigation|upper-world/u);
 });
 
-test('profile destinations mount the owner boundary only for an authorized Workbench', () => {
+test('profile destinations mount the owner boundary only for an authorized space', () => {
   const appSource = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
   assert.match(appSource, /localOwnerRoute \? <OwnerRuntimeBoundary/);
   assert.match(appSource, /localOwnerRoute \? ownerWorkspace : <Suspense[^]*?<PublishedProfileBoundary/);
-  assert.match(appSource, /ownerAuthoringEnabled = destination\.kind === 'workbench'/);
+  assert.match(appSource, /ownerAuthoringEnabled = destination\.kind === 'studio'/);
   assert.doesNotMatch(appSource, /viewingConnectedWorkspace \? <OwnerRuntimeBoundary/);
 });
 
 test('editor controller uses the supplied document store', () => {
-  const controllerSource = readFileSync(new URL('../studio/editor/useWorkbenchController.js', import.meta.url), 'utf8');
+  const controllerSource = readFileSync(new URL('../studio/editor/useSpaceController.js', import.meta.url), 'utf8');
   assert.doesNotMatch(controllerSource, /createStudioDraftStore/u);
   assert.doesNotMatch(controllerSource, /restoreImportedPresentation|profileDocumentStorage|lattice-production-draft/u);
 });

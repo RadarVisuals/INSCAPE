@@ -6,15 +6,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validImageModules, createImagePresentation, imageFocusEntry } from './imageModule.js';
 import { addImageModule, saveImageModule, prepareImageResize, duplicateImageModule } from './imageModuleSession.js';
-import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
+import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
 import { assertValidStudioDraft } from '../saving/domain/studioDraft.js';
 import { buildCompositionDocument, countCompositionDocumentAssets } from '../../publication/domain/profileDocumentBuilder.js';
 import { assertValidCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
+import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 import { projectLatticeProductionFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
@@ -67,10 +67,10 @@ test('Image duplication preserves every crop, transform, source and size through
     artwork: artwork('cropped') };
   assert.ok(saveImageModule(f.store, profile, empty, original));
   const before = f.store.getDraft();
-  const workbench = { ...createDefaultWorkbenchPresentation(), imageModules: [
+  const canvas = { ...createDefaultCanvasLayout(), imageModules: [
     { id: original.id, open: true, position: { left: 700.25, top: 2100.5 } },
   ] };
-  const id = duplicateImageModule(f.store, profile, original, { canvas: workbench });
+  const id = duplicateImageModule(f.store, profile, original, { canvas: canvas });
   const after = f.store.getDraft(), copy = after.imageModules[1];
   assert.notEqual(id, original.id); assert.equal(copy.id, id);
   assert.equal(copy.name, 'Cropped creature copy');
@@ -79,7 +79,7 @@ test('Image duplication preserves every crop, transform, source and size through
   assert.deepEqual(after.imageModules[0], original);
   assert.notEqual(copy.artwork.id, original.artwork.id);
   assert.deepEqual({ ...copy.artwork, id: original.artwork.id }, original.artwork);
-  assert.deepEqual(after.canvas.imageModules, [...workbench.imageModules,
+  assert.deepEqual(after.canvas.imageModules, [...canvas.imageModules,
     { id, open: true, position: { left: 724.25, top: 2124.5 } }]);
   assert.equal(f.store.getHistory().undo, 'Duplicate Image');
   assert.ok(f.store.undo()); assert.deepEqual(f.store.getDraft(), before);
@@ -166,10 +166,10 @@ test('changing an Image canvas ratio preserves Fit inside and authored crops thr
   const change = { id: fitted.id, expected: fitted, width: 978, height: 552, left: 3576, top: 1392,
     store: f.store, profileAddress: profile, layoutKey: 'imageModules', prepare: prepareImageResize };
   f.fail(true);
-  assert.equal(commitWorkbenchSelectionResize([change]), false);
+  assert.equal(commitSpaceSelectionResize([change]), false);
   assert.deepEqual(f.store.getDraft(), before);
   f.fail(false);
-  assert.ok(commitWorkbenchSelectionResize([change]));
+  assert.ok(commitSpaceSelectionResize([change]));
   const after = f.store.getDraft(), resized = after.imageModules[0];
   assert.deepEqual(resized.artwork, fitted.artwork, 'the selected Fit inside mode remains selected');
   assert.equal(resized.width, 978);
@@ -187,7 +187,7 @@ test('proportional Image resizing preserves native fitting, crop, source and tra
   const before = f.store.getDraft();
   const change = { id: fitted.id, expected: fitted, width: 241, height: 361, left: 3576, top: 1392,
     store: f.store, profileAddress: profile, layoutKey: 'imageModules', prepare: prepareImageResize };
-  assert.ok(commitWorkbenchSelectionResize([change]));
+  assert.ok(commitSpaceSelectionResize([change]));
   assert.deepEqual(f.store.getDraft().imageModules[0].artwork, fitted.artwork);
   assert.equal(f.store.getDraft().imageModules[0].width, 241);
   assert.equal(f.store.getDraft().imageModules[0].height, 361);
@@ -199,7 +199,7 @@ test('public Image preserves crop, transforms and provenance; older publication 
   addImageModule(f.store, profile); addImageModule(f.store, profile);
   const draft = f.store.getDraft(); draft.imageModules[0] = { ...draft.imageModules[0], width: 64, height: 600, artwork: artwork('a'), visibility: 'PUBLIC' };
   draft.imageModules[1].artwork = artwork('private');
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: draft.imageModules.map((item, index) => createImagePresentation(item.id, index)) };
+  draft.canvas = { ...createDefaultCanvasLayout(), imageModules: draft.imageModules.map((item, index) => createImagePresentation(item.id, index)) };
   const doc = documentFor(draft);
   assert.equal(doc.imageModules.length, 1); assert.equal(doc.canvas.imageModules.length, 1);
   assert.equal(countCompositionDocumentAssets(doc), 1);
@@ -216,9 +216,9 @@ test('Image deletion is atomic with its saved layout', () => {
   const { store } = fixture(); addImageModule(store, profile);
   const image = store.getDraft().imageModules[0];
   assert.deepEqual(store.getDraft().imageModules[0], image);
-  const draft = store.getDraft(); draft.canvas = { ...createDefaultWorkbenchPresentation(), imageModules: [createImagePresentation(image.id)] };
+  const draft = store.getDraft(); draft.canvas = { ...createDefaultCanvasLayout(), imageModules: [createImagePresentation(image.id)] };
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration() }));
-  assert.ok(removeWorkbenchModule(store, profile, 'image', image));
+  assert.ok(removeCompositionModule(store, profile, 'image', image));
   assert.deepEqual(store.getDraft().imageModules, []); assert.deepEqual(store.getDraft().canvas.imageModules, []);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft().imageModules[0], image);
 });

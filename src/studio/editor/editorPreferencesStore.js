@@ -1,8 +1,8 @@
 import { isRecord } from '../../app/recordValidation.js';
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
-import { createToolDockLayout, changeToolDock, integrateLibraryDockLayout, toolIsVisible, validToolDockLayout, validToolFrame } from './workbenchToolDockState.js';
+import { createToolDockLayout, changeToolDock, integrateLibraryDockLayout, toolIsVisible, validToolDockLayout, validToolFrame } from './spaceToolDockState.js';
 import { defaultBrowserPreferences, validBrowserPreferences } from '../../library/browser/browserPreferences.js';
-import { emptySideDock, validSideDock } from './workbenchSideDockState.js';
+import { emptySideDock, validSideDock } from './spaceSideDockState.js';
 
 export const editorPreferencesKey = profile => `inscape:editor-preferences:v1:${profile.toLowerCase()}`;
 const position = value => value === null || Boolean(value && ['left', 'top'].every(key => Number.isFinite(value[key]) && Math.abs(value[key]) <= 100000)

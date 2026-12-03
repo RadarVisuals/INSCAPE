@@ -1,5 +1,5 @@
 // Only idle documents occupy this pool. The placement still owns the document;
-// leaving its Workbench or changing its source cancels retention immediately.
+// leaving its Space or changing its source cancels retention immediately.
 // This is a count/time bound, not an estimate of third-party GPU allocation.
 // Keep a recently visited composition warm through ordinary back-and-forth
 // navigation. Visibility still controls cooperative animation; retaining a

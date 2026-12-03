@@ -1,9 +1,9 @@
 import { useLayoutEffect } from 'react';
-import { createNamedWorkbenchActions } from './namedWorkbenchActions.js';
+import { createCompositionActions } from './compositionActions.js';
 
 export default function useEditorDeparture({ store, projection, flushLayout, busy, saveBeforeRoute, departureGuard, setNotice }) {
   function saveBeforeDeparture() {
-    createNamedWorkbenchActions({ store, projection, flushLayout, busy }).browse();
+    createCompositionActions({ store, projection, flushLayout, busy }).browse();
   }
 
   function prepareRouteChange() {

@@ -1,27 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
 import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
-import { createTextPresentation } from './workbenchPresentation.js';
+import { createTextPresentation } from './canvasLayout.js';
 import { createArticle } from '../../studio/text/domain/article.js';
 import { publishedCompositions, compositionDocument, COMPOSITION_CONTENT_KEYS } from './publishedCompositions.js';
 import { validateProfileDocument, validateCompositionDocument, parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
-import { openStudioWorkbench, publishedWorkbenchCollection } from '../storage/ownerDraftReconciliation.js';
+import { openStudioSpace, publishedCompositionCollection } from '../storage/ownerDraftReconciliation.js';
 
 const restorePublished = (store, document) =>
-  store.restoreBackup(publishedWorkbenchCollection(document), { expectedGeneration: store.getGeneration() });
+  store.restoreBackup(publishedCompositionCollection(document), { expectedGeneration: store.getGeneration() });
 
 const address = '0x' + '1'.repeat(40);
 function fixture() {
   const draft = createEmptyStudioDraft(address, { generateId: () => 'first' });
-  let record = createWorkbenchCollection(draft);
+  let record = createCompositionCollection(draft);
   record.compositions[0].name = 'First canvas';
-  record = appendWorkbench(record, 'composition:second', 'Second canvas', draft);
-  record = appendWorkbench(record, 'composition:private', 'Never published', draft);
+  record = appendComposition(record, 'composition:second', 'Second canvas', draft);
+  record = appendComposition(record, 'composition:private', 'Never published', draft);
   return record;
 }
 function setComposition(entry, composition) {
@@ -54,31 +54,31 @@ test('Studio opens a published-only work and its linked source in one local save
   let writes = 0;
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes++; values.set(key, value); } };
   const store = createStudioDraftStore({ profileAddress: address, storage });
-  const privateId = store.createWorkbench('My private work');
+  const privateId = store.createComposition('My private work');
   const before = store.getBackupSnapshot();
   const write = storage.setItem;
   storage.setItem = () => { throw Error('Storage full'); };
-  assert.equal(openStudioWorkbench(store, work.id, resolution), false);
+  assert.equal(openStudioSpace(store, work.id, resolution), false);
   assert.deepEqual(store.getBackupSnapshot(), before);
   storage.setItem = write;
-  assert.throws(() => openStudioWorkbench(store, work.id, { ...resolution, status: 'INVALID' }), /no editable canvas/);
-  assert.throws(() => openStudioWorkbench(store, 'composition:unknown', resolution), /no editable canvas/);
+  assert.throws(() => openStudioSpace(store, work.id, { ...resolution, status: 'INVALID' }), /no editable canvas/);
+  assert.throws(() => openStudioSpace(store, 'composition:unknown', resolution), /no editable canvas/);
   const count = writes;
-  assert.equal(openStudioWorkbench(store, work.id, resolution), true);
+  assert.equal(openStudioSpace(store, work.id, resolution), true);
   assert.equal(writes, count + 1);
   const loaded = createStudioDraftStore({ profileAddress: address, storage });
-  assert.equal(loaded.getWorkbenchId(), work.id);
+  assert.equal(loaded.getCompositionId(), work.id);
   const saved = loaded.getBackupSnapshot();
   assert.deepEqual(saved.shared, before.shared);
   assert.deepEqual(saved.compositions.slice(0, 2), before.compositions);
   assert.deepEqual(saved.compositions.slice(2).map(item => item.id), [work.id, source.id]);
-  assert.deepEqual(loaded.readWorkbench(work.id).draft.links, work.content.links);
-  assert.deepEqual(loaded.readWorkbench(work.id).thumbnailCrop, work.thumbnailCrop);
-  assert.equal(loaded.readWorkbench(work.id).introduction, work.introduction);
-  assert.ok(loaded.renameWorkbench('Edited locally'));
-  assert.ok(loaded.switchWorkbench(privateId));
-  assert.ok(openStudioWorkbench(loaded, work.id, resolution));
-  assert.equal(loaded.readWorkbench(work.id).name, 'Edited locally');
+  assert.deepEqual(loaded.readComposition(work.id).draft.links, work.content.links);
+  assert.deepEqual(loaded.readComposition(work.id).thumbnailCrop, work.thumbnailCrop);
+  assert.equal(loaded.readComposition(work.id).introduction, work.introduction);
+  assert.ok(loaded.renameComposition('Edited locally'));
+  assert.ok(loaded.switchComposition(privateId));
+  assert.ok(openStudioSpace(loaded, work.id, resolution));
+  assert.equal(loaded.readComposition(work.id).name, 'Edited locally');
 });
 
 test('an invalid document can be replaced explicitly from selected local content without reading or retaining it', () => {
@@ -159,13 +159,13 @@ test('a published collection restores all public canvases in order', () => {
   const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   const store = createStudioDraftStore({ profileAddress: address, storage });
   const draft = createEmptyStudioDraft(address);
-  let record = createWorkbenchCollection(draft);
-  for (let i = 2; i <= 30; i++) record = appendWorkbench(record, `composition:piece-${i}`, `Piece ${i}`, draft);
+  let record = createCompositionCollection(draft);
+  for (let i = 2; i <= 30; i++) record = appendComposition(record, `composition:piece-${i}`, `Piece ${i}`, draft);
   const ids = record.compositions.map(item => item.id);
   const document = parseProfileDocumentJson(canonicalSerializeProfileDocument(publish(record, ids)));
   assert.ok(restorePublished(store, document));
-  assert.deepEqual(store.listWorkbenches().map(item => item.id), ids);
-  assert.equal(store.listWorkbenches().at(-1).name, 'Piece 30');
+  assert.deepEqual(store.listCompositions().map(item => item.id), ids);
+  assert.equal(store.listCompositions().at(-1).name, 'Piece 30');
   store.dispose?.();
 });
 
@@ -202,7 +202,7 @@ test('named Studio composition survives publication and fresh restore with priva
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, doc));
-  const restored = store.readWorkbench('composition:second').draft;
+  const restored = store.readComposition('composition:second').draft;
   assert.deepEqual(restored.texts.map(t => t.id), [free.id, member.id]);
   assert.deepEqual(restored.cells, published.cells);
 });
@@ -231,7 +231,7 @@ test('named Bento sources resolve against selected and retained named works, inc
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: address, storage });
   assert.ok(restorePublished(store, document));
-  assert.deepEqual(store.readWorkbench('composition:main').draft.links, [link]);
+  assert.deepEqual(store.readComposition('composition:main').draft.links, [link]);
 });
 
 test('physical removal handles primary and secondary works without altering retained works', () => {

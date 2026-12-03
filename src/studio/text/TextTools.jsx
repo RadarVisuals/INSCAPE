@@ -14,14 +14,14 @@ export default function TextTools({ targetId, available = true, onClose, ...prop
   </SharedTextToolsContent>;
 }
 
-// Content controls are independent of the Workbench window and its registration.
+// Content controls are independent of the Space window and its registration.
 // A layout host can own the article's box without changing stored appearance.
 export function TextToolsContent({ targetId, sharedColour = false, titleInput = false, frameLayout = false, defaultOverflow = 'scroll', available = true, article, onChange, controlsRef, disabled, children, readOptions, publication, footer, backupScope = targetId, recoveryPending = false, containerControls = true, transform, color, position, information, onBackToCell, onEditText }) {
   const recovery = useRef(null);
   useLayoutEffect(() => { if (recoveryPending) recovery.current?.scrollIntoView({ block: 'nearest' }); }, [recoveryPending, footer]);
   const appearance = textAppearance(article);
   const changeAppearance = patch => onChange({ ...article, appearance: { ...appearance, ...patch } });
-  return <div className="workbench-text-inspector text-tools-content" data-text-inspector data-workbench-inspection-target={targetId}>
+  return <div className="space-text-inspector text-tools-content" data-text-inspector data-space-inspection-target={targetId}>
     <div className="text-controls-body">
       {onEditText && <button className="workflow-tactile-control text-edit-action" type="button" disabled={disabled || recoveryPending || !available} onClick={onEditText}>Edit text</button>}
       <div className="text-formatting-host" ref={controlsRef} />

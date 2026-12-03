@@ -1,4 +1,4 @@
-.keeper-workbench { display: contents; }
+.keeper-space { display: contents; }
 .keeper-instance[data-suspended] { visibility: hidden; }
 .keeper-settings-window[data-window-chrome='flat'] {
   z-index: 90;

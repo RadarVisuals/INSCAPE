@@ -1,8 +1,8 @@
-import { workbenchArea, workbenchAreaBounds } from '../saving/domain/workbenchArea.js';
+import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
 import { gridShapeFrame } from './gridShapeGeometry.js';
 import { MAX_SHAPES, validShapes, createShapePresentation } from './shapes.js';
-import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
+import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
+import { clampSpacePosition } from '../editor/spaceGeometry.js';
 
 function commit(store, profile, draft, label) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
@@ -23,18 +23,18 @@ export function addShape(store, profile, placed, source = null) {
   const name = kind === 'grid' ? 'Grid' : kind === 'texture' ? 'Texture' : 'Shape';
   const record = { ...(source || { name: `${name} ${(draft.shapes?.length || 0) + 1}`, ...appearance, visibility: 'PUBLIC' }), id: `shape:${crypto.randomUUID()}` };
   if (source) record.name = `${source.name.slice(0, 43)} copy`;
-  const layout = placed?.canvas || draft.canvas || createDefaultWorkbenchPresentation();
+  const layout = placed?.canvas || draft.canvas || createDefaultCanvasLayout();
   const original = source && layout.shapes?.find(item => item.id === source.id);
   const presentation = original ? { ...structuredClone(original), id: record.id, open: true } : createShapePresentation(record.id);
   if (!original && placed?.size) {
     const { width, height } = placed.size;
     if (![width, height].every(value => Number.isFinite(value) && value >= 8 && value <= 3984))
-      throw new Error('Choose a rectangle size inside the Workbench.');
+      throw new Error('Choose a rectangle size inside the editing limits.');
     presentation.window = { ...presentation.window, width, height };
   }
   if (!original && record.kind === 'grid') presentation.window = gridShapeFrame(presentation.window, record.grid.spacing, { bounds: { right: presentation.window.left + 3984, bottom: presentation.window.top + 3984 } });
   const position = original ? { left: original.window.left + 24, top: original.window.top + 24 } : placed?.position || presentation.window;
-  presentation.window = { ...presentation.window, ...clampWorkbenchPosition(position, presentation.window, workbenchAreaBounds(workbenchArea(layout))) };
+  presentation.window = { ...presentation.window, ...clampSpacePosition(position, presentation.window, canvasAreaBounds(canvasArea(layout))) };
   commit(store, profile, { ...draft, shapes: [...(draft.shapes || []), record],
     canvas: { ...layout, shapes: [...(layout.shapes || []), presentation] } }, source ? 'Duplicate Shape' : 'Add Shape');
   return record.id;
@@ -43,13 +43,13 @@ export function editShape(store, profile, expected, changes, presentation) {
   const draft = store.getDraft();
   if (!draft.shapes?.some(item => JSON.stringify(item) === JSON.stringify(expected))) throw new Error('This shape changed. Try again.');
   const shapes = draft.shapes.map(item => item.id === expected.id ? { ...item, ...changes, id: item.id } : item);
-  let workbench = draft.canvas;
+  let canvas = draft.canvas;
   if (expected.kind === 'grid' && changes.grid && changes.grid.spacing !== expected.grid.spacing && validShapes(shapes)) {
-    workbench = presentation || workbench;
-    workbench = { ...workbench, shapes: workbench.shapes.map(item => item.id === expected.id
+    canvas = presentation || canvas;
+    canvas = { ...canvas, shapes: canvas.shapes.map(item => item.id === expected.id
       ? { ...item, window: gridShapeFrame(item.window, changes.grid.spacing) } : item) };
   }
-  commit(store, profile, { ...draft, shapes, ...(workbench ? { canvas: workbench } : {}) }, 'Edit Shape');
+  commit(store, profile, { ...draft, shapes, ...(canvas ? { canvas: canvas } : {}) }, 'Edit Shape');
 }
 export function prepareShapeResize(draft, { expected, gridScale }) {
   if (!draft.shapes?.some(item => JSON.stringify(item) === JSON.stringify(expected))) throw new Error('This shape changed during resizing. Try again.');

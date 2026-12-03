@@ -1,4 +1,4 @@
-import { projectWorkbenchDraft } from '../saving/domain/workbenchCollection.js';
+import { projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
@@ -6,17 +6,17 @@ import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
 import { addShape, editShape } from '../shape/shapeSession.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
-import { moveWorkbenchSelection } from '../saving/moveWorkbenchSelection.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
+import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { compositionModuleWindow, withCompositionModuleWindow } from './compositionEditorDocument.js';
-import { cellLayerOutline } from '../editor/workbenchLayerOutline.js';
+import { cellLayerOutline } from '../editor/spaceLayerOutline.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { layerIds, layerMembers } from '../saving/domain/artworkLayers.js';
 import { validCompositionArtwork as validComposition, projectCompositionEditorDocument as projectComposition } from './compositionEditorDocument.js';
 import { addTextModule, saveTextModuleResult, changeTextFrames } from '../text/textSession.js';
 import { createCompositionExample } from './compositionExample.js';
-import { editWorkbenchGroups } from '../saving/workbenchGroupSession.js';
-import { openWorkbenchIndex } from '../saving/workbenchIndexSession.js';
+import { editCanvasGroups } from '../saving/canvasGroupSession.js';
+import { openCameraPoints } from '../saving/cameraPointsSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 
 const fixtureRoots = new WeakMap();
@@ -308,7 +308,7 @@ test('cell editing has one observable owner and deletion does not reactivate it 
   const { scope } = fixture(), cell = rectangle(scope); scope.turnShapeIntoCell(cell);
   const observed = [], unsubscribe = scope.subscribe(() => observed.push(scope.getEditingCell()));
   scope.setEditingCell(cell); assert.equal(observed.at(-1), cell);
-  removeWorkbenchModule(scope, profile, 'shape', scope.getSnapshot().shapes.find(item => item.id === cell));
+  removeCompositionModule(scope, profile, 'shape', scope.getSnapshot().shapes.find(item => item.id === cell));
   assert.equal(observed.at(-1), null);
   scope.undo(); assert.equal(scope.getEditingCell(), null);
   const independent = rectangle(scope); assert.equal(scope.getCells()[0].members.includes(independent), false);
@@ -327,7 +327,7 @@ test('anchoring, free placement and clipping share native Composition history wh
   const placement = { alignX: 'center', alignY: 'center', paddingX: 12, paddingY: 8 };
   scope.editBento('anchorMembers', [cell, [first, second], placement], scope.getGeneration());
   const anchored = structuredClone(scope.getComposition()), original = compositionModuleWindow(anchored, first);
-  moveWorkbenchSelection(scope, profile, [{ id: first, left: original.left + 20, top: original.top }], scope.getSnapshot().canvas);
+  moveSpaceSelection(scope, profile, [{ id: first, left: original.left + 20, top: original.top }], scope.getSnapshot().canvas);
   assert.equal(scope.getCells()[0].memberAnchors, undefined);
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), anchored);
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), first), original);
@@ -355,7 +355,7 @@ test('cell placement rejects locked members and stale scope generations without 
 test('deletion invalidates editing before immediate Undo without any subscriber or intermediate read', () => {
   const { scope } = fixture(), cell = rectangle(scope); scope.turnShapeIntoCell(cell); scope.setEditingCell(cell);
   const expected = scope.getSnapshot().shapes.find(item => item.id === cell);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', expected), true);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', expected), true);
   assert.equal(scope.undo(), true); assert.equal(scope.getEditingCell(), null); scope.release();
 });
 
@@ -370,9 +370,9 @@ test('deleting a private cell removes Image, Text and Shape atomically through f
   const before = structuredClone(scope.getComposition()), expected = before.shapes.find(item => item.id === cell);
   const publicIds = value => ['imageModules', 'texts', 'shapes'].flatMap(key => projectComposition(value)[key].map(item => item.id));
   assert.deepEqual(publicIds(before), []);
-  fail(true); assert.equal(removeWorkbenchModule(scope, profile, 'shape', expected), false);
+  fail(true); assert.equal(removeCompositionModule(scope, profile, 'shape', expected), false);
   assert.deepEqual(scope.getComposition(), before); fail(false);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', expected), true);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', expected), true);
   const after = structuredClone(scope.getComposition());
   for (const id of [image, text, shape, privateText]) {
     const key = ['imageModules', 'texts', 'shapes'].find(key => before[key].some(item => item.id === id));
@@ -440,7 +440,7 @@ test('native rectangle conversion keeps exact appearance and geometry and keeps 
   assert.deepEqual(scope.getSnapshot().shapes, before.shapes);
   assert.deepEqual(scope.getSnapshot().canvas, before.canvas);
   assert.deepEqual(profileFields(root.getSnapshot()), profileFields(canvas));
-  assert.equal(scope.getWorkbenchId(), root.getWorkbenchId());
+  assert.equal(scope.getCompositionId(), root.getCompositionId());
   assert.equal(scope.getCells()[0].id, id);
   assert.equal(validComposition(root.getSnapshot()), true);
   assert.equal(scope.undo(), true); assert.equal(scope.getCells().length, 0);
@@ -487,7 +487,7 @@ test('deleting a cell removes its children and undo restores the complete cell',
   const { scope } = fixture(), cell = rectangle(scope), child = rectangle(scope, 140);
   scope.turnShapeIntoCell(cell); setCell(scope, cell, { members: [child] });
   const before = compositionModuleWindow(scope.getComposition(), child);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', scope.getSnapshot().shapes.find(item => item.id === cell)), true);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', scope.getSnapshot().shapes.find(item => item.id === cell)), true);
   assert.equal(scope.getCells().length, 0); assert.equal(compositionModuleWindow(scope.getComposition(), child), null);
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getCells()[0].members, [child]);
   assert.deepEqual(compositionModuleWindow(scope.getComposition(), child), before); scope.release();
@@ -533,7 +533,7 @@ test('locked children reject direct changes but travel with the whole cell and c
   scope.turnShapeIntoCell(cell); setCell(scope, cell, { members: [child] }); setCell(scope, cell, { lockedMembers: [child] });
   const locked = scope.getSnapshot().shapes.find(item => item.id === child);
   assert.throws(() => editShape(scope, profile, locked, { color: '#ffffff' }), /could not be saved/u);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', locked), false);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', locked), false);
   assert.equal(scope.getLastCommitFailure(), 'locked');
   const candidate = scope.getDraft(); candidate.canvas.shapes.find(item => item.id === cell).window.left += 30;
   assert.equal(scope.commitCompletedOperation(candidate, { expectedGeneration: scope.getGeneration() }), true);
@@ -639,8 +639,8 @@ test('cell deletion removes locked members and prunes mixed groups without touch
     { id: 'composition:mixed', name: 'Mixed artwork', children: [child, survivor, outside] }];
   assert.equal(scope.commitCompletedOperation(grouped, { expectedGeneration: scope.getGeneration() }), true);
   const before = structuredClone(scope.getComposition()), shapeRecord = id => before.shapes.find(item => item.id === id);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', shapeRecord(child)), false, 'direct deletion still respects the child lock');
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', shapeRecord(first)), true);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', shapeRecord(child)), false, 'direct deletion still respects the child lock');
+  assert.equal(removeCompositionModule(scope, profile, 'shape', shapeRecord(first)), true);
   const after = structuredClone(scope.getComposition());
   assert.equal(after.shapes.some(item => [first, child].includes(item.id)), false);
   assert.deepEqual(after.cells.map(cell => cell.id), [second]);
@@ -660,11 +660,11 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   firstScope.turnShapeIntoCell(firstCell);
   const firstComposition = structuredClone(firstScope.getComposition());
   firstScope.release();
-  const original = root.readWorkbench(root.getWorkbenchId());
-  const canvasId = root.createWorkbench('Illustration', { layout: 'canvas' });
+  const original = root.readComposition(root.getCompositionId());
+  const canvasId = root.createComposition('Illustration', { layout: 'canvas' });
   assert.ok(canvasId);
   const canvas = createCompositionEditorScope(root, { documentId: canvasId });
-  assert.equal(canvas.getWorkbenchId(), canvasId);
+  assert.equal(canvas.getCompositionId(), canvasId);
   assert.deepEqual(canvas.getCells(), []);
   const freeId = rectangle(canvas, 45);
   const frame = structuredClone(compositionModuleWindow(canvas.getComposition(), freeId));
@@ -675,13 +675,13 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   assert.deepEqual(canvas.getCells()[0].members, [member]);
   assert.deepEqual(compositionModuleWindow(canvas.getComposition(), freeId), frame);
   const checkpoint = structuredClone(canvas.getComposition());
-  assert.deepEqual(projectWorkbenchDraft(canvas.getBackupSnapshot(), canvasId), checkpoint);
+  assert.deepEqual(projectCompositionDraft(canvas.getBackupSnapshot(), canvasId), checkpoint);
   fail(true);
-  assert.equal(root.createWorkbench('Failed', { layout: 'bento' }), false);
+  assert.equal(root.createComposition('Failed', { layout: 'bento' }), false);
   assert.equal(canvas.isCurrent(), true);
   assert.deepEqual(canvas.getComposition(), checkpoint);
   fail(false);
-  const bentoId = root.createWorkbench('Index', { layout: 'bento' });
+  const bentoId = root.createComposition('Index', { layout: 'bento' });
   assert.ok(bentoId);
   assert.equal(canvas.isCurrent(), false);
   assert.equal(canvas.undo(), false);
@@ -694,7 +694,7 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   assert.equal(bento.undo(), true);
   assert.equal(bento.getComposition().shapes.some(shape => shape.id === bentoFree), false);
   bento.release();
-  assert.equal(root.switchWorkbench(canvasId), true);
+  assert.equal(root.switchComposition(canvasId), true);
   const returned = createCompositionEditorScope(root, { documentId: canvasId });
   assert.deepEqual(returned.getComposition(), checkpoint);
   assert.equal(returned.undo(), true);
@@ -702,18 +702,18 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   assert.equal(returned.redo(), true);
   assert.deepEqual(returned.getComposition(), checkpoint);
   const reloaded = createStudioDraftStore({ profileAddress: profile, storage });
-  assert.deepEqual(reloaded.readWorkbench(canvasId).draft, checkpoint);
-  assert.deepEqual(reloaded.readWorkbench(original.id), original);
+  assert.deepEqual(reloaded.readComposition(canvasId).draft, checkpoint);
+  assert.deepEqual(reloaded.readComposition(original.id), original);
   assert.deepEqual(reloaded.getSnapshot(), checkpoint);
-  assert.deepEqual(reloaded.readWorkbench(original.id).draft, firstComposition);
+  assert.deepEqual(reloaded.readComposition(original.id).draft, firstComposition);
   returned.release();
 });
 
 test('adding a cell to a saved free canvas keeps its identity, native frames, layers, private art and Undo', () => {
   const { root, scope, storage, fail } = fixture();
   scope.release();
-  const id = root.createWorkbench('Original canvas');
-  const legacy = root.getWorkbenchScope();
+  const id = root.createComposition('Original canvas');
+  const legacy = root.getCompositionScope();
   const a = rectangle(legacy, 61), b = rectangle(legacy, 510);
   const image = addImageModule(legacy, profile, { position: { left: 75, top: 92 }, size: { width: 220, height: 180 },
     artwork: createCompositionExample().imageModules[0].artwork });
@@ -721,7 +721,7 @@ test('adding a cell to a saved free canvas keeps its identity, native frames, la
   const saved = { ...before, artworkLayers: [{ id: 'composition:ink', name: 'Ink', children: [b, a] }, image],
     shapes: before.shapes.map(shape => shape.id === a ? { ...shape, visibility: 'PRIVATE' } : shape) };
   assert.ok(root.commitCompletedOperation(saved, { expectedGeneration: root.getGeneration() }));
-  const name = root.readWorkbench(id).name;
+  const name = root.readComposition(id).name;
   const native = createCompositionEditorScope(root, { documentId: id });
   const generation = native.getGeneration();
   const cellId = 'shape:first-cell';
@@ -735,8 +735,8 @@ test('adding a cell to a saved free canvas keeps its identity, native frames, la
   assert.equal(place(), true);
   assert.throws(place, /changed/);
   assert.equal(native.isCurrent(), true);
-  assert.equal(root.getWorkbenchId(), id);
-  assert.equal(root.readWorkbench(id).name, name);
+  assert.equal(root.getCompositionId(), id);
+  assert.equal(root.readComposition(id).name, name);
   assert.deepEqual(native.getSnapshot().imageModules, saved.imageModules);
   assert.deepEqual(native.getSnapshot().canvas.imageModules, saved.canvas.imageModules);
   assert.deepEqual(native.getSnapshot().shapes.filter(item => item.id !== cellId), saved.shapes);
@@ -755,15 +755,15 @@ test('adding a cell to a saved free canvas keeps its identity, native frames, la
   assert.equal(Object.hasOwn(root.getDraft(), 'composition'), false);
   assert.equal(root.getDraft().cells[0].id, cellId);
   const restored = createStudioDraftStore({ profileAddress: profile, storage });
-  assert.equal(restored.getWorkbenchId(), id);
+  assert.equal(restored.getCompositionId(), id);
   assert.deepEqual(restored.getDraft(), root.getDraft());
 });
 
 test('placing the first cell and undoing it retain the live Canvas image position', () => {
   const { root, scope } = fixture();
   scope.release();
-  root.createWorkbench('Cached layout');
-  addImageModule(root.getWorkbenchScope(), profile, { position: { left: 75, top: 92 }, size: { width: 220, height: 180 } });
+  root.createComposition('Cached layout');
+  addImageModule(root.getCompositionScope(), profile, { position: { left: 75, top: 92 }, size: { width: 220, height: 180 } });
   const saved = root.getDraft();
   const live = structuredClone(saved.canvas);
   live.imageModules[0].position = { left: 180, top: 260 };
@@ -783,7 +783,7 @@ test('a first Studio session opens a mixed canvas while preserving an existing d
   assert.equal(Object.hasOwn(root.getSnapshot(), 'grids'), false);
   assert.equal(data.size, 0);
   assert.deepEqual(root.getSnapshot().cells, []);
-  const native = createCompositionEditorScope(root, { documentId: root.getWorkbenchId() });
+  const native = createCompositionEditorScope(root, { documentId: root.getCompositionId() });
   const id = rectangle(native, 20);
   native.turnShapeIntoCell(id);
   native.release();
@@ -794,19 +794,19 @@ test('a first Studio session opens a mixed canvas while preserving an existing d
 for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains every module capability before and after cells`, () => {
   const { root, scope: firstScope, storage } = fixture();
   firstScope.release();
-  const id = root.createWorkbench('Modules', { layout });
+  const id = root.createComposition('Modules', { layout });
   const scope = createCompositionEditorScope(root, { documentId: id });
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   const shape = rectangle(scope, 320);
-  const group = editWorkbenchGroups(scope, profile, { type: 'create', name: 'Shapes', memberIds: [shape] });
-  openWorkbenchIndex(scope, profile);
+  const group = editCanvasGroups(scope, profile, { type: 'create', name: 'Shapes', memberIds: [shape] });
+  openCameraPoints(scope, profile);
   const before = scope.getSnapshot();
   scope.turnShapeIntoCell(shape);
   assert.equal(scope.isCurrent(), true);
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   assert.ok(scope.undo()); assert.deepEqual(scope.getSnapshot(), before);
   assert.ok(scope.redo());
-  const reloaded = createStudioDraftStore({ profileAddress: profile, storage }).readWorkbench(id);
+  const reloaded = createStudioDraftStore({ profileAddress: profile, storage }).readComposition(id);
   assert.equal(reloaded.name, 'Modules');
   assert.equal(reloaded.draft.cameraPoints.open, true);
   assert.equal(reloaded.draft.canvasGroups[0].id, group);

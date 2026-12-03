@@ -62,7 +62,7 @@ export function textSurfaceStyle(article, scale = 1) {
   const background = hex ? `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${appearance.opacity})` : 'transparent';
   return { background, color: appearance.color, ...moduleEdgeStyle(appearance.edges, scale), boxShadow: [appearance.frame ? `inset 0 0 0 ${scale}px ${appearance.color}` : '', appearance.edges?.shadow ? 'var(--workflow-window-chrome-shadow)' : ''].filter(Boolean).join(', ') || 'none' };
 }
-// Standalone Text paints its background once, on the Workbench pixel surface.
+// Standalone Text paints its background once, on the Space pixel surface.
 // Its transformed/scrolling content never owns a second background or frame.
 export function textWindowStyle(article, scale = 1) {
   const style = textSurfaceStyle(article, scale);
@@ -74,9 +74,9 @@ export function textOutputStyle(article, window) {
   if (!transform) return {};
   const rotated = transform.quarterTurns % 2 === 1;
   return { position: 'absolute', left: '50%', top: '50%',
-    '--workbench-content-width': `${rotated ? window.height : window.width}px`,
-    width: rotated ? 'var(--workbench-paint-height)' : 'var(--workbench-paint-width)',
-    height: rotated ? 'var(--workbench-paint-width)' : 'var(--workbench-paint-height)',
+    '--space-content-width': `${rotated ? window.height : window.width}px`,
+    width: rotated ? 'var(--space-paint-height)' : 'var(--space-paint-width)',
+    height: rotated ? 'var(--space-paint-width)' : 'var(--space-paint-height)',
     transform: `translate(-50%, -50%) rotate(${transform.quarterTurns * 90}deg) scale(${transform.mirrorX ? -1 : 1}, ${transform.mirrorY ? -1 : 1})` };
 }
 export const TEXT_ID = /^text:[A-Za-z0-9_-]{1,80}$/u;

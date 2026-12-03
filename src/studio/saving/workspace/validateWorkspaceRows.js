@@ -1,6 +1,6 @@
-import { workbenchTextRecovery } from '../../text/textEditRecovery.js';
+import { textWindowRecovery } from '../../text/textEditRecovery.js';
 import { normalizeWorkspace } from '../../../library/storage/libraryWorkspaceStorage.js';
-import { readWorkbenchRecord } from '../readWorkbenchRecord.js';
+import { readCompositionRecord } from '../readCompositionRecord.js';
 import { normalizeProfileAddress } from '../../../library/config.js';
 
 export { pendingProfileText } from '../../text/textEditRecovery.js';
@@ -16,15 +16,15 @@ export function validateWorkspaceRows(rows, profile, verified = false) {
         throw Error('Invalid saved Library ' + field + '.');
     }
   }
-  // Once migrated, the Workbench owns its corrupt-record and backup restore UI.
+  // Once migrated, the Space owns its corrupt-record and backup restore UI.
   if (!verified && rows.compositions !== null) {
     const address = normalizeProfileAddress(profile);
-    if (!address || readWorkbenchRecord(rows.compositions, address).state.status !== 'valid') throw Error('Invalid saved Workbench or article draft.');
+    if (!address || readCompositionRecord(rows.compositions, address).state.status !== 'valid') throw Error('Invalid saved scape or article draft.');
   }
   if (rows.textRecovery !== null) {
     const stored = JSON.parse(rows.textRecovery);
     if (!Array.isArray(stored)) throw Error('Invalid text recovery record.');
-    const contexts = workbenchTextRecovery(stored, profile) || [];
+    const contexts = textWindowRecovery(stored, profile) || [];
     if (contexts.some(pair => !Array.isArray(pair) || pair.length !== 2
       || typeof pair[0] !== 'string' || !pair[0].startsWith(profile + '/') || !Array.isArray(pair[1])
       || pair[1].some(entry => entry?.scope?.profile !== profile || !entry.scope.id

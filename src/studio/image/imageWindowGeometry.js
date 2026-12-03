@@ -1,9 +1,9 @@
 import { IMAGE_SIZE_LIMITS } from './imageModule.js';
-export { workbenchPaintGeometry as imagePaintGeometry } from '../editor/workbenchPaintGeometry.js';
-import { WORKBENCH_BOUNDS, clampWorkbenchPosition } from '../editor/workbenchSpace.js';
+export { spacePaintGeometry as imagePaintGeometry } from '../editor/spacePaintGeometry.js';
+import { SPACE_BOUNDS, clampSpacePosition } from '../editor/spaceGeometry.js';
 
 // Exact projection: interaction never reads rounded paint geometry back into
-// the saved Workbench position. Shared world edges stay shared at every zoom.
+// the saved Space position. Shared world edges stay shared at every zoom.
 export function imageWindowGeometry(position, size, camera, offset) {
   return {
     left: position.left * camera.scale + camera.x + offset.x,
@@ -19,8 +19,8 @@ export function imageWindowPosition(rectangle, camera, offset) {
 }
 
 // Resize authored dimensions around the opposite edge. Delta and snap values
-// are exact Workbench coordinates; only the camera projects them onto the screen.
-export function resizeImageGeometry(position, size, edge, delta, snap, bounds = WORKBENCH_BOUNDS, limits = IMAGE_SIZE_LIMITS) {
+// are exact Space coordinates; only the camera projects them onto the screen.
+export function resizeImageGeometry(position, size, edge, delta, snap, bounds = SPACE_BOUNDS, limits = IMAGE_SIZE_LIMITS) {
   const next = { position: { ...position }, size: { width: size.width, height: size.height } };
   // Each corner owns two independent edges. A horizontal drag must not change
   // height, and a vertical drag must not change width, even with snapping on.
@@ -42,6 +42,6 @@ export function resizeImageGeometry(position, size, edge, delta, snap, bounds = 
   }
   if (edge.includes('w')) next.position.left = position.left + size.width - next.size.width;
   if (edge.includes('n')) next.position.top = position.top + size.height - next.size.height;
-  next.position = clampWorkbenchPosition(next.position, next.size, bounds);
+  next.position = clampSpacePosition(next.position, next.size, bounds);
   return next;
 }

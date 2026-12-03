@@ -1,4 +1,4 @@
-import { validWorkbenchArea } from '../saving/domain/workbenchArea.js';
+import { validCanvasArea } from '../saving/domain/canvasArea.js';
 
 const axes = { left: ['left', 'width', -1], right: ['left', 'width', 1], top: ['top', 'height', -1], bottom: ['top', 'height', 1] };
 export const compositionFramesOverlap = (a, b, gap) => a.left < b.left + b.width + gap - .001 && b.left < a.left + a.width + gap - .001
@@ -61,6 +61,6 @@ export function containCompositionFrames(area, frames, padding) {
   const right = Math.ceil(Math.max(area.left + area.width, ...frames.map(r => r.left + r.width + padding)));
   const bottom = Math.ceil(Math.max(area.top + area.height, ...frames.map(r => r.top + r.height + padding)));
   const next = { left, top, width: right - left, height: bottom - top };
-  if (!validWorkbenchArea(next)) throw new Error('This change exceeds the maximum Bento size.');
+  if (!validCanvasArea(next)) throw new Error('This change exceeds the maximum Bento size.');
   return next;
 }

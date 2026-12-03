@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
-import { FIRST_WORKBENCH_ID, projectWorkbenchDraft } from './domain/workbenchCollection.js';
+import { FIRST_COMPOSITION_ID, projectCompositionDraft } from './domain/compositionCollection.js';
 import { addTextModule, saveTextModuleResult } from '../text/textSession.js';
 
 const profile = `0x${'c'.repeat(40)}`;
@@ -16,12 +16,12 @@ function fixture() {
   };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
   addTextModule(root, profile);
-  assert.equal(root.createWorkbench('Second', { generateId: () => 'second' }), 'composition:second');
+  assert.equal(root.createComposition('Second', { generateId: () => 'second' }), 'composition:second');
   addTextModule(root, profile);
   const draft = root.getDraft();
   draft.texts[0].article.title = 'Accepted title';
   assert.equal(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration(), historyLabel: 'Accepted title' }), true);
-  return { root, scope: root.getWorkbenchScope(), records, storage, faults };
+  return { root, scope: root.getCompositionScope(), records, storage, faults };
 }
 
 const actions = {
@@ -37,14 +37,14 @@ const actions = {
       return scope.commitCompletedOperation(draft, { expectedGeneration: scope.getGeneration() });
     },
   },
-  create: { changesContext: true, run: scope => scope.createWorkbench('Third', { generateId: () => 'third' }) },
-  switch: { changesContext: true, run: scope => scope.switchWorkbench(FIRST_WORKBENCH_ID) },
-  rename: { run: scope => scope.renameWorkbench('Renamed') },
+  create: { changesContext: true, run: scope => scope.createComposition('Third', { generateId: () => 'third' }) },
+  switch: { changesContext: true, run: scope => scope.switchComposition(FIRST_COMPOSITION_ID) },
+  rename: { run: scope => scope.renameComposition('Renamed') },
   restore: {
     changesContext: true,
     run(scope) {
       const backup = scope.getBackupSnapshot();
-      backup.activeId = FIRST_WORKBENCH_ID;
+      backup.activeId = FIRST_COMPOSITION_ID;
       backup.shared.identityPresentation.alias = 'Restored profile';
       return scope.restoreBackup(backup, { expectedGeneration: scope.getGeneration() });
     },
@@ -81,7 +81,7 @@ test('save boundary publishes collection and active scope only after one success
       rootNotifications++;
       assert.equal(writes, 1);
       assert.deepEqual(root.getBackupSnapshot(), JSON.parse(records.get(key)), 'observers see the saved collection');
-      assert.deepEqual(root.getDraft(), projectWorkbenchDraft(JSON.parse(records.get(key))));
+      assert.deepEqual(root.getDraft(), projectCompositionDraft(JSON.parse(records.get(key))));
       assert.equal(root.getGeneration(), before.generation + 1);
       assert.equal(scope.isCurrent(), !action.changesContext, 'departure is revoked before arrival is announced');
       if (name === 'undo') assert.equal(root.getHistory().redo, 'Accepted title');

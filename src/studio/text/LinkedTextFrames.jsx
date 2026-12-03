@@ -1,18 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useWorkbenchMiniature } from '../editor/workbenchMiniatures.js';
+import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import ArticleView from './ArticleView.jsx';
 import { useTextFrame, useLinkedFrameLayout } from './TextFrame.jsx';
-import { WorkbenchWindow } from '../editor/DisplayInstrumentWindow.jsx';
-import { useWorkbenchView, workbenchModuleTransform } from '../editor/WorkbenchViewContext.js';
+import { SpaceWindow } from '../editor/DisplayInstrumentWindow.jsx';
+import { useSpaceView, spaceModuleTransform } from '../editor/SpaceViewContext.js';
 import { textAppearance, textOutputStyle, textWindowStyle } from './domain/article.js';
 import { Plus, GripVertical, Settings2 as Settings, X } from 'lucide-react';
-import { useWorkbenchCamera } from '../editor/WorkbenchCamera.jsx';
-import { TEXT_WINDOW_LIMITS } from '../../publication/domain/workbenchPresentation.js';
+import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
+import { TEXT_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 
 const ContinuationEditor = lazy(() => import('./ArticleEditor.jsx').then(module => ({ default: module.ContinuationEditor })));
 
 export function TextFrameLinks({ ids }) {
-  const view = useWorkbenchView(), { offset } = useWorkbenchCamera();
+  const view = useSpaceView(), { offset } = useSpaceCamera();
   const revision = useSyncExternalStore(view.subscribe, view.snapshot);
   const [lines, setLines] = useState([]);
   useLayoutEffect(() => {
@@ -24,7 +24,7 @@ export function TextFrameLinks({ ids }) {
     setLines(old => JSON.stringify(old) === JSON.stringify(next) ? old : next);
   }, [ids, revision, view.entries, view.scale, view.transforms, view.presentationTransforms, offset.x, offset.y]);
   return <svg className="text-flow-links" aria-label="Linked text frame reading order" role="img">
-    {lines.map((line, index) => <g key={index} data-workbench-camera-decoration=""><line {...line} /><rect x={line.x1 - 2} y={line.y1 - 2} width="4" height="4" /><rect x={line.x2 - 2} y={line.y2 - 2} width="4" height="4" /></g>)}
+    {lines.map((line, index) => <g key={index} data-space-camera-decoration=""><line {...line} /><rect x={line.x1 - 2} y={line.y1 - 2} width="4" height="4" /><rect x={line.x2 - 2} y={line.y2 - 2} width="4" height="4" /></g>)}
   </svg>;
 }
 
@@ -41,11 +41,11 @@ export function LinkedTextContent({ article, flow, index = 0, mode, children }) 
 }
 
 export default function LinkedTextWindow({ frame, index, article, flow, ownerId, active, store, resizeTarget, onLayout, onRemove, onAdd, onTools, windowSnap, mode, flowEditor, registerTarget, acceptImage }) {
-  const view = workbenchModuleTransform(useWorkbenchView(), frame.id), paintScale = view.scale * (globalThis.devicePixelRatio || 1);
+  const view = spaceModuleTransform(useSpaceView(), frame.id), paintScale = view.scale * (globalThis.devicePixelRatio || 1);
   const [committed, setCommitted] = useState(null);
   const surface = useRef(null);
   const from = flow.ranges[index]?.from, to = flow.ranges[index]?.to;
-  useWorkbenchMiniature(frame.id, useMemo(() => ({ kind: 'text', article, range: { from, to }, index }), [article, index, from, to]));
+  useSpaceMiniature(frame.id, useMemo(() => ({ kind: 'text', article, range: { from, to }, index }), [article, index, from, to]));
   useEffect(() => {
     if (!store || !registerTarget || mode !== 'write') return;
     registerTarget(frame.id, { get node() { return surface.current; }, label: 'Insert artwork into article', placeAsset: acceptImage });
@@ -55,7 +55,7 @@ export default function LinkedTextWindow({ frame, index, article, flow, ownerId,
   const apply = useCallback(window => { setCommitted(window); layout(window); }, [layout]);
   const target = useMemo(() => ({ ...resizeTarget, parentTextId: ownerId, applyFrame: apply }), [resizeTarget, ownerId, apply]);
   const appearance = textAppearance(article), title = article.title || 'Untitled article';
-  return <WorkbenchWindow label={`Text frame ${index + 1}`} title={title} titleContent={<span className="editor-object-toolbar-label"><GripVertical aria-hidden="true" />Text · {index + 1}/{flow.ranges.length}</span>}
+  return <SpaceWindow label={`Text frame ${index + 1}`} title={title} titleContent={<span className="editor-object-toolbar-label"><GripVertical aria-hidden="true" />Text · {index + 1}/{flow.ranges.length}</span>}
     chrome="bevel" objectToolbar externalControls minimumWidth={TEXT_WINDOW_LIMITS.minimumWidth} minimumHeight={TEXT_WINDOW_LIMITS.minimumHeight} resizableWidth viewId={frame.id} active={active} snapToGrid={Boolean(store) && windowSnap}
     placementModule={Boolean(store)} className="text-window text-window--read text-continuation-window" surfaceStyle={textWindowStyle(article, paintScale)}
     background={<><span aria-hidden="true" className="text-window-bounds" />{appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
@@ -71,5 +71,5 @@ export default function LinkedTextWindow({ frame, index, article, flow, ownerId,
         {flowEditor && <Suspense fallback={<p role="status">Opening editor…</p>}><ContinuationEditor controller={flowEditor} article={article} range={flow.ranges[index]} index={index} /></Suspense>}
       </LinkedTextContent>
     </div></div>
-  </WorkbenchWindow>;
+  </SpaceWindow>;
 }

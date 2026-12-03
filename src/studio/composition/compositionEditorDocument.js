@@ -6,10 +6,10 @@ import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMemb
 import { validShapes, validShapeOutline, projectShapes, restoreShapes } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact } from '../text/domain/article.js';
-import { createDefaultWorkbenchPresentation, isValidWorkbenchPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
-import { workbenchArea } from '../saving/domain/workbenchArea.js';
+import { canvasArea } from '../saving/domain/canvasArea.js';
 import { validCompositionArrangement, pruneCompositionArrangement } from './compositionArrangement.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 
@@ -74,7 +74,7 @@ export function withCompositionMemberAnchors(cell, anchors) {
 }
 
 // Native Image dimensions belong to the image record; Text/Shape dimensions
-// belong to their existing Workbench presentation. There is no second cell rect.
+// belong to their existing Space presentation. There is no second cell rect.
 export function compositionModuleWindow(value, id) {
   return editorCellWindow(value.canvas, id, value) ?? null;
 }
@@ -121,7 +121,7 @@ export function validCompositionEditorDocument(value, published = false) {
 export function validCompositionArtwork(value, published = false) {
   if (!value || Object.hasOwn(value, 'stackOrder') && value.stackOrder !== 'manual'
     || !Array.isArray(value.cells) || value.cells.length > 32
-    || !isValidWorkbenchPresentation(value.canvas, value.cells, { published })
+    || !isValidCanvasLayout(value.canvas, value.cells, { published })
     || !validShapes(value.shapes, published) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
     || !validTextModules(value.texts, published)
@@ -189,7 +189,7 @@ export function assertCompositionEditorDocument(value) {
   if (!validCompositionEditorDocument(value)) throw new Error('The Bento cells or artwork are invalid. Your saved work is unchanged.');
   return value;
 }
-const filterLayout = (workbench, allowed) => ({ ...workbench, ...Object.fromEntries(keys.map(key => [key, (workbench[key] || []).filter(item => allowed.has(item.id))])) });
+const filterLayout = (canvas, allowed) => ({ ...canvas, ...Object.fromEntries(keys.map(key => [key, (canvas[key] || []).filter(item => allowed.has(item.id))])) });
 const privateCells = value => value.cells.filter(cell => value.shapes.find(item => item.id === cell.id)?.visibility === 'PRIVATE');
 export const pruneCellMembers = (cell, allowed) => {
   const members = cell.members.filter(id => allowed.has(id)), included = new Set(members);
@@ -206,23 +206,23 @@ export function projectCompositionEditorDocument(value) {
   const records = { shapes: project(value.shapes, projectShapes), imageModules: project(value.imageModules, projectImageModules), texts: project(value.texts, projectTextModules) };
   const allowed = new Set(idsOf(records));
   const cells = pruneSwipeLinks(value.cells.filter(cell => allowed.has(cell.id)).map(cell => pruneCellMembers(cell, allowed)));
-  const workbench = filterLayout(value.canvas, allowed);
-  delete workbench.lockedLayerIds;
-  delete workbench.companions;
-  return structuredClone({ ...compositionDocumentFields(value), ...records, cells, canvas: workbench,
+  const canvas = filterLayout(value.canvas, allowed);
+  delete canvas.lockedLayerIds;
+  delete canvas.companions;
+  return structuredClone({ ...compositionDocumentFields(value), ...records, cells, canvas: canvas,
     artworkLayers: layerIds(artworkLayers(value)).filter(id => allowed.has(id)),
     ...(value.arrangement ? { arrangement: pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id)) } : {}),
     ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) });
 }
 export const restoreCompositionEditorDocument = value => ({ ...structuredClone(compositionArtworkFields(value)),
-  canvas: { ...createDefaultWorkbenchPresentation(), ...structuredClone(value.canvas) }, shapes: restoreShapes(value.shapes),
+  canvas: { ...createDefaultCanvasLayout(), ...structuredClone(value.canvas) }, shapes: restoreShapes(value.shapes),
   imageModules: restoreImageModules(value.imageModules), texts: restoreTextModules(value.texts) });
 
 export function createCompositionEditorDocument() {
-  const workbench = createDefaultWorkbenchPresentation();
-  workbench.area = { left: 0, top: 0, width: 1440, height: 900 };
-  for (const key of keys) workbench[key] = [];
-  return { version: 3, canvas: workbench, imageModules: [], texts: [], shapes: [], artworkLayers: [], cells: [] };
+  const canvas = createDefaultCanvasLayout();
+  canvas.area = { left: 0, top: 0, width: 1440, height: 900 };
+  for (const key of keys) canvas[key] = [];
+  return { version: 3, canvas: canvas, imageModules: [], texts: [], shapes: [], artworkLayers: [], cells: [] };
 }
 
 // Deleting content prunes membership; changing a cell rect carries untouched
@@ -294,7 +294,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
 }
 
 export function compositionResponsiveLayout(value, viewportWidth) {
-  const area = workbenchArea(value.canvas);
+  const area = canvasArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
   const width = Math.min(viewportWidth, area.width), scale = width / area.width;
   const open = id => keys.some(key => value.canvas[key]?.some(item => item.id === id && item.open));

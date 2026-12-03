@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil } from 'lucide-react';
-import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
+import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
@@ -20,7 +20,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   </button>;
   const help = <details className="composition-explorer-help"><summary aria-label="Viewing controls" title="Viewing controls"><Info size={15} />{!visitorHeader && 'Viewing controls'}</summary><p id={helpId}>Drag or Space + drag to move. Ctrl + scroll to zoom. Use the arrow keys to move, + / - to zoom, and Home to return to the whole canvas.</p></details>;
   const information = <div className="composition-explorer-information">
-    {selected.introduction?.trim() && <p className="workbench-overview-introduction">
+    {selected.introduction?.trim() && <p className="composition-overview-introduction">
       {visitorHeader && <small className="gallery-detail-label">Description</small>}{selected.introduction}
     </p>}
     <div className="composition-explorer-secondary"><span>{visitorHeader && <small className="gallery-detail-label">Dimensions</small>}{model.area.width} × {model.area.height}{visitorHeader && ' px'}</span>{onDetails && <button type="button" onClick={onDetails}>Edit details</button>}</div>
@@ -45,7 +45,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         data-canvas-journey-target={moving || undefined}
         aria-describedby={helpId} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
-        <WorkbenchOverviewPreview model={model} name={selected.name}
+        <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
       <div className="composition-explorer-controls">

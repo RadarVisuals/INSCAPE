@@ -4,12 +4,12 @@ import ArticleView from '../text/ArticleView.jsx';
 import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
-import { useWorkbenchInspectionLock } from '../editor/WorkbenchCamera.jsx';
+import { useSpaceInspectionLock } from '../editor/SpaceCamera.jsx';
 
 // A temporary reading projection of the selected article. The introduction,
 // including its live artwork and scroll position, stays mounted underneath.
 export default function CompositionTextReader({ articles, cell, surface, trigger, onClose }) {
-  useWorkbenchInspectionLock();
+  useSpaceInspectionLock();
   const dialog = useRef(null), scroll = useRef(null);
   const readable = articles.map(article => ({ ...article, appearance: { ...article.appearance, scale: 1, columns: 1,
     writingDirection: 'horizontal', transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }));

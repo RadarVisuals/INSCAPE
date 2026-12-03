@@ -5,7 +5,7 @@ import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
 import { canonicalSerializeProfileDocument } from '../domain/profileDocumentSerialization.js';
 import { uploadProfileDocument } from './profileDocumentUploadClient.js';
 import { buildGalleryRemoval } from '../domain/compositionPublication.js';
-import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
+import { FIRST_COMPOSITION_ID } from '../../studio/saving/domain/compositionCollection.js';
 import { uploadTestContext, uploadTestChallenge, UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from '../../../scripts/fixtures/publicationUpload.mjs';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -48,7 +48,7 @@ test('upload client sends canonical bytes and validates the returned CID', async
 });
 
 test('the service must accept the current document format before any wallet signature or upload', async () => {
-  const empty = buildGalleryRemoval(document, [FIRST_WORKBENCH_ID], 3);
+  const empty = buildGalleryRemoval(document, [FIRST_COMPOSITION_ID], 3);
   for (const snapshot of [document, empty]) {
     const challenge = uploadTestChallenge(snapshot);
     for (const capabilities of [undefined, ['v9-gallery-placements'], ['v9-studio-publication-2'], ['v9-studio-publication-3'], ['v9-studio-publication-4']]) {

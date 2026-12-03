@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const runtimeSource = readFileSync(new URL('../studio/editor/EditorRuntime.jsx', import.meta.url), 'utf8');
 const reconciliationSource = readFileSync(new URL('../studio/editor/EditorReconciliationBoundary.jsx', import.meta.url), 'utf8');
-const controllerSource = readFileSync(new URL('../studio/editor/useWorkbenchController.js', import.meta.url), 'utf8');
+const controllerSource = readFileSync(new URL('../studio/editor/useSpaceController.js', import.meta.url), 'utf8');
 const publicationSource = readFileSync(new URL('../studio/editor/EditorPublicationRack.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8');
 
@@ -15,7 +15,7 @@ test('Studio opens the selected composition in its read-only viewer', () => {
 
 test('System Workflow persistence uses the profile-isolated draft v4 store', () => {
   assert.match(reconciliationSource, /createStudioDraftStore/u);
-  assert.match(controllerSource, /createWorkbenchSession/u);
+  assert.match(controllerSource, /createSpaceSession/u);
   assert.doesNotMatch(controllerSource, /lattice-production-draft|profileDocumentStorage|useProfileDocumentStore/u);
 });
 

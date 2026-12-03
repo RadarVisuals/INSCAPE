@@ -1,5 +1,5 @@
-import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/workbenchEdgeSnap.js';
-import { WORKBENCH_GRID_STEP } from '../editor/workbenchGrid.js';
+import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/spaceEdgeSnap.js';
+import { SPACE_GRID_STEP } from '../editor/spaceGrid.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoSettings, compositionCellFrames } from './compositionBento.js';
 import { moveCompositionBentoCell, placeCompositionBentoCells } from './compositionBentoInsertion.js';
@@ -12,7 +12,7 @@ const positions = value => compositionCellFrames(value).map(({ id, left, top }) 
 
 // Keep the selected cells rigid. The first neighbour encountered by any
 // selected cell limits the movement of the entire selection.
-export function createCellClusterGesture(origin, ids, scale, gridStep = WORKBENCH_GRID_STEP) {
+export function createCellClusterGesture(origin, ids, scale, gridStep = SPACE_GRID_STEP) {
   const frames = compositionCellFrames(origin), selected = new Set(ids);
   const moving = frames.filter(frame => selected.has(frame.id));
   const looseIds = [...selected].filter(id => !origin.cells.some(cell => cell.id === id || cell.members.includes(id)));
@@ -49,7 +49,7 @@ export function createCellClusterGesture(origin, ids, scale, gridStep = WORKBENC
 
 // Gesture-local state only. The initial document owns Undo; the last preview
 // owns movement direction and neighbour positions until release or cancellation.
-export function createCompositionCellGesture(origin, id, edge, scale, gridStep = WORKBENCH_GRID_STEP) {
+export function createCompositionCellGesture(origin, id, edge, scale, gridStep = SPACE_GRID_STEP) {
   const frame = compositionModuleWindow(origin, id), { gap, padding } = compositionBentoSettings(origin);
   if (!frame || !origin.cells.some(c => c.id === id) || !Number.isFinite(scale) || scale <= 0
     || edge && !['n','ne','e','se','s','sw','w','nw'].includes(edge)) throw new Error('Choose a cell gesture.');

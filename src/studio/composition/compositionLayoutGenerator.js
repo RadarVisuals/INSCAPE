@@ -1,5 +1,5 @@
 import { MAX_SHAPES } from '../shape/shapes.js';
-import { validWorkbenchArea, workbenchArea } from '../saving/domain/workbenchArea.js';
+import { validCanvasArea, canvasArea } from '../saving/domain/canvasArea.js';
 import { COMPOSITION_CELL_LIMIT, MIN_COMPOSITION_CELL_SIZE, withCompositionModuleWindow, compositionCellResizeReason } from './compositionEditorDocument.js';
 
 export const COMPOSITION_LAYOUT_DEFAULTS = Object.freeze({ width: 1440, height: 900, columns: 3, rows: 2, gap: 24, padding: 24, radius: 0 });
@@ -71,8 +71,8 @@ export function applyCompositionLayout(value, settings, seed) {
   let emptySlots = count - value.cells.filter(occupied).length;
   const cells = value.cells.filter(cell => occupied(cell) || emptySlots-- > 0);
   const removed = new Set(value.cells.filter(cell => !cells.includes(cell)).map(cell => cell.id));
-  const area = { ...workbenchArea(value.canvas), width: layout.width, height: layout.height };
-  if (!validWorkbenchArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
+  const area = { ...canvasArea(value.canvas), width: layout.width, height: layout.height };
+  if (!validCanvasArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
   let next = { ...value,
     bento: { gap: settings.gap, padding: settings.padding }, cells: [...cells], shapes: value.shapes.filter(shape => !removed.has(shape.id)),
     canvas: { ...value.canvas, area, shapes: value.canvas.shapes.filter(shape => !removed.has(shape.id)) },

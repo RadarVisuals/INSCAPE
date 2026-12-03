@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createEmptyStudioDraft } from '../src/studio/saving/domain/studioDraft.js';
 import { buildProfileDocument } from '../src/publication/domain/profileDocumentBuilder.js';
 import { createStudioComposition } from '../src/studio/saving/domain/studioComposition.js';
-import { createWorkbenchCollection } from '../src/studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection } from '../src/studio/saving/domain/compositionCollection.js';
 import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates, resolvePublicationBaseline } from '../src/publication/domain/compositionPublication.js';
 import { canonicalSerializeProfileDocument } from '../src/publication/domain/profileDocumentSerialization.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
@@ -31,7 +31,7 @@ function requestFor(body, overrides = {}) {
 }
 
 function studioReplacement() {
-  const record = createWorkbenchCollection(createEmptyStudioDraft(PROFILE));
+  const record = createCompositionCollection(createEmptyStudioDraft(PROFILE));
   const [work] = record.compositions;
   const { version, ...content } = createStudioComposition('canvas');
   Object.assign(work.content, content);

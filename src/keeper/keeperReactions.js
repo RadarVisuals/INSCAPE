@@ -1,5 +1,5 @@
 // This small vocabulary is shared by the local model gateway and the character.
-// Model output never becomes code, selectors, coordinates or Workbench edits.
+// Model output never becomes code, selectors, coordinates or Space edits.
 import { keeperMetadataReference } from './keeperMetadata.js';
 export const KEEPER_GESTURES = Object.freeze(['none', 'curious', 'startled', 'approach', 'retreat']);
 const text = (value, limit) => typeof value === 'string' ? value.slice(0, limit) : '';

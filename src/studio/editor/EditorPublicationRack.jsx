@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import WorkbenchDestinationPanel from './WorkbenchDestinationPanel.jsx';
+import CameraPointPanel from './CameraPointPanel.jsx';
 import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
@@ -12,7 +12,7 @@ import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
 import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
-import { isWorkbenchCollection, projectWorkbenchDraft } from '../saving/domain/workbenchCollection.js';
+import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import '../../publication/publicationRack.css';
 
@@ -40,7 +40,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
   </PublicationDelivery>;
 }
 
-function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: workbench,
+function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
   preparationError, store, ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
@@ -51,7 +51,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   }, [publishedResolution, profileAddress, replaceInvalid]);
   const previous = baseline.document;
   const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : [store?.getWorkbenchId()]),
+  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : [store?.getCompositionId()]),
     [chosenIds, replacementAvailable, store]);
   const [includeShared, setIncludeShared] = useState(false);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
@@ -60,12 +60,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const noSavedReplacement = replacementAvailable && store?.getRecordState().status === 'absent';
   const recordState = useMemo(() => {
     if (noSavedReplacement) return { error: 'This device has no saved compositions for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
-    try { return { record: store?.getBackupSnapshot({ ...studioDraft, ...(workbench ? { canvas: workbench } : {}) }) }; }
+    try { return { record: store?.getBackupSnapshot({ ...studioDraft, ...(canvas ? { canvas: canvas } : {}) }) }; }
     catch (error) { return { error: error.message }; }
-  }, [store, studioDraft, workbench, noSavedReplacement]);
+  }, [store, studioDraft, canvas, noSavedReplacement]);
   const record = recordState.record;
   const referenceIds = useMemo(() => {
-    const drafts = isWorkbenchCollection(record) ? record.compositions.map(item => projectWorkbenchDraft(record, item.id)) : record ? [record] : [];
+    const drafts = isCompositionCollection(record) ? record.compositions.map(item => projectCompositionDraft(record, item.id)) : record ? [record] : [];
     return [...new Set(drafts.map(draft => draft.identityPresentation.avatar.stableAssetId).filter(Boolean))];
   }, [record]);
   const browser = useLibraryBrowser(profileAddress, false, referenceIds);
@@ -82,8 +82,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous }),
     [candidates, selectedChanges, publishShared, previous]);
 
-  const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: workbench }),
-    [publicationAssets, profile, profileAddress, studioDraft, workbench]);
+  const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
+    [publicationAssets, profile, profileAddress, studioDraft, canvas]);
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0), prepared) => {
     if (preparationError) throw new Error(preparationError);
     if (recordState.error) throw new Error(recordState.error);
@@ -128,7 +128,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 }
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveWorkbench, phase, buildSnapshot, selectedIds, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState(galleryRemoval ? 'Prepare this change before making it public.' : 'Ready to publish your current public presentation.');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -191,7 +191,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       setOperationPhase('PREPARING');
       if (!draftFingerprint) throw new Error(draftState.error || 'The public System Workflow is not ready');
       const next = buildSnapshot(new Date(), snapshot);
-      if (!galleryRemoval && onSaveWorkbench && !onSaveWorkbench(next.canvas)) throw new Error('The Workbench setup could not be saved.');
+      if (!galleryRemoval && onSaveSpace && !onSaveSpace(next.canvas)) throw new Error('The canvas could not be saved.');
       snapshotRef.current = next;
       snapshotDraftFingerprintRef.current = draftFingerprint;
       snapshotGenerationRef.current += 1;
@@ -208,7 +208,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
         phase: 'PUBLICATION_SNAPSHOT', providerCategory: 'LOCAL_VALIDATION' });
       setOperationPhase(null);
     }
-  }, [buildSnapshot, draftFingerprint, draftState.error, galleryRemoval, onSaveWorkbench, publication, snapshot]);
+  }, [buildSnapshot, draftFingerprint, draftState.error, galleryRemoval, onSaveSpace, publication, snapshot]);
 
   const uploadSnapshot = useCallback(async () => {
     if (uploadControllerRef.current) return;
@@ -316,7 +316,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
   };
-  return <WorkbenchDestinationPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
+  return <CameraPointPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
     closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
     aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="owner-lattice-publication-rack"
     data-lattice-chrome data-lattice-menu-surface data-panel-phase={phase} onKeyDown={event => {
@@ -326,7 +326,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     }} onTransitionEnd={(event) => {
       if (event.target === event.currentTarget && event.propertyName === 'opacity') onMotionComplete?.();
     }}>
-    <div className="workbench-destination-body">
+    <div className="camera-point-body">
     {children(busy || operationPhase === 'PUBLISHED')}
     {draftState.error && <section><p role="alert">{draftState.error}</p></section>}
     {!busy && recovery.blocked && <section className="owner-lattice-publication-rack__recovery">
@@ -335,7 +335,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       {recovery.record?.transactionHash && <small className="owner-lattice-publication-rack__hash">Transaction: {recovery.record.transactionHash}</small>}
       <div className="owner-lattice-publication-rack__rail">
         {['PUBLISHED', 'FAILED'].includes(recovery.status)
-          ? <button type="button" className="workbench-destination-action" onClick={() => {
+          ? <button type="button" className="camera-point-action" onClick={() => {
             const acknowledged = recovery.acknowledge();
             if (!acknowledged) return;
             publication.reset();
@@ -344,7 +344,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
             if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
               { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
           }}>ACKNOWLEDGE RESULT</button>
-          : <button type="button" className="workbench-destination-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
+          : <button type="button" className="camera-point-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
       </div>
     </section>}
     <section className="owner-lattice-publication-rack__status-copy">
@@ -362,10 +362,10 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     </section>}
     </div>
     <footer className="owner-lattice-publication-rack__rail">
-      {galleryRemoval && <button type="button" className="workbench-destination-action" disabled={busy} onClick={close}>Cancel</button>}
-      <button type="button" className="owner-lattice-publication-rack__publish workbench-destination-action"
+      {galleryRemoval && <button type="button" className="camera-point-action" disabled={busy} onClick={close}>Cancel</button>}
+      <button type="button" className="owner-lattice-publication-rack__publish camera-point-action"
         disabled={busy || rejectedSnapshot || operationPhase === 'PUBLISHED' || recovery.blocked || Boolean(draftState.error) || Boolean(publication.transactionHash && publication.error)}
         onClick={action}>{buttonLabel}</button>
     </footer>
-  </WorkbenchDestinationPanel>;
+  </CameraPointPanel>;
 }

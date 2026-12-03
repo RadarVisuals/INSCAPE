@@ -16,7 +16,7 @@ test('Image preview and created surface agree through camera zoom, pan and pixel
       width: paint.width / density, height: paint.height / density });
   }
 });
-test('drop sizing and placement respect narrow views and the actual Workbench boundary', () => {
+test('drop sizing and placement respect narrow views and the actual space boundary', () => {
   const host = { left: 0, top: 0, width: 390, height: 844 };
   const result = imageDropGeometry({ width: 2000, height: 4000 }, { x: 30, y: 30 }, host, 1, { x: 0, y: 0 });
   assert.deepEqual(result.destination, { position: { left: 8, top: 8 }, size: { width: 180, height: 360 } });

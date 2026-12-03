@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projectDisplayPlacementRectangle, projectDisplayStageViewport } from './displayPaintGeometry.js';
-import { workbenchPaintStyle } from '../../studio/editor/workbenchPaintGeometry.js';
+import { spacePaintStyle } from '../../studio/editor/spacePaintGeometry.js';
 
 test('physical Stage and adjoining artwork share integer endpoints through camera pan and zoom', () => {
   const frame = Object.freeze({ left: 340.6, top: 100.7, width: 601.3, height: 601.3 * 9 / 16 });
   const a = Object.freeze({ column: 0, row: 0, columnSpan: 16, rowSpan: 9 });
   const b = Object.freeze({ column: 16, row: 9, columnSpan: 16, rowSpan: 9 });
   for (const density of [1, 1.25, 1.5, 2]) for (const scale of [.25, .413, .67, .997, 1, 1.371, 2]) {
-    const surface = workbenchPaintStyle(frame, { scale, x: 3.17, y: -1.13 }, { x: -31.7, y: 12.37 }, density);
+    const surface = spacePaintStyle(frame, { scale, x: 3.17, y: -1.13 }, { x: -31.7, y: 12.37 }, density);
     const field = projectDisplayStageViewport({ columns: 32, rows: 18 }, surface);
     const first = projectDisplayPlacementRectangle(a, field), second = projectDisplayPlacementRectangle(b, field);
     assert.deepEqual([first.left, first.top], [0, 0]);

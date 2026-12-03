@@ -2,9 +2,9 @@ import { isRecord as record, hasExactKeys as exactKeys } from '../../../app/reco
 import { retiredInterfaceKeys, stripRetiredInterfaceAppearance } from './retiredInterfaceAppearance.js';
 import { compositionReferenceCount } from '../../composition/compositionReferenceCount.js';
 import { COMPOSITION_LAYOUT_KEYS, validCompositionArtwork } from '../../composition/compositionEditorDocument.js';
-import { validWorkbenchIndex } from './cameraPoints.js';
+import { validCameraPoints } from './cameraPoints.js';
 import { validArtworkLayers } from './artworkLayers.js';
-import { validWorkbenchGroups } from './canvasGroups.js';
+import { validCanvasGroups } from './canvasGroups.js';
 import { DISPLAY_CANVAS_APPEARANCE_KEYS, validDisplayCanvasAppearance } from './displayAppearance.js';
 import { validModuleEdges } from './moduleSurfaceAppearance.js';
 import { normalizeProfileAddress } from '../../../library/config.js';
@@ -12,7 +12,7 @@ import { parseCanonicalAssetId } from '../../../publication/domain/assetReferenc
 import { PROFILE_DOCUMENT_LIMITS } from '../../../publication/domain/constants.js';
 import { isValidPlacementMedia } from './placementMedia.js';
 import { isValidIdentityCard } from '../../../profile/identity/domain/identityCard.js';
-import { isValidWorkbenchPresentation } from '../../../publication/domain/workbenchPresentation.js';
+import { isValidCanvasLayout } from '../../../publication/domain/canvasLayout.js';
 import { isDisplayFormat } from './displayModules.js';
 import { validImageModules } from '../../image/imageModule.js';
 import { validTextModules } from '../../text/domain/article.js';
@@ -122,7 +122,7 @@ export function createEmptyStudioIdentityPresentation() {
   };
 }
 
-export function createBlankWorkbenchDraft(profileAddress) {
+export function createBlankCompositionDraft(profileAddress) {
   const profile = normalizeProfileAddress(profileAddress);
   if (!profile) throw operationError('SYSTEM_WORKFLOW_PROFILE_INVALID', 'A valid profile address is required');
   return {
@@ -138,7 +138,7 @@ export function createBlankWorkbenchDraft(profileAddress) {
   };
 }
 
-export const createEmptyStudioDraft = createBlankWorkbenchDraft;
+export const createEmptyStudioDraft = createBlankCompositionDraft;
 
 function validateIdentity(value, fail) {
   if (!exactKeys(value, [...IDENTITY_KEYS, ...['card', 'dossierSurface'].filter(key => Object.hasOwn(value || {}, key))])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity');
@@ -209,21 +209,21 @@ export function validateStudioDraft(input) {
   validateIdentity(input.identityPresentation, fail);
   if (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(input, key)) && !validCompositionArtwork(input))
     fail('cells', 'invalid_composition', 'Invalid Studio cells or artwork');
-  if (Object.hasOwn(input, 'cameraPoints') && !validWorkbenchIndex(input.cameraPoints, input)) fail('cameraPoints', 'invalid_workbench_index', 'Invalid Workbench Index');
+  if (Object.hasOwn(input, 'cameraPoints') && !validCameraPoints(input.cameraPoints, input)) fail('cameraPoints', 'invalid_space_index', 'Invalid camera points');
   if (Object.hasOwn(input, 'artworkLayers') && !validArtworkLayers(input.artworkLayers, input)) fail('artworkLayers', 'invalid_artwork_layers', 'Invalid artwork order or composition block');
-  if (Object.hasOwn(input, 'canvasGroups') && !validWorkbenchGroups(input.canvasGroups, input)) fail('canvasGroups', 'invalid_workbench_groups', 'Invalid Workbench groups');
+  if (Object.hasOwn(input, 'canvasGroups') && !validCanvasGroups(input.canvasGroups, input)) fail('canvasGroups', 'invalid_space_groups', 'Invalid Groups');
   if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions)) fail('companions', 'invalid_keepers', 'Invalid Keeper dock');
-  if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('workbench.companions', 'unknown_keeper', 'Dock refers to an unavailable Keeper');
+  if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_keeper', 'Dock refers to an unavailable Keeper');
   if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts)) fail('texts', 'invalid_texts', 'Invalid Text module');
   if (Object.hasOwn(input, 'shapes') && !validShapes(input.shapes)) fail('shapes', 'invalid_shapes', 'Invalid Shape');
-  if (Array.isArray(input.canvas?.shapes) && input.canvas.shapes.some(item => !Array.isArray(input.shapes) || !input.shapes.some(shape => shape?.id === item?.id))) fail('workbench.shapes', 'unknown_shape', 'Window refers to an unavailable Shape');
+  if (Array.isArray(input.canvas?.shapes) && input.canvas.shapes.some(item => !Array.isArray(input.shapes) || !input.shapes.some(shape => shape?.id === item?.id))) fail('canvas.shapes', 'unknown_shape', 'Window refers to an unavailable Shape');
   if (Object.hasOwn(input, 'imageModules') && !validImageModules(input.imageModules, false, Array.isArray(input.cells) ? {
     minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
     isCellMember: id => input.cells?.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)),
   } : {})) fail('imageModules', 'invalid_images', 'Invalid Image module');
-  if (Array.isArray(input.canvas?.imageModules) && input.canvas.imageModules.some(item => !Array.isArray(input.imageModules) || !input.imageModules.some(image => image?.id === item?.id))) fail('workbench.imageModules', 'unknown_image', 'Window refers to an unavailable Image module');
-  if (Array.isArray(input.canvas?.texts) && input.canvas.texts.some(item => !Array.isArray(input.texts) || !input.texts.some(text => text?.id === item?.id))) fail('workbench.texts', 'unknown_text', 'Window refers to an unavailable Text module');
-  if (Object.hasOwn(input, 'canvas') && !isValidWorkbenchPresentation(input.canvas, Array.isArray(input.cells) ? input.cells : [])) fail('canvas', 'invalid_canvas', 'Invalid canvas');
+  if (Array.isArray(input.canvas?.imageModules) && input.canvas.imageModules.some(item => !Array.isArray(input.imageModules) || !input.imageModules.some(image => image?.id === item?.id))) fail('canvas.imageModules', 'unknown_image', 'Window refers to an unavailable Image module');
+  if (Array.isArray(input.canvas?.texts) && input.canvas.texts.some(item => !Array.isArray(input.texts) || !input.texts.some(text => text?.id === item?.id))) fail('canvas.texts', 'unknown_text', 'Window refers to an unavailable Text module');
+  if (Object.hasOwn(input, 'canvas') && !isValidCanvasLayout(input.canvas, Array.isArray(input.cells) ? input.cells : [])) fail('canvas', 'invalid_canvas', 'Invalid canvas');
   const allReferences = keeperReferenceCount(input.companions) + compositionReferenceCount(input)
     + (input.identityPresentation?.avatar?.stableAssetId ? 1 : 0);
   if (allReferences > SYSTEM_WORKFLOW_LIMITS.maxTotalAssetReferences) fail('$', 'too_many_asset_references', 'Too many asset references');

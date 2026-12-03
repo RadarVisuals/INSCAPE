@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { addTextModule, duplicateTextModule, changeTextFrames, saveTextModuleResult } from './textSession.js';
-import { workbenchArea, workbenchAreaBounds } from '../saving/domain/workbenchArea.js';
+import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
 
 const profile = `0x${'4'.repeat(40)}`;
 function fixture() {
@@ -47,7 +47,7 @@ test('Text duplication rejects stale sources, wrong profiles, capacity and faile
 
 test('linked Text frames keep their relative positions when the copy meets the canvas edge', () => {
   const { store } = fixture(), source = store.getSnapshot().texts[0], layout = store.getSnapshot().canvas;
-  const bounds = workbenchAreaBounds(workbenchArea(layout));
+  const bounds = canvasAreaBounds(canvasArea(layout));
   const frame = { id: 'text-frame:edge', window: { left: bounds.right - 300, top: 200, width: 300, height: 400 } };
   changeTextFrames(store, profile, source, layout.texts[0], [frame], layout);
   const before = store.getDraft().canvas.texts[0];

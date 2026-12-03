@@ -3,15 +3,15 @@ import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import CompositionStartLayout from '../../ui/CompositionStartLayout.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
-import { MAX_WORKBENCHES } from '../saving/domain/workbenchCollection.js';
+import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
-import { toolIsVisible } from './workbenchToolDockState.js';
-import { useWorkbenchCamera } from './WorkbenchCamera.jsx';
-import { useWorkbenchView } from './WorkbenchViewContext.js';
+import { toolIsVisible } from './spaceToolDockState.js';
+import { useSpaceCamera } from './SpaceCamera.jsx';
+import { useSpaceView } from './SpaceViewContext.js';
 import './editorMenuBar.css';
 
 
-const CanvasControls = lazy(() => import('./WorkbenchCanvasControls.jsx'));
+const CanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
@@ -19,12 +19,12 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onPublish, publicationOpen, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
   const cells = useEditorCells();
-  const camera = useWorkbenchCamera();
+  const camera = useSpaceCamera();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
   const measuredTop = useRef(0);
-  const { setNavigationTop, setInteractionTool } = useWorkbenchView();
+  const { setNavigationTop, setInteractionTool } = useSpaceView();
   useLayoutEffect(() => {
     const host = bar.current.closest('main') || hostRef.current;
     const measure = () => {
@@ -66,14 +66,14 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     command('actual-size', 'Actual size · 100%', navigation.resetZoom, { disabled: camera.locked }),
   ];
   const studioCommands = [
-    command('new', 'New composition', source => startForm('new', source), { disabled: blocked || items.length >= MAX_WORKBENCHES }),
-    ...(onManageCompositions ? [command('manage', 'Manage works', onManageCompositions, { disabled: blocked })] : []),
+    command('new', 'New composition', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS }),
+    ...(onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []),
     command('rename', 'Rename composition', source => startForm('rename', source), { disabled: blocked }),
   ];
   const commands = {
     Canvas: [
       { ...studioCommands[0], label: '+ New' },
-      { id: 'compositions', label: 'Compositions', children: items.length
+      { id: 'compositions', label: 'Scapes', children: items.length
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first composition with + New.', undefined, { disabled: true })] },
       command('delete', 'Delete local composition…', () => setForm('delete'), { disabled: blocked }),
@@ -104,11 +104,11 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
     ],
   };
-  return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-system-workflow-overlay data-workbench-selection-tools>
+  return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-system-workflow-overlay data-space-selection-tools>
     <header className="workspace-header editor-menu-bar" data-document={activeId} ref={node => { bar.current = node; navigationRef.current = node; }}>
       <div className="editor-menu-start">
         {!hidden && <WorkspaceBrand key={activeId} current="Studio" trigger={trigger} groups={commands}
-          editorActions={onManageCompositions ? [command('manage', 'Manage compositions', onManageCompositions, { disabled: blocked })] : []}
+          editorActions={onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []}
           destinations={workspaceDestinations}
           blocked={blocked} onPanel={onOpenPanel} onError={setError} onSearch={!camera.locked && onSearchCommands}
           onOpen={() => { setForm(null); setSizeOpen(false); setError(''); }} />}

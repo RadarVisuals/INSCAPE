@@ -1,5 +1,5 @@
 /* Settings retains its destination host and existing preference owners. */
-.system-workflow__settings.workbench-tool-panel {
+.system-workflow__settings.space-tool-panel {
   --workflow-panel: var(--tactile-face);
   --workflow-ink: var(--tactile-ink);
   --workflow-muted: var(--tactile-muted);
@@ -17,7 +17,7 @@
   padding: 0;
   box-shadow: none;
 }
-.system-workflow__settings > .workbench-tool-panel-header h2 {
+.system-workflow__settings > .space-tool-panel-header h2 {
   flex: 1; margin: 0; padding: 8px 10px; font: inherit;
 }
 .studio-canvas-color { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -54,18 +54,18 @@
 .system-workflow__settings button:disabled { color: var(--tactile-disabled); cursor: default; }
 .system-workflow__settings-color { display: flex; gap: 6px; }
 .system-workflow__settings input[type=color] { box-sizing: border-box; width: 48px; height: var(--settings-target); flex: none; padding: 3px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); background: transparent; }
-.system-workflow__settings .workbench-gap-preview { display: block; width: 100%; height: 48px; margin-top: 8px; }
-.system-workflow__settings .workbench-gap-preview rect { fill: var(--tactile-hover); stroke: var(--tactile-edge); }
-.system-workflow__settings .workbench-gap-preview path { fill: none; stroke: var(--tactile-muted); }
-.system-workflow__settings .workbench-gap-preview text { fill: var(--tactile-muted); font: 11px var(--font-technical); text-anchor: middle; }
-.system-workflow__settings .workbench-backup { font: inherit; }
-.system-workflow__settings .workbench-backup p { color: var(--tactile-muted); line-height: 1.5; }
-.system-workflow__settings .workbench-backup :is(button, input[type=file]) { border-radius: var(--control-radius); min-height: var(--settings-target); }
+.system-workflow__settings .space-gap-preview { display: block; width: 100%; height: 48px; margin-top: 8px; }
+.system-workflow__settings .space-gap-preview rect { fill: var(--tactile-hover); stroke: var(--tactile-edge); }
+.system-workflow__settings .space-gap-preview path { fill: none; stroke: var(--tactile-muted); }
+.system-workflow__settings .space-gap-preview text { fill: var(--tactile-muted); font: 11px var(--font-technical); text-anchor: middle; }
+.system-workflow__settings .studio-backup { font: inherit; }
+.system-workflow__settings .studio-backup p { color: var(--tactile-muted); line-height: 1.5; }
+.system-workflow__settings .studio-backup :is(button, input[type=file]) { border-radius: var(--control-radius); min-height: var(--settings-target); }
 .system-workflow__settings input::file-selector-button { border-radius: var(--control-radius); min-height: var(--settings-target); }
 .system-workflow__settings [role=alert] { color: var(--tactile-ink); }
 @media (max-width: 520px), (pointer: coarse) {
-  .system-workflow__settings.workbench-tool-panel { --settings-target: 44px; }
-  .system-workflow__settings .workbench-tool-panel-header { min-height: 52px; }
-  .system-workflow__settings .workbench-tool-panel-close { width: 44px; height: 44px; }
+  .system-workflow__settings.space-tool-panel { --settings-target: 44px; }
+  .system-workflow__settings .space-tool-panel-header { min-height: 52px; }
+  .system-workflow__settings .space-tool-panel-close { width: 44px; height: 44px; }
   .system-workflow__settings input[type=number] { font-size: 16px; }
 }

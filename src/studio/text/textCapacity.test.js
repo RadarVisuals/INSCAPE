@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { addTextModule, saveTextModuleResult } from './textSession.js';
 import { validTextModules } from './domain/article.js';
-import { createDefaultWorkbenchPresentation, createTextPresentation, isValidWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout, createTextPresentation, isValidCanvasLayout } from '../../publication/domain/canvasLayout.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 
@@ -20,7 +20,7 @@ test('16 paginated Text modules and their windows save, reload, publish and rest
     if (index === 3) assert.deepEqual(createStudioDraftStore({ profileAddress, storage }).getDraft().texts, store.getDraft().texts, 'old four-module drafts still load');
   }
   const draft = store.getDraft();
-  draft.canvas = { ...createDefaultWorkbenchPresentation(), texts: draft.texts.map((t, index) => createTextPresentation(t.id, index)) };
+  draft.canvas = { ...createDefaultCanvasLayout(), texts: draft.texts.map((t, index) => createTextPresentation(t.id, index)) };
   assert.ok(store.commitCompletedOperation(draft, { expectedGeneration: store.getGeneration(), historyLabel: 'Arrange Text modules' }));
   assert.deepEqual(createStudioDraftStore({ profileAddress, storage }).getDraft(), draft);
   assert.throws(() => addTextModule(store, profileAddress), /At most 16/);
@@ -33,5 +33,5 @@ test('16 paginated Text modules and their windows save, reload, publish and rest
   assert.deepEqual(restored.canvas.texts, draft.canvas.texts);
   restored.texts.forEach((item, index) => assert.match(JSON.stringify(item.article), new RegExp(`Ending ${index + 1}`)));
   assert.equal(validTextModules([...draft.texts, { ...draft.texts[0], id: 'text:overflow' }]), false);
-  assert.equal(isValidWorkbenchPresentation({ ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:overflow')] }), false);
+  assert.equal(isValidCanvasLayout({ ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:overflow')] }), false);
 });

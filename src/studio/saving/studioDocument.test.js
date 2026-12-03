@@ -8,8 +8,8 @@ import { addShape } from '../shape/shapeSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule, changeTextFrames, saveTextModuleResult } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
-import { openWorkbenchIndex } from './workbenchIndexSession.js';
-import { editWorkbenchGroups } from './workbenchGroupSession.js';
+import { openCameraPoints } from './cameraPointsSession.js';
+import { editCanvasGroups } from './canvasGroupSession.js';
 
 const profile = '0x' + 'a'.repeat(40);
 function fixture() {
@@ -67,8 +67,8 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   const paginated = addTextModule(store, profile), pages = store.getSnapshot().texts.find(item => item.id === paginated);
   assert.equal(saveTextModuleResult(store, profile, pages, { ...pages, pagination: 'pages' }).saved, true);
   const keeper = addKeeperDock(store, profile);
-  openWorkbenchIndex(store, profile);
-  editWorkbenchGroups(store, profile, { type: 'create', name: 'Existing group', memberIds: [text, artwork] });
+  openCameraPoints(store, profile);
+  editCanvasGroups(store, profile, { type: 'create', name: 'Existing group', memberIds: [text, artwork] });
   if (!cellFirst) addCell();
   const draft = store.getSnapshot();
   assert.deepEqual(draft.canvas.texts.find(item => item.id === text).frames, frames);

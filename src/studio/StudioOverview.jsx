@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
-import { workbenchSaveError } from './editor/namedWorkbenchActions.js';
-import { MAX_WORKBENCHES } from './saving/domain/workbenchCollection.js';
-import { workbenchOverviewModel } from '../gallery/workbenchOverviewModel.js';
+import { compositionSaveError } from './editor/compositionActions.js';
+import { MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
+import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from '../gallery/CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
@@ -78,7 +78,7 @@ export default function StudioOverview({
       profileAddress: store.getProfileAddress(),
       generation,
       revision: String(generation),
-      entries: store.listWorkbenches().map(item => store.readWorkbench(item.id)),
+      entries: store.listCompositions().map(item => store.readComposition(item.id)),
     }),
     [store, generation]
   );
@@ -92,7 +92,7 @@ export default function StudioOverview({
       name: entry.name,
       introduction: entry.introduction || '',
       thumbnailCrop: entry.thumbnailCrop || null,
-      model: workbenchOverviewModel(entry.draft),
+      model: compositionOverviewModel(entry.draft),
       draft,
       published: publishedIds.has(entry.id),
     });
@@ -130,13 +130,13 @@ export default function StudioOverview({
   };
   const closeDialog = () => setDialog(null);
   const saveDetails = (scape, details) => {
-    const current = store.readWorkbench(scape.id);
-    const ok = store.updateWorkbenchDetails(scape.id, {
+    const current = store.readComposition(scape.id);
+    const ok = store.updateSpaceDetails(scape.id, {
       name: details.name ?? current.name,
       introduction: details.introduction ?? current.introduction ?? '',
       thumbnailCrop: 'thumbnailCrop' in details ? details.thumbnailCrop : current.thumbnailCrop,
     });
-    if (!ok) throw workbenchSaveError(store);
+    if (!ok) throw compositionSaveError(store);
     closeDialog();
   };
 
@@ -182,7 +182,7 @@ export default function StudioOverview({
           <StudioScapes
             scapes={scapes}
             actions={actions}
-            canCreate={localSnapshot.entries.length < MAX_WORKBENCHES}
+            canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
             onNew={() => setDialog({ kind: 'new' })}
             onReview={review}
           />
@@ -195,8 +195,8 @@ export default function StudioOverview({
             creating
             onCancel={closeDialog}
             onSave={({ name, layout }) => {
-              const id = store.createWorkbench(name, { layout });
-              if (!id) throw workbenchSaveError(store);
+              const id = store.createComposition(name, { layout });
+              if (!id) throw compositionSaveError(store);
               openEditor(id);
             }}
           />

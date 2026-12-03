@@ -1,6 +1,6 @@
 import { compositionBentoSettings, pushCompositionBentoCell, compositionCellFrames, applyCompositionBentoFrames } from './compositionBento.js';
 import { containCompositionFrames, compositionFramesOverlap } from './compositionCellPush.js';
-import { workbenchArea } from '../saving/domain/workbenchArea.js';
+import { canvasArea } from '../saving/domain/canvasArea.js';
 import { compositionModuleWindow, withCompositionModuleWindow } from './compositionEditorDocument.js';
 
 export function moveCompositionBentoCell(value, id, destination) {
@@ -41,6 +41,6 @@ export function placeCompositionBentoCells(value, positions, layers = []) {
     value = withCompositionModuleWindow(value, id, moved);
     layerFrames.push(moved);
   }
-  const area = containCompositionFrames(workbenchArea(value.canvas), [...frames, ...layerFrames], padding);
+  const area = containCompositionFrames(canvasArea(value.canvas), [...frames, ...layerFrames], padding);
   return applyCompositionBentoFrames({ ...value, canvas: { ...value.canvas, area } }, frames);
 }

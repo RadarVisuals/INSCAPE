@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { COMPOSITION_CELL_LIMIT, visibleCompositionInnerLines } from './compositionEditorDocument.js';
-import { useWorkbenchView } from '../editor/WorkbenchViewContext.js';
+import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { compositionCellStructureActions } from './compositionCellStructure.js';
 import './editorCells.css';
 
@@ -31,7 +31,7 @@ export function editorCellStructureActions(store, id, view) {
 }
 export function isEditorCellSurface(target, context) {
   const cell = context?.cells.find(item => item.id === context.editingCellId);
-  const id = target?.closest?.('[data-workbench-view-id]')?.dataset.workbenchViewId;
+  const id = target?.closest?.('[data-space-view-id]')?.dataset.spaceViewId;
   return Boolean(cell && (cell.id === id || cell.members.includes(id)));
 }
 export function EditorCellsProvider({ store, selection, children }) {
@@ -45,7 +45,7 @@ export function EditorCellsProvider({ store, selection, children }) {
   const addImage = useCallback(id => contentActions.current?.addImage(id), []);
   const editingCellId = useSyncExternalStore(store?.subscribe || noSubscription, store?.getEditingCell || noEditingCell, noEditingCell);
   const slidePositions = useSyncExternalStore(store?.subscribe || noSubscription, store?.getSlidePositions || noSlides, noSlides);
-  const nativeCells = store?.getCells?.() || NO_CELLS, transforms = useWorkbenchView()?.transforms;
+  const nativeCells = store?.getCells?.() || NO_CELLS, transforms = useSpaceView()?.transforms;
   const innerLines = visibleCompositionInnerLines(store?.getComposition?.()?.innerLines);
   const [linePreview, setLinePreview] = useState(null), generation = store?.getGeneration();
   const [cellGrainPreview, setCellGrainPreview] = useState(null);
@@ -96,7 +96,7 @@ export function EditorCellEditingNotice() {
   const context = useEditorCells();
   if (!context?.editingCellId) return null;
   const name = context.store.getComposition().shapes.find(item => item.id === context.editingCellId)?.name || 'Cell';
-  return <div className="editor-cell-editing" data-workbench-selection-tools role="status">
+  return <div className="editor-cell-editing" data-space-selection-tools role="status">
     <span>Editing contents · {name}</span>
     <button className="workflow-tactile-control" type="button" onClick={() => context.leaveCell()}>Back to cells</button>
   </div>;

@@ -1,4 +1,4 @@
-import { workbenchSelectionBounds } from '../editor/workbenchViewScale.js';
+import { spaceSelectionBounds } from '../editor/spaceViewScale.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
 
 export function projectCompositionMember(before, after, member, fitText = false) {
@@ -21,7 +21,7 @@ export function compositionMemberAnchor(cell, members) {
 export function positionCompositionMembers(frame, frames, anchor, preferredScale = 1, { reflowText = true, textScaleX = 1 } = {}) {
   const members = anchor.members.filter(id => frames[id]);
   if (!members.length) return {};
-  const { left, top, width, height } = workbenchSelectionBounds(members.map(id => frames[id]));
+  const { left, top, width, height } = spaceSelectionBounds(members.map(id => frames[id]));
   const x = Math.min(anchor.paddingX, frame.width / 2), y = Math.min(anchor.paddingY, frame.height / 2);
   // Alignment controls position. Oversized contents still shrink together to fit.
   let sx = Math.min(preferredScale, Math.max(1, frame.width - 2 * x) / width);
@@ -56,7 +56,7 @@ export function projectCompositionCellMembers(before, after, frames, cell,
 }
 
 // Cells reuse native Editor windows. These are temporary interaction/paint
-// projections; persisted geometry remains in the Composition document's workbench.
+// projections; persisted geometry remains in the Composition document's canvas.
 export const editorCellForModule = (cells, id) => cells.find(cell => cell.id === id || cell.members.includes(id));
 
 export function editorCellWindow(presentation, id, content) {

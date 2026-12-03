@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import WorkbenchOverviewCard from './WorkbenchOverviewCard.jsx';
-import './workbenchOverview.css';
-import './workbenchOverviewGrid.css';
+import CompositionOverviewCard from './CompositionOverviewCard.jsx';
+import './compositionOverview.css';
+import './compositionOverviewGrid.css';
 
 // Finite content in the parent's flow. No page navigation, fixed positioning,
 // scroll normalization, editor session or duplicated interactive canvases.
@@ -18,8 +18,8 @@ export default function CanvasGallerySection({ items, selectedId, onOpen, scroll
     return () => observer.disconnect();
   }, [items, scrollRoot]);
   return <section ref={host} className="canvas-gallery-section" aria-label="Canvases" data-card-size={cardSize}>
-    <div className="workbench-overview-cycle">
-      {items.map(item => <WorkbenchOverviewCard key={item.id} item={item} visible={visible.has(item.id)}
+    <div className="composition-overview-cycle">
+      {items.map(item => <CompositionOverviewCard key={item.id} item={item} visible={visible.has(item.id)}
         selected={item.id === selectedId} onOpen={onOpen} revealed={revealed === item.id} onReveal={() => setRevealed(item.id)} />)}
     </div>
   </section>;

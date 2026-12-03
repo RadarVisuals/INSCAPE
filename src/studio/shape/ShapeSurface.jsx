@@ -8,8 +8,8 @@ export default function ShapeSurface({ record, children, radius = 0, hideOutline
   const kind = record.kind || 'rectangle';
   const vectorFill = continuousFill && kind === 'rectangle';
   const gridSpacing = record.grid?.spacing * paintScale;
-  const borderRadius = radius ? `calc(${radius}px * var(--workbench-content-scale, 1))` : undefined;
-  return <div className="shape-paint" style={{ ...(paintScale !== 1 && { '--workbench-content-scale': paintScale }), filter: record.blur ? `blur(calc(${record.blur}px * var(--workbench-content-scale, 1)))` : undefined }}>
+  const borderRadius = radius ? `calc(${radius}px * var(--space-content-scale, 1))` : undefined;
+  return <div className="shape-paint" style={{ ...(paintScale !== 1 && { '--space-content-scale': paintScale }), filter: record.blur ? `blur(calc(${record.blur}px * var(--space-content-scale, 1)))` : undefined }}>
     <div className="shape-fill" data-shape-kind={kind} style={{ backgroundColor: kind === 'grid' || vectorFill ? 'transparent' : record.color,
       color: record.color, opacity: record.opacity, borderRadius, ...moduleGrainStyle(record.grain),
       ...(record.grid ? { '--shape-grid-spacing': `${record.grid.spacing}px`, '--shape-grid-line': `${record.grid.lineWidth}px` } : {}),
@@ -25,6 +25,6 @@ export default function ShapeSurface({ record, children, radius = 0, hideOutline
       {!hideGrain && kind === 'rectangle' && record.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     </div>
     {!hideOutline && kind === 'rectangle' && record.outline?.width > 0 && <span className="shape-outline" aria-hidden="true" style={{ borderRadius,
-      opacity: record.outline.opacity, boxShadow: `inset 0 0 0 calc(${record.outline.width}px * var(--workbench-content-scale, 1)) ${record.outline.color}` }} />}
+      opacity: record.outline.opacity, boxShadow: `inset 0 0 0 calc(${record.outline.width}px * var(--space-content-scale, 1)) ${record.outline.color}` }} />}
   </div>;
 }

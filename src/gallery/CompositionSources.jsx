@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import CompositionPresentation from '../studio/composition/CompositionPresentation.jsx';
 import { resolvePresentationDestination } from './presentationSources.js';
-import { workbenchOverviewModel } from './workbenchOverviewModel.js';
+import { compositionOverviewModel } from './compositionOverviewModel.js';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 
 const CanvasPresentation = lazy(() => import('./CanvasPresentation.jsx'));
@@ -12,7 +12,7 @@ export default function CompositionSources({ snapshot, children }) {
   const { restoreFocus } = useDeferredFocusReturn();
   const result = link && resolvePresentationDestination(snapshot, link);
   const target = result?.status === 'ready' ? result.entry : null;
-  const model = useMemo(() => target && workbenchOverviewModel(target.draft), [target]);
+  const model = useMemo(() => target && compositionOverviewModel(target.draft), [target]);
   const openSource = useCallback((ref, button) => { trigger.current = button; setLink(ref); }, []);
   const close = () => { setLink(null); restoreFocus(trigger.current); };
   return <CompositionPresentation snapshot={snapshot} onOpenSource={openSource}>

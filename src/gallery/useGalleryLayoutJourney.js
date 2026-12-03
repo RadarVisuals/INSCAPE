@@ -46,7 +46,7 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     }
     const source = captureOverviewCanvas(node, item.model, item.name, item.id);
     const bounds = node?.getBoundingClientRect();
-    const scroll = node?.closest('.workbench-overview-gallery')?.getBoundingClientRect();
+    const scroll = node?.closest('.composition-overview-gallery')?.getBoundingClientRect();
     const visible = bounds && bounds.right > (scroll?.left ?? 0) && bounds.left < (scroll?.right ?? window.innerWidth) && bounds.bottom > (scroll?.top ?? 0) && bounds.top < (scroll?.bottom ?? window.innerHeight);
     const host = root.current;
     // Opening the published viewer carries the artwork out of its tile; the destination owns the mat.
@@ -85,7 +85,7 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     const origin = tileOrigin.current;
     const node = overviewCanvasNode(root.current, selected.id, layout === 'grid' && origin?.id === selected.id ? origin.cycle : undefined);
     if (!node) return null;
-    const scroller = node.closest('.workbench-overview-gallery');
+    const scroller = node.closest('.composition-overview-gallery');
     if (scroller) {
       const box = node.getBoundingClientRect(), viewport = scroller.getBoundingClientRect();
       if (box.bottom <= viewport.top || box.top >= viewport.bottom || box.right <= viewport.left || box.left >= viewport.right) {

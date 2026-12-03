@@ -2,7 +2,7 @@ export function overviewCanvasNode(host, id, preferredCycle) {
   const explorer = host?.querySelector(`.composition-explorer-viewport[data-canvas-id="${CSS.escape(id)}"]`);
   if (explorer) return explorer;
   const cards = [...(host?.querySelectorAll(`[data-card-id="${CSS.escape(id)}"]`) || [])];
-  const viewport = host?.querySelector('.workbench-overview-gallery')?.getBoundingClientRect();
+  const viewport = host?.querySelector('.composition-overview-gallery')?.getBoundingClientRect();
   // A repeated tile can be a sliver at either edge. With no explicit origin,
   // prefer a fully visible copy near the centre of the gallery.
   let best = null, coverage = 0, distance = Infinity;
@@ -24,13 +24,13 @@ export function overviewCanvasNode(host, id, preferredCycle) {
 }
 
 export function captureOverviewCanvas(node, model, name, id) {
-  const canvas = node?.querySelector('.workbench-overview-canvas');
+  const canvas = node?.querySelector('.composition-overview-canvas');
   if (!canvas || !node.isConnected) return null;
   const frame = node.getBoundingClientRect(), content = canvas.getBoundingClientRect();
   if (!frame.width || !content.width) return null;
   const style = getComputedStyle(node);
   // The published list keeps its tinted frame at the destination throughout the flight.
-  const fixedFrame = node.matches('.workbench-overview[data-published-gallery] .composition-explorer-viewport');
+  const fixedFrame = node.matches('.composition-overview[data-published-gallery] .composition-explorer-viewport');
   const mat = getComputedStyle(canvas.parentElement);
   // The index mat and its inset belong to the displayed frame, outside the authored canvas.
   const mount = { backgroundColor: mat.backgroundColor, clipPath: mat.clipPath === 'none' ? 'inset(0px round 0px)' : mat.clipPath };

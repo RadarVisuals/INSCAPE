@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreSharedTools, validSharedTools } from './sharedDisplayToolsState.js';
 import { createEmptyStudioDraft } from '../saving/domain/studioDraft.js';
-import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
-import { loadWorkbenchLayout, saveWorkbenchLayout } from './workbenchLayoutStorage.js';
+import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
+import { loadSpaceLayout, saveSpaceLayout } from './spaceLayoutStorage.js';
 
 test('missing or invalid shared tools restore fresh closed windows', () => {
   const expected = { layers: false, metadata: false, windows: {} };
@@ -20,14 +20,14 @@ test('shared view survives local reload without entering authored layout, and re
   const profile = `0x${'1'.repeat(40)}`, draft = createEmptyStudioDraft(profile), before = JSON.stringify(draft);
   const records = new Map(), storage = { getItem: k => records.get(k) ?? null, setItem: (k, v) => records.set(k, v) };
   const tools = { layers: true, metadata: false, windows: { layers: { left: 80, top: 100, width: 340, height: 500 } }, targetId: 'display:primary' };
-  assert.ok(saveWorkbenchLayout(profile, draft, createDefaultWorkbenchPresentation(), { 'ui:tools': tools }, storage));
-  assert.deepEqual(loadWorkbenchLayout(profile, draft, storage).views['ui:tools'], tools);
+  assert.ok(saveSpaceLayout(profile, draft, createDefaultCanvasLayout(), { 'ui:tools': tools }, storage));
+  assert.deepEqual(loadSpaceLayout(profile, draft, storage).views['ui:tools'], tools);
   assert.equal(JSON.stringify(draft), before);
   assert.equal(validSharedTools({ ...tools, metadata: 'yes' }), false);
   assert.equal(validSharedTools({ ...tools, animation: true }), false);
   assert.equal(validSharedTools({ ...tools, windows: { layers: { left: 0, top: 0, width: 0, height: 0 } } }), false);
   const appearance = { ...tools, appearance: true, windows: { appearance: { left: 40, top: 80, width: 320, height: 470 } } };
-  assert.ok(saveWorkbenchLayout(profile, draft, createDefaultWorkbenchPresentation(), { 'ui:tools': appearance }, storage));
-  assert.deepEqual(loadWorkbenchLayout(profile, draft, storage).views['ui:tools'], appearance);
+  assert.ok(saveSpaceLayout(profile, draft, createDefaultCanvasLayout(), { 'ui:tools': appearance }, storage));
+  assert.deepEqual(loadSpaceLayout(profile, draft, storage).views['ui:tools'], appearance);
   assert.equal(validSharedTools({ ...appearance, appearance: 'yes' }), false);
 });

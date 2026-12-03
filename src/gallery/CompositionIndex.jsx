@@ -8,7 +8,7 @@ import './visitorWorksList.css';
 const worksPerPage = 6;
 
 // This index reads the supplied owner/public collection. It never switches the
-// editor's active Workbench; only the explicit Edit action may do that.
+// editor's active Space; only the explicit Edit action may do that.
 export default function CompositionIndex({ selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, hiddenRails, onToggleRail, publishedGallery }) {
   const [expanded, setExpanded] = useState(workspaceMemory?.expanded || false);
   const railId = useId();
@@ -34,7 +34,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
     const changed = previousWork.current !== selected.id;
     previousWork.current = selected.id;
     if (!changed || !visitorHeader || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const artwork = inspector.current?.querySelector('.composition-explorer-viewport > .workbench-overview-preview');
+    const artwork = inspector.current?.querySelector('.composition-explorer-viewport > .composition-overview-preview');
     const reveal = artwork?.animate([{ opacity: 0.78 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
     return () => reveal?.cancel();
   }, [selected.id, visitorHeader]);
@@ -87,7 +87,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
         <div className="composition-index-label"><h2>{visitorHeader ? 'Index' : 'Canvases'}</h2>
           {!visitorHeader && <span>{items.length}</span>}
         </div>
-        <nav className="workbench-overview-list" aria-label="Canvases" ref={listRef}>
+        <nav className="composition-overview-list" aria-label="Canvases" ref={listRef}>
           {visibleItems.map((item, index) => {
             const active = selected.id === item.id;
             const remove = removeAction?.(item.id);

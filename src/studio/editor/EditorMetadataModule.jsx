@@ -19,7 +19,7 @@ export function MetadataCreator({ creator }) {
 }
 // Read-only presentation shared by the dock, detached Info and Visitor host.
 export function EditorMetadataContent({ dossier }) {
-  if (!dossier) return <p className="workbench-tools-empty">Select one artwork with source information.</p>;
+  if (!dossier) return <p className="space-tools-empty">Select one artwork with source information.</p>;
   return <article className="artwork-info" aria-label="Artwork metadata">
     <header><h3>{dossier.title || 'Untitled artwork'}</h3>
       {dossier.collection && <p>{dossier.collection}</p>}

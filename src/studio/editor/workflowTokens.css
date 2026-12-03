@@ -1,4 +1,4 @@
-/* Shared presentation tokens; no Workbench layout or authoring controls. */
+/* Shared presentation tokens; no Space layout or authoring controls. */
 .system-workflow,
 .system-workflow__token-scope {
   --workflow-window-inset: 18px;

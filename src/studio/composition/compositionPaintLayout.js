@@ -1,4 +1,4 @@
-import { cssPaintRectangle, workbenchPaintGeometry } from '../editor/workbenchPaintGeometry.js';
+import { cssPaintRectangle, spacePaintGeometry } from '../editor/spacePaintGeometry.js';
 
 // Fitting changes output geometry, not the reader's responsive choices or
 // content metrics. The caller retains the original layout for local content.
@@ -13,7 +13,7 @@ export function projectCompositionLayout(layout, scale = 1) {
 }
 
 export function compositionPaintRectangle(rect, density = 1, origin = { left: 0, top: 0 }) {
-  const screen = cssPaintRectangle(workbenchPaintGeometry({ ...rect,
+  const screen = cssPaintRectangle(spacePaintGeometry({ ...rect,
     left: rect.left + origin.left, top: rect.top + origin.top }, density), density);
   return { ...screen, left: screen.left - origin.left, top: screen.top - origin.top };
 }

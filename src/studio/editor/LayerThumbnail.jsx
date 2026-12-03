@@ -7,7 +7,7 @@ import { libraryPreviewUrl } from '../../library/data/libraryImagePreview.js';
 function ImageSample({ url }) {
   const original = resolvePublishedAssetUrl(url);
   const [src, setSrc] = useState(() => libraryPreviewUrl(url, 64));
-  return <span className="workbench-layer-image">
+  return <span className="space-layer-image">
     {src ? <LibraryArtworkImage src={src} alt="" loading="lazy" decoding="async" draggable={false}
       onError={() => setSrc(src === original ? null : original)} /> : <Image />}
   </span>;
@@ -28,7 +28,7 @@ function LayerSample({ item }) {
 }
 
 export default function LayerThumbnail({ items }) {
-  return <span className="workbench-layer-thumb" aria-hidden="true" data-multiple={items.length > 1 || undefined}>
+  return <span className="space-layer-thumb" aria-hidden="true" data-multiple={items.length > 1 || undefined}>
     {items.map((item, index) => <LayerSample key={item?.id || index} item={item} />)}
   </span>;
 }

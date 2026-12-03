@@ -1,4 +1,4 @@
-import { validWorkbenchGroupPosition } from './canvasGroups.js';
+import { validCanvasGroupPosition } from './canvasGroups.js';
 
 // Back-to-front authored order. A block owns its contiguous children; there is
 // no second member-order list. Text continuation frames travel with their Text.
@@ -15,10 +15,10 @@ export function artworkLocked(draft, id, cells = draft?.cells || []) {
 export function withArtworkLocks(value, ids, lock) {
   const members = new Set((value.cells || []).flatMap(cell => cell.members));
   const update = (previous = [], targets) => lock ? [...new Set([...previous, ...targets])] : previous.filter(id => !targets.includes(id));
-  const workbench = { ...value.canvas };
-  const free = update(workbench.lockedLayerIds, ids.filter(id => !members.has(id)));
-  if (free.length) workbench.lockedLayerIds = free; else delete workbench.lockedLayerIds;
-  return { ...value, canvas: workbench, ...(value.cells && { cells: value.cells.map(cell => {
+  const canvas = { ...value.canvas };
+  const free = update(canvas.lockedLayerIds, ids.filter(id => !members.has(id)));
+  if (free.length) canvas.lockedLayerIds = free; else delete canvas.lockedLayerIds;
+  return { ...value, canvas: canvas, ...(value.cells && { cells: value.cells.map(cell => {
     const targets = ids.filter(id => cell.members.includes(id));
     if (!targets.length) return cell;
     const changed = { ...cell }, lockedMembers = update(cell.lockedMembers, targets);
@@ -55,7 +55,7 @@ export function validArtworkLayers(layers, draft, publicOnly = false) {
   for (const layer of layers) {
     if (typeof layer !== 'string') {
       if (publicOnly || !layer || Object.keys(layer).some(key => !['id', 'name', 'children', 'stackPosition'].includes(key))
-        || Object.hasOwn(layer, 'stackPosition') && !validWorkbenchGroupPosition(layer.stackPosition)
+        || Object.hasOwn(layer, 'stackPosition') && !validCanvasGroupPosition(layer.stackPosition)
         || !/^composition:[A-Za-z0-9_-]{1,80}$/u.test(layer.id) || groups.has(layer.id)
         || typeof layer.name !== 'string' || !layer.name.trim() || layer.name !== layer.name.trim()
         || layer.name.length > 48 || /[\u0000-\u001f\u007f]/u.test(layer.name)

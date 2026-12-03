@@ -22,7 +22,7 @@ export default function useCanvasPresentationMotion({ dialog, surface, backdrop,
     backdrop.current?.removeAttribute('data-fading');
   }, [backdrop]);
   const snapshot = () => {
-    const frame = rect(surface.current), canvas = surface.current.querySelector('.workbench-overview-canvas');
+    const frame = rect(surface.current), canvas = surface.current.querySelector('.composition-overview-canvas');
     return { frame, canvas: projection(canvas, frame), shade: getComputedStyle(backdrop.current).getPropertyValue(shadeProperty), blur: getComputedStyle(dialog.current, '::backdrop').backdropFilter };
   };
   const plan = useCallback((from, returning = false) => {
@@ -30,7 +30,7 @@ export default function useCanvasPresentationMotion({ dialog, surface, backdrop,
     // Read the live frame before cancelling, including an interrupted entrance.
     cancel(); host.dataset.moving = 'true';
     const to = returning && origin?.isConnected ? rect(origin) : rect(host);
-    const sourceCanvas = origin?.querySelector('.workbench-overview-canvas');
+    const sourceCanvas = origin?.querySelector('.composition-overview-canvas');
     const fit = fitCanvasRegion(latest.current.area, latest.current.region, to, 0);
     const destination = returning && sourceCanvas
       ? projection(sourceCanvas, to)
@@ -42,7 +42,7 @@ export default function useCanvasPresentationMotion({ dialog, surface, backdrop,
     const node = dialog.current, host = surface.current;
     node.showModal(); node.focus({ preventScroll: true });
     const source = origin?.isConnected ? rect(origin) : rect(host);
-    const canvas = origin?.querySelector('.workbench-overview-canvas');
+    const canvas = origin?.querySelector('.composition-overview-canvas');
     plan({ frame: source, canvas: canvas ? projection(canvas, source) : null, shade: '0' });
     return () => { cancel(); node.close(); };
     // The mounted viewer owns this one origin and model; selection remounts it.
@@ -56,7 +56,7 @@ export default function useCanvasPresentationMotion({ dialog, surface, backdrop,
     if (!pending || !viewport) return;
     state.current.pending = null;
     const { from, to, destination, returning } = pending;
-    const host = surface.current, canvas = host.querySelector('.workbench-overview-canvas');
+    const host = surface.current, canvas = host.querySelector('.composition-overview-canvas');
     host.dataset.ready = 'true';
     // The preview paints at its final fitted size. Lift scales that one surface
     // temporarily; resting images are never filtered through a second scale.

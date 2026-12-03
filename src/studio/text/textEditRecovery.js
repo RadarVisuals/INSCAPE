@@ -1,7 +1,7 @@
 import { recoveryStorage, recoveryStorageKey } from '../saving/workspace/profileWorkspace.js';
 // Failed edits are scoped to their originating profile and editor context.
 const stores = new WeakMap();
-const workbenchProfiles = new Map();
+const spaceProfiles = new Map();
 const pendingStates = new Set();
 const guardLeave = event => { event.preventDefault(); event.returnValue = ''; };
 function syncLeaveGuard(s) {
@@ -12,24 +12,24 @@ function syncLeaveGuard(s) {
   if (hadPending && !pendingStates.size) window.removeEventListener('beforeunload', guardLeave);
 }
 const emptyState = () => ({ entries: new Map(), listeners: new Set(), revision: 0 });
-export function workbenchTextRecovery(entries, profile) {
+export function textWindowRecovery(entries, profile) {
   if (!Array.isArray(entries)) return entries;
   const current = entries.filter(pair => pair?.[0] !== profile + '/reception');
   return current.length ? current : null;
 }
 export function pendingProfileText(profile) {
-  const contexts = [...workbenchProfiles].filter(([context, buffer]) => context.startsWith(profile + '/') && buffer.entries.size)
+  const contexts = [...spaceProfiles].filter(([context, buffer]) => context.startsWith(profile + '/') && buffer.entries.size)
     .map(([context, buffer]) => [context, [...buffer.entries.values()]]);
   return contexts.length ? JSON.stringify(contexts) : null;
 }
-export function bindWorkbenchTextRecovery(store) {
+export function bindTextWindowRecovery(store) {
   const profile = store.getProfileAddress();
-  const context = `${profile}/${store.getRecoveryContext?.() || store.getWorkbenchId?.() || 'composition:main'}`;
+  const context = `${profile}/${store.getRecoveryContext?.() || store.getCompositionId?.() || 'composition:main'}`;
   const storage = recoveryStorage(profile);
-  if (!workbenchProfiles.has(context)) workbenchProfiles.set(context, emptyState());
-  const buffer = workbenchProfiles.get(context);
+  if (!spaceProfiles.has(context)) spaceProfiles.set(context, emptyState());
+  const buffer = spaceProfiles.get(context);
   if (storage && !buffer.persist) {
-    const read = () => new Map(workbenchTextRecovery(JSON.parse(storage.getItem(recoveryStorageKey(profile)) || '[]'), profile));
+    const read = () => new Map(textWindowRecovery(JSON.parse(storage.getItem(recoveryStorageKey(profile)) || '[]'), profile));
     const saved = read().get(context) || [];
     for (const entry of saved) if (!buffer.entries.has(keyOf(entry.scope))) buffer.entries.set(keyOf(entry.scope), entry);
     buffer.persist = () => {
@@ -40,13 +40,13 @@ export function bindWorkbenchTextRecovery(store) {
     if (JSON.stringify([...buffer.entries.values()]) !== JSON.stringify(saved)) buffer.persist();
     syncLeaveGuard(buffer);
   }
-  stores.set(store, workbenchProfiles.get(context));
+  stores.set(store, spaceProfiles.get(context));
 }
 if (typeof window !== 'undefined') window.addEventListener('inscape-workspace-change', ({ detail }) => {
   if (detail.kind !== 'textRecovery') return;
   const storage = recoveryStorage(detail.profile);
-  const contexts = new Map(workbenchTextRecovery(JSON.parse(storage.getItem(recoveryStorageKey(detail.profile)) || '[]'), detail.profile));
-  for (const [context, buffer] of workbenchProfiles) if (buffer.persist && context.startsWith(detail.profile + '/')) {
+  const contexts = new Map(textWindowRecovery(JSON.parse(storage.getItem(recoveryStorageKey(detail.profile)) || '[]'), detail.profile));
+  for (const [context, buffer] of spaceProfiles) if (buffer.persist && context.startsWith(detail.profile + '/')) {
     buffer.entries = new Map((contexts.get(context) || []).map(entry => [keyOf(entry.scope), entry]));
     syncLeaveGuard(buffer);
     buffer.revision++; buffer.listeners.forEach(listener => listener());

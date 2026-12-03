@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { lukso } from 'viem/chains';
 import { applicationRouteUrl } from '../app/navigation/applicationNavigation.js';
-import WorkbenchDestinationPanel from '../studio/editor/WorkbenchDestinationPanel.jsx';
+import CameraPointPanel from '../studio/editor/CameraPointPanel.jsx';
 import '../studio/editor/editor.css';
 import '../artwork/focus/focusMenuSurface.css';
 import './publicationConfirmation.css';
@@ -13,10 +13,10 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
     gallery: destination === 'gallery' });
   const transactionUrl = /^0x[0-9a-f]{64}$/i.test(transactionHash || '')
     ? `${lukso.blockExplorers.default.url}/tx/${transactionHash}` : null;
-  return createPortal(<WorkbenchDestinationPanel title={removed ? 'Removed from Gallery' : 'Published successfully'} onClose={onClose} closeLabel="Dismiss publication confirmation"
+  return createPortal(<CameraPointPanel title={removed ? 'Removed from Gallery' : 'Published successfully'} onClose={onClose} closeLabel="Dismiss publication confirmation"
     className="publication-confirmation system-workflow__token-scope" data-lattice-menu-surface
     aria-label="Publication complete">
-    <div className="workbench-destination-body">
+    <div className="camera-point-body">
     <div role="status" aria-live="polite" aria-atomic="true">
       {removedTitles.length > 1 ? <>
         <p>{removedTitles.length} works were removed from your published Gallery.</p>
@@ -24,9 +24,9 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
       </> : <p>{removed ? <><strong>{removedTitles[0]}</strong> was removed from your published Gallery.</> : 'Your transaction is confirmed. Your public presentation is live.'}</p>}
     </div>
     <nav aria-label="Publication links">
-      <a className="workbench-destination-action" href={viewUrl} target="_blank" rel="noopener noreferrer">{removed ? 'View Gallery' : 'View publication'}</a>
-      {transactionUrl && <a className="workbench-destination-action" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>}
+      <a className="camera-point-action" href={viewUrl} target="_blank" rel="noopener noreferrer">{removed ? 'View Gallery' : 'View publication'}</a>
+      {transactionUrl && <a className="camera-point-action" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>}
     </nav>
     </div>
-  </WorkbenchDestinationPanel>, document.body);
+  </CameraPointPanel>, document.body);
 }

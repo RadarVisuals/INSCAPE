@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import {
-  useWorkbenchActions,
-  useWorkbenchView,
-} from '../studio/editor/WorkbenchViewContext.js';
+  useSpaceActions,
+  useSpaceView,
+} from '../studio/editor/SpaceViewContext.js';
 
 // Wait for the destination's lazy module and its logical frame to register.
 // Scope is the mounted visitor session; changing profile/target cancels this work.
 export default function VisitorEntryFocus({ target }) {
-  const { focusModules } = useWorkbenchActions();
-  const { subscribe, entries, frames } = useWorkbenchView();
+  const { focusModules } = useSpaceActions();
+  const { subscribe, entries, frames } = useSpaceView();
   const moduleId = target?.moduleId;
   useEffect(() => {
     if (!moduleId || !subscribe) return;

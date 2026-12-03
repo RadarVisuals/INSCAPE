@@ -1,23 +1,23 @@
 import { compositionArtworkFields } from './retiredInterfaceAppearance.js';
 import { createImagePresentation } from '../../image/imageModule.js';
-import { createTextPresentation } from '../../../publication/domain/workbenchPresentation.js';
+import { createTextPresentation } from '../../../publication/domain/canvasLayout.js';
 import { COMPOSITION_LAYOUT_KEYS, validCompositionEditorDocument, createCompositionEditorDocument, reconcileCompositionCells } from '../../composition/compositionEditorDocument.js';
 import { applyCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS } from '../../composition/compositionLayoutGenerator.js';
 import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
-import { assertValidStudioDraft, createBlankWorkbenchDraft } from './studioDraft.js';
-import { DEFAULT_WORKBENCH_AREA } from './workbenchArea.js';
+import { assertValidStudioDraft, createBlankCompositionDraft } from './studioDraft.js';
+import { DEFAULT_CANVAS_AREA } from './canvasArea.js';
 
 export function createStudioComposition(layout) {
   const blank = createCompositionEditorDocument();
   if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, COMPOSITION_LAYOUT_DEFAULTS, 1));
   if (layout !== 'canvas') throw new Error('Choose Canvas or Bento.');
-  return { ...blank, canvas: { ...blank.canvas, area: { ...DEFAULT_WORKBENCH_AREA } } };
+  return { ...blank, canvas: { ...blank.canvas, area: { ...DEFAULT_CANVAS_AREA } } };
 }
 
 export function createStudioDraft(profileAddress, layout = 'canvas') {
   const { version, ...content } = createStudioComposition(layout);
-  return { ...createBlankWorkbenchDraft(profileAddress), ...content };
+  return { ...createBlankCompositionDraft(profileAddress), ...content };
 }
 
 // One-time read boundary for the two shapes written by the current editor.

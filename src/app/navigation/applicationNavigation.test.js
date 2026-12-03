@@ -14,7 +14,7 @@ test('URL intent recognizes current artist links and ignores removed profile hin
   assert.deepEqual(route('?profile=' + B), { kind: 'home' });
   assert.deepEqual(route('?view=invalid'), { kind: 'home' });
 });
-test('entry, Workbench and public destinations depend on intent and verified authority', () => {
+test('entry, space and public destinations depend on intent and verified authority', () => {
   assert.equal(resolveApplicationDestination(route(''), signedOut).kind, 'entry');
   assert.deepEqual(resolveApplicationDestination(route(''), owner), { kind: 'public', address: A });
   assert.equal(resolveApplicationDestination(route('?view=' + B), owner).kind, 'public');
@@ -72,7 +72,7 @@ test('the public Gallery always reads published work and the private manager req
   for (const authority of [signedOut, owner, { ...owner, profileAddress: B }])
     assert.deepEqual(resolveApplicationDestination(published, authority), { kind: 'public', address: A, canvas: true });
   for (const intent of [canvases]) {
-    assert.deepEqual(resolveApplicationDestination(intent, owner), { kind: 'workbench', address: A, canvas: true });
+    assert.deepEqual(resolveApplicationDestination(intent, owner), { kind: 'studio', address: A, canvas: true });
     for (const authority of [signedOut, { ...owner, ownershipVerified: false }, { ...owner, profileAddress: B }]) {
       assert.deepEqual(resolveApplicationDestination(intent, authority), { ...intent, kind: 'public' });
     }
@@ -86,7 +86,7 @@ test('the public Gallery always reads published work and the private manager req
 test('a selected published canvas opens only for its verified owner and round-trips through the URL', () => {
   const edit = route('?view=' + A + '&editor=canvas&work=composition%3Aanatomy');
   const publicWorks = { kind: 'public', address: A, canvas: true };
-  assert.deepEqual(resolveApplicationDestination(edit, owner), { kind: 'workbench', address: A, worksEditorId: 'composition:anatomy' });
+  assert.deepEqual(resolveApplicationDestination(edit, owner), { kind: 'studio', address: A, worksEditorId: 'composition:anatomy' });
   const href = applicationRouteUrl({ href: 'https://example.test/?canvas=1' }, edit);
   assert.deepEqual(readApplicationRoute(new URL(href, 'https://example.test')), edit);
   for (const authority of [signedOut, { ...owner, ownershipVerified: false }, { ...owner, profileAddress: B }]) {
@@ -111,7 +111,7 @@ test('Writing keeps the viewed identity and opens public content even for the ow
 
 test('Studio home, the manager and an editor keep their own return destinations', () => {
   const studio = route('?view=' + A + '&editor=studio');
-  assert.deepEqual(resolveApplicationDestination(studio, owner), { kind: 'workbench', address: A });
+  assert.deepEqual(resolveApplicationDestination(studio, owner), { kind: 'studio', address: A });
   assert.equal(resolveApplicationDestination(studio, signedOut).kind, 'public');
   const profile = route('?view=' + A + '');
   const gallery = route('?view=' + A + '&canvas=1');

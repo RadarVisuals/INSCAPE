@@ -1,10 +1,10 @@
 import { createContext, memo, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { WorkbenchWindow } from './DisplayInstrumentWindow.jsx';
-import { useWorkbenchHostView } from './WorkbenchViewContext.js';
+import { SpaceWindow } from './DisplayInstrumentWindow.jsx';
+import { useSpaceHostView } from './SpaceViewContext.js';
 import ArtworkActionControls from './ArtworkActionControls.jsx';
-import { useSideDock } from './WorkbenchSideDock.jsx';
-import { dockSide, sideDockFrames } from './workbenchSideDockState.js';
+import { useSideDock } from './SpaceSideDock.jsx';
+import { dockSide, sideDockFrames } from './spaceSideDockState.js';
 import './contextToolbar.css';
 
 const Context = createContext(null);
@@ -26,7 +26,7 @@ const currentContent = context => context?.content?.target === context?.target ?
 
 export const ContextToolbar = memo(function ContextToolbar({ hidden }) {
   const context = useContext(Context), content = currentContent(context);
-  const view = useWorkbenchHostView();
+  const view = useSpaceHostView();
   const sideDock = useSideDock();
   const dockState = useSyncExternalStore(sideDock?.subscribe || noSubscribe, sideDock?.getSnapshot || noSnapshot);
   const frames = dockState ? sideDockFrames(dockState.layout, dockState.windows, dockState.viewport) : {};
@@ -34,12 +34,12 @@ export const ContextToolbar = memo(function ContextToolbar({ hidden }) {
   for (const item of dockState?.layout.items || []) {
     if (frames[item.id]) insets[dockSide(item)] = frames[item.id].width;
   }
-  const recoveryControls = view.entries.get(context?.target)?.querySelectorAll('[data-workbench-recovery-control]');
+  const recoveryControls = view.entries.get(context?.target)?.querySelectorAll('[data-space-recovery-control]');
   return <div data-context-tools hidden={hidden || !content?.properties}>
-    <WorkbenchWindow label="Properties" title={content?.label || 'Selection'} width={320} initialHeight={132} minimumHeight={64} viewportInsets={insets}
-      initialX={Math.max(8, globalThis.innerWidth - (view.toolSources ? 1020 : 336))} initialY={view.toolSources ? 88 : 24} avoidControls={recoveryControls} fitContent fitContentFromTop resizable={false} chrome="flat" className="context-toolbar workbench-tool-window">
+    <SpaceWindow label="Properties" title={content?.label || 'Selection'} width={320} initialHeight={132} minimumHeight={64} viewportInsets={insets}
+      initialX={Math.max(8, globalThis.innerWidth - (view.toolSources ? 1020 : 336))} initialY={view.toolSources ? 88 : 24} avoidControls={recoveryControls} fitContent fitContentFromTop resizable={false} chrome="flat" className="context-toolbar space-tool-window">
       <div ref={context?.setHost} />
-    </WorkbenchWindow>
+    </SpaceWindow>
   </div>;
 });
 
@@ -61,7 +61,7 @@ export function ContextToolContent({ target, label, available = true, actions, i
   });
   if (!enabled) return null;
   const focus = event => { focused.current = event.target; };
-  return context.host && createPortal(<section ref={content} data-workbench-inspection-target={target} onFocusCapture={focus} aria-label={`${label} tools`}>
+  return context.host && createPortal(<section ref={content} data-space-inspection-target={target} onFocusCapture={focus} aria-label={`${label} tools`}>
     <ArtworkActionControls key={target} actions={actions} inspection={inspection} />
     {children}
   </section>, context.host);

@@ -38,7 +38,7 @@ export default function ShapeEffectsControls({ record, disabled, store, onPrevie
   ];
   return <div className="shape-fx-tools">{fields.map(([key, label, max, step, factor, unit]) => {
     const value = Number(((preview?.[key] ?? record[key] ?? 0) * factor).toPrecision(15));
-    return <div key={key} className="workbench-inspector-row shape-fx-range"><span>{label}</span>
+    return <div key={key} className="space-inspector-row shape-fx-range"><span>{label}</span>
       <input aria-label={`FX ${label}`} type="range" min="0" max={max} step={step} value={value} disabled={disabled}
         onPointerDown={event => {
           if (event.button !== 0) return;

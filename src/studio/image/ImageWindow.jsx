@@ -1,27 +1,27 @@
-import { useWorkbenchArea } from '../editor/WorkbenchAreaContext.jsx';
+import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
-import { useWorkbenchView, workbenchModuleTransform, useWorkbenchViewRegistration } from '../editor/WorkbenchViewContext.js';
-import { useWorkbenchPlacement, useWorkbenchMovementSnap } from '../editor/WorkbenchPlacement.jsx';
+import { useSpaceView, spaceModuleTransform, useSpaceViewRegistration } from '../editor/SpaceViewContext.js';
+import { useSpacePlacement, useSpaceMovementSnap } from '../editor/SpacePlacement.jsx';
 import { imageWindowGeometry, imageWindowPosition, imagePaintGeometry, resizeImageGeometry } from './imageWindowGeometry.js';
-import { WORKBENCH_RESIZE_EDGES, workbenchResizeControl } from '../editor/editorWindowGeometry.js';
-import { useWorkbenchCamera } from '../editor/WorkbenchCamera.jsx';
-import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
+import { SPACE_RESIZE_EDGES, spaceResizeControl } from '../editor/editorWindowGeometry.js';
+import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
+import { clampSpacePosition } from '../editor/spaceGeometry.js';
 import ImageEditingControls from './ImageEditingControls.jsx';
 
-// Image owns a borderless surface. Workbench owns the camera, placement bounds
+// Image owns a borderless surface. Space owns the camera, placement bounds
 // and snapping. No instrument-window sizing, chrome or content gutter is used.
 export default function ImageWindow({ id, title, position, size, viewport = { width: innerWidth, height: innerHeight }, editable, active, suspended, movable = true, placementModule,
   applyPosition, onBeginMove, onResize, resizeTarget, quickTools, children }) {
-  const { editingBounds: areaBounds, canvasHost } = useWorkbenchArea();
+  const { editingBounds: areaBounds, canvasHost } = useCanvasArea();
   const node = useRef(null), gesture = useRef(null), suppressClick = useRef(false);
   const [preview, setPreview] = useState(null);
-  const view = useWorkbenchView();
+  const view = useSpaceView();
   const { store, groupDrop } = view;
-  const camera = workbenchModuleTransform(view, id);
+  const camera = spaceModuleTransform(view, id);
   if (camera.presented) { editable = false; movable = false; }
-  const { offset } = useWorkbenchCamera();
-  const snapMovement = useWorkbenchMovementSnap();
+  const { offset } = useSpaceCamera();
+  const snapMovement = useSpaceMovementSnap();
   // Authored selection resizing supplies the same whole-pixel frame it will
   // commit. Render that frame so artwork fitting updates during the gesture.
   // Visitor scaling remains a view transform and never changes the fit choice.
@@ -31,16 +31,16 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const contentRectangle = useMemo(() => ({ left: 0, top: 0, width: currentSize.width, height: currentSize.height }),
     [currentSize.width, currentSize.height]);
   const content = useMemo(() => children(contentRectangle), [children, contentRectangle]);
-  // Image dimensions are Workbench dimensions. Only the Workbench camera scales
+  // Image dimensions are Space dimensions. Only the Space camera scales
   // them: fitting each Image to the viewport would cancel proportional resizing.
   const { width, height } = currentSize;
   const density = globalThis.devicePixelRatio || 1;
   const screen = imageWindowGeometry(currentPosition, { width, height }, camera, offset);
-  const placement = useWorkbenchPlacement(node, placementModule, camera.scale, true, screen);
+  const placement = useSpacePlacement(node, placementModule, camera.scale, true, screen);
   const latest = useRef(null);
   latest.current = { placement, areaBounds };
   // A single selected Image delegates its corner geometry back to Image. The
-  // Workbench still owns selection preview and the shared atomic commit.
+  // Space still owns selection preview and the shared atomic commit.
   const registeredResizeTarget = useMemo(() => resizeTarget && { ...resizeTarget,
     resizeCorner: (frame, edge, delta, bypass) => {
       const next = resizeImageGeometry(frame, frame, edge, delta,
@@ -48,7 +48,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
       return { ...next.position, ...next.size };
     },
   }, [resizeTarget]);
-  useWorkbenchViewRegistration(id, node, true, { ...position, width: size.width, height: size.height }, registeredResizeTarget, applyPosition);
+  useSpaceViewRegistration(id, node, true, { ...position, width: size.width, height: size.height }, registeredResizeTarget, applyPosition);
   const finish = useCallback((cancelled = false, pointer) => {
     const active = gesture.current;
     if (!active) return;
@@ -70,7 +70,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   useEffect(() => {
     const cancel = event => {
       if (!gesture.current || event.type !== 'blur' && event.key !== 'Escape') return;
-      // This Escape belongs to the drag/resize, before Workbench Back sees it.
+      // This Escape belongs to the drag/resize, before Space Back sees it.
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); }
       finish(true);
     };
@@ -92,10 +92,10 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
     target.setPointerCapture(event.pointerId);
   };
   const placedPosition = (candidate, bypass) => {
-    const bounded = clampWorkbenchPosition(candidate, { width, height }, areaBounds);
+    const bounded = clampSpacePosition(candidate, { width, height }, areaBounds);
     const projected = imageWindowGeometry(bounded, { width, height }, camera, offset);
     const snapped = placementModule ? snapMovement(projected, [node.current], camera.scale, bypass) : projected;
-    return clampWorkbenchPosition(imageWindowPosition(snapped, camera, offset), { width, height }, areaBounds);
+    return clampSpacePosition(imageWindowPosition(snapped, camera, offset), { width, height }, areaBounds);
   };
   const resizeTo = (start, edge, delta, bypass) => resizeImageGeometry(start.position, start.size, edge, delta,
     (axis, side, value) => placement.edge(axis, side, value, currentPosition, bypass), areaBounds, resizeTarget);
@@ -152,18 +152,18 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const recoveryLeft = Math.max(8, Math.min(viewport.width - recoveryWidth - 8, paint.left / density)) - paint.left / density;
   const controlsHost = active && !suspended && !camera.presented && !view.editorHiddenIds?.includes(id)
     && view.interactionTool === 'select' ? canvasHost?.parentElement : null;
-  const handles = editable && WORKBENCH_RESIZE_EDGES.filter(([edge]) => gesture.current?.edge === edge || (edge.length === 2
+  const handles = editable && SPACE_RESIZE_EDGES.filter(([edge]) => gesture.current?.edge === edge || (edge.length === 2
     ? !edge.includes('w') || screen.width >= 56
     : (edge === 'n' || edge === 's' ? screen.width : screen.height) >= 56)).map(([edge, label]) =>
     <div key={edge} className={`image-module__resize is-${edge}`} role="separator" data-resize-edge={controlsHost ? edge : undefined}
-      style={workbenchResizeControl(edge, { left: paint.left / density, top: paint.top / density, width: paint.width / density, height: paint.height / density }, viewport, density)}
+      style={spaceResizeControl(edge, { left: paint.left / density, top: paint.top / density, width: paint.width / density, height: paint.height / density }, viewport, density)}
       aria-label={label ? `Resize Image ${label}` : 'Resize Image window'}
       aria-orientation={edge === 'e' || edge === 'w' ? 'vertical' : 'horizontal'}
       aria-valuetext={`${currentSize.width} by ${currentSize.height} pixels`} aria-valuenow={edge === 'e' || edge === 'w' ? currentSize.width : currentSize.height} tabIndex={0}
       {...pointer('resize', edge)} onKeyDown={event => key(event, 'resize', edge)} />);
-  return <section ref={node} className="image-module__window" aria-label={`Image — ${title}`} data-workbench-view-id={id}
-    data-workbench-selectable={movable && !suspended || undefined} tabIndex={0} aria-keyshortcuts="Shift+Enter I"
-    aria-description="Click artwork to select it. Press F to focus it and F again to return. Double-click or press Enter on the artwork also zooms to its module. Press I to inspect. Drag to move. Arrow keys move the window; Shift+Enter toggles Workbench selection."
+  return <section ref={node} className="image-module__window" aria-label={`Image — ${title}`} data-space-view-id={id}
+    data-space-selectable={movable && !suspended || undefined} tabIndex={0} aria-keyshortcuts="Shift+Enter I"
+    aria-description="Click artwork to select it. Press F to focus it and F again to return. Double-click or press Enter on the artwork also zooms to its module. Press I to inspect. Drag to move. Arrow keys move the window; Shift+Enter toggles selection."
     {...pointer('move')} onKeyDown={event => key(event, 'move')}
     onClickCapture={event => { if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; event.preventDefault(); event.stopPropagation(); } }}
     data-moving={gesture.current?.dragged || undefined}

@@ -8,11 +8,11 @@ import { validateStudioDraft } from '../studio/saving/domain/studioDraft.js';
 import { buildCompositionDocument, countCompositionDocumentAssets } from '../publication/domain/profileDocumentBuilder.js';
 import { validateCompositionDocument } from '../publication/domain/profileDocumentValidation.js';
 import { reconcileStudioDraftFromProfileDocument } from '../publication/domain/profileDocumentReconciliation.js';
-import { removeWorkbenchModule } from '../studio/saving/removeWorkbenchModule.js';
-import { captureWorkbenchPresentation } from '../studio/editor/workbenchPresentationCapture.js';
-import { createDefaultWorkbenchPresentation } from '../publication/domain/workbenchPresentation.js';
-import { workbenchGroupModules } from '../studio/saving/domain/canvasGroups.js';
-import { loadWorkbenchLayout, saveWorkbenchLayout } from '../studio/editor/workbenchLayoutStorage.js';
+import { removeCompositionModule } from '../studio/saving/removeCompositionModule.js';
+import { captureCanvasLayout } from '../studio/editor/canvasLayoutCapture.js';
+import { createDefaultCanvasLayout } from '../publication/domain/canvasLayout.js';
+import { canvasGroupModules } from '../studio/saving/domain/canvasGroups.js';
+import { loadSpaceLayout, saveSpaceLayout } from '../studio/editor/spaceLayoutStorage.js';
 import { resolveLibraryImageAsset } from '../library/resolveLibraryImageAsset.js';
 import { resolveImageLibraryArtwork } from '../studio/image/imageLibraryArtwork.js';
 import { OWNER_SYSTEM_WORKFLOW_REVIEW_ASSETS as assets } from '../studio/editor/editorDevelopmentFixture.js';
@@ -122,7 +122,7 @@ test('Keeper creation, artwork replacement and removal are atomic, undoable and 
   assert.equal(store.getDraft().companions[0].asset.name, assets[1].name);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), before);
-  assert.ok(removeWorkbenchModule(store, profile, 'keeper', before.companions[0]));
+  assert.ok(removeCompositionModule(store, profile, 'keeper', before.companions[0]));
   assert.deepEqual(store.getDraft().companions, []); assert.deepEqual(store.getDraft().canvas, old.canvas);
   assert.ok(store.undo()); assert.deepEqual(store.getDraft(), before);
   assert.deepEqual(store.getDraft().companions, before.companions);
@@ -142,7 +142,7 @@ test('Only public Keepers publish; legacy restoration retains local artwork and 
   const restored = reconcileStudioDraftFromProfileDocument(oldDocument, draft);
   assert.deepEqual(restored.companions, draft.companions.map(item => ({ ...item, visibility: 'PRIVATE' })));
   assert.deepEqual(restored.canvas?.companions, draft.canvas?.companions);
-  const invalid = structuredClone(document); invalid.canvas = { ...createDefaultWorkbenchPresentation(), companions: [{ id: 'companion:missing', position: { left: 0, top: 0 } }] };
+  const invalid = structuredClone(document); invalid.canvas = { ...createDefaultCanvasLayout(), companions: [{ id: 'companion:missing', position: { left: 0, top: 0 } }] };
   assert.equal(validateCompositionDocument(invalid).valid, false);
   const animated = structuredClone(draft); animated.companions[0].phase = 'free';
   assert.equal(validateStudioDraft(animated).valid, false, 'temporary motion cannot enter saved schema');
@@ -164,13 +164,13 @@ test('Keeper refuses stale/profile/failed edits and bounds module count without 
 
 test('Keeper screen positions never enter canvas capture or its saved layout', () => {
   const { store, storage } = fixture(); const id = addKeeperDock(store, profile), draft = store.getDraft();
-  assert.equal(workbenchGroupModules(draft).has(id), false, 'a shared companion is not canvas group content');
+  assert.equal(canvasGroupModules(draft).has(id), false, 'a shared companion is not canvas group content');
   const live = { id, position: { left: 700, top: 300 } };
-  const layout = captureWorkbenchPresentation({ layout: draft.canvas || createDefaultWorkbenchPresentation(), companions: draft.companions, keeperPresentations: { [id]: live }, hasPrimaryDisplay: false, identityOpen: false }).value;
-  assert.equal(layout.companions, undefined); assert.ok(saveWorkbenchLayout(profile, draft, layout, {}, storage));
-  assert.equal(loadWorkbenchLayout(profile, draft, storage).layout.companions, undefined);
-  assert.equal(loadWorkbenchLayout(profile, { ...draft, companions: [] }, storage).layout.companions, undefined);
-  assert.equal(captureWorkbenchPresentation({ layout: { ...layout, companions: [live] }, hasPrimaryDisplay: false, identityOpen: false }).value.companions, undefined);
+  const layout = captureCanvasLayout({ layout: draft.canvas || createDefaultCanvasLayout(), companions: draft.companions, keeperPresentations: { [id]: live }, hasPrimaryDisplay: false, identityOpen: false }).value;
+  assert.equal(layout.companions, undefined); assert.ok(saveSpaceLayout(profile, draft, layout, {}, storage));
+  assert.equal(loadSpaceLayout(profile, draft, storage).layout.companions, undefined);
+  assert.equal(loadSpaceLayout(profile, { ...draft, companions: [] }, storage).layout.companions, undefined);
+  assert.equal(captureCanvasLayout({ layout: { ...layout, companions: [live] }, hasPrimaryDisplay: false, identityOpen: false }).value.companions, undefined);
 });
 
 test('Library resolver preserves selected attachment metadata for both Image and Keeper', async () => {

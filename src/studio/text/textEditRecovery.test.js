@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bindWorkbenchTextRecovery, textRecoveryScope, retainTextRecovery, readTextRecovery, clearTextRecovery, textRecoveries, subscribeTextRecovery } from './textEditRecovery.js';
+import { bindTextWindowRecovery, textRecoveryScope, retainTextRecovery, readTextRecovery, clearTextRecovery, textRecoveries, subscribeTextRecovery } from './textEditRecovery.js';
 
-test('Workbench recovery survives new stores but cannot be read or cleared by another profile', () => {
+test('space recovery survives new stores but cannot be read or cleared by another profile', () => {
   const profile = 'profile:remount';
   const first = { getProfileAddress: () => profile };
   const scope = textRecoveryScope(profile, 'text:one');
-  bindWorkbenchTextRecovery(first);
+  bindTextWindowRecovery(first);
   retainTextRecovery(first, scope, { title: 'saved' }, { title: 'pending' }, { reason: 'write_failed' });
   const second = { getProfileAddress: () => profile };
-  bindWorkbenchTextRecovery(second);
+  bindTextWindowRecovery(second);
   assert.equal(readTextRecovery(second, scope).value.title, 'pending');
   const other = { getProfileAddress: () => 'profile:other' };
-  bindWorkbenchTextRecovery(other);
+  bindTextWindowRecovery(other);
   assert.equal(readTextRecovery(other, scope), undefined);
   clearTextRecovery(other, scope);
   assert.equal(textRecoveries(other, profile).length, 0);

@@ -1,5 +1,5 @@
 /* Activity keeps the existing signal owner and sidebar destination host. */
-.activity-panel.workbench-tool-panel {
+.activity-panel.space-tool-panel {
   --activity-inset: 12px;
   --activity-top: max(12px, calc(var(--workspace-navigation-top, 8px) + 4px));
   --activity-target: var(--control-height-sm);
@@ -44,9 +44,9 @@
 .activity-panel .system-workflow__activity-feedback [role='alert'] { color: var(--tactile-ink); }
 .activity-panel .system-workflow__activity-feedback button { display: block; min-height: var(--activity-target); margin-top: 8px; padding: 6px 10px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); background: transparent; }
 @media (max-width: 520px), (pointer: coarse) {
-  .activity-panel.workbench-tool-panel { --activity-target: 44px; }
-  .activity-panel .workbench-tool-panel-header { min-height: 52px; }
-  .activity-panel .workbench-tool-panel-close { width: 44px; height: 44px; }
+  .activity-panel.space-tool-panel { --activity-target: 44px; }
+  .activity-panel .space-tool-panel-header { min-height: 52px; }
+  .activity-panel .space-tool-panel-close { width: 44px; height: 44px; }
   .activity-search input { font-size: 16px; }
   .activity-actions button { padding-inline: 8px; }
   .activity-body li { gap: 6px; padding-right: 0; }

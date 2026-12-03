@@ -6,7 +6,7 @@ import { createEmptyStudioDraft } from '../domain/studioDraft.js';
 import { curatedSnapshot } from '../../../library/curatedSnapshots.js';
 import { createStudioComposition, createStudioDraft } from '../domain/studioComposition.js';
 import { createArticle } from '../../text/domain/article.js';
-import { createTextPresentation } from '../../../publication/domain/workbenchPresentation.js';
+import { createTextPresentation } from '../../../publication/domain/canvasLayout.js';
 
 const profile = '0x' + 'a'.repeat(40);
 const empty = { library:null, compositions:null, textRecovery:null };
@@ -23,13 +23,13 @@ test('workspace verification accepts both currently saved document paths and the
   }
 });
 
-test('migration refuses silently dropped folder membership and a mismatched Workbench profile', () => {
+test('migration refuses silently dropped folder membership and a mismatched space profile', () => {
   const ws = createEmptyWorkspace(profile);
   assert.doesNotThrow(() => validateWorkspaceRows({...empty, library:JSON.stringify(ws)},profile));
   ws.folders.push({id:'props',name:'Props',assetIds:[1],public:false,createdAt:1,updatedAt:1});
   assert.throws(() => validateWorkspaceRows({...empty,library:JSON.stringify(ws)},profile),/Library folders/);
   const wrong = createEmptyStudioDraft('0x' + 'b'.repeat(40));
-  assert.throws(() => validateWorkspaceRows({...empty,compositions:JSON.stringify(wrong)},profile),/Workbench/);
+  assert.throws(() => validateWorkspaceRows({...empty,compositions:JSON.stringify(wrong)},profile),/scape/);
 });
 
 test('new display snapshots carry URL references and exclude inline image bytes', () => {

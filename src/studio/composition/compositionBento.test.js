@@ -15,7 +15,7 @@ import { compositionCellMerge, mergeCompositionCells } from './compositionCellSt
 import { projectCompositionMember } from './editorCellGeometry.js';
 import { addTextModule } from '../text/textSession.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 
 const profile = '0x' + '7'.repeat(40);
 function fixture(count = 6, seed = 42) {
@@ -114,7 +114,7 @@ test('deleting a spanning cell preserves its gap and live neighbouring artwork a
     position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
   fail(true);
-  assert.equal(removeWorkbenchModule(scope, profile, 'shape', before.shapes.find(item => item.id === first)), false);
+  assert.equal(removeCompositionModule(scope, profile, 'shape', before.shapes.find(item => item.id === first)), false);
   assert.deepEqual(scope.getComposition(), before); fail(false);
   const presentation = structuredClone(scope.getSnapshot().canvas);
   presentation.imageModules.find(item => item.id === image).position.left += 10;
@@ -361,7 +361,7 @@ test('merge rejects conflicting content, hidden/private neighbours and stale sav
   }
   assert.throws(() => edit('merge', first, 'above'), /no neighbouring/u);
   const patch = make => { const draft = root.getDraft(); make(draft); assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() })); };
-  const link = id => ({ id, kind: 'source', source: { profileAddress: profile, compositionId: root.getWorkbenchId(), moduleId: 'text:story' }, destination: null });
+  const link = id => ({ id, kind: 'source', source: { profileAddress: profile, compositionId: root.getCompositionId(), moduleId: 'text:story' }, destination: null });
   patch(value => {
     value.links = [link('link:left'), link('link:right')];
     value.cells[0].content = 'link:left'; value.cells[1].content = 'link:right';

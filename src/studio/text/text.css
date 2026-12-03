@@ -18,14 +18,14 @@
 .text-page-viewport:focus-visible { outline: 1px solid currentColor; outline-offset: -1px; }
 @keyframes text-page-turn { from { opacity: .25; transform: rotateY(-90deg); } to { opacity: 1; transform: rotateY(0); } }
 @media (prefers-reduced-motion: reduce) { .text-page-turn[data-turn] { animation: none; } }
-.text-workbench { color: var(--workflow-ink); font: var(--workflow-type-control); }
-.text-workbench .system-workflow__instrument-window { z-index: var(--text-z, 46); }
-.text-workbench .system-workflow__instrument-window > .system-workflow__instrument-content { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.text-windows { color: var(--workflow-ink); font: var(--workflow-type-control); }
+.text-windows .system-workflow__instrument-window { z-index: var(--text-z, 46); }
+.text-windows .system-workflow__instrument-window > .system-workflow__instrument-content { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .text-module-body { position: relative; min-height: 0; height: 100%; display: flex; flex-direction: column; }
 .text-window > [data-content-move] { cursor: grab; }
 .text-window > [data-content-move]:active { cursor: grabbing; }
-.text-window .text-content-viewport { zoom: var(--workbench-content-scale, 1); }
-.text-window .text-content-viewport { width: var(--workbench-content-width); }
+.text-window .text-content-viewport { zoom: var(--space-content-scale, 1); }
+.text-window .text-content-viewport { width: var(--space-content-width); }
 /* Containment alone still permits the browser's elastic edge movement. */
 .text-module-scroll { position: relative; display: flex; flex-direction: column; overflow: auto; min-height: 0; flex: 1; overscroll-behavior: none; }
 .text-module-scroll[data-text-overflow='clip'] { overflow: clip; }
@@ -34,15 +34,15 @@
 .text-module-scroll[data-text-align-y='center'] > .text-module-content { margin-block: auto; }
 .text-module-scroll[data-text-align-y='bottom'] > .text-module-content { margin-top: auto; }
 .text-module-content > .text-document:not(.text-document--compact), .text-module-content .text-editor-page:not(.text-document--compact) { padding-bottom: var(--text-viewport-bottom-padding, var(--text-automatic-padding)); }
-.text-workbench :is(.text-module-scroll, .text-settings, textarea) { scrollbar-width: none; }
-.text-workbench :is(.text-module-scroll, .text-settings, textarea)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.text-windows :is(.text-module-scroll, .text-settings, textarea) { scrollbar-width: none; }
+.text-windows :is(.text-module-scroll, .text-settings, textarea)::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .text-module-scroll:focus-visible { outline: 1px solid var(--workflow-border); outline-offset: -1px; }
 .text-module-body :is(button, input, select, textarea) { font: var(--workflow-type-control); color: inherit; background: var(--workflow-panel); border: 1px solid var(--workflow-border); border-radius: 0; min-height: 30px; padding: 5px 8px; max-width: 100%; }
-.text-workbench button { cursor: pointer; }
-.text-workbench button:disabled { opacity: .5; cursor: default; }
-.text-workbench button:where(:not(.editor-object-toolbar-button)):hover:not(:disabled) { color: var(--workflow-ink); background: var(--workflow-panel-raised, var(--workflow-panel)); }
-.text-workbench button[aria-pressed='true'] { box-shadow: inset 0 -2px 0 currentColor; }
-.text-workbench :is(button, input, select, summary):where(:not(.editor-object-toolbar-button)):focus-visible { outline: 2px solid var(--workflow-ink); outline-offset: -2px; }
+.text-windows button { cursor: pointer; }
+.text-windows button:disabled { opacity: .5; cursor: default; }
+.text-windows button:where(:not(.editor-object-toolbar-button)):hover:not(:disabled) { color: var(--workflow-ink); background: var(--workflow-panel-raised, var(--workflow-panel)); }
+.text-windows button[aria-pressed='true'] { box-shadow: inset 0 -2px 0 currentColor; }
+.text-windows :is(button, input, select, summary):where(:not(.editor-object-toolbar-button)):focus-visible { outline: 2px solid var(--workflow-ink); outline-offset: -2px; }
 .text-document, .text-editor-page { --text-automatic-padding: 24px; max-width: 66ch; margin: 0 auto; padding: var(--text-automatic-padding); font-size: 16px; line-height: var(--text-line-height, 1.65); overflow-wrap: anywhere; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .text-editor-page .text-document { padding: 0; max-width: inherit; font-family: inherit; font-size: inherit; }
 .text-document-body { column-count: var(--text-columns, auto); column-gap: var(--text-column-gap, 24px); column-fill: balance; }
@@ -76,8 +76,8 @@
 .text-document img { display: block; max-width: 100%; max-height: 480px; object-fit: contain; margin: 0 auto; }
 .text-document figcaption { font-size: .85em; margin-top: 8px; }
 .text-document .text-document-title, .text-editor-page .text-document-title { font: inherit; font-size: 28px; line-height: 1.3; font-weight: 500; white-space: pre-wrap; width: 100%; margin: 0 0 20px; padding: 0; border: 0; background: transparent; }
-.text-workbench textarea.text-document-title { display: block; box-sizing: border-box; field-sizing: content; resize: none; min-height: 1.3em; }
-.text-workbench textarea.text-document-title::placeholder { color: inherit; opacity: .45; }
+.text-windows textarea.text-document-title { display: block; box-sizing: border-box; field-sizing: content; resize: none; min-height: 1.3em; }
+.text-windows textarea.text-document-title::placeholder { color: inherit; opacity: .45; }
 .text-editor-page > .text-document-title[data-empty-optional-title]:not(:focus) { display: none; }
 .text-editor-content { min-height: 1lh; outline: none; white-space: pre-wrap; }
 .text-editor-body { position: relative; }
@@ -94,30 +94,30 @@
 .text-artwork-editor { border: 0; padding: 0; margin: 0; }
 .text-artwork-editor.ProseMirror-selectednode { outline: 2px solid var(--workflow-ink); }
 .text-artwork-editor label { font: 12px/1.4 'Inscape IBM Plex Sans Condensed'; margin-top: 6px; }
-.text-workbench .text-window--read { grid-template-rows: minmax(0, 1fr); }
+.text-windows .text-window--read { grid-template-rows: minmax(0, 1fr); }
 .text-window--read > .system-workflow__instrument-content { height: 100%; flex: 1; }
-.text-workbench .workbench-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar {
+.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar {
   opacity: 0; pointer-events: none;
 }
 /* Bridge the toolbar gap plus the toolbar border, overlapping the frame edge so
    fractional zoom and pointer rounding cannot break the hover path. */
-.text-workbench .workbench-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar::after { content: ''; position: absolute; inset: 100% -1px auto; height: calc(var(--workbench-controls-gap, 28px) + 2px); }
-.text-workbench .workbench-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below] { bottom: auto; top: calc(100% + var(--workbench-controls-gap, 28px)); }
-.text-workbench .workbench-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below]::after { top: auto; bottom: 100%; }
-.text-workbench .workbench-window--external-controls:is(:hover, :focus-within)[data-window-chrome] > .system-workflow__detached-window-titlebar,
-.text-workbench .workbench-window-controls[data-window-chrome] > .system-workflow__detached-window-titlebar,
-.text-workbench[data-text-tools-open] > .text-window > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
-.text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--workbench-control-scale, 1); }
+.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar::after { content: ''; position: absolute; inset: 100% -1px auto; height: calc(var(--space-controls-gap, 28px) + 2px); }
+.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below] { bottom: auto; top: calc(100% + var(--space-controls-gap, 28px)); }
+.text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar[data-controls-below]::after { top: auto; bottom: 100%; }
+.text-windows .space-window--external-controls:is(:hover, :focus-within)[data-window-chrome] > .system-workflow__detached-window-titlebar,
+.text-windows .space-window-controls[data-window-chrome] > .system-workflow__detached-window-titlebar,
+.text-windows[data-text-tools-open] > .text-window > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
+.text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
 .text-window[data-window-active] > .text-window-bounds { opacity: 1; }
 /* Text owns this selection finish; the shared window keeps all resize hit areas. */
 .text-window > .system-workflow__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
 .text-window > .system-workflow__detached-window-resize:focus-visible::after { background: var(--editor-accent); outline: 2px solid var(--workflow-panel); outline-offset: 1px; }
-@media (hover: none) { .text-workbench .workbench-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; } }
+@media (hover: none) { .text-windows .space-window--external-controls[data-window-chrome] > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; } }
 @media (max-width: 600px) { .text-document, .text-editor-page { --text-automatic-padding: 16px; padding: var(--text-automatic-padding); } }
-.text-workbench .text-window[data-window-chrome] { --detached-window-gutter: 0px; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
-.text-workbench .text-window[data-window-chrome] > .system-workflow__instrument-content { border-radius: inherit; }
-.text-workbench .text-window[data-window-chrome]::before, .text-workbench .text-window[data-window-chrome]::after { display: none; }
-.text-workbench .text-window[data-window-chrome]:has(.text-save-error) > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
+.text-windows .text-window[data-window-chrome] { --detached-window-gutter: 0px; border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+.text-windows .text-window[data-window-chrome] > .system-workflow__instrument-content { border-radius: inherit; }
+.text-windows .text-window[data-window-chrome]::before, .text-windows .text-window[data-window-chrome]::after { display: none; }
+.text-windows .text-window[data-window-chrome]:has(.text-save-error) > .system-workflow__detached-window-titlebar { opacity: 1; pointer-events: auto; }
 .text-save-error { border: 1px solid currentColor; background: var(--workflow-panel); color: var(--workflow-ink); }
 .text-transfer-preview { position: fixed; z-index: 10000; pointer-events: none; border: 1px dashed #ffffff; box-shadow: 0 0 0 1px #101111; box-sizing: border-box; }
 .text-transfer-preview span { position: absolute; left: 0; top: 0; color: #ffffff; background: #101111; padding: 4px 8px; font: 12px 'Inscape IBM Plex Sans Condensed'; }

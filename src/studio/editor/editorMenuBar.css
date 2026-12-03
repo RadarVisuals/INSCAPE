@@ -24,7 +24,7 @@
    flush; exposed sides retain the inset shell and its rounded corners. */
 .editor-workspace-frame { position: fixed; z-index: 79; pointer-events: none; box-sizing: border-box;
   top: var(--workspace-navigation-top, var(--workspace-header-height)); bottom: 2px;
-  left: max(2px, var(--workbench-left-dock-width, 0px)); right: max(2px, var(--workbench-right-dock-width, 0px));
+  left: max(2px, var(--space-left-dock-width, 0px)); right: max(2px, var(--space-right-dock-width, 0px));
   border: 1px solid var(--editor-line); border-radius: var(--editor-workspace-radius) var(--editor-workspace-radius) 10px 10px;
   box-shadow: 0 0 0 12px var(--editor-panel); }
 .editor-workspace-frame[data-docked-left] { border-top-left-radius: 0; border-bottom-left-radius: 0; }

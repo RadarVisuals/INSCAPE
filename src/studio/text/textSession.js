@@ -1,7 +1,7 @@
-import { workbenchArea, workbenchAreaBounds } from '../saving/domain/workbenchArea.js';
+import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
 import { createArticle, MAX_TEXT_MODULES } from './domain/article.js';
-import { createDefaultWorkbenchPresentation, createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, MIN_COMPOSITION_CELL_SIZE } from '../../publication/domain/workbenchPresentation.js';
-import { clampWorkbenchPosition } from '../editor/workbenchSpace.js';
+import { createDefaultCanvasLayout, createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, MIN_COMPOSITION_CELL_SIZE } from '../../publication/domain/canvasLayout.js';
+import { clampSpacePosition } from '../editor/spaceGeometry.js';
 
 export function prepareTextResize(draft, { expected }) {
   if (JSON.stringify(draft.texts?.find(item => item.id === expected.id)) !== JSON.stringify(expected))
@@ -9,14 +9,14 @@ export function prepareTextResize(draft, { expected }) {
   return draft;
 }
 
-export function changeTextFrames(store, profile, expected, presentation, frames, workbench) {
+export function changeTextFrames(store, profile, expected, presentation, frames, canvas) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
   prepareTextResize(draft, { expected });
   if (expected.pagination) throw new Error('Turn off Read as pages before adding linked frames.');
   const next = { ...presentation };
   if (frames.length) next.frames = frames; else delete next.frames;
-  const layout = workbench || draft.canvas || createDefaultWorkbenchPresentation();
+  const layout = canvas || draft.canvas || createDefaultCanvasLayout();
   const texts = [...(layout.texts || []).filter(item => item.id !== expected.id), next];
   if (!store.commitCompletedOperation({ ...draft, canvas: { ...layout, texts } }, {
     expectedGeneration: generation, historyLabel: frames.length > (presentation.frames?.length || 0) ? 'Add linked Text frame' : 'Remove linked Text frame',
@@ -44,10 +44,10 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
         || width > limits.maximumWidth || height > limits.maximumHeight)
         throw new Error(`Text needs at least ${minimumWidth} × ${minimumHeight} px. Enlarge the cell before adding Text.`);
       presentation.window = { ...placed.window };
-    } else presentation.window = { ...presentation.window, ...clampWorkbenchPosition(placed.position, presentation.window, workbenchAreaBounds(workbenchArea(draft.canvas))) };
+    } else presentation.window = { ...presentation.window, ...clampSpacePosition(placed.position, presentation.window, canvasAreaBounds(canvasArea(draft.canvas))) };
   }
-  const workbench = placed?.canvas || draft.canvas || createDefaultWorkbenchPresentation();
-  next.canvas = { ...workbench, texts: [...(workbench.texts || []), presentation] };
+  const canvas = placed?.canvas || draft.canvas || createDefaultCanvasLayout();
+  next.canvas = { ...canvas, texts: [...(canvas.texts || []), presentation] };
   const cellId = placed?.cellId ?? store.getEditingCell?.();
   if (!store.commitCompletedOperation(next, { expectedGeneration: generation, historyLabel: 'Add Text',
     ...(cellId ? { newText: item.id } : {}) })) throw new Error('Text module could not be saved.');
@@ -58,19 +58,19 @@ export function saveTextModule(store, profile, expected, next) {
   return result.committed ?? result.saved;
 }
 
-export function duplicateTextModule(store, profile, expected, workbench) {
+export function duplicateTextModule(store, profile, expected, canvas) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
   prepareTextResize(draft, { expected });
   if (draft.texts.length >= MAX_TEXT_MODULES) throw new Error(`At most ${MAX_TEXT_MODULES} Text modules are supported.`);
   const record = { ...structuredClone(expected), id: `text:${crypto.randomUUID()}` };
-  const layout = workbench || draft.canvas || createDefaultWorkbenchPresentation();
+  const layout = canvas || draft.canvas || createDefaultCanvasLayout();
   const original = layout.texts?.find(item => item.id === expected.id) || createTextPresentation(expected.id);
   const windows = [original.window, ...(original.frames || []).map(frame => frame.window)];
   const left = Math.min(...windows.map(window => window.left)), top = Math.min(...windows.map(window => window.top));
   const size = { width: Math.max(...windows.map(window => window.left + window.width)) - left,
     height: Math.max(...windows.map(window => window.top + window.height)) - top };
-  const offset = clampWorkbenchPosition({ left: left + 24, top: top + 24 }, size, workbenchAreaBounds(workbenchArea(layout)));
+  const offset = clampSpacePosition({ left: left + 24, top: top + 24 }, size, canvasAreaBounds(canvasArea(layout)));
   const shift = window => ({ ...window, left: window.left + offset.left - left, top: window.top + offset.top - top });
   const presentation = { ...structuredClone(original), id: record.id, open: true, window: shift(original.window),
     ...(original.frames ? { frames: original.frames.map(frame => ({ id: `text-frame:${crypto.randomUUID()}`, window: shift(frame.window) })) } : {}) };
@@ -98,9 +98,9 @@ export function acceptedTextRecord(store, record) {
   const committed = store.whenCommitted?.() ?? true;
   return committed === true ? { saved: true, record } : { accepted: true, saved: false, record, committed };
 }
-const workbenchTexts = { read: draft => draft.texts, replace: (draft, texts) => ({ ...draft, texts }) };
+const textWindows = { read: draft => draft.texts, replace: (draft, texts) => ({ ...draft, texts }) };
 export function saveTextModuleResult(store, profile, expected, next, options) {
-  return saveTextRecordResult(store, profile, expected, next, options, workbenchTexts);
+  return saveTextRecordResult(store, profile, expected, next, options, textWindows);
 }
 // The host supplies the canonical collection; conflict detection, recovery and
 // accepted saves remain the same for every article editor.

@@ -1,7 +1,7 @@
 import { compositionReferenceCount } from '../../studio/composition/compositionReferenceCount.js';
 import { projectCompositionEditorDocument } from '../../studio/composition/compositionEditorDocument.js';
-import { projectWorkbenchIndex } from '../../studio/saving/domain/cameraPoints.js';
-import { projectPublishedWorkbenchGroups } from './publishedWorkbenchGroups.js';
+import { projectCameraPoints } from '../../studio/saving/domain/cameraPoints.js';
+import { projectPublishedCanvasGroups } from './publishedCanvasGroups.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import {
@@ -13,7 +13,7 @@ import { parsePublishedAssetUrl } from './publishedAssetUrl.js';
 import { createProfileDocumentAssetResolver } from './profileDocumentAsset.js';
 import { assertValidProfileDocument, assertValidCompositionDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, sharedProfileFields } from './publishedCompositions.js';
-import { FIRST_WORKBENCH_ID } from '../../studio/saving/domain/workbenchCollection.js';
+import { FIRST_COMPOSITION_ID } from '../../studio/saving/domain/compositionCollection.js';
 import { projectIdentityCard } from '../../profile/identity/domain/identityCard.js';
 import { projectKeeperDocks, keeperReferenceCount } from '../../keeper/keeper.js';
 
@@ -43,7 +43,7 @@ function publicationError(code, message) {
 export function buildProfileDocument({ composition, ...input }) {
   return profileDocumentFromComposition(buildCompositionDocument(input), composition);
 }
-export function profileDocumentFromComposition(flat, composition = { id: FIRST_WORKBENCH_ID, name: 'Scape 1' }) {
+export function profileDocumentFromComposition(flat, composition = { id: FIRST_COMPOSITION_ID, name: 'Scape 1' }) {
   return assertValidProfileDocument({ ...sharedProfileFields(flat),
     compositions: [{ ...compositionDetails(composition), content: compositionContent(flat) }] });
 }
@@ -58,7 +58,7 @@ export function buildCompositionDocument({
   profileIdentity,
   revision = 1,
   studioDraft,
-  canvas: workbench,
+  canvas: canvas,
 }) {
   const address = normalizeProfileAddress(profileAddress);
   if (!address) throw new TypeError('A valid Universal Profile address is required');
@@ -77,11 +77,11 @@ export function buildCompositionDocument({
   const avatarAsset = identity.avatar.mode === 'inscape' && identity.avatar.stableAssetId
     ? resolveAvatarAsset(identity.avatar.stableAssetId, identity.avatar.selectedMedia)
     : null;
-  const { version: _artworkVersion, ...publicArtwork } = projectCompositionEditorDocument({ ...draft, canvas: workbench || draft.canvas });
-  const { shapes, imageModules, texts, canvas: publicWorkbench } = publicArtwork;
+  const { version: _artworkVersion, ...publicArtwork } = projectCompositionEditorDocument({ ...draft, canvas: canvas || draft.canvas });
+  const { shapes, imageModules, texts, canvas: publicSpace } = publicArtwork;
   const companions = draft.companions ? projectKeeperDocks(draft.companions) : undefined;
-  const canvasGroups = projectPublishedWorkbenchGroups(draft.canvasGroups, { texts, imageModules, shapes, companions });
-  const cameraPoints = projectWorkbenchIndex(draft.cameraPoints, { canvas: publicWorkbench, canvasGroups, texts, imageModules, shapes, companions });
+  const canvasGroups = projectPublishedCanvasGroups(draft.canvasGroups, { texts, imageModules, shapes, companions });
+  const cameraPoints = projectCameraPoints(draft.cameraPoints, { canvas: publicSpace, canvasGroups, texts, imageModules, shapes, companions });
   return assertValidCompositionDocument({
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE,
     version: INSCAPE_PROFILE_DOCUMENT_VERSION,

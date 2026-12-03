@@ -1,12 +1,12 @@
 import { COMPOSITION_LAYOUT_KEYS, projectCompositionEditorDocument, pruneCellMembers } from '../../studio/composition/compositionEditorDocument.js';
 import { assignSlide, slideOf, slideCount, pruneSwipeLinks } from '../../studio/composition/cellSlides.js';
 import { currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
-import { restoreWorkbenchIndex } from '../../studio/saving/domain/cameraPoints.js';
+import { restoreCameraPoints } from '../../studio/saving/domain/cameraPoints.js';
 import { artworkLayers, artworkRecords, projectArtworkLayers, reconcileArtworkLayers } from '../../studio/saving/domain/artworkLayers.js';
-import { restorePublishedWorkbenchGroups } from './publishedWorkbenchGroups.js';
-import { reconcileRemovedWorkbenchMembers } from '../../studio/saving/domain/canvasGroups.js';
+import { restorePublishedCanvasGroups } from './publishedCanvasGroups.js';
+import { reconcileRemovedSpaceMembers } from '../../studio/saving/domain/canvasGroups.js';
 import {
-  createBlankWorkbenchDraft,
+  createBlankCompositionDraft,
   assertValidStudioDraft,
 } from '../../studio/saving/domain/studioDraft.js';
 import { assertValidCompositionDocument } from './profileDocumentValidation.js';
@@ -14,7 +14,7 @@ import { restoreImageModules } from '../../studio/image/imageModule.js';
 import { restoreShapes } from '../../studio/shape/shapes.js';
 import { restoreKeeperDocks } from '../../keeper/keeper.js';
 import { restoreTextModules } from '../../studio/text/domain/article.js';
-import { createDefaultWorkbenchPresentation } from './workbenchPresentation.js';
+import { createDefaultCanvasLayout } from './canvasLayout.js';
 
 function restoredIdentity(identity) {
   return {
@@ -52,36 +52,36 @@ export function reconcileStudioDraftFromProfileDocument(documentInput, currentDr
   const companions = restoreKeeperDocks(document.companions, currentDraftInput?.companions);
   const imageModules = keepHidden(restoreImageModules(document.imageModules, currentDraftInput?.imageModules), currentDraftInput?.imageModules, document.imageModules);
   const texts = keepHidden(restoreTextModules(document.texts, currentDraftInput?.texts), currentDraftInput?.texts, document.texts);
-  let workbench = document.canvas ? { ...createDefaultWorkbenchPresentation(), ...structuredClone(document.canvas) } : null;
+  let canvas = document.canvas ? { ...createDefaultCanvasLayout(), ...structuredClone(document.canvas) } : null;
   const privateTextWindows = (currentDraftInput?.canvas?.texts || []).filter(w => texts.some(t => t.id === w.id && (t.visibility === 'PRIVATE' || hidden.has(t.id))));
   if (privateTextWindows.length) {
-    workbench ||= createDefaultWorkbenchPresentation();
-    workbench.texts = [...(workbench.texts || []), ...structuredClone(privateTextWindows)];
+    canvas ||= createDefaultCanvasLayout();
+    canvas.texts = [...(canvas.texts || []), ...structuredClone(privateTextWindows)];
   }
   const privateShapeWindows = (currentDraftInput?.canvas?.shapes || []).filter(w => shapes.some(shape => shape.id === w.id && (shape.visibility === 'PRIVATE' || hidden.has(shape.id))));
   if (privateShapeWindows.length) {
-    workbench ||= createDefaultWorkbenchPresentation();
-    workbench.shapes = [...(workbench.shapes || []), ...structuredClone(privateShapeWindows)];
+    canvas ||= createDefaultCanvasLayout();
+    canvas.shapes = [...(canvas.shapes || []), ...structuredClone(privateShapeWindows)];
   }
   const privateImageWindows = (currentDraftInput?.canvas?.imageModules || []).filter(w => imageModules.some(image => image.id === w.id && (image.visibility === 'PRIVATE' || hidden.has(image.id))));
-  if (workbench) delete workbench.companions;
+  if (canvas) delete canvas.companions;
   if (privateImageWindows.length) {
-    workbench ||= createDefaultWorkbenchPresentation();
-    workbench.imageModules = [...(workbench.imageModules || []), ...structuredClone(privateImageWindows)];
+    canvas ||= createDefaultCanvasLayout();
+    canvas.imageModules = [...(canvas.imageModules || []), ...structuredClone(privateImageWindows)];
   }
   const restored = {
-    ...createBlankWorkbenchDraft(document.profile.address),
+    ...createBlankCompositionDraft(document.profile.address),
     ...Object.fromEntries(COMPOSITION_LAYOUT_KEYS.filter(key => Object.hasOwn(document, key)).map(key => [key, structuredClone(document[key])])),
     identityPresentation: restoredIdentity(document.identityPresentation),
-    ...(workbench ? { canvas: workbench } : {}),
+    ...(canvas ? { canvas: canvas } : {}),
     ...((document.shapes || currentDraftInput?.shapes) ? { shapes } : {}),
     ...((document.companions || currentDraftInput?.companions) ? { companions } : {}),
     ...((document.imageModules || currentDraftInput?.imageModules) ? { imageModules } : {}),
     ...((document.texts || currentDraftInput?.texts) ? { texts } : {}),
   };
-  const canvasGroups = restorePublishedWorkbenchGroups(document, currentDraftInput, restored);
+  const canvasGroups = restorePublishedCanvasGroups(document, currentDraftInput, restored);
   if (canvasGroups) restored.canvasGroups = canvasGroups;
-  const cameraPoints = restoreWorkbenchIndex(document.cameraPoints, currentDraftInput?.cameraPoints);
+  const cameraPoints = restoreCameraPoints(document.cameraPoints, currentDraftInput?.cameraPoints);
   if (cameraPoints) restored.cameraPoints = cameraPoints;
   if (document.artworkLayers || currentDraftInput?.artworkLayers) {
     if (currentDraftInput?.artworkLayers && JSON.stringify(projectArtworkLayers(currentDraftInput, document)) === JSON.stringify(artworkLayers(document))) {
@@ -133,8 +133,8 @@ export function reconcileStudioDraftFromProfileDocument(documentInput, currentDr
       restored.canvas.lockedLayerIds = currentDraftInput.canvas.lockedLayerIds.filter(id => available.has(id));
   }
   if (currentDraftInput?.canvas?.companions) {
-    restored.canvas ||= createDefaultWorkbenchPresentation();
+    restored.canvas ||= createDefaultCanvasLayout();
     restored.canvas.companions = structuredClone(currentDraftInput.canvas.companions);
   }
-  return currentStudioDraft(reconcileRemovedWorkbenchMembers(currentDraftInput, restored));
+  return currentStudioDraft(reconcileRemovedSpaceMembers(currentDraftInput, restored));
 }

@@ -2,13 +2,13 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import EditorActivity from '../studio/editor/EditorActivity.jsx';
 import EditorSettings from '../studio/editor/EditorSettings.jsx';
 import useEditorActivity from '../studio/editor/useEditorActivity.js';
-import { createWorkbenchPreferencesStore } from '../studio/editor/workbenchPreferences.js';
+import { createSpacePreferencesStore } from '../studio/editor/spacePreferences.js';
 import './publicUtilityPanel.css';
 
 const titles = { activity: 'Activity', settings: 'Settings' };
 
 function PublicSettings({ profileAddress, onClose }) {
-  const [store] = useState(() => createWorkbenchPreferencesStore({
+  const [store] = useState(() => createSpacePreferencesStore({
     profile: profileAddress, storage: globalThis.localStorage, fresh: true,
   }));
   const preferences = useSyncExternalStore(store.subscribe, store.getSnapshot);

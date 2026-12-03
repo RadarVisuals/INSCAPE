@@ -8,10 +8,10 @@ import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { removeWorkbenchModule } from '../saving/removeWorkbenchModule.js';
-import { commitWorkbenchSelectionResize } from '../saving/resizeWorkbenchSelection.js';
-import { captureWorkbenchPresentation } from '../editor/workbenchPresentationCapture.js';
-import { loadWorkbenchLayout, saveWorkbenchLayout } from '../editor/workbenchLayoutStorage.js';
+import { removeCompositionModule } from '../saving/removeCompositionModule.js';
+import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
+import { captureCanvasLayout } from '../editor/canvasLayoutCapture.js';
+import { loadSpaceLayout, saveSpaceLayout } from '../editor/spaceLayoutStorage.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;
@@ -108,7 +108,7 @@ test('Grid and noise Texture retain transparent-pattern settings through editing
     const copyId = addShape(store, profile, null, record);
     const copy = store.getDraft().shapes.find(item => item.id === copyId);
     assert.deepEqual(copy[kind], settings[kind]); assert.equal(copy.opacity, .65);
-    assert.ok(commitWorkbenchSelectionResize([{ store, profileAddress: profile, expected: copy, id: copyId,
+    assert.ok(commitSpaceSelectionResize([{ store, profileAddress: profile, expected: copy, id: copyId,
       layoutKey: 'shapes', prepare: prepareShapeResize, left: 100, top: 200, width: 1200, height: 800 }]));
     assert.deepEqual(store.getDraft().shapes.find(item => item.id === copyId)[kind], settings[kind], 'resizing keeps pattern measurements');
     editArtworkLayers(store, profile, { type: 'order', ids: [copyId], direction: 'back' });
@@ -190,11 +190,11 @@ test('Shape creation, duplication, order, colour and dimensions survive undo and
   assert.deepEqual(layerIds(artworkLayers(store.getDraft())), [duplicate, first]);
   assert.ok(store.undo()); assert.deepEqual(layerIds(artworkLayers(store.getDraft())), [first, duplicate]); assert.ok(store.redo());
   const expected = store.getDraft().shapes.find(item => item.id === duplicate);
-  assert.ok(commitWorkbenchSelectionResize([{ store, profileAddress: profile, expected, id: duplicate, layoutKey: 'shapes', prepare: prepareShapeResize,
+  assert.ok(commitSpaceSelectionResize([{ store, profileAddress: profile, expected, id: duplicate, layoutKey: 'shapes', prepare: prepareShapeResize,
     left: 500, top: 300, width: 8, height: 1500 }]));
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.getDraft(), store.getDraft());
-  assert.ok(removeWorkbenchModule(store, profile, 'shape', expected));
+  assert.ok(removeCompositionModule(store, profile, 'shape', expected));
   assert.equal(store.getDraft().canvas.shapes.length, 1); assert.ok(store.undo());
   assert.equal(store.getDraft().canvas.shapes.length, 2);
 });
@@ -262,12 +262,12 @@ test('Live shape layouts are captured once and removed membership cannot return 
   const { store, storage } = fixture(); addShape(store, profile);
   const draft = store.getDraft(), id = draft.shapes[0].id;
   const live = { id, open: true, window: { left: 800, top: 900, width: 48, height: 600 } };
-  const layout = captureWorkbenchPresentation({ layout: draft.canvas, shapes: draft.shapes, shapePresentations: { [id]: live },
+  const layout = captureCanvasLayout({ layout: draft.canvas, shapes: draft.shapes, shapePresentations: { [id]: live },
     hasPrimaryDisplay: false, identityOpen: false }).value;
   assert.deepEqual(layout.shapes, [live]);
-  assert.ok(saveWorkbenchLayout(profile, draft, layout, {}, storage));
-  assert.deepEqual(loadWorkbenchLayout(profile, draft, storage).layout.shapes, [live]);
-  assert.deepEqual(loadWorkbenchLayout(profile, { ...draft, shapes: [] }, storage).layout.shapes, []);
+  assert.ok(saveSpaceLayout(profile, draft, layout, {}, storage));
+  assert.deepEqual(loadSpaceLayout(profile, draft, storage).layout.shapes, [live]);
+  assert.deepEqual(loadSpaceLayout(profile, { ...draft, shapes: [] }, storage).layout.shapes, []);
 });
 
 test('Texture is retired from creation, legacy records survive, and multi-selection scaling scales grid cells', () => {
@@ -276,7 +276,7 @@ test('Texture is retired from creation, legacy records survive, and multi-select
   assert.throws(() => addShape(store, profile, { kind: 'texture' }));
   const id = addShape(store, profile, { kind: 'grid' });
   const expected = store.getDraft().shapes.find(item => item.id === id);
-  assert.ok(commitWorkbenchSelectionResize([{ store, profileAddress: profile, expected, id, layoutKey: 'shapes',
+  assert.ok(commitSpaceSelectionResize([{ store, profileAddress: profile, expected, id, layoutKey: 'shapes',
     prepare: prepareShapeResize, gridScale: 1.5, left: 200, top: 200, width: 432, height: 432 }]));
   assert.equal(store.getDraft().shapes.find(item => item.id === id).grid.spacing, 36);
   assert.ok(store.undo()); assert.equal(store.getDraft().shapes.find(item => item.id === id).grid.spacing, 24);

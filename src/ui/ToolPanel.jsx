@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { clampEditorWindowPosition, resizeWorkbenchWindow, WORKBENCH_RESIZE_EDGES } from '../studio/editor/editorWindowGeometry.js';
-import '../studio/editor/workbenchToolPanel.css';
+import { clampEditorWindowPosition, resizeSpaceWindow, SPACE_RESIZE_EDGES } from '../studio/editor/editorWindowGeometry.js';
+import '../studio/editor/spaceToolPanel.css';
 
 // Screen-only tool chrome. Artwork, camera, selection and saving stay with callers.
 export default function ToolPanel({ label, title, titleContent, moveLabel, headerContent, headerActions, children, onClose, active = false, zIndex = active ? 85 : 84, onActivate, chrome, className = '', frame, onFrameChange: setFrame, panelRef, closeLabel, onMoveStart, onMove, onMoveEnd, minimumWidth = 280, minimumHeight = 240, topBoundaryRef, boundsRef, navigationTop = 0, fitContentHeight = false, preservePreferredFrame = false, resizable = true, hidden = false, edgeMargin = 8, resizeEdges, deferFrameChange, floatingFrame, ...surfaceProps }) {
@@ -24,7 +24,7 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
   };
   const placed = clamp(preview || frame);
   const edges = resizeEdges || (fitContentHeight ? ['e', 'w'] : null);
-  const resized = (start, edge, delta) => resizeWorkbenchWindow(start, edge, delta, { width: minimumWidth, height: minimumHeight }, bounds);
+  const resized = (start, edge, delta) => resizeSpaceWindow(start, edge, delta, { width: minimumWidth, height: minimumHeight }, bounds);
   const release = drag => { if (drag?.element.hasPointerCapture(drag.id)) drag.element.releasePointerCapture(drag.id); };
   const finish = (cancelled, event) => {
     const drag = gesture.current;
@@ -148,26 +148,26 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
       : clamp({ ...placed, left: placed.left + delta[0] * step, top: placed.top + delta[1] * step }));
   };
 
-  const renderMoveHandle = (content = titleContent || title, className = 'workbench-tool-panel-grip') => (
+  const renderMoveHandle = (content = titleContent || title, className = 'space-tool-panel-grip') => (
     <button type="button" className={className} aria-label={moveLabel || `Move ${title} panel`}
       title="Drag to move; use arrow keys when focused" onKeyDown={event => key(event)} onPointerDown={event => begin(event)} onPointerMove={move}
       onPointerUp={event => end(event, false)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}>{content}</button>
   );
   const renderHeader = (content = headerContent, close = onClose, closeName = closeLabel || `Close ${label}`, extraActions) => (
-    <header className="workbench-tool-panel-header">
+    <header className="space-tool-panel-header">
       {content}
       {renderMoveHandle(content ? null : titleContent || title)}
       {extraActions}{headerActions}
-      {close && <button type="button" className="workbench-tool-panel-close" aria-label={closeName} title={closeName} onClick={close}><X /></button>}
+      {close && <button type="button" className="space-tool-panel-close" aria-label={closeName} title={closeName} onClick={close}><X /></button>}
     </header>
   );
   return <section {...surfaceProps} data-window-chrome={chrome} hidden={hidden} ref={node => {
     element.current = node;
     if (typeof panelRef === 'function') panelRef(node); else if (panelRef) panelRef.current = node;
-  }} className={`workbench-tool-panel ${className}`} aria-label={label}
+  }} className={`space-tool-panel ${className}`} aria-label={label}
     style={{ ...placed, ...(fitContentHeight ? { height: 'auto', maxHeight: bounds.bottom - bounds.top } : {}), zIndex, position: boundsRef ? 'absolute' : 'fixed' }} onPointerDownCapture={onActivate} onFocusCapture={onActivate}>
-    {typeof children === 'function' ? children(renderHeader, renderMoveHandle) : <>{renderHeader()}<div className="workbench-tool-panel-content">{children}</div></>}
-    {resizable && WORKBENCH_RESIZE_EDGES.filter(([edge]) => !edges || edges.includes(edge)).map(([edge, name]) => <button key={edge} type="button" className="workbench-tool-panel-resize"
+    {typeof children === 'function' ? children(renderHeader, renderMoveHandle) : <>{renderHeader()}<div className="space-tool-panel-content">{children}</div></>}
+    {resizable && SPACE_RESIZE_EDGES.filter(([edge]) => !edges || edges.includes(edge)).map(([edge, name]) => <button key={edge} type="button" className="space-tool-panel-resize"
       data-edge={edge} tabIndex={edges ? 0 : edge === 'se' ? 0 : -1} aria-label={`Resize ${title} panel${name ? ` from ${name}` : ''}`}
       onKeyDown={event => key(event, edge)} onPointerDown={event => begin(event, edge)} onPointerMove={move}
       onPointerUp={event => end(event, false)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)} />)}

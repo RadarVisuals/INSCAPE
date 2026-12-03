@@ -1,4 +1,4 @@
-import { currentLocalDraft, createWorkbenchCollection, isWorkbenchCollection, assertValidWorkbenchCollection } from './domain/workbenchCollection.js';
+import { currentLocalDraft, createCompositionCollection, isCompositionCollection, assertValidCompositionCollection } from './domain/compositionCollection.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 
 export function equivalent(a, b) {
@@ -13,7 +13,7 @@ function classify(stats, label, local, incoming) {
 }
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 export const assetIds = library => union(library?.curatedAssetIds, library?.folders.flatMap(folder => folder.assetIds));
-const collection = draft => isWorkbenchCollection(draft) ? assertValidWorkbenchCollection(draft) : createWorkbenchCollection(currentLocalDraft(draft));
+const collection = draft => isCompositionCollection(draft) ? assertValidCompositionCollection(draft) : createCompositionCollection(currentLocalDraft(draft));
 
 export function visitCanvasReferences(compositions, visit) {
   const surfaces = compositions.compositions.map(({ content }) => content);

@@ -45,7 +45,7 @@
 .image-module__window[data-controls-outside] > .image-module__close { left: calc(var(--image-controls-left) + 28px); }
 .image-module__window[data-controls-outside]:is(:hover, :focus-within)::before { content: ''; position: absolute; zoom: var(--image-density, 1); left: var(--image-controls-left); top: var(--image-controls-bridge); width: 56px; height: 28px; }
 .image-module__publication { display: flex; align-items: center; gap: 6px; font: var(--workflow-type-control); }
-.workbench-image-inspector { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.space-image-inspector { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .image-inspector-transforms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .image-module__error { font: var(--workflow-type-control); }
 .system-workflow__lift-artwork { position: absolute; z-index: 35; pointer-events: none; }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Info, Tags, PanelRight, Maximize2, Minimize2, Pencil, X, Scan } from 'lucide-react';
 import CanvasPresentationBackdrop from './CanvasPresentationBackdrop.jsx';
-import WorkbenchOverviewPreview from './WorkbenchOverviewPreview.jsx';
+import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 import useCanvasPresentationMotion from './useCanvasPresentationMotion.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -28,7 +28,7 @@ function Reveal({ label, icon: Icon, active, onActivate, children }) {
 export default function CanvasPresentation({ selected: openingWork, model: openingModel, collection, origin, onClose, onEdit, publishedWorks = false, initialDestinationId = null }) {
   const dialog = useRef(null), surface = useRef(null), closeButton = useRef(null), hideTimer = useRef(null);
   const backdrop = useRef(null);
-  const tileViewer = publishedWorks && Boolean(origin?.closest('.workbench-overview-gallery'));
+  const tileViewer = publishedWorks && Boolean(origin?.closest('.composition-overview-gallery'));
   const [browsedId, setBrowsedId] = useState(null);
   const [cardPosition, setCardPosition] = useState(0);
   const selected = collection?.find(item => item.id === browsedId) || openingWork;
@@ -156,7 +156,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
         return <div key={key} className="quick-view-neighbor" data-side={direction} style={{ '--canvas-ratio': item.model.area.width / item.model.area.height }}>
           <div className="canvas-presentation-main" inert="" aria-hidden="true">
             <div className="canvas-presentation-stage" key="stage">
-              <WorkbenchOverviewPreview model={item.model} name={item.name} presenting sidePreview />
+              <CompositionOverviewPreview model={item.model} name={item.name} presenting sidePreview />
             </div>
           </div>
           <button className="quick-view-neighbor-action" type="button" aria-label={direction + ' artwork: ' + item.name} onClick={() => browse(step)} />
@@ -199,7 +199,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
               dialog.current.style.setProperty('--quick-progress', Math.min(1, Math.abs(dx) / distance));
             }} onPointerUp={event => endDrag(event, true)} onPointerCancel={event => endDrag(event, false)}
             onLostPointerCapture={event => endDrag(event, false)} onDragStart={event => { if (canBrowse) event.preventDefault(); }}>
-            <WorkbenchOverviewPreview model={model} name={selected.name}
+            <CompositionOverviewPreview model={model} name={selected.name}
               viewport={viewport} region={destination?.view || model.area} highlights={source?.frames} presenting />
           </div>
           <footer className={chromeClass('footer')} inert={chromeVisible ? undefined : ''}>

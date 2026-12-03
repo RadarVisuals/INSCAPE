@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { keccak256 } from 'viem';
-import { createBlankWorkbenchDraft } from '../../studio/saving/domain/studioDraft.js';
+import { createBlankCompositionDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
 import { filledAssets, filledProfile } from '../../studio/saving/fixtures/reviewPublicationAssets.js';
 import { createArticle } from '../../studio/text/domain/article.js';
@@ -14,7 +14,7 @@ import { createProfileDocumentPublisher } from './profileDocumentPublisher.js';
 import { createLuksoPublishedProfileRepository } from './luksoPublishedProfileRepository.js';
 import { createPinProfileDocumentHandler } from '../../../netlify/functions/pin-profile-document.mjs';
 import { memoryQuotaStore, uploadTestContext, uploadTestPolicy, uploadTestVerifier, UPLOAD_TEST_NOW } from '../../../scripts/fixtures/publicationUpload.mjs';
-import { createWorkbenchCollection, appendWorkbench } from '../../studio/saving/domain/workbenchCollection.js';
+import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
 import { buildCompositionPublication, compositionPublicationCandidates, resolvePublicationBaseline } from '../domain/compositionPublication.js';
 
 const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
@@ -23,7 +23,7 @@ const ORIGIN = 'https://publication-flow.invalid';
 for (const collectionMode of [false, true]) test(`current mixed modules pass upload, CID, publication and read-back (collection: ${collectionMode})`, async () => {
   // Exercise the real application boundaries; only Pinata, RPC and wallet I/O
   // are replaced. No external upload or transaction can occur in this test.
-  const draft = createBlankWorkbenchDraft(filledProfile);
+  const draft = createBlankCompositionDraft(filledProfile);
   const build = () => buildProfileDocument({ profileAddress: filledProfile,
     studioDraft: draft, assetRecords: filledAssets, createdAt: 1, exportedAt: 2 });
   const asset = buildProfileDocumentAsset(filledAssets[0], filledAssets[0].id);
@@ -34,7 +34,7 @@ for (const collectionMode of [false, true]) test(`current mixed modules pass upl
     { id: 'text:private', article: createArticle('Private fixture'), visibility: 'PRIVATE' }];
   draft.shapes = [{ id: 'shape:flow', name: 'Backdrop', color: '#123456', opacity: .6, grain: .2, visibility: 'PUBLIC' }];
   const before = structuredClone(draft);
-  const record = appendWorkbench(createWorkbenchCollection(draft), 'composition:second', 'Second composition', draft);
+  const record = appendComposition(createCompositionCollection(draft), 'composition:second', 'Second composition', draft);
   // Exercise the replacement with a real, hash-matching IPFS document whose
   // retired metadata makes it invalid under the current profile schema.
   const gatewayUrl = 'https://publication-gateway.invalid/ipfs/';

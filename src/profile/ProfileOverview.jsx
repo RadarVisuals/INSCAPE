@@ -14,7 +14,7 @@ const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx')
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 
 export default function ProfileOverview({ document: publication, works, writing, account, ownerDestinations,
-  onReturnToWorkbench, unavailableTarget, onOpenCanvas, onOpenOverview,
+  onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview,
   onOpenWriting, onConnect, onDisconnect, onReturn }) {
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
@@ -22,16 +22,16 @@ export default function ProfileOverview({ document: publication, works, writing,
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
     layout: 'list', selectedId: null, cardSize: 2, viewportSize: 65,
-    ...(onReturnToWorkbench && readGalleryView(address)),
+    ...(onReturnToSpace && readGalleryView(address)),
   }));
   const changeGallery = patch => {
-    if (onReturnToWorkbench) rememberGalleryView(address, patch);
+    if (onReturnToSpace) rememberGalleryView(address, patch);
     setGallery(current => ({ ...current, ...patch }));
   };
   const [fieldReady, setFieldReady] = useState(false);
   const [toolbarHost, setToolbarHost] = useState(null);
   const motion = useContext(GalleryStudioMotion);
-  const [cameraMemory] = useState(() => onReturnToWorkbench && motion?.galleryMemory.current?.address === address
+  const [cameraMemory] = useState(() => onReturnToSpace && motion?.galleryMemory.current?.address === address
     ? motion.galleryMemory.current.memory : { cameras: new Map() });
   const entries = snapshot?.entries || [];
   const current = writing ? 'Writing' : works ? 'Gallery' : 'Profile';

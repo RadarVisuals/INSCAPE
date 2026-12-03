@@ -8,7 +8,7 @@ export const validShapeOutline = outline => Boolean(exact(outline, ['width', 'co
   && Number.isFinite(outline.width) && outline.width >= 0 && outline.width <= 64
   && /^#[0-9a-f]{6}$/iu.test(outline.color) && Number.isFinite(outline.opacity) && outline.opacity >= 0 && outline.opacity <= 1);
 
-// Shape records own their appearance. Workbench artworkLayers owns their paint
+// Shape records own their appearance. Space artworkLayers owns their paint
 // order alongside Images and Text, independently of tool focus.
 export function validShapes(items, published = false) {
   if (!Array.isArray(items) || items.length > MAX_SHAPES) return false;

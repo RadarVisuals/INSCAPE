@@ -1,12 +1,12 @@
 const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 
-export const WORKBENCH_RESIZE_EDGES = [['nw', 'top left'], ['n', 'top'], ['ne', 'top right'], ['e', 'right'],
+export const SPACE_RESIZE_EDGES = [['nw', 'top left'], ['n', 'top'], ['ne', 'top right'], ['e', 'right'],
   ['se', ''], ['s', 'bottom'], ['sw', 'bottom left'], ['w', 'left']];
 
 // Centre screen-sized targets on their visible marks. On tiny surfaces, leave
 // the middle available for movement while keeping the entire mark clickable.
 // Targets may move inward at a viewport boundary; offscreen edges stay offscreen.
-export function workbenchResizeControl(edge, screen, viewport, density = 1) {
+export function spaceResizeControl(edge, screen, viewport, density = 1) {
   const x = edge.includes('w') ? 0 : edge.includes('e') ? screen.width : screen.width / 2;
   const y = edge.includes('n') ? 0 : edge.includes('s') ? screen.height : screen.height / 2;
   const inset = span => Math.min(14, Math.max(4, span / 4));
@@ -32,16 +32,16 @@ export function workbenchResizeControl(edge, screen, viewport, density = 1) {
 }
 
 // Viewport controls follow the same camera projection as their clipped artwork.
-export function paintWorkbenchResizeControls(root, screen, viewport) {
+export function paintSpaceResizeControls(root, screen, viewport) {
   for (const handle of root.querySelectorAll(':scope > [data-resize-edge]')) {
-    const style = workbenchResizeControl(handle.dataset.resizeEdge, screen, viewport, globalThis.devicePixelRatio || 1);
+    const style = spaceResizeControl(handle.dataset.resizeEdge, screen, viewport, globalThis.devicePixelRatio || 1);
     handle.style.left = `${style.left}px`; handle.style.top = `${style.top}px`;
     handle.style.setProperty('--resize-mark-x', style['--resize-mark-x']);
     handle.style.setProperty('--resize-mark-y', style['--resize-mark-y']);
   }
 }
 
-export function resizeWorkbenchWindow(frame, edge, delta, minimum, bounds, snap) {
+export function resizeSpaceWindow(frame, edge, delta, minimum, bounds, snap) {
   const next = { ...frame };
   for (const [axis, key, start, end, before, after] of [
     ['x', 'width', 'left', 'right', 'w', 'e'], ['y', 'height', 'top', 'bottom', 'n', 's'],

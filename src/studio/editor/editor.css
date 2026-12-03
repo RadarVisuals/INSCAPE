@@ -49,7 +49,7 @@
 /* Dock panels share a screen layer above camera/selection controls. Their own
    legacy z-indices only order content within that layer. */
 .system-workflow__panel-presence { position: relative; z-index: 83; }
-.system-workflow__recovery-stack { position: fixed; z-index: 110; left: 8px; right: 8px; bottom: var(--workbench-recovery-bottom, calc(var(--workflow-dock-height) + 8px)); display: grid; gap: 8px; max-height: max(0px, calc(100dvh - var(--workbench-recovery-bottom, calc(var(--workflow-dock-height) + 8px)) - 8px)); overflow: auto; }
+.system-workflow__recovery-stack { position: fixed; z-index: 110; left: 8px; right: 8px; bottom: var(--space-recovery-bottom, calc(var(--workflow-dock-height) + 8px)); display: grid; gap: 8px; max-height: max(0px, calc(100dvh - var(--space-recovery-bottom, calc(var(--workflow-dock-height) + 8px)) - 8px)); overflow: auto; }
 .system-workflow__recovery-stack:empty { display: none; }
 .system-workflow__recovery-notice, .system-workflow__layout-notice { margin: 0; padding: 8px 12px; border: 1px solid var(--workflow-border-strong); background: var(--workflow-panel); color: var(--workflow-ink); font: var(--workflow-type-control); }
 .system-workflow__recovery-notice { position: fixed; z-index: 80; left: 8px; right: 8px; bottom: calc(var(--workflow-dock-height) + 8px); }
@@ -62,7 +62,7 @@
   transition-duration: var(--workflow-motion-out);
 }
 
-.system-workflow__workbench {
+.system-workflow__space {
   position: absolute;
   inset: 0 0 var(--workflow-dock-height);
   overflow: clip;
@@ -134,7 +134,7 @@
 .system-workflow__round-control.is-close svg { width: 14px; height: 14px; stroke-width: 2.7; }
 
 .system-workflow__drop-feedback {
-  zoom: var(--workbench-content-scale, 1);
+  zoom: var(--space-content-scale, 1);
   position: absolute;
   z-index: 40;
   bottom: 12px;
@@ -153,7 +153,7 @@
 .system-workflow__drop-feedback[data-visible] { opacity: 1; translate: -50% 0; }
 
 .system-workflow__artwork-opening { overflow: hidden; }
-.system-workflow__marquee { position: absolute; z-index: 30; border: calc(1px * var(--workflow-board-inverse-scale, 1) * var(--workbench-content-scale, 1)) solid var(--study-ink); background: rgb(17 19 19 / 8%); pointer-events: none; }
+.system-workflow__marquee { position: absolute; z-index: 30; border: calc(1px * var(--workflow-board-inverse-scale, 1) * var(--space-content-scale, 1)) solid var(--study-ink); background: rgb(17 19 19 / 8%); pointer-events: none; }
 
 .system-workflow__settings svg.lucide { width: 16px; height: 16px; flex: 0 0 16px; stroke-width: 1.75; }
 .system-workflow__create-dialog { position: absolute; z-index: 120; inset: 0; display: grid; place-items: center; background: transparent; pointer-events: none; }
@@ -219,7 +219,7 @@
 .system-workflow__crop-controls footer { display: grid; grid-template-columns: 1fr 1fr 1fr; }
 .system-workflow__crop-controls footer button { min-height: 32px; font: var(--workflow-type-control); }
 
-.system-workflow__notice { position: fixed; z-index: 140; top: auto; bottom: calc(var(--workflow-dock-height) + var(--workflow-window-inset) + var(--workbench-toolbar-offset, 0px) + var(--workbench-toolbar-clearance, 0px)); left: 50%; padding: 9px 13px; translate: -50% 0; border: 1px solid var(--workflow-border-strong); color: var(--workflow-ink); background: var(--workflow-panel); font: var(--workflow-type-control); letter-spacing: .07em; }
+.system-workflow__notice { position: fixed; z-index: 140; top: auto; bottom: calc(var(--workflow-dock-height) + var(--workflow-window-inset) + var(--space-toolbar-offset, 0px) + var(--space-toolbar-clearance, 0px)); left: 50%; padding: 9px 13px; translate: -50% 0; border: 1px solid var(--workflow-border-strong); color: var(--workflow-ink); background: var(--workflow-panel); font: var(--workflow-type-control); letter-spacing: .07em; }
 
 @media (prefers-reduced-motion: reduce) {
   .system-workflow__motion-panel { transition: none; }
@@ -309,18 +309,18 @@
 .system-workflow__detached-window-titlebar > strong { min-width: 0; overflow: hidden; translate: 0 1px; font: 500 11px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 500; letter-spacing: .025em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .system-workflow__detached-window-controls { display: flex; gap: 7px; }
 .system-workflow__instrument-window { overflow: visible; }
-.system-workflow__detached-window-resize { position: absolute; z-index: 6; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: nwse-resize; touch-action: none; zoom: var(--workbench-control-scale, 1); }
+.system-workflow__detached-window-resize { position: absolute; z-index: 6; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: nwse-resize; touch-action: none; zoom: var(--space-control-scale, 1); }
 .system-workflow__detached-window-resize::after { content: ''; position: absolute; left: var(--resize-mark-x); top: var(--resize-mark-y); box-sizing: border-box; width: 8px; height: 8px; border: 1px solid #fff; background: #111313; box-shadow: 0 0 0 1px #111313; opacity: 0; }
-.system-workflow__instrument-window:not([data-workbench-view-id]):is(:hover, :focus-within) > .system-workflow__detached-window-resize::after,
+.system-workflow__instrument-window:not([data-space-view-id]):is(:hover, :focus-within) > .system-workflow__detached-window-resize::after,
 .system-workflow__instrument-window[data-window-active] > .system-workflow__detached-window-resize::after { opacity: 1; }
-.system-workflow__instrument-window[data-workbench-view-id] > .system-workflow__detached-window-resize { pointer-events: none; }
+.system-workflow__instrument-window[data-space-view-id] > .system-workflow__detached-window-resize { pointer-events: none; }
 .system-workflow__instrument-window[data-window-active] > .system-workflow__detached-window-resize { pointer-events: auto; }
 .system-workflow__detached-window-resize:is(.is-n, .is-s) { cursor: ns-resize; }
 .system-workflow__detached-window-resize:is(.is-ne, .is-sw) { cursor: nesw-resize; }
 .system-workflow__detached-window-resize:is(.is-w, .is-e) { cursor: ew-resize; }
 .system-workflow__detached-window-resize:focus { outline: none; }
 .system-workflow__detached-window-resize:focus-visible::after { background: #fff; border-color: #111313; }
-@media (hover: none) { .system-workflow__instrument-window:not([data-workbench-view-id]) > .system-workflow__detached-window-resize::after { opacity: 1; } }
+@media (hover: none) { .system-workflow__instrument-window:not([data-space-view-id]) > .system-workflow__detached-window-resize::after { opacity: 1; } }
 /* Panel compositions. Layout variants are selected by the runtime
    state-machine (`data-layout`), rather than independent viewport patches. */
 .system-workflow[data-layout="narrow"] { --workflow-dock-height: 52px; }

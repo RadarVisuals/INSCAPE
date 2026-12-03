@@ -1,4 +1,4 @@
-import { createDefaultWorkbenchPresentation } from '../../publication/domain/workbenchPresentation.js';
+import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
 import { artworkLocked, withArtworkLocks, artworkLayers, artworkRecords, groupArtwork, reorderArtwork } from './domain/artworkLayers.js';
 import { reorderCompositionArtwork } from '../composition/compositionLayerOrder.js';
 
@@ -11,7 +11,7 @@ export function editArtworkLayers(store, profile, action, expectedGeneration = s
   if (action.type === 'lock') {
     if (!ids.length || ids.some(id => !artworkRecords(draft).some(item => item.id === id))) throw new Error('Select an available layer.');
     if (store.setArtworkLocks) return store.setArtworkLocks(ids, action.lock);
-    next = withArtworkLocks({ ...draft, canvas: draft.canvas || presentation || createDefaultWorkbenchPresentation() }, ids, action.lock);
+    next = withArtworkLocks({ ...draft, canvas: draft.canvas || presentation || createDefaultCanvasLayout() }, ids, action.lock);
     label = action.lock ? 'Lock artwork' : 'Unlock artwork';
   } else if (ids.some(id => artworkLocked(draft, id, store.getCells?.()))) {
     throw new Error('Unlock this layer before changing it.');

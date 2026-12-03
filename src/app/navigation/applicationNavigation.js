@@ -21,7 +21,7 @@ function profileIntent(value) {
 }
 
 // Route intent is independent of permission. A profile URL can render either
-// its public publication or its authorized Workbench; the URL grants no rights.
+// its public publication or its authorized Space; the URL grants no rights.
 export function readApplicationRoute(locationLike) {
   const params = new URLSearchParams(locationLike?.search || '');
   const address = normalizeProfileAddress(params.get('view'));
@@ -76,11 +76,11 @@ export function resolveApplicationDestination(route, authority) {
     workspaceProfileAddress: connected, viewedProfileAddress: address,
   });
   if (intent.curation) return owner ? { kind: 'curation', address } : { kind: 'public', address };
-  if (intent.editor === 'canvas') return owner ? { kind: 'workbench', address, worksEditorId: intent.workId }
+  if (intent.editor === 'canvas') return owner ? { kind: 'studio', address, worksEditorId: intent.workId }
     : { kind: 'public', address, canvas: true };
-  if (intent.editor === 'studio') return owner ? { kind: 'workbench', address, ...(intent.newComposition && { newComposition: true }) }
+  if (intent.editor === 'studio') return owner ? { kind: 'studio', address, ...(intent.newComposition && { newComposition: true }) }
     : { kind: 'public', address };
-  return { kind: owner ? 'workbench' : 'public', address,
+  return { kind: owner ? 'studio' : 'public', address,
     ...(works ? { canvas: true } : intent) };
 }
 
@@ -97,7 +97,7 @@ export function studioOrigin(previous, address, saved) {
 
 export function disconnectRoute(route, destination, signedInAddress) {
   const ownProfile = destination.kind === 'public' && destination.address === normalizeProfileAddress(signedInAddress);
-  if (route.kind === 'home' || ownProfile || ['workbench', 'curation'].includes(destination.kind)) {
+  if (route.kind === 'home' || ownProfile || ['studio', 'curation'].includes(destination.kind)) {
     return { kind: 'home' };
   }
   return route;

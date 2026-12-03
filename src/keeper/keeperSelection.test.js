@@ -11,7 +11,7 @@ function fixture() {
     const node = { module: `image:${i}`, selected: false, hidden: false, parentElement: host,
       dataset: { artworkContextId: `artwork:${i}`, artworkContextTitle: `Artwork ${i}`, artworkContextSrc: `https://art.test/${i}.png` },
       checkVisibility() { return !this.hidden; }, getBoundingClientRect: () => ({ left: i * 120, right: i * 120 + 100, top: 100, bottom: 200 }),
-      closest(selector) { return selector.includes('workbench-view-id') ? { dataset: { workbenchViewId: this.module } } : this.selected ? this : null; } };
+      closest(selector) { return selector.includes('space-view-id') ? { dataset: { spaceViewId: this.module } } : this.selected ? this : null; } };
     nodes.push(node);
   }
   const capture = options => captureKeeperScene(host, { x: 0, y: 100 }, null, { shareArtwork: true, gestures: true, ...options });
