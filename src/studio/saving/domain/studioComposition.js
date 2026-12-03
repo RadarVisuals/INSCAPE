@@ -1,7 +1,6 @@
-import { compositionArtworkFields } from './retiredInterfaceAppearance.js';
 import { createImagePresentation } from '../../image/imageModule.js';
 import { createTextPresentation } from '../../../publication/domain/canvasLayout.js';
-import { COMPOSITION_LAYOUT_KEYS, validCompositionEditorDocument, createCompositionEditorDocument, reconcileCompositionCells } from '../../composition/compositionEditorDocument.js';
+import { createCompositionEditorDocument, reconcileCompositionCells } from '../../composition/compositionEditorDocument.js';
 import { applyCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS } from '../../composition/compositionLayoutGenerator.js';
 import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
@@ -20,51 +19,22 @@ export function createStudioDraft(profileAddress, layout = 'canvas') {
   return { ...createBlankCompositionDraft(profileAddress), ...content };
 }
 
-// One-time read boundary for the two shapes written by the current editor.
-// Neither shape is retained as an editing mode. Conflicting IDs fail explicitly:
-// opening a workspace never overwrites or renames authored content to fit it.
+// Read boundary for saved drafts. A draft without cells gets the blank canvas
+// layout filled in; every module keeps or receives its place on the canvas.
 export function currentStudioDraft(input, livePresentation) {
-  if (Array.isArray(input?.cells) && !Object.hasOwn(input, 'composition')) return assertValidStudioDraft(input);
-  const { composition: saved, ...base } = input || {};
-  const composition = saved === undefined ? undefined : compositionArtworkFields(saved);
-  if (saved !== undefined && (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(base, key)) || !validCompositionEditorDocument(composition)))
-    throw new Error('Invalid saved Studio composition. Its stored copy has been kept.');
-  const outer = assertValidStudioDraft(base);
+  if (Array.isArray(input?.cells)) return assertValidStudioDraft(input);
+  const outer = assertValidStudioDraft(input);
   const { version, ...blank } = createStudioComposition('canvas');
-  const mergeRecords = (first = [], second = []) => {
-    const result = [...first];
-    for (const item of second) {
-      const existing = result.find(value => value.id === item.id);
-      if (!existing) result.push(item);
-      else if (JSON.stringify(existing) !== JSON.stringify(item))
-        throw Object.assign(new Error(`The two saved document paths contain conflicting data for ${item.id}. Their stored copy has been kept.`), { code: 'STUDIO_DOCUMENT_CONFLICT' });
-    }
-    return result;
-  };
   const next = { ...blank, ...outer };
   const presentation = { ...blank.canvas, ...outer.canvas, ...livePresentation };
-  if (composition) {
-    const { version: _version, ...content } = composition;
-    Object.assign(next, content);
-    Object.assign(presentation, composition.canvas);
-    const area = outer.canvas?.area;
-    if (area) {
-      const other = presentation.area, left = Math.min(area.left || 0, other.left || 0), top = Math.min(area.top || 0, other.top || 0);
-      presentation.area = { left, top, width: Math.max((area.left || 0) + area.width, (other.left || 0) + other.width) - left,
-        height: Math.max((area.top || 0) + area.height, (other.top || 0) + other.height) - top };
-    }
-  }
   const defaults = { shapes: createShapePresentation, texts: createTextPresentation, imageModules: createImagePresentation };
   for (const key of Object.keys(defaults)) {
-    const items = mergeRecords(outer[key], composition?.[key]);
+    const items = outer[key] || [];
     next[key] = items;
-    const positions = new Map(mergeRecords((livePresentation || outer.canvas)?.[key], composition?.canvas[key]).map(item => [item.id, item]));
+    const positions = new Map(((livePresentation || outer.canvas)?.[key] || []).map(item => [item.id, item]));
     presentation[key] = items.map((item, index) => positions.get(item.id) || defaults[key](item.id, index));
   }
   next.canvas = presentation;
-  next.artworkLayers = composition ? [...artworkLayers(outer), ...artworkLayers(composition)] : artworkLayers(outer);
-  if (outer.canvas?.companions) next.canvas.companions = outer.canvas.companions;
-  const locks = [...new Set([...(outer.canvas?.lockedLayerIds || []), ...(composition?.canvas.lockedLayerIds || [])])];
-  if (locks.length) next.canvas.lockedLayerIds = locks;
+  next.artworkLayers = artworkLayers(outer);
   return assertValidStudioDraft(next);
 }

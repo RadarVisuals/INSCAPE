@@ -8,7 +8,7 @@ import { addShape } from '../shape/shapeSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule, changeTextFrames, saveTextModuleResult } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
-import { openCameraPoints } from './cameraPointsSession.js';
+import { editCameraPoints } from './cameraPointsSession.js';
 import { editCanvasGroups } from './canvasGroupSession.js';
 
 const profile = '0x' + 'a'.repeat(40);
@@ -67,14 +67,14 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   const paginated = addTextModule(store, profile), pages = store.getSnapshot().texts.find(item => item.id === paginated);
   assert.equal(saveTextModuleResult(store, profile, pages, { ...pages, pagination: 'pages' }).saved, true);
   const keeper = addKeeperDock(store, profile);
-  openCameraPoints(store, profile);
+  editCameraPoints(store, profile, store.getDraft().cameraPoints, { points: [], startId: null });
   editCanvasGroups(store, profile, { type: 'create', name: 'Existing group', memberIds: [text, artwork] });
   if (!cellFirst) addCell();
   const draft = store.getSnapshot();
   assert.deepEqual(draft.canvas.texts.find(item => item.id === text).frames, frames);
   assert.equal(draft.texts.find(item => item.id === paginated).pagination, 'pages');
   assert.equal(draft.companions[0].id, keeper);
-  assert.ok(draft.cameraPoints.open);
+  assert.ok(draft.cameraPoints);
   assert.deepEqual(draft.canvasGroups[0].memberIds, [text, artwork]);
   assert.equal(validateStudioDraft(draft).valid, true);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), draft);

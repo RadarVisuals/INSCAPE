@@ -12,7 +12,7 @@ import { curatedSnapshot } from '../../library/curatedSnapshots.js';
 import { validateWorkspaceRows } from './workspace/validateWorkspaceRows.js';
 import { committedWorkspace, recordExport, restoreWorkspaceRows, workspaceSession } from './workspace/profileWorkspace.js';
 import { assetIds, equivalent, mergeBackup, visitCanvasReferences } from './workspaceBackupMerge.js';
-import { currentLocalDraft, createCompositionCollection, isCompositionCollection, assertValidCompositionCollection, projectCompositionDraft, MAX_COMPOSITIONS, COMPOSITION_COLLECTION_LIMIT } from './domain/compositionCollection.js';
+import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection, projectCompositionDraft, MAX_COMPOSITIONS, COMPOSITION_COLLECTION_LIMIT } from './domain/compositionCollection.js';
 
 export const STUDIO_BACKUP_TYPE = 'inscape-private-space';
 export const STUDIO_BACKUP_LIMIT = COMPOSITION_COLLECTION_LIMIT + 2048;
@@ -161,7 +161,7 @@ export function parseStudioBackup(source, profile) {
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
   if (value.workspace.compositions) value.workspace.compositions = isCompositionCollection(value.workspace.compositions)
-    ? assertValidCompositionCollection(value.workspace.compositions) : createCompositionCollection(currentLocalDraft(value.workspace.compositions));
+    ? assertValidCompositionCollection(value.workspace.compositions) : createCompositionCollection(value.workspace.compositions);
   validatePortable(value.workspace, value.profileAddress);
   return value;
 }
@@ -171,7 +171,7 @@ function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exporte
   workspace.textRecovery = textWindowRecovery(workspace.textRecovery, profileAddress);
   validateWorkspaceRows(encoded(workspace), profileAddress);
   if (workspace.compositions) workspace.compositions = isCompositionCollection(workspace.compositions)
-    ? assertValidCompositionCollection(workspace.compositions) : createCompositionCollection(currentLocalDraft(workspace.compositions));
+    ? assertValidCompositionCollection(workspace.compositions) : createCompositionCollection(workspace.compositions);
   if (workspace.library) {
     workspace.library = normalizeWorkspace(workspace.library, profileAddress);
     const library = workspace.library;

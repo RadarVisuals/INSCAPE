@@ -30,7 +30,7 @@ test('references resolve only against the assembled public versions, including r
   assert.equal(resolvePresentationSource(snapshot, ref('composition:other')).article.title, 'First');
   assert.equal(resolvePresentationSource(snapshot, ref('composition:private')).status, 'unavailable');
   assert.equal(resolvePresentationSource(snapshot, { ...ref(), profileAddress: '0x' + '2'.repeat(40) }).status, 'unavailable');
-  assert.equal(resolvePresentationDestination(snapshot, { ...ref(), destinationId: 'camera:missing' }).status, 'unavailable');
+  assert.equal(resolvePresentationDestination(snapshot, { ...ref(), cameraPointId: 'camera:missing' }).status, 'unavailable');
   assert.equal(resolvePresentationDestination(snapshot, ref()).status, 'ready');
 });
 test('a named native work resolves its own source layers in a Bento link', () => {

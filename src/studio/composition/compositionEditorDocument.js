@@ -1,4 +1,3 @@
-import { compositionArtworkFields } from '../saving/domain/retiredInterfaceAppearance.js';
 import { validSlides, pruneSwipeLinks } from './cellSlides.js';
 import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH, responsiveCellImage, responsiveImageHeight, responsiveImageFrame,
   responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames } from './compositionResponsiveImages.js';
@@ -112,7 +111,6 @@ export function compositionDocumentFields(value) {
 }
 
 export function validCompositionEditorDocument(value, published = false) {
-  if (published) value = compositionArtworkFields(value);
   return exact(value, ['version', ...COMPOSITION_RECORD_KEYS, 'cells'], COMPOSITION_LAYOUT_KEYS.filter(key => key !== 'cells'))
     && value.version === 3 && !value.canvas?.companions?.length
     && validCompositionArtwork(value, published);
@@ -214,7 +212,7 @@ export function projectCompositionEditorDocument(value) {
     ...(value.arrangement ? { arrangement: pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id)) } : {}),
     ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) });
 }
-export const restoreCompositionEditorDocument = value => ({ ...structuredClone(compositionArtworkFields(value)),
+export const restoreCompositionEditorDocument = value => ({ ...structuredClone(value),
   canvas: { ...createDefaultCanvasLayout(), ...structuredClone(value.canvas) }, shapes: restoreShapes(value.shapes),
   imageModules: restoreImageModules(value.imageModules), texts: restoreTextModules(value.texts) });
 

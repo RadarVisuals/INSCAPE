@@ -16,7 +16,7 @@ import { validCompositionArtwork as validComposition, projectCompositionEditorDo
 import { addTextModule, saveTextModuleResult, changeTextFrames } from '../text/textSession.js';
 import { createCompositionExample } from './compositionExample.js';
 import { editCanvasGroups } from '../saving/canvasGroupSession.js';
-import { openCameraPoints } from '../saving/cameraPointsSession.js';
+import { editCameraPoints } from '../saving/cameraPointsSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 
 const fixtureRoots = new WeakMap();
@@ -799,7 +799,7 @@ for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains ever
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   const shape = rectangle(scope, 320);
   const group = editCanvasGroups(scope, profile, { type: 'create', name: 'Shapes', memberIds: [shape] });
-  openCameraPoints(scope, profile);
+  editCameraPoints(scope, profile, scope.getDraft().cameraPoints, { points: [], startId: null });
   const before = scope.getSnapshot();
   scope.turnShapeIntoCell(shape);
   assert.equal(scope.isCurrent(), true);
@@ -808,7 +808,7 @@ for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains ever
   assert.ok(scope.redo());
   const reloaded = createStudioDraftStore({ profileAddress: profile, storage }).readComposition(id);
   assert.equal(reloaded.name, 'Modules');
-  assert.equal(reloaded.draft.cameraPoints.open, true);
+  assert.deepEqual(reloaded.draft.cameraPoints, { points: [], startId: null });
   assert.equal(reloaded.draft.canvasGroups[0].id, group);
   assert.deepEqual(reloaded.draft.canvasGroups[0].memberIds, [shape]);
   assert.ok(reloaded.draft.cells.some(cell => cell.id === shape));

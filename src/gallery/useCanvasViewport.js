@@ -8,14 +8,14 @@ const galleryHome = Symbol('gallery home');
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
 export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen }) {
-  const [camera, setCamera] = useState(null), [destinationId, setDestinationId] = useState(memory.current?.destinationId ?? null);
+  const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
   const live = useRef(null), size = useRef(null), motion = useRef(null), fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, disabled };
   const commit = useCallback(next => {
     if (!next) return;
     live.current = next; setCamera(next);
-    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, destinationId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
+    memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current, cameraPointId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
   }, [memory]);
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
   const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
@@ -52,7 +52,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const observer = new ResizeObserver(measure); observer.observe(host);
     return () => { observer.disconnect(); stop(); };
   }, [hostRef, memory, fit, commit, stop]);
-  const free = useCallback(next => { fitTarget.current = null; setDestinationId(null); commit(next); }, [commit]);
+  const free = useCallback(next => { fitTarget.current = null; setCameraPointId(null); commit(next); }, [commit]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
@@ -69,7 +69,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const next = zoomSpaceCamera(current.scale, current.offset, base * factor,
       anchor || { x: size.current.width / 2, y: size.current.height / 2 }, { min: minimum, max: 4 });
     if (smoothZoom && stepped) {
-      fitTarget.current = null; setDestinationId(null);
+      fitTarget.current = null; setCameraPointId(null);
       travel(next, 150);
       if (motion.current !== null) zoomTarget.current = { scale: next.scale, direction };
     } else {
@@ -80,7 +80,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (latest.current.disabled) return;
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
     if (!region) return;
-    cancelPan(); fitTarget.current = id || 'all'; setDestinationId(id); travel(fit(region));
+    cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region));
   }, [fit, travel, cancelPan]);
   useEffect(() => {
     const host = hostRef.current;
@@ -114,5 +114,5 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         y: offset.y + (event.key === 'ArrowUp' ? amount : event.key === 'ArrowDown' ? -amount : 0) } });
     }
   };
-  return { camera, destinationId, fitted: fitTarget.current === 'all', choose, zoom, onKeyDown };
+  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, onKeyDown };
 }

@@ -7,20 +7,14 @@ import {
   createEmptyStudioDraft,
   createStudioGridId,
   validateStudioDraft,
-  studioSnapStep,
 } from './studioDraft.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const createDraft = () => createEmptyStudioDraft(PROFILE, { generateId: () => 'home-uuid' });
-test('draft starts without retired Display fields', () => {
+test('draft starts without retired Lattice fields', () => {
   const draft = createDraft();
   assert.equal(draft.draftVersion, SYSTEM_WORKFLOW_DRAFT_VERSION);
-  assert.deepEqual(draft.artboard, { aspectWidth: 16, aspectHeight: 9 });
-  assert.deepEqual(draft.geometry, { columns: 32, rows: 18 });
-  assert.deepEqual(draft.appearance, {
-    surfaceId: 'mist',
-    guideMode: 'LINES', guideSize: 0, guideColor: '#6f746f',
-  });
+  for (const key of ['artboard', 'geometry', 'appearance']) assert.equal(Object.hasOwn(draft, key), false);
   assert.equal(Object.hasOwn(draft, 'grids'), false);
   assert.equal(validateStudioDraft(draft).valid, true);
 });
@@ -29,8 +23,8 @@ test('validation is exact and rejects legacy or malformed contract fields', () =
   for (const mutate of [
     (draft) => { draft.draftVersion = 3; },
     (draft) => { draft.tables = []; },
-    (draft) => { draft.appearance.guideMode = 'GRID'; },
-    (draft) => { draft.appearance.guideSize = -9; },
+    (draft) => { draft.appearance = {}; },
+    (draft) => { draft.artboard = { aspectWidth: 16, aspectHeight: 9 }; },
     (draft) => { draft.grids = []; },
     (draft) => { draft.displays = []; },
     (draft) => { draft.canvas = { version: 1, identity: { open: false, window: { left: 0, top: 0, width: 420 } }, display: {} }; },
@@ -39,14 +33,6 @@ test('validation is exact and rejects legacy or malformed contract fields', () =
     mutate(draft);
     assert.equal(validateStudioDraft(draft).valid, false);
   }
-});
-
-test('signed Grid density maps -8 through +8 onto exact ninth-cell snap intervals', () => {
-  assert.equal(studioSnapStep(-8), 1 / 9);
-  assert.equal(studioSnapStep(0), 1);
-  assert.equal(studioSnapStep(8), 9);
-  assert.throws(() => studioSnapStep(-9), { code: 'SYSTEM_WORKFLOW_GRID_DENSITY_INVALID' });
-  assert.throws(() => studioSnapStep(9), { code: 'SYSTEM_WORKFLOW_GRID_DENSITY_INVALID' });
 });
 
 test('Grid IDs use bounded injected randomness and never timestamp fallback', () => {

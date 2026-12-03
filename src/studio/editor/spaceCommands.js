@@ -1,4 +1,4 @@
-import { openCameraPoints } from '../saving/cameraPointsSession.js';
+import { updateCameraPointsPanel } from './cameraPointsPanel.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
@@ -56,7 +56,7 @@ export default function spaceCommands({
     try {
       switch (id) {
         case 'camera-points':
-          openCameraPoints(store, profileAddress);
+          updateCameraPointsPanel(profileAddress, { open: true });
           break;
         case 'text':
           activateArtwork(

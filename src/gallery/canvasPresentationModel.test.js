@@ -22,7 +22,7 @@ test('a 5K canvas fits narrow and wide viewports without an editor zoom floor or
 test('presentation uses saved Index order and anchor resolution without writing a view', () => {
   const draft = { canvas: { shapes: [{ id: 'shape:a', window: { left: 50, top: 80 } }] },
     canvasGroups: [{ id: 'canvas-group:a', memberIds: ['shape:a'] }],
-    cameraPoints: { destinations: [{ id: 'camera-point:a', name: 'Vision', visibility: 'PRIVATE',
+    cameraPoints: { points: [{ id: 'camera-point:a', name: 'Vision', visibility: 'PRIVATE',
       view: { left: 10, top: 20, width: 100, height: 200 }, follow: { groupId: 'canvas-group:a', anchorId: 'shape:a', origin: { left: 20, top: 20 } } }] } };
   const before = structuredClone(draft);
   assert.deepEqual(canvasDestinations(draft), [{ id: 'camera-point:a', name: 'Vision', view: { left: 40, top: 80, width: 100, height: 200 } }]);

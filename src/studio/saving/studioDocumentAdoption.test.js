@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
-import { createStudioComposition, currentStudioDraft } from './domain/studioComposition.js';
+import { currentStudioDraft } from './domain/studioComposition.js';
 import { createCompositionCollection, appendComposition, projectCompositionDraft } from './domain/compositionCollection.js';
 import { saveSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { addShape } from '../shape/shapeSession.js';
-import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
 
 const profile = '0x' + 'c'.repeat(40);
@@ -25,28 +24,6 @@ function freeDraft() {
   return draft;
 }
 
-test('current saved nested and free artwork become one document without a write on open', () => {
-  const free = freeDraft(), nested = createStudioComposition('bento');
-  const input = { ...free, composition: nested }, state = fixture(input), raw = state.data.get(state.key);
-  const root = state.open(), scope = createCompositionEditorScope(root), accepted = root.getSnapshot();
-  assert.equal(scope.getSnapshot(), accepted);
-  assert.equal(Object.hasOwn(accepted, 'composition'), false);
-  assert.deepEqual(accepted.shapes, [...free.shapes, ...nested.shapes]);
-  assert.deepEqual(accepted.canvas.shapes, [...free.canvas.shapes, ...nested.canvas.shapes]);
-  assert.deepEqual(accepted.cells, nested.cells);
-  assert.equal(state.data.get(state.key), raw);
-  state.fail(true);
-  assert.throws(() => addTextModule(scope, profile), /could not be saved/);
-  assert.equal(state.data.get(state.key), raw);
-  assert.equal(root.getSnapshot(), accepted);
-  state.fail(false);
-  addTextModule(scope, profile);
-  assert.ok(scope.undo()); assert.deepEqual(root.getSnapshot(), accepted);
-  assert.equal(Object.hasOwn(JSON.parse(state.data.get(state.key)), 'composition'), false);
-  assert.deepEqual(state.open().getSnapshot(), accepted);
-  scope.release();
-});
-
 test('matching cached geometry is captured for every current free document and saved on the next operation', () => {
   const first = freeDraft(), second = freeDraft();
   const collection = appendComposition(createCompositionCollection(first), 'composition:second', 'Second', second);
@@ -63,19 +40,6 @@ test('matching cached geometry is captured for every current free document and s
   const saved = JSON.parse(state.data.get(state.key));
   assert.deepEqual(projectCompositionDraft(saved, 'composition:main').canvas.shapes, live.shapes);
   assert.deepEqual(state.open().getBackupSnapshot(), root.getBackupSnapshot());
-});
-
-test('conflicting current artwork IDs fail closed and retain the complete original bytes', () => {
-  const free = freeDraft(), composition = createStudioComposition('canvas');
-  composition.shapes = [{ ...free.shapes[0], name: 'Different artwork with the same ID' }];
-  composition.canvas.shapes = free.canvas.shapes;
-  composition.artworkLayers = [free.shapes[0].id];
-  const state = fixture({ ...free, composition }), raw = state.data.get(state.key), root = state.open();
-  assert.equal(root.getRecordState().status, 'corrupt');
-  assert.throws(root.getSnapshot);
-  assert.equal(root.getRecordState().issues[0].code, 'STUDIO_DOCUMENT_CONFLICT');
-  assert.equal(root.commitCompletedOperation(currentStudioDraft(free), { expectedGeneration: root.getGeneration() }), false);
-  assert.equal(state.data.get(state.key), raw);
 });
 
 test('adoption is idempotent and keeps current window ordering and omitted optional geometry', () => {

@@ -1,19 +1,15 @@
 import { isRecord as record, hasExactKeys as exactKeys } from '../../../app/recordValidation.js';
-import { retiredInterfaceKeys, stripRetiredInterfaceAppearance } from './retiredInterfaceAppearance.js';
 import { compositionReferenceCount } from '../../composition/compositionReferenceCount.js';
 import { COMPOSITION_LAYOUT_KEYS, validCompositionArtwork } from '../../composition/compositionEditorDocument.js';
 import { validCameraPoints } from './cameraPoints.js';
 import { validArtworkLayers } from './artworkLayers.js';
 import { validCanvasGroups } from './canvasGroups.js';
-import { DISPLAY_CANVAS_APPEARANCE_KEYS, validDisplayCanvasAppearance } from './displayAppearance.js';
-import { validModuleEdges } from './moduleSurfaceAppearance.js';
 import { normalizeProfileAddress } from '../../../library/config.js';
 import { parseCanonicalAssetId } from '../../../publication/domain/assetReference.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../../../publication/domain/constants.js';
 import { isValidPlacementMedia } from './placementMedia.js';
 import { isValidIdentityCard } from '../../../profile/identity/domain/identityCard.js';
 import { isValidCanvasLayout } from '../../../publication/domain/canvasLayout.js';
-import { isDisplayFormat } from './displayModules.js';
 import { validImageModules } from '../../image/imageModule.js';
 import { validTextModules } from '../../text/domain/article.js';
 import { validShapes } from '../../shape/shapes.js';
@@ -23,9 +19,6 @@ import { MIN_CROP_PROJECTION_ZOOM } from '../../../artwork/focus/focusCrop.js';
 export { SYSTEM_WORKFLOW_GRID_PRECISION, isStudioGridCoordinate, quantizeStudioGridCoordinate } from './gridCoordinates.js';
 
 export const SYSTEM_WORKFLOW_DRAFT_VERSION = 4;
-export const SYSTEM_WORKFLOW_ARTBOARD = Object.freeze({ aspectWidth: 16, aspectHeight: 9 });
-export const SYSTEM_WORKFLOW_GEOMETRY = Object.freeze({ columns: 32, rows: 18 });
-export const SYSTEM_WORKFLOW_GRID_DENSITY = Object.freeze({ minimum: -8, maximum: 8, default: 0 });
 export const SYSTEM_WORKFLOW_WORLD_BOUNDS = Object.freeze({
   minimumColumn: -4096,
   minimumRow: -4096,
@@ -38,41 +31,19 @@ export const SYSTEM_WORKFLOW_GUIDE_MODES = Object.freeze(['LINES', 'DOTS', 'NONE
 export const SYSTEM_WORKFLOW_LABEL_ANCHORS = Object.freeze([
   'top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right',
 ]);
-export const SYSTEM_WORKFLOW_SURFACE_IDS = Object.freeze([
-  'carbon', 'graphite', 'slate', 'ash', 'mist', 'paper',
-]);
 export const SYSTEM_WORKFLOW_LIMITS = Object.freeze({
   ...PROFILE_DOCUMENT_LIMITS,
 });
 
-const DRAFT_KEYS = ['profileAddress', 'draftVersion', 'artboard', 'geometry', 'appearance', 'identityPresentation'];
-const APPEARANCE_KEYS = ['surfaceId', 'guideMode', 'guideSize', 'guideColor'];
+const DRAFT_KEYS = ['profileAddress', 'draftVersion', 'identityPresentation'];
 const IDENTITY_KEYS = ['alias', 'avatar', 'bio', 'tags', 'visibility'];
 const GRID_ID = /^grid:[A-Za-z0-9_-]+$/u;
-const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 const textEncoder = new TextEncoder();
 
-export function studioSnapStep(density) {
-  if (!Number.isSafeInteger(density)
-    || density < SYSTEM_WORKFLOW_GRID_DENSITY.minimum || density > SYSTEM_WORKFLOW_GRID_DENSITY.maximum) {
-    throw operationError('SYSTEM_WORKFLOW_GRID_DENSITY_INVALID', 'Grid density must be an integer from -8 through 8');
-  }
-  return density < 0
-    ? (SYSTEM_WORKFLOW_GRID_PRECISION + density) / SYSTEM_WORKFLOW_GRID_PRECISION
-    : density + 1;
-}
-export const studioPlacementSnapStep = appearance => appearance.snapToGrid === false
-  ? 1 / SYSTEM_WORKFLOW_GRID_PRECISION : studioSnapStep(appearance.guideSize);
 const safeText = (value, maximum, { empty = true } = {}) => typeof value === 'string'
   && (empty || value.length > 0)
   && value.length <= maximum
   && !/[\u0000-\u001f\u007f]/u.test(value);
-
-const sets = {
-  guides: new Set(SYSTEM_WORKFLOW_GUIDE_MODES),
-  surfaces: new Set(SYSTEM_WORKFLOW_SURFACE_IDS),
-  visibility: new Set(Object.values(SYSTEM_WORKFLOW_VISIBILITY)),
-};
 
 function operationError(code, message) {
   return Object.assign(new TypeError(message), { code });
@@ -128,12 +99,6 @@ export function createBlankCompositionDraft(profileAddress) {
   return {
     profileAddress: profile,
     draftVersion: SYSTEM_WORKFLOW_DRAFT_VERSION,
-    artboard: { ...SYSTEM_WORKFLOW_ARTBOARD },
-    geometry: { ...SYSTEM_WORKFLOW_GEOMETRY },
-    appearance: {
-      surfaceId: 'mist',
-      guideMode: 'LINES', guideSize: SYSTEM_WORKFLOW_GRID_DENSITY.default, guideColor: '#6f746f',
-    },
     identityPresentation: createEmptyStudioIdentityPresentation(),
   };
 }
@@ -141,7 +106,7 @@ export function createBlankCompositionDraft(profileAddress) {
 export const createEmptyStudioDraft = createBlankCompositionDraft;
 
 function validateIdentity(value, fail) {
-  if (!exactKeys(value, [...IDENTITY_KEYS, ...['card', 'dossierSurface'].filter(key => Object.hasOwn(value || {}, key))])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity');
+  if (!exactKeys(value, [...IDENTITY_KEYS, ...['card'].filter(key => Object.hasOwn(value || {}, key))])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity');
   if (Object.hasOwn(value, 'card') && !isValidIdentityCard(value.card)) fail('identityPresentation.card', 'invalid_identity_card', 'Invalid Identity card settings');
   if (!safeText(value.alias, 80)) fail('identityPresentation.alias', 'invalid_alias', 'Invalid alias');
   if (!exactKeys(value.avatar, Object.hasOwn(value.avatar || {}, 'selectedMedia') ? ['mode', 'stableAssetId', 'shape', 'selectedMedia'] : ['mode', 'stableAssetId', 'shape'])
@@ -161,7 +126,6 @@ function validateIdentity(value, fail) {
     || value.tags.additional.some((tag) => !safeText(tag, 48, { empty: false }))) {
     fail('identityPresentation.tags', 'invalid_tags', 'Invalid tags');
   }
-  if (Object.hasOwn(value, 'dossierSurface') && !sets.surfaces.has(value.dossierSurface)) fail('identityPresentation.dossierSurface', 'invalid_dossier_surface', 'Invalid dossier surface');
   if (!exactKeys(value.visibility, ['links', 'network', 'counts', 'publicationDate'])
     || Object.values(value.visibility || {}).some((entry) => typeof entry !== 'boolean')) {
     fail('identityPresentation.visibility', 'invalid_identity_visibility', 'Invalid identity visibility');
@@ -193,19 +157,6 @@ export function validateStudioDraft(input) {
   }
   if (!normalizeProfileAddress(input.profileAddress) || input.profileAddress !== input.profileAddress.toLowerCase()) fail('profileAddress', 'invalid_profile_address', 'Invalid profile address');
   if (input.draftVersion !== SYSTEM_WORKFLOW_DRAFT_VERSION) fail('draftVersion', 'unsupported_draft_version', 'Unsupported draft version');
-  if (!isDisplayFormat(input.artboard, input.geometry)) fail('artboard', 'invalid_artboard', 'Invalid canvas geometry');
-  if (!exactKeys(input.appearance, [...APPEARANCE_KEYS, ...retiredInterfaceKeys(input.appearance), ...['edges', 'frame', ...DISPLAY_CANVAS_APPEARANCE_KEYS].filter(key => Object.hasOwn(input.appearance || {}, key))])
-    || !validDisplayCanvasAppearance(input.appearance)
-    || input.appearance?.edges !== undefined && !validModuleEdges(input.appearance.edges)
-    || input.appearance?.frame !== undefined && typeof input.appearance.frame !== 'boolean'
-    || !sets.surfaces.has(input.appearance?.surfaceId)
-    || Object.hasOwn(input.appearance || {}, 'menuSurfaceId') && !sets.surfaces.has(input.appearance.menuSurfaceId)
-    || Object.hasOwn(input.appearance || {}, 'dossierSurfaceId') && !sets.surfaces.has(input.appearance.dossierSurfaceId)
-    || !sets.guides.has(input.appearance?.guideMode)
-    || !Number.isSafeInteger(input.appearance?.guideSize)
-    || input.appearance.guideSize < SYSTEM_WORKFLOW_GRID_DENSITY.minimum
-    || input.appearance.guideSize > SYSTEM_WORKFLOW_GRID_DENSITY.maximum
-    || !HEX_COLOR.test(input.appearance?.guideColor || '')) fail('appearance', 'invalid_appearance', 'Invalid appearance');
   validateIdentity(input.identityPresentation, fail);
   if (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(input, key)) && !validCompositionArtwork(input))
     fail('cells', 'invalid_composition', 'Invalid Studio cells or artwork');
@@ -234,7 +185,7 @@ export function validateStudioDraft(input) {
   } catch {
     fail('$', 'draft_not_serializable', 'Draft is not serializable');
   }
-  return { valid: errors.length === 0, errors, value: errors.length ? null : stripRetiredInterfaceAppearance(structuredClone(input)) };
+  return { valid: errors.length === 0, errors, value: errors.length ? null : structuredClone(input) };
 }
 
 export function assertValidStudioDraft(input) {

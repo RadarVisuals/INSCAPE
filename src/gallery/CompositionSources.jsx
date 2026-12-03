@@ -18,7 +18,7 @@ export default function CompositionSources({ snapshot, children }) {
   return <CompositionPresentation snapshot={snapshot} onOpenSource={openSource}>
     {children}
     {target && <Suspense fallback={null}><CanvasPresentation key={target.id} selected={target} model={model}
-      initialDestinationId={link.destinationId} onClose={close} /></Suspense>}
+      initialCameraPointId={link.cameraPointId} onClose={close} /></Suspense>}
     {link && !target && <p role="alert" className="visitor-notice"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
       This linked work is unavailable. <button autoFocus type="button" onClick={close}>Close</button>

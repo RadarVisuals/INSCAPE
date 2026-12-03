@@ -11,7 +11,6 @@ import { validPublishedCanvasGroups } from './publishedCanvasGroups.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import {
   SYSTEM_WORKFLOW_LIMITS,
-  SYSTEM_WORKFLOW_SURFACE_IDS,
 } from '../../studio/saving/domain/studioDraft.js';
 import {
   INSCAPE_PROFILE_DOCUMENT_TYPE,
@@ -43,9 +42,6 @@ const validIsoTime = (value) => {
   if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return false;
   try { return new Date(value).toISOString() === value; } catch { return false; }
 };
-const sets = {
-  surfaces: new Set(SYSTEM_WORKFLOW_SURFACE_IDS),
-};
 
 function depth(value, current = 0) {
   if (!value || typeof value !== 'object') return current;
@@ -59,7 +55,7 @@ function depth(value, current = 0) {
 }
 
 function validateIdentity(value, fail) {
-  if (!allowedKeys(value, IDENTITY_KEYS, ['card', 'dossierSurface'])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity presentation');
+  if (!allowedKeys(value, IDENTITY_KEYS, ['card'])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity presentation');
   if (Object.hasOwn(value, 'card') && !isValidIdentityCard(value.card, { published: true })) fail('identityPresentation.card', 'invalid_identity_card', 'Invalid public Identity card');
   if (!safeText(value.alias, 80)) fail('identityPresentation.alias', 'invalid_alias', 'Invalid identity alias');
   if (!exactKeys(value.avatar, ['mode', 'asset', 'shape'])
@@ -82,7 +78,6 @@ function validateIdentity(value, fail) {
     || value.tags.additional.some((tag) => !safeText(tag, 48, { empty: false }))) {
     fail('identityPresentation.tags', 'invalid_tags', 'Invalid public tags');
   }
-  if (Object.hasOwn(value, 'dossierSurface') && !sets.surfaces.has(value.dossierSurface)) fail('identityPresentation.dossierSurface', 'invalid_dossier_surface', 'Invalid dossier surface');
   if (!exactKeys(value.visibility, ['links', 'network', 'counts', 'publicationDate'])
     || Object.values(value.visibility || {}).some((entry) => typeof entry !== 'boolean')) {
     fail('identityPresentation.visibility', 'invalid_identity_visibility', 'Invalid identity visibility');

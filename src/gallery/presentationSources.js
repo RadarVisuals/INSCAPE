@@ -36,7 +36,7 @@ export function resolvePresentationSource(snapshot, reference) {
 
 export function resolvePresentationDestination(snapshot, reference) {
   const result = canvasSource(snapshot, reference);
-  if (result.status !== 'ready' || !reference.destinationId) return result;
-  const destination = result.entry.draft.cameraPoints?.destinations.find(item => item.id === reference.destinationId);
+  if (result.status !== 'ready' || !reference.cameraPointId) return result;
+  const destination = result.entry.draft.cameraPoints?.points.find(item => item.id === reference.cameraPointId);
   return destination ? { ...result, destination, view: resolveCameraPoint(destination, result.entry.draft) } : unavailable('destination');
 }

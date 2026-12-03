@@ -1,6 +1,5 @@
 import { currentStudioDraft } from './studioComposition.js';
 import { isRecord as object, hasExactKeys as exact } from '../../../app/recordValidation.js';
-import { withoutRetiredInterfaceAppearance } from './retiredInterfaceAppearance.js';
 import { assertValidStudioDraft, createBlankCompositionDraft, SYSTEM_WORKFLOW_DRAFT_VERSION, SYSTEM_WORKFLOW_LIMITS } from './studioDraft.js';
 
 export const COMPOSITION_COLLECTION_TYPE = 'inscape-local-compositions';
@@ -31,26 +30,17 @@ export function assertThumbnailCrop(crop) {
 }
 export const isCompositionCollection = value => value?.type === COMPOSITION_COLLECTION_TYPE;
 
-// This is the persisted ownership boundary. Modules still receive their existing
-// validated operation input, derived from one composition and shared profile data.
-// No mutable module content is copied into the overview or another composition.
-// Detached local records may still contain an unrelated profile section.
-export function currentLocalDraft(input) {
-  if (!object(input) || !Object.hasOwn(input, 'reception')) return input;
-  const draft = { ...input };
-  delete draft.reception;
-  return draft;
-}
-
+// A collection keeps the shared profile data once; each composition keeps
+// only its own content.
 function sharedProfileFields({ identityPresentation, companions }) {
   return { identityPresentation, ...(companions === undefined ? {} : { companions }) };
 }
 
 function splitDraft(draft) {
-  const { profileAddress, draftVersion, identityPresentation, companions, appearance, ...content } = draft;
+  const { profileAddress, draftVersion, identityPresentation, companions, ...content } = draft;
   return {
     shared: sharedProfileFields({ identityPresentation, companions }),
-    content: { ...content, appearance },
+    content,
   };
 }
 
@@ -59,7 +49,7 @@ export function projectCompositionDraft(collection, id = collection.activeId) {
   if (!item) throw new Error('This scape is unavailable.');
   const shared = sharedProfileFields(collection.shared);
   return { profileAddress: collection.profileAddress, draftVersion: SYSTEM_WORKFLOW_DRAFT_VERSION,
-    ...item.content, ...shared, appearance: { ...item.content.appearance } };
+    ...item.content, ...shared };
 }
 
 /** @returns {import('../../../types/studio.js').CompositionCollection} */
@@ -109,15 +99,14 @@ export function assertValidCompositionCollection(input) {
   if (!exact(input, ['type', 'version', 'profileAddress', 'activeId', 'shared', 'compositions'])
     || !isCompositionCollection(input) || input.version !== 1
     || !object(input.shared)
-    || !Object.keys(input.shared).every(key => ['identityPresentation', 'companions', 'menuSurfaceId', 'reception'].includes(key))
+    || !Object.keys(input.shared).every(key => ['identityPresentation', 'companions'].includes(key))
     || !Array.isArray(input.compositions) || input.compositions.length > MAX_COMPOSITIONS)
     throw new Error('Invalid local scapes.');
   const ids = new Set(), compositions = [];
   for (const item of input.compositions) {
     if (!exact(item, ['id', 'name', 'content', ...['introduction', 'thumbnailCrop'].filter(key => Object.hasOwn(item || {}, key))]) || !validId(item.id) || ids.has(item.id)
       || !validCompositionName(item.name) || !object(item.content)
-      || ['profileAddress', 'draftVersion', 'identityPresentation', 'companions'].some(key => Object.hasOwn(item.content, key))
-      || Object.hasOwn(item.content.appearance || {}, 'menuSurfaceId'))
+      || ['profileAddress', 'draftVersion', 'identityPresentation', 'companions'].some(key => Object.hasOwn(item.content, key)))
       throw new Error('Invalid or duplicate scape.');
     if (Object.hasOwn(item, 'introduction')) assertCompositionIntroduction(item.introduction);
     if (Object.hasOwn(item, 'thumbnailCrop')) assertThumbnailCrop(item.thumbnailCrop);
@@ -127,7 +116,7 @@ export function assertValidCompositionCollection(input) {
   }
   if (!compositions.length) assertValidStudioDraft({ ...createBlankCompositionDraft(input.profileAddress), ...sharedProfileFields(input.shared) });
   if (compositions.length ? !ids.has(input.activeId) : input.activeId !== null) throw new Error('The active scape is unavailable.');
-  const collection = withoutRetiredInterfaceAppearance({ ...input, shared: sharedProfileFields(input.shared), compositions });
+  const collection = structuredClone({ ...input, shared: sharedProfileFields(input.shared), compositions });
   if (new TextEncoder().encode(JSON.stringify(collection)).length > COMPOSITION_COLLECTION_LIMIT)
     throw new Error('The local scapes exceed the storage limit.');
   return collection;

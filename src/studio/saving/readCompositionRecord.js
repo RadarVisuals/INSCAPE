@@ -1,7 +1,7 @@
 // @ts-check
 import { keccak256, stringToHex } from 'viem';
 import { currentStudioDraft } from './domain/studioComposition.js';
-import { FIRST_COMPOSITION_ID, currentLocalDraft, isCompositionCollection, assertValidCompositionCollection,
+import { FIRST_COMPOSITION_ID, isCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft } from './domain/compositionCollection.js';
 import { validateStudioDraft } from './domain/studioDraft.js';
 
@@ -39,7 +39,7 @@ export function readCompositionRecord(raw, profile, readLayout) {
   /** @param {WorkflowDraft} draft @param {CompositionId} id */
   const adopt = (draft, id) => {
     const layout = !Array.isArray(draft.cells) ? readLayout?.(draft, id) : undefined;
-    return currentStudioDraft(currentLocalDraft(draft), layout);
+    return currentStudioDraft(draft, layout);
   };
   let reason = 'invalid_json';
   /** @type {RecordState['issues']} */ let issues = [];

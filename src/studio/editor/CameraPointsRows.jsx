@@ -44,18 +44,18 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
   const [options, setOptions] = useState(null);
   const [editing, setEditing] = useState(null);
   const drag = useRef(null);
-  const { destinations, landingId } = index;
+  const { points, startId } = index;
   const captureDisabled = navigation.locked || navigation.moving;
   function move(id, to) {
-    const from = destinations.findIndex(item => item.id === id);
-    if (from < 0 || to < 0 || to >= destinations.length || from === to) return;
-    const ordered = [...destinations];
+    const from = points.findIndex(item => item.id === id);
+    if (from < 0 || to < 0 || to >= points.length || from === to) return;
+    const ordered = [...points];
     ordered.splice(to, 0, ...ordered.splice(from, 1));
-    save({ ...index, destinations: ordered }, 'Reorder camera points');
+    save({ ...index, points: ordered }, 'Reorder camera points');
   }
   return <nav className="camera-points__list" aria-label="Camera points">
-    <ol>{destinations.map((item, order) => {
-      const start = landingId === item.id;
+    <ol>{points.map((item, order) => {
+      const start = startId === item.id;
       const goLabel = `Go to ${item.name}`;
       if (!owner) return <li key={item.id}>
         <button type="button" className="camera-points__visitor-row" aria-label={goLabel} aria-current={activeId === item.id ? 'location' : undefined}
@@ -91,12 +91,12 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
           <ViewName item={item} active={activeId === item.id} disabled={navigation.locked} editing={editing === item.id}
             setEditing={setEditing} go={go} update={update} />
           <button type="button" aria-label={starLabel} title={item.visibility === 'PRIVATE' ? 'Include in publication to use as starting view' : starLabel}
-            aria-pressed={start} disabled={item.visibility === 'PRIVATE'} onClick={() => save({ ...index, landingId: start ? null : item.id }, 'Set starting view')}>
+            aria-pressed={start} disabled={item.visibility === 'PRIVATE'} onClick={() => save({ ...index, startId: start ? null : item.id }, 'Set starting view')}>
             <Star fill={start ? 'currentColor' : 'none'} /></button>
           <button type="button" aria-label={`Replace view for ${item.name}`} title="Replace with current camera position" disabled={captureDisabled}
             onClick={() => replace(item)}><RotateCcw /></button>
           <button type="button" aria-label={`Delete ${item.name}`} title="Delete camera point"
-            onClick={() => save({ ...index, destinations: destinations.filter(other => other.id !== item.id), landingId: start ? null : landingId }, 'Delete camera point')}><Trash2 /></button>
+            onClick={() => save({ ...index, points: points.filter(other => other.id !== item.id), startId: start ? null : startId }, 'Delete camera point')}><Trash2 /></button>
         </div>
         {options === item.id && <div className="camera-points__options" role="group" aria-label={`Options for ${item.name}`}
           onKeyDown={event => {
@@ -116,7 +116,7 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
       </li>;
     })}</ol>
     {owner && <button type="button" className="camera-points__add" aria-label="Add camera point" title="Save the current view as a camera point"
-      disabled={captureDisabled || destinations.length >= MAX_CAMERA_POINTS}
+      disabled={captureDisabled || points.length >= MAX_CAMERA_POINTS}
       onClick={() => setEditing(add() ?? null)}><Plus /> Camera point</button>}
   </nav>;
 }

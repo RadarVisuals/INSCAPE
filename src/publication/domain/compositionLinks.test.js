@@ -37,7 +37,7 @@ test('links validate exact bounded references and preserve unresolved local sour
   const value = withLink().compositions[0].content;
   assert.equal(validComposition(value), true);
   for (const mutate of [item => item.source.profileAddress = 'javascript:bad', item => item.source.extra = true,
-    item => item.id = '__proto__', item => item.destination = { ...source(), destinationId: 'no' }]) {
+    item => item.id = '__proto__', item => item.destination = { ...source(), cameraPointId: 'no' }]) {
     const invalid = structuredClone(value); mutate(invalid.links[0]); assert.equal(validComposition(invalid), false);
   }
   const missing = structuredClone(value); missing.links[0].source.compositionId = 'composition:missing'; assert.equal(validComposition(missing), true);
@@ -90,7 +90,6 @@ test('Merge copies conflicting Studio sources and rewrites their imported cell l
   const incoming = withLink();
   const local = structuredClone(incoming);
   local.compositions[1].name = 'Local source';
-  local.shared.reception = { broken: true };
   const original = structuredClone(local);
   const { workspace } = mergeBackup({ compositions: local, library: null }, { compositions: incoming, library: null });
   const works = workspace.compositions.compositions;
@@ -100,8 +99,6 @@ test('Merge copies conflicting Studio sources and rewrites their imported cell l
   assert.equal(importedWork.content.links[0].source.compositionId, importedSource.id);
   assert.notEqual(importedSource.id, originalSource.id);
   assert.deepEqual(local, original);
-  assert.equal(Object.hasOwn(workspace.compositions.shared, 'reception'), false);
   const identical = mergeBackup({ compositions: local, library: null }, { compositions: original, library: null });
   assert.equal(identical.workspace.compositions.compositions.length, 2);
-  assert.equal(Object.hasOwn(identical.workspace.compositions.shared, 'reception'), false);
 });

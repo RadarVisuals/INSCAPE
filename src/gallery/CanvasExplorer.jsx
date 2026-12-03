@@ -61,7 +61,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
           <button type="button" title="Whole canvas" aria-label="Complete canvas" aria-pressed={navigation.fitted}
             onClick={() => navigation.choose(null)}><Scan size={15} /></button>
           {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
-            aria-pressed={navigation.destinationId === item.id} onClick={() => navigation.choose(item.id)} />)}
+            aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
         </nav>
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
       </div>

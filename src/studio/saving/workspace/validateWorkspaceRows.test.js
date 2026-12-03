@@ -4,19 +4,18 @@ import { validateWorkspaceRows } from './validateWorkspaceRows.js';
 import { createEmptyWorkspace } from '../../../library/domain/libraryWorkspace.js';
 import { createEmptyStudioDraft } from '../domain/studioDraft.js';
 import { curatedSnapshot } from '../../../library/curatedSnapshots.js';
-import { createStudioComposition, createStudioDraft } from '../domain/studioComposition.js';
+import { createStudioDraft } from '../domain/studioComposition.js';
 import { createArticle } from '../../text/domain/article.js';
 import { createTextPresentation } from '../../../publication/domain/canvasLayout.js';
 
 const profile = '0x' + 'a'.repeat(40);
 const empty = { library:null, compositions:null, textRecovery:null };
 
-test('workspace verification accepts both currently saved document paths and the unified document without treating draft bytes as a layout cache', () => {
+test('workspace verification accepts saved drafts without treating draft bytes as a layout cache', () => {
   const free = createEmptyStudioDraft(profile);
   free.texts = [{ id: 'text:private', article: createArticle('Saved work'), visibility: 'PRIVATE' }];
   free.canvas = { version: 1, identity: { open: false, window: { left: 28, top: 72, width: 840 } }, texts: [createTextPresentation('text:private')] };
-  const nested = { ...createEmptyStudioDraft(profile), composition: createStudioComposition('bento') };
-  for (const document of [free, nested, createStudioDraft(profile)]) {
+  for (const document of [free, createStudioDraft(profile)]) {
     const rows = { ...empty, compositions: JSON.stringify(document) }, before = structuredClone(rows);
     assert.doesNotThrow(() => validateWorkspaceRows(rows, profile));
     assert.deepEqual(rows, before);

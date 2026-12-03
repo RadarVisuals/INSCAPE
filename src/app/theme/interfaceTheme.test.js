@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInterfaceThemeStore, INTERFACE_THEME_KEY, INTERFACE_PALETTE_KEY, interfacePalettes } from './interfaceTheme.js';
-import { createEmptyStudioDraft, assertValidStudioDraft } from '../../studio/saving/domain/studioDraft.js';
-import { createCompositionCollection, assertValidCompositionCollection } from '../../studio/saving/domain/compositionCollection.js';
 
 test('one device appearance persists independently of profile and artwork records', () => {
   const records = new Map([['composition', 'authored content']]);
@@ -29,21 +27,6 @@ test('failed persistence stays explicit, retries, and storage events synchronize
   const event = new Event('storage'); Object.assign(event, { key: INTERFACE_THEME_KEY, newValue: 'dark' }); events.dispatchEvent(event);
   assert.equal(target.dataset.interfaceTheme, 'dark'); store.dispose();
   Object.assign(event, { newValue: 'light' }); events.dispatchEvent(event); assert.equal(target.dataset.interfaceTheme, 'dark');
-});
-
-test('existing drafts discard retired interface choices without rewriting artwork or their input', () => {
-  const draft = createEmptyStudioDraft(`0x${'1'.repeat(40)}`);
-  draft.appearance.menuSurfaceId = 'paper'; draft.appearance.dossierSurfaceId = 'slate';
-  draft.identityPresentation.dossierSurface = 'mist';
-  const before = structuredClone(draft), clean = assertValidStudioDraft(draft);
-  assert.deepEqual(draft, before);
-  assert.deepEqual(clean.grids, draft.grids); assert.equal(clean.appearance.surfaceId, draft.appearance.surfaceId);
-  assert.equal(Object.hasOwn(clean.appearance, 'menuSurfaceId'), false);
-  assert.equal(Object.hasOwn(clean.identityPresentation, 'dossierSurface'), false);
-  const collection = createCompositionCollection(clean); collection.shared.menuSurfaceId = 'graphite';
-  const result = assertValidCompositionCollection(collection);
-  assert.equal(Object.hasOwn(result.shared, 'menuSurfaceId'), false);
-  assert.deepEqual(result.compositions, collection.compositions);
 });
 
 test('only curated palettes persist, independently of mode, artwork and legacy editor colors', () => {

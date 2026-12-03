@@ -3,11 +3,11 @@ import { exact } from '../../studio/text/domain/article.js';
 
 const id = (value, prefix) => typeof value === 'string' && new RegExp(`^${prefix}:[A-Za-z0-9_-]{1,80}$`, 'u').test(value);
 export function validPresentationReference(value, destination = false) {
-  const optional = destination ? ['destinationId'] : [];
+  const optional = destination ? ['cameraPointId'] : [];
   const required = destination ? ['profileAddress', 'compositionId'] : ['profileAddress', 'compositionId', 'moduleId'];
   return exact(value, required, optional)
     && /^0x[0-9a-f]{40}$/u.test(value.profileAddress) && id(value.compositionId, 'composition')
-    && (destination ? !Object.hasOwn(value, 'destinationId') || id(value.destinationId, 'camera-point')
+    && (destination ? !Object.hasOwn(value, 'cameraPointId') || id(value.cameraPointId, 'camera-point')
       : id(value.moduleId, '(?:image|text)'));
 }
 export function validCompositionLinks(links) {
@@ -36,7 +36,7 @@ export function compositionLinkProblems(composition, snapshot) {
   };
   return (composition?.links || []).filter(link => composition.cells.some(region => region.content === link.id)).flatMap(link => {
     const destination = link.destination && entry(link.destination)?.draft;
-    if (link.destination && (!destination || link.destination.destinationId && !destination.cameraPoints?.destinations.some(item => item.id === link.destination.destinationId)))
+    if (link.destination && (!destination || link.destination.cameraPointId && !destination.cameraPoints?.points.some(item => item.id === link.destination.cameraPointId)))
       return [{ id: link.id, reason: 'The linked canvas or camera point is not in this publication.' }];
     return source(link.source) ? [] : [{ id: link.id, reason: 'Linked content is not in this publication.' }];
   });

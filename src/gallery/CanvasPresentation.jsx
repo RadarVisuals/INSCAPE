@@ -25,7 +25,7 @@ function Reveal({ label, icon: Icon, active, onActivate, children }) {
   </div>;
 }
 
-export default function CanvasPresentation({ selected: openingWork, model: openingModel, collection, origin, onClose, onEdit, publishedWorks = false, initialDestinationId = null }) {
+export default function CanvasPresentation({ selected: openingWork, model: openingModel, collection, origin, onClose, onEdit, publishedWorks = false, initialCameraPointId = null }) {
   const dialog = useRef(null), surface = useRef(null), closeButton = useRef(null), hideTimer = useRef(null);
   const backdrop = useRef(null);
   const tileViewer = publishedWorks && Boolean(origin?.closest('.composition-overview-gallery'));
@@ -43,7 +43,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
   const drag = useRef(null);
   const dither = publishedWorks && !tileViewer && typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'function'
     && CSS.supports('opacity', 'round(down, .5, .125)') && CSS.supports('mask-image', 'url(#mask)');
-  const [expanded, setExpanded] = useState(false), [destinationId, setDestinationId] = useState(initialDestinationId), [sourceId, setSourceId] = useState(null);
+  const [expanded, setExpanded] = useState(false), [cameraPointId, setCameraPointId] = useState(initialCameraPointId), [sourceId, setSourceId] = useState(null);
   const [error, setError] = useState('');
   const [reveal, setReveal] = useState(null);
   const [chromeVisible, setChromeVisible] = useState(false);
@@ -64,9 +64,9 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
     }, 1800);
   }, []);
   useEffect(() => () => clearTimeout(hideTimer.current), []);
-  const destination = destinations.find(item => item.id === destinationId);
+  const destination = destinations.find(item => item.id === cameraPointId);
   const source = sources.find(item => item.id === sourceId);
-  const choose = id => { if (id !== destinationId && beforeViewChange()) setDestinationId(id); if (innerWidth <= 800) setIndexOpen(false); };
+  const choose = id => { if (id !== cameraPointId && beforeViewChange()) setCameraPointId(id); if (innerWidth <= 800) setIndexOpen(false); };
   const { viewport, close, beforeViewChange } = useCanvasPresentationMotion({ dialog, surface, backdrop, dither, publishedWorks, origin, area: model.area,
     region: destination?.view || model.area, expanded, onClose, returnToOrigin: selected.id === openingWork.id });
   const slide = useRef(null);
@@ -91,7 +91,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
       resetSlide();
       if (!commit) return;
       flushSync(() => {
-        setBrowsedId(next.id); setCardPosition(current => current + step); setDestinationId(null); setSourceId(null);
+        setBrowsedId(next.id); setCardPosition(current => current + step); setCameraPointId(null); setSourceId(null);
         setIndexOpen(false); setReveal(null); setError('');
       });
       node.focus({ preventScroll: true });
@@ -223,7 +223,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
               <nav className="canvas-presentation-views" aria-label="Camera points">
                 <button type="button" title="Complete canvas" aria-label="Complete canvas" aria-pressed={!destination} onClick={() => choose(null)}><Scan size={14} /></button>
                 {destinations.map((item, index) => <button key={item.id} type="button" title={item.name} aria-label={`View ${item.name}`}
-                  aria-pressed={destinationId === item.id} onClick={() => choose(item.id)}>{String(index + 1).padStart(2, '0')}</button>)}
+                  aria-pressed={cameraPointId === item.id} onClick={() => choose(item.id)}>{String(index + 1).padStart(2, '0')}</button>)}
               </nav>
             </div>
           </footer>
@@ -232,10 +232,10 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
         <aside className={chromeClass('index')} inert={indexOpen && chromeVisible ? undefined : ''} aria-label="Camera index" aria-hidden={!indexOpen || !chromeVisible} data-open={indexOpen || undefined}>
           <header><h2>Camera points</h2><button type="button" aria-label="Close camera points" title="Close camera points" onClick={() => setIndexOpen(false)}><X size={16} /></button></header>
           <nav aria-label="Saved camera views"><button type="button" aria-current={!destination ? 'true' : undefined} onClick={() => choose(null)}><Scan size={16} />Complete canvas</button>
-            {destinations.map((item, index) => <button key={item.id} type="button" aria-current={destinationId === item.id ? 'true' : undefined} onClick={() => choose(item.id)}>
+            {destinations.map((item, index) => <button key={item.id} type="button" aria-current={cameraPointId === item.id ? 'true' : undefined} onClick={() => choose(item.id)}>
               <small>{String(index + 1).padStart(2, '0')}</small><span>{item.name}</span></button>)}
           </nav>
-          {!destinations.length && <p>Save named camera views from the editor’s Index to show them here.</p>}
+          {!destinations.length && <p>Add camera points in the editor to show them here.</p>}
         </aside>
       </div>;
     })}

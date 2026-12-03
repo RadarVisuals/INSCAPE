@@ -1,4 +1,4 @@
-import { createStudioComposition, currentStudioDraft } from './domain/studioComposition.js';
+import { currentStudioDraft } from './domain/studioComposition.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
@@ -122,20 +122,3 @@ test('merge keeps local order, nested filing, selections and shared work when a 
   assert.ok(stats.conflicts.some(item => item.includes('Image selection')));
 });
 
-test('opening a mixed single Studio draft preserves artwork and only saves current fields', () => {
-  const draft = createEmptyStudioDraft(profile);
-  draft.composition = createStudioComposition('bento');
-  const raw = JSON.stringify({ ...draft, reception: { invalid: true } });
-  const { store, records } = setup(raw);
-  assert.equal(store.getRecordState().status, 'valid');
-  assert.equal(records.get(studioDraftKey(profile)), raw);
-  assert.deepEqual(store.getDraft(), currentStudioDraft(draft));
-  assert.equal(Object.hasOwn(store.getDraft(), 'composition'), false);
-  assert.equal(Object.hasOwn(store.getDraft(), 'reception'), false);
-  assert.ok(store.renameComposition('The Last one'));
-  const saved = records.get(studioDraftKey(profile));
-  assert.doesNotMatch(saved, /"reception"/iu);
-  const copy = parseStudioBackup(serializeStudioBackup(store.getBackupSnapshot()), profile);
-  assert.deepEqual(copy.draft.compositions[0].content.cells, draft.composition.cells);
-  assert.equal(Object.hasOwn(copy.draft.compositions[0].content, 'composition'), false);
-});

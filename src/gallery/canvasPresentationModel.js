@@ -1,6 +1,6 @@
 import { resolveCameraPoint } from '../studio/saving/domain/cameraPoints.js';
 import { createProfileDocumentAssetDossier } from '../profile/profileDocumentAssetDossier.js';
-export const canvasDestinations = draft => (draft.cameraPoints?.destinations || []).map(item => ({
+export const canvasDestinations = draft => (draft.cameraPoints?.points || []).map(item => ({
   id: item.id, name: item.name, view: resolveCameraPoint(item, draft),
 }));
 
