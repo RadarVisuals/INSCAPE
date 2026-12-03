@@ -14,7 +14,7 @@ import { compositionLayoutCountRange } from '../composition/compositionLayoutGen
 import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
 
 const ICONS = { cell: SquarePlus, 'camera-points': Folder, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2, keeper: Folder };
-const LABELS = { cell: 'Cell', 'camera-points': 'Index', text: 'Text', image: 'Image', shape: 'Rectangle', keeper: 'Keeper dock',
+const LABELS = { cell: 'Cell', 'camera-points': 'Camera points', text: 'Text', image: 'Image', shape: 'Rectangle', keeper: 'Keeper dock',
   'shape-grid': 'Grid' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';

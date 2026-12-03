@@ -230,7 +230,7 @@ export default function CanvasPresentation({ selected: openingWork, model: openi
           {error && <p role="alert" className="canvas-presentation-error">{error}</p>}
         </div>
         <aside className={chromeClass('index')} inert={indexOpen && chromeVisible ? undefined : ''} aria-label="Camera index" aria-hidden={!indexOpen || !chromeVisible} data-open={indexOpen || undefined}>
-          <header><h2>Index</h2><button type="button" aria-label="Close index" title="Close index" onClick={() => setIndexOpen(false)}><X size={16} /></button></header>
+          <header><h2>Camera points</h2><button type="button" aria-label="Close camera points" title="Close camera points" onClick={() => setIndexOpen(false)}><X size={16} /></button></header>
           <nav aria-label="Saved camera views"><button type="button" aria-current={!destination ? 'true' : undefined} onClick={() => choose(null)}><Scan size={16} />Complete canvas</button>
             {destinations.map((item, index) => <button key={item.id} type="button" aria-current={destinationId === item.id ? 'true' : undefined} onClick={() => choose(item.id)}>
               <small>{String(index + 1).padStart(2, '0')}</small><span>{item.name}</span></button>)}

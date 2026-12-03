@@ -14,7 +14,7 @@ function ViewName({ item, editing, setEditing, active, disabled, go, update }) {
   if (editing) return <input aria-label={`Rename ${item.name}`} ref={selectName} defaultValue={item.name} maxLength={48}
     onBlur={event => {
       const name = event.currentTarget.value.trim();
-      if (name && name !== item.name) update({ ...item, name }, 'Rename destination');
+      if (name && name !== item.name) update({ ...item, name }, 'Rename camera point');
       setEditing(null);
     }}
     onKeyDown={event => {
@@ -51,10 +51,9 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
     if (from < 0 || to < 0 || to >= destinations.length || from === to) return;
     const ordered = [...destinations];
     ordered.splice(to, 0, ...ordered.splice(from, 1));
-    save({ ...index, destinations: ordered }, 'Reorder destinations');
+    save({ ...index, destinations: ordered }, 'Reorder camera points');
   }
   return <nav className="camera-points__list" aria-label="Camera points">
-    <h3>Saved views</h3>
     <ol>{destinations.map((item, order) => {
       const start = landingId === item.id;
       const goLabel = `Go to ${item.name}`;
@@ -81,7 +80,7 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
             }
           }}>
           <button type="button" className="camera-points__grip" draggable aria-label={`Options for ${item.name}`}
-            title="View options · drag or use ↑ ↓ to reorder" aria-expanded={options === item.id}
+            title="Camera point options · drag or use ↑ ↓ to reorder" aria-expanded={options === item.id}
             onClick={() => setOptions(options === item.id ? null : item.id)}
             onDragStart={event => { drag.current = item.id; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.id); }}
             onDragEnd={() => { drag.current = null; }}
@@ -96,8 +95,8 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
             <Star fill={start ? 'currentColor' : 'none'} /></button>
           <button type="button" aria-label={`Replace view for ${item.name}`} title="Replace with current camera position" disabled={captureDisabled}
             onClick={() => replace(item)}><RotateCcw /></button>
-          <button type="button" aria-label={`Delete ${item.name}`} title="Delete view"
-            onClick={() => save({ ...index, destinations: destinations.filter(other => other.id !== item.id), landingId: start ? null : landingId }, 'Delete destination')}><Trash2 /></button>
+          <button type="button" aria-label={`Delete ${item.name}`} title="Delete camera point"
+            onClick={() => save({ ...index, destinations: destinations.filter(other => other.id !== item.id), landingId: start ? null : landingId }, 'Delete camera point')}><Trash2 /></button>
         </div>
         {options === item.id && <div className="camera-points__options" role="group" aria-label={`Options for ${item.name}`}
           onKeyDown={event => {
@@ -108,16 +107,16 @@ export default function CameraPointsRows({ index, owner, content, getFrame, navi
           }}>
           <label><input type="checkbox" checked={item.visibility === 'PUBLIC'} onChange={event => update({ ...item, visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>
           <label>Follow group<select value={item.follow?.groupId || ''} onChange={event => follow(item, event.target.value)}>
-            <option value="">Fixed view</option>
+            <option value="">Fixed position</option>
             {item.follow && !content.canvasGroups?.some(group => group.id === item.follow.groupId) && <option value={item.follow.groupId}>Removed group</option>}
             {(content.canvasGroups || []).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
           </select></label>
-          {item.follow && !cameraPointAnchor(content, item.follow, getFrame) && <p>Using the saved view. Choose a group to reconnect it.</p>}
+          {item.follow && !cameraPointAnchor(content, item.follow, getFrame) && <p>Using the saved position. Choose a group to reconnect it.</p>}
         </div>}
       </li>;
     })}</ol>
-    {owner && <button type="button" className="camera-points__add" aria-label="Add view" title="Save current camera position"
+    {owner && <button type="button" className="camera-points__add" aria-label="Add camera point" title="Save the current view as a camera point"
       disabled={captureDisabled || destinations.length >= MAX_CAMERA_POINTS}
-      onClick={() => setEditing(add() ?? null)}><Plus /> View</button>}
+      onClick={() => setEditing(add() ?? null)}><Plus /> Camera point</button>}
   </nav>;
 }

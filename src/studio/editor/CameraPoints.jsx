@@ -98,7 +98,7 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
   }, [open, activeId, compact]);
   if (!index) return null;
   const toggle = () => owner ? save({ ...index, open: !open }, 'Toggle Index') : setVisitorOpen(!open);
-  const update = (next, label = 'Edit destination') => {
+  const update = (next, label = 'Edit camera point') => {
     const clearStart = next.visibility === 'PRIVATE' && index.landingId === next.id;
     const destinations = index.destinations.map(item => item.id === next.id ? next : item);
     return save({ ...index, destinations, landingId: clearStart ? null : index.landingId }, label);
@@ -110,13 +110,13 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
     const anchorId = group && canvasGroupWindowIds(content, group).find(id =>
       cameraPointAnchor(content, { groupId, anchorId: id }, getFrame));
     const origin = anchorId && cameraPointAnchor(content, { groupId, anchorId }, getFrame);
-    if (!origin) throw new Error('Open a member of this group before linking a view to it.');
+    if (!origin) throw new Error('Open a member of this group before linking a camera point to it.');
     return { ...fixed, follow: { groupId, anchorId, origin: { left: origin.left, top: origin.top } } };
   };
   const capture = () => {
     if (Object.keys(view.presentationTransforms || {}).length) throw new Error('Return from the expanded group before saving its canvas view.');
     const region = navigation.captureView();
-    if (!region) throw new Error('Let the camera settle before saving a view.');
+    if (!region) throw new Error('Let the camera settle before saving a camera point.');
     return region;
   };
   const run = action => { try { return action(); } catch (failure) { setError(failure.message); } };
@@ -127,12 +127,12 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
   };
   const add = () => run(() => {
     let number = index.destinations.length + 1;
-    while (index.destinations.some(item => item.name === `View ${number}`)) number++;
-    const item = { id: `camera-point:${crypto.randomUUID()}`, name: `View ${number}`, view: capture(), visibility: 'PUBLIC' };
-    if (save({ ...index, destinations: [...index.destinations, item] }, 'Save view')) { setPreferredId(item.id); return item.id; }
+    while (index.destinations.some(item => item.name === `Point ${number}`)) number++;
+    const item = { id: `camera-point:${crypto.randomUUID()}`, name: `Point ${number}`, view: capture(), visibility: 'PUBLIC' };
+    if (save({ ...index, destinations: [...index.destinations, item] }, 'Save camera point')) { setPreferredId(item.id); return item.id; }
   });
   const replace = item => run(() => {
-    if (update(withFollow({ ...item, view: capture() }, item.follow?.groupId), 'Replace saved view')) setPreferredId(item.id);
+    if (update(withFollow({ ...item, view: capture() }, item.follow?.groupId), 'Update camera point')) setPreferredId(item.id);
   });
   const commitFrame = next => {
     const position = { left: next.left, top: next.top };
@@ -155,29 +155,29 @@ export default function CameraPoints({ hostRef, navigation, sceneRef, entryTarge
     {error && <p role="alert">{error}</p>}
   </div>;
   const panel = open && hostRef.current && createPortal(dockable
-    ? <SpaceToolPanel dockId="Index" title="Index" label="Index — Destinations" role="complementary" moveLabel="Move Index window"
-        onClose={toggle} closeLabel="Close Index" headerActions={modeControl} panelRef={panelRoot}
+    ? <SpaceToolPanel dockId="Camera points" title="Camera points" label="Camera points" role="complementary" moveLabel="Move camera points window"
+        onClose={toggle} closeLabel="Close camera points" headerActions={modeControl} panelRef={panelRoot}
         chrome="flat" className="camera-points__editor space-utility-panel space-editor-panel"
         data-camera-points="true" data-system-workflow-panel="index" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
         frame={frame} onFrameChange={commitFrame} minimumWidth={240} minimumHeight={180} commitFloatingFrameOnRelease>{list}</SpaceToolPanel>
     : <div ref={panelRoot} className="camera-points" data-system-workflow-panel="index" data-camera-points="true">
-    <SpaceWindow key={isStrip ? 'strip' : 'panel'} label="Index" title="Destinations" viewportBottom={globalThis.innerHeight - 8}
+    <SpaceWindow key={isStrip ? 'strip' : 'panel'} label="Camera points" title="Camera points" viewportBottom={globalThis.innerHeight - 8}
       chrome="flat" className={`space-tool-window camera-points__window${isStrip ? ' camera-points__strip' : ''}`}
       registerView={false} preserveAuthoredLayout width={frame.width} initialHeight={frame.height} initialX={frame.left} initialY={frame.top}
       minimumWidth={isStrip ? 80 : 240} minimumHeight={isStrip ? 40 : 180} resizableWidth resizable={false}
       committedFrame={frame} onLayoutCommit={commitFrame}
       titleContent={isStrip ? <>
         <GripVertical aria-hidden="true" />
-        <nav className="camera-points__numbers" aria-label="Saved views">{index.destinations.map((item, order) =>
+        <nav className="camera-points__numbers" aria-label="Camera points">{index.destinations.map((item, order) =>
           <button type="button" key={item.id} aria-label={`Go to ${item.name}`} title={`${order + 1} · ${item.name}`} disabled={navigation.locked}
             aria-current={activeId === item.id ? 'location' : undefined} onClick={() => go(item.id)}>{order + 1}</button>)}</nav>
-      </> : <strong>Index</strong>}
+      </> : <strong>Camera points</strong>}
       controls={<>
         {modeControl}
-        {!isStrip && <button type="button" aria-label="Close Index" title="Close Index" className="system-workflow__window-cap" onClick={toggle}><X /></button>}
+        {!isStrip && <button type="button" aria-label="Close camera points" title="Close camera points" className="system-workflow__window-cap" onClick={toggle}><X /></button>}
       </>}>
       {list}
     </SpaceWindow>
   </div>, hostRef.current);
-  return <>{showTrigger && <button className="workflow-tactile-control" type="button" aria-label="Toggle Index" aria-expanded={open} disabled={navigation.locked} onClick={toggle}>Index</button>}{panel}</>;
+  return <>{showTrigger && <button className="workflow-tactile-control" type="button" aria-label="Toggle camera points" aria-expanded={open} disabled={navigation.locked} onClick={toggle}>Camera points</button>}{panel}</>;
 }
