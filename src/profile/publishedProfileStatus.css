@@ -22,6 +22,7 @@
 
 .published-profile-status__card {
   display: grid;
+  align-content: start;
   gap: 18px;
   box-sizing: border-box;
   width: min(560px, 100%);
@@ -72,7 +73,7 @@
 .published-profile-status .published-profile-retry { justify-self: start; }
 
 @media (max-width: 640px) {
-  .published-profile-status { place-items: stretch; padding: 12px; }
+  .published-profile-status { place-items: start stretch; padding: 12px; }
   .published-profile-status__card { padding: 24px 20px; max-height: calc(100dvh - 24px); }
 }
 

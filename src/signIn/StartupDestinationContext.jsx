@@ -36,11 +36,18 @@ export function StartupDestinationFailure({ title = 'Inscape could not be opened
 }
 
 export class StartupDestinationBoundary extends Component {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error: error || new Error('Unknown error') }; }
 
   render() {
-    if (!this.state.failed) return this.props.children;
-    return <StartupDestinationFailure />;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    // The message helps when the console is out of reach, for example on a phone.
+    return <StartupDestinationFailure>
+      <details className="published-profile-details">
+        <summary>Technical details</summary>
+        <code>{String(error.name || 'Error')}: {String(error.message || '').slice(0, 300)}</code>
+      </details>
+    </StartupDestinationFailure>;
   }
 }
