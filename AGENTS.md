@@ -15,6 +15,10 @@ omdat…") en bouw je niets. Pas als hij duidelijk zegt dat je het mag doen,
 bouw je het. Zeg het als je het oneens bent, ook bij een opdracht: hij heeft
 iemand nodig die tegenspreekt, niet iemand die overal ja op zegt.
 
+**GitHub is Engels.** Commitberichten, branchnamen, PR-titels en
+-beschrijvingen, reviews en issues schrijf je in het Engels. Met de eigenaar
+praat je gewoon Nederlands.
+
 **Zeg het als iets uit de hand loopt**, ook als niemand ernaar vraagt: een map
 die blijft groeien, een schijf die volloopt, een test die steeds traag of
 wankel is, iets wat de vorige sessie heeft laten liggen.
