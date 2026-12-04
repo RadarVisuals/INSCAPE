@@ -88,7 +88,9 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
     // Retain the original click target for inspection. Claim pointerdown before
     // module drag/resize handlers, then suppress activation only after a drag.
     const target = allowClick ? event.target : host;
-    host.focus({ preventScroll: true });
+    // Space + drag moves focus to the surface; that is not keyboard navigation,
+    // so it must not draw a focus ring.
+    host.focus({ preventScroll: true, focusVisible: false });
     const origin = getOffset(), point = { x: event.clientX, y: event.clientY };
     const samples = [{ x: event.clientX, y: event.clientY, time: event.timeStamp }];
     const gesture = { id: event.pointerId, host, target, origin, samples, allowClick, dragged: false,
@@ -99,7 +101,7 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
         if (samples.length > 12) samples.shift();
         if (gesture.allowClick && !gesture.dragged && Math.hypot(pointer.clientX - point.x, pointer.clientY - point.y) < 5) return;
         gesture.dragged = true;
-        host.focus({ preventScroll: true });
+        host.focus({ preventScroll: true, focusVisible: false });
         update({ x: origin.x + pointer.clientX - point.x, y: origin.y + pointer.clientY - point.y });
       },
       up: pointer => { if (pointer.pointerId === event.pointerId) finish(false, pointer.timeStamp); },
