@@ -3,6 +3,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 
 const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
+const flightSamples = 24;
+
+// cubic-bezier(.4, 0, .2, 1), solved for x so the samples follow the curve.
+function easeOut(time) {
+  const curve = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let low = 0, high = 1;
+  for (let step = 0; step < 20; step++) { const middle = (low + high) / 2; if (curve(middle, .4, .2) < time) low = middle; else high = middle; }
+  return curve((low + high) / 2, 0, 1);
+}
 
 // The public Gallery uses the same measured artwork for layout and editor transitions.
 export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onSourceReady, onComplete }) {
@@ -38,13 +47,6 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     if (!plan) return;
     const node = surface.current, canvas = node.querySelector('.composition-overview-canvas');
     const baseScale = parseFloat(canvas.style.width) / journey.source.model.area.width;
-    const frame = value => ({ left: `${value.frame.left}px`, top: `${value.frame.top}px`, width: `${value.frame.width}px`,
-      height: `${value.frame.height}px`, borderRadius: `${value.radius}px`, boxShadow: value.shadow || 'none',
-      backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
-    // The preview owns its resting layout; motion projects that painted size.
-    // Deriving this from the surface also keeps nonnative miniatures consistent.
-    const paint = value => ({ left: `${value.paint.left}px`, top: `${value.paint.top}px`,
-      transform: `scale(${value.paint.scale / baseScale})` });
     const options = { duration, fill: 'both' };
     const ease = 'cubic-bezier(.4,0,.2,1)';
     // Hold the frame still at the Studio end while the two versions exchange paint.
@@ -54,8 +56,32 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       if (plan.blend === 'editor') return [{ ...from, easing: ease }, { ...to, offset: .76 }, to];
       return [{ ...from, easing: ease }, to];
     };
-    const animations = [node.animate(move(frame), options), canvas.animate(move(paint), options)];
-    animations.push(canvas.parentElement.animate(move(value => value.mount || bareMount), options));
+    // The flight rests at its destination and only transforms move it, so the
+    // compositor paints every frame without layout. The frame scales unevenly
+    // when its shape changes; the artwork carries the inverse scale, so it stays
+    // in proportion. Both follow the same dense samples and so cannot drift.
+    const progress = time => plan.blend === 'overview' ? (time < .22 ? 0 : easeOut((time - .22) / .78))
+      : plan.blend === 'editor' ? (time < .76 ? easeOut(time / .76) : 1) : easeOut(time);
+    const rest = plan.to.frame, left = canvas.offsetLeft, top = canvas.offsetTop;
+    const frames = [], paints = [];
+    for (let index = 0; index <= flightSamples; index++) {
+      const offset = index / flightSamples, amount = progress(offset), mix = (a, b) => a + (b - a) * amount;
+      const width = mix(plan.from.frame.width, rest.width), height = mix(plan.from.frame.height, rest.height);
+      const x = width / rest.width, y = height / rest.height, scale = mix(plan.from.paint.scale, plan.to.paint.scale) / baseScale;
+      frames.push({ offset, transform: `translate(${mix(plan.from.frame.left, rest.left) - rest.left}px, ${mix(plan.from.frame.top, rest.top) - rest.top}px) scale(${x}, ${y})` });
+      paints.push({ offset, transform: `translate(${mix(plan.from.paint.left, plan.to.paint.left) / x - left}px, ${mix(plan.from.paint.top, plan.to.paint.top) / y - top}px) scale(${scale / x}, ${scale / y})` });
+    }
+    // Safari can paint a frame before or after a compositor animation without
+    // applying it. Underneath, the flight therefore always shows the pose of the
+    // current end: the tile when it starts, the destination once it lands.
+    const pose = index => { node.style.transform = frames[index].transform; canvas.style.transform = paints[index].transform; };
+    pose(0);
+    const linear = { ...options, easing: 'linear' };
+    const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
+    const surfaceStyle = value => ({ backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
+    if (surfaceStyle(plan.from).backgroundColor !== surfaceStyle(plan.to).backgroundColor) animations.push(node.animate(move(surfaceStyle), options));
+    const mount = value => value.mount || bareMount;
+    if (JSON.stringify(mount(plan.from)) !== JSON.stringify(mount(plan.to))) animations.push(canvas.parentElement.animate(move(mount), options));
     // The other tiles are simply there; only the viewer's controls fade in.
     if (journey.direction === 'list' || plan.from.fadeIn) {
       const selector = '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle';
@@ -82,6 +108,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     const finish = () => {
       if (!current) return;
       current = false;
+      pose(flightSamples);
       setLanded(true);
       setPlan(null);
       latest.current.onComplete();
@@ -97,7 +124,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
   const source = journey.source, { model, name } = source;
   const scale = plan?.scale || source.paint.scale;
   return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
-    style={{ opacity: source.fadeIn ? 0 : undefined, left: source.frame.left, top: source.frame.top, width: source.frame.width, height: source.frame.height, borderRadius: source.radius, boxShadow: source.shadow, background: journey.address && journey.direction === 'overview' ? 'transparent' : source.background }}>
+    style={{ opacity: source.fadeIn ? 0 : undefined, ...(plan?.to || source).frame, borderRadius: (plan?.to || source).radius, boxShadow: (plan?.to || source).shadow, transformOrigin: '0 0', background: journey.address && journey.direction === 'overview' ? 'transparent' : source.background }}>
     <CompositionOverviewPreview model={model} name={name} viewport={plan?.to.frame || source.frame}
       mountStyle={source.mount} camera={{ scale, offset: { x: source.paint.left - model.area.left * scale, y: source.paint.top - model.area.top * scale } }} presenting />
   </div>;

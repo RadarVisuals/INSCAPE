@@ -8,6 +8,10 @@ import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAsse
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
+// Sources decoded once in this page. A copy of an artwork (a tile flying to the
+// viewer) then paints at once instead of starting empty.
+const decodedSources = new Set();
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);
@@ -23,9 +27,9 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
-  const [loadState, setLoadState] = useState({ status: 'loading', show: false });
+  const [loadState, setLoadState] = useState(() => ({ status: decodedSources.has(src) ? 'ready' : 'loading', show: false }));
   useEffect(() => {
-    if (pending || svg) return undefined;
+    if (pending || svg || decodedSources.has(src)) return undefined;
     let active = true;
     setLoadState({ status: 'loading', show: false });
     const image = new Image(); image.decoding = 'async'; image.src = src;
@@ -39,7 +43,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
       if (status === 'failed') image.removeAttribute('src');
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => finish('ready')).catch(() => finish('failed'));
+    image.decode().then(() => { decodedSources.add(src); finish('ready'); }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
