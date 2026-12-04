@@ -206,3 +206,24 @@
   .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='index'] { left: 0; right: auto; }
   .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='info'] { right: 0; left: auto; }
 }
+
+/* On a phone the published viewer is the work: edge to edge between the header
+   and the tabs, with only the camera points beneath it. One tap shows the work
+   alone on the whole screen; another tap brings everything back. */
+@media (max-width: 700px) {
+  .composition-overview[data-published-gallery][data-layout='list'] { padding: 0; }
+  .composition-overview[data-published-gallery] .gallery-rail-toggle,
+  .composition-overview[data-published-gallery] .composition-explorer-zoom,
+  .composition-overview[data-published-gallery] .visitor-canvas-actions { display: none; }
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
+    height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px); aspect-ratio: auto;
+    border: 0; border-radius: 0;
+  }
+  .composition-overview[data-published-gallery] .composition-explorer-controls { display: flex; justify-content: center; height: 48px; padding: 0; }
+  .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
+  .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
+  .composition-overview[data-published-gallery] :is(.visitor-work-details, .composition-index-sidebar) { padding-inline: 16px; }
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport[data-alone] {
+    position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
+  }
+}
