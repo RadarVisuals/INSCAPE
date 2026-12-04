@@ -144,8 +144,10 @@
 .composition-overview[data-published-gallery][data-layout-journey="list"] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .composition-overview[data-layout-journey="grid"] .composition-overview-grid-host,
   .composition-overview[data-layout-journey="list"] :is(.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle) { opacity: 0; }
 }
 
+/* Composite the moving frame with the live WebGL field. Otherwise Chromium
+   can skip painting the backdrop under the artwork's previous bounds. */
+.gallery-layout-flight .owner-canvas-journey { backdrop-filter: opacity(1); }
 .gallery-layout-flight { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
