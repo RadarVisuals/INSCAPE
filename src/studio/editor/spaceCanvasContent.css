@@ -1,0 +1,34 @@
+/* Camera clipping belongs to this plane alone. Inheriting these changing values
+   would restyle every module's descendants on each pan or travel frame. */
+@property --canvas-left { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --canvas-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --canvas-width { syntax: '<length>'; inherits: false; initial-value: 2000px; }
+@property --canvas-height { syntax: '<length>'; inherits: false; initial-value: 4000px; }
+
+.space-canvas-content {
+  position: absolute; inset: 0; pointer-events: none;
+  clip-path: inset(var(--canvas-top, 0px)
+    calc(100% - var(--canvas-left, 0px) - var(--canvas-width, 2000px))
+    calc(100% - var(--canvas-top, 0px) - var(--canvas-height, 4000px))
+    var(--canvas-left, 0px));
+}
+.space-canvas-content :is([data-space-view-id], [data-space-pan], [data-space-stack]) { pointer-events: auto; }
+.space-canvas-content[data-show-outside] { clip-path: none; }
+.space-canvas-content[data-suspended], .studio[data-workspace-journey="editor"] .space-canvas-content { visibility: hidden; opacity: 0; }
+/* A stable DOM parent keeps SVG documents and editors alive. Only ordinary
+   camera pan creates its box; resting content and inspection keep their original
+   stacking/containing blocks, and group morphs retain individual projections. */
+.space-camera-plane { display: contents; }
+.space-camera-plane[data-space-camera-projected] {
+  display: block; position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0;
+}
+[data-space-canvas-hidden], [data-space-canvas-hidden] * { visibility: hidden !important; }
+:is([data-space-artwork], [data-canvas-group-presented]):not([data-svg-inspection]) { z-index: var(--group-reading-order, var(--artwork-order)) !important; }
+/* Reading takes precedence over overlapping artwork, below the canvas tools. */
+[data-canvas-group-presented] { --group-reading-order: 78; }
+[data-editor-hidden], [data-editor-hidden] * { visibility: hidden !important; pointer-events: none !important; }
+.space-canvas-content .shape-space { display: contents; }
+/* Live SVG inspection retains its DOM and shares the viewport
+   stacking context. Group reading is also a temporary view, not a new crop. */
+.space-canvas-content:has([data-svg-inspection]),
+.space-canvas-content:has([data-canvas-group-presented]) { display: contents; }

@@ -1,0 +1,66 @@
+.studio[data-creation-toolbar] { --space-toolbar-clearance: 60px; --space-toolbar-offset: 12px; }
+@media (max-height: 540px) {
+  /* Keep the creation toolbar compact on short desktop windows. */
+  .studio[data-creation-toolbar] { --space-toolbar-offset: 0px; }
+}
+.space-view-controls { position: fixed; z-index: 82; right: calc(12px + var(--space-right-dock-width, 0px)); bottom: calc(var(--workflow-dock-height, 40px) + 8px); display: flex; gap: 2px; flex-wrap: wrap; max-width: calc(100% - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px) - 24px); padding: calc(var(--control-inset) - 1px); border: 1px solid var(--tactile-edge); border-radius: var(--control-shell-radius); background: var(--tactile-face); color: var(--tactile-ink); font: var(--workflow-type-control);
+  --view-control-target: var(--control-target-toolbar);
+  box-sizing: border-box; }
+.space-view-controls > .workflow-tactile-control { display: grid; place-items: center; min-width: var(--view-control-target); min-height: var(--view-control-target); padding: 4px 8px; font: inherit;
+  box-sizing: border-box;
+  border-color: transparent; }
+.space-view-controls svg:where(.lucide) { width: var(--icon-size-interface); height: var(--icon-size-interface); }
+.space-view-controls__selection-count { position: absolute; right: 8px; bottom: calc(100% + 4px); padding: 3px 7px; white-space: nowrap; background: var(--tactile-surface); color: var(--tactile-muted); border-radius: var(--control-radius); font: var(--workflow-type-control); }
+@media (pointer: coarse), (max-width: 520px) {
+  .space-view-controls { --view-control-target: var(--control-target-touch); }
+}
+.space-marquee, .space-selection { position: fixed; z-index: 79; pointer-events: none; box-sizing: border-box; border: 1px solid var(--workflow-ink); }
+.space-marquee { background: rgb(127 127 127 / 12%); }
+.space-selection { pointer-events: auto; touch-action: none; cursor: move; }
+.space-selection:focus-visible { outline: 1px solid var(--workflow-ink); outline-offset: 2px; }
+.space-selection__handle { position: absolute; pointer-events: auto; touch-action: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0; background: transparent; transform: translate(-50%, -50%); }
+.space-selection__handle::after { content: ''; position: absolute; inset: 9px; border: 1px solid #ffffff; background: #111313; }
+.space-selection__handle.is-nw { left: 0; top: 0; cursor: nwse-resize; }
+.space-selection__handle.is-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.space-selection__handle.is-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.space-selection__handle.is-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.studio .space-selection__handle:focus { outline: none; }
+.space-selection__handle:focus-visible::after { background: #fff; border-color: #111313; }
+
+/* A journey projects high-resolution live modules, just as Display Lift does.
+   This value must not inherit and restyle every descendant on each frame. */
+@property --space-camera-transform { syntax: '*'; inherits: false; initial-value: none; }
+[data-space-camera-projected] { transform: var(--space-camera-transform) !important; }
+
+/* Translate only explicit workspace surfaces. The dock and
+   viewport menus retain their screen coordinates. Compensate native zoom. */
+[data-space-panned] [data-space-pan] { translate: calc(var(--space-pan-x, 0px) / var(--space-pan-scale, 1)) calc(var(--space-pan-y, 0px) / var(--space-pan-scale, 1)); }
+.studio[data-space-pan-ready], .studio[data-space-pan-ready] * { cursor: grab !important; }
+.studio[data-space-panning], .studio[data-space-panning] * { cursor: grabbing !important; user-select: none; }
+
+.studio[data-space-hand],
+.studio[data-space-hand] :is(.studio__space, [data-space-view-id], [data-space-module], .image-module__canvas, [data-space-selectable], .image-module__resize) { cursor: grab; }
+
+.space-move-error { position: fixed; z-index: 85; box-sizing: border-box; left: calc(var(--space-left-dock-width, 0px) + 12px); bottom: calc(var(--workflow-dock-height, 40px) + 52px); max-width: calc(100% - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px) - 24px); background: var(--workflow-panel); color: var(--workflow-ink); border: 1px solid var(--workflow-border); padding: 8px; font: var(--workflow-type-control); }
+.space-object-preview { position: fixed; z-index: 89; pointer-events: none; box-sizing: border-box; border: 1px solid #fff; outline: 1px solid #111313; }
+.space-object-menu--picker, .space-object-menu > .desktop-menu--flyout { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; }
+.space-object-menu button span { overflow-wrap: anywhere; }
+.space-view-controls > .workflow-tactile-control:where(:not(:disabled):is([aria-pressed='true'], [aria-expanded='true'])) {
+  background: color-mix(in srgb, var(--tactile-ink) 14%, var(--tactile-face));
+}
+.space-view-controls > .space-view-controls__hand[aria-pressed='true'] {
+  color: var(--tactile-face);
+  background: var(--tactile-ink);
+}
+.space-view-controls > .space-view-controls__hand[aria-pressed='true']::after { display: none; }
+@media (forced-colors: active) {
+  .space-view-controls > .workflow-tactile-control { border-color: ButtonText; }
+  .space-view-controls > .workflow-tactile-control:is([aria-pressed='true'], [aria-expanded='true']):not(:disabled) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}
+
+/* An open Canvas menu stays above the screen utilities. */
+.space-view-controls:has(.space-canvas-tools) { z-index: 100; }

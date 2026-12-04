@@ -1,0 +1,49 @@
+import { useSyncExternalStore } from 'react';
+import { useSpaceView } from './SpaceViewContext.js';
+
+// These are independent save owners. Each recovery action retries the owner
+// that reported the error; none of them is a composition content mutation.
+export default function SpaceSaveRecovery({
+  layoutPersistence,
+  editorPreferences,
+  spacePreferences,
+  preparingPreview,
+  onCancelPreview,
+}) {
+  const editorError = useSyncExternalStore(editorPreferences.subscribe, editorPreferences.getError);
+  const spaceError = useSyncExternalStore(spacePreferences.subscribe, spacePreferences.getError);
+  const recoveries = [
+    [layoutPersistence.error, layoutPersistence.retry, 'Save current layout'],
+    [editorError, editorPreferences.retry, 'Save current editor preferences'],
+    [spaceError, spacePreferences.retry, 'Save current Space preferences'],
+  ].filter(([message]) => message);
+  const { toolViewportBottom } = useSpaceView();
+  // Use the host's measured free viewport, without changing artwork geometry.
+  const style = Number.isFinite(toolViewportBottom)
+    ? { '--space-recovery-bottom': `max(8px, calc(100dvh - ${toolViewportBottom}px + 8px))` }
+    : undefined;
+  return (
+    <div className="studio__recovery-stack" style={style}>
+      {preparingPreview && (
+        <p className="studio__layout-notice" role="status">
+          Preparing preview…{' '}
+          <button type="button" onClick={onCancelPreview}>
+            Cancel preview
+          </button>
+        </p>
+      )}
+      {recoveries.length > 0 && (
+        <div className="studio__layout-notice" role="alert">
+          {recoveries.map(([message, retry, label]) => (
+            <div key={label}>
+              {message}{' '}
+              <button type="button" onClick={retry}>
+                {label}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

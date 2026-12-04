@@ -1,0 +1,256 @@
+@font-face {
+  font-family: "Inscape Sora";
+  src: url("/assets/fonts/Sora/Sora-VariableFont_wght.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inscape IBM Plex Sans Condensed";
+  src: url("/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  src: url("/assets/fonts/Inter/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --font-creation-toolbar: "Inter Variable", Arial, sans-serif;
+  --font-interface: "Inscape Sora", sans-serif;
+  --font-body: "Inscape Sora", sans-serif;
+  --font-technical: "Inscape IBM Plex Sans Condensed", sans-serif;
+  --font-size-subtitle: .6875rem;
+  --font-weight-regular: 400;
+  --line-height-body: 1.6;
+
+  --interface-environment: #171717;
+  --interface-panel: #080808;
+  --interface-ink: #ebece7;
+  --interface-hover: color-mix(in srgb, var(--interface-ink) 10%, var(--interface-panel));
+  --interface-line: color-mix(in srgb, var(--interface-ink) 18%, var(--interface-panel));
+  /* Accepted Editor finish; consumed only by migrated tool surfaces. */
+  --editor-default-panel: #2b2b2b;
+  --editor-default-workspace: #141414;
+  --editor-default-accent: #c4c4c4;
+  --editor-default-ink: #eeeeee;
+  --editor-default-on-accent: #222222;
+  --editor-panel: var(--editor-default-panel);
+  --editor-header: color-mix(in srgb, var(--editor-ink) 4%, var(--editor-panel));
+  --editor-surround: var(--editor-default-workspace);
+  --editor-ink: var(--editor-default-ink);
+  --editor-muted: color-mix(in srgb, var(--editor-ink) 76%, var(--editor-panel));
+  --editor-field: color-mix(in srgb, var(--editor-ink) 11%, var(--editor-panel));
+  --editor-menu-face: color-mix(in srgb, var(--editor-ink) 8%, var(--editor-panel));
+  --editor-menu-heading: color-mix(in srgb, #468edc 50%, var(--editor-ink));
+  --editor-menu-edge: color-mix(in srgb, var(--editor-ink) 56%, var(--editor-panel));
+  --editor-menu-shadow: 0 2px 5px rgb(0 0 0 / .22), 0 8px 18px rgb(0 0 0 / .24);
+  --editor-header-control: var(--editor-field);
+  --editor-line: color-mix(in srgb, var(--editor-ink) 20%, var(--editor-panel));
+  --editor-accent: var(--editor-default-accent);
+  --editor-selection: color-mix(in srgb, var(--editor-accent) 18%, var(--editor-panel));
+  --editor-on-accent: var(--editor-default-on-accent);
+  --editor-control-radius: 7px;
+  --color-world: var(--interface-environment);
+  --color-surface: var(--interface-panel);
+  --color-surface-deep: var(--interface-panel);
+  --color-surface-base: var(--interface-environment);
+  --color-surface-raised: var(--interface-environment);
+  --color-surface-elevated: var(--interface-panel);
+  --color-surface-subtle: var(--interface-panel);
+  --color-surface-overlay: var(--interface-panel);
+  --color-control-surface: var(--interface-panel);
+  --color-text-bright: var(--interface-ink);
+  --color-text-warm: var(--interface-ink);
+  --color-text-primary: var(--interface-ink);
+  --color-text-strong: var(--interface-ink);
+  --color-text-secondary: color-mix(in srgb, var(--interface-ink) 78%, var(--interface-panel));
+  --color-text-soft: var(--color-text-secondary);
+  --color-text-dim: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-secondary);
+  --color-text-faint: color-mix(in srgb, var(--interface-ink) 55%, var(--interface-panel));
+  --color-text-disabled: color-mix(in srgb, var(--interface-ink) 35%, var(--interface-panel));
+  --color-line-hairline: var(--interface-line);
+  --color-border-subtle: var(--interface-line);
+  --color-border: var(--interface-line);
+  --color-border-soft: var(--interface-line);
+  --color-border-strong: color-mix(in srgb, var(--interface-ink) 30%, var(--interface-panel));
+  --color-border-emphasis: var(--color-border-strong);
+  --color-border-active: var(--interface-ink);
+  --color-surface-hover: var(--interface-hover);
+  --color-hover: var(--interface-hover);
+  --color-selected: var(--interface-ink);
+  --color-focus: var(--interface-ink);
+  --color-success: #8ebf94;
+  --color-destructive: #ef8d78;
+  --color-accent-interface: var(--interface-ink);
+  --color-backdrop: rgb(0 0 0 / .78);
+
+  --bg-color: var(--color-world);
+  --panel-bg: var(--color-surface-elevated);
+  --border-color: var(--color-border);
+  --text-main: var(--color-text-primary);
+  --text-muted: var(--color-text-muted);
+  --font-sans: var(--font-body);
+  --hu-border: var(--color-border-strong);
+  --hu-text: var(--color-text-primary);
+  --hu-text-muted: var(--color-text-muted);
+  --hu-focus: var(--color-focus);
+  --hu-success: var(--color-success);
+  --hu-destructive: var(--color-destructive);
+  --hu-accent-primary: var(--color-accent-interface);
+  --module-accent: var(--color-accent-interface);
+  --os-accent: var(--color-accent-interface);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  /* Approved flat interface geometry; only opted-in instruments consume it. */
+  --control-radius: 5px;
+  --control-inset: var(--space-1);
+  --control-shell-radius: calc(var(--control-radius) + var(--control-inset));
+  --control-target-toolbar: 36px;
+  --control-target-touch: 44px;
+  --icon-size-interface: 18px;
+  --icon-stroke-interface: 1.5px;
+  --font-size-control: 12px;
+  --control-height-sm: 28px;
+  --control-height-md: 34px;
+  --control-height-lg: 38px;
+  --window-padding: 18px;
+  --menu-row-height: 30px;
+  --shadow-anchored: 8px 9px 0 rgb(0 0 0 / .18);
+  --shadow-window: 18px 22px 50px rgb(0 0 0 / .46);
+  --shadow-dialog: 10px 12px 0 rgb(0 0 0 / .24);
+  --duration-fast: 120ms;
+  --duration-ui: 180ms;
+  --duration-slow: 340ms;
+  --ease-standard: cubic-bezier(.2, .78, .14, 1);
+  --layer-world: 5;
+  --layer-interface: 20;
+  --layer-hud: 70;
+  --layer-window: 170;
+  --layer-menu: 310;
+  --layer-dialog: 320;
+  --layer-startveil: 1000;
+
+  --spatial-background: var(--interface-environment);
+  --spatial-grid-line: var(--interface-line);
+  --spatial-vignette: none;
+  --spatial-floor: var(--interface-environment);
+  --spatial-ceiling: var(--interface-environment);
+}
+
+:root[data-interface-theme="light"] {
+  color-scheme: light;
+  --interface-environment: #dedbd3;
+  --interface-panel: #ebece7;
+  --interface-ink: #171717;
+  --editor-default-panel: #faf9f6;
+  --editor-default-workspace: #f4f3ef;
+  --editor-default-accent: #484844;
+  --editor-default-ink: #292927;
+  --editor-default-on-accent: #ffffff;
+  --editor-menu-shadow: 0 2px 5px rgb(0 0 0 / .10), 0 8px 18px rgb(0 0 0 / .13);
+}
+
+:root[data-palette='charcoal'][data-interface-theme='light'] {
+  --editor-surround: var(--interface-environment);
+  --editor-panel: var(--interface-panel);
+  --editor-ink: #292927;
+}
+
+/* Field endpoints sampled from the light and shadow in the FigCraft palette board. */
+:root[data-palette='oxblood'] {
+  --field-low: #201418; --field-high: #563138;
+  --palette-canvas: #352126; --palette-glass: #43282d; --palette-ink: #f0e4dc; --palette-accent: #e3a5a2;
+}
+:root[data-palette='saffron'] {
+  --field-low: #282316; --field-high: #605039;
+  --palette-canvas: #3d3323; --palette-glass: #493f2c; --palette-ink: #f5e9ce; --palette-accent: #e8c565;
+}
+:root[data-palette='storm-glass'] {
+  --field-low: #19212c; --field-high: #455765;
+  --palette-canvas: #28323f; --palette-glass: #343f4b; --palette-ink: #e4eaf1; --palette-accent: #b2c9da;
+}
+:root[data-palette='brass-ink'] {
+  --field-low: #182123; --field-high: #404b4f;
+  --palette-canvas: #263133; --palette-glass: #2c383a; --palette-ink: #ece9df; --palette-accent: #d4b783;
+}
+:root[data-palette='oxblood'][data-interface-theme='light'] {
+  --field-low: #b6a697; --field-high: #e8decb;
+  --palette-canvas: #d1c2b0; --palette-glass: #dccebb; --palette-ink: #392628; --palette-accent: #762f3b;
+}
+:root[data-palette='saffron'][data-interface-theme='light'] {
+  --field-low: #c3b491; --field-high: #ece3c6;
+  --palette-canvas: #dccdaa; --palette-glass: #e5d8b7; --palette-ink: #382f20; --palette-accent: #73520b;
+}
+:root[data-palette='storm-glass'][data-interface-theme='light'] {
+  --field-low: #a6b6c3; --field-high: #d6e1e7;
+  --palette-canvas: #beccd5; --palette-glass: #ccd7dd; --palette-ink: #29313c; --palette-accent: #425b73;
+}
+:root[data-palette='brass-ink'][data-interface-theme='light'] {
+  --field-low: #aeaaa0; --field-high: #e1decf;
+  --palette-canvas: #cbc6ba; --palette-glass: #d5cec1; --palette-ink: #313431; --palette-accent: #70532b;
+}
+:root[data-palette]:not([data-palette='charcoal']) {
+  --interface-environment: var(--palette-canvas); --interface-panel: var(--palette-glass); --interface-ink: var(--palette-ink);
+  --editor-panel: var(--palette-glass); --editor-surround: var(--palette-canvas); --editor-ink: var(--palette-ink);
+  --editor-accent: var(--palette-accent); --editor-on-accent: var(--palette-canvas);
+  --editor-menu-heading: var(--palette-accent);
+}
+.interface-palette { display: inline-flex; align-items: center; gap: 8px; color: inherit; }
+.interface-palette select { color: inherit; background: var(--interface-panel); border: 1px solid var(--interface-line); border-radius: var(--control-radius); padding: 4px 6px; font: inherit; cursor: pointer; }
+.interface-palette select option { background: var(--interface-panel); color: var(--interface-ink); }
+.interface-palette:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: var(--control-radius); }
+
+.interface-theme-toggle { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--interface-line); border-radius: var(--control-radius); background: var(--interface-panel); }
+.interface-theme-toggle button { border: 0; border-radius: 3px; padding: 8px 14px; background: transparent; color: var(--interface-ink); font: 12px var(--font-interface); cursor: pointer; }
+.interface-theme-toggle button[aria-pressed="true"] { background: var(--interface-ink); color: var(--interface-panel); }
+.interface-theme-toggle button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
+
+/* Fade the previous appearance over the complete new frame, including the Gallery light field. */
+:root:active-view-transition-type(interface-theme)::view-transition { pointer-events: none; }
+:root:active-view-transition-type(interface-theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root:active-view-transition-type(interface-theme)::view-transition-old(root) {
+  z-index: 1; mix-blend-mode: normal; animation: interface-theme-fade 280ms ease-in-out both;
+}
+@keyframes interface-theme-fade { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:active-view-transition-type(interface-theme)::view-transition-old(root) { animation-duration: 0s; }
+}
+
+:where(.public-shell, .startveil) :where(button, a[href], input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+:where(.public-shell) :where(button, input, select, textarea) { font-family: var(--font-interface); }
+:where(.public-shell) :where(code, pre, [data-technical], .technical-value) { font-family: var(--font-technical); font-variant-caps: normal; text-transform: none; }
+
+* { scrollbar-color: var(--color-border-emphasis) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 0; background: var(--color-border-emphasis); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 1ms; --duration-ui: 1ms; --duration-slow: 1ms; }
+}
+
+/* The Inscape accent: one colour, used sparingly for "you are here" and the
+   main action. Charcoal has its own; every other palette brings its accent. */
+:root { --inscape-accent: #e8944a; --inscape-on-accent: #1c1510; }
+:root[data-interface-theme='light'] { --inscape-accent: #a4541b; --inscape-on-accent: #ffffff; }
+:root[data-palette]:not([data-palette='charcoal']) { --inscape-accent: var(--palette-accent); --inscape-on-accent: var(--palette-canvas); }

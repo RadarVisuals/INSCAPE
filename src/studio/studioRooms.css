@@ -1,0 +1,35 @@
+/* Studio rooms: the same quiet tabs as the profile navigation, one step down. */
+.studio-rooms {
+  display: flex;
+  gap: 28px;
+  font-family: 'Visitor Google Sans', Arial, sans-serif;
+}
+.studio-rooms > * {
+  position: relative;
+  padding: 6px 0 10px;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--interface-ink) 56%, transparent);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.studio-rooms > button { cursor: pointer; }
+.studio-rooms > button:hover:not([aria-current]) { color: var(--interface-ink); }
+.studio-rooms > [aria-current='page'] { color: var(--interface-ink); cursor: default; }
+.studio-rooms > [aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--inscape-accent);
+}
+.studio-rooms > [aria-disabled='true'] { cursor: default; opacity: .45; }
+.studio-rooms > :focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 4px; border-radius: 2px; }
+@media (max-width: 700px) {
+  .studio-rooms { gap: 20px; overflow-x: auto; }
+  .studio-rooms > * { font-size: 17px; white-space: nowrap; }
+}

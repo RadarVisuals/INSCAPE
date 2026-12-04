@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
+import { compositionResponsiveLayout, createCompositionEditorDocument, withCompositionModuleWindow } from './compositionEditorDocument.js';
+import { createArticle } from '../text/domain/article.js';
+
+test('cell, layer and adjoining paint edges agree at fractional canvas origins and densities', () => {
+  const a = { left: 0, top: 0, width: 301.27, height: 168.37 };
+  const b = { left: 301.27, top: 0, width: 221.55, height: 168.37 };
+  const layout = { gap: 0, windows: { cellA: a, imageA: { ...a }, cellB: b, imageB: { ...b } },
+    cells: [{ id: 'cellA', frame: a }, { id: 'cellB', frame: b }] };
+  const saved = structuredClone(layout);
+  for (const density of [1, 1.25, 1.5, 2]) for (const origin of [{ left: 0, top: .5 }, { left: 13.32, top: 22.47 }]) {
+    const result = compositionPaintLayout(layout, density, origin), { cellA, imageA, cellB, imageB } = result.windows;
+    assert.deepEqual(imageA, cellA); assert.deepEqual(imageB, cellB);
+    assert.ok(Math.abs(cellA.left + cellA.width - cellB.left) < 1e-9);
+    for (const rect of [cellA, cellB]) for (const value of [(rect.left + origin.left) * density,
+      (rect.top + origin.top) * density, (rect.left + rect.width + origin.left) * density])
+      assert.ok(Math.abs(value - Math.round(value)) < 1e-9);
+    assert.deepEqual(result.cells.map(cell => cell.frame), [cellA, cellB]);
+  }
+  assert.deepEqual(layout, saved);
+  const gapped = { ...layout, gap: .2 };
+  assert.equal(compositionPaintLayout(gapped), gapped);
+});
+
+test('fitting a preview preserves responsive layout, source text metrics and authored geometry', () => {
+  let composition = createCompositionEditorDocument();
+  composition.bento = { gap: 0, padding: 0 };
+  composition.shapes = ['shape:a', 'shape:b'].map(id => ({ id, color: '#347ca8', opacity: .5 }));
+  composition.texts = [{ id: 'text:a', article: createArticle('Preview') }];
+  composition.artworkLayers = ['shape:a', 'shape:b', 'text:a'];
+  composition.cells = composition.shapes.map((shape, index) => ({ id: shape.id, members: index ? [] : ['text:a'],
+    radius: 16, mobile: { columns: 2, height: 200 } }));
+  for (const [id, left, top, width, height] of [['shape:a', 0, 0, 720, 900], ['shape:b', 720, 0, 720, 900], ['text:a', 40, 50, 500, 300]])
+    composition = withCompositionModuleWindow(composition, id, { left, top, width, height });
+  const saved = structuredClone(composition);
+  const world = compositionResponsiveLayout(composition, composition.canvas.area.width);
+  const before = structuredClone(world);
+  for (const scale of [.125, .37, 1, 1.75]) {
+    const projected = projectCompositionLayout(world, scale);
+    assert.equal(projected.mobile, world.mobile);
+    assert.equal(projected.stacked, world.stacked);
+    assert.deepEqual(projected.cells.map(cell => cell.id), world.cells.map(cell => cell.id));
+    for (const [id, rect] of Object.entries(world.windows)) {
+      assert.equal(projected.windows[id].width, rect.width * scale);
+      assert.equal(projected.windows[id].height, rect.height * scale);
+    }
+    for (const density of [1, 1.25, 2]) {
+      const painted = compositionPaintLayout(projected, density, { left: 20.25, top: 13.5 });
+      assert.equal(painted.mobile, world.mobile);
+      assert.equal(painted.stacked, world.stacked);
+    }
+  }
+  assert.deepEqual(world, before);
+  assert.deepEqual(composition, saved);
+  assert.equal(projectCompositionLayout(world), world);
+  const gapped = { ...world, gap: .25 };
+  const projected = projectCompositionLayout(gapped, .37);
+  assert.equal(projected.gap, .25 * .37);
+  assert.equal(compositionPaintLayout(projected, 1.25), projected, 'positive gutters keep their fractional coverage');
+});

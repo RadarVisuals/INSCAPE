@@ -1,0 +1,92 @@
+/* Status and error screens: one calm card in the Studio style. */
+.published-profile-status {
+  --status-ink: var(--interface-ink);
+  --status-muted: color-mix(in srgb, var(--interface-ink) 60%, transparent);
+  --status-faint: color-mix(in srgb, var(--interface-ink) 38%, transparent);
+  --status-line: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  --status-well: color-mix(in srgb, var(--interface-ink) 5%, transparent);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  overflow: auto;
+  pointer-events: auto;
+  background: var(--interface-environment);
+  color: var(--status-ink);
+  font-family: 'Visitor Google Sans', Arial, sans-serif;
+}
+
+.published-profile-status__card {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 48px);
+  padding: 32px;
+  overflow: auto;
+  border: 1px solid var(--status-line);
+  border-radius: 14px;
+  background: var(--interface-panel);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 22%);
+}
+.published-profile-status__card > header { display: grid; gap: 6px; }
+.published-profile-status__card h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
+.published-profile-status__body { display: grid; gap: 16px; min-width: 0; }
+.published-profile-status__body p { max-width: 60ch; margin: 0; color: var(--status-muted); font-size: 15px; line-height: 1.55; }
+.published-profile-status__body > code {
+  display: block;
+  overflow: hidden;
+  color: var(--status-faint);
+  font: 12px/1.4 var(--font-technical);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.published-profile-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.published-profile-status :is(.published-profile-actions button, .published-profile-retry) {
+  min-height: 36px;
+  padding: 0 18px;
+  border: 1px solid var(--status-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--status-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+/* The first action is the way forward. */
+.published-profile-status .published-profile-actions button:first-child {
+  border-color: transparent;
+  background: var(--inscape-accent);
+  color: var(--inscape-on-accent);
+  font-weight: 500;
+}
+.published-profile-status :is(.published-profile-actions button, .published-profile-retry):hover:not(:disabled) { background: var(--status-well); }
+.published-profile-status .published-profile-actions button:first-child:hover:not(:disabled) { background: var(--inscape-accent); filter: brightness(1.08); }
+.published-profile-status :is(button, input, select):focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+.published-profile-status button:disabled { cursor: default; opacity: .45; }
+.published-profile-status .published-profile-retry { justify-self: start; }
+
+@media (max-width: 640px) {
+  .published-profile-status { place-items: start stretch; padding: 12px; }
+  .published-profile-status__card { padding: 24px 20px; max-height: calc(100dvh - 24px); }
+}
+
+.published-status-page { position: absolute; inset: 0; color: var(--interface-ink); pointer-events: auto; background: var(--interface-environment); }
+.published-status-page > .published-profile-status { top: var(--workspace-header-height); height: calc(100% - var(--workspace-header-height)); }
+
+/* Secondary content inside a status card: technical details and backups. */
+.published-profile-details { color: var(--status-faint); font-size: 13px; }
+.published-profile-details summary { cursor: pointer; }
+.published-profile-details code { display: block; margin-top: 6px; font: 12px/1.4 var(--font-technical); overflow-wrap: anywhere; }
+.published-profile-status .studio-backup { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--status-line); border-radius: 10px; font-size: 14px; }
+.published-profile-status .studio-backup :is(header, strong) { font-weight: 500; }
+.published-profile-status .studio-backup p { font-size: 13px; }
+.published-profile-status .studio-backup label { display: grid; gap: 6px; color: var(--status-muted); font-size: 13px; }
+.published-profile-status .studio-backup :is(select, input) { min-height: 36px; padding: 6px 10px; border: 1px solid var(--status-line); border-radius: 8px; background: var(--status-well); color: var(--status-ink); font: inherit; font-size: 14px; }
+.published-profile-status .studio-backup button { justify-self: start; min-height: 34px; padding: 0 16px; border: 1px solid var(--status-line); border-radius: 999px; background: transparent; color: var(--status-ink); font: inherit; font-size: 14px; cursor: pointer; }

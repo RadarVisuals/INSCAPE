@@ -1,0 +1,23 @@
+// Fit artwork inside a frame without cropping, aligned as the cell asks.
+export function fitNativeMediaRectangle(rectangle, media, alignment) {
+  if (!rectangle
+    || !Number.isFinite(rectangle.left) || !Number.isFinite(rectangle.top)
+    || !Number.isFinite(rectangle.width) || rectangle.width <= 0
+    || !Number.isFinite(rectangle.height) || rectangle.height <= 0
+    || !media
+    || !Number.isFinite(media.width) || media.width <= 0
+    || !Number.isFinite(media.height) || media.height <= 0) {
+    throw new TypeError('Native media fitting requires positive placement and media dimensions');
+  }
+  const scale = Math.min(rectangle.width / media.width, rectangle.height / media.height);
+  const width = media.width * scale;
+  const height = media.height * scale;
+  return alignContainedMediaRectangle(rectangle, { left: rectangle.left, top: rectangle.top, width, height }, alignment);
+}
+
+// Only position letterboxed axes. Overflowing axes keep their authored crop.
+export function alignContainedMediaRectangle(frame, image, alignment) {
+  return { ...image,
+    left: image.width <= frame.width ? frame.left + (frame.width - image.width) * ({ left: 0, right: 1 }[alignment?.alignX] ?? .5) : image.left,
+    top: image.height <= frame.height ? frame.top + (frame.height - image.height) * ({ top: 0, bottom: 1 }[alignment?.alignY] ?? .5) : image.top };
+}

@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { captureCanvasLayout } from './canvasLayoutCapture.js';
+import { createDefaultCanvasLayout, createTextPresentation, assertCanvasLayout } from '../../publication/domain/canvasLayout.js';
+import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
+import { createSpaceSession } from '../saving/spaceSession.js';
+import { createImagePresentation } from '../image/imageModule.js';
+import { createShapePresentation } from '../shape/shapes.js';
+import { loadSpaceLayout, saveSpaceLayout } from './spaceLayoutStorage.js';
+import { canvasLayoutKey } from '../saving/canvasLayoutKey.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+
+const input = overrides => ({ layout: createDefaultCanvasLayout(), ...overrides });
+const freeze = value => {
+  if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
+  return value;
+};
+
+test('capture is read-only; only explicit saving persists the layout through the existing store', () => {
+  const entries = new Map();
+  const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
+  const store = createStudioDraftStore({ profileAddress: '0x1111111111111111111111111111111111111111', storage });
+  const before = store.getDraft();
+  const source = freeze(input({}));
+  const result = captureCanvasLayout(source);
+  assert.equal(result.error, null);
+  assertCanvasLayout(result.value);
+  assert.equal(Object.hasOwn(result.value, 'displays'), false);
+  assert.equal(entries.size, 0);
+  assert.deepEqual(store.getDraft(), before);
+  assert.equal(createSpaceSession({ store }).saveSpace(result.value), true);
+  assert.deepEqual(store.getDraft(), { ...before, canvas: result.value });
+});
+
+test('a newly dropped Image retains its saved position before its lazy renderer reports a window', () => {
+  const saved = { id: 'image:dropped', open: true, position: { left: 987.25, top: 421.5 } };
+  const source = input({ imageModules: [{ id: saved.id }], savedImagePresentations: [saved] });
+  assert.deepEqual(captureCanvasLayout(source).value.imageModules, [saved]);
+  const live = { ...saved, position: { left: 123, top: 456 } };
+  assert.deepEqual(captureCanvasLayout({ ...source, imagePresentations: { [saved.id]: live } }).value.imageModules, [live]);
+  assert.deepEqual(captureCanvasLayout({ ...source, imageModules: [] }).value.imageModules, []);
+});
+
+test('Text, Image and Shape capture keeps live, cached, authored and default geometry priorities', () => {
+  for (const [collection, liveField, authoredField, factory, prefix] of [
+    ['texts', 'textPresentations', null, createTextPresentation, 'text'],
+    ['imageModules', 'imagePresentations', 'savedImagePresentations', createImagePresentation, 'image'],
+    ['shapes', 'shapePresentations', 'savedShapePresentations', createShapePresentation, 'shape'],
+  ]) {
+    const positioned = (suffix, left) => {
+      const value = factory(`${prefix}:${suffix}`);
+      if (value.frame) value.frame.left = left; else value.position.left = left;
+      return value;
+    };
+    const live = positioned('live', 111), cached = positioned('cached', 222), authored = positioned('authored', 333);
+    const order = ['live', 'cached', ...(authoredField ? ['authored'] : []), 'default'];
+    const source = freeze(input({ layout: { ...createDefaultCanvasLayout(),
+      [collection]: [positioned('live', 444), cached] },
+      [collection]: order.map(suffix => ({ id: `${prefix}:${suffix}` })), [liveField]: { [live.id]: live },
+      ...(authoredField ? { [authoredField]: [positioned('live', 555), positioned('cached', 666), authored] } : {}),
+    }));
+    const result = captureCanvasLayout(source);
+    assert.equal(result.error, null);
+    assert.deepEqual(result.value[collection], [live, cached, ...(authoredField ? [authored] : []), factory(`${prefix}:default`, order.length - 1)]);
+    assertCanvasLayout(result.value);
+    const removed = captureCanvasLayout({ ...source, [collection]: [] });
+    assert.deepEqual(removed.value[collection], [], 'live reports and both saved sources cannot resurrect removed modules');
+    const { [collection]: omitted, ...withoutModules } = source;
+    assert.equal(Object.hasOwn(captureCanvasLayout(withoutModules).value, collection), false);
+  }
+});
+
+test('explicit publication capture accepts geometry only after save and invalidates the previous local cache', () => {
+  const profile = '0x1111111111111111111111111111111111111111', entries = new Map();
+  let blocked = false;
+  const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => {
+    if (blocked && key === studioDraftKey(profile)) throw Error('QuotaExceededError');
+    entries.set(key, value);
+  } };
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
+  const session = createSpaceSession({ store: store.getCompositionScope() });
+  assert.equal(session.saveSpace(createDefaultCanvasLayout()), true);
+  const cached = createDefaultCanvasLayout(); cached.area = { left: 211, top: 0, width: 2000, height: 4000 };
+  assert.equal(saveSpaceLayout(profile, store.getDraft(), cached, {}, storage), true);
+  const captured = captureCanvasLayout(input({ layout: cached })).value;
+  const before = store.getSnapshot(), history = store.getHistory(), generation = store.getGeneration();
+  const raw = storage.getItem(studioDraftKey(profile)), cache = storage.getItem(canvasLayoutKey(profile));
+  assert.equal(before.canvas.area?.left ?? 0, 0, 'preview capture alone does not accept authored geometry');
+  blocked = true;
+  assert.throws(() => session.saveSpace(captured), /could not be saved/);
+  assert.equal(store.getSnapshot(), before); assert.equal(store.getGeneration(), generation);
+  assert.deepEqual(store.getHistory(), history);
+  assert.equal(storage.getItem(studioDraftKey(profile)), raw);
+  assert.equal(storage.getItem(canvasLayoutKey(profile)), cache);
+  assert.equal(loadSpaceLayout(profile, store.getDraft(), storage).layout.area.left, 211);
+  blocked = false;
+  assert.equal(session.saveSpace(captured), true);
+  assert.deepEqual(store.getHistory(), history, 'Prepare layout saving adds no independent Undo step');
+  assert.deepEqual(loadSpaceLayout(profile, store.getDraft(), storage), { layout: null, views: {} });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
+  assert.equal(reopened.getDraft().canvas.area.left, 211);
+  const published = buildCompositionDocument({ profileAddress: profile, studioDraft: reopened.getDraft(), assetRecords: [] });
+  assert.equal(published.canvas.area.left, 211);
+});

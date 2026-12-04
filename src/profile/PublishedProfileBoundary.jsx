@@ -1,0 +1,107 @@
+import { lazy, Suspense } from 'react';
+import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
+import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
+import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
+import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
+import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
+import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
+import './publishedProfileStatus.css';
+import '../studio/editor/workflowTactile.css';
+import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
+import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
+const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
+const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
+const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
+const emptyEntries = [];
+const emptySnapshot = { entries: emptyEntries };
+
+const STATUS_COPY = Object.freeze({
+  CONTEXT_REQUIRED: ['Which profile?', 'Open Inscape from a Universal Profile, or add a profile address to the link while developing.'],
+  LOADING: ['Opening profile…', 'Reading and checking the published profile.'],
+  UNAVAILABLE: ['Nothing published yet', 'This Universal Profile has not published anything on Inscape.'],
+  INVALID: ['This publication can’t be read', 'The published profile could not be verified. It may come from an older version of Inscape. Publishing again from Studio replaces it.'],
+  ERROR: ['Profile temporarily unavailable', 'The LUKSO network or the IPFS gateway could not be reached. Try again in a moment.']
+});
+
+function RetryButton({ state, onRetry }) {
+  return <button type="button" className="published-profile-retry" onClick={onRetry} disabled={state?.busy}
+    aria-disabled={state?.busy} aria-busy={state?.busy}>{state?.busy ? 'Trying again…' : 'Try again'}</button>;
+}
+
+function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
+  const [title, message] = STATUS_COPY[state?.status] || STATUS_COPY.ERROR;
+  const supportRequired = [PUBLISHED_PROFILE_STATUS.INVALID, PUBLISHED_PROFILE_STATUS.ERROR].includes(state?.status);
+  return <main className="published-profile-status" data-menu-surface
+    data-published-focus-fallback tabIndex="-1" aria-label="Published profile status">
+    {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && <StartupDestinationReady />}
+    <section className="published-profile-status__card" role="status" aria-busy={state?.busy}>
+      <header><h1>{title}</h1></header>
+      <div className="published-profile-status__body">
+        <p>{message}</p><code>{state?.address}</code>
+        <div className="published-profile-actions">
+          {onReviewReplacement && <button type="button" onClick={onReviewReplacement}>Publish again from Studio</button>}
+          {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && state?.status !== 'CONTEXT_REQUIRED' && <RetryButton state={state} onRetry={onRetry} />}
+        </div>
+        {supportRequired && <AlphaSupportPanel
+          code={state.status === PUBLISHED_PROFILE_STATUS.INVALID
+            ? ALPHA_SUPPORT_CODES.PUBLISHED_DOCUMENT_FAILED
+            : ALPHA_SUPPORT_CODES.PUBLICATION_RESOLUTION_FAILED}
+          phase="PUBLISHED_PROFILE_RESOLUTION" providerCategory="RPC_OR_IPFS_GATEWAY"
+          profileAddress={state.address} routeClass="PUBLISHED_VISITOR"  />}
+      </div>
+    </section>
+  </main>;
+}
+
+function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, onNewComposition, onManageWorks, ...header }) {
+  const identity = useProfileIdentity(address);
+  const own = address && account?.address?.toLowerCase() === address.toLowerCase();
+  const name = identity?.name || (own && account.name);
+  const avatarUrl = identity?.avatarUrl || (own && account.avatarUrl) || null;
+  const model = address && {
+    address,
+    officialProfile: { name: name || address.slice(0, 6) + '.' + address.slice(-4), avatarUrl },
+    authoredProfile: {},
+    profile: { avatarUrl, description: identity?.description, tags: identity?.tags || [] },
+    links: (identity?.links || []).map(link => ({ ...link, kind: 'AUTHORED' })),
+  };
+  const current = entry?.surface === 'writing' ? 'Writing' : entry?.surface === 'canvas' ? 'Gallery' : 'Profile';
+  const unpublished = state?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE && !entry?.target;
+  return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
+    <PublicWorkspaceHeader model={model} account={account} current={current} {...header} />
+    {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
+      {current !== 'Profile' && <StartupDestinationReady />}
+      {current === 'Profile' && <>
+        <VisitorProfile model={model} identity={identity} />
+        <p className="visitor-notice">{own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}</p>
+      </>}
+      {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
+        onManageWorks={onManageWorks} onNewComposition={onNewComposition} />}
+      {current === 'Writing' && <PublishedWriting />}
+    </Suspense> : <PublishedStatusSurface state={state} onRetry={onRetry} onReviewReplacement={onReviewReplacement} />}
+  </div>;
+}
+
+export default function PublishedProfileBoundary({
+  address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations, onReturnToSpace,
+  onManageWorks, onNewComposition, onEditComposition, onVisitProfile, onConnect, onDisconnect,
+  entry, onOpenOverview, onOpenCanvas, onOpenWriting,
+}) {
+  const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
+  const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
+  const returnToSpace = ownProfile ? onReturnToSpace : null;
+  const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;
+  const editComposition = returnToSpace ? onEditComposition : undefined;
+  const createComposition = returnToSpace ? onNewComposition : undefined;
+  const manageWorks = returnToSpace ? onManageWorks : undefined;
+  const navigation = { onManageWorks: manageWorks, onNewComposition: createComposition, account: connectedProfile, ownerDestinations, onConnect, onDisconnect, onOpenWriting, onOpenOverview, onOpenCanvas,
+    onReturnToSpace: returnToSpace, onEditComposition: editComposition };
+  const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
+  if (!visibleDocument) return <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
+    state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement} onNewComposition={createComposition} onManageWorks={manageWorks}
+    onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
+    ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
+  return <><PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
+    {resolution.status === PUBLISHED_PROFILE_STATUS.STALE && <div className="published-profile-stale" role="status" aria-busy={resolution.busy}>Showing the last verified document while {resolution.busy ? 'checking the network.' : 'the network is unavailable.'} <RetryButton state={resolution} onRetry={onRetry} /></div>}
+  </>;
+}

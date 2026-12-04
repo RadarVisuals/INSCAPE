@@ -1,0 +1,65 @@
+.library-browser-panel { height: 100%; min-height: 0; display: grid; grid-template-columns: var(--library-browser-sidebar-width, 174px) 7px minmax(0, 1fr); }
+.library-browser-sidebar { min-width: 0; min-height: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--library-browser-recessed-tone); container-type: inline-size; }
+:where(.library-browser-sidebar) button { position: relative; min-height: 36px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 0; border-bottom: 1px solid var(--library-browser-line); background: transparent; color: var(--library-browser-label-ink); cursor: pointer; text-align: left; font: var(--window-type-module); letter-spacing: 0.06em; }
+:where(.library-browser-sidebar) button::before { content: ""; position: absolute; left: -1px; inset-block: 0; width: var(--library-navigation-marker, 3px); background: transparent; }
+:where(.library-browser-sidebar) button > span { min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.library-browser-sidebar) button > span > b { min-width: 0; overflow: hidden; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+:where(.library-browser-sidebar) button i { flex: 0 0 auto; color: var(--library-browser-label-ink); font: 400 10px/1 "Inscape IBM Plex Sans Condensed", "Arial Narrow", sans-serif; }
+:where(.library-browser-sidebar) button:hover { background: var(--library-browser-hover-tone); color: var(--library-browser-ink); }
+:where(.library-browser-sidebar) button[data-active] { background: var(--library-browser-selected-tone); color: var(--library-browser-ink); font-weight: 500; }
+:where(.library-browser-sidebar) button[data-active]::before { background: var(--library-browser-ink); }
+:where(.library-browser-sidebar) button[data-drop-target] { background: var(--library-browser-selected-tone); box-shadow: inset 0 0 0 1px var(--library-browser-ink); color: var(--library-browser-ink); }
+:where(.library-browser-sidebar) button[data-drop-target]::before { background: var(--library-browser-ink); }
+.library-browser-sidebar > p { margin: 8px; color: var(--library-browser-faint); font: var(--window-type-value); letter-spacing: 0; }
+.library-browser-sidebar__category-heading { min-height: 38px; padding: 0; display: flex; align-items: stretch; border-bottom: 1px solid var(--library-browser-line-strong); background: transparent; }
+.library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; min-height: 36px; padding: 0 7px; justify-content: center; gap: 5px; border: 0; background: transparent; color: var(--library-browser-ink); }
+.library-browser-sidebar__category-heading > .library-browser-sidebar__create:hover { background: var(--library-browser-hover-tone); color: var(--library-browser-ink); }
+.library-browser-sidebar__category-heading > .library-browser-sidebar__create::before { display: none; }
+.library-browser-category-list { min-height: 0; flex: 1; overflow: auto; }
+.library-browser-category-list > button { width: 100%; }
+.library-browser-category-list > p { margin: 12px 18px; }
+.library-browser-sidebar-resize { width: 7px; min-width: 7px; padding: 0; position: relative; border: 0; border-right: 1px solid var(--library-browser-line-strong); border-left: 1px solid var(--library-browser-line); background: var(--library-browser-faceplate-tone); cursor: ew-resize; touch-action: none; }
+.library-browser-sidebar-resize::after { content: ""; position: absolute; inset: 0 2px; background: var(--library-browser-line); }
+.library-browser-sidebar-resize:hover::after,
+.library-browser-sidebar-resize:focus-visible::after { background: var(--library-browser-ink); }
+
+@container (max-width: 118px) {
+  .library-browser-sidebar__category-heading { min-height: 38px; }
+  .library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; min-height: 36px; justify-content: center; }
+  .library-browser-sidebar__category-heading > .library-browser-sidebar__create > span { display: none; }
+}
+
+@container (max-width: 76px) {
+  :where(.library-browser-sidebar) button { padding-inline: 0; justify-content: center; }
+  :where(.library-browser-sidebar) button > span { gap: 0; }
+  :where(.library-browser-sidebar) button > span > b,
+  :where(.library-browser-sidebar) button > i { display: none; }
+  .library-browser-sidebar__category-heading { padding-inline: 0; align-items: center; }
+  .library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; padding: 0; }
+}
+
+.library-browser-results { min-width: 0; min-height: 0; padding: 0 var(--chrome-padding) 20px; overflow: auto; background: var(--library-browser-results-tone); }
+.library-browser-notice { margin: 0 0 12px; padding: 8px 9px; border-left: 1px solid var(--library-browser-muted); color: var(--library-browser-label-ink); font: var(--window-type-value); letter-spacing: 0; }
+.library-browser-notice[data-error] { border-color: var(--library-browser-ink); color: var(--library-browser-ink); }
+.library-browser-status { margin: 18px 0; color: var(--library-browser-label-ink); font: var(--window-type-value); letter-spacing: 0; }
+
+.library-browser-assets { --library-browser-asset-min: 150px; --library-browser-asset-media-max: 170px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--library-browser-asset-min)), 1fr)); align-items: start; gap: 10px; }
+.library-browser-asset { min-width: 0; padding: 0; border: 1px solid var(--library-browser-line); background: var(--library-browser-frame); color: var(--library-browser-ink); cursor: pointer; text-align: left; }
+.library-browser-asset:hover { border-color: var(--library-browser-line-strong); background: var(--library-browser-hover-tone); }
+.library-browser-asset[data-selected] { border-color: var(--library-browser-ink); background: var(--library-browser-selected-tone); box-shadow: inset 0 0 0 1px var(--library-browser-ink); }
+.library-browser-asset[data-multi-selected] { background: var(--library-browser-multi-tone); box-shadow: inset 3px 0 var(--library-browser-ink), inset 0 0 0 1px var(--library-browser-ink); }
+.library-browser-asset:focus-visible { position: relative; z-index: 1; outline: 1px dashed var(--library-browser-ink); outline-offset: 3px; }
+.library-browser-asset__media { width: 100%; max-height: var(--library-browser-asset-media-max); display: grid; place-items: center; overflow: hidden; background: var(--library-browser-recessed-tone); }
+.library-browser-asset__media img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.library-browser-asset__media > span { color: var(--library-browser-faint); font: var(--window-type-label); letter-spacing: 0.06em; }
+.library-browser-asset__media > .library-browser-asset__decoded-image { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
+.library-browser-asset__record { min-width: 0; min-height: 40px; padding: 8px 9px; display: grid; align-content: center; gap: 5px; border-top: 1px solid var(--library-browser-line-strong); background: var(--library-browser-card-tone); }
+.library-browser-asset__record strong { overflow: hidden; font: 500 14px/1.35 "Inscape Sora", sans-serif; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+.library-browser-asset__record small { color: var(--library-browser-label-ink); font: var(--window-type-label); letter-spacing: 0.08em; }
+.library-browser-assets[data-size="list"] { grid-template-columns: 1fr; gap: 4px; }
+.library-browser-assets[data-size="list"] .library-browser-asset { display: grid; grid-template-columns: 68px minmax(0, 1fr); }
+.library-browser-assets[data-size="list"] .library-browser-asset__media { height: 58px; aspect-ratio: auto !important; }
+.library-browser-assets[data-size="list"] .library-browser-asset__record { border-top: 0; border-left: 1px solid var(--library-browser-line-strong); }
+@media (max-width: 720px), (max-height: 560px) {
+  .library-browser-panel { grid-template-columns: 140px minmax(0, 1fr); }
+}

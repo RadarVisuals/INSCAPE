@@ -1,0 +1,21 @@
+import { createStudioDraft } from './domain/studioComposition.js';
+import { createArticle } from '../text/domain/article.js';
+import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
+import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
+export const layersProfile = `0x${'1'.repeat(40)}`;
+export function layersDraft() {
+  const draft = createStudioDraft(layersProfile);
+  const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
+  const side = id => ({ id: `artwork:${id}`, asset: structuredClone(asset), crop: { x: .4, y: .5, zoom: 1 }, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } });
+  draft.imageModules = ['body', 'eyes'].map((id, index) => ({ id: `image:${id}`, name: index ? 'Eyes' : 'Body', width: 260, height: 220,
+    artwork: side(`${id}-1`), visibility: 'PUBLIC' }));
+  draft.shapes = [{ id: 'shape:landscape', name: 'Landscape', color: '#758278', opacity: 1, visibility: 'PUBLIC' }];
+  draft.texts = [{ id: 'text:mist', article: createArticle('Mist'), visibility: 'PUBLIC' }];
+  draft.canvas = { ...draft.canvas,
+    imageModules: [{ id: 'image:body', open: true, position: { left: 260, top: 180 } }, { id: 'image:eyes', open: true, position: { left: 380, top: 280 } }],
+    shapes: [{ id: 'shape:landscape', open: true, frame: { left: 160, top: 140, width: 540, height: 400 } }],
+    texts: [{ id: 'text:mist', open: true, frame: { left: 310, top: 230, width: 260, height: 180 } }],
+  };
+  draft.artworkLayers = ['shape:landscape', 'image:body', 'text:mist', 'image:eyes'];
+  return draft;
+}

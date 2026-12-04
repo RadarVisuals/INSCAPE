@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStudioDraft } from './domain/studioComposition.js';
+import { assertValidStudioDraft } from './domain/studioDraft.js';
+import { createArticle } from '../text/domain/article.js';
+import { createTextPresentation } from '../../publication/domain/canvasLayout.js';
+import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
+import { reconcileStudioDraftFromProfileDocument as restore } from '../../publication/domain/profileDocumentReconciliation.js';
+import { slideOf } from '../composition/cellSlides.js';
+
+const profile = '0x' + 'a'.repeat(40);
+function fixture() {
+  const draft = createStudioDraft(profile, 'bento');
+  for (const [id, visibility] of [['text:public', 'PUBLIC'], ['text:private', 'PRIVATE'], ['text:hidden', 'PUBLIC']]) {
+    draft.texts.push({ id, visibility, article: createArticle(id) });
+    draft.canvas.texts.push(createTextPresentation(id));
+    draft.artworkLayers.push(id);
+  }
+  const [visible, hidden] = draft.cells;
+  visible.members = ['text:public', 'text:private'];
+  visible.slides = [[], ['text:private']];
+  visible.fitText = ['text:private'];
+  visible.lockedMembers = ['text:private'];
+  visible.memberAnchors = [{ members: ['text:private'], alignX: 'center', alignY: 'center', paddingX: 24, paddingY: 24 }];
+  hidden.members = ['text:hidden'];
+  hidden.content = 'link:private';
+  draft.links = [{ id: 'link:private', kind: 'source', destination: null,
+    source: { profileAddress: profile, compositionId: 'composition:private', moduleId: 'text:source' } }];
+  draft.shapes.find(shape => shape.id === hidden.id).visibility = 'PRIVATE';
+  draft.canvas.lockedLayerIds = ['text:private'];
+  return assertValidStudioDraft(draft);
+}
+const publish = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft });
+
+test('publication excludes private cells and their contents; local recovery retains their records, layout and links', () => {
+  const draft = fixture(), before = structuredClone(draft), document = publish(draft);
+  assert.deepEqual(document.texts.map(item => item.id), ['text:public']);
+  assert.doesNotMatch(JSON.stringify(document), /text:private|text:hidden|link:private/);
+  const local = restore(document, draft);
+  for (const key of ['texts', 'cells', 'links', 'artworkLayers']) assert.deepEqual(local[key], draft[key]);
+  for (const key of ['texts', 'shapes', 'imageModules']) assert.deepEqual(
+    Object.fromEntries(local.canvas[key].map(item => [item.id, item])),
+    Object.fromEntries(draft.canvas[key].map(item => [item.id, item])));
+  assert.deepEqual(local.canvas.area, draft.canvas.area);
+  assert.deepEqual(local.canvas.lockedLayerIds, draft.canvas.lockedLayerIds);
+  assert.deepEqual(draft, before);
+  const fresh = restore(document);
+  assert.deepEqual(fresh.texts.map(item => item.id), ['text:public']);
+  assert.equal(Object.hasOwn(fresh, 'composition'), false);
+});
+
+test('restoring a changed public cell preserves private member slides, constraints and saved windows', () => {
+  const draft = fixture(), document = publish(draft);
+  document.cells[0].radius = 8;
+  document.cells[0].slides = [[]];
+  document.texts[0].article.title = 'New public title';
+  const local = restore(document, draft), cell = local.cells[0];
+  assert.equal(cell.radius, 8);
+  assert.equal(local.texts[0].article.title, 'New public title');
+  assert.equal(slideOf(cell, 'text:private'), 2);
+  for (const key of ['fitText', 'memberAnchors', 'lockedMembers']) assert.deepEqual(cell[key], draft.cells[0][key]);
+  assert.deepEqual(local.canvas.texts.find(item => item.id === 'text:private'), draft.canvas.texts.find(item => item.id === 'text:private'));
+  assert.doesNotThrow(() => assertValidStudioDraft(local));
+});
+
+test('linked frames and paginated text survive the same public projection and fresh recovery as cells', () => {
+  const draft = createStudioDraft(profile, 'bento');
+  for (const [id, pagination] of [['text:linked', undefined], ['text:pages', 'pages']]) {
+    draft.texts.push({ id, article: createArticle(id), visibility: 'PUBLIC', ...(pagination ? { pagination } : {}) });
+    draft.canvas.texts.push(createTextPresentation(id));
+    draft.artworkLayers.push(id);
+  }
+  draft.canvas.texts[0].frames = [{ id: 'text-frame:continued', frame: { left: 800, top: 300, width: 400, height: 300 } }];
+  const document = publish(draft), recovered = restore(document);
+  assert.deepEqual(recovered.canvas.texts, draft.canvas.texts);
+  assert.deepEqual(recovered.texts, draft.texts);
+  assert.deepEqual(recovered.cells, draft.cells);
+  assert.equal(Object.hasOwn(document, 'composition'), false);
+});

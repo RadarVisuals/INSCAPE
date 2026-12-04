@@ -1,4 +1,4 @@
-import { parseCanonicalAssetId } from '../../profileDocument/domain/assetReference.js';
+import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 import { getCanvasObjectDefinition, normalizeCanvasObjectPresentation } from './canvasObjectRegistry.js';
 
 export const CANVAS_OBJECT_ORDER_COMMAND = Object.freeze({
