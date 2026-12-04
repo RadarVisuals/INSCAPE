@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
@@ -12,7 +12,8 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const destinations = useMemo(() => canvasDestinations(selected.draft).filter(item => item.view), [selected.draft]);
   const sources = useMemo(() => canvasArtworkSources(model), [model]);
   const source = sources.find(item => item.id === sourceId);
-  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom: publishedGallery, coverOnOpen: publishedGallery });
+  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom: publishedGallery, coverOnOpen: publishedGallery, joystick: publishedGallery });
+  const alone = useTapToShowAlone(host, publishedGallery && !disabled);
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -42,7 +43,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     <div className="composition-explorer-stage">
       {railButtons}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
-        data-canvas-journey-target={moving || undefined}
+        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
         aria-describedby={helpId} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
         <CompositionOverviewPreview model={model} name={selected.name}
@@ -73,4 +74,51 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       {information}{artworkSources}
     </aside> : <><div className="composition-explorer-bottom">{information}{help}</div>{artworkSources}</>}
   </section>;
+}
+
+// On a phone one tap on the published work shows it alone, on the whole
+// screen; the next tap returns. A drag or pinch is never a tap.
+function useTapToShowAlone(host, enabled) {
+  const [alone, setAlone] = useState(false);
+  useEffect(() => {
+    const node = host.current;
+    if (!enabled || !node) { setAlone(false); return undefined; }
+    const phone = matchMedia('(max-width: 700px)');
+    const touches = new Map();
+    let tap = null;
+    const down = event => {
+      if (!node.contains(event.target)) return;
+      touches.set(event.pointerId, true);
+      tap = touches.size === 1 && phone.matches ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
+    };
+    const up = event => {
+      touches.delete(event.pointerId);
+      if (tap?.id !== event.pointerId) return;
+      const still = Math.hypot(event.clientX - tap.x, event.clientY - tap.y) < 8 && event.timeStamp - tap.time < 350;
+      tap = null;
+      if (still) setAlone(current => !current);
+    };
+    const cancel = event => { touches.delete(event.pointerId); tap = null; };
+    const escape = event => { if (event.key === 'Escape') setAlone(false); };
+    const leave = () => { if (!phone.matches) setAlone(false); };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    window.addEventListener('pointercancel', cancel, true);
+    window.addEventListener('keydown', escape);
+    phone.addEventListener('change', leave);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      window.removeEventListener('keydown', escape);
+      phone.removeEventListener('change', leave);
+    };
+  }, [host, enabled]);
+  // The header and tabs belong to the page around the Gallery.
+  useEffect(() => {
+    if (!alone) return undefined;
+    document.documentElement.dataset.galleryAlone = '';
+    return () => { delete document.documentElement.dataset.galleryAlone; };
+  }, [alone]);
+  return alone;
 }

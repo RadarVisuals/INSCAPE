@@ -118,6 +118,10 @@
 }
 @media (max-width: 700px) {
   .visitor-navigation { display: contents; }
+  /* The tabs sit at the bottom, so page tools share the brand's row. */
+  .visitor-publication:has(.visitor-toolbar-slot:not(:empty)) { --spread-height: var(--workspace-header-height); }
+  .visitor-header:has(.visitor-toolbar-slot:not(:empty)) { grid-template-rows: var(--workspace-header-height); }
+  .visitor-toolbar-slot { grid-row: 1; grid-column: 2; justify-self: end; }
 }
 .visitor-header :where(button:not([role^="menuitem"]), a) {
   appearance: none; color: inherit; background: none; font: inherit; border: 0; margin: 0; padding: 0; cursor: pointer; text-decoration: none;

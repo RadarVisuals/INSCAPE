@@ -29,7 +29,7 @@ export function spacePanIntent(event, host) {
     || target === host.ownerDocument.body || Boolean(target?.matches?.('[data-space-selectable]')) };
 }
 
-export default function useSpacePan(hostRef, disabled, { getOffset, update, onBegin, onEnd, hand = false }) {
+export default function useSpacePan(hostRef, disabled, { getOffset, update, onBegin, onEnd, hand = false, touch = true }) {
   const active = useRef(null), space = useRef(false);
   const suppressedPointer = useRef(null), beforeBegin = useRef(onBegin);
   beforeBegin.current = onBegin;
@@ -80,6 +80,7 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
   }, [hostRef, disabled, finish]);
   const begin = useCallback(event => {
     const host = hostRef.current;
+    if (!touch && event.pointerType === 'touch') return false;
     if (disabled || !(space.current || hand && isSpaceHandSurface(event.target, host)) || event.button !== 0 || active.current || !host?.contains(event.target)) return false;
     event.preventDefault(); event.stopImmediatePropagation();
     beforeBegin.current?.();
@@ -113,7 +114,7 @@ export default function useSpacePan(hostRef, disabled, { getOffset, update, onBe
     window.addEventListener('pointerup', gesture.up, true);
     window.addEventListener('pointercancel', gesture.cancel, true);
     return true;
-  }, [disabled, hand, hostRef, finish, update, getOffset]);
+  }, [disabled, hand, touch, hostRef, finish, update, getOffset]);
   useEffect(() => {
     if (disabled) return;
     // Claim camera gestures before React's capture handlers can activate or move
