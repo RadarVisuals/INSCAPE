@@ -78,7 +78,19 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     } else if (plan.from.fadeIn) {
       animations.push(node.animate([{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }], options));
     }
-    let current = true;
+    // One clock drives every part of the flight. Left to itself Safari plays the
+    // artwork's transform on the compositor and the frame's size on the main
+    // thread; the two drift apart by a frame and the artwork shudders inside
+    // its frame. Seeking all animations together keeps them in the same paint.
+    animations.forEach(animation => animation.pause());
+    let current = true, tick = 0;
+    const start = performance.now();
+    const step = now => {
+      const time = Math.max(0, Math.min(now - start, duration));
+      animations.forEach(animation => { animation.currentTime = time; });
+      if (time < duration) tick = requestAnimationFrame(step); else finish();
+    };
+    tick = requestAnimationFrame(step);
     const finish = () => {
       if (!current) return;
       current = false;
@@ -87,11 +99,10 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       latest.current.onComplete();
       if (document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
     };
-    Promise.all(animations.map(animation => animation.finished)).then(finish, () => {});
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     preference.addEventListener('change', finish);
     addEventListener('resize', finish);
-    return () => { current = false; animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
+    return () => { current = false; cancelAnimationFrame(tick); animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
   }, [plan, journey, hostRef, surface, duration]);
   if (!journey || landed) return null;
   const source = journey.source, { model, name } = source;
