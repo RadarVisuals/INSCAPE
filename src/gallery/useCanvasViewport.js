@@ -40,12 +40,13 @@ function clampOffset(offset, scale, area, size) {
   return { x: axis(offset.x, area.left, area.width, size.width), y: axis(offset.y, area.top, area.height, size.height) };
 }
 
-// A glide may move the work back towards the frame, but never further out than
-// its edges allow. An axis on which the work fits the frame does not glide.
+// A glide stops where an edge of the work meets the same edge of the frame:
+// a large work never shows emptiness beyond it, a small one never leaves the
+// frame. A glide that starts outside those limits only moves back towards them.
 function keepTowardsWork(current, wanted, scale, area, size) {
   const axis = (from, to, start, length, room) => {
-    const low = room - (start + length) * scale, high = -start * scale;
-    if (low > high) return from;
+    const a = room - (start + length) * scale, b = -start * scale;
+    const low = Math.min(a, b), high = Math.max(a, b);
     return Math.min(Math.max(high, from), Math.max(Math.min(low, from), to));
   };
   return { x: axis(current.x, wanted.x, area.left, area.width, size.width), y: axis(current.y, wanted.y, area.top, area.height, size.height) };
