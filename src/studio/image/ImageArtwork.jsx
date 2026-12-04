@@ -70,8 +70,11 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   }), recoveryHost) : null;
   if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
     dimensions={media} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
+  // The source is only given to the SVG once it is decoded. Safari does not
+  // repaint an SVG <image> that finishes loading inside a composited layer,
+  // so a cold load left the artwork empty until something else repainted.
   return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
-    <image href={status === 'ready' || !preview ? src : preview.url} x={image.left} y={image.top} width={image.width} height={image.height}
+    <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
     {status !== 'ready' && loadState.show && (!preview || status === 'failed')
