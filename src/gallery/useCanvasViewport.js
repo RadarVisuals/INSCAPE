@@ -25,7 +25,9 @@ function motionTransform(rendered, live, canvas, base) {
   return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
 }
 
-const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 620, JOYSTICK_RAMP = 120;
+// The farther the thumb moves from where it landed, the faster the camera
+// glides, up to a top speed at JOYSTICK_REACH. Small moves stay gentle.
+const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 760, JOYSTICK_REACH = 64, JOYSTICK_RAMP = 120;
 
 // The joystick never leaves the work: an axis larger than the frame stops at
 // the work's edges, and an axis that fits stays centred.
@@ -153,7 +155,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       pinch = { camera: live.current, distance: distance(a, b), middle: middle(a, b) };
     };
     // One thumb steers like a joystick: where it lands is the centre, and the
-    // camera glides at one steady speed in the direction the thumb points.
+    // camera glides in the direction the thumb points.
     let steer = null;
     const stopSteering = () => {
       if (!steer) return;
@@ -167,7 +169,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const step = Math.min(.05, (time - (steer.time ?? time)) / 1000); steer.time = time;
       if (length > JOYSTICK_DEAD_ZONE && live.current && size.current) {
         steer.since ??= time;
-        const speed = JOYSTICK_SPEED * Math.min(1, (time - steer.since) / JOYSTICK_RAMP), camera = live.current;
+        const push = Math.min(1, (length - JOYSTICK_DEAD_ZONE) / (JOYSTICK_REACH - JOYSTICK_DEAD_ZONE)) ** 1.5;
+        const speed = JOYSTICK_SPEED * push * Math.min(1, (time - steer.since) / JOYSTICK_RAMP), camera = live.current;
         const offset = clampOffset({ x: camera.offset.x - dx / length * speed * step, y: camera.offset.y - dy / length * speed * step },
           camera.scale, latest.current.area, size.current);
         if (offset.x !== camera.offset.x || offset.y !== camera.offset.y) { steer.moved = true; free({ ...camera, offset }); }
