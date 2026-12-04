@@ -5,6 +5,8 @@ import { zoomSpaceCamera } from '../studio/editor/spaceViewScale.js';
 import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../studio/editor/spaceNavigation.js';
 
 const galleryHome = Symbol('gallery home');
+// A phone turned sideways shows the published work alone on the whole screen.
+export const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
 const MAX_SCALE = 4;
@@ -21,6 +23,14 @@ function motionTransform(rendered, live, canvas, base) {
   const { e = 0, f = 0 } = base && base !== 'none' ? new DOMMatrix(base) : {};
   const left = canvas.offsetLeft + e, top = canvas.offsetTop + f;
   return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
+}
+
+// Tells the frame on which sides the work continues out of view.
+function markHiddenSides(host, area, camera, size) {
+  if (!host || !size) return;
+  const left = (area.x || 0) * camera.scale + camera.offset.x, right = left + area.width * camera.scale;
+  const sides = [left < -1 && 'left', right > size.width + 1 && 'right'].filter(Boolean).join(' ');
+  if (sides) host.dataset.hiddenSides = sides; else delete host.dataset.hiddenSides;
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -52,10 +62,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (node && resting.current !== null) node.style.transform = resting.current;
     resting.current = null;
     rendered.current = next;
+    markHiddenSides(hostRef.current, latest.current.area, next, size.current);
     // Inside a layout effect React already renders before paint, and refuses flushSync.
     if (measuring.current) setCamera(next);
     else flushSync(() => setCamera(next));
-  }, [layer]);
+  }, [hostRef, layer]);
   // Show a camera immediately by moving what is already drawn.
   const show = useCallback((next, { rest = false } = {}) => {
     if (!next) return;
@@ -96,8 +107,10 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stop();
       const previous = size.current || memory.current?.size; size.current = next;
       if (fitTarget.current === galleryHome) {
-        const area = latest.current.area;
-        const scale = Math.max(next.width / area.width, next.height / area.height);
+        // Upright, the work fills the frame and a wide scene becomes a panorama
+        // to look through; turned sideways, the whole work is shown.
+        const area = latest.current.area, whole = matchMedia(LANDSCAPE_PHONE).matches;
+        const scale = (whole ? Math.min : Math.max)(next.width / area.width, next.height / area.height);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }

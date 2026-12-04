@@ -227,4 +227,19 @@
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }
   [data-gallery-alone] .visitor-header { visibility: hidden; }
+  /* A soft edge shows that a wide scene continues beyond the frame. */
+  .composition-overview[data-published-gallery] .composition-explorer-viewport:is([data-hidden-sides~='left'], [data-hidden-sides~='right'])::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to right, var(--edge-left, transparent), transparent 36px, transparent calc(100% - 36px), var(--edge-right, transparent));
+  }
+  .composition-overview[data-published-gallery] .composition-explorer-viewport[data-hidden-sides~='left'] { --edge-left: color-mix(in srgb, var(--interface-environment) 85%, transparent); }
+  .composition-overview[data-published-gallery] .composition-explorer-viewport[data-hidden-sides~='right'] { --edge-right: color-mix(in srgb, var(--interface-environment) 85%, transparent); }
+}
+/* Sideways, the published work fills the whole screen (useCanvasViewport). */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
+    position: fixed; inset: 0; z-index: 95; width: auto; height: auto; aspect-ratio: auto;
+    border: 0; border-radius: 0; background: var(--interface-environment);
+  }
+  :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
 }
