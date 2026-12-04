@@ -206,3 +206,42 @@
   .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='index'] { left: 0; right: auto; }
   .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='info'] { right: 0; left: auto; }
 }
+
+/* On a phone the published viewer is the work: edge to edge between the header
+   and the tabs, with only the camera points beneath it. One tap shows the work
+   alone on the whole screen; another tap brings everything back. */
+@media (max-width: 700px) {
+  .composition-overview[data-published-gallery][data-layout='list'] { padding: 0; }
+  .composition-overview[data-published-gallery] .gallery-rail-toggle,
+  .composition-overview[data-published-gallery] .composition-explorer-zoom,
+  .composition-overview[data-published-gallery] .visitor-canvas-actions { display: none; }
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
+    height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px); aspect-ratio: auto;
+    border: 0; border-radius: 0;
+  }
+  .composition-overview[data-published-gallery] .composition-explorer-controls { display: flex; justify-content: center; height: 48px; padding: 0; }
+  .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
+  .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
+  .composition-overview[data-published-gallery] :is(.visitor-work-details, .composition-index-sidebar) { padding-inline: 16px; }
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport[data-alone] {
+    position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
+  }
+  [data-gallery-alone] .visitor-header { visibility: hidden; }
+}
+/* Sideways, the published work fills the whole screen (useCanvasViewport). */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
+    position: fixed; inset: 0; z-index: 95; width: auto; height: auto; aspect-ratio: auto;
+    border: 0; border-radius: 0; background: var(--interface-environment);
+  }
+  :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
+}
+/* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
+.canvas-joystick {
+  position: absolute; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.canvas-joystick::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: rgb(255 255 255 / .42); transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
