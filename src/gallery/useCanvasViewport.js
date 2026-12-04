@@ -12,12 +12,15 @@ const MAX_SCALE = 4;
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
 // (one CSS transform). React draws the scape again once, when the camera rests.
 // Redrawing every artwork on each frame made zooming stutter, above all on phones.
-function motionTransform(rendered, live) {
-  if (!rendered || !live) return '';
+// The drawn canvas moves, not its frame: the frame clips, and scaling the
+// frame would shrink only the part that was in view.
+function motionTransform(rendered, live, canvas, base) {
   const ratio = live.scale / rendered.scale;
   const x = live.offset.x - rendered.offset.x * ratio, y = live.offset.y - rendered.offset.y * ratio;
-  if (Math.abs(ratio - 1) < 1e-9 && Math.abs(x) < 1e-6 && Math.abs(y) < 1e-6) return '';
-  return `matrix(${ratio},0,0,${ratio},${x},${y})`;
+  if (Math.abs(ratio - 1) < 1e-9 && Math.abs(x) < 1e-6 && Math.abs(y) < 1e-6) return base;
+  const { e = 0, f = 0 } = base && base !== 'none' ? new DOMMatrix(base) : {};
+  const left = canvas.offsetLeft + e, top = canvas.offsetTop + f;
+  return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -33,7 +36,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const zoomTarget = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, disabled };
 
-  const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview'), [hostRef]);
+  const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
+  const resting = useRef(null);
   const remember = useCallback(next => {
     memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current,
       cameraPointId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
@@ -45,7 +49,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const next = live.current;
     if (!next || next === rendered.current) return;
     const node = layer();
-    if (node) Object.assign(node.style, { transform: '', willChange: '' });
+    if (node && resting.current !== null) node.style.transform = resting.current;
+    resting.current = null;
     rendered.current = next;
     // Inside a layout effect React already renders before paint, and refuses flushSync.
     if (measuring.current) setCamera(next);
@@ -57,7 +62,10 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     live.current = next; remember(next);
     if (!rendered.current) { settle(); return; }
     const node = layer();
-    if (node) Object.assign(node.style, { transformOrigin: '0 0', willChange: 'transform', transform: motionTransform(rendered.current, next) });
+    if (node) {
+      if (resting.current === null) resting.current = node.style.transform;
+      node.style.transform = motionTransform(rendered.current, next, node, resting.current);
+    }
     clearTimeout(settleTimer.current);
     if (rest) settle();
     else settleTimer.current = setTimeout(settle, SETTLE_DELAY);

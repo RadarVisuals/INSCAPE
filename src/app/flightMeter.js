@@ -14,7 +14,7 @@ const box = element => {
 
 function write(text) {
   lines.push(`${String(round(performance.now() - start)).padStart(6)} ${text}`);
-  if (lines.length > 28) lines.shift();
+  if (lines.length > 64) return;
   if (panel) panel.textContent = lines.join('\n');
 }
 
@@ -26,7 +26,9 @@ function watchFrames(duration = 900) {
     const art = flight?.querySelector('.composition-overview-canvas');
     const viewer = document.querySelector('.composition-explorer-viewport');
     const live = viewer?.querySelector(':scope > .composition-overview-preview .composition-overview-canvas');
-    const state = `F ${box(flight)} A ${box(art)} | V ${box(viewer)} L ${box(live)} o${live ? getComputedStyle(live.closest('.composition-overview-preview')).opacity : '-'}`;
+    const running = document.getAnimations().filter(animation => animation.playState === 'running')
+      .map(animation => `${String(animation.effect?.pseudoElement || animation.effect?.target?.className?.baseVal || animation.effect?.target?.className || '').replace('composition-overview-', '').split(' ')[0].slice(0, 18)}@${round(animation.currentTime)}`).join(' ');
+    const state = `${running ? `[${running}] ` : ''}F ${box(flight)} A ${box(art)} | V ${box(viewer)} L ${box(live)} o${live ? getComputedStyle(live.closest('.composition-overview-preview')).opacity : '-'}`;
     if (state !== last) write(state);
     last = state;
     if (performance.now() < end) requestAnimationFrame(step);
@@ -37,18 +39,18 @@ function watchFrames(duration = 900) {
 export function startFlightMeter() {
   panel = document.createElement('pre');
   Object.assign(panel.style, { position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '99999', margin: '0', padding: '4px',
-    maxHeight: '42vh', overflow: 'hidden', background: 'rgba(0,0,0,.82)', color: '#7CFC9A', font: '9px/1.25 var(--font-technical)', pointerEvents: 'none', whiteSpace: 'pre-wrap' });
+    maxHeight: '62vh', overflow: 'hidden', background: 'rgba(0,0,0,.82)', color: '#7CFC9A', font: '8px/1.2 var(--font-technical)', pointerEvents: 'none', whiteSpace: 'pre-wrap' });
   document.body.append(panel);
   write(`meter on, ${innerWidth}x${innerHeight}, vv ${round(visualViewport?.height || 0)}`);
   addEventListener('resize', () => write(`window resize ${innerWidth}x${innerHeight} vv ${round(visualViewport?.height || 0)}`));
   visualViewport?.addEventListener('resize', () => write(`visualViewport ${round(visualViewport.width)}x${round(visualViewport.height)}`));
+  addEventListener('click', () => { lines.length = 0; write('click'); watchFrames(1600); }, true);
   const animate = Element.prototype.animate;
   Element.prototype.animate = function (keyframes, options) {
     const name = String(this.className?.baseVal ?? this.className).split(' ')[0];
     if (/journey|overview-canvas|overview-preview/u.test(name)) {
       const ends = [keyframes[0], keyframes[keyframes.length - 1]].map(frame => frame.transform || `${frame.left},${frame.top} ${frame.width || ''}`);
       write(`animate ${name} ${options?.duration}ms ${ends.join(' -> ')}`);
-      if (name === 'owner-canvas-journey') watchFrames();
     }
     return animate.call(this, keyframes, options);
   };
