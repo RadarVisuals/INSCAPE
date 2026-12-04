@@ -227,13 +227,6 @@
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }
   [data-gallery-alone] .visitor-header { visibility: hidden; }
-  /* A soft edge shows that a wide scene continues beyond the frame. */
-  .composition-overview[data-published-gallery] .composition-explorer-viewport:is([data-hidden-sides~='left'], [data-hidden-sides~='right'])::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to right, var(--edge-left, transparent), transparent 36px, transparent calc(100% - 36px), var(--edge-right, transparent));
-  }
-  .composition-overview[data-published-gallery] .composition-explorer-viewport[data-hidden-sides~='left'] { --edge-left: color-mix(in srgb, var(--interface-environment) 85%, transparent); }
-  .composition-overview[data-published-gallery] .composition-explorer-viewport[data-hidden-sides~='right'] { --edge-right: color-mix(in srgb, var(--interface-environment) 85%, transparent); }
 }
 /* Sideways, the published work fills the whole screen (useCanvasViewport). */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
@@ -242,4 +235,13 @@
     border: 0; border-radius: 0; background: var(--interface-environment);
   }
   :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
+}
+/* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
+.canvas-joystick {
+  position: absolute; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.canvas-joystick::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: rgb(255 255 255 / .42); transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
 }

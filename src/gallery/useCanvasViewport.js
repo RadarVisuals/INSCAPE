@@ -25,12 +25,15 @@ function motionTransform(rendered, live, canvas, base) {
   return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
 }
 
-// Tells the frame on which sides the work continues out of view.
-function markHiddenSides(host, area, camera, size) {
-  if (!host || !size) return;
-  const left = (area.x || 0) * camera.scale + camera.offset.x, right = left + area.width * camera.scale;
-  const sides = [left < -1 && 'left', right > size.width + 1 && 'right'].filter(Boolean).join(' ');
-  if (sides) host.dataset.hiddenSides = sides; else delete host.dataset.hiddenSides;
+const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 620, JOYSTICK_RAMP = 120;
+
+// Keeps a wider-than-frame work covering the frame; a narrower axis stays put.
+function clampOffset(offset, scale, area, size) {
+  const axis = (value, start, length, room) => {
+    const low = room - (start + length) * scale, high = -start * scale;
+    return low > high ? value : Math.min(high, Math.max(low, value));
+  };
+  return { x: axis(offset.x, area.x || 0, area.width, size.width), y: axis(offset.y, area.y || 0, area.height, size.height) };
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -38,13 +41,13 @@ const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
-export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen }) {
+export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick }) {
   const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
   const live = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
   const measuring = useRef(false), cancelPanRef = useRef(() => {});
   const fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
-  const latest = useRef(null); latest.current = { area, destinations, disabled };
+  const latest = useRef(null); latest.current = { area, destinations, disabled, joystick };
 
   const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
   const resting = useRef(null);
@@ -62,11 +65,10 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (node && resting.current !== null) node.style.transform = resting.current;
     resting.current = null;
     rendered.current = next;
-    markHiddenSides(hostRef.current, latest.current.area, next, size.current);
     // Inside a layout effect React already renders before paint, and refuses flushSync.
     if (measuring.current) setCamera(next);
     else flushSync(() => setCamera(next));
-  }, [hostRef, layer]);
+  }, [layer]);
   // Show a camera immediately by moving what is already drawn.
   const show = useCallback((next, { rest = false } = {}) => {
     if (!next) return;
@@ -149,14 +151,53 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       cancelPanRef.current(); stop(); release();
       pinch = { camera: live.current, distance: distance(a, b), middle: middle(a, b) };
     };
+    // One thumb steers like a joystick: where it lands is the centre, and the
+    // camera glides at one steady speed in the direction the thumb points.
+    let steer = null;
+    const stopSteering = () => {
+      if (!steer) return;
+      cancelAnimationFrame(steer.frame); steer.ring?.remove();
+      const moved = steer.moved; steer = null;
+      if (moved) settle();
+    };
+    const glide = time => {
+      if (!steer) return;
+      const { origin, point } = steer, dx = point.x - origin.x, dy = point.y - origin.y, length = Math.hypot(dx, dy);
+      const step = Math.min(.05, (time - (steer.time ?? time)) / 1000); steer.time = time;
+      if (length > JOYSTICK_DEAD_ZONE && live.current && size.current) {
+        steer.since ??= time;
+        const speed = JOYSTICK_SPEED * Math.min(1, (time - steer.since) / JOYSTICK_RAMP), camera = live.current;
+        const offset = clampOffset({ x: camera.offset.x - dx / length * speed * step, y: camera.offset.y - dy / length * speed * step },
+          camera.scale, latest.current.area, size.current);
+        if (offset.x !== camera.offset.x || offset.y !== camera.offset.y) { steer.moved = true; free({ ...camera, offset }); }
+      } else steer.since = null;
+      steer.frame = requestAnimationFrame(glide);
+    };
     const down = event => {
       if (event.pointerType !== 'touch' || !host.contains(event.target) || host.closest('[inert]')) return;
       touches.set(event.pointerId, local(event));
-      if (touches.size === 2) { event.preventDefault(); start(); }
+      if (touches.size === 2) { event.preventDefault(); stopSteering(); start(); return; }
+      if (latest.current.joystick && touches.size === 1) steer = { id: event.pointerId, origin: local(event), point: local(event), active: false };
     };
     const move = event => {
       if (!touches.has(event.pointerId)) return;
       touches.set(event.pointerId, local(event));
+      if (steer?.id === event.pointerId) {
+        event.preventDefault();
+        steer.point = local(event);
+        if (!steer.active && distance(steer.origin, steer.point) > JOYSTICK_DEAD_ZONE) {
+          steer.active = true; stop();
+          steer.ring = Object.assign(document.createElement('span'), { className: 'canvas-joystick' });
+          Object.assign(steer.ring.style, { left: `${steer.origin.x}px`, top: `${steer.origin.y}px` });
+          host.append(steer.ring);
+          steer.frame = requestAnimationFrame(glide);
+        }
+        if (steer.ring) {
+          const dx = steer.point.x - steer.origin.x, dy = steer.point.y - steer.origin.y, reach = Math.min(1, 22 / Math.max(1, Math.hypot(dx, dy)));
+          steer.ring.style.setProperty('--thumb-x', `${dx * reach}px`); steer.ring.style.setProperty('--thumb-y', `${dy * reach}px`);
+        }
+        return;
+      }
       if (!pinch || touches.size < 2) return;
       event.preventDefault();
       const [a, b] = [...touches.values()], centre = middle(a, b);
@@ -166,6 +207,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     };
     const up = event => {
       if (!touches.delete(event.pointerId)) return;
+      if (steer?.id === event.pointerId) stopSteering();
       if (pinch && touches.size < 2) { pinch = null; settle(); }
     };
     window.addEventListener('pointerdown', down, true);
@@ -177,12 +219,13 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       window.removeEventListener('pointermove', move, true);
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', up, true);
+      stopSteering();
     };
-  }, [hostRef, disabled, stop, release, show, settle, minimumScale]);
+  }, [hostRef, disabled, stop, release, show, free, settle, minimumScale]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,
-    { getOffset, update: updateOffset, onBegin: stop, onEnd: settle, hand: true });
+    { getOffset, update: updateOffset, onBegin: stop, onEnd: settle, hand: true, touch: !joystick });
   cancelPanRef.current = cancelPan;
   const zoom = useCallback((factor, anchor, stepped = true) => {
     if (latest.current.disabled || !live.current || !size.current) return;
