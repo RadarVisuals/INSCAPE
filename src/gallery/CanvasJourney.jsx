@@ -3,6 +3,15 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 
 const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
+const flightSamples = 24;
+
+// cubic-bezier(.4, 0, .2, 1), solved for x so the samples follow the curve.
+function easeOut(time) {
+  const curve = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let low = 0, high = 1;
+  for (let step = 0; step < 20; step++) { const middle = (low + high) / 2; if (curve(middle, .4, .2) < time) low = middle; else high = middle; }
+  return curve((low + high) / 2, 0, 1);
+}
 
 // The public Gallery uses the same measured artwork for layout and editor transitions.
 export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onSourceReady, onComplete }) {
@@ -38,13 +47,6 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     if (!plan) return;
     const node = surface.current, canvas = node.querySelector('.composition-overview-canvas');
     const baseScale = parseFloat(canvas.style.width) / journey.source.model.area.width;
-    const frame = value => ({ left: `${value.frame.left}px`, top: `${value.frame.top}px`, width: `${value.frame.width}px`,
-      height: `${value.frame.height}px`, borderRadius: `${value.radius}px`, boxShadow: value.shadow || 'none',
-      backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
-    // The preview owns its resting layout; motion projects that painted size.
-    // Deriving this from the surface also keeps nonnative miniatures consistent.
-    const paint = value => ({ left: `${value.paint.left}px`, top: `${value.paint.top}px`,
-      transform: `scale(${value.paint.scale / baseScale})` });
     const options = { duration, fill: 'both' };
     const ease = 'cubic-bezier(.4,0,.2,1)';
     // Hold the frame still at the Studio end while the two versions exchange paint.
@@ -54,8 +56,27 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       if (plan.blend === 'editor') return [{ ...from, easing: ease }, { ...to, offset: .76 }, to];
       return [{ ...from, easing: ease }, to];
     };
-    const animations = [node.animate(move(frame), options), canvas.animate(move(paint), options)];
-    animations.push(canvas.parentElement.animate(move(value => value.mount || bareMount), options));
+    // The flight rests at its destination and only transforms move it, so the
+    // compositor paints every frame without layout. The frame scales unevenly
+    // when its shape changes; the artwork carries the inverse scale, so it stays
+    // in proportion. Both follow the same dense samples and so cannot drift.
+    const progress = time => plan.blend === 'overview' ? (time < .22 ? 0 : easeOut((time - .22) / .78))
+      : plan.blend === 'editor' ? (time < .76 ? easeOut(time / .76) : 1) : easeOut(time);
+    const rest = plan.to.frame, left = canvas.offsetLeft, top = canvas.offsetTop;
+    const frames = [], paints = [];
+    for (let index = 0; index <= flightSamples; index++) {
+      const offset = index / flightSamples, amount = progress(offset), mix = (a, b) => a + (b - a) * amount;
+      const width = mix(plan.from.frame.width, rest.width), height = mix(plan.from.frame.height, rest.height);
+      const x = width / rest.width, y = height / rest.height, scale = mix(plan.from.paint.scale, plan.to.paint.scale) / baseScale;
+      frames.push({ offset, transform: `translate(${mix(plan.from.frame.left, rest.left) - rest.left}px, ${mix(plan.from.frame.top, rest.top) - rest.top}px) scale(${x}, ${y})` });
+      paints.push({ offset, transform: `translate(${mix(plan.from.paint.left, plan.to.paint.left) / x - left}px, ${mix(plan.from.paint.top, plan.to.paint.top) / y - top}px) scale(${scale / x}, ${scale / y})` });
+    }
+    const linear = { ...options, easing: 'linear' };
+    const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
+    const surfaceStyle = value => ({ backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
+    if (surfaceStyle(plan.from).backgroundColor !== surfaceStyle(plan.to).backgroundColor) animations.push(node.animate(move(surfaceStyle), options));
+    const mount = value => value.mount || bareMount;
+    if (JSON.stringify(mount(plan.from)) !== JSON.stringify(mount(plan.to))) animations.push(canvas.parentElement.animate(move(mount), options));
     if (journey.direction === 'grid' || journey.direction === 'list' || plan.from.fadeIn) {
       const selector = hostRef.current?.dataset.layout === 'grid' ? '.composition-overview-grid-host'
         : '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle';
@@ -78,19 +99,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     } else if (plan.from.fadeIn) {
       animations.push(node.animate([{ opacity: 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }], options));
     }
-    // One clock drives every part of the flight. Left to itself Safari plays the
-    // artwork's transform on the compositor and the frame's size on the main
-    // thread; the two drift apart by a frame and the artwork shudders inside
-    // its frame. Seeking all animations together keeps them in the same paint.
-    animations.forEach(animation => animation.pause());
-    let current = true, tick = 0;
-    const start = performance.now();
-    const step = now => {
-      const time = Math.max(0, Math.min(now - start, duration));
-      animations.forEach(animation => { animation.currentTime = time; });
-      if (time < duration) tick = requestAnimationFrame(step); else finish();
-    };
-    tick = requestAnimationFrame(step);
+    let current = true;
     const finish = () => {
       if (!current) return;
       current = false;
@@ -99,16 +108,17 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       latest.current.onComplete();
       if (document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
     };
+    Promise.all(animations.map(animation => animation.finished)).then(finish, () => {});
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     preference.addEventListener('change', finish);
     addEventListener('resize', finish);
-    return () => { current = false; cancelAnimationFrame(tick); animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
+    return () => { current = false; animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
   }, [plan, journey, hostRef, surface, duration]);
   if (!journey || landed) return null;
   const source = journey.source, { model, name } = source;
   const scale = plan?.scale || source.paint.scale;
   return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
-    style={{ opacity: source.fadeIn ? 0 : undefined, left: source.frame.left, top: source.frame.top, width: source.frame.width, height: source.frame.height, borderRadius: source.radius, boxShadow: source.shadow, background: journey.address && journey.direction === 'overview' ? 'transparent' : source.background }}>
+    style={{ opacity: source.fadeIn ? 0 : undefined, ...(plan?.to || source).frame, borderRadius: (plan?.to || source).radius, boxShadow: (plan?.to || source).shadow, transformOrigin: '0 0', background: journey.address && journey.direction === 'overview' ? 'transparent' : source.background }}>
     <CompositionOverviewPreview model={model} name={name} viewport={plan?.to.frame || source.frame}
       mountStyle={source.mount} camera={{ scale, offset: { x: source.paint.left - model.area.left * scale, y: source.paint.top - model.area.top * scale } }} presenting />
   </div>;
