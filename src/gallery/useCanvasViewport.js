@@ -27,11 +27,12 @@ function motionTransform(rendered, live, canvas, base) {
 
 const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 620, JOYSTICK_RAMP = 120;
 
-// Keeps a wider-than-frame work covering the frame; a narrower axis stays put.
+// The joystick never leaves the work: an axis larger than the frame stops at
+// the work's edges, and an axis that fits stays centred.
 function clampOffset(offset, scale, area, size) {
   const axis = (value, start, length, room) => {
     const low = room - (start + length) * scale, high = -start * scale;
-    return low > high ? value : Math.min(high, Math.max(low, value));
+    return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
   };
   return { x: axis(offset.x, area.x || 0, area.width, size.width), y: axis(offset.y, area.y || 0, area.height, size.height) };
 }
