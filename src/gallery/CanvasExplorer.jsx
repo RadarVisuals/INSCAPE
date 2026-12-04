@@ -114,5 +114,11 @@ function useTapToShowAlone(host, enabled) {
       phone.removeEventListener('change', leave);
     };
   }, [host, enabled]);
+  // The header and tabs belong to the page around the Gallery.
+  useEffect(() => {
+    if (!alone) return undefined;
+    document.documentElement.dataset.galleryAlone = '';
+    return () => { delete document.documentElement.dataset.galleryAlone; };
+  }, [alone]);
   return alone;
 }
