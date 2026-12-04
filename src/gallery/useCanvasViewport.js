@@ -34,7 +34,7 @@ function clampOffset(offset, scale, area, size) {
     const low = room - (start + length) * scale, high = -start * scale;
     return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
   };
-  return { x: axis(offset.x, area.x || 0, area.width, size.width), y: axis(offset.y, area.y || 0, area.height, size.height) };
+  return { x: axis(offset.x, area.left, area.width, size.width), y: axis(offset.y, area.top, area.height, size.height) };
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
