@@ -26,9 +26,12 @@ function watchFrames(duration = 900) {
     const art = flight?.querySelector('.composition-overview-canvas');
     const viewer = document.querySelector('.composition-explorer-viewport');
     const live = viewer?.querySelector(':scope > .composition-overview-preview .composition-overview-canvas');
-    const running = document.getAnimations().filter(animation => animation.playState === 'running')
-      .map(animation => `${String(animation.effect?.pseudoElement || animation.effect?.target?.className?.baseVal || animation.effect?.target?.className || '').replace('composition-overview-', '').split(' ')[0].slice(0, 18)}@${round(animation.currentTime)}`).join(' ');
-    const state = `${running ? `[${running}] ` : ''}F ${box(flight)} A ${box(art)} | V ${box(viewer)} L ${box(live)} o${live ? getComputedStyle(live.closest('.composition-overview-preview')).opacity : '-'}`;
+    const active = document.getAnimations().filter(animation => animation.playState === 'running');
+    const pseudo = active.filter(animation => animation.effect?.pseudoElement).length;
+    const named = [...new Set(active.filter(animation => !animation.effect?.pseudoElement)
+      .map(animation => String(animation.effect?.target?.className?.baseVal ?? animation.effect?.target?.className ?? '').replace(/composition-overview-|owner-canvas-/gu, '').split(' ')[0].slice(0, 10)))];
+    const running = `${pseudo ? `vt${pseudo} ` : ''}${named.join(',')}${active[0] ? '@' + round(active[0].currentTime) : ''}`;
+    const state = `${active.length ? `[${running}] ` : ''}F ${box(flight)} A ${box(art)} | V ${box(viewer)} L ${box(live)} o${live ? getComputedStyle(live.closest('.composition-overview-preview')).opacity : '-'}`;
     if (state !== last) write(state);
     last = state;
     if (performance.now() < end) requestAnimationFrame(step);
