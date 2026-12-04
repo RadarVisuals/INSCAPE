@@ -57,7 +57,7 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
       setFlight(motion ? { direction: next.layout, source, clipTop: host.getBoundingClientRect().top } : null);
       onViewChange(next);
     };
-    if (!motion || journey || !document.startViewTransition || !globalThis.ViewTransition?.prototype
+    if (!motion || journey || new URLSearchParams(location.search).has('novt') || !document.startViewTransition || !globalThis.ViewTransition?.prototype
       || !('types' in ViewTransition.prototype) || document.activeViewTransition) { depart(); return; }
 
     // Snapshot only the departing controls. The measured canvas stays live.

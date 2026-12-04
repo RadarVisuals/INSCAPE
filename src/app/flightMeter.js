@@ -66,6 +66,15 @@ export function startFlightMeter() {
     document.startViewTransition = options => {
       write('view transition start');
       const transition = begin(options);
+      transition.ready.then(() => {
+        for (const animation of document.documentElement.getAnimations({ subtree: true })) {
+          const target = animation.effect?.pseudoElement;
+          if (!target) continue;
+          const frames = animation.effect.getKeyframes();
+          const ends = [frames[0], frames[frames.length - 1]].map(frame => frame.transform || frame.width && `${frame.width}x${frame.height}` || frame.opacity || '');
+          write(`vt ${target} ${animation.animationName || ''} ${round(animation.effect.getTiming().duration)}ms ${ends.join(' -> ')}`);
+        }
+      }, () => {});
       transition.finished.then(() => write('view transition end'), () => write('view transition skipped'));
       return transition;
     };
