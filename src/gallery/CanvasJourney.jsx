@@ -71,6 +71,11 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       frames.push({ offset, transform: `translate(${mix(plan.from.frame.left, rest.left) - rest.left}px, ${mix(plan.from.frame.top, rest.top) - rest.top}px) scale(${x}, ${y})` });
       paints.push({ offset, transform: `translate(${mix(plan.from.paint.left, plan.to.paint.left) / x - left}px, ${mix(plan.from.paint.top, plan.to.paint.top) / y - top}px) scale(${scale / x}, ${scale / y})` });
     }
+    // Safari can paint a frame before or after a compositor animation without
+    // applying it. Underneath, the flight therefore always shows the pose of the
+    // current end: the tile when it starts, the destination once it lands.
+    const pose = index => { node.style.transform = frames[index].transform; canvas.style.transform = paints[index].transform; };
+    pose(0);
     const linear = { ...options, easing: 'linear' };
     const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
     const surfaceStyle = value => ({ backgroundColor: plan.blend === 'overview' && value === plan.from ? 'transparent' : value.background });
@@ -103,6 +108,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     const finish = () => {
       if (!current) return;
       current = false;
+      pose(flightSamples);
       setLanded(true);
       setPlan(null);
       latest.current.onComplete();
