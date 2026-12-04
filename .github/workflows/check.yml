@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   check:
+    # This name is the required check for merging into main.
+    name: Source, tests and production build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
