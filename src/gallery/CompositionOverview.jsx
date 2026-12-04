@@ -161,7 +161,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
     onCancel={closeForm} onSave={thumbnailCrop => { onSave({ name: selected.name, introduction: selected.introduction, thumbnailCrop }); closeForm(); }} /></Suspense>
     : editKind ? <CompositionDetailsForm key={selected.id} selected={selected} onCancel={closeForm}
       onSave={details => { onSave(details); closeForm(); }} /> : null);
-  const gridRequested = layoutFlight.requestedLayout === 'grid';
+  const gridRequested = view.layout === 'grid';
   const LayoutIcon = gridRequested ? List : LayoutGrid;
   const layoutSwitch = visitorHeader && <button type="button" className="workspace-theme-button gallery-layout-switch" disabled={Boolean(editing || arranging)}
         aria-label={gridRequested ? 'Show one at a time' : 'Show all as a grid'} title={gridRequested ? 'One at a time' : 'Grid'}

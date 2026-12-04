@@ -7,7 +7,10 @@ import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../art
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
-import { usePreparedImageArtwork } from './usePreparedImageArtwork.js';
+
+// Sources decoded once in this page. A copy of an artwork (a tile flying to the
+// viewer) then paints at once instead of starting empty.
+const decodedSources = new Set();
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
@@ -24,10 +27,9 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
-  const [loadState, setLoadState] = useState({ status: 'loading', show: false });
-  const raster = usePreparedImageArtwork(src, !pending && !svg && !inspecting && loadState.status === 'ready');
+  const [loadState, setLoadState] = useState(() => ({ status: decodedSources.has(src) ? 'ready' : 'loading', show: false }));
   useEffect(() => {
-    if (pending || svg) return undefined;
+    if (pending || svg || decodedSources.has(src)) return undefined;
     let active = true;
     setLoadState({ status: 'loading', show: false });
     const image = new Image(); image.decoding = 'async'; image.src = src;
@@ -41,7 +43,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
       if (status === 'failed') image.removeAttribute('src');
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => finish('ready')).catch(() => finish('failed'));
+    image.decode().then(() => { decodedSources.add(src); finish('ready'); }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
@@ -72,8 +74,11 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   }), recoveryHost) : null;
   if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
     dimensions={media} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
+  // The source is only given to the SVG once it is decoded. Safari does not
+  // repaint an SVG <image> that finishes loading inside a composited layer,
+  // so a cold load left the artwork empty until something else repainted.
   return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
-    <image ref={raster} href={status === 'ready' || !preview ? src : preview.url} x={image.left} y={image.top} width={image.width} height={image.height}
+    <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
     {status !== 'ready' && loadState.show && (!preview || status === 'failed')
