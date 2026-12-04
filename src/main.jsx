@@ -5,6 +5,9 @@ import App from './app/App.jsx';
 import './app/theme/index.css';
 import './app/theme/interfaceTheme.js';
 
+// TEMPORARY (branch mobiel-gallery): diagnosing the Gallery flight in Safari.
+if (new URLSearchParams(location.search).get('meter') === '1') import('./app/flightMeter.js').then(module => module.startFlightMeter());
+
 if (import.meta.env.PROD) {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();

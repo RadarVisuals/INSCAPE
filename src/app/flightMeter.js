@@ -1,0 +1,73 @@
+// TEMPORARY (branch mobiel-gallery): open the Gallery with ?meter=1 to see, on
+// screen, what happens while a scape flies from the grid into the viewer. Only
+// for diagnosing Safari; remove before merging.
+const lines = [];
+const start = performance.now();
+let panel = null;
+
+const round = value => Math.round(value);
+const box = element => {
+  if (!element?.isConnected) return '-';
+  const rect = element.getBoundingClientRect();
+  return `${round(rect.left)},${round(rect.top)} ${round(rect.width)}x${round(rect.height)}`;
+};
+
+function write(text) {
+  lines.push(`${String(round(performance.now() - start)).padStart(6)} ${text}`);
+  if (lines.length > 28) lines.shift();
+  if (panel) panel.textContent = lines.join('\n');
+}
+
+function watchFrames(duration = 900) {
+  const end = performance.now() + duration;
+  let last = '';
+  const step = () => {
+    const flight = document.querySelector('.owner-canvas-journey');
+    const art = flight?.querySelector('.composition-overview-canvas');
+    const viewer = document.querySelector('.composition-explorer-viewport');
+    const live = viewer?.querySelector(':scope > .composition-overview-preview .composition-overview-canvas');
+    const state = `F ${box(flight)} A ${box(art)} | V ${box(viewer)} L ${box(live)} o${live ? getComputedStyle(live.closest('.composition-overview-preview')).opacity : '-'}`;
+    if (state !== last) write(state);
+    last = state;
+    if (performance.now() < end) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+export function startFlightMeter() {
+  panel = document.createElement('pre');
+  Object.assign(panel.style, { position: 'fixed', left: '0', right: '0', bottom: '0', zIndex: '99999', margin: '0', padding: '4px',
+    maxHeight: '42vh', overflow: 'hidden', background: 'rgba(0,0,0,.82)', color: '#7CFC9A', font: '9px/1.25 var(--font-technical)', pointerEvents: 'none', whiteSpace: 'pre-wrap' });
+  document.body.append(panel);
+  write(`meter on, ${innerWidth}x${innerHeight}, vv ${round(visualViewport?.height || 0)}`);
+  addEventListener('resize', () => write(`window resize ${innerWidth}x${innerHeight} vv ${round(visualViewport?.height || 0)}`));
+  visualViewport?.addEventListener('resize', () => write(`visualViewport ${round(visualViewport.width)}x${round(visualViewport.height)}`));
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (keyframes, options) {
+    const name = String(this.className?.baseVal ?? this.className).split(' ')[0];
+    if (/journey|overview-canvas|overview-preview/u.test(name)) {
+      const ends = [keyframes[0], keyframes[keyframes.length - 1]].map(frame => frame.transform || `${frame.left},${frame.top} ${frame.width || ''}`);
+      write(`animate ${name} ${options?.duration}ms ${ends.join(' -> ')}`);
+      if (name === 'owner-canvas-journey') watchFrames();
+    }
+    return animate.call(this, keyframes, options);
+  };
+  new MutationObserver(records => {
+    for (const record of records) {
+      const target = record.target;
+      if (record.type === 'attributes' && target.classList?.contains('composition-explorer-viewport')) write(`camera ${Number(target.dataset.cameraScale).toFixed(3)} @ ${round(target.dataset.cameraX)},${round(target.dataset.cameraY)}`);
+      if (record.type === 'attributes' && record.attributeName === 'data-layout') write(`layout ${target.dataset.layout}`);
+      for (const node of record.addedNodes) if (node.classList?.contains('owner-canvas-journey')) write(`flight mounted ${box(node)}`);
+      for (const node of record.removedNodes) if (node.classList?.contains?.('owner-canvas-journey') || node.querySelector?.('.owner-canvas-journey')) write('flight removed');
+    }
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-camera-scale', 'data-layout'] });
+  if (document.startViewTransition) {
+    const begin = document.startViewTransition.bind(document);
+    document.startViewTransition = options => {
+      write('view transition start');
+      const transition = begin(options);
+      transition.finished.then(() => write('view transition end'), () => write('view transition skipped'));
+      return transition;
+    };
+  } else write('no view transitions');
+}
