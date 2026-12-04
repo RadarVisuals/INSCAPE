@@ -99,9 +99,11 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
       }
     }
     const target = captureOverviewCanvas(node, model, selected.name, selected.id);
-    if (scroller && target) {
-      // Grid mount restores its scroll and measures the thumbnail crop before
-      // the destination is final. Keep the source painted during that handoff.
+    if (target) {
+      // A destination is final only when two frames in a row measure the same.
+      // The grid restores its scroll and thumbnail crop after mounting, and on
+      // phones the opened viewer still changes size while the page settles
+      // (Safari's toolbars). Keep the source painted during that handoff.
       const previous = previousLanding.current;
       previousLanding.current = { node, target };
       if (previous?.node !== node || ['frame', 'paint'].some(part =>

@@ -7,12 +7,17 @@ const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0
 // The public Gallery uses the same measured artwork for layout and editor transitions.
 export default function CanvasJourney({ journey, hostRef, surface, duration = 650, targetReady = true, resolveTarget, revealLayers, onSourceReady, onComplete }) {
   const [plan, setPlan] = useState(null);
+  // Once the copy has landed it is never painted again at its starting place.
+  // Safari can render a frame between the end of the motion and the parent
+  // removing this copy; that frame used to flash the small tile.
+  const [landed, setLanded] = useState(false);
   useLayoutEffect(() => {
     if (journey && onSourceReady && surface.current) return observeInitialArtwork(surface.current, onSourceReady);
   }, [journey, onSourceReady, surface]);
   const latest = useRef(null); latest.current = { onComplete, resolveTarget, revealLayers };
   useLayoutEffect(() => {
     setPlan(null);
+    setLanded(false);
     if (!journey) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { latest.current.onComplete(); return; }
     // Keep painting the captured source until Studio has fitted its own camera.
@@ -77,6 +82,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     const finish = () => {
       if (!current) return;
       current = false;
+      setLanded(true);
       setPlan(null);
       latest.current.onComplete();
       if (document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
@@ -87,7 +93,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     addEventListener('resize', finish);
     return () => { current = false; animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
   }, [plan, journey, hostRef, surface, duration]);
-  if (!journey) return null;
+  if (!journey || landed) return null;
   const source = journey.source, { model, name } = source;
   const scale = plan?.scale || source.paint.scale;
   return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
