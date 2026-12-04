@@ -1,6 +1,6 @@
 # LUKSO in Inscape
 
-Lees dit voor je iets verandert aan profielen, assets of publicatie.
+Read this before you change anything about profiles, assets or publication.
 
 ## Provenance and authority
 
@@ -82,30 +82,29 @@ changing the corresponding behavior.
 - Do not publish private provider data, wallet details, query strings, internal
   errors, or unbounded raw metadata.
 
-## Het gepubliceerde document (`inscape.profile`, versie 1)
+## The published document (`inscape.profile`, version 1)
 
-Eén JSON-bestand per profiel, op IPFS, met een verwijzing in de profielsleutel
-`INSCAPE_PROFILE_DOCUMENT_KEY`. Bovenaan: `type`, `version`, `revision`,
-`createdAt`, `publishedAt`, `chainId`. Daaronder:
+One JSON file per profile, on IPFS, referenced from the profile key
+`INSCAPE_PROFILE_DOCUMENT_KEY`. At the top: `type`, `version`, `revision`,
+`createdAt`, `publishedAt`, `chainId`. Below that:
 
-- `profile` en `identityPresentation`: het profiel en hoe het getoond wordt.
-- `assets`: elke gebruikte NFT één keer (`id` = `chainId:contract:tokenId`).
-  Een gebruik verwijst ernaar met `{ id, media }`: welk werk, welk beeld.
-- `companions`: elk met `kind` (nu altijd `"keeper"`).
-- `compositions`: elke scape met `id`, `name`, `introduction`,
-  `thumbnailCrop`, `canvas` (grootte, achtergrond, rand, bento-indeling),
-  `layers` (elk onderdeel één keer, met `type` `text`, `image` of `shape`;
-  de volgorde is de volgorde van de lagen), en optioneel `companions`,
-  `canvasGroups`, `cameraPoints`. Een bento-cel staat als `cell` in haar vorm.
-- `articles`: de gepubliceerde Writing-artikels.
+- `profile` and `identityPresentation`: the profile and how it is shown.
+- `assets`: every NFT used, once (`id` = `chainId:contract:tokenId`).
+  A use refers to it with `{ id, media }`: which work, which image.
+- `companions`: each with a `kind` (currently always `"keeper"`).
+- `compositions`: each scape with `id`, `name`, `introduction`,
+  `thumbnailCrop`, `canvas` (size, background, frame, bento layout),
+  `layers` (every part once, with `type` `text`, `image` or `shape`;
+  the order is the layer order), and optionally `companions`,
+  `canvasGroups`, `cameraPoints`. A bento cell is stored as `cell` in its shape.
+- `articles`: the published Writing articles.
 
-Inscape werkt intern met een andere vorm (zoals de editor zijn gegevens
-bewaart). `src/publication/domain/profileDocumentFormat.js` vertaalt in beide
-richtingen. Een bestand wordt alleen aanvaard als het exact is wat Inscape zelf
-schrijft. Andere types of versies worden niet gelezen: publiceer opnieuw
-vanuit Studio.
+Inscape works internally with a different shape (the way the editor stores
+its data). `src/publication/domain/profileDocumentFormat.js` translates in
+both directions. A file is only accepted if it is exactly what Inscape itself
+writes. Other types or versions are not read: publish again from Studio.
 
-## Verificatie
+## Verification
 
-Bij een LUKSO-wijziging: zoek de betrokken LSP's op in de officiële docs,
-pas de tests voor normalisatie aan en draai `npm test`.
+For a LUKSO change: look up the LSPs involved in the official docs, update
+the normalisation tests and run `npm test`.

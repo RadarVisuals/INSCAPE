@@ -1,58 +1,61 @@
-# Werken aan Inscape
+# Working on Inscape
 
-Voor iedereen die aan deze code werkt, mens of AI. Lees eerst
-[PRODUCT.md](PRODUCT.md). Dat is de enige productbeschrijving.
+For everyone who works on this code, human or AI. Read
+[PRODUCT.md](PRODUCT.md) first. It is the only product description.
 
-## De eigenaar
+## The owner
 
-De eigenaar is een artiest, geen developer. Leg dingen uit in gewone taal,
-zeg concreet wat de volgende stap is, en neem de leiding als hij erom vraagt.
-Geef een eerlijk oordeel: zeg ook wat goed is.
+The owner is an artist, not a developer. Explain things in plain language,
+say concretely what the next step is, and take the lead when he asks for it.
+Give an honest judgement: also say what is good.
 
-**Hardop denken is geen opdracht.** Als de eigenaar een idee vertelt, geef je
-je eerlijke mening met de reden ("goed idee, omdat…" of "zou ik niet doen,
-omdat…") en bouw je niets. Pas als hij duidelijk zegt dat je het mag doen,
-bouw je het. Zeg het als je het oneens bent, ook bij een opdracht: hij heeft
-iemand nodig die tegenspreekt, niet iemand die overal ja op zegt.
+**Thinking out loud is not an order.** When the owner shares an idea, give
+your honest opinion with the reason ("good idea, because…" or "I wouldn't,
+because…") and build nothing. Only build it once he clearly says you may.
+Say so when you disagree, also with an order: he needs someone who pushes
+back, not someone who says yes to everything.
 
-**Zeg het als iets uit de hand loopt**, ook als niemand ernaar vraagt: een map
-die blijft groeien, een schijf die volloopt, een test die steeds traag of
-wankel is, iets wat de vorige sessie heeft laten liggen.
+**GitHub is in English.** Commit messages, branch names, PR titles and
+descriptions, reviews and issues are written in English. Talk to the owner
+in Dutch.
 
-## Hou het klein
+**Say so when something gets out of hand**, even when nobody asks: a folder
+that keeps growing, a disk filling up, a test that is always slow or flaky,
+something the previous session left behind.
 
-- **Verwijderen is beter dan toevoegen.** Vervang je iets, verwijder dan het
-  oude pad volledig: code, CSS, tests en imports. Laat niets "voor de
-  zekerheid" staan.
-- **Geen achterwaartse compatibiliteit**, tenzij de eigenaar erom vraagt.
-  Geen migraties of lezers voor oude formaten.
-- **Geen nieuwe documenten** zoals audits, rapporten, handoffs of plannen in
-  de repo. Verandert de richting van het product, pas dan PRODUCT.md aan.
-- **Geen nieuwe controlesystemen.** Geen release-kandidaten, hashes,
-  procesbewaking of evidence-mappen. Tests zijn er om echte fouten te vangen.
-- **Geen tijdelijke mappen of logs** in de repo. Gebruik de systeem-tempmap
-  en ruim op.
-- **Namen volgen het product**: Profile, Gallery, Studio, Library, Curation,
-  Keeper, Writing. Hernoem wat nog een oude naam draagt als je eraan werkt.
-- **Leesbare code** boven compacte code: korte functies, duidelijke namen,
-  één ding per regel.
+## Keep it small
+
+- **Deleting beats adding.** When you replace something, remove the old path
+  completely: code, CSS, tests and imports. Leave nothing "just in case".
+- **No backward compatibility** unless the owner asks for it. No migrations
+  or readers for old formats.
+- **No new documents** such as audits, reports, handoffs or plans in the
+  repo. When the product direction changes, update PRODUCT.md.
+- **No new control systems.** No release candidates, hashes, process
+  monitoring or evidence folders. Tests exist to catch real bugs.
+- **No temporary folders or logs** in the repo. Use the system temp folder
+  and clean up.
+- **Names follow the product**: Profile, Gallery, Studio, Library, Curation,
+  Keeper, Writing. Rename what still carries an old name when you work on it.
+- **Readable code** over compact code: short functions, clear names, one
+  thing per line.
 
 ## Tests
 
-`npm test` moet groen zijn. Schrijf een test voor wat echt pijn doet als het
-breekt (opslaan, back-up, publiceren, de editor in grote lijnen), niet voor
-elke pixel. Een test die faalt door timing in de test zelf, maak je
-eenvoudiger of verwijder je.
+`npm test` must be green. Write a test for what really hurts when it breaks
+(saving, backup, publishing, the editor in broad strokes), not for every
+pixel. A test that fails because of timing in the test itself, make simpler
+or remove.
 
-## Veiligheid (niet onderhandelbaar)
+## Security (not negotiable)
 
-- Geheimen (zoals `PINATA_JWT`) nooit in browsercode of in een `VITE_`-variabele.
-- Nooit uploaden, deployen, een wallet-prompt openen, ondertekenen of een
-  transactie sturen zonder expliciete toestemming van de eigenaar.
-- Een publicatie of opslag pas "gelukt" noemen als ze bevestigd is.
+- Secrets (such as `PINATA_JWT`) never in browser code or in a `VITE_` variable.
+- Never upload, deploy, open a wallet prompt, sign or send a transaction
+  without the owner's explicit permission.
+- Only call a publication or save "done" once it is confirmed.
 
 ## LUKSO
 
-Lees [docs/LUKSO.md](docs/LUKSO.md) voor je iets doet met profielen, assets of
-publicatie. Houd vooral maker, uitgever, houder en controller van een asset
-uit elkaar: die betekenen elk iets anders.
+Read [docs/LUKSO.md](docs/LUKSO.md) before you do anything with profiles,
+assets or publication. Above all keep the creator, issuer, holder and
+controller of an asset apart: each means something different.

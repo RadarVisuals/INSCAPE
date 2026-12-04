@@ -1,48 +1,48 @@
 # Inscape
 
-Inscape is een plek op LUKSO Universal Profiles waar artiesten hun werk tonen
-en ermee componeren. Je bezoekt een artiest via `naam.inscape.id` en ziet daar
-zijn profiel, zijn gallery en (als eigenaar) zijn studio.
+Inscape is a place on LUKSO Universal Profiles where artists show their work
+and compose with it. You visit an artist at `name.inscape.id` and see their
+profile, their gallery and (as the owner) their studio.
 
-Wat de app doet staat in [PRODUCT.md](PRODUCT.md).
-Regels voor wie (mens of AI) aan de code werkt staan in [AGENTS.md](AGENTS.md).
+What the app does is in [PRODUCT.md](PRODUCT.md).
+Rules for whoever (human or AI) works on the code are in [AGENTS.md](AGENTS.md).
 
-## Starten
+## Getting started
 
-Vereist: Node 24 (zie `.node-version`).
+Requires: Node 24 (see `.node-version`).
 
 ```bash
 npm install
-npm run dev        # lokale ontwikkelserver
-npm test           # snelle tests
-npm run build      # productiebuild in dist/
+npm run dev        # local development server
+npm test           # fast tests
+npm run build      # production build in dist/
 ```
 
-## Waar staat wat
+## Where things are
 
 ```
 src/
-  app/          App, navigatie, menu's, thema, alpha-support
-  profile/      profielkaart en profielpagina
-  gallery/      gepubliceerde scapes bekijken
+  app/          App, navigation, menus, theme, alpha support
+  profile/      profile card and profile page
+  gallery/      viewing published scapes
   studio/
-    editor/     de canvas-editor
-    saving/     opslaan, ongedaan maken, back-up, lokale drafts
+    editor/     the canvas editor
+    saving/     saving, undo, backup, local drafts
     composition/  image/  text/  shape/  colour/
-  library/      library, curation en de asset-browser
-  artwork/      kunstwerken tekenen (SVG, rasters)
-  publication/  publiceren naar IPFS en het Universal Profile
-  keeper/       Keeper en zijn signalen
-  wallet/       inloggen met je Universal Profile
-  signIn/       het inlogscherm
-  ui/           gedeelde knoppen, iconen en vensters
-  types/        typebeschrijvingen voor de editor
-netlify/        serverfuncties: veilig uploaden naar IPFS via Pinata
-public/         lettertypes en vaste afbeeldingen
-docs/           deployen, LUKSO-regels, alpha-support
-scripts/        build-hulpjes
+  library/      library, curation and the asset browser
+  artwork/      drawing artworks (SVG, rasters)
+  publication/  publishing to IPFS and the Universal Profile
+  keeper/       Keeper and its signals
+  wallet/       signing in with your Universal Profile
+  signIn/       the sign-in screen
+  ui/           shared buttons, icons and dialogs
+  types/        type descriptions for the editor
+netlify/        server functions: safe upload to IPFS via Pinata
+public/         fonts and fixed images
+docs/           deploying, LUKSO rules, alpha support
+scripts/        build helpers
 ```
 
-## Online zetten
+## Deploying
 
-Zie [docs/DEPLOY.md](docs/DEPLOY.md).
+See [docs/DEPLOY.md](docs/DEPLOY.md).

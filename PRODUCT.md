@@ -1,85 +1,84 @@
-# Inscape — wat het is
+# Inscape — what it is
 
-Dit is de enige productbeschrijving. Verander je iets aan de richting van de
-app, pas dan dit bestand aan: herschrijf wat niet meer klopt. Voeg geen
-"dit vervangt de eerdere beslissing"-alinea's toe en hou het kort.
+This is the only product description. When you change the direction of the
+app, update this file: rewrite what is no longer true. Don't add "this
+replaces the earlier decision" paragraphs, and keep it short.
 
-## Waarom
+## Why
 
-Digitale kunst op LUKSO zit vast in standaard NFT-kaartjes en verdrinkt tussen
-al de rest. Inscape geeft een artiest een eigen ruimte ("innerlijke ruimte"):
-een rustige plek om grote werken echt te tonen, en een studio om met de eigen
-assets nieuwe scapes te maken. De lagen van een werk (personages,
-achtergronden, lijnwerk, patronen) blijven herbruikbaar, in plaats van één
-platte export.
+Digital art on LUKSO is stuck in standard NFT cards and drowns among
+everything else. Inscape gives an artist a space of their own (an "inner
+space"): a calm place to really show large works, and a studio to make new
+scapes with their own assets. The layers of a work (characters,
+backgrounds, line work, patterns) stay reusable, instead of one flat export.
 
-Later: samenwerken met andere artiesten op één canvas, waarbij LUKSO de
-herkomst (lineage) van elk asset bijhoudt.
+Later: collaborating with other artists on one canvas, with LUKSO keeping
+track of the origin (lineage) of every asset.
 
-## Woorden
+## Words
 
-Gebruik deze woorden overal, in de knoppen en in de code:
+Use these words everywhere, in the buttons and in the code:
 
-| Woord | Betekenis |
+| Word | Meaning |
 | --- | --- |
-| **Scape** | Wat je maakt in de studio: assets, tekst en vlakken in lagen op een canvas |
-| **Draft** | Een scape die lokaal in de browser opgeslagen is |
-| **Published** | Een scape die in de Gallery staat |
-| **Canvas** | Het werkvlak waarop je een scape bouwt |
-| **My Inscape** | De home-knop van de eigenaar: terug naar je eigen ruimte |
+| **Scape** | What you make in the studio: assets, text and shapes in layers on a canvas |
+| **Draft** | A scape saved locally in the browser |
+| **Published** | A scape that is in the Gallery |
+| **Canvas** | The surface on which you build a scape |
+| **My Inscape** | The owner's home button: back to your own space |
 
-## Onderdelen
+## Parts
 
-**Profile** — de eerste pagina van een artiest: een propere profielkaart op
-basis van de LSP3-gegevens van het Universal Profile. Toont enkel identiteit,
-geen scapes.
+**Profile** — an artist's first page: a clean profile card based on the
+LSP3 data of the Universal Profile. Shows identity only, no scapes.
 
-**Gallery** — de gepubliceerde scapes van de artiest. Dit is de enige plek
-waar scapes publiek verschijnen.
+**Gallery** — the artist's published scapes. This is the only place where
+scapes appear publicly.
 
-**Studio** (enkel voor de eigenaar) — de editor. Een canvas waarop je assets
-uit je library sleept en schikt:
-- *Image*: assets uit de library op het canvas, met lagen, verschalen en bijsnijden
-- *Text*: typen op het canvas, ook in gekoppelde tekstkaders
-- *Shape*: kleurvlakken
-- bento-grids, groepen en stacks, camerapunten, ongedaan maken
-- *Manage scapes*: overzicht van gepubliceerde scapes en lokale drafts
-- *Publish*: zet een scape in de Gallery (upload naar IPFS + transactie op je profiel)
+**Studio** (owner only) — the editor. A canvas on which you drag and arrange
+assets from your library:
+- *Image*: library assets on the canvas, with layers, scaling and cropping
+- *Text*: typing on the canvas, also in linked text frames
+- *Shape*: colour areas
+- bento grids, groups and stacks, camera points, undo
+- *Manage scapes*: overview of published scapes and local drafts
+- *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
 
-**Curation / Library** — toont je volledige Universal Profile-inventaris naast
-je Inscape-library. Je sleept enkel wat je echt wil gebruiken naar je library,
-in mappen en secties. De studio laadt daarna alleen die selectie. Zo blijft het
-werkbaar voor wie duizenden NFT's heeft.
+**Curation / Library** — shows your full Universal Profile inventory next to
+your Inscape library. You only drag what you really want to use into your
+library, in folders and sections. The studio then loads only that selection.
+That keeps it workable for people with thousands of NFTs.
 
-**Keeper** — een levend wezen uit het werk van de artiest dat als assistent in
-de studio leeft. Kan metadata lezen en reageren. Idee voor later: bezoekers
-onthalen op basis van hun LSP3-profiel of de metadata van het werk.
+**Keeper** — a living creature from the artist's work that lives in the
+studio as an assistant. It can read metadata and respond. Idea for later:
+welcoming visitors based on their LSP3 profile or the work's metadata.
 
-**Writing** — artikels op het profiel, los van scapes. Een artikel is een
-blad: titel, korte inleiding en tekst, met afbeeldingen uit je library tussen
-de tekst. In de Studio heeft Writing een eigen ruimte waar je groot en zonder
-afleiding schrijft; een artikel zit nooit in een kader of op een canvas.
-Gepubliceerd betekent: het staat in Writing.
-- Lezen gaat per blad: lange verhalen sla je om in plaats van te scrollen.
-- Zinnen kunnen aan een camerapunt in een werk gekoppeld zijn. Tik je op zo'n
-  zin, dan komt het werk naast de tekst en vliegt de camera naar dat punt.
-- Het werkt ook omgekeerd: vanuit een werk in de Gallery open je het artikel
-  ernaast, en bij een camerapunt slaat de tekst om naar de zin die erbij hoort.
+**Writing** — articles on the profile, separate from scapes. An article is a
+page: title, short introduction and text, with images from your library
+between the text. In the Studio, Writing has its own room where you write
+large and without distraction; an article never sits in a frame or on a
+canvas. Published means: it is in Writing.
+- Reading goes page by page: you turn long stories instead of scrolling.
+- Phrases can be linked to a camera point in a work. Tap such a phrase and
+  the work appears beside the text and the camera flies to that point.
+- It also works the other way round: from a work in the Gallery you open the
+  article beside it, and at a camera point the text turns to the phrase that
+  belongs to it.
 
-Klaar: de Writing-ruimte in de Studio (schrijven en lokaal bewaren). Nog te
-doen: afbeeldingen in de tekst, publiceren, de leesweergave en de koppelingen.
+Done: the Writing room in the Studio (writing and saving locally). Still to
+do: images in the text, publishing, the reading view and the links.
 
-## Opslag en publicatie
+## Storage and publication
 
-- Drafts staan lokaal in de browser (IndexedDB), met offline back-up en
-  herstel als JSON-bestand.
-- Publiceren: de scape wordt een publiek document op IPFS (via Pinata,
-  enkel via onze serverfunctie) en een verwijzing in een ERC725Y-key op het
-  Universal Profile van de artiest.
-- Achterwaartse compatibiliteit is **niet** nodig: er zijn nog geen andere
-  gebruikers. Oude formaten mogen verdwijnen.
+- Drafts live locally in the browser (IndexedDB), with offline backup and
+  restore as a JSON file.
+- Publishing: the scape becomes a public document on IPFS (via Pinata, only
+  through our server function) and a reference in an ERC725Y key on the
+  artist's Universal Profile.
+- Backward compatibility is **not** needed: there are no other users yet.
+  Old formats may disappear.
 
 ## Alpha
 
-Kleine, gesloten alpha met een handvol bekende LUKSO-mensen. Studio werkt op
-desktop Chrome en Edge. Zie [docs/ALPHA_SUPPORT.md](docs/ALPHA_SUPPORT.md).
+Small, closed alpha with a handful of known LUKSO people. Studio works on
+desktop Chrome and Edge. See [docs/ALPHA_SUPPORT.md](docs/ALPHA_SUPPORT.md).
