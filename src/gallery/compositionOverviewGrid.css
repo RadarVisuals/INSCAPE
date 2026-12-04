@@ -119,12 +119,6 @@
 }
 .composition-overview[data-visitor-header] [data-card-size="1"] .composition-overview-card-title { font-size: 13px; flex: none; }
 
-/* A tile being inspected hands off its artwork without a late hover caption. */
-.composition-overview-card[data-layout-flight-source] .composition-overview-card-open::before,
-.composition-overview-card[data-layout-flight-source] .composition-overview-card-reveal {
-  opacity: 0;
-  transition: none;
-}
 
 /* Studio cards: name, status and the few actions that manage a scape. */
 .composition-overview-card-status {
