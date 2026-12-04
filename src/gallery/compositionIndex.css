@@ -27,6 +27,8 @@
 .composition-explorer-viewport { height: clamp(400px, calc(100dvh - 242px), 1100px); position: relative; overflow: hidden; border-radius: 14px; background: var(--tactile-face); cursor: grab; outline-offset: 3px; touch-action: none; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; user-select: none; }
 .composition-explorer-viewport > .composition-overview-preview { width: 100%; height: 100%; margin: 0; pointer-events: none; }
+/* The whole viewer is one surface to drag; nothing inside a scape takes the press. */
+.composition-explorer-viewport > .composition-overview-preview * { pointer-events: none !important; }
 .composition-explorer-controls {
   display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, max-content) minmax(96px, 1fr);
   align-items: center; padding-top: 6px;
