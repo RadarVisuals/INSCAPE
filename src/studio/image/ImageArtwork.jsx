@@ -7,7 +7,6 @@ import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../art
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
-import { usePreparedImageArtwork } from './usePreparedImageArtwork.js';
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
@@ -25,7 +24,6 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
   const [loadState, setLoadState] = useState({ status: 'loading', show: false });
-  const raster = usePreparedImageArtwork(src, !pending && !svg && !inspecting && loadState.status === 'ready');
   useEffect(() => {
     if (pending || svg) return undefined;
     let active = true;
@@ -73,7 +71,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
     dimensions={media} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
   return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
-    <image ref={raster} href={status === 'ready' || !preview ? src : preview.url} x={image.left} y={image.top} width={image.width} height={image.height}
+    <image href={status === 'ready' || !preview ? src : preview.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
     {status !== 'ready' && loadState.show && (!preview || status === 'failed')
