@@ -210,7 +210,6 @@ function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdi
   </aside>;
 }
 
-const count = (amount, word) => `${amount} ${word}${amount === 1 ? '' : 's'}`;
 
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
