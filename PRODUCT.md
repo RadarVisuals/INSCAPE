@@ -6,14 +6,19 @@ replaces the earlier decision" paragraphs, and keep it short.
 
 ## Why
 
-Digital art on LUKSO is stuck in standard NFT cards and drowns among
-everything else. Inscape gives an artist a space of their own (an "inner
-space"): a calm place to really show large works, and a studio to make new
-scapes with their own assets. The layers of a work (characters,
-backgrounds, line work, patterns) stay reusable, instead of one flat export.
+Do more with the NFTs you own. Break the built-in idea of what an NFT is or
+what it can be.
 
-Later: collaborating with other artists on one canvas, with LUKSO keeping
-track of the origin (lineage) of every asset.
+For me, an NFT is any kind of digital medium where I, as a maker, can say:
+look, this is something I value, and I want to carry it with me.
+
+I see my Universal Profile as my curated set of reusable bits and pieces.
+They're marked, tradable, sellable and collectable. Anyone can pull them in
+and do things with them, whatever they can come up with.
+
+Inscape is the tool to curate, create, collaborate and showcase, and you can
+go pretty deep with it. Layers stay reusable and separately accessible,
+without ending up as a flat export.
 
 ## Words
 
@@ -24,6 +29,7 @@ Use these words everywhere, in the buttons and in the code:
 | **Scape** | What you make in the studio: assets, text and shapes in layers on a canvas |
 | **Draft** | A scape saved locally in the browser |
 | **Published** | A scape that is in the Gallery |
+| **Exhibition** | A scape in which published works hang, to walk along in the Gallery |
 | **Canvas** | The surface on which you build a scape |
 | **My Inscape** | The owner's home button: back to your own space |
 
@@ -32,17 +38,38 @@ Use these words everywhere, in the buttons and in the code:
 **Profile** — an artist's first page: a clean profile card based on the
 LSP3 data of the Universal Profile. Shows identity only, no scapes.
 
-**Gallery** — the artist's published scapes. This is the only place where
-scapes appear publicly.
+**Gallery** — where the artist's published work is shown. The work is
+always the main character: everything else appears only when asked for.
+It has three levels:
+- *Grid*: the archive, every published scape at a glance.
+- *Exhibition*: a wall to walk along, sideways, by dragging (with momentum),
+  Shift + wheel, or on a phone the thumb joystick. Works hang on it with
+  their texts, and the artist's own decor (wall, plinth, lights) around them.
+  Without decor it is a calm, bare wall that still looks good.
+- *Work*: step into a work and it fills the screen, uncropped. A drawer
+  slides up with everything about it: artist and title, description,
+  attachments (a Writing text, later music and more), attributes, and the
+  technical details folded away. At the top of the drawer, a short summary
+  of the collaboration: layers, creators, and which assets come from whom.
+
+On a phone the work fills the frame: a wide scene becomes a panorama to
+look through, turned sideways the whole work shows. One tap shows the work
+alone on the whole screen.
 
 **Studio** (owner only) — the editor. A canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames
 - *Shape*: colour areas
+- *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
 - *Manage scapes*: overview of published scapes and local drafts
 - *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
+
+An exhibition is made in the Studio like any scape: a wide canvas with a
+wall, decor from your library, hung works and text. Its camera points are
+the tour along the wall. Decor is just assets, so anyone can make and trade
+wall elements, lights or plants, and an exhibition credits who made what.
 
 **Curation / Library** — shows your full Universal Profile inventory next to
 your Inscape library. You only drag what you really want to use into your
@@ -60,10 +87,13 @@ large and without distraction; an article never sits in a frame or on a
 canvas. Published means: it is in Writing.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and
-  the work appears beside the text and the camera flies to that point.
-- It also works the other way round: from a work in the Gallery you open the
-  article beside it, and at a camera point the text turns to the phrase that
-  belongs to it.
+  the camera flies to that point; at a camera point the text turns to the
+  phrase that belongs to it.
+- Beside a work, an article shows as a small note or as an editorial block
+  in the free space next to the work. The artist chooses whether it opens
+  with the work or on request. On a phone it opens in the drawer.
+- Text inside a scape is part of the work; an article beside it is about
+  the work.
 
 Done: the Writing room in the Studio (writing and saving locally). Still to
 do: images in the text, publishing, the reading view and the links.
