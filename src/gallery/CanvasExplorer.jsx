@@ -79,7 +79,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
       {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
-      {publishedGallery ? <WorkFloor position={position} points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
+      {publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
       : <div className="composition-explorer-controls">
         {zoomControls}{cameraPoints}
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
@@ -160,64 +160,13 @@ function usePointerActivity(stage, enabled) {
   }, [stage, enabled]);
 }
 
-// The floor of the room the work hangs in: a strip of concrete under the wall
-// with two seams and a fine grain that slide along as you move the work. It
-// carries the camera points and a bar showing where along the wall you are.
-function WorkFloor({ position, points, zoom, watchers, camera, host, area }) {
-  const floor = useFloorMotion({ watchers, camera, host, area });
-  return <div ref={floor} className="visitor-work-floor">
-    <svg className="visitor-work-floor-seams" aria-hidden="true" preserveAspectRatio="none" />
-    <div className="visitor-work-floor-bar">
-      <div className="visitor-work-floor-points">{points}</div>
-      <div className="visitor-work-floor-tools">{position && <span className="visitor-work-floor-position">{position}</span>}{zoom}
-        <span className="visitor-work-floor-progress" aria-hidden="true"><span /></span>
-      </div>
-    </div>
+// A quiet strip under the work with its camera points, zoom and position.
+function WorkControls({ position, points, zoom }) {
+  return <div className="visitor-work-controls">
+    <div className="visitor-work-controls-points">{points}</div>
+    <div className="visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
   </div>;
 }
-
-// Moves the floor with the camera: the seams and grain slide with the wall,
-// and the progress bar shows which stretch of the wall is in view. Everything
-// is written straight to the DOM so it keeps pace with the camera.
-function useFloorMotion({ watchers, camera, host, area }) {
-  const floor = useRef(null);
-  useEffect(() => {
-    const node = floor.current, viewport = host.current;
-    if (!node || !viewport) return undefined;
-    const seams = node.querySelector('.visitor-work-floor-seams'), progress = node.querySelector('.visitor-work-floor-progress > span');
-    let last = camera;
-    const draw = view => {
-      last = view;
-      const width = node.clientWidth, height = node.clientHeight;
-      if (!width || !height || !view) return;
-      const shift = view.offset.x;
-      node.style.setProperty('--floor-shift', `${shift.toFixed(1)}px`);
-      const middle = width / 2, apart = width * FLOOR_SEAM_APART;
-      const phase = ((shift % apart) + apart) % apart;
-      let path = '';
-      for (let index = -2; index <= 2; index++) {
-        const x = middle - apart / 2 + index * apart + phase;
-        path += `M${x.toFixed(1)} 0L${(x + (x - middle) / width * height * FLOOR_SEAM_LEAN).toFixed(1)} ${height}`;
-      }
-      seams.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      if (!seams.firstChild) seams.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
-      seams.firstChild.setAttribute('d', path);
-      const wall = area.width * view.scale, seen = viewport.clientWidth;
-      const start = wall > seen ? Math.min(1, Math.max(0, -(area.left * view.scale + view.offset.x) / wall)) : 0;
-      const length = Math.min(1, seen / wall);
-      progress.style.left = `${(Math.min(start, 1 - length) * 100).toFixed(2)}%`;
-      progress.style.width = `${(length * 100).toFixed(2)}%`;
-    };
-    draw(camera);
-    watchers.add(draw);
-    const observer = new ResizeObserver(() => draw(last));
-    observer.observe(node);
-    return () => { watchers.delete(draw); observer.disconnect(); };
-  }, [watchers, camera, host, area]);
-  return floor;
-}
-
-const FLOOR_SEAM_APART = .42, FLOOR_SEAM_LEAN = 3.4;
 
 // The work's information on a pane of glass laid exactly over the work, but
 // never too small to read.
@@ -225,10 +174,10 @@ function WorkCard({ id, close, stage, host, camera, watchers, selected, model, a
   const place = useCardPlace(stage, host, camera, model.area);
   const card = useRef(null);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
-  // A click beside the glass (but not on the floor's controls) puts it away,
+  // A click beside the glass (but not on the controls under the work) puts it away,
   // and so does moving the work out from under it.
   useEffect(() => {
-    const click = event => { if (!card.current?.contains(event.target) && !event.target.closest?.('.visitor-work-floor')) close(); };
+    const click = event => { if (!card.current?.contains(event.target) && !event.target.closest?.('.visitor-work-controls')) close(); };
     window.addEventListener('click', click, true);
     watchers.add(close);
     return () => { window.removeEventListener('click', click, true); watchers.delete(close); };

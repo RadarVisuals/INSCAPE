@@ -17,7 +17,7 @@
 :root:active-view-transition-type(gallery-studio) { view-transition-name: root; }
 :root:active-view-transition-type(gallery-studio) :is(.visitor-header, .editor-menu-bar) { view-transition-name: workspace-header; }
 :root:active-view-transition-type(gallery-studio) :is(.composition-index-sidebar, .visitor-work-details,
-  .composition-explorer-controls, .visitor-work-floor, .gallery-step, .composition-overview-menu-trigger,
+  .composition-explorer-controls, .visitor-work-controls, .gallery-step, .composition-overview-menu-trigger,
   [data-space-toolbar], .space-side-dock, .space-tool-panel, .space-view-controls) { view-transition-name: match-element; }
 /* The Studio controls crossfade while the artwork travels. Its draft pixels
    still dissolve during the stationary opening part of that flight. */
@@ -144,7 +144,7 @@
 .composition-overview[data-published-gallery][data-layout-journey="work"] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .composition-overview[data-layout-journey="work"] :is(.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .visitor-work-floor, .gallery-step) { opacity: 0; }
+  .composition-overview[data-layout-journey="work"] :is(.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .visitor-work-controls, .gallery-step) { opacity: 0; }
 }
 
 .gallery-layout-flight { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
