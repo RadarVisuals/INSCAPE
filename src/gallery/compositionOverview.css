@@ -140,11 +140,11 @@
 
 /* The Gallery frame stays visible while the travelling preview supplies its artwork. */
 .composition-overview-card[data-layout-flight-target],
-.composition-overview:not([data-published-gallery])[data-layout-journey="list"] .composition-explorer-viewport,
-.composition-overview[data-published-gallery][data-layout-journey="list"] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
+.composition-overview:not([data-published-gallery])[data-layout-journey="work"] .composition-explorer-viewport,
+.composition-overview[data-published-gallery][data-layout-journey="work"] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .composition-overview[data-layout-journey="list"] :is(.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-step) { opacity: 0; }
+  .composition-overview[data-layout-journey="work"] :is(.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-step) { opacity: 0; }
 }
 
 .gallery-layout-flight { position: fixed; inset: 0; z-index: 3; pointer-events: none; }

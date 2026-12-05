@@ -122,7 +122,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
     if (published) {
       const item = previews.find(entry => entry.id === id);
       if (memory) memory.expanded = false;
-      layoutFlight.switchView({ ...view, layout: 'list' }, item, tile);
+      layoutFlight.switchView({ ...view, layout: 'work' }, item, tile);
     } else {
       setPresentation({ origin: tile, trigger });
     }
@@ -154,8 +154,8 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
   const gridRequested = view.layout === 'grid';
   const LayoutIcon = gridRequested ? List : LayoutGrid;
   const layoutSwitch = visitorHeader && <button type="button" className="workspace-theme-button gallery-layout-switch" disabled={Boolean(editing || arranging)}
-        aria-label={gridRequested ? 'Show one at a time' : 'Show all as a grid'} title={gridRequested ? 'One at a time' : 'Grid'}
-        onClick={() => layoutFlight.switchView({ ...view, layout: gridRequested ? 'list' : 'grid' })}><LayoutIcon size={17} aria-hidden="true" /></button>;
+        aria-label={gridRequested ? 'Show one work' : 'Show all as a grid'} title={gridRequested ? 'Work' : 'Grid'}
+        onClick={() => layoutFlight.switchView({ ...view, layout: gridRequested ? 'work' : 'grid' })}><LayoutIcon size={17} aria-hidden="true" /></button>;
   const publishedToolbar = published && toolbarHost && createPortal(
     <div className="gallery-header-toolbar" role="group" aria-label="Gallery controls" inert={presentation ? '' : undefined}>
       {layoutSwitch}

@@ -19,7 +19,7 @@
   --works-rail: clamp(150px, 11.6vw, 220px);
   --works-gap: clamp(20px, 1.8vw, 38px);
 }
-.composition-overview[data-visitor-header][data-layout='list'] {
+.composition-overview[data-visitor-header][data-layout='work'] {
   --works-label-height: 34px;
   --works-row: 48px;
   color: var(--spread-body);
@@ -140,15 +140,19 @@
 
 /* The published Gallery shows one work on the whole screen, uncropped, with a
    quiet row of controls beneath it. Everything else lives in the drawer. */
-.composition-overview[data-published-gallery][data-layout='list'] { padding: 0; }
+.composition-overview[data-published-gallery][data-layout='work'] { padding: 0; }
 .composition-overview[data-published-gallery] .composition-index { min-height: 0; }
 .composition-overview[data-published-gallery] .composition-index-body { display: block; width: 100%; max-width: none; padding: 0; }
 .composition-overview[data-published-gallery] .composition-explorer { display: block; }
 .composition-overview[data-published-gallery] .composition-explorer-stage { position: relative; }
-/* No frame around a published work: a slightly deeper field marks the space. */
+/* The work hangs straight on the page's own field: no frame, no darker band. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px);
-  border-radius: 0; background: color-mix(in srgb, var(--interface-environment) 90%, black);
+  border-radius: 0; background: transparent;
+  transition: transform .42s cubic-bezier(.2, .8, .2, 1);
+}
+.composition-overview[data-published-gallery] .composition-explorer-stage[data-drawer-open] .composition-explorer-viewport {
+  transform: translateY(var(--drawer-lift, 0px)) scale(var(--drawer-scale, 1));
 }
 .composition-overview[data-published-gallery] .composition-explorer-controls {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
@@ -181,30 +185,58 @@
   .composition-overview[data-published-gallery] :is(.composition-explorer-controls, .gallery-step):is(:hover, :focus-visible) { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .composition-overview button.gallery-step { display: none; } }
-/* The drawer slides up from the bottom and leaves the top of the work in view. */
+/* The drawer is a sheet that slides up from the bottom, like a caption card
+   pulled out from under the work. */
 .visitor-work-drawer {
-  position: fixed; z-index: 96; left: 0; right: 0; bottom: 0; max-height: min(70dvh, 640px); overflow: auto;
-  box-sizing: border-box; padding: 22px clamp(18px, 4vw, 64px) 32px;
-  background: var(--spread-panel, var(--interface-environment)); color: var(--spread-body);
-  box-shadow: 0 -18px 40px rgb(0 0 0 / .28); transform: translateY(102%); visibility: hidden;
-  transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s .32s;
+  position: fixed; z-index: 96; left: 50%; bottom: 0; width: min(880px, calc(100% - 24px)); max-height: min(62dvh, 600px);
+  overflow: auto; box-sizing: border-box; padding: 10px clamp(20px, 3.4vw, 44px) 34px;
+  border-radius: 18px 18px 0 0; color: var(--spread-body);
+  background: color-mix(in srgb, var(--interface-environment) 82%, var(--spread-heading) 6%);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--spread-heading) 12%, transparent), 0 -24px 60px rgb(0 0 0 / .32);
+  transform: translate(-50%, 104%); visibility: hidden;
+  transition: transform .42s cubic-bezier(.2, .8, .2, 1), visibility 0s .42s;
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
-.visitor-work-drawer[data-open] { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
-.visitor-work-drawer > header { display: flex; align-items: flex-start; gap: 16px; max-width: 1280px; margin: 0 auto 18px; }
-.visitor-work-drawer > header > div { flex: 1; min-width: 0; }
-.visitor-work-drawer h1 { margin: 0; color: var(--spread-heading); font: 480 clamp(22px, 2vw, 32px)/1.18 'Visitor Google Sans', Arial, sans-serif; }
-.visitor-work-drawer header p { margin: 4px 0 0; color: var(--spread-muted); font-size: 14px; }
-.composition-overview .visitor-work-drawer-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--spread-muted); }
-.visitor-work-drawer-body {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 40px; max-width: 1280px; margin: 0 auto;
+.visitor-work-drawer[data-open] { transform: translate(-50%, 0); visibility: visible; transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
+.visitor-work-drawer > :not(.visitor-work-drawer-handle) { opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease; }
+.visitor-work-drawer[data-open] > * { opacity: 1; transform: none; transition: opacity .35s ease .12s, transform .35s ease .12s; }
+.visitor-work-drawer-handle { display: grid; place-items: center; height: 22px; margin-bottom: 10px; cursor: grab; touch-action: none; }
+.visitor-work-drawer-handle span { width: 38px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--spread-heading) 28%, transparent); }
+.composition-overview .visitor-work-drawer-close {
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--spread-muted);
 }
-.visitor-work-drawer h2 { margin: 0 0 8px; color: var(--spread-muted); font: 500 11px/1.4 'Visitor Google Sans', Arial, sans-serif; letter-spacing: .02em; }
-.visitor-work-drawer section p { margin: 0 0 4px; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
-.visitor-work-drawer-sources details { border-top: 1px solid var(--spread-line); }
-.visitor-work-drawer-sources summary { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; cursor: pointer; font-size: 14px; color: var(--spread-heading); }
+.visitor-work-drawer-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(180px, 1fr); gap: 28px 48px; }
+.visitor-work-drawer h1 {
+  margin: 0; color: var(--spread-heading); font: 400 clamp(28px, 2.6vw, 40px)/1.1 'Inscape Article Literata', Georgia, serif; letter-spacing: -.01em;
+}
+.visitor-work-drawer-artist { margin: 8px 0 0; color: var(--spread-muted); font-size: 14px; }
+.visitor-work-drawer-description { margin: 18px 0 0; max-width: 58ch; color: var(--spread-body); font: 400 16px/1.7 'Inscape Article Literata', Georgia, serif; }
+.composition-overview .visitor-work-drawer .gallery-edit-work { margin-top: 16px; }
+.visitor-work-drawer-facts { display: grid; align-content: start; gap: 0; margin: 6px 0 0; }
+.visitor-work-drawer-facts > div {
+  display: flex; justify-content: space-between; gap: 16px; padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--spread-heading) 9%, transparent);
+}
+.visitor-work-drawer-facts dt { color: var(--spread-muted); font-size: 12px; }
+.visitor-work-drawer-facts dd { margin: 0; color: var(--spread-heading); font-size: 13px; font-variant-numeric: tabular-nums; }
+.visitor-work-drawer-sources { margin-top: 28px; }
+.visitor-work-drawer-sources details { border-top: 1px solid color-mix(in srgb, var(--spread-heading) 9%, transparent); }
+.visitor-work-drawer-sources summary {
+  display: flex; align-items: center; gap: 14px; padding: 10px 0; cursor: pointer; list-style: none; color: var(--spread-heading); font-size: 14px;
+}
+.visitor-work-drawer-sources summary::-webkit-details-marker { display: none; }
+.visitor-work-drawer-sources summary img { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 4px; background: rgb(0 0 0 / .3); }
+.visitor-work-drawer-sources summary span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .visitor-work-drawer-sources summary small { color: var(--spread-muted); font-size: 12px; }
-.visitor-work-drawer-sources details > :not(summary) { padding-bottom: 12px; overflow-x: auto; }
+.visitor-work-drawer-sources details > :not(summary) { padding: 4px 0 14px 58px; overflow-x: auto; }
+@media (max-width: 700px) {
+  .visitor-work-drawer-body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .visitor-work-drawer-sources details > :not(summary) { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visitor-work-drawer, .visitor-work-drawer > *, .composition-overview[data-published-gallery] .composition-explorer-viewport { transition: none; }
+}
 
 /* On a phone the published viewer is the work: edge to edge between the header
    and the tabs, with only the camera points beneath it. One tap shows the work
@@ -212,7 +244,7 @@
 @media (max-width: 700px) {
   .composition-overview[data-published-gallery] .composition-explorer-zoom { display: none; }
   .composition-overview[data-published-gallery] .gallery-work-trigger small { display: none; }
-  .visitor-work-drawer { bottom: var(--spread-tab-bar, 0px); max-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 64px); }
+  .visitor-work-drawer { bottom: var(--spread-tab-bar, 0px); width: 100%; max-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 64px); }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
   .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
@@ -226,7 +258,7 @@
     position: fixed; inset: 0; z-index: 95; width: auto; height: auto; aspect-ratio: auto;
     background: var(--interface-environment);
   }
-  :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
+  :root:has(.composition-overview[data-published-gallery][data-layout='work']) .visitor-header { visibility: hidden; }
 }
 /* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
 .canvas-joystick {

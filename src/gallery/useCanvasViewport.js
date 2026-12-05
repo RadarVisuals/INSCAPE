@@ -127,8 +127,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const previous = size.current || memory.current?.size; size.current = next;
       if (fitTarget.current === galleryHome) {
         // On an upright phone a wide scene becomes a panorama to look through.
+        // Elsewhere the work hangs with room around it, like on a wall.
         const area = latest.current.area, fill = matchMedia(UPRIGHT_PHONE).matches;
-        const scale = (fill ? Math.max : Math.min)(next.width / area.width, next.height / area.height);
+        const room = fill ? 0 : Math.max(40, Math.min(next.width, next.height) * .09);
+        const scale = fill ? Math.max(next.width / area.width, next.height / area.height)
+          : Math.min((next.width - 2 * room) / area.width, (next.height - 2 * room) / area.height);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }

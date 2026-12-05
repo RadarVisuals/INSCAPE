@@ -1,9 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, ChevronUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import '../studio/text/fonts.css';
 
 export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position }) {
   const host = useRef(null), helpId = useId();
@@ -17,6 +19,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
   const [drawer, setDrawer] = useState(false), drawerId = useId();
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   useGalleryKeys({ step, drawer, setDrawer, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
@@ -44,7 +47,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
       {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
       {expandButton}</div></header>}
-    <div ref={stage} className="composition-explorer-stage">
+    <div ref={stage} className="composition-explorer-stage" data-drawer-open={(publishedGallery && drawer) || undefined}>
       {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
         <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
@@ -74,8 +77,8 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
           : visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
       </div>
     </div>
-    {publishedGallery ? <WorkDrawer id={drawerId} open={drawer} onClose={() => setDrawer(false)} selected={selected} model={model}
-      artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
+    {publishedGallery ? <WorkDrawer id={drawerId} open={drawer} onClose={closeDrawer} selected={selected} model={model}
+      artist={artist} sources={sources} stage={stage} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
     : visitorHeader ? <aside className="visitor-work-details" aria-label="Scape details">
       <h1>{selected.name}</h1>
       {onEdit && <button type="button" className="gallery-edit-work"
@@ -150,28 +153,60 @@ function usePointerActivity(stage, enabled) {
   }, [stage, enabled]);
 }
 
-// Everything about a published work, in a drawer that slides up over the
-// lower part of the screen. The work itself is never covered completely.
-function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit }) {
+// Everything about a published work, on a sheet that slides up from the
+// bottom while the work rises and settles in the space above it.
+function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit, stage }) {
+  const sheet = useRef(null);
   const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
-  const summary = [count(model.items.length, 'layer'), count(sources.length, 'artwork'), creators.size ? count(creators.size, 'creator') : '']
-    .filter(Boolean).join(' · ');
-  return <aside id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
-    <header>
-      <div><h1>{selected.name}</h1>{artist && <p>by {artist}</p>}</div>
-      {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
-      <button type="button" className="visitor-work-drawer-close" aria-label="Close details" onClick={onClose}><X size={16} /></button>
-    </header>
+  const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
+    ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
+  useEffect(() => {
+    const work = stage.current?.querySelector('.composition-explorer-viewport'), panel = sheet.current;
+    if (!work || !panel) return undefined;
+    // The work makes room: it rises and shrinks into the space above the sheet.
+    const place = () => {
+      const box = work.getBoundingClientRect(), bottom = parseFloat(getComputedStyle(panel).bottom) || 0;
+      const free = Math.max(80, innerHeight - bottom - panel.offsetHeight - 16 - box.top);
+      const scale = open ? Math.min(1, free / box.height) : 1;
+      work.style.setProperty('--drawer-scale', scale);
+      work.style.setProperty('--drawer-lift', open ? `${(free - box.height) / 2}px` : '0px');
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(panel); observer.observe(work);
+    // Touching the work while the sheet is open puts the sheet away.
+    const away = () => { if (open) onClose(); };
+    work.addEventListener('pointerdown', away, true);
+    return () => { observer.disconnect(); work.removeEventListener('pointerdown', away, true); };
+  }, [open, stage, onClose]);
+  const drag = event => {
+    if (event.button !== 0) return;
+    const start = event.clientY, handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const release = up => { handle.removeEventListener('pointerup', release); if (up.clientY - start > 48) onClose(); };
+    handle.addEventListener('pointerup', release);
+  };
+  return <aside ref={sheet} id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
+    <div className="visitor-work-drawer-handle" onPointerDown={drag} aria-hidden="true"><span /></div>
+    <button type="button" className="visitor-work-drawer-close" aria-label="Close details" onClick={onClose}><X size={16} /></button>
     <div className="visitor-work-drawer-body">
-      <section><h2>Composition</h2><p>{summary}</p><p>{model.area.width} × {model.area.height} px</p></section>
-      {selected.introduction?.trim() && <section><h2>Description</h2><p>{selected.introduction}</p></section>}
-      {sources.length > 0 && <section className="visitor-work-drawer-sources"><h2>Artworks</h2>
-        {sources.map(source => <details key={source.id}>
-          <summary><span>{source.name}</span>{source.dossier?.collection && <small>{source.dossier.collection}</small>}</summary>
-          {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
-        </details>)}
-      </section>}
+      <div className="visitor-work-drawer-main">
+        <h1>{selected.name}</h1>
+        {artist && <p className="visitor-work-drawer-artist">{artist}</p>}
+        {selected.introduction?.trim() && <p className="visitor-work-drawer-description">{selected.introduction}</p>}
+        {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+      </div>
+      <dl className="visitor-work-drawer-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
+    {sources.length > 0 && <section className="visitor-work-drawer-sources" aria-label="Artworks">
+      {sources.map(source => <details key={source.id}>
+        <summary>
+          {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
+          <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
+        </summary>
+        {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
+      </details>)}
+    </section>}
   </aside>;
 }
 
