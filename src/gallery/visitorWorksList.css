@@ -150,13 +150,13 @@
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--floor-height, 56px));
   border-radius: 0; background: transparent;
 }
-/* The floor of the room: a band of frosted glass under the work. Closed it
-   carries the title and controls; opened it rises over the lower part of the
-   screen and shows everything about the work. */
+/* The floor of the room: a band of frosted glass under the work. It always
+   carries the title and controls in the same place; opened, the details rise
+   above that band over the lower part of the screen. */
 .composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--floor-height); --floor-height: 56px; }
 .visitor-work-floor {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--floor-height);
-  display: flex; flex-direction: column; overflow: hidden; color: var(--spread-body);
+  display: flex; flex-direction: column-reverse; overflow: hidden; color: var(--spread-body);
   background: color-mix(in srgb, var(--interface-environment) 58%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--spread-heading) 10%, transparent);
@@ -186,7 +186,7 @@
 .visitor-work-floor-content {
   flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 14px clamp(14px, 2vw, 28px) 30px;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-content: start; gap: 28px clamp(24px, 3vw, 56px);
-  border-top: 1px solid color-mix(in srgb, var(--spread-heading) 7%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--spread-heading) 7%, transparent);
   opacity: 0; transition: opacity .2s ease; cursor: default;
 }
 .visitor-work-floor[data-open] .visitor-work-floor-content { opacity: 1; transition: opacity .35s ease .15s; }
