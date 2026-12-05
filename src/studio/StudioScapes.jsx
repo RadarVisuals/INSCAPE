@@ -201,10 +201,6 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
                 ? 'No drafts on this device. Everything you made is in your Gallery.'
                 : 'Nothing in your Gallery yet. Publish a draft to show it here.'}
           </p>
-          <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
-            <Plus size={16} aria-hidden="true" />
-            New scape
-          </button>
         </div>
       )}
       {selecting && (
