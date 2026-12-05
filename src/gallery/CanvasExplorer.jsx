@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
@@ -23,8 +23,9 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const [drawer, setDrawer] = useState(false), drawerId = useId();
   // Bring the whole work on screen first, then lay the glass over it.
   const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
-  const toggleInformation = () => { if (drawer) setDrawer(false); else showInformation(); };
-  useGalleryKeys({ step, drawer, close: () => setDrawer(false), toggle: toggleInformation, enabled: publishedGallery && !disabled });
+  const closeInformation = useCallback(() => setDrawer(false), []);
+  const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
+  useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
   useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
@@ -76,7 +77,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
-      {publishedGallery && drawer && <WorkCard id={drawerId} close={() => setDrawer(false)} stage={stage} host={host} camera={navigation.camera} selected={selected} model={model}
+      {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
       {publishedGallery ? <WorkFloor position={position} points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
       : <div className="composition-explorer-controls">
@@ -218,23 +219,23 @@ function useFloorMotion({ watchers, camera, host, area }) {
 
 const FLOOR_SEAM_APART = .42, FLOOR_SEAM_LEAN = 3.4;
 
-// The work's information on a pane of glass laid over the work. The pane
-// starts at the size of the work and grows a little past it, but never gets
-// too small to read.
-function WorkCard({ id, close, stage, host, camera, selected, model, artist, sources, onEdit }) {
+// The work's information on a pane of glass laid exactly over the work, but
+// never too small to read.
+function WorkCard({ id, close, stage, host, camera, watchers, selected, model, artist, sources, onEdit }) {
   const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
   const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
     ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
   const place = useCardPlace(stage, host, camera, model.area);
   const card = useRef(null);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
-  // A press anywhere beside the glass (but not on the floor's controls) puts
-  // it away.
+  // A click beside the glass (but not on the floor's controls) puts it away,
+  // and so does moving the work out from under it.
   useEffect(() => {
-    const press = event => { if (!card.current?.contains(event.target) && !event.target.closest?.('.visitor-work-floor')) close(); };
-    window.addEventListener('pointerdown', press, true);
-    return () => window.removeEventListener('pointerdown', press, true);
-  }, [close]);
+    const click = event => { if (!card.current?.contains(event.target) && !event.target.closest?.('.visitor-work-floor')) close(); };
+    window.addEventListener('click', click, true);
+    watchers.add(close);
+    return () => { window.removeEventListener('click', click, true); watchers.delete(close); };
+  }, [close, watchers]);
   return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`}>
       <header>
         <div><h2>{selected.name}</h2>{artist && <p>{artist}</p>}</div>
@@ -266,17 +267,14 @@ function useCardPlace(stage, host, camera, area) {
       if (!room || !wall || !view) return;
       const work = { left: wall.left + area.left * view.scale + view.offset.x, top: wall.top + area.top * view.scale + view.offset.y };
       work.right = work.left + area.width * view.scale; work.bottom = work.top + area.height * view.scale;
-      const margin = 16, grow = CARD_GROWTH;
-      const seen = { left: Math.max(wall.left, work.left), right: Math.min(wall.right, work.right), top: Math.max(wall.top, work.top), bottom: Math.min(wall.bottom, work.bottom) };
-      const left = Math.max(wall.left + margin, seen.left - grow), right = Math.min(wall.right - margin, seen.right + grow);
-      const top = Math.max(wall.top + margin, seen.top - grow), bottom = Math.min(wall.bottom - margin, seen.bottom + grow);
+      const margin = 16;
+      const left = Math.max(wall.left + margin, work.left), right = Math.min(wall.right - margin, work.right);
+      const top = Math.max(wall.top + margin, work.top), bottom = Math.min(wall.bottom - margin, work.bottom);
       const width = Math.min(wall.width - margin * 2, Math.max(CARD_SMALLEST.width, right - left));
       const height = Math.min(wall.height - margin * 2, Math.max(CARD_SMALLEST.height, bottom - top));
       const middleX = Math.min(wall.right - margin - width / 2, Math.max(wall.left + margin + width / 2, (left + right) / 2));
       const middleY = Math.min(wall.bottom - margin - height / 2, Math.max(wall.top + margin + height / 2, (top + bottom) / 2));
-      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height,
-        '--card-from-x': Math.min(1, (seen.right - seen.left) / width).toFixed(3), '--card-from-y': Math.min(1, (seen.bottom - seen.top) / height).toFixed(3),
-        transformOrigin: `${(seen.left + seen.right) / 2 - (middleX - width / 2)}px ${(seen.top + seen.bottom) / 2 - (middleY - height / 2)}px` });
+      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height });
     };
     measure();
     addEventListener('resize', measure);
@@ -285,42 +283,27 @@ function useCardPlace(stage, host, camera, area) {
   return place || { visibility: 'hidden' };
 }
 
-const CARD_SMALLEST = { width: 360, height: 320 }, CARD_GROWTH = 18;
+const CARD_SMALLEST = { width: 360, height: 320 };
 
-// A click on the work (a press that does not move) shows its information.
-// Once the pointer moves a few pixels it is a drag and nothing opens. A press
-// while the information is open only puts it away.
+// A click on the work shows its information. The camera's drag already tells
+// a click from a drag: a press that moves becomes a drag and its click never
+// arrives. Taps on a phone keep their own meaning.
 function useClickOnWork({ host, camera, area, open, onClick, enabled }) {
   const latest = useRef(null); latest.current = { camera, area, open, onClick };
   useEffect(() => {
     const node = host.current;
     if (!enabled || !node) return undefined;
-    let press = null;
-    const down = event => {
-      press = event.button === 0 && event.pointerType !== 'touch' && node.contains(event.target) && !latest.current.open
-        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
-    };
-    const move = event => { if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > CLICK_SLOP) press = null; };
-    const up = event => {
-      const start = press; press = null;
-      if (start?.id !== event.pointerId) return;
-      const { camera: view, area: work } = latest.current, wall = node.getBoundingClientRect();
-      if (!view) return;
+    const click = event => {
+      const { camera: view, area: work, open: showing } = latest.current;
+      if (showing || !view || event.pointerType === 'touch') return;
+      const wall = node.getBoundingClientRect();
       const x = (event.clientX - wall.left - view.offset.x) / view.scale, y = (event.clientY - wall.top - view.offset.y) / view.scale;
       if (x >= work.left && x <= work.left + work.width && y >= work.top && y <= work.top + work.height) latest.current.onClick();
     };
-    window.addEventListener('pointerdown', down, true);
-    window.addEventListener('pointermove', move, true);
-    window.addEventListener('pointerup', up, true);
-    return () => {
-      window.removeEventListener('pointerdown', down, true);
-      window.removeEventListener('pointermove', move, true);
-      window.removeEventListener('pointerup', up, true);
-    };
+    node.addEventListener('click', click);
+    return () => node.removeEventListener('click', click);
   }, [host, enabled]);
 }
-
-const CLICK_SLOP = 4;
 
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there

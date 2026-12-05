@@ -55,6 +55,15 @@ function keepTowardsWork(current, wanted, scale, area, size) {
   return { x: axis(current.x, wanted.x, area.left, area.width, size.width), y: axis(current.y, wanted.y, area.top, area.height, size.height) };
 }
 
+// In the published Gallery the work grows and shrinks with the screen, so a
+// smaller window shows the same view of it, only smaller.
+function scaleWithScreen(camera, previous, next) {
+  if (!previous) return camera;
+  const ratio = Math.min(next.width / previous.width, next.height / previous.height), scale = camera.scale * ratio;
+  const centre = { x: (previous.width / 2 - camera.offset.x) / camera.scale, y: (previous.height / 2 - camera.offset.y) / camera.scale };
+  return { scale, offset: { x: next.width / 2 - centre.x * scale, y: next.height / 2 - centre.y * scale } };
+}
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
@@ -140,7 +149,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
       const saved = live.current || memory.current?.camera;
-      commit(region ? fit(region) : saved ? restoreSpaceCamera(saved, previous, next) : fit(latest.current.area));
+      commit(region ? fit(region) : saved ? (latest.current.joystick ? scaleWithScreen : restoreSpaceCamera)(saved, previous, next) : fit(latest.current.area));
     };
     measuring.current = true;
     try { measure(); } finally { measuring.current = false; }

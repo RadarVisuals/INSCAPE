@@ -181,17 +181,17 @@
 }
 .visitor-work-floor-progress > span { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: inherit; background: var(--spread-heading); }
 
-/* The information: a pane of glass that grows out of the work. */
+/* The information: a pane of glass laid over the work. */
 .visitor-work-card {
   position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;
   padding: clamp(20px, 2.4vw, 34px); border-radius: 4px; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
   background: color-mix(in srgb, var(--interface-environment) 62%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spread-heading) 12%, transparent), 0 24px 60px rgb(0 0 0 / .28);
-  animation: visitor-work-card-in .5s cubic-bezier(.2, .8, .2, 1) both;
+  animation: visitor-work-card-in .35s ease both;
 }
-@keyframes visitor-work-card-in { from { opacity: 0; transform: scale(var(--card-from-x, 1), var(--card-from-y, 1)); } }
-.visitor-work-card > * { animation: visitor-work-card-text .3s ease .25s both; }
+@keyframes visitor-work-card-in { from { opacity: 0; } }
+.visitor-work-card > * { animation: visitor-work-card-text .3s ease .15s both; }
 @keyframes visitor-work-card-text { from { opacity: 0; } }
 .visitor-work-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .visitor-work-card h2 { margin: 0; color: var(--spread-heading); font: 400 clamp(20px, 1.7vw, 26px)/1.2 'Inscape Article Literata', Georgia, serif; }
@@ -240,8 +240,9 @@
 @media (max-width: 700px) {
   .composition-overview[data-published-gallery] .composition-explorer-zoom,
   .visitor-work-floor-position { display: none; }
-  .visitor-work-floor-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
-  .visitor-work-floor-progress { width: 72px; }
+  /* No floor on a phone: only the camera points, on the page's own field. */
+  .visitor-work-floor { background: none; box-shadow: none; }
+  .visitor-work-floor-seams, .visitor-work-floor-tools { display: none; }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
   .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
