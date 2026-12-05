@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, ChevronUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -19,7 +19,6 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
   const [drawer, setDrawer] = useState(false), drawerId = useId();
-  const closeDrawer = useCallback(() => setDrawer(false), []);
   useGalleryKeys({ step, drawer, setDrawer, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
@@ -43,6 +42,20 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     </select></label>
     {sourcesOpen && source && <div className="composition-explorer-dossier">{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
   </details>;
+  const zoomControls = <div className="composition-explorer-zoom">
+    <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => navigation.zoom(.8)}><Minus size={15} /></button>
+    <button type="button" className="composition-fit-artwork" title="Fit artwork"
+      aria-label={`Fit artwork, ${zoomLabel}`} onClick={() => navigation.choose(null)}>
+      {zoomLabel}
+    </button>
+    <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => navigation.zoom(1.25)}><Plus size={15} /></button>
+  </div>;
+  const cameraPoints = <nav className="composition-camera-points" aria-label="Camera points">
+    <button type="button" title="Whole canvas" aria-label="Complete canvas" aria-pressed={navigation.fitted}
+      onClick={() => navigation.choose(null)}><Scan size={15} /></button>
+    {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
+      aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
+  </nav>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
       {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
@@ -57,28 +70,14 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
-      <div className="composition-explorer-controls">
-        <div className="composition-explorer-zoom">
-          <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => navigation.zoom(.8)}><Minus size={15} /></button>
-          <button type="button" className="composition-fit-artwork" title="Fit artwork"
-            aria-label={`Fit artwork, ${zoomLabel}`} onClick={() => navigation.choose(null)}>
-            {zoomLabel}
-          </button>
-          <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => navigation.zoom(1.25)}><Plus size={15} /></button>
-        </div>
-        <nav className="composition-camera-points" aria-label="Camera points">
-          <button type="button" title="Whole canvas" aria-label="Complete canvas" aria-pressed={navigation.fitted}
-            onClick={() => navigation.choose(null)}><Scan size={15} /></button>
-          {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
-            aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
-        </nav>
-        {publishedGallery ? <button type="button" className="gallery-work-trigger" aria-expanded={drawer} aria-controls={drawerId}
-          onClick={() => setDrawer(open => !open)}><span>{selected.name}</span>{position && <small>{position}</small>}<ChevronUp size={14} aria-hidden="true" /></button>
-          : visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
-      </div>
+      {publishedGallery ? <WorkFloor id={drawerId} open={drawer} setOpen={setDrawer} selected={selected} model={model} artist={artist} position={position}
+        sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} points={cameraPoints} zoom={zoomControls} />
+      : <div className="composition-explorer-controls">
+        {zoomControls}{cameraPoints}
+        {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
+      </div>}
     </div>
-    {publishedGallery ? <WorkDrawer id={drawerId} open={drawer} onClose={closeDrawer} selected={selected} model={model}
-      artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
+    {publishedGallery ? null
     : visitorHeader ? <aside className="visitor-work-details" aria-label="Scape details">
       <h1>{selected.name}</h1>
       {onEdit && <button type="button" className="gallery-edit-work"
@@ -153,43 +152,55 @@ function usePointerActivity(stage, enabled) {
   }, [stage, enabled]);
 }
 
-// Everything about a published work, on a sheet that slides up from the
-// bottom. The work stays where it is and can still be explored.
-function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit }) {
+// The floor of the room the work hangs in. Closed, it carries the title and
+// the controls like a label on a gallery floor; opened (click anywhere on it,
+// drag it up, scroll down over it, or press I) it rises and shows everything
+// about the work. The work itself stays where it is.
+function WorkFloor({ id, open, setOpen, selected, model, artist, position, sources, onEdit, points, zoom }) {
   const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
   const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
     ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
-  const drag = event => {
-    if (event.button !== 0) return;
-    const start = event.clientY, handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
-    const release = up => { handle.removeEventListener('pointerup', release); if (up.clientY - start > 48) onClose(); };
-    handle.addEventListener('pointerup', release);
-  };
-  return <aside id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
-    <div className="visitor-work-drawer-handle" onPointerDown={drag} aria-hidden="true"><span /></div>
-    <button type="button" className="visitor-work-drawer-close" aria-label="Close details" onClick={onClose}><X size={16} /></button>
-    <div className="visitor-work-drawer-body">
-      <div className="visitor-work-drawer-main">
-        <h1>{selected.name}</h1>
-        {artist && <p className="visitor-work-drawer-artist">{artist}</p>}
-        {selected.introduction?.trim() && <p className="visitor-work-drawer-description">{selected.introduction}</p>}
-        {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+  const press = useRef(null);
+  const interactive = target => target.closest('button, a, summary, input, select, details > :not(summary)');
+  return <div className="visitor-work-floor" data-open={open || undefined}
+    onPointerDown={event => { press.current = interactive(event.target) ? null : { y: event.clientY }; }}
+    onPointerUp={event => {
+      const start = press.current; press.current = null;
+      if (!start) return;
+      const moved = event.clientY - start.y;
+      if (moved < -24) setOpen(true); else if (moved > 24) setOpen(false); else setOpen(value => !value);
+    }}
+    onWheel={event => { if (Math.abs(event.deltaY) > 4 && !(open && event.currentTarget.querySelector('.visitor-work-floor-content')?.contains(event.target))) setOpen(event.deltaY > 0); }}>
+    <div className="visitor-work-floor-bar">
+      <button type="button" className="visitor-work-floor-title" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+        <span>{selected.name}</span>{artist && <small>{artist}</small>}
+      </button>
+      <div className="visitor-work-floor-points">{points}</div>
+      <div className="visitor-work-floor-tools">{position && <span className="visitor-work-floor-position">{position}</span>}{zoom}
+        <button type="button" className="visitor-work-floor-toggle" aria-label={open ? 'Close details' : 'Show details'} aria-expanded={open} aria-controls={id}
+          onClick={() => setOpen(value => !value)}><ChevronUp size={15} /></button>
       </div>
-      <dl className="visitor-work-drawer-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     </div>
-    {sources.length > 0 && <section className="visitor-work-drawer-sources" aria-label="Artworks">
-      {sources.map(source => <details key={source.id}>
-        <summary>
-          {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
-          <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
-        </summary>
-        {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
-      </details>)}
-    </section>}
-  </aside>;
+    <div id={id} className="visitor-work-floor-content" inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
+      <section className="visitor-work-floor-about">
+        <h2>{selected.name}</h2>
+        {artist && <p>{artist}</p>}
+        {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+      </section>
+      {selected.introduction?.trim() && <section><h3>Description</h3><p className="visitor-work-floor-description">{selected.introduction}</p></section>}
+      <section><h3>Composition</h3><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+      {sources.length > 0 && <section className="visitor-work-floor-sources"><h3>Artworks</h3>
+        {sources.map(source => <details key={source.id}>
+          <summary>
+            {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
+            <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
+          </summary>
+          {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
+        </details>)}
+      </section>}
+    </div>
+  </div>;
 }
-
 
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
