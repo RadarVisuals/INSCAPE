@@ -320,8 +320,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   // Brings the whole work on screen before something is laid over it: slides
   // it in when it fits at this size. A work larger than the screen, such as a
   // wall, stays where it is. Returns whether the camera has to move.
-  const reveal = useCallback(() => {
-    const camera = live.current, room = size.current, area = latest.current.area;
+  const reveal = useCallback((area = latest.current.area) => {
+    const camera = live.current, room = size.current;
     if (latest.current.disabled || !camera || !room) return false;
     const margin = REVEAL_MARGIN, width = area.width * camera.scale, height = area.height * camera.scale;
     if (width > room.width - margin * 2 || height > room.height - margin * 2) return false;

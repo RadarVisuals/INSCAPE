@@ -20,13 +20,23 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const alone = useTapToShowAlone(host, publishedGallery && !disabled);
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
+  // `drawer` is the information on glass: false, or what it describes, the
+  // whole scape (null) or, on a wall, the one work (an image on it).
   const [drawer, setDrawer] = useState(false), drawerId = useId();
-  // Bring the whole work on screen first, then lay the glass over it.
-  const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
+  const wall = isWall(model);
+  // Bring the work on screen first, then lay the glass over it.
+  const showInformation = work => {
+    setTimeout(() => setDrawer(work), navigation.reveal(work ? work.frame : model.area) ? 450 : 0);
+  };
   const closeInformation = useCallback(() => setDrawer(false), []);
-  const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
-  useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
-  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled });
+  const toggleInformation = () => {
+    if (drawer !== false) { closeInformation(); return; }
+    if (!wall) { showInformation(null); return; }
+    const work = workInView(model, host.current, navigation.camera);
+    if (work) showInformation(work);
+  };
+  useGalleryKeys({ step, drawer: drawer !== false, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
+  useClickOnWork({ host, camera: navigation.camera, model, wall, open: drawer !== false, onClick: showInformation, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -77,7 +87,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
-      {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
+      {publishedGallery && drawer !== false && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model} work={drawer}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
       {publishedGallery ? <WorkFloor position={position} points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
       : <div className="composition-explorer-controls">
@@ -219,13 +229,10 @@ function useFloorMotion({ watchers, camera, host, area }) {
 
 const FLOOR_SEAM_APART = .42, FLOOR_SEAM_LEAN = 3.4;
 
-// The work's information on a pane of glass laid exactly over the work, but
-// never too small to read.
-function WorkCard({ id, close, stage, host, camera, watchers, selected, model, artist, sources, onEdit }) {
-  const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
-  const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
-    ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
-  const place = useCardPlace(stage, host, camera, model.area);
+// The information on a pane of glass laid exactly over what it describes,
+// but never too small to read: the whole scape, or one work on a wall.
+function WorkCard({ id, close, stage, host, camera, watchers, selected, model, work, artist, sources, onEdit }) {
+  const place = useCardPlace(stage, host, camera, work ? work.frame : model.area);
   const card = useRef(null);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
   // A click beside the glass (but not on the floor's controls) puts it away,
@@ -242,37 +249,63 @@ function WorkCard({ id, close, stage, host, camera, watchers, selected, model, a
     if (event.target.closest('a, button, summary, details > :not(summary), input') || getSelection()?.toString()) return;
     close();
   };
-  return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`} onClick={clickGlass}>
-      <header>
-        <div><h2>{selected.name}</h2>{artist && <p>{artist}</p>}</div>
-        <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>
-      </header>
-      {selected.introduction?.trim() && <p className="visitor-work-card-description">{selected.introduction}</p>}
-      <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {sources.length > 0 && <section className="visitor-work-card-sources"><h3>Artworks</h3>
-        {sources.map(source => <details key={source.id}>
-          <summary>
-            {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
-            <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
-          </summary>
-          {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
-        </details>)}
-      </section>}
-      {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
-    </section>
+  const source = work && sources.find(item => item.frames.includes(work.frame));
+  const title = work ? source?.name || 'Artwork' : selected.name;
+  return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${title}`} onClick={clickGlass}>
+    <header>
+      <div><h2>{title}</h2>{work ? source?.dossier?.collection && <p>{source.dossier.collection}</p> : artist && <p>{artist}</p>}</div>
+      <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>
+    </header>
+    {work ? source?.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Information about this work is unavailable.</p>
+      : <ScapeInformation selected={selected} model={model} sources={sources} />}
+    {!work && onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+  </section>;
+}
+
+function ScapeInformation({ selected, model, sources }) {
+  const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
+  const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
+    ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
+  return <>
+    {selected.introduction?.trim() && <p className="visitor-work-card-description">{selected.introduction}</p>}
+    <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {sources.length > 0 && <section className="visitor-work-card-sources"><h3>Artworks</h3>
+      {sources.map(source => <details key={source.id}>
+        <summary>
+          {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
+          <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
+        </summary>
+        {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
+      </details>)}
+    </section>}
+  </>;
+}
+
+// A scape much wider than it is tall is a wall: each image on it is a work
+// of its own, with its own information.
+const isWall = model => model.area.width / model.area.height >= WALL_ASPECT && model.items.some(item => item.source.kind === 'image');
+const WALL_ASPECT = 2.4;
+const images = model => model.items.filter(item => item.source.kind === 'image');
+
+// The image on the wall nearest the middle of the screen.
+function workInView(model, node, view) {
+  if (!node || !view) return null;
+  const x = (node.clientWidth / 2 - view.offset.x) / view.scale, y = (node.clientHeight / 2 - view.offset.y) / view.scale;
+  const distance = ({ frame }) => Math.hypot(frame.left + frame.width / 2 - x, frame.top + frame.height / 2 - y);
+  return images(model).reduce((best, item) => !best || distance(item) < distance(best) ? item : best, null);
 }
 
 // Where the work is on screen, kept inside the wall and at least a readable
 // size.
-function useCardPlace(stage, host, camera, area) {
+function useCardPlace(stage, host, camera, bounds) {
   const [place, setPlace] = useState(null);
   const opened = useRef(camera); // measured where the work was when it opened
   useEffect(() => {
     const measure = () => {
       const room = stage.current?.getBoundingClientRect(), wall = host.current?.getBoundingClientRect(), view = opened.current;
       if (!room || !wall || !view) return;
-      const work = { left: wall.left + area.left * view.scale + view.offset.x, top: wall.top + area.top * view.scale + view.offset.y };
-      work.right = work.left + area.width * view.scale; work.bottom = work.top + area.height * view.scale;
+      const work = { left: wall.left + bounds.left * view.scale + view.offset.x, top: wall.top + bounds.top * view.scale + view.offset.y };
+      work.right = work.left + bounds.width * view.scale; work.bottom = work.top + bounds.height * view.scale;
       const margin = 16;
       const left = Math.max(wall.left + margin, work.left), right = Math.min(wall.right - margin, work.right);
       const top = Math.max(wall.top + margin, work.top), bottom = Math.min(wall.bottom - margin, work.bottom);
@@ -285,7 +318,7 @@ function useCardPlace(stage, host, camera, area) {
     measure();
     addEventListener('resize', measure);
     return () => removeEventListener('resize', measure);
-  }, [stage, host, area]);
+  }, [stage, host, bounds]);
   return place || { visibility: 'hidden' };
 }
 
@@ -294,17 +327,20 @@ const CARD_SMALLEST = { width: 360, height: 320 };
 // A click on the work shows its information. The camera's drag already tells
 // a click from a drag: a press that moves becomes a drag and its click never
 // arrives. Taps on a phone keep their own meaning.
-function useClickOnWork({ host, camera, area, open, onClick, enabled }) {
-  const latest = useRef(null); latest.current = { camera, area, open, onClick };
+function useClickOnWork({ host, camera, model, wall, open, onClick, enabled }) {
+  const latest = useRef(null); latest.current = { camera, model, wall, open, onClick };
   useEffect(() => {
     const node = host.current;
     if (!enabled || !node) return undefined;
+    const inside = (frame, x, y) => x >= frame.left && x <= frame.left + frame.width && y >= frame.top && y <= frame.top + frame.height;
     const click = event => {
-      const { camera: view, area: work, open: showing } = latest.current;
+      const { camera: view, model: scape, wall: onWall, open: showing } = latest.current;
       if (showing || !view || event.pointerType === 'touch') return;
-      const wall = node.getBoundingClientRect();
-      const x = (event.clientX - wall.left - view.offset.x) / view.scale, y = (event.clientY - wall.top - view.offset.y) / view.scale;
-      if (x >= work.left && x <= work.left + work.width && y >= work.top && y <= work.top + work.height) latest.current.onClick();
+      const box = node.getBoundingClientRect();
+      const x = (event.clientX - box.left - view.offset.x) / view.scale, y = (event.clientY - box.top - view.offset.y) / view.scale;
+      if (!onWall) { if (inside(scape.area, x, y)) latest.current.onClick(null); return; }
+      const work = images(scape).findLast(item => inside(item.frame, x, y));
+      if (work) latest.current.onClick(work);
     };
     node.addEventListener('click', click);
     return () => node.removeEventListener('click', click);
