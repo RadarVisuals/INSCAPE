@@ -335,15 +335,16 @@ function useClickOnWork({ host, camera, model, wall, open, onClick, enabled }) {
     const inside = (frame, x, y) => x >= frame.left && x <= frame.left + frame.width && y >= frame.top && y <= frame.top + frame.height;
     const click = event => {
       const { camera: view, model: scape, wall: onWall, open: showing } = latest.current;
-      if (showing || !view || event.pointerType === 'touch') return;
+      if (showing || !view || event.pointerType === 'touch' || event.target.closest?.('a, button')) return;
       const box = node.getBoundingClientRect();
       const x = (event.clientX - box.left - view.offset.x) / view.scale, y = (event.clientY - box.top - view.offset.y) / view.scale;
       if (!onWall) { if (inside(scape.area, x, y)) latest.current.onClick(null); return; }
       const work = images(scape).findLast(item => inside(item.frame, x, y));
       if (work) latest.current.onClick(work);
     };
-    node.addEventListener('click', click);
-    return () => node.removeEventListener('click', click);
+    // Listen on the way down: a composition's own cells may keep their clicks.
+    node.addEventListener('click', click, true);
+    return () => node.removeEventListener('click', click, true);
   }, [host, enabled]);
 }
 
