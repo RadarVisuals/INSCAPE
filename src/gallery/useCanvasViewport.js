@@ -11,8 +11,6 @@ const galleryHome = Symbol('gallery home');
 const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
-// A scape shown more than a quarter smaller than the height allows is a wall.
-const WALL_RATIO = .75;
 const MAX_SCALE = 4;
 
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
@@ -142,15 +140,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (fitTarget.current === galleryHome) {
         // On an upright phone a wide scene becomes a panorama to look through.
         // Elsewhere the work hangs with room around it, like on a wall.
-        // A wall, much wider than the screen, fills the height instead and
-        // starts at its left end: you walk along it.
         const area = latest.current.area, fill = matchMedia(UPRIGHT_PHONE).matches;
         const room = fill ? 0 : Math.max(40, Math.min(next.width, next.height) * .09);
         const across = (next.width - 2 * room) / area.width, upright = (next.height - 2 * room) / area.height;
-        if (!fill && across < upright * WALL_RATIO) {
-          commit({ scale: upright, offset: { x: room - area.left * upright, y: (next.height - area.height * upright) / 2 - area.top * upright } });
-          return;
-        }
         const scale = fill ? Math.max(next.width / area.width, next.height / area.height) : Math.min(across, upright);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
@@ -169,14 +161,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (fitTarget.current === null) return;
     fitTarget.current = null; setCameraPointId(null);
   }, []);
-  // In the published Gallery you walk along the wall: while the work fits the
-  // height of the screen it never moves up or down.
-  const alongWall = useCallback(next => {
-    const current = live.current, area = latest.current.area;
-    return latest.current.joystick && current && size.current && area.height * next.scale <= size.current.height + 1
-      ? { ...next, offset: { ...next.offset, y: current.offset.y } } : next;
-  }, []);
-  const free = useCallback(next => { release(); show(alongWall(next)); }, [release, show, alongWall]);
+  const free = useCallback(next => { release(); show(next); }, [release, show]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
   // Two fingers on a touch screen zoom around their middle and move together.
@@ -281,13 +266,13 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const elapsed = time - began, wanted = glide.at(elapsed);
       const offset = keepTowardsWork(previous.offset, wanted.offset, start.scale, latest.current.area, size.current);
       const stalled = offset.x === previous.offset.x && offset.y === previous.offset.y;
-      previous = alongWall({ ...start, offset });
+      previous = { ...start, offset };
       const done = elapsed >= glide.duration || stalled;
       show(previous, { rest: done });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [settle, show, stop, alongWall]);
+  }, [settle, show, stop]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,
