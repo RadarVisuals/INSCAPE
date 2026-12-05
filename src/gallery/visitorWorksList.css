@@ -156,9 +156,9 @@
 }
 .composition-overview[data-published-gallery] .composition-explorer-zoom { grid-column: 3; grid-row: 1; justify-self: end; }
 .composition-overview[data-published-gallery] .composition-camera-points { grid-column: 2; grid-row: 1; }
-.composition-overview button.gallery-work-trigger {
-  grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 8px; max-width: 100%;
-  min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--spread-body);
+.composition-overview .composition-explorer-controls button.gallery-work-trigger {
+  grid-column: 1; grid-row: 1; justify-self: start; display: flex; flex-direction: row; align-items: center; gap: 8px;
+  width: auto; max-width: 100%; height: 32px; min-height: 32px; padding: 0 6px; border: 0; background: none; color: var(--spread-body);
   font: 480 13px/1.3 'Visitor Google Sans', Arial, sans-serif;
 }
 .gallery-work-trigger span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
