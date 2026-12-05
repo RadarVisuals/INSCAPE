@@ -6,8 +6,9 @@ import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '.
 import { spacePanCoast } from '../studio/editor/spaceInertia.js';
 
 const galleryHome = Symbol('gallery home');
-// A phone turned sideways shows the published work alone on the whole screen.
-export const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+// Only an upright phone fills the frame with the work; everywhere else the
+// whole work is shown, uncropped.
+const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
 const MAX_SCALE = 4;
@@ -28,6 +29,8 @@ function motionTransform(rendered, live, canvas, base) {
 
 // The farther the thumb moves from where it landed, the faster the camera
 // glides, up to a top speed at JOYSTICK_REACH. Small moves stay gentle.
+const REVEAL_MARGIN = 24;
+
 const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 760, JOYSTICK_REACH = 64, JOYSTICK_RAMP = 120;
 
 // The joystick never leaves the work: an axis larger than the frame stops at
@@ -52,18 +55,27 @@ function keepTowardsWork(current, wanted, scale, area, size) {
   return { x: axis(current.x, wanted.x, area.left, area.width, size.width), y: axis(current.y, wanted.y, area.top, area.height, size.height) };
 }
 
+// In the published Gallery the work grows and shrinks with the screen, so a
+// smaller window shows the same view of it, only smaller.
+function scaleWithScreen(camera, previous, next) {
+  if (!previous) return camera;
+  const ratio = Math.min(next.width / previous.width, next.height / previous.height), scale = camera.scale * ratio;
+  const centre = { x: (previous.width / 2 - camera.offset.x) / camera.scale, y: (previous.height / 2 - camera.offset.y) / camera.scale };
+  return { scale, offset: { x: next.width / 2 - centre.x * scale, y: next.height / 2 - centre.y * scale } };
+}
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
-export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick }) {
+export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick, onCamera }) {
   const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
   const live = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
   const measuring = useRef(false), cancelPanRef = useRef(() => {});
   const fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
-  const latest = useRef(null); latest.current = { area, destinations, disabled, joystick };
+  const latest = useRef(null); latest.current = { area, destinations, disabled, joystick, onCamera };
 
   const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
   const resting = useRef(null);
@@ -89,6 +101,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const show = useCallback((next, { rest = false } = {}) => {
     if (!next) return;
     live.current = next; remember(next);
+    latest.current.onCamera?.(next);
     if (!rendered.current) { settle(); return; }
     const node = layer();
     if (node) {
@@ -125,16 +138,18 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stop();
       const previous = size.current || memory.current?.size; size.current = next;
       if (fitTarget.current === galleryHome) {
-        // Upright, the work fills the frame and a wide scene becomes a panorama
-        // to look through; turned sideways, the whole work is shown.
-        const area = latest.current.area, whole = matchMedia(LANDSCAPE_PHONE).matches;
-        const scale = (whole ? Math.min : Math.max)(next.width / area.width, next.height / area.height);
+        // On an upright phone a wide scene becomes a panorama to look through.
+        // Elsewhere the work hangs with room around it, like on a wall.
+        const area = latest.current.area, fill = matchMedia(UPRIGHT_PHONE).matches;
+        const room = fill ? 0 : Math.max(40, Math.min(next.width, next.height) * .09);
+        const scale = fill ? Math.max(next.width / area.width, next.height / area.height)
+          : Math.min((next.width - 2 * room) / area.width, (next.height - 2 * room) / area.height);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
       const saved = live.current || memory.current?.camera;
-      commit(region ? fit(region) : saved ? restoreSpaceCamera(saved, previous, next) : fit(latest.current.area));
+      commit(region ? fit(region) : saved ? (latest.current.joystick ? scaleWithScreen : restoreSpaceCamera)(saved, previous, next) : fit(latest.current.area));
     };
     measuring.current = true;
     try { measure(); } finally { measuring.current = false; }
@@ -146,7 +161,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (fitTarget.current === null) return;
     fitTarget.current = null; setCameraPointId(null);
   }, []);
-  const free = useCallback(next => { release(); show(next); }, [release, show]);
+  // In the published Gallery you walk along the wall: while the work fits the
+  // height of the screen it never moves up or down.
+  const alongWall = useCallback(next => {
+    const current = live.current, area = latest.current.area;
+    return latest.current.joystick && current && size.current && area.height * next.scale <= size.current.height + 1
+      ? { ...next, offset: { ...next.offset, y: current.offset.y } } : next;
+  }, []);
+  const free = useCallback(next => { release(); show(alongWall(next)); }, [release, show, alongWall]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
   // Two fingers on a touch screen zoom around their middle and move together.
@@ -251,13 +273,13 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const elapsed = time - began, wanted = glide.at(elapsed);
       const offset = keepTowardsWork(previous.offset, wanted.offset, start.scale, latest.current.area, size.current);
       const stalled = offset.x === previous.offset.x && offset.y === previous.offset.y;
-      previous = { ...start, offset };
+      previous = alongWall({ ...start, offset });
       const done = elapsed >= glide.duration || stalled;
       show(previous, { rest: done });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [settle, show, stop]);
+  }, [settle, show, stop, alongWall]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,
@@ -287,6 +309,23 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!region) return;
     cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region));
   }, [fit, travel, cancelPan]);
+  // Brings the whole work on screen before something is laid over it: slides
+  // it in when it fits at this size, otherwise shows the whole work. Returns
+  // whether the camera has to move.
+  const reveal = useCallback(() => {
+    const camera = live.current, room = size.current, area = latest.current.area;
+    if (latest.current.disabled || !camera || !room) return false;
+    const margin = REVEAL_MARGIN, width = area.width * camera.scale, height = area.height * camera.scale;
+    if (width > room.width - margin * 2 || height > room.height - margin * 2) { choose(null); return true; }
+    const axis = (offset, start, length, space) => {
+      const near = start * camera.scale + offset;
+      return near < margin ? offset + margin - near : near + length > space - margin ? offset - (near + length - space + margin) : offset;
+    };
+    const offset = { x: axis(camera.offset.x, area.left, width, room.width), y: axis(camera.offset.y, area.top, height, room.height) };
+    if (offset.x === camera.offset.x && offset.y === camera.offset.y) return false;
+    release(); travel({ ...camera, offset });
+    return true;
+  }, [choose, release, travel]);
   useEffect(() => {
     const host = hostRef.current;
     if (disabled) { stop(); return; }
@@ -322,5 +361,5 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         y: offset.y + (event.key === 'ArrowUp' ? amount : event.key === 'ArrowDown' ? -amount : 0) } });
     }
   };
-  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, onKeyDown };
+  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, reveal, onKeyDown };
 }

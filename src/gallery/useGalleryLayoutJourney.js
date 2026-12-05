@@ -35,7 +35,7 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     if (next.layout === layout) return;
     const moving = surface.current?.dataset.canvasId === item.id ? surface.current : null;
     const node = tile || moving || overviewCanvasNode(root.current, item.id);
-    if (next.layout === 'list') {
+    if (next.layout === 'work') {
       const departure = tile?.closest('[data-gallery-cycle]');
       tileOrigin.current = tile ? { id: item.id, cycle: departure?.dataset.galleryCycle } : null;
     }
@@ -45,7 +45,7 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     const visible = bounds && bounds.right > (scroll?.left ?? 0) && bounds.left < (scroll?.right ?? window.innerWidth) && bounds.bottom > (scroll?.top ?? 0) && bounds.top < (scroll?.bottom ?? window.innerHeight);
     const host = root.current;
     // Opening the published viewer carries the artwork out of its tile; the destination owns the mat.
-    if (source && next.layout === 'list' && host.hasAttribute('data-published-gallery')) source.background = 'transparent';
+    if (source && next.layout === 'work' && host.hasAttribute('data-published-gallery')) source.background = 'transparent';
     const motion = source && visible && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     previousLanding.current = null;
     setFlight(motion ? { direction: next.layout, source, clipTop: host.getBoundingClientRect().top } : null);
@@ -83,5 +83,5 @@ export default function useGalleryLayoutJourney({ root, selected, model, layout,
     return target;
   }
 
-  return { fromTile: Boolean(tileOrigin.current) && layout === 'list', journey, surface, switchView, resolveTarget, finish: () => setFlight(null) };
+  return { fromTile: Boolean(tileOrigin.current) && layout === 'work', journey, surface, switchView, resolveTarget, finish: () => setFlight(null) };
 }

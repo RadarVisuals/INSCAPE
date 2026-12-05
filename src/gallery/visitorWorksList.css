@@ -19,7 +19,7 @@
   --works-rail: clamp(150px, 11.6vw, 220px);
   --works-gap: clamp(20px, 1.8vw, 38px);
 }
-.composition-overview[data-visitor-header][data-layout='list'] {
+.composition-overview[data-visitor-header][data-layout='work'] {
   --works-label-height: 34px;
   --works-row: 48px;
   color: var(--spread-body);
@@ -74,26 +74,6 @@
   grid-template-areas: 'canvas details'; column-gap: var(--works-gap); align-items: start;
 }
 .composition-overview[data-visitor-header] .composition-explorer-stage { grid-area: canvas; position: relative; }
-.composition-index [data-rail-hidden] { visibility: hidden; }
-.composition-overview button.gallery-rail-toggle {
-  position: absolute; top: 0; z-index: 2; display: grid; place-items: center;
-  width: 28px; min-height: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
-  color: var(--editor-muted); background: transparent;
-}
-.gallery-rail-toggle[data-rail='index'] { right: calc(100% + var(--works-gap) / 2 - 14px); }
-.gallery-rail-toggle[data-rail='info'] { left: calc(100% + var(--works-gap) / 2 - 14px); }
-.gallery-rail-toggle:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
-.gallery-rail-hint {
-  position: absolute; bottom: 100%; width: max-content; padding: 3px 7px; border-radius: 4px;
-  background: var(--editor-panel); color: var(--editor-ink); font-size: 12px; visibility: hidden; pointer-events: none;
-}
-.gallery-rail-toggle:is(:hover, :focus-visible) .gallery-rail-hint { visibility: visible; }
-@media (max-width: 700px) {
-  .gallery-rail-toggle[data-rail='index'] { right: auto; left: 0; }
-  .gallery-rail-toggle[data-rail='info'] { left: auto; right: 0; }
-  .composition-overview button.gallery-rail-toggle { top: -28px; }
-  .composition-explorer-stage:has(.gallery-rail-toggle) { margin-top: 28px; }
-}
 .composition-overview[data-visitor-header]:not([data-published-gallery]) .composition-explorer-viewport {
   height: clamp(320px, 69.5dvh, 1010px); min-width: 0;
   border-radius: 12px; background: var(--card-base);
@@ -158,89 +138,125 @@
   .composition-overview[data-visitor-header] .composition-explorer-viewport { height: clamp(240px, 54dvh, 560px); }
 }
 
-/* Centre the frame and its controls between equal side rails. */
-.composition-overview[data-published-gallery][data-layout='list'] {
-  --viewer-ratio: clamp(.8, calc(var(--gallery-work-ratio) * 1.15), 4 / 3);
-  --viewer-height: min(84dvh, calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 52px),
-    calc((100vw - 16px - 2 * (var(--works-rail) + var(--works-gap))) / var(--viewer-ratio)));
-  --viewer-width: calc(var(--viewer-height) * var(--viewer-ratio));
-  padding: 0 8px; box-sizing: border-box;
-}
+/* The published Gallery shows one work on the whole screen, uncropped, with a
+   quiet row of controls beneath it. Everything else lives in the drawer. */
+.composition-overview[data-published-gallery][data-layout='work'] { padding: 0; }
 .composition-overview[data-published-gallery] .composition-index { min-height: 0; }
-/* No frame around a published work: a slightly deeper field marks the space. */
+.composition-overview[data-published-gallery] .composition-index-body { display: block; width: 100%; max-width: none; padding: 0; }
+.composition-overview[data-published-gallery] .composition-explorer { display: block; }
+.composition-overview[data-published-gallery] .composition-explorer-stage { position: relative; }
+/* The work hangs straight on the page's own field: no frame, no darker band. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
-  box-sizing: border-box; border-radius: 0;
-  background: color-mix(in srgb, var(--interface-environment) 90%, black);
+  box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--floor-height, 56px));
+  border-radius: 0; background: transparent;
 }
-/* With a mouse, the viewer's controls rest quietly and wake when the pointer moves. */
+/* The floor of the room: a strip of concrete under the wall, with two seams
+   and a fine grain that slide along with the work. */
+.composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--floor-height); --floor-height: 56px; }
+.visitor-work-floor {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--floor-height); overflow: hidden;
+  color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") var(--floor-shift, 0px) 0 / 180px repeat,
+    color-mix(in srgb, var(--interface-environment) 92%, white);
+  background-blend-mode: soft-light, normal;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--spread-heading) 10%, transparent);
+}
+.visitor-work-floor-seams {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  stroke: color-mix(in srgb, var(--spread-heading) 8%, transparent); stroke-width: 1; fill: none;
+}
+.visitor-work-floor-bar {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  height: 100%; padding: 0 clamp(14px, 2vw, 28px); box-sizing: border-box;
+}
+.visitor-work-floor-points { grid-column: 2; justify-self: center; }
+.visitor-work-floor-tools { justify-self: end; display: flex; align-items: center; gap: 14px; }
+.visitor-work-floor-position { color: var(--spread-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.composition-overview .visitor-work-floor :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
+.composition-overview .visitor-work-floor :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
+/* Where along the wall you are: the light part is what is on screen. */
+.visitor-work-floor-progress {
+  position: relative; width: clamp(120px, 14vw, 260px); height: 3px; border-radius: 2px;
+  background: color-mix(in srgb, var(--spread-heading) 22%, transparent);
+}
+.visitor-work-floor-progress > span { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: inherit; background: var(--spread-heading); }
+
+/* The information: a pane of glass laid over the work. */
+.visitor-work-card {
+  position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;
+  padding: clamp(20px, 2.4vw, 34px); border-radius: 4px; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  background: color-mix(in srgb, var(--interface-environment) 62%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spread-heading) 12%, transparent), 0 24px 60px rgb(0 0 0 / .28);
+  animation: visitor-work-card-in .35s ease both;
+}
+@keyframes visitor-work-card-in { from { opacity: 0; } }
+.visitor-work-card > * { animation: visitor-work-card-text .3s ease .15s both; }
+@keyframes visitor-work-card-text { from { opacity: 0; } }
+.visitor-work-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.visitor-work-card h2 { margin: 0; color: var(--spread-heading); font: 400 clamp(20px, 1.7vw, 26px)/1.2 'Inscape Article Literata', Georgia, serif; }
+.visitor-work-card header p { margin: 6px 0 0; color: var(--spread-muted); font-size: 13px; }
+.composition-overview .visitor-work-card button.visitor-work-card-close {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--spread-muted);
+}
+.visitor-work-card-description { margin: 0; max-width: 62ch; color: var(--spread-body); font: 400 15px/1.7 'Inscape Article Literata', Georgia, serif; }
+.visitor-work-card dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 24px; }
+.visitor-work-card dt { color: var(--spread-muted); font-size: 12px; }
+.visitor-work-card dd { margin: 2px 0 0; color: var(--spread-heading); font-size: 14px; font-variant-numeric: tabular-nums; }
+.visitor-work-card h3 { margin: 0 0 8px; color: var(--spread-muted); font: 500 12px/1.4 'Visitor Google Sans', Arial, sans-serif; }
+.visitor-work-card-sources details + details { border-top: 1px solid color-mix(in srgb, var(--spread-heading) 8%, transparent); }
+.visitor-work-card-sources summary { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; list-style: none; color: var(--spread-heading); font-size: 14px; }
+.visitor-work-card-sources summary::-webkit-details-marker { display: none; }
+.visitor-work-card-sources summary img { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: 3px; background: rgb(0 0 0 / .3); }
+.visitor-work-card-sources summary span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.visitor-work-card-sources summary small { color: var(--spread-muted); font-size: 12px; }
+.visitor-work-card-sources details > :not(summary) { padding: 4px 0 12px; overflow-x: auto; }
+.composition-overview .visitor-work-card .gallery-edit-work { align-self: flex-start; margin-top: 0; }
+/* Previous and next sit at the edges of the work and wake with the controls. */
+.composition-overview button.gallery-step {
+  position: absolute; z-index: 2; top: calc(50% - var(--floor-height) / 2 - 32px); display: grid; place-items: center;
+  width: 44px; height: 64px; padding: 0; border: 0; background: none; color: var(--spread-heading);
+  filter: drop-shadow(0 1px 6px rgb(0 0 0 / .5));
+}
+.gallery-step[data-direction='previous'] { left: 8px; }
+.gallery-step[data-direction='next'] { right: 8px; }
+/* With a mouse, the controls rest quietly and wake when the pointer moves. */
 @media (hover: hover) {
-  .composition-overview[data-published-gallery] .composition-explorer-controls { opacity: .35; transition: opacity .4s ease; }
-  .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) .composition-explorer-controls,
-  .composition-overview[data-published-gallery] .composition-explorer-controls:hover { opacity: 1; transition-duration: .15s; }
+  .composition-overview[data-published-gallery] :is(.visitor-work-floor-points, .visitor-work-floor-tools .composition-explorer-zoom) { opacity: .4; transition: opacity .4s ease; }
+  .composition-overview[data-published-gallery] .gallery-step { opacity: 0; transition: opacity .4s ease; }
+  .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) :is(.visitor-work-floor-points, .composition-explorer-zoom, .gallery-step),
+  .composition-overview[data-published-gallery] .visitor-work-floor:hover :is(.visitor-work-floor-points, .composition-explorer-zoom),
+  .composition-overview[data-published-gallery] .gallery-step:is(:hover, :focus-visible) { opacity: 1; transition-duration: .15s; }
 }
-.composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-index-body {
-  width: min(100%, calc(var(--viewer-width) + 2 * (var(--works-rail) + var(--works-gap))));
-  grid-template-columns: calc((100% - var(--viewer-width)) / 2 - var(--works-gap)) minmax(0, 1fr);
-  align-content: start; padding: 0;
-}
-.composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer {
-  grid-template-columns: var(--viewer-width) minmax(0, 1fr);
-}
-.composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
-  width: 100%; height: var(--viewer-height);
-}
-@media (min-width: 1100px) {
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-index-body {
-    min-height: calc(100dvh - var(--spread-height)); align-content: center;
-    padding-bottom: min(var(--spread-height), max(0px, calc(100dvh - var(--spread-height) - var(--viewer-height) - 52px)));
-  }
-  .composition-overview[data-published-gallery] :is(.visitor-work-details, .composition-index-sidebar) {
-    align-self: stretch; contain: size; overflow: auto; margin: 0;
-  }
-}
-@media (width < 1100px) {
-  .composition-overview[data-published-gallery][data-layout='list'] { padding-block: 32px 16px; }
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-index-body {
-    width: 100%; grid-template-columns: minmax(0, 1fr);
-  }
-  .composition-overview[data-published-gallery] .composition-index-main { grid-row: 1; }
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer {
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: 'canvas' 'details';
-  }
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport { height: auto; aspect-ratio: clamp(.8, var(--gallery-work-ratio), 4 / 3); }
-  .composition-overview[data-published-gallery] .composition-explorer-stage { margin-top: 0; }
-  .composition-overview[data-published-gallery] .gallery-rail-toggle { top: -28px; }
-  .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='index'] { left: 0; right: auto; }
-  .composition-overview[data-published-gallery] .gallery-rail-toggle[data-rail='info'] { right: 0; left: auto; }
+@media (hover: none) { .composition-overview button.gallery-step { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .visitor-work-card, .visitor-work-card > * { animation: none; }
 }
 
 /* On a phone the published viewer is the work: edge to edge between the header
    and the tabs, with only the camera points beneath it. One tap shows the work
    alone on the whole screen; another tap brings everything back. */
 @media (max-width: 700px) {
-  .composition-overview[data-published-gallery][data-layout='list'] { padding: 0; }
-  .composition-overview[data-published-gallery] .gallery-rail-toggle,
   .composition-overview[data-published-gallery] .composition-explorer-zoom,
-  .composition-overview[data-published-gallery] .visitor-canvas-actions { display: none; }
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
-    height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px); aspect-ratio: auto;
-  }
-  .composition-overview[data-published-gallery] .composition-explorer-controls { display: flex; justify-content: center; height: 48px; padding: 0; }
+  .visitor-work-floor-position { display: none; }
+  /* No floor on a phone: only the camera points, on the page's own field. */
+  .visitor-work-floor { background: none; box-shadow: none; }
+  .visitor-work-floor-seams, .visitor-work-floor-tools { display: none; }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
   .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
-  .composition-overview[data-published-gallery] :is(.visitor-work-details, .composition-index-sidebar) { padding-inline: 16px; }
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport[data-alone] {
+  .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }
   [data-gallery-alone] .visitor-header { visibility: hidden; }
 }
 /* Sideways, the published work fills the whole screen (useCanvasViewport). */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
+  .composition-overview[data-published-gallery] .composition-explorer-viewport {
     position: fixed; inset: 0; z-index: 95; width: auto; height: auto; aspect-ratio: auto;
     background: var(--interface-environment);
   }
-  :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
+  :root:has(.composition-overview[data-published-gallery][data-layout='work']) .visitor-header { visibility: hidden; }
 }
 /* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
 .canvas-joystick {
