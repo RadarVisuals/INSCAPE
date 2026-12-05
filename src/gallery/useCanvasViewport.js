@@ -58,13 +58,13 @@ const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
-export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick }) {
+export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick, onCamera }) {
   const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
   const live = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
   const measuring = useRef(false), cancelPanRef = useRef(() => {});
   const fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
-  const latest = useRef(null); latest.current = { area, destinations, disabled, joystick };
+  const latest = useRef(null); latest.current = { area, destinations, disabled, joystick, onCamera };
 
   const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
   const resting = useRef(null);
@@ -90,6 +90,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const show = useCallback((next, { rest = false } = {}) => {
     if (!next) return;
     live.current = next; remember(next);
+    latest.current.onCamera?.(next);
     if (!rendered.current) { settle(); return; }
     const node = layer();
     if (node) {
