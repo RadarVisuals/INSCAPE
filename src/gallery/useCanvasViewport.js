@@ -150,7 +150,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (fitTarget.current === null) return;
     fitTarget.current = null; setCameraPointId(null);
   }, []);
-  const free = useCallback(next => { release(); show(next); }, [release, show]);
+  // In the published Gallery you walk along the wall: while the work fits the
+  // height of the screen it never moves up or down.
+  const alongWall = useCallback(next => {
+    const current = live.current, area = latest.current.area;
+    return latest.current.joystick && current && size.current && area.height * next.scale <= size.current.height + 1
+      ? { ...next, offset: { ...next.offset, y: current.offset.y } } : next;
+  }, []);
+  const free = useCallback(next => { release(); show(alongWall(next)); }, [release, show, alongWall]);
   const getOffset = useCallback(() => live.current?.offset || { x: 0, y: 0 }, []);
   const updateOffset = useCallback(offset => { if (live.current) free({ ...live.current, offset }); }, [free]);
   // Two fingers on a touch screen zoom around their middle and move together.
@@ -255,13 +262,13 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const elapsed = time - began, wanted = glide.at(elapsed);
       const offset = keepTowardsWork(previous.offset, wanted.offset, start.scale, latest.current.area, size.current);
       const stalled = offset.x === previous.offset.x && offset.y === previous.offset.y;
-      previous = { ...start, offset };
+      previous = alongWall({ ...start, offset });
       const done = elapsed >= glide.duration || stalled;
       show(previous, { rest: done });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [settle, show, stop]);
+  }, [settle, show, stop, alongWall]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,

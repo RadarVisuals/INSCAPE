@@ -66,7 +66,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
         <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
-        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined} data-receding={(publishedGallery && drawer) || undefined}
+        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
         aria-describedby={publishedGallery ? undefined : helpId} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
         <CompositionOverviewPreview model={model} name={selected.name}
@@ -219,9 +219,9 @@ function useFloorMotion({ watchers, camera, host, area }) {
 
 const FLOOR_SEAM_APART = .42, FLOOR_SEAM_LEAN = 3.4;
 
-// The work's information on a pane of glass laid over the work, which sinks
-// back a little beneath it. The pane takes the work's place and shape, but
-// never gets too small to read.
+// The work's information on a pane of glass laid over the work. The pane
+// starts at the size of the work and grows a little past it, but never gets
+// too small to read.
 function WorkCard({ id, close, stage, host, camera, selected, model, artist, sources, onEdit }) {
   const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
   const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
@@ -263,14 +263,17 @@ function useCardPlace(stage, host, camera, area) {
       if (!room || !wall || !view) return;
       const work = { left: wall.left + area.left * view.scale + view.offset.x, top: wall.top + area.top * view.scale + view.offset.y };
       work.right = work.left + area.width * view.scale; work.bottom = work.top + area.height * view.scale;
-      const margin = 16;
-      const left = Math.max(wall.left + margin, work.left), right = Math.min(wall.right - margin, work.right);
-      const top = Math.max(wall.top + margin, work.top), bottom = Math.min(wall.bottom - margin, work.bottom);
+      const margin = 16, grow = CARD_GROWTH;
+      const seen = { left: Math.max(wall.left, work.left), right: Math.min(wall.right, work.right), top: Math.max(wall.top, work.top), bottom: Math.min(wall.bottom, work.bottom) };
+      const left = Math.max(wall.left + margin, seen.left - grow), right = Math.min(wall.right - margin, seen.right + grow);
+      const top = Math.max(wall.top + margin, seen.top - grow), bottom = Math.min(wall.bottom - margin, seen.bottom + grow);
       const width = Math.min(wall.width - margin * 2, Math.max(CARD_SMALLEST.width, right - left));
       const height = Math.min(wall.height - margin * 2, Math.max(CARD_SMALLEST.height, bottom - top));
       const middleX = Math.min(wall.right - margin - width / 2, Math.max(wall.left + margin + width / 2, (left + right) / 2));
       const middleY = Math.min(wall.bottom - margin - height / 2, Math.max(wall.top + margin + height / 2, (top + bottom) / 2));
-      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height });
+      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height,
+        '--card-from-x': Math.min(1, (seen.right - seen.left) / width).toFixed(3), '--card-from-y': Math.min(1, (seen.bottom - seen.top) / height).toFixed(3),
+        transformOrigin: `${(seen.left + seen.right) / 2 - (middleX - width / 2)}px ${(seen.top + seen.bottom) / 2 - (middleY - height / 2)}px` });
     };
     measure();
     addEventListener('resize', measure);
@@ -279,7 +282,7 @@ function useCardPlace(stage, host, camera, area) {
   return place || { visibility: 'hidden' };
 }
 
-const CARD_SMALLEST = { width: 360, height: 320 };
+const CARD_SMALLEST = { width: 360, height: 320 }, CARD_GROWTH = 18;
 
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
