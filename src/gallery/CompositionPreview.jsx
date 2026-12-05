@@ -1,14 +1,21 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import CompositionSources from './CompositionSources.jsx';
-import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
+import CompositionOverview from './CompositionOverview.jsx';
 import { compositionOverviewModel } from './compositionOverviewModel.js';
-import './compositionOverview.css';
+import VisitorLightField from '../profile/VisitorLightField.jsx';
+import '../profile/visitorProfile.css';
 import './compositionPreview.css';
 
-export default function CompositionPreview({ entry, snapshot, onClose }) {
+// The preview is the published Gallery itself, with this scape in it, so what
+// you see here is what visitors will see: the wall, the floor, camera points
+// and the information on glass.
+export default function CompositionPreview({ entry, snapshot, artist, onClose }) {
   const dialog = useRef(null);
-  const model = useMemo(() => compositionOverviewModel(entry.draft), [entry.draft]);
+  const [toolbarHost, setToolbarHost] = useState(null);
+  const [view, setView] = useState({ layout: 'work' });
+  const [cameraMemory] = useState(() => ({ cameras: new Map() }));
+  const preview = useMemo(() => ({ ...entry, model: compositionOverviewModel(entry.draft) }), [entry]);
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
@@ -17,15 +24,23 @@ export default function CompositionPreview({ entry, snapshot, onClose }) {
 
   return <dialog ref={dialog} className="studio-composition-preview" aria-label="Scape preview"
     onCancel={event => {
-      if (event.target !== event.currentTarget) return;
       event.preventDefault();
-      onClose();
+      if (event.target === event.currentTarget) onClose();
     }}>
-    <header><button type="button" onClick={() => onClose()} autoFocus>
-      <ArrowLeft size={16} aria-hidden="true" />Back to editing
-    </button></header>
-    <CompositionSources snapshot={snapshot}>
-      <CompositionOverviewPreview model={model} name={entry.name} presenting emptyHint="" />
-    </CompositionSources>
+    <div className="visitor-publication" data-section="works">
+      <VisitorLightField />
+      <header className="workspace-header visitor-header">
+        <div className="visitor-navigation">
+          <button type="button" className="studio-composition-preview-back" onClick={() => onClose()} autoFocus>
+            <ArrowLeft size={16} aria-hidden="true" />Back to editing
+          </button>
+        </div>
+        <div className="visitor-toolbar-slot" ref={setToolbarHost} />
+      </header>
+      <CompositionSources snapshot={snapshot}>
+        <CompositionOverview toolbarHost={toolbarHost} visitorHeader items={[preview]} previews={[preview]} selected={preview}
+          model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} />
+      </CompositionSources>
+    </div>
   </dialog>;
 }

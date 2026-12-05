@@ -8,27 +8,17 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--interface-environment);
-  color: var(--color-text-primary);
+  background: none;
 }
-.studio-composition-preview[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.studio-composition-preview > header {
-  display: flex;
-  align-items: center;
-  height: 48px;
-  padding-inline: 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-.studio-composition-preview > header button {
+.studio-composition-preview-back {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: inherit;
-  background: none;
+  padding: 0;
   border: 0;
-  cursor: pointer;
+  background: none;
+  color: var(--spread-heading);
   font: inherit;
+  font-size: 14px;
+  cursor: pointer;
 }
