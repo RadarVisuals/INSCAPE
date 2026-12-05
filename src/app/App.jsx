@@ -115,7 +115,9 @@ function App() {
       && !document.activeElement.closest('[inert]')) return;
     const focusTarget = [...node.querySelectorAll('[data-published-focus-fallback], .visitor-grid-world, .workspace-header .workspace-brand')]
       .find((target) => !target.closest('[inert]') && target.getClientRects().length && !target.disabled);
-    (focusTarget || node).focus({ preventScroll: true });
+    // Focus moves for keyboard and screen-reader users, without drawing a ring
+    // around the brand on every load.
+    (focusTarget || node).focus({ preventScroll: true, focusVisible: false });
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
 
   useEffect(() => {

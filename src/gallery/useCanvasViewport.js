@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import useSpacePan from '../studio/editor/useSpacePan.js';
 import { zoomSpaceCamera } from '../studio/editor/spaceViewScale.js';
 import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../studio/editor/spaceNavigation.js';
+import { spacePanCoast } from '../studio/editor/spaceInertia.js';
 
 const galleryHome = Symbol('gallery home');
 // A phone turned sideways shows the published work alone on the whole screen.
@@ -37,6 +38,18 @@ function clampOffset(offset, scale, area, size) {
     return low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
   };
   return { x: axis(offset.x, area.left, area.width, size.width), y: axis(offset.y, area.top, area.height, size.height) };
+}
+
+// A glide stops where an edge of the work meets the same edge of the frame:
+// a large work never shows emptiness beyond it, a small one never leaves the
+// frame. A glide that starts outside those limits only moves back towards them.
+function keepTowardsWork(current, wanted, scale, area, size) {
+  const axis = (from, to, start, length, room) => {
+    const a = room - (start + length) * scale, b = -start * scale;
+    const low = Math.min(a, b), high = Math.max(a, b);
+    return Math.min(Math.max(high, from), Math.max(Math.min(low, from), to));
+  };
+  return { x: axis(current.x, wanted.x, area.left, area.width, size.width), y: axis(current.y, wanted.y, area.top, area.height, size.height) };
 }
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -226,10 +239,29 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stopSteering();
     };
   }, [hostRef, disabled, stop, release, show, free, settle, minimumScale]);
+  // A drag let go while moving glides on and slows down. The glide never
+  // carries the work further away than its edges.
+  const coast = useCallback(velocity => {
+    const start = live.current, glide = start && spacePanCoast(start, velocity);
+    if (!glide || matchMedia('(prefers-reduced-motion: reduce)').matches) { settle(); return; }
+    stop();
+    const began = performance.now();
+    let previous = start;
+    const tick = time => {
+      const elapsed = time - began, wanted = glide.at(elapsed);
+      const offset = keepTowardsWork(previous.offset, wanted.offset, start.scale, latest.current.area, size.current);
+      const stalled = offset.x === previous.offset.x && offset.y === previous.offset.y;
+      previous = { ...start, offset };
+      const done = elapsed >= glide.duration || stalled;
+      show(previous, { rest: done });
+      motion.current = done ? null : requestAnimationFrame(tick);
+    };
+    motion.current = requestAnimationFrame(tick);
+  }, [settle, show, stop]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,
-    { getOffset, update: updateOffset, onBegin: stop, onEnd: settle, hand: true, touch: !joystick });
+    { getOffset, update: updateOffset, onBegin: stop, onEnd: coast, hand: true, touch: !joystick });
   cancelPanRef.current = cancelPan;
   const zoom = useCallback((factor, anchor, stepped = true) => {
     if (latest.current.disabled || !live.current || !size.current) return;
@@ -270,8 +302,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         zoom(Math.exp(-event.deltaY * .002), { x: event.clientX - rect.left, y: event.clientY - rect.top }, stepped);
       } else {
         stop(); const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1;
+        // Shift turns a mouse wheel sideways; some systems already do so themselves.
+        const sideways = event.shiftKey && !event.deltaX;
+        const dx = sideways ? event.deltaY : event.deltaX, dy = sideways ? 0 : event.deltaY;
         const { offset } = live.current;
-        free({ ...live.current, offset: { x: offset.x - event.deltaX * unit, y: offset.y - event.deltaY * unit } });
+        free({ ...live.current, offset: { x: offset.x - dx * unit, y: offset.y - dy * unit } });
       }
     };
     host.addEventListener('wheel', wheel, { passive: false });

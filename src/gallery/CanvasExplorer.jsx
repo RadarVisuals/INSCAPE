@@ -14,6 +14,8 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const source = sources.find(item => item.id === sourceId);
   const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom: publishedGallery, coverOnOpen: publishedGallery, joystick: publishedGallery });
   const alone = useTapToShowAlone(host, publishedGallery && !disabled);
+  const stage = useRef(null);
+  usePointerActivity(stage, publishedGallery);
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -40,7 +42,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
       {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
       {expandButton}</div></header>}
-    <div className="composition-explorer-stage">
+    <div ref={stage} className="composition-explorer-stage">
       {railButtons}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
         data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
@@ -121,4 +123,22 @@ function useTapToShowAlone(host, enabled) {
     return () => { delete document.documentElement.dataset.galleryAlone; };
   }, [alone]);
   return alone;
+}
+
+// Marks the stage while the pointer moves over it, and for a moment after.
+function usePointerActivity(stage, enabled) {
+  useEffect(() => {
+    const node = stage.current;
+    if (!enabled || !node) return undefined;
+    let timer = 0;
+    const rest = () => { delete node.dataset.pointerActive; };
+    const move = event => {
+      if (event.pointerType !== 'mouse') return;
+      node.dataset.pointerActive = '';
+      clearTimeout(timer); timer = setTimeout(rest, 1600);
+    };
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerleave', rest);
+    return () => { clearTimeout(timer); rest(); node.removeEventListener('pointermove', move); node.removeEventListener('pointerleave', rest); };
+  }, [stage, enabled]);
 }
