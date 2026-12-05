@@ -29,6 +29,8 @@ function motionTransform(rendered, live, canvas, base) {
 
 // The farther the thumb moves from where it landed, the faster the camera
 // glides, up to a top speed at JOYSTICK_REACH. Small moves stay gentle.
+const REVEAL_MARGIN = 24;
+
 const JOYSTICK_DEAD_ZONE = 6, JOYSTICK_SPEED = 760, JOYSTICK_REACH = 64, JOYSTICK_RAMP = 120;
 
 // The joystick never leaves the work: an axis larger than the frame stops at
@@ -298,6 +300,23 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!region) return;
     cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region));
   }, [fit, travel, cancelPan]);
+  // Brings the whole work on screen before something is laid over it: slides
+  // it in when it fits at this size, otherwise shows the whole work. Returns
+  // whether the camera has to move.
+  const reveal = useCallback(() => {
+    const camera = live.current, room = size.current, area = latest.current.area;
+    if (latest.current.disabled || !camera || !room) return false;
+    const margin = REVEAL_MARGIN, width = area.width * camera.scale, height = area.height * camera.scale;
+    if (width > room.width - margin * 2 || height > room.height - margin * 2) { choose(null); return true; }
+    const axis = (offset, start, length, space) => {
+      const near = start * camera.scale + offset;
+      return near < margin ? offset + margin - near : near + length > space - margin ? offset - (near + length - space + margin) : offset;
+    };
+    const offset = { x: axis(camera.offset.x, area.left, width, room.width), y: axis(camera.offset.y, area.top, height, room.height) };
+    if (offset.x === camera.offset.x && offset.y === camera.offset.y) return false;
+    release(); travel({ ...camera, offset });
+    return true;
+  }, [choose, release, travel]);
   useEffect(() => {
     const host = hostRef.current;
     if (disabled) { stop(); return; }
@@ -333,5 +352,5 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         y: offset.y + (event.key === 'ArrowUp' ? amount : event.key === 'ArrowDown' ? -amount : 0) } });
     }
   };
-  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, onKeyDown };
+  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, reveal, onKeyDown };
 }

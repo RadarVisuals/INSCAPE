@@ -21,7 +21,11 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
   const [drawer, setDrawer] = useState(false), drawerId = useId();
-  useGalleryKeys({ step, drawer, setDrawer, enabled: publishedGallery && !disabled });
+  // Bring the whole work on screen first, then lay the glass over it.
+  const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
+  const toggleInformation = () => { if (drawer) setDrawer(false); else showInformation(); };
+  useGalleryKeys({ step, drawer, close: () => setDrawer(false), toggle: toggleInformation, enabled: publishedGallery && !disabled });
+  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -74,8 +78,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
       {publishedGallery && drawer && <WorkCard id={drawerId} close={() => setDrawer(false)} stage={stage} host={host} camera={navigation.camera} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
-      {publishedGallery ? <WorkFloor id={drawerId} open={drawer} setOpen={setDrawer} selected={selected} artist={artist} position={position}
-        points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
+      {publishedGallery ? <WorkFloor position={position} points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
       : <div className="composition-explorer-controls">
         {zoomControls}{cameraPoints}
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
@@ -157,17 +160,13 @@ function usePointerActivity(stage, enabled) {
 }
 
 // The floor of the room the work hangs in: a strip of concrete under the wall
-// with two seams and a soft grain that slide along as you move the work. It
-// carries the title (which opens the work's information) and a bar showing
-// where along the wall you are.
-function WorkFloor({ id, open, setOpen, selected, artist, position, points, zoom, watchers, camera, host, area }) {
+// with two seams and a fine grain that slide along as you move the work. It
+// carries the camera points and a bar showing where along the wall you are.
+function WorkFloor({ position, points, zoom, watchers, camera, host, area }) {
   const floor = useFloorMotion({ watchers, camera, host, area });
   return <div ref={floor} className="visitor-work-floor">
     <svg className="visitor-work-floor-seams" aria-hidden="true" preserveAspectRatio="none" />
     <div className="visitor-work-floor-bar">
-      <button type="button" className="visitor-work-floor-title" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
-        <span>{selected.name}</span>{artist && <small>{artist}</small>}
-      </button>
       <div className="visitor-work-floor-points">{points}</div>
       <div className="visitor-work-floor-tools">{position && <span className="visitor-work-floor-position">{position}</span>}{zoom}
         <span className="visitor-work-floor-progress" aria-hidden="true"><span /></span>
@@ -229,9 +228,14 @@ function WorkCard({ id, close, stage, host, camera, selected, model, artist, sou
   const place = useCardPlace(stage, host, camera, model.area);
   const card = useRef(null);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
-  return <>
-    <button type="button" className="visitor-work-card-away" aria-label="Close information" tabIndex={-1} onClick={close} />
-    <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`}>
+  // A press anywhere beside the glass (but not on the floor's controls) puts
+  // it away.
+  useEffect(() => {
+    const press = event => { if (!card.current?.contains(event.target) && !event.target.closest?.('.visitor-work-floor')) close(); };
+    window.addEventListener('pointerdown', press, true);
+    return () => window.removeEventListener('pointerdown', press, true);
+  }, [close]);
+  return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`}>
       <header>
         <div><h2>{selected.name}</h2>{artist && <p>{artist}</p>}</div>
         <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>
@@ -249,7 +253,6 @@ function WorkCard({ id, close, stage, host, camera, selected, model, artist, sou
       </section>}
       {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
     </section>
-  </>;
 }
 
 // Where the work is on screen, kept inside the wall and at least a readable
@@ -284,23 +287,58 @@ function useCardPlace(stage, host, camera, area) {
 
 const CARD_SMALLEST = { width: 360, height: 320 }, CARD_GROWTH = 18;
 
+// A click on the work (a press that does not move) shows its information.
+// Once the pointer moves a few pixels it is a drag and nothing opens. A press
+// while the information is open only puts it away.
+function useClickOnWork({ host, camera, area, open, onClick, enabled }) {
+  const latest = useRef(null); latest.current = { camera, area, open, onClick };
+  useEffect(() => {
+    const node = host.current;
+    if (!enabled || !node) return undefined;
+    let press = null;
+    const down = event => {
+      press = event.button === 0 && event.pointerType !== 'touch' && node.contains(event.target) && !latest.current.open
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    };
+    const move = event => { if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > CLICK_SLOP) press = null; };
+    const up = event => {
+      const start = press; press = null;
+      if (start?.id !== event.pointerId) return;
+      const { camera: view, area: work } = latest.current, wall = node.getBoundingClientRect();
+      if (!view) return;
+      const x = (event.clientX - wall.left - view.offset.x) / view.scale, y = (event.clientY - wall.top - view.offset.y) / view.scale;
+      if (x >= work.left && x <= work.left + work.width && y >= work.top && y <= work.top + work.height) latest.current.onClick();
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+    };
+  }, [host, enabled]);
+}
+
+const CLICK_SLOP = 4;
+
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
 // the arrows move the camera).
-function useGalleryKeys({ step, drawer, setDrawer, enabled }) {
+function useGalleryKeys({ step, drawer, close, toggle, enabled }) {
   useEffect(() => {
     if (!enabled) return undefined;
     const key = event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
-      if (event.key === 'Escape' && drawer) { event.preventDefault(); setDrawer(false); return; }
-      if (event.key === 'i' || event.key === 'I') { event.preventDefault(); setDrawer(open => !open); return; }
+      if (event.key === 'Escape' && drawer) { event.preventDefault(); close(); return; }
+      if (event.key === 'i' || event.key === 'I') { event.preventDefault(); toggle(); return; }
       if (!step || target?.closest?.('.composition-explorer-viewport')) return;
       if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
       if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [step, drawer, setDrawer, enabled]);
+  }, [step, drawer, close, toggle, enabled]);
 }
