@@ -150,6 +150,9 @@
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--floor-height, 56px));
   border-radius: 0; background: transparent;
 }
+/* Works hang on the wall itself: the scape's canvas has no colour of its own. */
+.composition-overview[data-published-gallery] .composition-explorer-viewport { --thumbnail-background: transparent; }
+
 /* The floor of the room: a strip of concrete under the wall, with two seams
    and a fine grain that slide along with the work. */
 .composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--floor-height); --floor-height: 56px; }

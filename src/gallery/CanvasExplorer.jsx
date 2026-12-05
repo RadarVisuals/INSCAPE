@@ -236,7 +236,13 @@ function WorkCard({ id, close, stage, host, camera, watchers, selected, model, a
     watchers.add(close);
     return () => { window.removeEventListener('click', click, true); watchers.delete(close); };
   }, [close, watchers]);
-  return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`}>
+  // A click on the glass itself puts it away too, unless it opens or follows
+  // something on it, or selects text.
+  const clickGlass = event => {
+    if (event.target.closest('a, button, summary, details > :not(summary), input') || getSelection()?.toString()) return;
+    close();
+  };
+  return <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`} onClick={clickGlass}>
       <header>
         <div><h2>{selected.name}</h2>{artist && <p>{artist}</p>}</div>
         <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>

@@ -11,6 +11,8 @@ const galleryHome = Symbol('gallery home');
 const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
+// A scape shown more than a quarter smaller than the height allows is a wall.
+const WALL_RATIO = .75;
 const MAX_SCALE = 4;
 
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
@@ -140,10 +142,16 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (fitTarget.current === galleryHome) {
         // On an upright phone a wide scene becomes a panorama to look through.
         // Elsewhere the work hangs with room around it, like on a wall.
+        // A wall, much wider than the screen, fills the height instead and
+        // starts at its left end: you walk along it.
         const area = latest.current.area, fill = matchMedia(UPRIGHT_PHONE).matches;
         const room = fill ? 0 : Math.max(40, Math.min(next.width, next.height) * .09);
-        const scale = fill ? Math.max(next.width / area.width, next.height / area.height)
-          : Math.min((next.width - 2 * room) / area.width, (next.height - 2 * room) / area.height);
+        const across = (next.width - 2 * room) / area.width, upright = (next.height - 2 * room) / area.height;
+        if (!fill && across < upright * WALL_RATIO) {
+          commit({ scale: upright, offset: { x: room - area.left * upright, y: (next.height - area.height * upright) / 2 - area.top * upright } });
+          return;
+        }
+        const scale = fill ? Math.max(next.width / area.width, next.height / area.height) : Math.min(across, upright);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }
@@ -310,13 +318,13 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region));
   }, [fit, travel, cancelPan]);
   // Brings the whole work on screen before something is laid over it: slides
-  // it in when it fits at this size, otherwise shows the whole work. Returns
-  // whether the camera has to move.
+  // it in when it fits at this size. A work larger than the screen, such as a
+  // wall, stays where it is. Returns whether the camera has to move.
   const reveal = useCallback(() => {
     const camera = live.current, room = size.current, area = latest.current.area;
     if (latest.current.disabled || !camera || !room) return false;
     const margin = REVEAL_MARGIN, width = area.width * camera.scale, height = area.height * camera.scale;
-    if (width > room.width - margin * 2 || height > room.height - margin * 2) { choose(null); return true; }
+    if (width > room.width - margin * 2 || height > room.height - margin * 2) return false;
     const axis = (offset, start, length, space) => {
       const near = start * camera.scale + offset;
       return near < margin ? offset + margin - near : near + length > space - margin ? offset - (near + length - space + margin) : offset;
@@ -325,7 +333,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (offset.x === camera.offset.x && offset.y === camera.offset.y) return false;
     release(); travel({ ...camera, offset });
     return true;
-  }, [choose, release, travel]);
+  }, [release, travel]);
   useEffect(() => {
     const host = hostRef.current;
     if (disabled) { stop(); return; }
