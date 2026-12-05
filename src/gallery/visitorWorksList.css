@@ -150,27 +150,24 @@
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--floor-height, 56px));
   border-radius: 0; background: transparent;
 }
-/* The floor of the room: a band of frosted glass under the work. It always
-   carries the title and controls in the same place; opened, the details rise
-   above that band over the lower part of the screen. */
-.composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--floor-height); --floor-height: 56px; }
+/* The floor of the room: a strip of pale concrete under the wall, with two
+   seams and a soft clouded grain that slide along with the work. */
+.composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--floor-height); --floor-height: clamp(84px, 13.5dvh, 156px); }
 .visitor-work-floor {
-  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--floor-height);
-  display: flex; flex-direction: column-reverse; overflow: hidden; color: var(--spread-body);
-  background: color-mix(in srgb, var(--interface-environment) 58%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--spread-heading) 10%, transparent);
-  transition: height .45s cubic-bezier(.2, .8, .2, 1); font-family: 'Visitor Google Sans', Arial, sans-serif; cursor: pointer;
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--floor-height); overflow: hidden;
+  color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .012' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E") var(--floor-shift, 0px) 0 / 900px 100% repeat-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") var(--floor-shift, 0px) 0 / 180px repeat,
+    color-mix(in srgb, var(--interface-environment) 86%, white);
+  background-blend-mode: soft-light, overlay, normal;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--spread-heading) 10%, transparent), inset 0 18px 24px -18px rgb(0 0 0 / .18);
 }
-.visitor-work-floor[data-open] { height: min(22dvh, 230px); cursor: default; }
-.visitor-work-floor-lines {
+.visitor-work-floor-seams {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
-  stroke: color-mix(in srgb, var(--spread-heading) 9%, transparent); stroke-width: 1; fill: none;
+  stroke: color-mix(in srgb, var(--spread-heading) 8%, transparent); stroke-width: 1; fill: none;
 }
-.visitor-work-floor > :not(.visitor-work-floor-lines) { position: relative; }
 .visitor-work-floor-bar {
-  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-  height: var(--floor-height); padding: 0 clamp(14px, 2vw, 28px); box-sizing: border-box;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  height: 100%; padding: 0 clamp(16px, 4.5vw, 88px); box-sizing: border-box;
 }
 .composition-overview .visitor-work-floor button.visitor-work-floor-title {
   justify-self: start; display: flex; align-items: baseline; gap: 12px; width: auto; max-width: 100%; height: auto; min-height: 32px;
@@ -179,36 +176,53 @@
 .visitor-work-floor-title span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 17px/1.2 'Inscape Article Literata', Georgia, serif; }
 .visitor-work-floor-title small { flex: none; color: var(--spread-muted); font: 425 12px/1.2 'Visitor Google Sans', Arial, sans-serif; }
 .visitor-work-floor-points { justify-self: center; }
-.visitor-work-floor-tools { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.visitor-work-floor-tools { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .visitor-work-floor-position { color: var(--spread-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-floor :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
 .composition-overview .visitor-work-floor :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
-.composition-overview .visitor-work-floor button.visitor-work-floor-toggle {
-  display: grid; place-items: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 50%;
-  background: none; color: var(--spread-muted); transition: transform .3s ease;
+/* Where along the wall you are: the light part is what is on screen. */
+.visitor-work-floor-progress {
+  position: relative; width: clamp(120px, 14vw, 260px); height: 3px; border-radius: 2px;
+  background: color-mix(in srgb, var(--spread-heading) 22%, transparent);
 }
-.visitor-work-floor[data-open] .visitor-work-floor-toggle { transform: rotate(180deg); }
-.visitor-work-floor-content {
-  flex: 1; min-height: 0; overflow: auto; box-sizing: border-box; padding: 14px clamp(14px, 2vw, 28px) 30px;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-content: start; gap: 28px clamp(24px, 3vw, 56px);
-  border-bottom: 1px solid color-mix(in srgb, var(--spread-heading) 7%, transparent);
-  opacity: 0; transition: opacity .2s ease; cursor: default;
+.visitor-work-floor-progress > span { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: inherit; background: var(--spread-heading); }
+
+/* The information: the work sinks back a little and a pane of glass, the
+   same glass as nowhere else, takes its place. */
+.composition-overview[data-published-gallery] .composition-explorer-viewport > .composition-overview-preview { transition: transform .5s cubic-bezier(.2, .8, .2, 1), filter .5s ease; }
+.composition-overview[data-published-gallery] .composition-explorer-viewport[data-receding] > .composition-overview-preview { transform: scale(.955); filter: brightness(.72) saturate(.85); }
+.composition-overview button.visitor-work-card-away {
+  position: absolute; z-index: 3; inset: 0 0 var(--floor-height); width: auto; height: auto; padding: 0; border: 0; background: none; cursor: default;
 }
-.visitor-work-floor[data-open] .visitor-work-floor-content { opacity: 1; transition: opacity .35s ease .15s; }
-.composition-overview .visitor-work-floor .gallery-edit-work { margin-top: 0; }
-.visitor-work-floor-content h3 { margin: 0 0 10px; color: var(--spread-muted); font: 500 11px/1.4 'Visitor Google Sans', Arial, sans-serif; letter-spacing: .03em; }
-.visitor-work-floor-description { margin: 0; max-width: 60ch; color: var(--spread-body); font: 400 15px/1.7 'Inscape Article Literata', Georgia, serif; }
-.visitor-work-floor-content dl { margin: 0; }
-.visitor-work-floor-content dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid color-mix(in srgb, var(--spread-heading) 8%, transparent); }
-.visitor-work-floor-content dt { color: var(--spread-muted); font-size: 12px; }
-.visitor-work-floor-content dd { margin: 0; color: var(--spread-heading); font-size: 13px; font-variant-numeric: tabular-nums; }
-.visitor-work-floor-sources details + details { border-top: 1px solid color-mix(in srgb, var(--spread-heading) 8%, transparent); }
-.visitor-work-floor-sources summary { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; list-style: none; color: var(--spread-heading); font-size: 14px; }
-.visitor-work-floor-sources summary::-webkit-details-marker { display: none; }
-.visitor-work-floor-sources summary img { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: 3px; background: rgb(0 0 0 / .3); }
-.visitor-work-floor-sources summary span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.visitor-work-floor-sources summary small { color: var(--spread-muted); font-size: 12px; }
-.visitor-work-floor-sources details > :not(summary) { padding: 4px 0 12px; overflow-x: auto; }
+.visitor-work-card {
+  position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;
+  padding: clamp(20px, 2.4vw, 34px); border-radius: 4px; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  background: color-mix(in srgb, var(--interface-environment) 62%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spread-heading) 12%, transparent), 0 24px 60px rgb(0 0 0 / .28);
+  animation: visitor-work-card-in .5s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes visitor-work-card-in { from { opacity: 0; transform: scale(1.035); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+.visitor-work-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.visitor-work-card h2 { margin: 0; color: var(--spread-heading); font: 400 clamp(20px, 1.7vw, 26px)/1.2 'Inscape Article Literata', Georgia, serif; }
+.visitor-work-card header p { margin: 6px 0 0; color: var(--spread-muted); font-size: 13px; }
+.composition-overview .visitor-work-card button.visitor-work-card-close {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--spread-muted);
+}
+.visitor-work-card-description { margin: 0; max-width: 62ch; color: var(--spread-body); font: 400 15px/1.7 'Inscape Article Literata', Georgia, serif; }
+.visitor-work-card dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 24px; }
+.visitor-work-card dt { color: var(--spread-muted); font-size: 12px; }
+.visitor-work-card dd { margin: 2px 0 0; color: var(--spread-heading); font-size: 14px; font-variant-numeric: tabular-nums; }
+.visitor-work-card h3 { margin: 0 0 8px; color: var(--spread-muted); font: 500 12px/1.4 'Visitor Google Sans', Arial, sans-serif; }
+.visitor-work-card-sources details + details { border-top: 1px solid color-mix(in srgb, var(--spread-heading) 8%, transparent); }
+.visitor-work-card-sources summary { display: flex; align-items: center; gap: 12px; padding: 6px 0; cursor: pointer; list-style: none; color: var(--spread-heading); font-size: 14px; }
+.visitor-work-card-sources summary::-webkit-details-marker { display: none; }
+.visitor-work-card-sources summary img { width: 40px; height: 40px; flex: none; object-fit: cover; border-radius: 3px; background: rgb(0 0 0 / .3); }
+.visitor-work-card-sources summary span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.visitor-work-card-sources summary small { color: var(--spread-muted); font-size: 12px; }
+.visitor-work-card-sources details > :not(summary) { padding: 4px 0 12px; overflow-x: auto; }
+.composition-overview .visitor-work-card .gallery-edit-work { align-self: flex-start; margin-top: 0; }
 /* Previous and next sit at the edges of the work and wake with the controls. */
 .composition-overview button.gallery-step {
   position: absolute; z-index: 2; top: calc(50% - var(--floor-height) / 2 - 32px); display: grid; place-items: center;
@@ -222,12 +236,13 @@
   .composition-overview[data-published-gallery] :is(.visitor-work-floor-points, .visitor-work-floor-tools .composition-explorer-zoom) { opacity: .4; transition: opacity .4s ease; }
   .composition-overview[data-published-gallery] .gallery-step { opacity: 0; transition: opacity .4s ease; }
   .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) :is(.visitor-work-floor-points, .composition-explorer-zoom, .gallery-step),
-  .composition-overview[data-published-gallery] .visitor-work-floor:is(:hover, [data-open]) :is(.visitor-work-floor-points, .composition-explorer-zoom),
+  .composition-overview[data-published-gallery] .visitor-work-floor:hover :is(.visitor-work-floor-points, .composition-explorer-zoom),
   .composition-overview[data-published-gallery] .gallery-step:is(:hover, :focus-visible) { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .composition-overview button.gallery-step { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .visitor-work-floor, .visitor-work-floor-content, .visitor-work-floor-toggle { transition: none; }
+  .composition-overview[data-published-gallery] .composition-explorer-viewport > .composition-overview-preview { transition: none; }
+  .visitor-work-card { animation: none; }
 }
 
 /* On a phone the published viewer is the work: edge to edge between the header
@@ -237,7 +252,7 @@
   .composition-overview[data-published-gallery] .composition-explorer-zoom,
   .visitor-work-floor-title small, .visitor-work-floor-position { display: none; }
   .visitor-work-floor-bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
-  .visitor-work-floor[data-open] { height: min(32dvh, 280px); }
+  .visitor-work-floor-progress { width: 72px; }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
   .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {

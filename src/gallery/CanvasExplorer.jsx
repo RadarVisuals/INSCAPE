@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -66,15 +66,16 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
         <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
-        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
+        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined} data-receding={(publishedGallery && drawer) || undefined}
         aria-describedby={publishedGallery ? undefined : helpId} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
-      {publishedGallery ? <WorkFloor id={drawerId} open={drawer} setOpen={setDrawer} selected={selected} model={model} artist={artist} position={position}
-        sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} points={cameraPoints} zoom={zoomControls}
-        watchers={cameraWatchers.current} camera={navigation.camera} />
+      {publishedGallery && drawer && <WorkCard id={drawerId} close={() => setDrawer(false)} stage={stage} host={host} camera={navigation.camera} selected={selected} model={model}
+        artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
+      {publishedGallery ? <WorkFloor id={drawerId} open={drawer} setOpen={setDrawer} selected={selected} artist={artist} position={position}
+        points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
       : <div className="composition-explorer-controls">
         {zoomControls}{cameraPoints}
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
@@ -155,42 +156,89 @@ function usePointerActivity(stage, enabled) {
   }, [stage, enabled]);
 }
 
-// The floor of the room the work hangs in. Closed, it carries the title and
-// the controls like a label on a gallery floor; opened (click anywhere on it,
-// drag it up, scroll down over it, or press I) it rises and shows everything
-// about the work. The work itself stays where it is.
-function WorkFloor({ id, open, setOpen, selected, model, artist, position, sources, onEdit, points, zoom, watchers, camera }) {
-  const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
-  const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
-    ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
-  const press = useRef(null);
-  const interactive = target => target.closest('button, a, summary, input, select, details > :not(summary)');
-  const lines = useFloorLines(watchers, camera);
-  return <div className="visitor-work-floor" data-open={open || undefined}
-    onPointerDown={event => { press.current = interactive(event.target) ? null : { y: event.clientY }; }}
-    onPointerUp={event => {
-      const start = press.current; press.current = null;
-      if (!start) return;
-      const moved = event.clientY - start.y;
-      if (moved < -24) setOpen(true); else if (moved > 24) setOpen(false); else setOpen(value => !value);
-    }}
-    onWheel={event => { if (Math.abs(event.deltaY) > 4 && !(open && event.currentTarget.querySelector('.visitor-work-floor-content')?.contains(event.target))) setOpen(event.deltaY > 0); }}>
-    <svg ref={lines} className="visitor-work-floor-lines" aria-hidden="true" preserveAspectRatio="none" />
+// The floor of the room the work hangs in: a strip of concrete under the wall
+// with two seams and a soft grain that slide along as you move the work. It
+// carries the title (which opens the work's information) and a bar showing
+// where along the wall you are.
+function WorkFloor({ id, open, setOpen, selected, artist, position, points, zoom, watchers, camera, host, area }) {
+  const floor = useFloorMotion({ watchers, camera, host, area });
+  return <div ref={floor} className="visitor-work-floor">
+    <svg className="visitor-work-floor-seams" aria-hidden="true" preserveAspectRatio="none" />
     <div className="visitor-work-floor-bar">
       <button type="button" className="visitor-work-floor-title" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
         <span>{selected.name}</span>{artist && <small>{artist}</small>}
       </button>
       <div className="visitor-work-floor-points">{points}</div>
       <div className="visitor-work-floor-tools">{position && <span className="visitor-work-floor-position">{position}</span>}{zoom}
-        <button type="button" className="visitor-work-floor-toggle" aria-label={open ? 'Close details' : 'Show details'} aria-expanded={open} aria-controls={id}
-          onClick={() => setOpen(value => !value)}><ChevronUp size={15} /></button>
+        <span className="visitor-work-floor-progress" aria-hidden="true"><span /></span>
       </div>
     </div>
-    <div id={id} className="visitor-work-floor-content" inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
-      {onEdit && <section className="visitor-work-floor-about"><button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button></section>}
-      {selected.introduction?.trim() && <section><h3>Description</h3><p className="visitor-work-floor-description">{selected.introduction}</p></section>}
-      <section><h3>Composition</h3><dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
-      {sources.length > 0 && <section className="visitor-work-floor-sources"><h3>Artworks</h3>
+  </div>;
+}
+
+// Moves the floor with the camera: the seams and grain slide with the wall,
+// and the progress bar shows which stretch of the wall is in view. Everything
+// is written straight to the DOM so it keeps pace with the camera.
+function useFloorMotion({ watchers, camera, host, area }) {
+  const floor = useRef(null);
+  useEffect(() => {
+    const node = floor.current, viewport = host.current;
+    if (!node || !viewport) return undefined;
+    const seams = node.querySelector('.visitor-work-floor-seams'), progress = node.querySelector('.visitor-work-floor-progress > span');
+    let last = camera;
+    const draw = view => {
+      last = view;
+      const width = node.clientWidth, height = node.clientHeight;
+      if (!width || !height || !view) return;
+      const shift = view.offset.x;
+      node.style.setProperty('--floor-shift', `${shift.toFixed(1)}px`);
+      const middle = width / 2, apart = width * FLOOR_SEAM_APART;
+      const phase = ((shift % apart) + apart) % apart;
+      let path = '';
+      for (let index = -2; index <= 2; index++) {
+        const x = middle - apart / 2 + index * apart + phase;
+        path += `M${x.toFixed(1)} 0L${(x + (x - middle) / width * height * FLOOR_SEAM_LEAN).toFixed(1)} ${height}`;
+      }
+      seams.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      if (!seams.firstChild) seams.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      seams.firstChild.setAttribute('d', path);
+      const wall = area.width * view.scale, seen = viewport.clientWidth;
+      const start = wall > seen ? Math.min(1, Math.max(0, -(area.left * view.scale + view.offset.x) / wall)) : 0;
+      const length = Math.min(1, seen / wall);
+      progress.style.left = `${(Math.min(start, 1 - length) * 100).toFixed(2)}%`;
+      progress.style.width = `${(length * 100).toFixed(2)}%`;
+    };
+    draw(camera);
+    watchers.add(draw);
+    const observer = new ResizeObserver(() => draw(last));
+    observer.observe(node);
+    return () => { watchers.delete(draw); observer.disconnect(); };
+  }, [watchers, camera, host, area]);
+  return floor;
+}
+
+const FLOOR_SEAM_APART = .42, FLOOR_SEAM_LEAN = 3.4;
+
+// The work's information on a pane of glass laid over the work, which sinks
+// back a little beneath it. The pane takes the work's place and shape, but
+// never gets too small to read.
+function WorkCard({ id, close, stage, host, camera, selected, model, artist, sources, onEdit }) {
+  const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
+  const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
+    ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
+  const place = useCardPlace(stage, host, camera, model.area);
+  const card = useRef(null);
+  useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
+  return <>
+    <button type="button" className="visitor-work-card-away" aria-label="Close information" tabIndex={-1} onClick={close} />
+    <section ref={card} id={id} className="visitor-work-card" style={place} tabIndex={-1} aria-label={`About ${selected.name}`}>
+      <header>
+        <div><h2>{selected.name}</h2>{artist && <p>{artist}</p>}</div>
+        <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>
+      </header>
+      {selected.introduction?.trim() && <p className="visitor-work-card-description">{selected.introduction}</p>}
+      <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {sources.length > 0 && <section className="visitor-work-card-sources"><h3>Artworks</h3>
         {sources.map(source => <details key={source.id}>
           <summary>
             {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
@@ -199,45 +247,39 @@ function WorkFloor({ id, open, setOpen, selected, model, artist, position, sourc
           {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
         </details>)}
       </section>}
-    </div>
-  </div>;
+      {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+    </section>
+  </>;
 }
 
-// Floor seams in one-point perspective, a quarter of the screen apart at the
-// plinth. The seam under the middle stands upright and each one further out
-// leans a little more, at a fixed angle, so opening the floor shows more of
-// the same tiles. They move with the wall as you move the work.
-function useFloorLines(watchers, camera) {
-  const svg = useRef(null);
+// Where the work is on screen, kept inside the wall and at least a readable
+// size.
+function useCardPlace(stage, host, camera, area) {
+  const [place, setPlace] = useState(null);
+  const opened = useRef(camera); // measured where the work was when it opened
   useEffect(() => {
-    const node = svg.current;
-    if (!node) return undefined;
-    const draw = view => {
-      const width = node.clientWidth, height = node.clientHeight;
-      if (!width || !height) return;
-      const middle = width / 2, apart = width / 4;
-      const shift = (((view?.offset.x || 0) % apart) + apart) % apart;
-      let path = '';
-      for (let index = -3; index <= 3; index++) {
-        const x = middle + index * apart + shift;
-        const lean = (x - middle) / apart * height * FLOOR_LEAN;
-        path += `M${x.toFixed(1)} 0L${(x + lean).toFixed(1)} ${height}`;
-      }
-      node.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      if (!node.firstChild) node.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
-      node.firstChild.setAttribute('d', path);
+    const measure = () => {
+      const room = stage.current?.getBoundingClientRect(), wall = host.current?.getBoundingClientRect(), view = opened.current;
+      if (!room || !wall || !view) return;
+      const work = { left: wall.left + area.left * view.scale + view.offset.x, top: wall.top + area.top * view.scale + view.offset.y };
+      work.right = work.left + area.width * view.scale; work.bottom = work.top + area.height * view.scale;
+      const margin = 16;
+      const left = Math.max(wall.left + margin, work.left), right = Math.min(wall.right - margin, work.right);
+      const top = Math.max(wall.top + margin, work.top), bottom = Math.min(wall.bottom - margin, work.bottom);
+      const width = Math.min(wall.width - margin * 2, Math.max(CARD_SMALLEST.width, right - left));
+      const height = Math.min(wall.height - margin * 2, Math.max(CARD_SMALLEST.height, bottom - top));
+      const middleX = Math.min(wall.right - margin - width / 2, Math.max(wall.left + margin + width / 2, (left + right) / 2));
+      const middleY = Math.min(wall.bottom - margin - height / 2, Math.max(wall.top + margin + height / 2, (top + bottom) / 2));
+      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height });
     };
-    let last = camera;
-    const follow = view => { last = view; draw(view); };
-    watchers.add(follow);
-    const observer = new ResizeObserver(() => draw(last));
-    observer.observe(node);
-    return () => { watchers.delete(follow); observer.disconnect(); };
-  }, [watchers, camera]);
-  return svg;
+    measure();
+    addEventListener('resize', measure);
+    return () => removeEventListener('resize', measure);
+  }, [stage, host, area]);
+  return place || { visibility: 'hidden' };
 }
 
-const FLOOR_LEAN = .3;
+const CARD_SMALLEST = { width: 360, height: 320 };
 
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
