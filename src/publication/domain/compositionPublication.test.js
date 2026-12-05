@@ -351,3 +351,19 @@ test('publishing named compositions omits retired profile data and placement con
   assert.doesNotMatch(JSON.stringify(document), /"reception(?:Destinations)?"/iu);
 });
 
+
+test('an NFT published earlier with older facts takes the Library facts in every scape', () => {
+  const contract = '0x' + '2'.repeat(40), id = `42:${contract}:0x01`;
+  const record = (description) => ({ id, chainId: 42, contractAddress: contract, tokenId: '0x01', standard: 'LSP8',
+    name: 'Work', description, collectionName: 'Collection', imageUrl: 'https://assets.example/work.png',
+    thumbnailUrl: null, originalImageUrl: null, imageWidth: 10, imageHeight: 10, creators: [], attributes: [] });
+  const collection = fixture();
+  collection.shared.identityPresentation.avatar = { mode: 'inscape', stableAssetId: id, shape: 'square' };
+  const candidates = assetRecords => compositionPublicationCandidates({ record: collection, profile: { name: 'Artist' }, assetRecords });
+  const first = buildCompositionPublication({ candidates: candidates([record('Before')]), selectedIds: [collection.compositions[0].id], includeShared: true,
+    exportedAt: new Date('2026-10-26T12:00:00Z') });
+  assert.equal(first.identityPresentation.avatar.asset.description, 'Before');
+  const later = buildCompositionPublication({ candidates: candidates([record('After')]), selectedIds: [collection.compositions[1].id],
+    includeShared: false, previousDocument: first, assetRecords: [record('After')], exportedAt: new Date('2026-10-27T12:00:00Z') });
+  assert.equal(later.identityPresentation.avatar.asset.description, 'After');
+});
