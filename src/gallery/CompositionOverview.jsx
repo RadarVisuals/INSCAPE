@@ -60,16 +60,6 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
   const movingCanvasId = routeJourney?.source.id;
   const list = useRef(null), menuButton = useRef(null), returnFocus = useRef(null);
   const published = visitorHeader && !collectionManager;
-  const [hiddenRails, setHiddenRails] = useState(() => {
-    try { return Number(localStorage.getItem('inscape.gallery.hiddenRails')) & 3; }
-    catch { return 0; }
-  });
-  function toggleRail(bit) {
-    const next = hiddenRails ^ bit;
-    setHiddenRails(next);
-    try { localStorage.setItem('inscape.gallery.hiddenRails', String(next)); }
-    catch { /* Retain the choice for this visit when storage is unavailable. */ }
-  }
   const grid = view.layout === 'grid';
   const layoutFlight = useGalleryLayoutJourney({ root, selected, model, layout: view.layout, onViewChange });
   const inspectingTile = published && layoutFlight.fromTile && !editing && !presentation;
@@ -177,7 +167,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
       backgroundPress.current = false;
       if (dismiss) backToTiles();
     } : undefined}
-    data-published-gallery={published || undefined} style={published ? { '--gallery-work-ratio': model.area.width / model.area.height } : undefined} className="composition-overview studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
+    data-published-gallery={published || undefined} className="composition-overview studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
      data-layout={view.layout} data-layout-journey={layoutFlight.journey?.direction} data-visitor-header={visitorHeader || undefined}>
     {publishedToolbar}
     {visitorHeader && !published && <div className="gallery-layout-toolbar" inert={presentation ? '' : undefined}>{collectionControls(editing || arranging)}
@@ -198,7 +188,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
       </div>
     </section>
     </div> : <CompositionIndex selection={selection} onDeleteDraft={onDeleteDraft} onRename={onRename} onReorder={onReorder} items={items} selected={selected} model={model} profile={profile} listRef={list} settings={settings} disabled={editing}
-      memory={memory} visitorHeader={visitorHeader} publishedGallery={published} hiddenRails={hiddenRails} onToggleRail={published ? toggleRail : undefined} movingCanvasId={movingCanvasId}
+      memory={memory} visitorHeader={visitorHeader} publishedGallery={published} movingCanvasId={movingCanvasId}
       onSelect={preview} removeAction={removeAction} onEdit={onEdit ? edit : undefined} onOpenProfile={onOpenProfile}
       onGrid={() => onViewChange({ ...view, layout: 'grid' })}
       onDetails={onSave ? event => manage(selected.id, 'details', event.currentTarget) : undefined}

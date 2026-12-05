@@ -6,8 +6,9 @@ import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '.
 import { spacePanCoast } from '../studio/editor/spaceInertia.js';
 
 const galleryHome = Symbol('gallery home');
-// A phone turned sideways shows the published work alone on the whole screen.
-export const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+// Only an upright phone fills the frame with the work; everywhere else the
+// whole work is shown, uncropped.
+const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
 const MAX_SCALE = 4;
@@ -125,10 +126,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stop();
       const previous = size.current || memory.current?.size; size.current = next;
       if (fitTarget.current === galleryHome) {
-        // Upright, the work fills the frame and a wide scene becomes a panorama
-        // to look through; turned sideways, the whole work is shown.
-        const area = latest.current.area, whole = matchMedia(LANDSCAPE_PHONE).matches;
-        const scale = (whole ? Math.min : Math.max)(next.width / area.width, next.height / area.height);
+        // On an upright phone a wide scene becomes a panorama to look through.
+        const area = latest.current.area, fill = matchMedia(UPRIGHT_PHONE).matches;
+        const scale = (fill ? Math.max : Math.min)(next.width / area.width, next.height / area.height);
         commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
         return;
       }

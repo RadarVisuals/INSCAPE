@@ -84,7 +84,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     if (JSON.stringify(mount(plan.from)) !== JSON.stringify(mount(plan.to))) animations.push(canvas.parentElement.animate(move(mount), options));
     // The other tiles are simply there; only the viewer's controls fade in.
     if (journey.direction === 'list' || plan.from.fadeIn) {
-      const selector = '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle';
+      const selector = '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-step';
       for (const control of hostRef.current?.querySelectorAll(selector) || []) {
         animations.push(control.animate([{ opacity: 0, easing: 'ease-in-out' }, { opacity: 1 }], options));
       }

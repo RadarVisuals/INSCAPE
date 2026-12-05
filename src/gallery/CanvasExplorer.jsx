@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil } from 'lucide-react';
+import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, ChevronUp, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 
-export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, railButtons, infoId, hideInfo, publishedGallery }) {
+export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position }) {
   const host = useRef(null), helpId = useId();
   const [sourceId, setSourceId] = useState('');
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -16,6 +16,8 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const alone = useTapToShowAlone(host, publishedGallery && !disabled);
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
+  const [drawer, setDrawer] = useState(false), drawerId = useId();
+  useGalleryKeys({ step, drawer, setDrawer, enabled: publishedGallery && !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -36,17 +38,18 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     <label>Artwork<select aria-label="Artwork source" value={sourceId} onChange={event => setSourceId(event.target.value)}>
       <option value="">Choose a piece</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>
-    {sourcesOpen && !hideInfo && source && <div className="composition-explorer-dossier">{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
+    {sourcesOpen && source && <div className="composition-explorer-dossier">{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
   </details>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
       {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
       {expandButton}</div></header>}
     <div ref={stage} className="composition-explorer-stage">
-      {railButtons}
+      {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
+        <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
         data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
-        aria-describedby={helpId} onKeyDown={navigation.onKeyDown}
+        aria-describedby={publishedGallery ? undefined : helpId} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
@@ -66,10 +69,14 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
           {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
             aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
         </nav>
-        {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
+        {publishedGallery ? <button type="button" className="gallery-work-trigger" aria-expanded={drawer} aria-controls={drawerId}
+          onClick={() => setDrawer(open => !open)}><span>{selected.name}</span>{position && <small>{position}</small>}<ChevronUp size={14} aria-hidden="true" /></button>
+          : visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
       </div>
     </div>
-    {visitorHeader ? <aside id={infoId} data-rail-hidden={hideInfo || undefined} className="visitor-work-details" aria-label="Scape details">
+    {publishedGallery ? <WorkDrawer id={drawerId} open={drawer} onClose={() => setDrawer(false)} selected={selected} model={model}
+      artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
+    : visitorHeader ? <aside className="visitor-work-details" aria-label="Scape details">
       <h1>{selected.name}</h1>
       {onEdit && <button type="button" className="gallery-edit-work"
         aria-label={`Edit ${selected.name} in Studio`} onClick={() => onEdit(selected.id, host.current)}>Edit in Studio</button>}
@@ -141,4 +148,52 @@ function usePointerActivity(stage, enabled) {
     node.addEventListener('pointerleave', rest);
     return () => { clearTimeout(timer); rest(); node.removeEventListener('pointermove', move); node.removeEventListener('pointerleave', rest); };
   }, [stage, enabled]);
+}
+
+// Everything about a published work, in a drawer that slides up over the
+// lower part of the screen. The work itself is never covered completely.
+function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit }) {
+  const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
+  const summary = [count(model.items.length, 'layer'), count(sources.length, 'artwork'), creators.size ? count(creators.size, 'creator') : '']
+    .filter(Boolean).join(' · ');
+  return <aside id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
+    <header>
+      <div><h1>{selected.name}</h1>{artist && <p>by {artist}</p>}</div>
+      {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
+      <button type="button" className="visitor-work-drawer-close" aria-label="Close details" onClick={onClose}><X size={16} /></button>
+    </header>
+    <div className="visitor-work-drawer-body">
+      <section><h2>Composition</h2><p>{summary}</p><p>{model.area.width} × {model.area.height} px</p></section>
+      {selected.introduction?.trim() && <section><h2>Description</h2><p>{selected.introduction}</p></section>}
+      {sources.length > 0 && <section className="visitor-work-drawer-sources"><h2>Artworks</h2>
+        {sources.map(source => <details key={source.id}>
+          <summary><span>{source.name}</span>{source.dossier?.collection && <small>{source.dossier.collection}</small>}</summary>
+          {source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}
+        </details>)}
+      </section>}
+    </div>
+  </aside>;
+}
+
+const count = (amount, word) => `${amount} ${word}${amount === 1 ? '' : 's'}`;
+
+// I opens and closes the drawer, Escape closes it, and the left and right
+// arrows step between works unless the work itself has the keyboard (there
+// the arrows move the camera).
+function useGalleryKeys({ step, drawer, setDrawer, enabled }) {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const key = event => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      if (event.key === 'Escape' && drawer) { event.preventDefault(); setDrawer(false); return; }
+      if (event.key === 'i' || event.key === 'I') { event.preventDefault(); setDrawer(open => !open); return; }
+      if (!step || target?.closest?.('.composition-explorer-viewport')) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [step, drawer, setDrawer, enabled]);
 }

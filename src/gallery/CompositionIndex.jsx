@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LayoutGrid, ChevronLeft, ChevronRight, Check, Ellipsis, X } from 'lucide-react';
 import VisitorMenu from '../profile/VisitorMenu.jsx';
 import CanvasExplorer from './CanvasExplorer.jsx';
@@ -9,23 +9,8 @@ const worksPerPage = 6;
 
 // This index reads the supplied owner/public collection. It never switches the
 // editor's active Space; only the explicit Edit action may do that.
-export default function CompositionIndex({ selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, hiddenRails, onToggleRail, publishedGallery }) {
+export default function CompositionIndex({ selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, publishedGallery }) {
   const [expanded, setExpanded] = useState(workspaceMemory?.expanded || false);
-  const railId = useId();
-  const showToggles = onToggleRail && !expanded && !settings;
-  const hideIndex = Boolean(showToggles && (hiddenRails & 1));
-  const hideInfo = Boolean(showToggles && (hiddenRails & 2));
-  const railButtons = showToggles && ['index', 'info'].map((rail, index) => {
-    const open = rail === 'index' ? !hideIndex : !hideInfo;
-    const Chevron = (rail === 'index') === open ? ChevronRight : ChevronLeft;
-    const label = (open ? 'Hide ' : 'Show ') + rail;
-    return <button key={rail} type="button" className="gallery-rail-toggle" data-rail={rail}
-      aria-label={label} aria-expanded={open} aria-controls={railId + rail}
-      onClick={() => onToggleRail(1 << index)}>
-      <Chevron size={12} aria-hidden="true" />
-      <span className="gallery-rail-hint" aria-hidden="true">{label}</span>
-    </button>;
-  });
   const [page, setPage] = useState(() => Math.floor(Math.max(0, items.findIndex(item => item.id === selected.id)) / worksPerPage));
   const [rename, setRename] = useState(null), [rowError, setRowError] = useState('');
   const input = useRef(null);
@@ -74,6 +59,11 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
   const expand = value => { setExpanded(value); if (workspaceMemory) workspaceMemory.expanded = value; };
   const toggleExpanded = () => expand(!expanded);
   const select = id => { if (!disabled) onSelect(id); };
+  // The published Gallery has no list beside the work: you step to the
+  // previous or next work, round and round.
+  const current = Math.max(0, items.findIndex(item => item.id === selected.id));
+  const position = items.length > 1 ? `${current + 1} / ${items.length}` : '';
+  const step = items.length > 1 ? offset => select(items[(current + offset + items.length) % items.length].id) : undefined;
   return <div className="composition-index" data-expanded={expanded || undefined} onKeyDown={event => {
     if (event.key === 'Escape' && expanded && !event.defaultPrevented) { event.preventDefault(); expand(false); }
   }}>
@@ -83,7 +73,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
       <button type="button" onClick={onGrid} aria-label="Grid" title="Thumbnail grid"><LayoutGrid size={17} /><span>Grid view</span></button>
     </header>}
     <div className="composition-index-body">
-      <aside id={railId + 'index'} data-rail-hidden={hideIndex || undefined} className="composition-index-sidebar" inert={disabled || expanded ? '' : undefined}>
+      {!publishedGallery && <aside className="composition-index-sidebar" inert={disabled || expanded ? '' : undefined}>
         <div className="composition-index-label"><h2>Scapes</h2>
           {!visitorHeader && <span>{items.length}</span>}
         </div>
@@ -133,10 +123,10 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
           <button type="button" aria-label="Previous index page" disabled={start === 0} onClick={() => setPage(start / worksPerPage - 1)}><ChevronLeft size={15} /></button>
           <button type="button" aria-label="Next index page" disabled={start + visibleItems.length >= items.length} onClick={() => setPage(start / worksPerPage + 1)}><ChevronRight size={15} /></button>
         </nav>}
-      </aside>
+      </aside>}
       <section className="composition-index-main" ref={inspector}>
         {settings ? <section className="composition-index-settings" aria-label="Canvas settings">{settings}</section>
-          : <CanvasExplorer publishedGallery={publishedGallery} railButtons={railButtons} infoId={railId + 'info'} hideInfo={hideInfo} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id}
+          : <CanvasExplorer publishedGallery={publishedGallery} artist={profile?.name} step={publishedGallery ? step : undefined} position={position} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id}
             onExpand={toggleExpanded} onEdit={onEdit} onDetails={onDetails} />}
       </section>
     </div>
