@@ -43,7 +43,6 @@ import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
-import { hungDraft } from '../../gallery/hungDraft.js';
 
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
 
@@ -256,15 +255,6 @@ export function SpaceSession({
       () => livePreviewPresentation.current === previewPresentation,
       trigger
     );
-  };
-  // Hanging a work in the preview moves or sizes it in this scape.
-  const hangWork = (id, frame) => {
-    const draft = sharedStore.getDraft();
-    if (!draft?.imageModules?.some(item => item.id === id)) return false;
-    const saved = sharedStore.commitCompletedOperation(hungDraft(draft, id, frame),
-      { expectedGeneration: sharedStore.getGeneration(), historyLabel: 'Hang work' });
-    if (!saved) setNotice('The work could not be moved. Your saved work is unchanged.');
-    return Boolean(saved);
   };
   const openDockPanel = (name, trigger) => {
     panels.togglePanel(name, trigger);
@@ -608,7 +598,7 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onHang={hangWork} onClose={closePreview} />
+          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />
         </Suspense>
       )}
     </>

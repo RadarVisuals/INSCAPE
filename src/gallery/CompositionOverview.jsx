@@ -18,7 +18,7 @@ const CanvasPresentation = lazy(() => import('./CanvasPresentation.jsx'));
 const ThumbnailCropForm = lazy(() => import('./ThumbnailCropForm.jsx'));
 
 export default function CompositionOverview({ toolbarHost, items, selected, model, previews, view, onViewChange, profile, onSelect, onEdit, newForm, onDeleteDraft, removeAction, selection, collectionControls, collectionManager, onSave, onOpenProfile,
-  cardSize, onCardSize, onRename, onReorder, preferenceError, onRetryPreferences, visitorHeader, galleryAddress, cameraMemory, onHang }) {
+  cardSize, onCardSize, onRename, onReorder, preferenceError, onRetryPreferences, visitorHeader, galleryAddress, cameraMemory }) {
   const [editKind, setEditKind] = useState(null), [error, setError] = useState('');
   const editing = Boolean(editKind || newForm);
   const [arranging, setArranging] = useState(false);
@@ -187,7 +187,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
         {editing && <section className="composition-overview-detail" aria-label="Canvas settings">{settings}</section>}
       </div>
     </section>
-    </div> : <CompositionIndex onHang={onHang} selection={selection} onDeleteDraft={onDeleteDraft} onRename={onRename} onReorder={onReorder} items={items} selected={selected} model={model} profile={profile} listRef={list} settings={settings} disabled={editing}
+    </div> : <CompositionIndex selection={selection} onDeleteDraft={onDeleteDraft} onRename={onRename} onReorder={onReorder} items={items} selected={selected} model={model} profile={profile} listRef={list} settings={settings} disabled={editing}
       memory={memory} visitorHeader={visitorHeader} publishedGallery={published} movingCanvasId={movingCanvasId}
       onSelect={preview} removeAction={removeAction} onEdit={onEdit ? edit : undefined} onOpenProfile={onOpenProfile}
       onGrid={() => onViewChange({ ...view, layout: 'grid' })}
