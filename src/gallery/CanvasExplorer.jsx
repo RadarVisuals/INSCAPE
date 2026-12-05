@@ -5,9 +5,10 @@ import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { IMAGE_SIZE_LIMITS } from '../studio/image/imageModule.js';
 import '../studio/text/fonts.css';
 
-export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position }) {
+export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position, onHang }) {
   const host = useRef(null), helpId = useId();
   const [sourceId, setSourceId] = useState('');
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -36,7 +37,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     if (work) showInformation(work);
   };
   useGalleryKeys({ step, drawer: drawer !== false, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
-  useClickOnWork({ host, camera: navigation.camera, model, wall, open: drawer !== false, onClick: showInformation, enabled: publishedGallery && !disabled });
+  useClickOnWork({ host, camera: navigation.camera, model, wall, open: drawer !== false, onClick: showInformation, enabled: publishedGallery && !disabled && !onHang });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -87,6 +88,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
         <CompositionOverviewPreview model={model} name={selected.name}
           camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
       </div>
+      {publishedGallery && onHang && <WallHanging stage={stage} host={host} model={model} camera={navigation.camera} watchers={cameraWatchers.current} onHang={onHang} />}
       {publishedGallery && drawer !== false && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model} work={drawer}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
       {publishedGallery ? <WorkFloor position={position} points={cameraPoints} zoom={zoomControls} watchers={cameraWatchers.current} camera={navigation.camera} host={host} area={model.area} />
@@ -280,6 +282,79 @@ function ScapeInformation({ selected, model, sources }) {
     </section>}
   </>;
 }
+
+// Hanging works on the wall: each image gets a handle laid over it in the
+// room, to drag it along the wall or to size it from its corner. It settles
+// on the eye line when it comes close. Only where the work ends up is kept.
+function WallHanging({ stage, host, model, camera, watchers, onHang }) {
+  const layer = useRef(null), view = useRef(camera), moving = useRef(null);
+  const works = images(model);
+  useEffect(() => {
+    const node = layer.current;
+    if (!node) return undefined;
+    const draw = next => {
+      if (next) view.current = next;
+      const current = view.current, room = stage.current?.getBoundingClientRect(), wall = host.current?.getBoundingClientRect();
+      if (!current || !room || !wall) return;
+      for (const handle of node.children) {
+        const work = works.find(item => item.id === handle.dataset.work);
+        const frame = moving.current?.id === work?.id ? moving.current.frame : work?.frame;
+        if (!frame) continue;
+        Object.assign(handle.style, { left: `${wall.left - room.left + frame.left * current.scale + current.offset.x}px`,
+          top: `${wall.top - room.top + frame.top * current.scale + current.offset.y}px`,
+          width: `${frame.width * current.scale}px`, height: `${frame.height * current.scale}px` });
+      }
+    };
+    draw(camera);
+    watchers.add(draw);
+    const observer = new ResizeObserver(() => draw());
+    observer.observe(node);
+    return () => { watchers.delete(draw); observer.disconnect(); };
+  });
+  const eye = model.area.top + model.area.height / 2;
+  const start = (event, work, sizing) => {
+    if (event.button !== 0) return;
+    event.preventDefault(); event.stopPropagation();
+    const handle = event.currentTarget.closest('.wall-hanging-work');
+    handle.setPointerCapture(event.pointerId);
+    const from = { x: event.clientX, y: event.clientY }, origin = { ...work.frame };
+    moving.current = { id: work.id, frame: origin };
+    const move = pointer => {
+      const scale = view.current.scale, dx = (pointer.clientX - from.x) / scale, dy = (pointer.clientY - from.y) / scale;
+      let frame;
+      if (sizing) {
+        const ratio = origin.width / origin.height, { minimumWidth, maximumWidth, minimumHeight, maximumHeight } = IMAGE_SIZE_LIMITS;
+        const width = Math.min(maximumWidth, maximumHeight * ratio, Math.max(minimumWidth, minimumHeight * ratio, origin.width + dx));
+        frame = { ...origin, width, height: width * origin.height / origin.width };
+      } else {
+        frame = { ...origin, left: origin.left + dx, top: origin.top + dy };
+        if (Math.abs(frame.top + frame.height / 2 - eye) * scale < HANG_SNAP) frame.top = eye - frame.height / 2;
+      }
+      moving.current = { id: work.id, frame };
+      watchers.forEach(watch => watch());
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      const { frame } = moving.current;
+      moving.current = null;
+      const rounded = { left: Math.round(frame.left), top: Math.round(frame.top), width: Math.round(frame.width), height: Math.round(frame.height) };
+      if (['left', 'top', 'width', 'height'].some(key => rounded[key] !== Math.round(origin[key]))) onHang(work.id, rounded);
+      else watchers.forEach(watch => watch());
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  };
+  return <div ref={layer} className="wall-hanging" aria-label="Hang works">
+    {works.map(work => <div key={work.id} data-work={work.id} className="wall-hanging-work" onPointerDown={event => start(event, work, false)}>
+      <span className="wall-hanging-size" aria-hidden="true" onPointerDown={event => start(event, work, true)} />
+    </div>)}
+  </div>;
+}
+
+const HANG_SNAP = 14;
 
 // A scape much wider than it is tall is a wall: each image on it is a work
 // of its own, with its own information.

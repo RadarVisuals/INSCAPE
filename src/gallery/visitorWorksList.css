@@ -270,3 +270,16 @@
   content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
   background: rgb(255 255 255 / .42); transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
 }
+
+/* Hanging works: a quiet outline over each work and a grip on its corner. */
+.wall-hanging { position: absolute; inset: 0 0 var(--floor-height); z-index: 4; pointer-events: none; }
+.wall-hanging-work {
+  position: absolute; box-sizing: border-box; pointer-events: auto; cursor: grab; touch-action: none;
+  outline: 1px solid color-mix(in srgb, var(--spread-heading) 45%, transparent); outline-offset: 2px;
+}
+.wall-hanging-work:hover, .wall-hanging-work:active { outline-color: var(--spread-heading); }
+.wall-hanging-work:active { cursor: grabbing; }
+.wall-hanging-size {
+  position: absolute; right: -9px; bottom: -9px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--spread-heading); box-shadow: 0 1px 4px rgb(0 0 0 / .35); cursor: nwse-resize;
+}
