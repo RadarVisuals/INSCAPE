@@ -167,9 +167,16 @@
   padding: 0 8px; box-sizing: border-box;
 }
 .composition-overview[data-published-gallery] .composition-index { min-height: 0; }
+/* No frame around a published work: a slightly deeper field marks the space. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
-  box-sizing: border-box; border: 1px solid var(--card-inner-edge); border-radius: 12px;
-  background: color-mix(in srgb, var(--interface-environment) 88%, black);
+  box-sizing: border-box; border-radius: 0;
+  background: color-mix(in srgb, var(--interface-environment) 90%, black);
+}
+/* With a mouse, the viewer's controls rest quietly and wake when the pointer moves. */
+@media (hover: hover) {
+  .composition-overview[data-published-gallery] .composition-explorer-controls { opacity: .35; transition: opacity .4s ease; }
+  .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) .composition-explorer-controls,
+  .composition-overview[data-published-gallery] .composition-explorer-controls:hover { opacity: 1; transition-duration: .15s; }
 }
 .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-index-body {
   width: min(100%, calc(var(--viewer-width) + 2 * (var(--works-rail) + var(--works-gap))));
@@ -217,7 +224,6 @@
   .composition-overview[data-published-gallery] .visitor-canvas-actions { display: none; }
   .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
     height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px); aspect-ratio: auto;
-    border: 0; border-radius: 0;
   }
   .composition-overview[data-published-gallery] .composition-explorer-controls { display: flex; justify-content: center; height: 48px; padding: 0; }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
@@ -232,7 +238,7 @@
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .composition-overview[data-published-gallery] .composition-index:not([data-expanded]) .composition-explorer-viewport {
     position: fixed; inset: 0; z-index: 95; width: auto; height: auto; aspect-ratio: auto;
-    border: 0; border-radius: 0; background: var(--interface-environment);
+    background: var(--interface-environment);
   }
   :root:has(.composition-overview[data-published-gallery][data-layout='list']) .visitor-header { visibility: hidden; }
 }

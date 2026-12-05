@@ -302,8 +302,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         zoom(Math.exp(-event.deltaY * .002), { x: event.clientX - rect.left, y: event.clientY - rect.top }, stepped);
       } else {
         stop(); const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1;
+        // Shift turns a mouse wheel sideways; some systems already do so themselves.
+        const sideways = event.shiftKey && !event.deltaX;
+        const dx = sideways ? event.deltaY : event.deltaX, dy = sideways ? 0 : event.deltaY;
         const { offset } = live.current;
-        free({ ...live.current, offset: { x: offset.x - event.deltaX * unit, y: offset.y - event.deltaY * unit } });
+        free({ ...live.current, offset: { x: offset.x - dx * unit, y: offset.y - dy * unit } });
       }
     };
     host.addEventListener('wheel', wheel, { passive: false });
