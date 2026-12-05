@@ -8,8 +8,8 @@ import '../profile/visitorProfile.css';
 import './compositionPreview.css';
 
 // The preview is the published Gallery itself, with this scape in it, so what
-// you see here is what visitors will see: the wall, the floor, camera points
-// and the information on glass.
+// you see here is what visitors will see: camera points and the information
+// on glass.
 export default function CompositionPreview({ entry, snapshot, artist, onClose }) {
   const dialog = useRef(null);
   const [toolbarHost, setToolbarHost] = useState(null);
