@@ -47,7 +47,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
       {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
       {expandButton}</div></header>}
-    <div ref={stage} className="composition-explorer-stage" data-drawer-open={(publishedGallery && drawer) || undefined}>
+    <div ref={stage} className="composition-explorer-stage">
       {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
         <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
@@ -78,7 +78,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
     </div>
     {publishedGallery ? <WorkDrawer id={drawerId} open={drawer} onClose={closeDrawer} selected={selected} model={model}
-      artist={artist} sources={sources} stage={stage} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
+      artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />
     : visitorHeader ? <aside className="visitor-work-details" aria-label="Scape details">
       <h1>{selected.name}</h1>
       {onEdit && <button type="button" className="gallery-edit-work"
@@ -154,31 +154,11 @@ function usePointerActivity(stage, enabled) {
 }
 
 // Everything about a published work, on a sheet that slides up from the
-// bottom while the work rises and settles in the space above it.
-function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit, stage }) {
-  const sheet = useRef(null);
+// bottom. The work stays where it is and can still be explored.
+function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdit }) {
   const creators = new Set(sources.flatMap(source => source.dossier?.creators.map(creator => creator.address.toLowerCase()) || []));
   const facts = [['Layers', model.items.length], ['Artworks', sources.length], creators.size > 0 && ['Creators', creators.size],
     ['Size', `${model.area.width} × ${model.area.height} px`]].filter(Boolean);
-  useEffect(() => {
-    const work = stage.current?.querySelector('.composition-explorer-viewport'), panel = sheet.current;
-    if (!work || !panel) return undefined;
-    // The work makes room: it rises and shrinks into the space above the sheet.
-    const place = () => {
-      const box = work.getBoundingClientRect(), bottom = parseFloat(getComputedStyle(panel).bottom) || 0;
-      const free = Math.max(80, innerHeight - bottom - panel.offsetHeight - 16 - box.top);
-      const scale = open ? Math.min(1, free / box.height) : 1;
-      work.style.setProperty('--drawer-scale', scale);
-      work.style.setProperty('--drawer-lift', open ? `${(free - box.height) / 2}px` : '0px');
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(panel); observer.observe(work);
-    // Touching the work while the sheet is open puts the sheet away.
-    const away = () => { if (open) onClose(); };
-    work.addEventListener('pointerdown', away, true);
-    return () => { observer.disconnect(); work.removeEventListener('pointerdown', away, true); };
-  }, [open, stage, onClose]);
   const drag = event => {
     if (event.button !== 0) return;
     const start = event.clientY, handle = event.currentTarget;
@@ -186,7 +166,7 @@ function WorkDrawer({ id, open, onClose, selected, model, artist, sources, onEdi
     const release = up => { handle.removeEventListener('pointerup', release); if (up.clientY - start > 48) onClose(); };
     handle.addEventListener('pointerup', release);
   };
-  return <aside ref={sheet} id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
+  return <aside id={id} className="visitor-work-drawer" data-open={open || undefined} inert={open ? undefined : ''} aria-label={`About ${selected.name}`}>
     <div className="visitor-work-drawer-handle" onPointerDown={drag} aria-hidden="true"><span /></div>
     <button type="button" className="visitor-work-drawer-close" aria-label="Close details" onClick={onClose}><X size={16} /></button>
     <div className="visitor-work-drawer-body">

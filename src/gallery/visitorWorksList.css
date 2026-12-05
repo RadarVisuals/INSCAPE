@@ -149,10 +149,6 @@
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 48px);
   border-radius: 0; background: transparent;
-  transition: transform .42s cubic-bezier(.2, .8, .2, 1);
-}
-.composition-overview[data-published-gallery] .composition-explorer-stage[data-drawer-open] .composition-explorer-viewport {
-  transform: translateY(var(--drawer-lift, 0px)) scale(var(--drawer-scale, 1));
 }
 .composition-overview[data-published-gallery] .composition-explorer-controls {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
@@ -235,7 +231,7 @@
   .visitor-work-drawer-sources details > :not(summary) { padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .visitor-work-drawer, .visitor-work-drawer > *, .composition-overview[data-published-gallery] .composition-explorer-viewport { transition: none; }
+  .visitor-work-drawer, .visitor-work-drawer > * { transition: none; }
 }
 
 /* On a phone the published viewer is the work: edge to edge between the header
