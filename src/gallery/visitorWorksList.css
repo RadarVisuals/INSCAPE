@@ -189,15 +189,6 @@
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
 
-/* The header is the top of the passe-partout: the frame's colour and ink,
-   with its ends in line with the frame's inner edges. */
-@media (min-width: 701px) {
-  .visitor-publication:has(.composition-overview[data-published-gallery]) .visitor-header {
-    padding-inline: var(--gallery-frame-inset, 6px); background: var(--gallery-frame); color: var(--gallery-frame-ink);
-    --spread-active: var(--gallery-frame-ink);
-    --spread-tab: color-mix(in srgb, var(--gallery-frame-ink) 66%, var(--gallery-frame));
-  }
-}
 /* While setting camera points the bottom of the frame is a workspace. */
 .camera-framing { align-items: center; }
 .camera-framing .visitor-work-controls-tools { gap: 14px; }
