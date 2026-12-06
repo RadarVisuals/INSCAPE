@@ -7,6 +7,7 @@ import { changesLockedArtwork, reconcileArtworkLayers } from './domain/artworkLa
 import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
+import { validCameraPoints } from './domain/cameraPoints.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
@@ -257,6 +258,15 @@ export function createStudioDraftStore({
       if (!collection.compositions.some(item => item.id === id)) return false;
       return persistCollection({ ...collection, compositions: collection.compositions.map(item => item.id === id
         ? { ...item, name, introduction, ...(thumbnailCrop === undefined ? {} : { thumbnailCrop }) } : item) }, { checkEdits: true });
+    },
+    // Camera points are set while looking at the scape as visitors see it, from
+    // the Scapes page, without opening the editor.
+    updateSpaceCameraPoints(id, cameraPoints) {
+      const collection = withCurrentLayout();
+      if (!collection.compositions.some(item => item.id === id)) return false;
+      const draft = projectCompositionDraft(collection, id);
+      if (!validCameraPoints(cameraPoints, draft)) throw new Error('Check the camera point names and positions.');
+      return persistCollection(replaceCompositionDraft(collection, id, { ...draft, cameraPoints }), { checkEdits: true });
     },
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {

@@ -5,9 +5,10 @@ import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { MAX_CAMERA_POINTS } from '../studio/saving/domain/cameraPoints.js';
 import '../studio/text/fonts.css';
 
-export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position }) {
+export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position, framing }) {
   const host = useRef(null), helpId = useId();
   const [sourceId, setSourceId] = useState('');
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -26,7 +27,7 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const closeInformation = useCallback(() => setDrawer(false), []);
   const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
   useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
-  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled });
+  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled && !framing });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -79,7 +80,9 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
       {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
-      {publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
+      {framing && <span className="camera-framing-frame" aria-hidden="true" />}
+      {framing ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls} />
+      : publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
       : <div className="composition-explorer-controls">
         {zoomControls}{cameraPoints}
         {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
@@ -159,6 +162,56 @@ function usePointerActivity(stage, enabled) {
     return () => { clearTimeout(timer); rest(); node.removeEventListener('pointermove', move); node.removeEventListener('pointerleave', rest); };
   }, [stage, enabled]);
 }
+
+// Setting camera points while looking at the scape as visitors see it. What
+// is inside the frame is what a point keeps in view on every screen: wider
+// screens show more around it, narrower ones more above and below.
+function CameraFraming({ framing, host, navigation, points, zoom }) {
+  const current = framing.value || { points: [], startId: null };
+  const chosen = current.points.find(item => item.id === navigation.cameraPointId);
+  const [error, setError] = useState('');
+  const view = () => {
+    const camera = navigation.camera, node = host.current;
+    if (!camera || !node) return null;
+    const inset = FRAMING_INSET / camera.scale;
+    return { left: (0 - camera.offset.x) / camera.scale + inset, top: (0 - camera.offset.y) / camera.scale + inset,
+      width: node.clientWidth / camera.scale - inset * 2, height: node.clientHeight / camera.scale - inset * 2 };
+  };
+  const save = (next, done) => {
+    try { framing.onSave(next); setError(''); done?.(); }
+    catch (failure) { setError(failure.message); }
+  };
+  const add = () => {
+    const region = view();
+    if (!region) return;
+    const name = `Point ${current.points.length + 1}`;
+    save({ ...current, points: [...current.points, { id: `camera-point:${crypto.randomUUID()}`, name, view: region, visibility: 'PUBLIC' }] });
+  };
+  const update = () => {
+    const region = view();
+    if (!region || !chosen) return;
+    // An updated point keeps exactly this view, so it no longer follows a group.
+    const keep = ({ follow: _follow, ...item }) => ({ ...item, view: region });
+    save({ ...current, points: current.points.map(item => item.id === chosen.id ? keep(item) : item) });
+  };
+  const remove = () => {
+    if (!chosen) return;
+    save({ points: current.points.filter(item => item.id !== chosen.id), startId: current.startId === chosen.id ? null : current.startId },
+      () => navigation.choose(null));
+  };
+  return <div className="visitor-work-controls camera-framing">
+    <div className="camera-framing-actions">
+      <button type="button" onClick={add} disabled={current.points.length >= MAX_CAMERA_POINTS}>Add point</button>
+      {chosen && <><button type="button" onClick={update}>Update {chosen.name}</button>
+        <button type="button" data-danger onClick={remove}>Remove</button></>}
+      {error && <span role="alert">{error}</span>}
+    </div>
+    <div className="visitor-work-controls-points">{points}</div>
+    <div className="visitor-work-controls-tools">{zoom}</div>
+  </div>;
+}
+
+const FRAMING_INSET = 24;
 
 // A quiet strip under the work with its camera points, zoom and position.
 function WorkControls({ position, points, zoom }) {

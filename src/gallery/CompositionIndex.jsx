@@ -9,7 +9,7 @@ const worksPerPage = 6;
 
 // This index reads the supplied owner/public collection. It never switches the
 // editor's active Space; only the explicit Edit action may do that.
-export default function CompositionIndex({ selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, publishedGallery }) {
+export default function CompositionIndex({ framing, selection, onDeleteDraft, onRename, onReorder, items, selected, model, profile, listRef, onSelect, onEdit, removeAction, onDetails, onGrid, settings, disabled, memory: workspaceMemory, visitorHeader, movingCanvasId, publishedGallery }) {
   const [expanded, setExpanded] = useState(workspaceMemory?.expanded || false);
   const [page, setPage] = useState(() => Math.floor(Math.max(0, items.findIndex(item => item.id === selected.id)) / worksPerPage));
   const [rename, setRename] = useState(null), [rowError, setRowError] = useState('');
@@ -126,7 +126,7 @@ export default function CompositionIndex({ selection, onDeleteDraft, onRename, o
       </aside>}
       <section className="composition-index-main" ref={inspector}>
         {settings ? <section className="composition-index-settings" aria-label="Canvas settings">{settings}</section>
-          : <CanvasExplorer publishedGallery={publishedGallery} artist={profile?.name} step={publishedGallery ? step : undefined} position={position} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id}
+          : <CanvasExplorer publishedGallery={publishedGallery} artist={profile?.name} step={publishedGallery ? step : undefined} position={position} key={key} selected={selected} model={model} memory={memory} disabled={disabled} expanded={expanded} visitorHeader={visitorHeader} moving={movingCanvasId === selected.id} framing={framing}
             onExpand={toggleExpanded} onEdit={onEdit} onDetails={onDetails} />}
       </section>
     </div>

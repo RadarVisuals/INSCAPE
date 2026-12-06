@@ -167,6 +167,19 @@
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
 
+/* Setting camera points: the frame shows what a point keeps in view. */
+.camera-framing-frame {
+  position: absolute; z-index: 2; inset: 24px 24px calc(var(--controls-height) + 24px); pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
+}
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.composition-overview .camera-framing-actions button {
+  min-height: 30px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
+  color: var(--spread-heading); font-size: 13px;
+}
+.composition-overview .camera-framing-actions button[data-danger] { color: var(--spread-muted); }
+.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+
 /* The information: a pane of glass laid over the work. */
 .visitor-work-card {
   position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;

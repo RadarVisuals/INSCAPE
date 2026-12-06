@@ -10,7 +10,7 @@ import './compositionPreview.css';
 // The preview is the published Gallery itself, with this scape in it, so what
 // you see here is what visitors will see: camera points and the information
 // on glass.
-export default function CompositionPreview({ entry, snapshot, artist, onClose }) {
+export default function CompositionPreview({ entry, snapshot, artist, framing, back = 'Back to editing', onClose }) {
   const dialog = useRef(null);
   const [toolbarHost, setToolbarHost] = useState(null);
   const [view, setView] = useState({ layout: 'work' });
@@ -32,14 +32,14 @@ export default function CompositionPreview({ entry, snapshot, artist, onClose })
       <header className="workspace-header visitor-header">
         <div className="visitor-navigation">
           <button type="button" className="studio-composition-preview-back" onClick={() => onClose()} autoFocus>
-            <ArrowLeft size={16} aria-hidden="true" />Back to editing
+            <ArrowLeft size={16} aria-hidden="true" />{back}
           </button>
         </div>
         <div className="visitor-toolbar-slot" ref={setToolbarHost} />
       </header>
       <CompositionSources snapshot={snapshot}>
         <CompositionOverview toolbarHost={toolbarHost} visitorHeader items={[preview]} previews={[preview]} selected={preview}
-          model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} />
+          model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} framing={framing} />
       </CompositionSources>
     </div>
   </dialog>;

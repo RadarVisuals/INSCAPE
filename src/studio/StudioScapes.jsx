@@ -36,8 +36,10 @@ function ScapeMenu({ scape, actions, onClose }) {
       }}
     >
       <button type="button" role="menuitem" onClick={run(() => actions.edit(scape))}>Edit</button>
+      <button type="button" role="menuitem" onClick={run(() => actions.view(scape))}>View</button>
       {scape.draft && (
         <>
+          <button type="button" role="menuitem" onClick={run(() => actions.cameraPoints(scape))}>Camera points</button>
           <button type="button" role="menuitem" disabled={!actions.canPublish} onClick={run(() => actions.publish([scape.id]))}>Publish</button>
           <button type="button" role="menuitem" onClick={run(() => actions.details(scape))}>Rename and describe</button>
           <button type="button" role="menuitem" onClick={run(() => actions.thumbnail(scape))}>Choose thumbnail</button>
