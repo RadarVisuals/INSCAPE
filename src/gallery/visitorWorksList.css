@@ -178,8 +178,9 @@
 }
 .composition-overview .visitor-work-controls button:hover:not(:disabled) { background: color-mix(in srgb, var(--gallery-frame-ink) 10%, transparent); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) { gap: 2px; }
-.visitor-work-controls svg { width: 18px; height: 18px; }
-.visitor-work-controls .composition-camera-point::before { width: 9px; height: 9px; }
+/* One line weight for every control: the icons and the point rings share it. */
+.visitor-work-controls svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.visitor-work-controls .composition-camera-point::before { box-sizing: border-box; width: 10px; height: 10px; border-width: 1.5px; opacity: 1; }
 .composition-overview .visitor-work-controls .composition-fit-artwork { min-width: 52px; border-radius: 15px; font-size: 13px; }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
