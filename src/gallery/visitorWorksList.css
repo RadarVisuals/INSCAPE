@@ -155,18 +155,35 @@
    unless the artist gave its frame one. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 
-/* Over the bottom of the work, a quiet strip with its camera points, zoom and
-   position. A soft shadow keeps them readable on any picture. */
-.composition-overview[data-published-gallery] .composition-explorer-stage { --controls-height: 56px; }
+/* Over the bottom of the work, small tabs grow out of the window's bottom
+   edge: the camera points in the middle, zoom and position at the right. Each
+   tab curves out of the edge and has rounded shoulders, so it belongs to the
+   frame instead of lying on the picture. */
+.composition-overview[data-published-gallery] .composition-explorer-stage { --controls-height: 56px; --tab-height: 40px; --tab-curve: 12px; }
 .visitor-work-controls {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--controls-height); box-sizing: border-box;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 0 clamp(14px, 2vw, 28px);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; padding: 0 clamp(14px, 2vw, 28px);
   color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif; pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45));
 }
-.visitor-work-controls > * { pointer-events: auto; }
+.visitor-work-tab {
+  position: relative; display: flex; align-items: center; gap: 10px; height: var(--tab-height); padding: 0 12px;
+  border-radius: var(--tab-curve) var(--tab-curve) 0 0; background: var(--interface-environment); pointer-events: auto;
+}
+.visitor-work-tab::before, .visitor-work-tab::after {
+  content: ''; position: absolute; bottom: 0; width: var(--tab-curve); height: var(--tab-curve); pointer-events: none;
+}
+.visitor-work-tab::before { right: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--tab-curve) - .5px), var(--interface-environment) var(--tab-curve)); }
+.visitor-work-tab::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--tab-curve) - .5px), var(--interface-environment) var(--tab-curve)); }
 .visitor-work-controls-points { grid-column: 2; justify-self: center; }
-.visitor-work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 14px; }
+.visitor-work-controls-tools { justify-self: end; }
+.composition-overview .visitor-work-tab button {
+  min-height: 28px; min-width: 28px; padding: 4px; border: 0; border-radius: 6px; background: none;
+}
+.composition-overview .visitor-work-tab button:hover:not(:disabled) { background: color-mix(in srgb, var(--spread-heading) 8%, transparent); }
+.composition-overview .visitor-work-tab .composition-camera-points, .composition-overview .visitor-work-tab .composition-explorer-zoom { gap: 2px; }
+/* While setting camera points the strip is a workspace: one full bar. */
+.camera-framing { align-items: center; background: var(--interface-environment); pointer-events: auto; }
+.camera-framing .visitor-work-controls-tools { display: flex; align-items: center; gap: 14px; }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }

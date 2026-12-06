@@ -292,11 +292,11 @@ function useCameraTour({ host, navigation, destinations, tour, enabled }) {
   return { available, playing: playing && available, toggle: () => setPlaying(value => !value) };
 }
 
-// A quiet strip under the work with its camera points, zoom and position.
+// Two small tabs at the bottom edge: the camera points, and zoom with position.
 function WorkControls({ position, points, zoom }) {
   return <div className="visitor-work-controls">
-    <div className="visitor-work-controls-points">{points}</div>
-    <div className="visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
+    <div className="visitor-work-tab visitor-work-controls-points">{points}</div>
+    <div className="visitor-work-tab visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
   </div>;
 }
 
