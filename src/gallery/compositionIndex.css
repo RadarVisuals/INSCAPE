@@ -1,5 +1,5 @@
 /* The desktop index is the list presentation itself, not a second gallery route. */
-.composition-overview[data-layout="list"] { padding: 0; }
+.composition-overview[data-layout="work"] { padding: 0; }
 .composition-index { min-height: 100%; --index-width: clamp(180px, 15vw, 256px); --index-gutter: clamp(24px, 3vw, 64px); }
 .composition-index-header { min-height: 72px; display: flex; align-items: center; gap: 28px; padding: 12px var(--index-gutter); border-bottom: 1px solid var(--tactile-edge); }
 .composition-index-brand { font: 400 27px/1 var(--font-interface); letter-spacing: -.06em; }
@@ -36,10 +36,8 @@
 .composition-camera-points {
   display: flex; min-width: 0; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
 }
-.composition-camera-point::before {
-  content: ''; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; opacity: .64;
-}
-.composition-camera-point[aria-pressed="true"]::before { background: currentColor; opacity: 1; }
+.composition-camera-point svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.composition-camera-point[aria-pressed="true"] svg { fill: currentColor; }
 .composition-explorer-zoom { display: flex; align-items: center; justify-self: start; gap: 2px; }
 .composition-explorer-controls button { --overview-button-padding: 0; --overview-button-min-height: 30px; flex: none; width: 28px; color: var(--tactile-muted); }
 .composition-explorer-controls button[aria-pressed="true"] { color: var(--tactile-ink); }

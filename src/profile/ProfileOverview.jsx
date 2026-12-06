@@ -21,7 +21,7 @@ export default function ProfileOverview({ document: publication, works, writing,
   const snapshot = useMemo(() => works && !writing ? publishedPresentationSnapshot(publication) : null, [publication, works, writing]);
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
-    layout: 'list', selectedId: null, cardSize: 2, viewportSize: 65,
+    layout: 'work', selectedId: null, cardSize: 2, viewportSize: 65,
     ...(onReturnToSpace && readGalleryView(address)),
   }));
   const changeGallery = patch => {

@@ -73,7 +73,6 @@ export function createSpaceMoveOperation({
       if (authored) {
         const presentation = origin.getPresentation();
         const changes = ids.flatMap((id, index) => {
-          if (id === 'ui:camera-points') return [];
           // commit checked the captured preview before entering these callbacks.
           const transform = /** @type {SpaceTransforms} */ (moved)[id];
           /** @type {{id: WindowId, position?: Position, window?: Position} | undefined} */

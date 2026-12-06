@@ -4,6 +4,7 @@ import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
+import { buildProfileDocumentAsset } from './profileDocumentAsset.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
 export { canReplaceInvalidPublication };
@@ -46,7 +47,37 @@ export function compositionPublicationChanges(candidates, previous) {
   });
 }
 // `articles`: the complete list of Writing articles to publish; leave it out to keep the published ones.
-export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, exportedAt = new Date() }) {
+// Published scapes keep the facts of an NFT (name, description, collection,
+// creators, attributes) from the day they were published, so two scapes can
+// describe the same NFT differently. Those facts are public LUKSO metadata,
+// not the artist's design: the Library's current facts replace them in every
+// scape, and an NFT the Library no longer holds takes the facts of its first use.
+const ASSET_FACTS = ['name', 'description', 'collectionName', 'creators', 'attributes'];
+function withCurrentAssetFacts(document, assetRecords) {
+  const records = new Map([...(assetRecords || [])].map(record => Array.isArray(record) ? record : [record.id, record]));
+  const facts = new Map(), nodes = [];
+  const visit = node => {
+    if (Array.isArray(node)) { node.forEach(visit); return; }
+    if (!node || typeof node !== 'object') return;
+    if (typeof node.stableAssetId === 'string' && typeof node.tokenStandard === 'string') nodes.push(node);
+    Object.values(node).forEach(visit);
+  };
+  visit(document);
+  for (const node of nodes) {
+    if (facts.has(node.stableAssetId)) continue;
+    let source = node;
+    try { if (records.has(node.stableAssetId)) source = buildProfileDocumentAsset(records.get(node.stableAssetId), node.stableAssetId, { compactContentReference: false }); }
+    catch { source = node; }
+    facts.set(node.stableAssetId, Object.fromEntries(ASSET_FACTS.filter(key => Object.hasOwn(source, key)).map(key => [key, structuredClone(source[key])])));
+  }
+  for (const node of nodes) {
+    for (const key of ASSET_FACTS) delete node[key];
+    Object.assign(node, structuredClone(facts.get(node.stableAssetId)));
+  }
+  return document;
+}
+
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, assetRecords, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
   if (!selectedIds.length && !includeShared && !articles) throw new Error('Select at least one changed scape, article or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
@@ -64,10 +95,11 @@ export function buildCompositionPublication({ candidates, selectedIds, includeSh
   }
   if (!compositions.length && !previous) throw new Error('Select a scape for the first publication.');
   const publishedArticles = articles ?? previous?.articles;
-  return assertValidProfileDocument(normalizeProfileDocument({ ...sharedProfileFields(includeShared ? current : previous), compositions,
+  return assertValidProfileDocument(normalizeProfileDocument(withCurrentAssetFacts({ ...structuredClone(sharedProfileFields(includeShared ? current : previous)),
+    compositions: structuredClone(compositions),
     ...(publishedArticles?.length && { articles: structuredClone(publishedArticles) }),
     createdAt: previous?.createdAt || new Date(exportedAt).toISOString(), exportedAt: new Date(exportedAt).toISOString(),
-    revision: (previous?.revision || 0) + 1 }));
+    revision: (previous?.revision || 0) + 1 }, assetRecords)));
 }
 
 // This edit is based solely on the verified public revision. Pending local edits

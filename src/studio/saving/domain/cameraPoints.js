@@ -41,11 +41,18 @@ export function resolveCameraPoint(point, content, getFrame) {
     top: point.view.top + anchor.top - point.follow.origin.top };
 }
 
-// Saved camera points of one composition: { points: [...], startId }.
-// Where the Camera points panel sits on screen is an editor preference,
-// not part of the composition (see editor/cameraPointsPanel.js).
+// Saved camera points of one composition: { points: [...], startId, tour? }.
+// The tour plays the points in order, over and over: `travel` seconds from one
+// to the next and `pause` seconds at each.
+export const CAMERA_TOUR_LIMITS = Object.freeze({ travel: Object.freeze({ min: .5, max: 20 }), pause: Object.freeze({ min: 0, max: 60 }) });
+export const DEFAULT_CAMERA_TOUR = Object.freeze({ travel: 2.5, pause: 3 });
+const seconds = (value, { min, max }) => Number.isFinite(value) && value >= min && value <= max;
+export const validCameraTour = value => exact(value, ['travel', 'pause'])
+  && seconds(value.travel, CAMERA_TOUR_LIMITS.travel) && seconds(value.pause, CAMERA_TOUR_LIMITS.pause);
+
 export function validCameraPoints(value, content, published = false) {
-  if (!exact(value, ['points', 'startId']) || !Array.isArray(value.points) || value.points.length > MAX_CAMERA_POINTS) return false;
+  if (!exact(value, ['points', 'startId'], ['tour']) || !Array.isArray(value.points) || value.points.length > MAX_CAMERA_POINTS) return false;
+  if (Object.hasOwn(value, 'tour') && !validCameraTour(value.tour)) return false;
   const ids = new Set();
   for (const item of value.points) {
     if (!exact(item, ['id', 'name', 'view', ...(published ? [] : ['visibility'])], ['follow'])
@@ -70,15 +77,17 @@ export function projectCameraPoints(value, publicContent) {
     .map(({ visibility: _visibility, ...item }) => structuredClone(item));
   // Without public points nothing about them is published.
   if (!points.length) return undefined;
-  return { points, startId: points.some(item => item.id === value.startId) ? value.startId : null };
+  return { points, startId: points.some(item => item.id === value.startId) ? value.startId : null,
+    ...(value.tour && { tour: { ...value.tour } }) };
 }
 
 export function restoreCameraPoints(published, current) {
-  if (!published) return current ? { startId: null, points: current.points.map(item => ({ ...structuredClone(item), visibility: 'PRIVATE' })) } : undefined;
+  if (!published) return current ? { startId: null, points: current.points.map(item => ({ ...structuredClone(item), visibility: 'PRIVATE' })),
+    ...(current.tour && { tour: { ...current.tour } }) } : undefined;
   const ids = new Set(published.points.map(item => item.id));
   const privateItems = (current?.points || []).filter(item => !ids.has(item.id)).map(item => ({ ...item, visibility: 'PRIVATE' }));
   const points = [...published.points.map(item => ({ ...structuredClone(item), visibility: 'PUBLIC' })), ...structuredClone(privateItems)];
   // Never silently discard private camera points to make a restoration fit.
   if (points.length > MAX_CAMERA_POINTS) throw new Error('Restoring would exceed 32 camera points. Remove a local camera point first.');
-  return { points, startId: published.startId };
+  return { points, startId: published.startId, ...(published.tour && { tour: { ...published.tour } }) };
 }

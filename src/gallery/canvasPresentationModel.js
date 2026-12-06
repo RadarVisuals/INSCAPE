@@ -18,7 +18,7 @@ export function canvasArtworkSources(model) {
       continue;
     }
     const dossier = createProfileDocumentAssetDossier(asset);
-    sources.set(key, { id: key, name: dossier?.title || 'Artwork source unavailable', dossier, frames: [frame] });
+    sources.set(key, { id: key, name: dossier?.title || 'Artwork source unavailable', dossier, media: asset?.media?.url || null, frames: [frame] });
   }
   return [...sources.values()];
 }

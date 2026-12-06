@@ -18,7 +18,7 @@ const CanvasPresentation = lazy(() => import('./CanvasPresentation.jsx'));
 const ThumbnailCropForm = lazy(() => import('./ThumbnailCropForm.jsx'));
 
 export default function CompositionOverview({ toolbarHost, items, selected, model, previews, view, onViewChange, profile, onSelect, onEdit, newForm, onDeleteDraft, removeAction, selection, collectionControls, collectionManager, onSave, onOpenProfile,
-  cardSize, onCardSize, onRename, onReorder, preferenceError, onRetryPreferences, visitorHeader, galleryAddress, cameraMemory }) {
+  cardSize, onCardSize, onRename, onReorder, preferenceError, onRetryPreferences, visitorHeader, galleryAddress, cameraMemory, framing }) {
   const [editKind, setEditKind] = useState(null), [error, setError] = useState('');
   const editing = Boolean(editKind || newForm);
   const [arranging, setArranging] = useState(false);
@@ -60,16 +60,6 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
   const movingCanvasId = routeJourney?.source.id;
   const list = useRef(null), menuButton = useRef(null), returnFocus = useRef(null);
   const published = visitorHeader && !collectionManager;
-  const [hiddenRails, setHiddenRails] = useState(() => {
-    try { return Number(localStorage.getItem('inscape.gallery.hiddenRails')) & 3; }
-    catch { return 0; }
-  });
-  function toggleRail(bit) {
-    const next = hiddenRails ^ bit;
-    setHiddenRails(next);
-    try { localStorage.setItem('inscape.gallery.hiddenRails', String(next)); }
-    catch { /* Retain the choice for this visit when storage is unavailable. */ }
-  }
   const grid = view.layout === 'grid';
   const layoutFlight = useGalleryLayoutJourney({ root, selected, model, layout: view.layout, onViewChange });
   const inspectingTile = published && layoutFlight.fromTile && !editing && !presentation;
@@ -132,7 +122,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
     if (published) {
       const item = previews.find(entry => entry.id === id);
       if (memory) memory.expanded = false;
-      layoutFlight.switchView({ ...view, layout: 'list' }, item, tile);
+      layoutFlight.switchView({ ...view, layout: 'work' }, item, tile);
     } else {
       setPresentation({ origin: tile, trigger });
     }
@@ -164,8 +154,8 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
   const gridRequested = view.layout === 'grid';
   const LayoutIcon = gridRequested ? List : LayoutGrid;
   const layoutSwitch = visitorHeader && <button type="button" className="workspace-theme-button gallery-layout-switch" disabled={Boolean(editing || arranging)}
-        aria-label={gridRequested ? 'Show one at a time' : 'Show all as a grid'} title={gridRequested ? 'One at a time' : 'Grid'}
-        onClick={() => layoutFlight.switchView({ ...view, layout: gridRequested ? 'list' : 'grid' })}><LayoutIcon size={17} aria-hidden="true" /></button>;
+        aria-label={gridRequested ? 'Show one work' : 'Show all as a grid'} title={gridRequested ? 'Work' : 'Grid'}
+        onClick={() => layoutFlight.switchView({ ...view, layout: gridRequested ? 'work' : 'grid' })}><LayoutIcon size={17} aria-hidden="true" /></button>;
   const publishedToolbar = published && toolbarHost && createPortal(
     <div className="gallery-header-toolbar" role="group" aria-label="Gallery controls" inert={presentation ? '' : undefined}>
       {layoutSwitch}
@@ -177,7 +167,7 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
       backgroundPress.current = false;
       if (dismiss) backToTiles();
     } : undefined}
-    data-published-gallery={published || undefined} style={published ? { '--gallery-work-ratio': model.area.width / model.area.height } : undefined} className="composition-overview studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
+    data-published-gallery={published || undefined} className="composition-overview studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
      data-layout={view.layout} data-layout-journey={layoutFlight.journey?.direction} data-visitor-header={visitorHeader || undefined}>
     {publishedToolbar}
     {visitorHeader && !published && <div className="gallery-layout-toolbar" inert={presentation ? '' : undefined}>{collectionControls(editing || arranging)}
@@ -197,8 +187,8 @@ export default function CompositionOverview({ toolbarHost, items, selected, mode
         {editing && <section className="composition-overview-detail" aria-label="Canvas settings">{settings}</section>}
       </div>
     </section>
-    </div> : <CompositionIndex selection={selection} onDeleteDraft={onDeleteDraft} onRename={onRename} onReorder={onReorder} items={items} selected={selected} model={model} profile={profile} listRef={list} settings={settings} disabled={editing}
-      memory={memory} visitorHeader={visitorHeader} publishedGallery={published} hiddenRails={hiddenRails} onToggleRail={published ? toggleRail : undefined} movingCanvasId={movingCanvasId}
+    </div> : <CompositionIndex framing={framing} selection={selection} onDeleteDraft={onDeleteDraft} onRename={onRename} onReorder={onReorder} items={items} selected={selected} model={model} profile={profile} listRef={list} settings={settings} disabled={editing}
+      memory={memory} visitorHeader={visitorHeader} publishedGallery={published} movingCanvasId={movingCanvasId}
       onSelect={preview} removeAction={removeAction} onEdit={onEdit ? edit : undefined} onOpenProfile={onOpenProfile}
       onGrid={() => onViewChange({ ...view, layout: 'grid' })}
       onDetails={onSave ? event => manage(selected.id, 'details', event.currentTarget) : undefined}

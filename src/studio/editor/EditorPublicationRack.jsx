@@ -79,8 +79,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
   const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
-  const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous }),
-    [candidates, selectedChanges, publishShared, previous]);
+  const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
+    assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
 
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
     [publicationAssets, profile, profileAddress, studioDraft, canvas]);

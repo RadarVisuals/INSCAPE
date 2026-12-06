@@ -694,3 +694,16 @@ test('bulk deletion keeps the surviving active document and its Undo history', (
   assert.equal(store.getCompositionId(), third);
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).listCompositions().map(item => item.id), [third]);
 });
+
+test('camera points set from the Scapes page belong to that scape and leave the active one alone', () => {
+  const { store, storage } = fixture();
+  const second = store.createComposition('Second');
+  const active = store.getSnapshot();
+  const points = { points: [{ id: 'camera-point:a', name: 'Point 1', view: { left: 10, top: 20, width: 300, height: 200 }, visibility: 'PUBLIC' }], startId: null };
+  assert.ok(store.updateSpaceCameraPoints(FIRST_COMPOSITION_ID, points));
+  assert.equal(store.getCompositionId(), second);
+  assert.deepEqual(store.getSnapshot(), active);
+  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).readComposition(FIRST_COMPOSITION_ID).draft.cameraPoints, points);
+  assert.throws(() => store.updateSpaceCameraPoints(FIRST_COMPOSITION_ID, { points: [{ ...points.points[0], view: { left: 0, top: 0, width: 0, height: 1 } }], startId: null }), /camera point/);
+  assert.equal(store.updateSpaceCameraPoints('missing', points), false);
+});

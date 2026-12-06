@@ -219,7 +219,9 @@
   background: rgb(0 0 0 / 45%);
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
-.studio-dialog > * {
+/* The Gallery's form styles load later with the scape viewer; the dialog's
+   own panel must still win. */
+.studio-dialog > *, .studio-dialog > .composition-overview-form {
   box-sizing: border-box;
   width: min(480px, 100%);
   max-height: calc(100vh - 48px);

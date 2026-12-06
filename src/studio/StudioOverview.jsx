@@ -16,6 +16,7 @@ import StudioRooms from './StudioRooms.jsx';
 const CompositionRemovalReview = lazy(() => import('../gallery/CompositionRemovalReview.jsx'));
 const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
 const ThumbnailCropForm = lazy(() => import('../gallery/ThumbnailCropForm.jsx'));
+const CompositionPreview = lazy(() => import('../gallery/CompositionPreview.jsx'));
 
 function Dialog({ onClose, children }) {
   return (
@@ -152,6 +153,8 @@ export default function StudioOverview({
     edit: scape => openEditor(scape.id),
     details: scape => setDialog({ kind: 'details', scape }),
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
+    view: scape => setDialog({ kind: 'view', id: scape.id, local: scape.draft }),
+    cameraPoints: scape => setDialog({ kind: 'cameraPoints', id: scape.id, local: true }),
     deleteDraft: scape => review('drafts', [scape.id]),
     removeFromGallery: scape => review('gallery', [scape.id]),
     canPublish: Boolean(authorized),
@@ -220,6 +223,20 @@ export default function StudioOverview({
           />
         </Dialog>
       )}
+      {['view', 'cameraPoints'].includes(dialog?.kind) && (() => {
+        // Both look at the scape as visitors will see it; camera points are set
+        // there, on this device's version.
+        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const entry = snapshot?.entries.find(item => item.id === dialog.id);
+        if (!entry) return null;
+        const framing = dialog.kind === 'cameraPoints' ? {
+          value: entry.draft.cameraPoints || null,
+          onSave: next => { if (!store.updateSpaceCameraPoints(dialog.id, next)) throw compositionSaveError(store); },
+        } : undefined;
+        return <Suspense fallback={<p role="status">Opening scape…</p>}>
+          <CompositionPreview entry={entry} snapshot={snapshot} framing={framing} back={framing ? 'Done' : 'Back to Scapes'} onClose={closeDialog} />
+        </Suspense>;
+      })()}
       {dialog?.kind === 'thumbnail' && (
         <Dialog onClose={closeDialog}>
           <Suspense fallback={<p role="status">Opening thumbnail…</p>}>

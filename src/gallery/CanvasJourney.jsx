@@ -39,7 +39,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
       if (!target) { latest.current.onComplete(); return; }
       setPlan({ blend: journey.address && journey.direction, from: source, to: target, scale: Math.max(source.paint.scale, target.paint.scale) });
     };
-    if (journey.direction === 'list' || journey.direction === 'grid') prepare();
+    if (journey.direction === 'work' || journey.direction === 'grid') prepare();
     else frame = requestAnimationFrame(() => { frame = requestAnimationFrame(prepare); });
     return () => cancelAnimationFrame(frame);
   }, [journey, targetReady]);
@@ -83,8 +83,8 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
     const mount = value => value.mount || bareMount;
     if (JSON.stringify(mount(plan.from)) !== JSON.stringify(mount(plan.to))) animations.push(canvas.parentElement.animate(move(mount), options));
     // The other tiles are simply there; only the viewer's controls fade in.
-    if (journey.direction === 'list' || plan.from.fadeIn) {
-      const selector = '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .gallery-rail-toggle';
+    if (journey.direction === 'work' || plan.from.fadeIn) {
+      const selector = '.composition-index-sidebar, .visitor-work-details, .composition-explorer-controls, .visitor-work-controls, .gallery-step';
       for (const control of hostRef.current?.querySelectorAll(selector) || []) {
         animations.push(control.animate([{ opacity: 0, easing: 'ease-in-out' }, { opacity: 1 }], options));
       }

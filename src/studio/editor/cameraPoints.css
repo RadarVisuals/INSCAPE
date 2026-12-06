@@ -14,50 +14,30 @@
 }
 .camera-points__body, .camera-points__list, .camera-points__list ol { display: grid; gap: 6px; min-width: 0; }
 .camera-points__body { font: 11px/1.45 var(--font-interface); }
-.camera-points__editor .camera-points__body { width: 100%; box-sizing: border-box; align-content: start; padding: 12px; }
-.camera-points__list h3 { margin: 0 0 3px; font: inherit; font-weight: 500; }
 .camera-points__list ol { margin: 0; padding: 0; list-style: none; }
 .camera-points__list ol:empty { display: none; }
 .camera-points__body p { margin: 0; color: var(--editor-muted); }
-.camera-points__view-row, .camera-points__visitor-row, .camera-points__add {
-  display: flex; gap: 2px; align-items: center; box-sizing: border-box; min-width: 0; width: 100%;
-  padding: 2px 4px; border: 0; border-radius: var(--editor-control-radius); background: var(--editor-field);
+.camera-points__visitor-row {
+  display: flex; justify-content: flex-start; gap: 6px; align-items: center; box-sizing: border-box; min-width: 0; width: 100%; min-height: 29px;
+  padding: 4px 8px; border: 0; border-radius: var(--editor-control-radius); background: var(--editor-field); text-align: left; overflow-wrap: anywhere;
 }
 .camera-points__list button, .camera-points__numbers button {
   padding: 0; color: var(--editor-ink); font: inherit; cursor: pointer;
 }
-.camera-points__view-row > button:not(.camera-points__name), .camera-points__numbers button {
-  flex: none; display: grid; place-items: center; width: 24px; height: 26px;
-  border: 0; border-radius: var(--editor-control-radius); background: transparent;
+.camera-points__numbers button {
+  flex: none; display: grid; place-items: center; width: 28px; height: 26px;
+  border: 0; border-radius: var(--editor-control-radius); background: var(--editor-field); font-variant-numeric: tabular-nums;
 }
 .camera-points__list svg, .camera-points__numbers svg { width: 14px; height: 14px; }
-.camera-points__list .camera-points__grip { width: 18px; color: var(--editor-muted); cursor: grab; }
-.camera-points__grip:active { cursor: grabbing; }
-.camera-points__view-row { cursor: pointer; }
-.camera-points__view-row input, .camera-points__view-row .camera-points__name {
-  flex: 1; width: 0; min-width: 0; min-height: 26px; height: 26px; padding: 0 3px;
-  border: 0; border-radius: var(--editor-control-radius); background: transparent; color: var(--editor-ink); text-align: left;
-}
-.camera-points__name span { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: middle; user-select: none; }
-.camera-points__list .camera-points__add, .camera-points__list .camera-points__visitor-row {
-  justify-content: flex-start; gap: 6px; min-height: 29px; padding: 4px 8px; text-align: left;
-}
-.camera-points__visitor-row { overflow-wrap: anywhere; }
 .camera-points__visitor-row span { color: var(--editor-muted); font-variant-numeric: tabular-nums; }
 .camera-points__visitor-row svg { margin-left: auto; color: var(--editor-accent); }
-.camera-points__view-row:has(.camera-points__name:hover:enabled),
-.camera-points__list button:where(:not(.camera-points__name)):is(:hover, [aria-pressed="true"], [aria-expanded="true"]):enabled,
-.camera-points__numbers button:hover:enabled {
+.camera-points__list button:hover:enabled, .camera-points__numbers button:hover:enabled {
   background: var(--editor-selection); color: var(--editor-accent);
 }
 .camera-points__list button:disabled, .camera-points__numbers button:disabled { opacity: .45; cursor: default; }
-.camera-points__list :is(button, input, select):focus-visible, .camera-points__numbers button:focus-visible {
+.camera-points__list button:focus-visible, .camera-points__numbers button:focus-visible {
   outline: 1px solid var(--editor-accent); outline-offset: -1px;
 }
-.camera-points__options { display: grid; gap: 6px; padding: 8px; }
-.camera-points__options label { display: flex; align-items: center; gap: 6px; }
-.camera-points__options select { flex: 1; min-width: 0; background: var(--editor-field); }
-.camera-points__options input { margin: 0; }
 .camera-points__strip[data-window-chrome="flat"] { grid-template-rows: minmax(0, 1fr); }
 .camera-points__strip > .studio__detached-window-titlebar {
   --detached-window-titlebar-height: 100%; --detached-window-titlebar-padding: 4px;
@@ -66,10 +46,9 @@
 .camera-points__strip > .studio__instrument-content { display: none; }
 .camera-points__strip header > svg { flex: none; width: 14px; color: var(--editor-muted); }
 .camera-points__numbers { flex: 1; display: flex; align-items: center; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
-.camera-points__numbers button { width: 28px; height: 26px; background: var(--editor-field); font-variant-numeric: tabular-nums; }
-.camera-points__view-row[data-active], .camera-points__visitor-row[aria-current="location"], .camera-points__numbers button[aria-current="location"] {
+.camera-points__visitor-row[aria-current="location"], .camera-points__numbers button[aria-current="location"] {
   background: var(--editor-selection); box-shadow: inset 2px 0 var(--editor-accent);
 }
 @media (forced-colors: active) {
-  .camera-points__view-row[data-active], .camera-points [aria-current="location"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .camera-points [aria-current="location"] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

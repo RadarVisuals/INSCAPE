@@ -598,7 +598,7 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} onClose={closePreview} />
+          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />
         </Suspense>
       )}
     </>

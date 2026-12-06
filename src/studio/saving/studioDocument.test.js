@@ -8,7 +8,6 @@ import { addShape } from '../shape/shapeSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule, changeTextFrames, saveTextModuleResult } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
-import { editCameraPoints } from './cameraPointsSession.js';
 import { editCanvasGroups } from './canvasGroupSession.js';
 
 const profile = '0x' + 'a'.repeat(40);
@@ -67,7 +66,7 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   const paginated = addTextModule(store, profile), pages = store.getSnapshot().texts.find(item => item.id === paginated);
   assert.equal(saveTextModuleResult(store, profile, pages, { ...pages, pagination: 'pages' }).saved, true);
   const keeper = addKeeperDock(store, profile);
-  editCameraPoints(store, profile, store.getDraft().cameraPoints, { points: [], startId: null });
+  assert.ok(store.commitCompletedOperation({ ...store.getDraft(), cameraPoints: { points: [], startId: null } }, { expectedGeneration: store.getGeneration() }));
   editCanvasGroups(store, profile, { type: 'create', name: 'Existing group', memberIds: [text, artwork] });
   if (!cellFirst) addCell();
   const draft = store.getSnapshot();
