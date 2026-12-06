@@ -293,11 +293,11 @@ function useCameraTour({ host, navigation, destinations, tour, enabled }) {
   return { available, playing: playing && available, toggle: () => setPlaying(value => !value) };
 }
 
-// Two small tabs at the bottom edge: the camera points, and zoom with position.
+// The bottom of the frame: the camera points in the middle, zoom and position at the right.
 function WorkControls({ position, points, zoom }) {
   return <div className="visitor-work-controls">
-    <div className="visitor-work-tab visitor-work-controls-points">{points}</div>
-    <div className="visitor-work-tab visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
+    <div className="visitor-work-controls-points">{points}</div>
+    <div className="visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
   </div>;
 }
 
@@ -358,9 +358,9 @@ function useCardPlace(stage, host, camera, bounds) {
     const measure = () => {
       const room = stage.current?.getBoundingClientRect(), box = host.current?.getBoundingClientRect(), view = opened.current;
       if (!room || !box || !view) return;
-      // Inside the passe-partout around the work.
-      const wall = { left: box.left + WORK_FRAME, top: box.top + WORK_FRAME, right: box.right - WORK_FRAME, bottom: box.bottom - WORK_FRAME,
-        width: box.width - WORK_FRAME * 2, height: box.height - WORK_FRAME * 2 };
+      // Inside the passe-partout around the work: its sides are thin.
+      const wall = { left: box.left + WORK_FRAME, top: box.top, right: box.right - WORK_FRAME, bottom: box.bottom,
+        width: box.width - WORK_FRAME * 2, height: box.height };
       const work = { left: box.left + bounds.left * view.scale + view.offset.x, top: box.top + bounds.top * view.scale + view.offset.y };
       work.right = work.left + bounds.width * view.scale; work.bottom = work.top + bounds.height * view.scale;
       const left = Math.max(wall.left, work.left), right = Math.min(wall.right, work.right);
@@ -378,7 +378,7 @@ function useCardPlace(stage, host, camera, bounds) {
   return place || { visibility: 'hidden' };
 }
 
-const CARD_SMALLEST = { width: 360, height: 320 }, WORK_FRAME = 10;
+const CARD_SMALLEST = { width: 360, height: 320 }, WORK_FRAME = 6;
 
 // A click on the work shows its information. The camera's drag already tells
 // a click from a drag: a press that moves becomes a drag and its click never
