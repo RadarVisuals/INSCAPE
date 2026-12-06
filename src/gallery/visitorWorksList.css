@@ -181,6 +181,9 @@
 /* One size and line for every control: the icons and the point rings are all
    drawn the same way. */
 .visitor-work-controls svg { width: 18px; height: 18px; }
+/* Play leads the points and stays small beside them. */
+.visitor-work-controls .composition-camera-tour svg { width: 13px; height: 13px; }
+.composition-overview .visitor-work-controls .composition-camera-tour { margin-right: 4px; }
 .composition-overview .visitor-work-controls .composition-fit-artwork { min-width: 52px; border-radius: 15px; font-size: 13px; }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }

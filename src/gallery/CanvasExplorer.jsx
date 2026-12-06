@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
+import { Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -60,17 +60,16 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     </button>
     <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => navigation.zoom(1.25)}><Plus size={15} /></button>
   </div>;
+  // The whole work is the first point, drawn as a ring like the others.
+  const ring = <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="5" /></svg>;
   const cameraPoints = <nav className="composition-camera-points" aria-label="Camera points">
-    <button type="button" title="Whole canvas" aria-label="Complete canvas" aria-pressed={navigation.fitted}
-      onClick={() => navigation.choose(null)}><Scan size={15} /></button>
-    {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
-      aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)}>
-      {/* Drawn like the icons beside it, so the ring has the same line. */}
-      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="5" /></svg>
-    </button>)}
     {tour.available && <button type="button" className="composition-camera-tour" aria-pressed={tour.playing}
       aria-label={tour.playing ? 'Stop the tour' : 'Play the camera points'} title={tour.playing ? 'Stop the tour' : 'Play the camera points'}
-      onClick={tour.toggle}>{tour.playing ? <Pause size={14} /> : <Play size={14} />}</button>}
+      onClick={tour.toggle}>{tour.playing ? <Pause size={13} /> : <Play size={13} />}</button>}
+    <button type="button" className="composition-camera-point" title="Whole work" aria-label="Whole work" aria-pressed={navigation.fitted}
+      onClick={() => navigation.choose(null)}>{ring}</button>
+    {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
+      aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)}>{ring}</button>)}
   </nav>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
