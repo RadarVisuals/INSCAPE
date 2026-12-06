@@ -349,8 +349,7 @@ function ScapeInformation({ selected, model, sources }) {
   </>;
 }
 
-// Where the work is on screen, kept inside the wall and at least a readable
-// size.
+// The part of the work that is on screen, and at least a readable size.
 function useCardPlace(stage, host, camera, bounds) {
   const [place, setPlace] = useState(null);
   const opened = useRef(camera); // measured where the work was when it opened
@@ -360,13 +359,12 @@ function useCardPlace(stage, host, camera, bounds) {
       if (!room || !wall || !view) return;
       const work = { left: wall.left + bounds.left * view.scale + view.offset.x, top: wall.top + bounds.top * view.scale + view.offset.y };
       work.right = work.left + bounds.width * view.scale; work.bottom = work.top + bounds.height * view.scale;
-      const margin = 16;
-      const left = Math.max(wall.left + margin, work.left), right = Math.min(wall.right - margin, work.right);
-      const top = Math.max(wall.top + margin, work.top), bottom = Math.min(wall.bottom - margin, work.bottom);
-      const width = Math.min(wall.width - margin * 2, Math.max(CARD_SMALLEST.width, right - left));
-      const height = Math.min(wall.height - margin * 2, Math.max(CARD_SMALLEST.height, bottom - top));
-      const middleX = Math.min(wall.right - margin - width / 2, Math.max(wall.left + margin + width / 2, (left + right) / 2));
-      const middleY = Math.min(wall.bottom - margin - height / 2, Math.max(wall.top + margin + height / 2, (top + bottom) / 2));
+      const left = Math.max(wall.left, work.left), right = Math.min(wall.right, work.right);
+      const top = Math.max(wall.top, work.top), bottom = Math.min(wall.bottom, work.bottom);
+      const width = Math.min(wall.width, Math.max(CARD_SMALLEST.width, right - left));
+      const height = Math.min(wall.height, Math.max(CARD_SMALLEST.height, bottom - top));
+      const middleX = Math.min(wall.right - width / 2, Math.max(wall.left + width / 2, (left + right) / 2));
+      const middleY = Math.min(wall.bottom - height / 2, Math.max(wall.top + height / 2, (top + bottom) / 2));
       setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height });
     };
     measure();

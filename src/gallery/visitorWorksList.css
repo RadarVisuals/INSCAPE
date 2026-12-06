@@ -145,22 +145,26 @@
 .composition-overview[data-published-gallery] .composition-index-body { display: block; width: 100%; max-width: none; padding: 0; }
 .composition-overview[data-published-gallery] .composition-explorer { display: block; }
 .composition-overview[data-published-gallery] .composition-explorer-stage { position: relative; }
-/* The work hangs straight on the page's own field: no frame, no darker band. */
+/* The work hangs straight on the page's own field: no frame, no darker band.
+   It reaches the bottom edge of the window; the controls float over it. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
-  box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--controls-height, 56px));
+  box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px));
   border-radius: 0; background: transparent;
 }
 /* Works hang on the wall itself: a scape's canvas has no colour of its own,
    unless the artist gave its frame one. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 
-/* Under the work, a quiet strip with its camera points, zoom and position. */
-.composition-overview[data-published-gallery] .composition-explorer-stage { padding-bottom: var(--controls-height); --controls-height: 56px; }
+/* Over the bottom of the work, a quiet strip with its camera points, zoom and
+   position. A soft shadow keeps them readable on any picture. */
+.composition-overview[data-published-gallery] .composition-explorer-stage { --controls-height: 56px; }
 .visitor-work-controls {
   position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--controls-height); box-sizing: border-box;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 0 clamp(14px, 2vw, 28px);
-  color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif; pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45));
 }
+.visitor-work-controls > * { pointer-events: auto; }
 .visitor-work-controls-points { grid-column: 2; justify-self: center; }
 .visitor-work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 14px; }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
