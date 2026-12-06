@@ -70,3 +70,14 @@ test('camera points reject malformed views, unknown fields and duplicate ids, an
     { expectedGeneration: f.store.getGeneration() }), false);
   assert.deepEqual(f.store.getDraft().cameraPoints, index);
 });
+
+test('a tour of the camera points is checked, published and comes back with them', () => {
+  const { store } = fixture();
+  const points = { points: [destination('one'), destination('two')], startId: null, tour: { travel: 2, pause: 4 } };
+  setCameraPoints(store, points);
+  for (const tour of [{ travel: 0, pause: 1 }, { travel: 2, pause: -1 }, { travel: 2 }, { travel: 2, pause: 1, loop: true }])
+    assert.equal(validCameraPoints({ ...points, tour }, store.getDraft()), false);
+  const doc = publish(store.getDraft());
+  assert.deepEqual(doc.cameraPoints.tour, { travel: 2, pause: 4 });
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, store.getDraft()).cameraPoints.tour, { travel: 2, pause: 4 });
+});

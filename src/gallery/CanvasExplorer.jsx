@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Scan, Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
-import { MAX_CAMERA_POINTS } from '../studio/saving/domain/cameraPoints.js';
+import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 import '../studio/text/fonts.css';
 
 export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position, framing }) {
@@ -22,12 +22,14 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
   const stage = useRef(null);
   usePointerActivity(stage, publishedGallery);
   const [drawer, setDrawer] = useState(false), drawerId = useId();
+  const [phone, setPhone] = useState(false);
   // Bring the whole work on screen first, then lay the glass over it.
   const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
   const closeInformation = useCallback(() => setDrawer(false), []);
   const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
   useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
   useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled && !framing });
+  const tour = useCameraTour({ host, navigation, destinations, tour: selected.draft.cameraPoints?.tour, enabled: !disabled });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
   const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
@@ -63,6 +65,9 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       onClick={() => navigation.choose(null)}><Scan size={15} /></button>
     {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
       aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
+    {tour.available && <button type="button" className="composition-camera-tour" aria-pressed={tour.playing}
+      aria-label={tour.playing ? 'Stop the tour' : 'Play the camera points'} title={tour.playing ? 'Stop the tour' : 'Play the camera points'}
+      onClick={tour.toggle}>{tour.playing ? <Pause size={14} /> : <Play size={14} />}</button>}
   </nav>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
@@ -80,8 +85,8 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
       {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
-      {framing && <span className="camera-framing-frame" aria-hidden="true" />}
-      {framing ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls} />
+      {framing && <span className="camera-framing-frame" data-phone={phone || undefined} aria-hidden="true" />}
+      {framing ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls} phone={phone} setPhone={setPhone} />
       : publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
       : <div className="composition-explorer-controls">
         {zoomControls}{cameraPoints}
@@ -166,52 +171,126 @@ function usePointerActivity(stage, enabled) {
 // Setting camera points while looking at the scape as visitors see it. What
 // is inside the frame is what a point keeps in view on every screen: wider
 // screens show more around it, narrower ones more above and below.
-function CameraFraming({ framing, host, navigation, points, zoom }) {
+function CameraFraming({ framing, host, navigation, points, zoom, phone, setPhone }) {
   const current = framing.value || { points: [], startId: null };
-  const chosen = current.points.find(item => item.id === navigation.cameraPointId);
+  // The point last gone to stays chosen while you adjust the view, so you can
+  // update it to what you see now.
+  const [chosenId, setChosenId] = useState(null);
+  useEffect(() => { if (navigation.cameraPointId) setChosenId(navigation.cameraPointId); }, [navigation.cameraPointId]);
+  const chosen = current.points.find(item => item.id === chosenId);
+  const order = chosen ? current.points.indexOf(chosen) : -1;
+  const tour = current.tour || DEFAULT_CAMERA_TOUR;
   const [error, setError] = useState('');
+  // What the frame holds, in the scape's own coordinates. For a phone the
+  // frame is upright, so the point shows the same on a phone held upright.
   const view = () => {
     const camera = navigation.camera, node = host.current;
     if (!camera || !node) return null;
-    const inset = FRAMING_INSET / camera.scale;
-    return { left: (0 - camera.offset.x) / camera.scale + inset, top: (0 - camera.offset.y) / camera.scale + inset,
-      width: node.clientWidth / camera.scale - inset * 2, height: node.clientHeight / camera.scale - inset * 2 };
+    const height = node.clientHeight - FRAMING_INSET * 2;
+    const width = phone ? Math.min(node.clientWidth - FRAMING_INSET * 2, height * PHONE_RATIO) : node.clientWidth - FRAMING_INSET * 2;
+    const left = (node.clientWidth - width) / 2;
+    return { left: (left - camera.offset.x) / camera.scale, top: (FRAMING_INSET - camera.offset.y) / camera.scale,
+      width: width / camera.scale, height: height / camera.scale };
   };
   const save = (next, done) => {
     try { framing.onSave(next); setError(''); done?.(); }
     catch (failure) { setError(failure.message); }
   };
+  const change = (id, edit) => save({ ...current, points: current.points.map(item => item.id === id ? edit(item) : item) });
   const add = () => {
     const region = view();
     if (!region) return;
-    const name = `Point ${current.points.length + 1}`;
-    save({ ...current, points: [...current.points, { id: `camera-point:${crypto.randomUUID()}`, name, view: region, visibility: 'PUBLIC' }] });
+    let number = current.points.length + 1;
+    while (current.points.some(item => item.name === `Point ${number}`)) number++;
+    const id = `camera-point:${crypto.randomUUID()}`;
+    save({ ...current, points: [...current.points, { id, name: `Point ${number}`, view: region, visibility: 'PUBLIC' }] }, () => setChosenId(id));
   };
+  // An updated point keeps exactly this view, so it no longer follows a group.
   const update = () => {
     const region = view();
-    if (!region || !chosen) return;
-    // An updated point keeps exactly this view, so it no longer follows a group.
-    const keep = ({ follow: _follow, ...item }) => ({ ...item, view: region });
-    save({ ...current, points: current.points.map(item => item.id === chosen.id ? keep(item) : item) });
+    if (region && chosen) change(chosen.id, ({ follow: _follow, ...item }) => ({ ...item, view: region }));
+  };
+  const rename = name => {
+    const clean = name.trim();
+    if (chosen && clean && clean !== chosen.name) change(chosen.id, item => ({ ...item, name: clean }));
+  };
+  const move = step => {
+    const to = order + step;
+    if (order < 0 || to < 0 || to >= current.points.length) return;
+    const ordered = [...current.points];
+    ordered.splice(to, 0, ...ordered.splice(order, 1));
+    save({ ...current, points: ordered });
   };
   const remove = () => {
     if (!chosen) return;
-    save({ points: current.points.filter(item => item.id !== chosen.id), startId: current.startId === chosen.id ? null : current.startId },
-      () => navigation.choose(null));
+    save({ ...current, points: current.points.filter(item => item.id !== chosen.id), startId: current.startId === chosen.id ? null : current.startId },
+      () => { setChosenId(null); navigation.choose(null); });
+  };
+  const setTour = (key, value) => {
+    const { min, max } = CAMERA_TOUR_LIMITS[key];
+    if (Number.isFinite(value)) save({ ...current, tour: { ...tour, [key]: Math.min(max, Math.max(min, value)) } });
   };
   return <div className="visitor-work-controls camera-framing">
     <div className="camera-framing-actions">
       <button type="button" onClick={add} disabled={current.points.length >= MAX_CAMERA_POINTS}>Add point</button>
-      {chosen && <><button type="button" onClick={update}>Update {chosen.name}</button>
-        <button type="button" data-danger onClick={remove}>Remove</button></>}
+      {chosen && <>
+        <input key={chosen.id} aria-label="Name of this camera point" defaultValue={chosen.name} maxLength={48}
+          onBlur={event => rename(event.currentTarget.value)}
+          onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+        <button type="button" onClick={update}>Update to this view</button>
+        <button type="button" aria-label="Move earlier" title="Move earlier" disabled={order === 0} onClick={() => move(-1)}><ChevronLeft size={14} /></button>
+        <button type="button" aria-label="Move later" title="Move later" disabled={order === current.points.length - 1} onClick={() => move(1)}><ChevronRight size={14} /></button>
+        <button type="button" aria-pressed={current.startId === chosen.id}
+          onClick={() => save({ ...current, startId: current.startId === chosen.id ? null : chosen.id })}>Start here</button>
+        <button type="button" data-danger onClick={remove}>Remove</button>
+      </>}
       {error && <span role="alert">{error}</span>}
     </div>
     <div className="visitor-work-controls-points">{points}</div>
-    <div className="visitor-work-controls-tools">{zoom}</div>
+    <div className="visitor-work-controls-tools camera-framing-settings">
+      <label>Travel <input type="number" min={CAMERA_TOUR_LIMITS.travel.min} max={CAMERA_TOUR_LIMITS.travel.max} step=".5" defaultValue={tour.travel}
+        key={`travel-${tour.travel}`} onBlur={event => setTour('travel', event.currentTarget.valueAsNumber)} /> s</label>
+      <label>Pause <input type="number" min={CAMERA_TOUR_LIMITS.pause.min} max={CAMERA_TOUR_LIMITS.pause.max} step=".5" defaultValue={tour.pause}
+        key={`pause-${tour.pause}`} onBlur={event => setTour('pause', event.currentTarget.valueAsNumber)} /> s</label>
+      <button type="button" aria-pressed={phone} title="Frame for a phone held upright" onClick={() => setPhone(value => !value)}>Phone</button>
+      {zoom}
+    </div>
   </div>;
 }
 
-const FRAMING_INSET = 24;
+const FRAMING_INSET = 24, PHONE_RATIO = 9 / 19.5;
+
+// Plays the camera points one after the other and starts over after the last:
+// `travel` seconds to move, `pause` seconds at each point. Any touch, drag,
+// scroll or key of the visitor's own stops it.
+function useCameraTour({ host, navigation, destinations, tour, enabled }) {
+  const [playing, setPlaying] = useState(false);
+  const latest = useRef(null); latest.current = { navigation, destinations, tour: tour || DEFAULT_CAMERA_TOUR };
+  const available = enabled && destinations.length > 1;
+  useEffect(() => {
+    if (!playing || !available) return undefined;
+    const node = host.current;
+    let timer, index = latest.current.destinations.findIndex(item => item.id === latest.current.navigation.cameraPointId);
+    const next = () => {
+      const { navigation, destinations, tour } = latest.current;
+      index = (index + 1) % destinations.length;
+      navigation.choose(destinations[index].id, tour.travel * 1000);
+      timer = setTimeout(next, (tour.travel + tour.pause) * 1000);
+    };
+    next();
+    const stop = event => { if (!event.target.closest?.('.composition-camera-tour')) setPlaying(false); };
+    node?.addEventListener('pointerdown', stop, true);
+    node?.addEventListener('wheel', stop, { capture: true, passive: true });
+    window.addEventListener('keydown', stop, true);
+    return () => {
+      clearTimeout(timer);
+      node?.removeEventListener('pointerdown', stop, true);
+      node?.removeEventListener('wheel', stop, { capture: true });
+      window.removeEventListener('keydown', stop, true);
+    };
+  }, [playing, available, host]);
+  return { available, playing: playing && available, toggle: () => setPlaying(value => !value) };
+}
 
 // A quiet strip under the work with its camera points, zoom and position.
 function WorkControls({ position, points, zoom }) {

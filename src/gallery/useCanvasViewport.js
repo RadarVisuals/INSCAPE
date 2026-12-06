@@ -125,7 +125,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const tick = time => {
       const progress = Math.min(1, (time - started) / duration);
       const done = progress >= 1;
-      show(done ? next : interpolateSpaceCamera(start, next, 1 - (1 - progress) ** 3), { rest: done });
+      // A long move, such as a tour, eases in and out; a short one only out.
+      const eased = duration > 600 ? (progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2) : 1 - (1 - progress) ** 3;
+      show(done ? next : interpolateSpaceCamera(start, next, eased), { rest: done });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
@@ -296,11 +298,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       stop(); free(next);
     }
   }, [free, stop, travel, release, minimumScale, smoothZoom, panActive, releaseAbandonedGesture]);
-  const choose = useCallback(id => {
+  const choose = useCallback((id, duration) => {
     if (latest.current.disabled) return;
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
     if (!region) return;
-    cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region));
+    cancelPan(); fitTarget.current = id || 'all'; setCameraPointId(id); travel(fit(region), duration);
   }, [fit, travel, cancelPan]);
   // Brings the whole work on screen before something is laid over it: slides
   // it in when it fits at this size. A work larger than the screen, such as a

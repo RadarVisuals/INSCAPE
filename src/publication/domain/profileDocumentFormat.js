@@ -211,7 +211,8 @@ function encodeComposition(entry, assets) {
       ...(group.position && point(group.position)) })) }),
     ...(content.cameraPoints && { cameraPoints: { startId: content.cameraPoints.startId, points: content.cameraPoints.points.map(item => ({
       id: item.id, name: item.name, view: rect(item.view),
-      ...(item.follow && { follow: { groupId: item.follow.groupId, anchorId: item.follow.anchorId, origin: point(item.follow.origin) } }) })) } }),
+      ...(item.follow && { follow: { groupId: item.follow.groupId, anchorId: item.follow.anchorId, origin: point(item.follow.origin) } }) })),
+      ...(content.cameraPoints.tour && { tour: { travel: content.cameraPoints.tour.travel, pause: content.cameraPoints.tour.pause } }) } }),
   };
 }
 function decodeComposition(scape, assets) {
@@ -229,7 +230,8 @@ function decodeComposition(scape, assets) {
     memberIds: clone(group.members), ...(has(group, 'x') && { position: position(group) }) }));
   if (scape.cameraPoints) content.cameraPoints = { points: list(scape.cameraPoints.points, 'camera points').map(item => ({ id: item.id, name: item.name, view: frame(item.view),
     ...(item.follow && { follow: { groupId: item.follow.groupId, anchorId: item.follow.anchorId, origin: position(item.follow.origin) } }) })),
-  startId: scape.cameraPoints.startId };
+  startId: scape.cameraPoints.startId,
+  ...(scape.cameraPoints.tour && { tour: { travel: scape.cameraPoints.tour.travel, pause: scape.cameraPoints.tour.pause } }) };
   return { id: scape.id, name: scape.name, introduction: scape.introduction, thumbnailCrop: clone(scape.thumbnailCrop), content };
 }
 

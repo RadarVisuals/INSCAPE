@@ -172,9 +172,24 @@
   position: absolute; z-index: 2; inset: 24px 24px calc(var(--controls-height) + 24px); pointer-events: none;
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
-.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing-actions input {
+  width: 9em; min-height: 30px; box-sizing: border-box; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent);
+  border-radius: 999px; background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
+}
+.camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
+.camera-framing-settings input {
+  width: 3.6em; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--spread-heading) 25%, transparent); border-radius: 4px;
+  background: none; color: var(--spread-heading); font: inherit; font-variant-numeric: tabular-nums;
+}
+.composition-overview .camera-framing-settings > button {
+  min-height: 28px; padding: 3px 10px; border: 1px solid color-mix(in srgb, var(--spread-heading) 25%, transparent); border-radius: 999px;
+  color: var(--spread-muted); font-size: 12px;
+}
+.composition-overview :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--interface-environment); }
 .composition-overview .camera-framing-actions button {
-  min-height: 30px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
+  min-height: 30px; padding: 4px 12px; display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
   color: var(--spread-heading); font-size: 13px;
 }
 .composition-overview .camera-framing-actions button[data-danger] { color: var(--spread-muted); }
