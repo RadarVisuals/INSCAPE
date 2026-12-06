@@ -178,9 +178,9 @@
 }
 .composition-overview .visitor-work-controls button:hover:not(:disabled) { background: color-mix(in srgb, var(--gallery-frame-ink) 10%, transparent); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) { gap: 2px; }
-/* One line weight for every control: the icons and the point rings share it. */
-.visitor-work-controls svg { width: 18px; height: 18px; stroke-width: 1.5; }
-.visitor-work-controls .composition-camera-point::before { box-sizing: border-box; width: 10px; height: 10px; border-width: 1.5px; opacity: 1; }
+/* One size and line for every control: the icons and the point rings are all
+   drawn the same way. */
+.visitor-work-controls svg { width: 18px; height: 18px; }
 .composition-overview .visitor-work-controls .composition-fit-artwork { min-width: 52px; border-radius: 15px; font-size: 13px; }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
@@ -230,10 +230,10 @@
 /* The information: a pane of glass laid over the work. */
 .visitor-work-card {
   position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;
-  padding: clamp(20px, 2.4vw, 34px); border-radius: 4px; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
+  padding: clamp(20px, 2.4vw, 34px); border-radius: 0; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
   background: color-mix(in srgb, var(--interface-environment) 62%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spread-heading) 12%, transparent), 0 24px 60px rgb(0 0 0 / .28);
+  box-shadow: 0 24px 60px rgb(0 0 0 / .28);
   animation: visitor-work-card-in .35s ease both;
 }
 @keyframes visitor-work-card-in { from { opacity: 0; } }
@@ -292,7 +292,6 @@
   .visitor-work-controls-position { display: none; }
   .visitor-work-controls-tools { display: none; }
   .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
-  .composition-overview[data-published-gallery] .composition-camera-point::before { width: 9px; height: 9px; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }

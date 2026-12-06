@@ -64,7 +64,10 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
     <button type="button" title="Whole canvas" aria-label="Complete canvas" aria-pressed={navigation.fitted}
       onClick={() => navigation.choose(null)}><Scan size={15} /></button>
     {destinations.map(item => <button key={item.id} type="button" className="composition-camera-point" title={item.name} aria-label={item.name}
-      aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)} />)}
+      aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)}>
+      {/* Drawn like the icons beside it, so the ring has the same line. */}
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="5" /></svg>
+    </button>)}
     {tour.available && <button type="button" className="composition-camera-tour" aria-pressed={tour.playing}
       aria-label={tour.playing ? 'Stop the tour' : 'Play the camera points'} title={tour.playing ? 'Stop the tour' : 'Play the camera points'}
       onClick={tour.toggle}>{tour.playing ? <Pause size={14} /> : <Play size={14} />}</button>}

@@ -36,10 +36,8 @@
 .composition-camera-points {
   display: flex; min-width: 0; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
 }
-.composition-camera-point::before {
-  content: ''; width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; opacity: .64;
-}
-.composition-camera-point[aria-pressed="true"]::before { background: currentColor; opacity: 1; }
+.composition-camera-point svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.composition-camera-point[aria-pressed="true"] svg { fill: currentColor; }
 .composition-explorer-zoom { display: flex; align-items: center; justify-self: start; gap: 2px; }
 .composition-explorer-controls button { --overview-button-padding: 0; --overview-button-min-height: 30px; flex: none; width: 28px; color: var(--tactile-muted); }
 .composition-explorer-controls button[aria-pressed="true"] { color: var(--tactile-ink); }
