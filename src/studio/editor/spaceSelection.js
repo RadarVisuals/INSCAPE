@@ -13,7 +13,6 @@ function availableIds(content) {
   for (const text of content?.canvas?.texts || []) {
     if (ids.has(text.id)) for (const frame of text.frames || []) ids.add(frame.id);
   }
-  ids.add('ui:camera-points');
   return ids;
 }
 function choose(state, ids, mode = 'explicit', blockId = state.blockId) {

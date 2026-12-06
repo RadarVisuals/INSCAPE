@@ -9,7 +9,7 @@ export type TextId = `text:${string}`;
 export type KeeperId = `companion:${string}`;
 export type ModuleId = ImageId | ShapeId | TextId | KeeperId;
 export type TextFrameId = `text-frame:${string}`;
-export type SelectionId = ModuleId | TextFrameId | 'ui:camera-points';
+export type SelectionId = ModuleId | TextFrameId;
 export type WindowId = SelectionId;
 /** Activation is a single module or no module; selection can contain several windows. */
 export type ModuleActivation = ModuleId | null;

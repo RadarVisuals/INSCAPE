@@ -1,4 +1,3 @@
-import { updateCameraPointsPanel } from './cameraPointsPanel.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
@@ -28,7 +27,6 @@ export default function spaceCommands({
 }) {
   // One creation menu/dispatcher serves both the context menu and toolbar.
   const addCommands = [
-    { id: 'camera-points', label: 'Camera points' },
     {
       disabled: (draft.texts?.length || 0) >= MAX_TEXT_MODULES,
       id: 'text',
@@ -54,9 +52,6 @@ export default function spaceCommands({
   const runCommand = (id, placement) => {
     try {
       switch (id) {
-        case 'camera-points':
-          updateCameraPointsPanel(profileAddress, { open: true });
-          break;
         case 'text':
           activateArtwork(
             addTextModule(

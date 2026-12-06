@@ -42,8 +42,6 @@ export function resolveCameraPoint(point, content, getFrame) {
 }
 
 // Saved camera points of one composition: { points: [...], startId }.
-// Where the Camera points panel sits on screen is an editor preference,
-// not part of the composition (see editor/cameraPointsPanel.js).
 export function validCameraPoints(value, content, published = false) {
   if (!exact(value, ['points', 'startId']) || !Array.isArray(value.points) || value.points.length > MAX_CAMERA_POINTS) return false;
   const ids = new Set();
