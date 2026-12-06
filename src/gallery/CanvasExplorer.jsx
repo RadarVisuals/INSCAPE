@@ -371,7 +371,10 @@ function useCardPlace(stage, host, camera, bounds) {
       const height = Math.min(wall.height, Math.max(CARD_SMALLEST.height, bottom - top));
       const middleX = Math.min(wall.right - width / 2, Math.max(wall.left + width / 2, (left + right) / 2));
       const middleY = Math.min(wall.bottom - height / 2, Math.max(wall.top + height / 2, (top + bottom) / 2));
-      setPlace({ left: middleX - width / 2 - room.left, top: middleY - height / 2 - room.top, width, height });
+      // Whole pixels, reaching out over every pixel the work touches: a half
+      // pixel left uncovered shows as a light line along the edge.
+      const x = Math.floor(middleX - width / 2 - room.left), y = Math.floor(middleY - height / 2 - room.top);
+      setPlace({ left: x, top: y, width: Math.ceil(middleX + width / 2 - room.left) - x, height: Math.ceil(middleY + height / 2 - room.top) - y });
     };
     measure();
     addEventListener('resize', measure);
