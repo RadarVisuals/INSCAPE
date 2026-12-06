@@ -279,12 +279,13 @@
 }
 .gallery-step[data-direction='previous'] { left: 8px; }
 .gallery-step[data-direction='next'] { right: 8px; }
-/* With a mouse, the controls rest quietly and wake when the pointer moves. */
+/* With a mouse, the icons in the tabs rest quietly and wake when the pointer
+   moves. The tabs themselves stay solid: they are part of the frame. */
 @media (hover: hover) {
-  .composition-overview[data-published-gallery] :is(.visitor-work-controls-points, .visitor-work-controls-tools .composition-explorer-zoom) { opacity: .4; transition: opacity .4s ease; }
+  .composition-overview[data-published-gallery] .visitor-work-tab > * { opacity: .45; transition: opacity .4s ease; }
   .composition-overview[data-published-gallery] .gallery-step { opacity: 0; transition: opacity .4s ease; }
-  .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) :is(.visitor-work-controls-points, .composition-explorer-zoom, .gallery-step),
-  .composition-overview[data-published-gallery] .visitor-work-controls:hover :is(.visitor-work-controls-points, .composition-explorer-zoom),
+  .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) :is(.visitor-work-tab > *, .gallery-step),
+  .composition-overview[data-published-gallery] .visitor-work-tab:hover > *,
   .composition-overview[data-published-gallery] .gallery-step:is(:hover, :focus-visible) { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .composition-overview button.gallery-step { display: none; } }
