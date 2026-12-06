@@ -486,7 +486,7 @@ test('size, gutter, margin and radius preserve cell dimensions and survive publi
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: true, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });
@@ -821,7 +821,7 @@ test('Composition frame colors save atomically with undo, publication, recovery 
   const colors = { frameColor: '#ff5500', surface: '#112233', backgroundColor: '#345678' };
   edit('settings', colors);
   const saved = structuredClone(scope.getComposition());
-  assert.deepEqual(saved, { ...before, showFrame: true, ...colors });
+  assert.deepEqual(saved, { ...before, showFrame: false, ...colors });
   assert.deepEqual(root.getDraft().compositions, canvases);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), saved);
@@ -852,7 +852,7 @@ test('outer frame radius is independent of cell radii and survives history, stor
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
   edit('settings', { frameRadius: 32 });
   const saved = structuredClone(scope.getComposition());
-  assert.deepEqual(saved, { ...before, showFrame: true, frameRadius: 32 });
+  assert.deepEqual(saved, { ...before, showFrame: false, frameRadius: 32 });
   assert.deepEqual(root.getDraft().compositions, canvases);
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), saved);

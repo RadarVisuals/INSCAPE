@@ -11,7 +11,7 @@ export function compositionBentoSettings(value) {
   const padding = Math.round(Math.max(0, Math.min(256, ...frames.flatMap(r => [r.left - area.left, r.top - area.top,
     area.left + area.width - r.left - r.width, area.top + area.height - r.top - r.height]))));
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
-  return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame !== false, innerLines: value.innerLines ?? null,
+  return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
     surfaceOpacity: value.surfaceOpacity ?? 1, frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, surface: value.surface ?? null, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
