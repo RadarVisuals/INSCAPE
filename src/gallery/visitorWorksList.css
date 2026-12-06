@@ -159,10 +159,10 @@
    rounded inner corners. Small tabs grow out of its bottom edge: the camera
    points in the middle, zoom and position in the corner. Frame corners, tab
    shoulders and the curves where a tab meets the edge share one radius. */
-.composition-overview[data-published-gallery] .composition-explorer-stage { --controls-height: 56px; --frame: 10px; --tab-height: 32px; --tab-curve: 10px; }
+.composition-overview[data-published-gallery] .composition-explorer-stage { --controls-height: 56px; --frame: 10px; --tab-height: 36px; --tab-curve: 8px; }
 .visitor-work-frame { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .visitor-work-frame::before {
-  content: ''; position: absolute; inset: var(--frame); border-radius: var(--tab-curve);
+  content: ''; position: absolute; inset: 0 var(--frame) var(--frame); border-radius: var(--tab-curve);
   box-shadow: 0 0 0 calc(var(--frame) * 3) var(--interface-environment);
 }
 .visitor-work-controls {
@@ -171,7 +171,7 @@
   color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif; pointer-events: none;
 }
 .visitor-work-tab {
-  position: relative; display: flex; align-items: center; gap: 6px; height: var(--tab-height); padding: 0 8px;
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 64px; height: var(--tab-height); padding: 0 12px; box-sizing: border-box;
   border-radius: var(--tab-curve) var(--tab-curve) 0 0; background: var(--interface-environment); pointer-events: auto;
 }
 .visitor-work-tab::before, .visitor-work-tab::after {
@@ -188,10 +188,22 @@
 }
 .visitor-work-controls-points { grid-column: 2; justify-self: center; }
 .composition-overview .visitor-work-tab button {
-  min-height: 26px; min-width: 26px; padding: 3px; border: 0; border-radius: 6px; background: none;
+  min-height: 30px; min-width: 30px; padding: 4px; border: 0; border-radius: 6px; background: none;
 }
 .composition-overview .visitor-work-tab button:hover:not(:disabled) { background: color-mix(in srgb, var(--spread-heading) 8%, transparent); }
 .composition-overview .visitor-work-tab .composition-camera-points, .composition-overview .visitor-work-tab .composition-explorer-zoom { gap: 2px; }
+.visitor-work-tab svg { width: 18px; height: 18px; }
+.visitor-work-tab .composition-camera-point::before { width: 9px; height: 9px; }
+.composition-overview .visitor-work-tab .composition-fit-artwork { min-width: 48px; font-size: 13px; }
+.visitor-work-tab .visitor-work-controls-position { font-size: 13px; }
+
+/* The header is the wide top of the passe-partout: the same colour, and its
+   ends line up with the frame's inner edges. */
+@media (min-width: 701px) {
+  .visitor-publication:has(.composition-overview[data-published-gallery]) .visitor-header {
+    padding-inline: 10px; background: var(--interface-environment);
+  }
+}
 /* While setting camera points the strip is a workspace: one full bar. */
 .camera-framing { bottom: 0; height: var(--controls-height); align-items: center; background: var(--interface-environment); pointer-events: auto; }
 .camera-framing .visitor-work-controls-tools { display: flex; align-items: center; gap: 14px; }
