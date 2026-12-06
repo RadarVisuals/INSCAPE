@@ -150,7 +150,7 @@
    rounded inner corners. The header is its top, the sides are thin, and the
    bottom is thicker and holds the camera points and zoom. */
 .composition-overview[data-published-gallery] .composition-explorer-stage {
-  --frame-side: 6px; --frame-bottom: 44px; --frame-radius: 20px;
+  --frame-side: 6px; --frame-bottom: 34px; --frame-radius: 20px;
   padding-bottom: var(--frame-bottom);
 }
 .composition-overview[data-published-gallery] .composition-explorer-viewport {

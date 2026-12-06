@@ -87,14 +87,19 @@
 
 /* Every visitor page sits in one passe-partout: the header is its top, thin
    sides and bottom, large rounded inner corners. The Gallery's Work view
-   draws its own, with a thicker bottom for its controls. */
+   draws its own, with a thicker bottom for its controls (visitor-work-frame). */
 @media (min-width: 701px) {
-  .visitor-publication > .visitor-header, .visitor-publication .visitor-header {
+  /* A lower header: tight around its words, like the frame's bottom. */
+  .visitor-publication { --workspace-header-height: 40px; }
+  /* The current page's line lands on the frame's edge, right where the
+     window begins. */
+  .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
+  .visitor-publication .visitor-header {
     background: var(--gallery-frame); color: var(--gallery-frame-ink);
     --spread-active: var(--gallery-frame-ink);
     --spread-tab: color-mix(in srgb, var(--gallery-frame-ink) 66%, var(--gallery-frame));
   }
-  .visitor-publication:not(:has(.composition-overview[data-published-gallery]))::after {
+  .visitor-publication:not(:has(.visitor-work-frame))::after {
     content: ''; position: fixed; z-index: 2; top: var(--spread-height); left: 6px; right: 6px; bottom: 6px; pointer-events: none;
     border-radius: 20px; box-shadow: 0 0 0 100vmax var(--gallery-frame);
   }
