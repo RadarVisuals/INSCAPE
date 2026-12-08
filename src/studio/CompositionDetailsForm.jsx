@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import CompositionStartLayout from '../ui/CompositionStartLayout.jsx';
 import CompositionStartSize from '../ui/CompositionStartSize.jsx';
-import { CANVAS_START_SIZES } from '../studio/saving/domain/canvasArea.js';
-import { MAX_COMPOSITION_INTRODUCTION } from '../studio/saving/domain/compositionCollection.js';
+import { CANVAS_START_SIZES } from './saving/domain/canvasArea.js';
+import { MAX_COMPOSITION_INTRODUCTION } from './saving/domain/compositionCollection.js';
 
 export default function CompositionDetailsForm({ selected, onSave, onCancel, creating }) {
   const [layout, setLayout] = useState('canvas');

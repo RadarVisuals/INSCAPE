@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import EditorPublicationRack from '../studio/editor/EditorPublicationRack.jsx';
-import CameraPointPanel from '../studio/editor/CameraPointPanel.jsx';
-import { compositionSaveError } from '../studio/editor/compositionActions.js';
+import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
+import CameraPointPanel from './editor/CameraPointPanel.jsx';
+import { compositionSaveError } from './editor/compositionActions.js';
 import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
 import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
 import '../profile/publicUtilityPanel.css';

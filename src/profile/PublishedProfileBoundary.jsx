@@ -53,7 +53,7 @@ function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
   </main>;
 }
 
-function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, onNewComposition, onManageWorks, ...header }) {
+function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, ...header }) {
   const identity = useProfileIdentity(address);
   const own = address && account?.address?.toLowerCase() === address.toLowerCase();
   const name = identity?.name || (own && account.name);
@@ -75,8 +75,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
         <VisitorProfile model={model} identity={identity} />
         <p className="visitor-notice">{own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}</p>
       </>}
-      {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
-        onManageWorks={onManageWorks} onNewComposition={onNewComposition} />}
+      {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot} />}
       {current === 'Writing' && <PublishedWriting />}
     </Suspense> : <PublishedStatusSurface state={state} onRetry={onRetry} onReviewReplacement={onReviewReplacement} />}
   </div>;
@@ -84,21 +83,26 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
 
 export default function PublishedProfileBoundary({
   address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations, onReturnToSpace,
-  onManageWorks, onNewComposition, onEditComposition, onVisitProfile, onConnect, onDisconnect,
+  onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;
   const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;
-  const editComposition = returnToSpace ? onEditComposition : undefined;
-  const createComposition = returnToSpace ? onNewComposition : undefined;
-  const manageWorks = returnToSpace ? onManageWorks : undefined;
-  const navigation = { onManageWorks: manageWorks, onNewComposition: createComposition, account: connectedProfile, ownerDestinations, onConnect, onDisconnect, onOpenWriting, onOpenOverview, onOpenCanvas,
-    onReturnToSpace: returnToSpace, onEditComposition: editComposition };
+  const navigation = {
+    account: connectedProfile,
+    ownerDestinations,
+    onConnect,
+    onDisconnect,
+    onOpenWriting,
+    onOpenOverview,
+    onOpenCanvas,
+    onReturnToSpace: returnToSpace,
+  };
   const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
   if (!visibleDocument) return <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
-    state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement} onNewComposition={createComposition} onManageWorks={manageWorks}
+    state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
   return <><PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
+import CompositionOverviewPreview from '../gallery/CompositionOverviewPreview.jsx';
 import { normalizeCropForMask } from '../artwork/focus/focusCrop.js';
-import { createStudioCropPanGesture, updateStudioCropPanGesture, STUDIO_DEFAULT_CROP } from '../studio/saving/studioCrop.js';
+import { createStudioCropPanGesture, updateStudioCropPanGesture, STUDIO_DEFAULT_CROP } from './saving/studioCrop.js';
 import './thumbnailCrop.css';
 
 export default function ThumbnailCropForm({ selected, model, ratio, onSave, onCancel }) {

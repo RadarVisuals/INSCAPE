@@ -36,8 +36,6 @@
   :is(.composition-overview, .canvas-gallery-section) .composition-overview-card-reveal button { min-height: 44px; min-width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .composition-overview-card-reveal, .composition-overview-card-open::before { transition: none; } }
-.composition-overview[data-layout="grid"] .composition-overview-detail { position: absolute; right: 12px; bottom: 76px; z-index: 3; width: min(720px, calc(100% - 24px)); max-height: calc(100% - 140px); overflow: auto; padding: 12px; border: 1px solid var(--tactile-edge); border-radius: var(--overview-radius); background: var(--tactile-face); }
-.composition-overview[data-layout="grid"] .composition-overview-error { position: absolute; bottom: 76px; left: 12px; right: 12px; z-index: 4; background: var(--tactile-face); }
 @media (max-width: 1600px) {
   :is(.composition-overview-gallery, .canvas-gallery-section) { --gallery-columns: 3; }
 }
@@ -47,7 +45,6 @@
 @media (max-width: 800px) {
   .composition-overview-grid-host { inset: 8px; }
   .composition-overview-cycle { gap: var(--space-2); padding-bottom: var(--space-2); }
-  .composition-overview[data-layout="grid"] .composition-overview-detail { right: 8px; width: calc(100% - 16px); max-height: calc(100% - 140px); padding: 8px; }
 }
 @media (max-width: 520px) {
   :is(.composition-overview-gallery, .canvas-gallery-section) { --gallery-columns: 1; }
@@ -55,18 +52,6 @@
 
 :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 5; --gallery-height: 40dvh; }
 :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="3"] { --gallery-columns: 2; --gallery-height: 78dvh; }
-.composition-overview-gallery[data-arranging] .composition-overview-card-reveal { opacity: 0; }
-.composition-overview-gallery[data-arranging] .composition-overview-card-open::before { opacity: 0; }
-.composition-overview-card[data-drop-target] { outline: 3px solid var(--overview-glass-ink); outline-offset: -5px; }
-.composition-overview-card-arrange { position: absolute; inset: auto 12px 12px; padding: 8px; color: var(--overview-glass-ink); background: var(--overview-glass); backdrop-filter: var(--overview-glass-filter); border-radius: 6px; text-align: center; }
-.composition-overview-card-arrange > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
-.composition-overview-card-arrange > div { display: flex; justify-content: center; }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-arrange button { min-height: 44px; min-width: 44px; padding: 8px; }
-.composition-overview .composition-overview-drag { touch-action: none; cursor: grab; }
-.composition-overview-drag:active { cursor: grabbing; }
-.composition-overview-arrange-help { flex: none; align-self: center; display: flex; align-items: center; gap: 16px; margin-bottom: var(--space-2); padding-left: 16px; border-radius: 6px; background: var(--overview-glass); color: var(--overview-glass-ink); backdrop-filter: var(--overview-glass-filter); font-size: 12px; }
-.composition-overview-drag-label { position: fixed; z-index: 5; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; padding: 8px 12px; border-radius: 6px; background: var(--overview-glass); color: var(--overview-glass-ink); backdrop-filter: var(--overview-glass-filter); font-size: 12px; }
-.composition-overview-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1600px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 4; } }
 @media (max-width: 1000px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 3; } :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="3"] { --gallery-columns: 1; } }
 @media (max-width: 520px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 2; } }
@@ -123,24 +108,4 @@
 
 
 /* Studio cards: name, status and the few actions that manage a scape. */
-.composition-overview-card-status {
-  padding: 2px 8px;
-  border: 1px solid rgb(255 255 255 / 28%);
-  border-radius: 999px;
-  font-size: 10px;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  opacity: .8;
-}
 .composition-overview .composition-overview-card-actions { gap: 4px; margin-top: 4px; }
-.composition-overview .composition-overview-card-actions .composition-overview-card-primary {
-  padding-inline: 16px;
-  border-radius: 999px;
-  background: var(--overview-glass-ink);
-  color: #111;
-  font-weight: 600;
-}
-.composition-overview .composition-overview-card-reveal .composition-overview-card-primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--overview-glass-ink) 85%, transparent);
-}
-.composition-overview .composition-overview-card-actions .composition-overview-card-danger { color: #f2b8b0; }
