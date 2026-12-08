@@ -121,7 +121,8 @@
   .gallery-layout-toolbar .composition-overview-menu-fold { left: var(--gallery-gutter); }
 }
 .composition-overview[data-visitor-header][data-layout="grid"] .composition-overview-grid-host {
-  position: relative; inset: auto; flex: 1; min-height: 0; margin: 12px;
+  /* The tiles keep some air below the header. */
+  position: relative; inset: auto; flex: 1; min-height: 0; margin: clamp(28px, 6vh, 72px) 12px 12px;
 }
 .owner-works .gallery-layout-toolbar { flex-wrap: wrap; }
 .manager-controls { flex: 1 0 100%; min-width: 0; font-family: var(--font-interface); }
@@ -148,3 +149,5 @@
 }
 
 .gallery-layout-flight { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+/* In the published Gallery a work flies between tile and viewer without a ground of its own. */
+.composition-overview[data-published-gallery] .gallery-layout-flight { --thumbnail-background: transparent; --interface-environment: transparent; }

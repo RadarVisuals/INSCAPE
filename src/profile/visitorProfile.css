@@ -33,9 +33,6 @@
   --spread-panel: #292929; --spread-line: #555; --spread-field: url('/assets/visitor/field-dark.jpg');
   --card-material: #2b2b2b; --card-base: rgb(33 33 33 / 20%);
   --gallery-mat: rgb(16 16 16 / 68%);
-  /* The passe-partout around a work in the Gallery: always clearly darker
-     than the page and the work, with light ink on it. */
-  --gallery-frame: #070707; --gallery-frame-ink: #ececec;
   --card-edge: #a3a3a391; --card-inner-edge: #a3a3a375; --card-shadow: url('/assets/visitor/card-shadow-dark.png');
   --card-chip: #404040; --card-rule: #aaaaaa36; --card-heading: #e8e8e8;
   --spread-tab: #acacac; --spread-active: #e7e7e7; --spread-height: var(--workspace-header-height);
@@ -55,7 +52,6 @@
   --card-chip: #c1bfb8; --card-rule: #34343332; --card-heading: #2a2a2a;
   --spread-tab: #454540; --spread-active: #272725; --spread-panel: #eeede7; --spread-line: #aaa9a3;
   --spread-field: url('/assets/visitor/field-light.webp'); background-color: #dedbd3;
-  --gallery-frame: #1d1d1b; --gallery-frame-ink: #ecebe5;
 }
 :root[data-palette]:not([data-palette='charcoal']) .visitor-publication {
   /* Keep the device palette before the animated field has its first frame. */
@@ -77,32 +73,17 @@
 }
 :root[data-palette]:not([data-palette='charcoal'])[data-interface-theme='dark'] .visitor-publication {
   --gallery-mat: color-mix(in srgb, var(--palette-canvas) 45%, #080808);
-  --gallery-frame: color-mix(in srgb, var(--palette-canvas) 30%, #050505); --gallery-frame-ink: var(--palette-ink);
 }
 :root[data-palette]:not([data-palette='charcoal'])[data-interface-theme='light'] .visitor-publication {
-  --gallery-frame: color-mix(in srgb, var(--palette-ink) 88%, #000); --gallery-frame-ink: var(--palette-canvas);
   --card-light: color-mix(in srgb, var(--palette-glass) 85%, white);
   --card-shade: color-mix(in srgb, var(--palette-glass) 86%, var(--palette-ink));
 }
 
-/* Every visitor page sits in one passe-partout: the header is its top, thin
-   sides and bottom, large rounded inner corners. The Gallery's Work view
-   draws its own, with a thicker bottom for its controls (visitor-work-frame). */
 @media (min-width: 701px) {
-  /* A lower header: tight around its words, like the frame's bottom. */
+  /* A low header, tight around its words. The current page's line lands on
+     its bottom edge. */
   .visitor-publication { --workspace-header-height: 40px; }
-  /* The current page's line lands on the frame's edge, right where the
-     window begins. */
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
-  .visitor-publication .visitor-header {
-    background: var(--gallery-frame); color: var(--gallery-frame-ink);
-    --spread-active: var(--gallery-frame-ink);
-    --spread-tab: color-mix(in srgb, var(--gallery-frame-ink) 66%, var(--gallery-frame));
-  }
-  .visitor-publication:not(:has(.visitor-work-frame))::after {
-    content: ''; position: fixed; z-index: 2; top: var(--spread-height); left: 6px; right: 6px; bottom: 6px; pointer-events: none;
-    border-radius: 20px; box-shadow: 0 0 0 100vmax var(--gallery-frame);
-  }
 }
 
 .visitor-light-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; }
