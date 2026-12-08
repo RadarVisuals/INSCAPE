@@ -39,6 +39,8 @@ something the previous session left behind.
   Keeper, Writing. Rename what still carries an old name when you work on it.
 - **Readable code** over compact code: short functions, clear names, one
   thing per line.
+  When you touch a file, split its long lines; don't reformat files you
+  aren't working on.
 
 ## Tests
 
