@@ -1,4 +1,4 @@
-import { cssPaintRectangle, spacePaintGeometry } from '../editor/spacePaintGeometry.js';
+import { cssPaintRectangle, spacePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 
 // Fitting changes output geometry, not the reader's responsive choices or
 // content metrics. The caller retains the original layout for local content.

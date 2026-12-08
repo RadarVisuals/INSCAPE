@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clampSpacePosition, projectSpaceBounds, unprojectSpacePosition, SPACE_BOUNDS, CANVAS_WIDTH, CANVAS_HEIGHT } from './spaceGeometry.js';
-import { clampSpaceMove } from './spaceViewScale.js';
+import { clampSpaceMove } from '../../canvas/spaceViewScale.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout } from '../../publication/domain/canvasLayout.js';
 import { loadSpaceLayout, saveSpaceLayout } from './spaceLayoutStorage.js';
 

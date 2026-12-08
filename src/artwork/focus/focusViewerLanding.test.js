@@ -5,7 +5,7 @@ import test from 'node:test';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 
-const ownerMetadata = read('../../studio/editor/EditorMetadataModule.jsx');
+const ownerMetadata = read('../EditorMetadataModule.jsx');
 
 test('owner metadata remains independent from artwork focus motion', () => {
   assert.match(ownerMetadata, /export function EditorMetadataContent/);

@@ -3,7 +3,7 @@ import { Minus, Plus, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-r
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
-import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
+import { EditorMetadataContent } from '../artwork/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 import '../studio/text/fonts.css';

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { Info, Tags, PanelRight, Maximize2, Minimize2, Pencil, X, Scan } from 'lucide-react';
 import CanvasPresentationBackdrop from './CanvasPresentationBackdrop.jsx';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
-import { EditorMetadataContent } from '../studio/editor/EditorMetadataModule.jsx';
+import { EditorMetadataContent } from '../artwork/EditorMetadataModule.jsx';
 import useCanvasPresentationMotion from './useCanvasPresentationMotion.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
 import './canvasPresentation.css';

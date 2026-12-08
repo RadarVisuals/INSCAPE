@@ -18,7 +18,7 @@ import { compositionBentoKeyboardTarget } from './compositionBentoInsertion.js';
 import { createCellClusterGesture, createCompositionCellGesture } from './compositionCellGesture.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
 import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.js';
-import { isSpaceHandSurface } from '../editor/useSpacePan.js';
+import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import CompositionBentoPanel from './CompositionBentoPanel.jsx';

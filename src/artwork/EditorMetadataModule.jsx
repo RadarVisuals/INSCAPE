@@ -1,7 +1,7 @@
-import TokenMetadataDetails from '../../library/TokenMetadataDetails.jsx';
+import TokenMetadataDetails from '../library/TokenMetadataDetails.jsx';
 import { ExternalLink, UserRound } from 'lucide-react';
-import { normalizeProfileAddress } from '../../library/config.js';
-import { useProfileIdentity } from '../../profile/identity/index.js';
+import { normalizeProfileAddress } from '../library/config.js';
+import { useProfileIdentity } from '../profile/identity/index.js';
 import './artworkInfo.css';
 
 const compact = (value) => value?.length > 18 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;

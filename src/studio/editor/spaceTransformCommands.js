@@ -1,7 +1,7 @@
 // @ts-check
 import { artworkLocked, artworkModuleId } from '../saving/domain/artworkLayers.js';
 import { editorCellForModule } from '../composition/editorCellGeometry.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { spaceModuleTransform } from './SpaceViewContext.js';
 import { createSpaceMoveOperation } from './spaceMoveOperation.js';
 import { createSpaceResizeOperation } from './spaceResizeOperation.js';
@@ -12,7 +12,7 @@ import {
   isArtworkLayerGroup,
   isSpaceArrowKey,
 } from './spaceInputTarget.js';
-import { isSpaceBackground } from './useSpacePan.js';
+import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 
 // Translate a current canvas input into an existing move/resize transaction.
 // This boundary owns neither React state nor persistence. The host supplies live

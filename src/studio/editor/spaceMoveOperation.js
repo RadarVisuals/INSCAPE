@@ -2,7 +2,7 @@
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { spaceMemberIds } from '../saving/domain/canvasGroups.js';
 import { artworkWindowIds } from '../saving/domain/artworkLayers.js';
-import { clampSpaceMove, identitySpaceTransform } from './spaceViewScale.js';
+import { clampSpaceMove, identitySpaceTransform } from '../../canvas/spaceViewScale.js';
 
 /** @typedef {import('../../types/studio.js').WindowId} WindowId */
 /** @typedef {import('../../types/studio.js').SpaceTransforms} SpaceTransforms */

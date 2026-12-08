@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { renderedStudioCssTransform } from '../../studio/saving/studioTransform.js';
 import { projectFocusMediaMotion } from './focusArtworkMotion.js';
 import './focusArtwork.css';
-import DisplayArtworkSurface from '../../studio/editor/DisplayArtworkSurface.jsx';
+import DisplayArtworkSurface from '../DisplayArtworkSurface.jsx';
 import useSvgArtwork from '../useSvgArtwork.js';
 
 export default function FocusArtwork({ entry, motion, onArtworkReady }) {

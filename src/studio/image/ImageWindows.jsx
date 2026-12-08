@@ -16,7 +16,7 @@ import { useSpaceActions, useSpaceView, useSpaceInspectionAction, useArtworkOpen
 import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
-import { EditorMetadataContent } from '../editor/EditorMetadataModule.jsx';
+import { EditorMetadataContent } from '../../artwork/EditorMetadataModule.jsx';
 import { createProfileDocumentAssetDossier } from '../../profile/profileDocumentAssetDossier.js';
 import ImageLift from './ImageLift.jsx';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';

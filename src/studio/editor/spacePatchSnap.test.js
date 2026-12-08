@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveSpaceGrid, spaceGridMatch, limitSpaceEdge } from './spacePatchSnap.js';
 import { marqueeContains } from './spaceGrid.js';
-import { cameraPointCamera } from './spaceNavigation.js';
+import { cameraPointCamera } from '../../canvas/spaceNavigation.js';
 
 test('a local origin and cell size stay exact through pan, fractional zoom and negative positions', () => {
   for (const zoom of [.25, .33, .5, 1, 1.75]) {

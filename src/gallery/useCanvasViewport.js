@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import useSpacePan from '../studio/editor/useSpacePan.js';
-import { zoomSpaceCamera } from '../studio/editor/spaceViewScale.js';
-import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../studio/editor/spaceNavigation.js';
-import { spacePanCoast } from '../studio/editor/spaceInertia.js';
+import useSpacePan from '../canvas/useSpacePan.js';
+import { zoomSpaceCamera } from '../canvas/spaceViewScale.js';
+import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../canvas/spaceNavigation.js';
+import { spacePanCoast } from '../canvas/spaceInertia.js';
 
 const galleryHome = Symbol('gallery home');
 // Only an upright phone fills the frame with the work; everywhere else the

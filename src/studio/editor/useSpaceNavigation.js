@@ -1,10 +1,10 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GalleryStudioMotion } from '../../app/navigation/galleryStudioMotion.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
-import useSpacePan, { isSpaceHandSurface } from './useSpacePan.js';
-import { zoomSpaceCamera } from './spaceViewScale.js';
+import useSpacePan, { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
+import { zoomSpaceCamera } from '../../canvas/spaceViewScale.js';
 import useSpaceCameraMotion from './useSpaceCameraMotion.js';
-import { restoreSpaceCamera, cameraPointCamera, spaceNavigationViewport } from './spaceNavigation.js';
+import { restoreSpaceCamera, cameraPointCamera, spaceNavigationViewport } from '../../canvas/spaceNavigation.js';
 
 // Native readers keep wheel input at both ends of an overflowing axis. Clipped
 // artwork and paged readers leave it to the Space. Measure live, after edits.

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import SpaceMiniature from '../studio/editor/SpaceMiniature.jsx';
+import SpaceMiniature from '../artwork/SpaceMiniature.jsx';
 import { useArticleFlow } from '../studio/text/TextFrame.jsx';
 import TextViewport from '../studio/text/TextViewport.jsx';
 import ArticleView from '../studio/text/ArticleView.jsx';
@@ -8,7 +8,7 @@ import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
 import { projectCroppedMediaRectangle } from '../artwork/focus/focusCrop.js';
-import { spacePaintGeometry } from '../studio/editor/spacePaintGeometry.js';
+import { spacePaintGeometry } from '../canvas/spacePaintGeometry.js';
 
 const NativeComposition = lazy(() => import('./NativeComposition.jsx'));
 

@@ -1,13 +1,13 @@
-import { markPreviewPainted } from '../../app/navigation/initialArtworkPaint.js';
+import { markPreviewPainted } from '../app/navigation/initialArtworkPaint.js';
 import { memo, useState } from 'react';
-import ShapeSurface from '../shape/ShapeSurface.jsx';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
-import ArticleView from '../text/ArticleView.jsx';
-import { articleFlowSlice } from '../text/articleFlow.js';
-import { textWindowStyle, textOutputStyle } from '../text/domain/article.js';
+import ShapeSurface from '../studio/shape/ShapeSurface.jsx';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { projectStudioTransform, projectStudioImageRenderRectangle } from '../studio/saving/studioTransform.js';
+import { projectCroppedMediaRectangle } from './focus/focusCrop.js';
+import { fitNativeMediaRectangle } from './mediaRectangle.js';
+import ArticleView from '../studio/text/ArticleView.jsx';
+import { articleFlowSlice } from '../studio/text/articleFlow.js';
+import { textWindowStyle, textOutputStyle } from '../studio/text/domain/article.js';
 
 const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

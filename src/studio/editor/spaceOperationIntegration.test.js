@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSpaceResizeOperation } from './spaceResizeOperation.js';
 import { createSpaceGestures } from './spaceGestures.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { addImageModule, prepareImageResize } from '../image/imageModuleSession.js';

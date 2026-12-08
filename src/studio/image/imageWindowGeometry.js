@@ -1,5 +1,5 @@
 import { IMAGE_SIZE_LIMITS } from './imageModule.js';
-export { spacePaintGeometry as imagePaintGeometry } from '../editor/spacePaintGeometry.js';
+export { spacePaintGeometry as imagePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 import { SPACE_BOUNDS, clampSpacePosition } from '../editor/spaceGeometry.js';
 
 // Exact projection: interaction never reads rounded paint geometry back into

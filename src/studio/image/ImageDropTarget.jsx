@@ -2,7 +2,7 @@ import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { useLayoutEffect, useRef } from 'react';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
-import { isSpaceBackground } from '../editor/useSpacePan.js';
+import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 import { imageDropGeometry } from './imageDropGeometry.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { addImageModule } from './imageModuleSession.js';

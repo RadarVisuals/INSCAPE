@@ -4,7 +4,7 @@ import { GripVertical, List, Minimize2, Star, X } from 'lucide-react';
 import { SpaceWindow } from './DisplayInstrumentWindow.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
-import { cameraPointCamera } from './spaceNavigation.js';
+import { cameraPointCamera } from '../../canvas/spaceNavigation.js';
 import './cameraPoints.css';
 
 // The published camera points of a profile document, for visitors: a small

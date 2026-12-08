@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { FOCUS_OPENING_MS, focusOpeningProgress } from '../../artwork/focus/focusArtworkMotion.js';
-import { interpolateSpaceCamera } from './spaceNavigation.js';
+import { interpolateSpaceCamera } from '../../canvas/spaceNavigation.js';
 import { createSpaceCameraSurfaceMotion } from './spaceCameraSurfaceMotion.js';
-import { spacePanCoast } from './spaceInertia.js';
+import { spacePanCoast } from '../../canvas/spaceInertia.js';
 
 // One projection lifetime serves destination travel, pointer pan and release
 // inertia. Destinations and Back history remain with the navigation controller.

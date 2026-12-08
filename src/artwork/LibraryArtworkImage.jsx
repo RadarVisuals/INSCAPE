@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { svgPreview } from '../../artwork/svgSource.js';
+import { svgPreview } from './svgSource.js';
 
 // Correct a gateway's XML media type only for the inert thumbnail. Callers
 // retain the original source URL for placement, metadata and persistence.

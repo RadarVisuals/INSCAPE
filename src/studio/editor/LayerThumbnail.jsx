@@ -1,4 +1,4 @@
-import LibraryArtworkImage from './LibraryArtworkImage.jsx';
+import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { useState } from 'react';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { Image } from 'lucide-react';

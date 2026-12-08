@@ -1,6 +1,6 @@
 // @ts-check
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
-import { identitySpaceTransform } from './spaceViewScale.js';
+import { identitySpaceTransform } from '../../canvas/spaceViewScale.js';
 
 /** @typedef {import('../../types/studio.js').MountedSpaceViewValue['toolSources']} LiveTools */
 /** @typedef {() => void} Notify */
