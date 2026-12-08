@@ -100,8 +100,9 @@
   aspect-ratio: 1;
   --thumbnail-background: transparent;
   --overview-glass-ink: #f4f3ef;
+  /* A work with a transparent background stands on the page itself. */
   border-radius: 7px;
-  background: color-mix(in srgb, var(--card-material) 40%, transparent);
+  background: none;
 }
 .composition-overview[data-visitor-header] .composition-overview-card-open { border: 0; }
 .composition-overview[data-visitor-header] .composition-overview-card-open::before {
