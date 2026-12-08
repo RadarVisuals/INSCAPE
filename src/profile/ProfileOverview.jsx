@@ -1,9 +1,8 @@
-import { lazy, Suspense, useContext, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
 import { createPublishedIdentityRackViewModel } from './publishedIdentityRackViewModel.js';
-import { GalleryStudioMotion } from '../app/navigation/galleryStudioMotion.js';
 import { readGalleryView, rememberGalleryView } from '../app/navigation/galleryViewMemory.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
@@ -30,9 +29,7 @@ export default function ProfileOverview({ document: publication, works, writing,
   };
   const [fieldReady, setFieldReady] = useState(false);
   const [toolbarHost, setToolbarHost] = useState(null);
-  const motion = useContext(GalleryStudioMotion);
-  const [cameraMemory] = useState(() => onReturnToSpace && motion?.galleryMemory.current?.address === address
-    ? motion.galleryMemory.current.memory : { cameras: new Map() });
+  const [cameraMemory] = useState(() => ({ cameras: new Map() }));
   const entries = snapshot?.entries || [];
   const current = writing ? 'Writing' : works ? 'Gallery' : 'Profile';
   const selectedId = gallery.selectedId;
@@ -47,7 +44,7 @@ export default function ProfileOverview({ document: publication, works, writing,
       {writing ? <PublishedWriting /> : <>{!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}
-            view={{ layout: gallery.layout, viewportSize: gallery.viewportSize }} onViewChange={changeGallery} cardSize={gallery.cardSize} onCardSize={cardSize => changeGallery({ cardSize })} cameraMemory={cameraMemory}
+            view={{ layout: gallery.layout, viewportSize: gallery.viewportSize }} onViewChange={changeGallery} cardSize={gallery.cardSize} cameraMemory={cameraMemory}
           />}</>}
     </Suspense>
   </div>;

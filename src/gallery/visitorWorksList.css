@@ -30,45 +30,7 @@
   padding: 0 var(--gallery-gutter) 40px;
   grid-template-columns: var(--works-rail) minmax(0, 1fr); gap: var(--works-gap);
 }
-.composition-overview[data-visitor-header] .composition-index-sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
-.composition-overview[data-visitor-header] .composition-index-label {
-  box-sizing: border-box; min-height: var(--works-label-height); margin: 0 0 12px; padding: 0 0 10px; display: flex; align-items: baseline; border-bottom: 1px solid var(--spread-line);
-}
-.composition-overview[data-visitor-header] .composition-index-label h2 { color: var(--spread-heading); font: 480 22px/1.18 'Visitor Google Sans', Arial, sans-serif; }
-.visitor-index-pages button { width: 30px; min-height: 30px; padding: 0; color: var(--spread-muted); }
 .composition-overview[data-visitor-header] .composition-index { min-height: calc(100% - var(--gallery-toolbar-inset) - 36px); }
-.composition-overview[data-visitor-header] .composition-index-label { gap: 2px; }
-
-.composition-overview[data-visitor-header] .composition-overview-list { gap: 0; }
-.composition-overview[data-visitor-header] .composition-overview-list button {
-  position: relative; min-height: var(--works-row); align-items: center; border: 0; padding: 8px 5px 8px 16px;
-  color: var(--spread-secondary); font: inherit; line-height: 1.45;
-}
-.composition-overview[data-visitor-header] .composition-overview-list span { font-size: 15px; }
-.composition-overview[data-visitor-header] .composition-overview-list button:is([aria-current], :hover:not(:disabled)) {
-  color: var(--spread-heading); background: transparent;
-}
-.composition-overview[data-visitor-header] .composition-overview-list button[aria-current]::before {
-  content: ''; position: absolute; left: 1px; inset-block: 8px; width: 2px; border-radius: 1px; background: currentColor;
-}
-.composition-overview[data-visitor-header] .composition-index-entry > button {
-  flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
-}
-.composition-overview[data-visitor-header] .composition-index-entry { display: flex; align-items: center; }
-.owner-works .composition-index-entry > button { min-width: 0; }
-.owner-works .composition-overview-list .visitor-menu > button,
-.owner-works .composition-overview-list .draft-index-rename button {
-  width: 24px; min-height: 28px; padding: 0; justify-content: center;
-}
-.owner-works .composition-overview-list .visitor-popover { z-index: 4; min-width: 112px; }
-.owner-works .composition-overview-list .visitor-popover button { min-height: 32px; padding: 4px 10px; }
-.draft-index-rename { display: flex; align-items: center; min-height: var(--works-row); }
-.draft-index-rename input {
-  min-width: 0; width: 100%; padding: 4px; font: inherit; color: var(--spread-heading);
-  background: var(--spread-panel); border: 1px solid var(--spread-line); border-radius: 3px;
-}
-.visitor-index-pages { display: flex; align-items: center; margin: 26px 0 0 16px; color: var(--spread-muted); font-size: 12px; }
-.visitor-index-pages span { margin-inline-end: auto; font-variant-numeric: tabular-nums; }
 .composition-overview[data-visitor-header] .composition-explorer {
   display: grid; grid-template-columns: minmax(0, 1fr) var(--works-rail);
   grid-template-areas: 'canvas details'; column-gap: var(--works-gap); align-items: start;
@@ -86,55 +48,13 @@
   content: ''; position: absolute; inset: 5px; pointer-events: none; border-radius: 8px;
   opacity: .58; box-shadow: inset 0 0 0 1px var(--card-inner-edge);
 }
-.composition-overview[data-visitor-header] .composition-explorer-controls :is(button, summary) { font: 425 12px/1.45 'Visitor Google Sans', Arial, sans-serif; color: var(--spread-muted); }
-.composition-overview[data-visitor-header] .composition-explorer-controls button[aria-pressed="true"] { color: var(--spread-heading); }
-.visitor-canvas-actions { display: flex; align-items: center; justify-self: end; gap: 2px; }
-.visitor-canvas-actions .composition-explorer-help { position: relative; width: auto; max-width: none; }
-.visitor-canvas-actions .composition-explorer-help summary { width: 28px; min-height: 30px; justify-content: center; }
-.visitor-canvas-actions .composition-explorer-help p {
-  position: absolute; z-index: 2; right: 0; bottom: 100%; width: 22ch; box-sizing: content-box;
-  padding: 12px 15px; border-radius: 5px; background: var(--spread-panel); color: var(--spread-body); font: 13px/1.55 'Visitor Google Sans', Arial, sans-serif;
-}
-.visitor-work-details { grid-area: details; min-width: 0; overflow-wrap: anywhere; color: var(--spread-secondary); }
-.visitor-work-details h1 {
-  margin: 0; color: var(--spread-heading); font: 480 clamp(22px, 1.8vw, 30px)/1.18 'Visitor Google Sans', Arial, sans-serif;
-}
-.composition-overview .gallery-edit-work {
-  min-height: 28px; margin-top: 5px; padding: 0; font-size: 12px; color: var(--spread-muted);
-}
-.composition-overview[data-visitor-header] .visitor-work-details .composition-explorer-information {
-  gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--spread-line);
-}
-.visitor-work-details .gallery-detail-label { display: block; color: var(--spread-muted); font-size: 11px; }
-.visitor-work-details .composition-explorer-information { display: flex; flex-direction: column; }
-.visitor-work-details .composition-explorer-secondary { margin: 0; color: var(--spread-secondary); font: 14px/1.6 'Visitor Google Sans', Arial, sans-serif; }
-.visitor-work-details .composition-overview-introduction { margin: 0; color: var(--spread-body); font-size: 14px; line-height: 1.65; }
-.visitor-work-details .composition-explorer-sources { margin-top: 22px; padding: 0; border: 0; color: var(--spread-muted); }
-.visitor-work-details .composition-explorer-sources label { flex-wrap: wrap; gap: 5px; padding: 4px 0; }
-.visitor-work-details .composition-explorer-sources select { max-width: 100%; }
-.visitor-work-details .composition-explorer-dossier { overflow-x: auto; }
-.composition-overview[data-visitor-header] .composition-index[data-expanded] :is(.composition-index-body, .composition-explorer) { grid-template-columns: minmax(0, 1fr); }
-
-.composition-overview[data-visitor-header] .composition-index[data-expanded] .composition-explorer { grid-template-areas: 'canvas'; }
-.composition-overview[data-visitor-header] .composition-index[data-expanded] .visitor-work-details { display: none; }
-.composition-overview[data-visitor-header] .composition-index[data-expanded] .composition-explorer-viewport { height: max(280px, calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - 80px)); }
 @media (max-width: 959px) {
   .composition-overview[data-visitor-header] { --gallery-detail-space: 0px; }
   .composition-overview[data-visitor-header] .composition-explorer { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'canvas' 'details'; }
-  .visitor-work-details { max-width: 56ch; margin-top: 24px; }
 }
 @media (max-width: 700px) {
   .composition-overview[data-visitor-header] { --gallery-gutter: 16px; --gallery-toolbar-inset: 12px; }
   .composition-overview[data-visitor-header] .composition-index-body { grid-template-columns: minmax(0, 1fr); padding: 0 var(--gallery-gutter) 38px; gap: 16px; }
-  .composition-overview[data-visitor-header] .composition-index-label { margin: 0; }
-  .composition-overview[data-visitor-header] .composition-overview-list { display: flex; overflow-x: auto; }
-  .composition-overview[data-visitor-header] .composition-index-entry > button {
-  flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
-}
-.composition-overview[data-visitor-header] .composition-index-entry { flex: none; }
-  .composition-overview[data-visitor-header] .composition-overview-list button { width: auto; flex: none; }
-  .owner-works .composition-overview-list:has(.visitor-menu, .draft-index-rename) { display: grid; overflow: visible; }
-  .visitor-index-pages { margin-top: 4px; }
   .composition-overview[data-visitor-header] .composition-explorer-viewport { height: clamp(240px, 54dvh, 560px); }
 }
 
@@ -244,7 +164,6 @@
 .visitor-work-card-sources summary span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .visitor-work-card-sources summary small { color: var(--spread-muted); font-size: 12px; }
 .visitor-work-card-sources details > :not(summary) { padding: 4px 0 12px; overflow-x: auto; }
-.composition-overview .visitor-work-card .gallery-edit-work { align-self: flex-start; margin-top: 0; }
 /* Previous and next sit at the edges of the work and wake with the controls. */
 .composition-overview button.gallery-step {
   position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); display: grid; place-items: center;

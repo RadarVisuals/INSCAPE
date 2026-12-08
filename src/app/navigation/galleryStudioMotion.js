@@ -7,7 +7,6 @@ export function useGalleryStudioMotion(authority) {
   const endpoints = useRef({});
   const surface = useRef(null);
   const [destination, setDestination] = useState(null);
-  const galleryMemory = useRef(null);
   const account = useRef(authority);
   account.current = authority;
   const chrome = useRef(null);
@@ -39,7 +38,6 @@ export function useGalleryStudioMotion(authority) {
         }
       }
     }
-    if (from.address !== to.address || to.kind === 'entry') galleryMemory.current = null;
     const commit = () => { setJourney(trip); setRoute(next); };
     const snapshots = document.startViewTransition && globalThis.ViewTransition?.prototype
       && 'types' in ViewTransition.prototype;
@@ -130,7 +128,7 @@ export function useGalleryStudioMotion(authority) {
     const timeout = setTimeout(() => finish(journey), destination?.trip === journey ? 3500 : 30000);
     return () => clearTimeout(timeout);
   }, [journey, destination, finish]);
-  return { endpoints, galleryMemory, chrome, journey, finish, changeRoute, surface, destination, setDestination };
+  return { endpoints, chrome, journey, finish, changeRoute, surface, destination, setDestination };
 }
 
 export function useGalleryStudioEndpoint(role, address, capture, hostRef, Renderer) {

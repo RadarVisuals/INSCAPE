@@ -38,7 +38,7 @@ export default function CompositionPreview({ entry, snapshot, artist, framing, b
         <div className="visitor-toolbar-slot" ref={setToolbarHost} />
       </header>
       <CompositionSources snapshot={snapshot}>
-        <CompositionOverview toolbarHost={toolbarHost} visitorHeader items={[preview]} previews={[preview]} selected={preview}
+        <CompositionOverview toolbarHost={toolbarHost} items={[preview]} selected={preview}
           model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} framing={framing} />
       </CompositionSources>
     </div>

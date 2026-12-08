@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, Maximize2, Minimize2, Info, Pencil, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
+import { Minus, Plus, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -8,50 +8,36 @@ import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUr
 import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 import '../studio/text/fonts.css';
 
-export default function CanvasExplorer({ selected, model, memory, disabled, expanded, onExpand, onEdit, onDetails, moving, visitorHeader, publishedGallery, artist, step, position, framing }) {
-  const host = useRef(null), helpId = useId();
-  const [sourceId, setSourceId] = useState('');
-  const [sourcesOpen, setSourcesOpen] = useState(false);
+// One published work, to look around in: drag, zoom, camera points, and its
+// information on a pane of glass.
+export default function CanvasExplorer({ selected, model, memory, artist, step, position, framing }) {
+  const host = useRef(null);
   const destinations = useMemo(() => canvasDestinations(selected.draft).filter(item => item.view), [selected.draft]);
   const sources = useMemo(() => canvasArtworkSources(model), [model]);
-  const source = sources.find(item => item.id === sourceId);
   const cameraWatchers = useRef(new Set());
-  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, disabled, smoothZoom: publishedGallery, coverOnOpen: publishedGallery, joystick: publishedGallery,
-    onCamera: publishedGallery ? camera => cameraWatchers.current.forEach(watch => watch(camera)) : undefined });
-  const alone = useTapToShowAlone(host, publishedGallery && !disabled);
+  const navigation = useCanvasViewport({
+    hostRef: host,
+    area: model.area,
+    destinations,
+    memory,
+    smoothZoom: true,
+    coverOnOpen: true,
+    joystick: true,
+    onCamera: camera => cameraWatchers.current.forEach(watch => watch(camera)),
+  });
+  const alone = useTapToShowAlone(host);
   const stage = useRef(null);
-  usePointerActivity(stage, publishedGallery);
+  usePointerActivity(stage);
   const [drawer, setDrawer] = useState(false), drawerId = useId();
   const [phone, setPhone] = useState(false);
   // Bring the whole work on screen first, then lay the glass over it.
   const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
   const closeInformation = useCallback(() => setDrawer(false), []);
   const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
-  useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation, enabled: publishedGallery && !disabled });
-  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: publishedGallery && !disabled && !framing });
-  const tour = useCameraTour({ host, navigation, destinations, tour: selected.draft.cameraPoints?.tour, enabled: !disabled });
+  useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation });
+  useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: !framing });
+  const tour = useCameraTour({ host, navigation, destinations, tour: selected.draft.cameraPoints?.tour });
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
-  const expandLabel = expanded ? 'Return to index' : 'Expand canvas';
-  const expandButton = <button type="button" disabled={!onExpand} onClick={onExpand} aria-label={expandLabel} title={expandLabel} aria-pressed={expanded}>
-    {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{!visitorHeader && <span>{expanded ? 'Return to index' : 'Expand'}</span>}
-  </button>;
-  const help = <details className="composition-explorer-help"><summary aria-label="Viewing controls" title="Viewing controls"><Info size={15} />{!visitorHeader && 'Viewing controls'}</summary><p id={helpId}>Drag or Space + drag to move. Ctrl + scroll to zoom. Use the arrow keys to move, + / - to zoom, and Home to return to the whole canvas.</p></details>;
-  const information = <div className="composition-explorer-information">
-    {selected.introduction?.trim() && <p className="composition-overview-introduction">
-      {visitorHeader && <small className="gallery-detail-label">Description</small>}{selected.introduction}
-    </p>}
-    <div className="composition-explorer-secondary"><span>{visitorHeader && <small className="gallery-detail-label">Dimensions</small>}{model.area.width} × {model.area.height}{visitorHeader && ' px'}</span>{onDetails && <button type="button" onClick={onDetails}>Edit details</button>}</div>
-  </div>;
-  // Commit the disclosure and its lazy controls together. Native toggle events
-  // arrive later, which can leave an open disclosure without its next Tab stop.
-  const artworkSources = sources.length > 0 && <details className="composition-explorer-sources" open={sourcesOpen}><summary onClick={event => {
-    event.preventDefault(); setSourcesOpen(open => !open);
-  }}>Artwork sources <span>{sources.length}</span></summary>
-    <label>Artwork<select aria-label="Artwork source" value={sourceId} onChange={event => setSourceId(event.target.value)}>
-      <option value="">Choose a piece</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </select></label>
-    {sourcesOpen && source && <div className="composition-explorer-dossier">{source.dossier ? <EditorMetadataContent dossier={source.dossier} /> : <p>Source information is unavailable.</p>}</div>}
-  </details>;
   const zoomControls = <div className="composition-explorer-zoom">
     <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => navigation.zoom(.8)}><Minus size={15} /></button>
     <button type="button" className="composition-fit-artwork" title="Fit artwork"
@@ -72,46 +58,37 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       aria-pressed={navigation.cameraPointId === item.id} onClick={() => navigation.choose(item.id)}>{ring}</button>)}
   </nav>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
-    {!visitorHeader && <header className="composition-explorer-heading"><h1>{selected.name}</h1><div>
-      {onEdit && <button type="button" onClick={() => onEdit(selected.id, host.current)} aria-label="Edit canvas"><Pencil size={15} /><span>Edit canvas</span></button>}
-      {expandButton}</div></header>}
     <div ref={stage} className="composition-explorer-stage">
-      {step && <><button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape" onClick={() => step(-1)}><ChevronLeft size={22} /></button>
-        <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape" onClick={() => step(1)}><ChevronRight size={22} /></button></>}
-      <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group" aria-label={`${selected.name} canvas`}
-        data-canvas-journey-target={moving || undefined} data-alone={alone || undefined}
-        aria-describedby={publishedGallery ? undefined : helpId} onKeyDown={navigation.onKeyDown}
-        data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
-        <CompositionOverviewPreview model={model} name={selected.name}
-          camera={navigation.camera} highlights={source?.frames} emptyHint={visitorHeader ? null : undefined} presenting />
+      {step && <>
+        <button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape"
+          onClick={() => step(-1)}><ChevronLeft size={22} /></button>
+        <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape"
+          onClick={() => step(1)}><ChevronRight size={22} /></button>
+      </>}
+      <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group"
+        aria-label={`${selected.name} canvas`} data-alone={alone || undefined} onKeyDown={navigation.onKeyDown}
+        data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x}
+        data-camera-y={navigation.camera?.offset.y}>
+        <CompositionOverviewPreview model={model} name={selected.name} camera={navigation.camera} emptyHint={null} presenting />
       </div>
-      {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
-        artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
+      {drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera}
+        watchers={cameraWatchers.current} selected={selected} model={model} artist={artist} sources={sources} />}
       {framing && <span className="camera-framing-frame" data-phone={phone || undefined} aria-hidden="true" />}
-      {framing ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls} phone={phone} setPhone={setPhone} />
-      : publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
-      : <div className="composition-explorer-controls">
-        {zoomControls}{cameraPoints}
-        {visitorHeader && <div className="visitor-canvas-actions">{help}{expandButton}</div>}
-      </div>}
+      {framing
+        ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls}
+          phone={phone} setPhone={setPhone} />
+        : <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />}
     </div>
-    {publishedGallery ? null
-    : visitorHeader ? <aside className="visitor-work-details" aria-label="Scape details">
-      <h1>{selected.name}</h1>
-      {onEdit && <button type="button" className="gallery-edit-work"
-        aria-label={`Edit ${selected.name} in Studio`} onClick={() => onEdit(selected.id, host.current)}>Edit in Studio</button>}
-      {information}{artworkSources}
-    </aside> : <><div className="composition-explorer-bottom">{information}{help}</div>{artworkSources}</>}
   </section>;
 }
 
 // On a phone one tap on the published work shows it alone, on the whole
 // screen; the next tap returns. A drag or pinch is never a tap.
-function useTapToShowAlone(host, enabled) {
+function useTapToShowAlone(host) {
   const [alone, setAlone] = useState(false);
   useEffect(() => {
     const node = host.current;
-    if (!enabled || !node) { setAlone(false); return undefined; }
+    if (!node) return undefined;
     const phone = matchMedia('(max-width: 700px)');
     const touches = new Map();
     let tap = null;
@@ -142,7 +119,7 @@ function useTapToShowAlone(host, enabled) {
       window.removeEventListener('keydown', escape);
       phone.removeEventListener('change', leave);
     };
-  }, [host, enabled]);
+  }, [host]);
   // The header and tabs belong to the page around the Gallery.
   useEffect(() => {
     if (!alone) return undefined;
@@ -153,10 +130,10 @@ function useTapToShowAlone(host, enabled) {
 }
 
 // Marks the stage while the pointer moves over it, and for a moment after.
-function usePointerActivity(stage, enabled) {
+function usePointerActivity(stage) {
   useEffect(() => {
     const node = stage.current;
-    if (!enabled || !node) return undefined;
+    if (!node) return undefined;
     let timer = 0;
     const rest = () => { delete node.dataset.pointerActive; };
     const move = event => {
@@ -167,7 +144,7 @@ function usePointerActivity(stage, enabled) {
     node.addEventListener('pointermove', move);
     node.addEventListener('pointerleave', rest);
     return () => { clearTimeout(timer); rest(); node.removeEventListener('pointermove', move); node.removeEventListener('pointerleave', rest); };
-  }, [stage, enabled]);
+  }, [stage]);
 }
 
 // Setting camera points while looking at the scape as visitors see it. What
@@ -265,10 +242,10 @@ const FRAMING_INSET = 24, PHONE_RATIO = 9 / 19.5;
 // Plays the camera points one after the other and starts over after the last:
 // `travel` seconds to move, `pause` seconds at each point. Any touch, drag,
 // scroll or key of the visitor's own stops it.
-function useCameraTour({ host, navigation, destinations, tour, enabled }) {
+function useCameraTour({ host, navigation, destinations, tour }) {
   const [playing, setPlaying] = useState(false);
   const latest = useRef(null); latest.current = { navigation, destinations, tour: tour || DEFAULT_CAMERA_TOUR };
-  const available = enabled && destinations.length > 1;
+  const available = destinations.length > 1;
   useEffect(() => {
     if (!playing || !available) return undefined;
     const node = host.current;
@@ -304,7 +281,7 @@ function WorkControls({ position, points, zoom }) {
 
 // The work's information on a pane of glass laid exactly over the work, but
 // never too small to read.
-function WorkCard({ id, close, stage, host, camera, watchers, selected, model, artist, sources, onEdit }) {
+function WorkCard({ id, close, stage, host, camera, watchers, selected, model, artist, sources }) {
   const place = useCardPlace(stage, host, camera, model.area);
   const card = useRef(null);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
@@ -328,7 +305,6 @@ function WorkCard({ id, close, stage, host, camera, watchers, selected, model, a
       <button type="button" className="visitor-work-card-close" aria-label="Close information" onClick={close}><X size={16} /></button>
     </header>
     <ScapeInformation selected={selected} model={model} sources={sources} />
-    {onEdit && <button type="button" className="gallery-edit-work" onClick={onEdit}>Edit in Studio</button>}
   </section>;
 }
 
@@ -406,9 +382,8 @@ function useClickOnWork({ host, camera, area, open, onClick, enabled }) {
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
 // the arrows move the camera).
-function useGalleryKeys({ step, drawer, close, toggle, enabled }) {
+function useGalleryKeys({ step, drawer, close, toggle }) {
   useEffect(() => {
-    if (!enabled) return undefined;
     const key = event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
@@ -421,5 +396,5 @@ function useGalleryKeys({ step, drawer, close, toggle, enabled }) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [step, drawer, close, toggle, enabled]);
+  }, [step, drawer, close, toggle]);
 }

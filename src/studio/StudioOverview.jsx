@@ -3,7 +3,7 @@ import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.
 import { compositionSaveError } from './editor/compositionActions.js';
 import { MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
-import CompositionDetailsForm from '../gallery/CompositionDetailsForm.jsx';
+import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
@@ -13,9 +13,9 @@ import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
 
-const CompositionRemovalReview = lazy(() => import('../gallery/CompositionRemovalReview.jsx'));
+const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.jsx'));
 const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
-const ThumbnailCropForm = lazy(() => import('../gallery/ThumbnailCropForm.jsx'));
+const ThumbnailCropForm = lazy(() => import('./ThumbnailCropForm.jsx'));
 const CompositionPreview = lazy(() => import('../gallery/CompositionPreview.jsx'));
 
 function Dialog({ onClose, children }) {
