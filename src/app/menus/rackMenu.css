@@ -3,7 +3,6 @@
   --rack-menu-ink: var(--menu-ink, var(--color-text-primary));
   --rack-menu-muted: var(--menu-muted, var(--color-text-secondary));
   --rack-menu-faint: var(--menu-faint, var(--color-text-faint));
-  --rack-menu-line: var(--menu-line, var(--color-border));
   --rack-menu-line-strong: var(--menu-line-strong, var(--color-border-strong));
   --rack-menu-selected: var(--menu-selected, var(--color-hover));
   --rack-menu-module-type: var(--window-type-module, 600 10px/1 var(--font-interface));

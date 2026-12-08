@@ -65,7 +65,6 @@
   --workflow-window-edge-top: inset 0 1px 0 rgb(255 255 255 / 18%);
   --workflow-window-edge-sides: inset 1px 0 0 rgb(255 255 255 / 10%), inset -1px -1px 0 rgb(0 0 0 / 18%);
   --workflow-window-overlay: color-mix(in srgb, var(--workflow-panel) 65%, transparent);
-  --workflow-window-selector: inset 0 2px 0 var(--workflow-ink);
   --workflow-window-control-size: 26px;
   --workflow-window-control-ink: var(--workflow-ink);
   --workflow-window-control-fill: linear-gradient(155deg, color-mix(in srgb, var(--workflow-ink) 19%, var(--workflow-panel)), color-mix(in srgb, var(--workflow-ink) 12%, var(--workflow-panel)));
@@ -125,22 +124,4 @@
 /* Display keeps its frame geometry (including the attached bay) outside Stage. */
 .text-window {
   --workflow-window-chrome-shadow: calc(4px * var(--space-content-scale, 1)) calc(6px * var(--space-content-scale, 1)) calc(14px * var(--space-content-scale, 1)) rgb(17 19 19 / 14%);
-}
-.studio__toolbar-reveal { display: none; }
-@media (hover: none) {
-}
-/* Paint the standalone outline above the artwork's antialiased clip, once.
-   A stroke behind that clip lets light artwork brighten the curved edge. */
-.studio__instrument-bay[data-window-chrome="bevel"] .studio__window-cap svg {
-  width: 16px; height: 16px; stroke-width: 1.8;
-}
-.studio__instrument-bay[data-window-chrome="bevel"] > .studio__instrument-content {
-  border: 0; border-radius: 0; background: var(--workflow-window-overlay);
-}
-.studio__instrument-bay[data-window-chrome="bevel"] [role="tab"][aria-selected="true"] {
-  box-shadow: var(--workflow-window-selector);
-}
-.studio__instrument-bay[data-window-chrome="bevel"][data-projection="overlay"] {
-  border-color: var(--workflow-window-edge); background: var(--workflow-panel);
-  box-shadow: var(--workflow-window-edge-top), var(--workflow-window-edge-sides), var(--workflow-window-chrome-shadow);
 }

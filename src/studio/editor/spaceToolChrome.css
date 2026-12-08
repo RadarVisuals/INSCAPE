@@ -61,7 +61,6 @@
 :is([data-window-chrome="tactile"], [data-window-chrome="flat"]) fieldset { min-width: 0; }
 :is([data-window-chrome="tactile"], [data-window-chrome="flat"]) summary { padding-block: 7px; cursor: pointer; }
 :is([data-window-chrome="tactile"], [data-window-chrome="flat"]) details[open] > summary { margin-bottom: 4px; }
-.space-dimensions { border-top: 1px solid var(--tactile-rim); }
 /* Flat instruments retain this host's canvas placement and content fitting,
    while sharing the tool panels' material, thin dividers and control geometry. */
 .studio__detached-window[data-window-chrome="flat"] {

@@ -5,8 +5,6 @@
    keep their existing Library layout and all browsing state has the same owner. */
 :is(.studio__library-editor, .workspace-library-navigation[data-workflow-palette='editor']) {
   --library-row-height: var(--tool-control-height, 28px);
-  --library-navigation-row-height: var(--tool-control-height, 28px);
-  --library-navigation-selected: var(--tactile-selected);
   --library-selection: var(--tactile-selected);
   --library-selected-edge: var(--tactile-accent);
   --library-accent: var(--tactile-accent);
@@ -40,7 +38,6 @@
   --workflow-panel-raised: var(--tactile-well);
   --workflow-ink: var(--tactile-ink);
   --workflow-muted: var(--tactile-muted);
-  --workflow-faint: var(--tactile-muted);
   --workflow-border: var(--tactile-edge);
   --workflow-border-strong: var(--tactile-edge);
   --workflow-hover: var(--tactile-hover);
@@ -293,8 +290,7 @@
 .studio__library-presenter[data-navigation="icons"] .library-browser-sidebar > button i { display: none; }
 .studio__library-presenter[data-navigation="icons"] .library-browser-sidebar-resize { cursor: default; pointer-events: none; }
 .studio__browser-workspace .library-browser-sidebar button { min-height: var(--workflow-row-height); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 450; letter-spacing: 0; }
-.studio__browser-workspace .library-browser-sidebar > button,
-.studio__browser-workspace .library-browser-sidebar__create { text-transform: var(--library-navigation-case, uppercase); }
+.studio__browser-workspace .library-browser-sidebar > button { text-transform: var(--library-navigation-case, uppercase); }
 .studio__browser-workspace .library-browser-category-list button { text-transform: none; }
 .studio__browser-workspace .library-browser-sidebar button:is([aria-pressed="true"], [data-active]) { color: var(--workflow-ink); font-weight: 500; font-variation-settings: "wght" 500; }
 .studio__library .library-browser-asset[data-collection] { cursor: pointer; }
@@ -310,10 +306,8 @@
 .studio__library-drag-ghost[data-valid] { box-shadow: inset 3px 0 0 var(--menu-ink); }
 .studio__browser-workspace .library-browser-panel { width: calc(100% + 1px); margin-left: -1px; }
 .studio__browser-workspace .library-browser-sidebar { min-height: 0; overflow: auto; border-right: 0; background: var(--workflow-panel); box-shadow: inset 1px 0 var(--workflow-border-strong); }
-.studio__browser-workspace .library-browser-sidebar > button,
-.studio__browser-workspace .library-browser-sidebar__category-heading button { width: 100%; min-height: var(--library-row-height, 44px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border: 0; border-bottom: var(--library-navigation-border, 1px) solid var(--workflow-border); color: inherit; background: transparent; text-align: left; }
-.studio__browser-workspace .library-browser-sidebar > button:is(:hover, [aria-pressed="true"]),
-.studio__browser-workspace .library-browser-sidebar__category-heading button:hover { background: var(--workflow-selection); }
+.studio__browser-workspace .library-browser-sidebar > button { width: 100%; min-height: var(--library-row-height, 44px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border: 0; border-bottom: var(--library-navigation-border, 1px) solid var(--workflow-border); color: inherit; background: transparent; text-align: left; }
+.studio__browser-workspace .library-browser-sidebar > button:is(:hover, [aria-pressed="true"]) { background: var(--workflow-selection); }
 .studio__browser-workspace :is(.library-browser-sidebar > button, .library-browser-category-list > button):is([aria-pressed="true"], [data-active]) { box-shadow: none; }
 .studio__browser-workspace :is(.library-browser-sidebar > button, .library-browser-category-list > button):is([aria-pressed="true"], [data-active])::before { left: 0; width: var(--library-navigation-marker, 4px); background: var(--workflow-ink); }
 .studio__browser-workspace .library-browser-sidebar button span { display: flex; align-items: center; gap: 8px; }
@@ -325,12 +319,7 @@
 .studio__browser-workspace .library-browser-sidebar-resize:disabled { cursor: default; }
 .studio__browser-workspace .library-browser-sidebar-resize:disabled::after { background: var(--workflow-border-strong); }
 .studio__browser-workspace .library-browser-results { box-sizing: border-box; padding: var(--workflow-gap-medium); }
-.studio__browser-workspace .library-browser-sidebar__category-heading > .library-browser-sidebar__create { padding: 0 var(--library-create-padding, 12px); justify-content: flex-start; gap: var(--library-create-gap, 6px); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 430, "wdth" 90; }
-.studio__browser-workspace .library-browser-sidebar__category-heading { border-bottom: 0; }
-.studio__browser-workspace .library-browser-sidebar__category-heading > .library-browser-sidebar__create { border-bottom: var(--library-navigation-border, 1px) solid var(--workflow-border-strong); background: var(--library-section-face, color-mix(in srgb, var(--workflow-ink) 7%, var(--workflow-panel))); }
-.studio__browser-workspace .library-browser-sidebar__category-heading > .library-browser-sidebar__create:hover { background: color-mix(in srgb, var(--workflow-ink) 12%, var(--workflow-panel)); }
-.studio__browser-workspace .library-browser-sidebar > button,
-.studio__browser-workspace .library-browser-sidebar__category-heading > .library-browser-sidebar__create { color: var(--workflow-muted); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 450; letter-spacing: 0; }
+.studio__browser-workspace .library-browser-sidebar > button { color: var(--workflow-muted); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 450; letter-spacing: 0; }
 .studio__browser-workspace .library-browser-sidebar > button:is([aria-pressed="true"], [data-active]) { color: var(--workflow-ink); font-weight: 500; font-variation-settings: "wght" 500; }
 .studio .studio__sidebar-editor { box-sizing: border-box; width: 100%; min-width: 0; height: var(--library-row-height, 28px); display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 0; background: var(--workflow-panel); }
 .studio .studio__sidebar-editor input { box-sizing: border-box; min-width: 0; width: 100%; height: 100%; padding: 0 10px; border: 0; outline: 0; color: var(--workflow-ink); caret-color: var(--workflow-ink); background: color-mix(in srgb, var(--workflow-ink) 5%, var(--workflow-panel)); font: 400 10px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 400; }

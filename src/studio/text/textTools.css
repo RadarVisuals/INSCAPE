@@ -65,10 +65,7 @@
 .space-text-inspector input[type=range] { padding: 0; width: 100%; }
 .space-text-inspector label:has(output) { position: relative; }
 .space-text-inspector label > output { position: absolute; right: 0; top: 0; color: var(--tactile-muted); }
-.space-text-inspector .text-settings--connection { grid-template-columns: minmax(0, 1fr); }
-.space-text-inspector .text-connection-target { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 6px; align-items: end; }
 .space-text-inspector .text-settings--options > * { grid-column: 1 / -1; }
-.space-text-inspector .text-tools-transfer[open] { display: grid; gap: 6px; }
 .space-text-inspector .text-inspector-publication { padding: 10px 0; border-top: 1px solid var(--tactile-divider); }
 .space-text-inspector .text-inspector-publication label { display: flex; align-items: center; gap: 6px; }
 .space-text-inspector .text-back-to-cell { width: 100%; justify-content: flex-start; margin-bottom: 8px; }

@@ -31,7 +31,6 @@
 .camera-point-panel :is(button, input, summary):focus-visible { outline: 2px solid var(--tactile-ink); outline-offset: -2px; }
 .camera-point-panel :focus:not(:focus-visible) { outline: none; }
 .camera-point-panel > footer { flex: none; padding: 10px 12px; border-top: 1px solid var(--tactile-edge); }
-.camera-point-empty { padding: 12px; color: var(--tactile-muted); }
 
 
 @media (max-width: 520px), (pointer: coarse) {

@@ -2,7 +2,6 @@
 :is(.space-tool-window, .keeper-dock-window, .space-tool-controls, .space-tool-panel, .identity-editor-content) {
   --tool-control-height: 32px;
   --tool-icon-target: 32px;
-  --tool-action-target: 40px;
   --tool-touch-target: 0px;
 }
 /* Keep the compact Editor variant with its defaults so importing this shared recipe
@@ -16,7 +15,6 @@
   :is(.space-tool-window, .keeper-dock-window, .space-tool-controls, .space-tool-panel, .identity-editor-content) {
     --tool-control-height: 44px;
     --tool-icon-target: 44px;
-    --tool-action-target: 44px;
     --tool-touch-target: 44px;
     --tool-field-font-size: 16px;
     --tool-titlebar-height: 52px;
