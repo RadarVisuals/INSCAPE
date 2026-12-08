@@ -357,12 +357,9 @@ function useCardPlace(stage, host, camera, bounds) {
   const opened = useRef(camera); // measured where the work was when it opened
   useEffect(() => {
     const measure = () => {
-      const room = stage.current?.getBoundingClientRect(), box = host.current?.getBoundingClientRect(), view = opened.current;
-      if (!room || !box || !view) return;
-      // Inside the passe-partout around the work: its sides are thin.
-      const wall = { left: box.left + WORK_FRAME, top: box.top, right: box.right - WORK_FRAME, bottom: box.bottom,
-        width: box.width - WORK_FRAME * 2, height: box.height };
-      const work = { left: box.left + bounds.left * view.scale + view.offset.x, top: box.top + bounds.top * view.scale + view.offset.y };
+      const room = stage.current?.getBoundingClientRect(), wall = host.current?.getBoundingClientRect(), view = opened.current;
+      if (!room || !wall || !view) return;
+      const work = { left: wall.left + bounds.left * view.scale + view.offset.x, top: wall.top + bounds.top * view.scale + view.offset.y };
       work.right = work.left + bounds.width * view.scale; work.bottom = work.top + bounds.height * view.scale;
       const left = Math.max(wall.left, work.left), right = Math.min(wall.right, work.right);
       const top = Math.max(wall.top, work.top), bottom = Math.min(wall.bottom, work.bottom);
@@ -382,7 +379,7 @@ function useCardPlace(stage, host, camera, bounds) {
   return place || { visibility: 'hidden' };
 }
 
-const CARD_SMALLEST = { width: 360, height: 320 }, WORK_FRAME = 6;
+const CARD_SMALLEST = { width: 360, height: 320 };
 
 // A click on the work shows its information. The camera's drag already tells
 // a click from a drag: a press that moves becomes a drag and its click never

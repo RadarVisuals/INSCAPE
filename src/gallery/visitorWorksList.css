@@ -148,18 +148,18 @@
 /* The work hangs on the page itself. Beneath it a low band holds the camera
    points and zoom. */
 .composition-overview[data-published-gallery] .composition-explorer-stage {
-  --frame-bottom: 34px;
-  padding-bottom: var(--frame-bottom);
+  --work-controls-height: 34px;
+  padding-bottom: var(--work-controls-height);
 }
 .composition-overview[data-published-gallery] .composition-explorer-viewport {
-  box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--frame-bottom));
+  box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--work-controls-height));
   border-radius: 0; background: transparent;
 }
 /* Works hang on the wall itself: a scape's canvas has no colour of its own,
    unless the artist gave its frame one. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 .visitor-work-controls {
-  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--frame-bottom); box-sizing: border-box;
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--work-controls-height); box-sizing: border-box;
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 0 14px;
   color: var(--spread-heading); font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
@@ -187,7 +187,7 @@
 
 /* Setting camera points: the frame shows what a point keeps in view. */
 .camera-framing-frame {
-  position: absolute; z-index: 2; inset: 24px 30px calc(var(--frame-bottom) + 24px); pointer-events: none;
+  position: absolute; z-index: 2; inset: 24px 30px calc(var(--work-controls-height) + 24px); pointer-events: none;
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
 .camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
@@ -247,7 +247,7 @@
 .composition-overview .visitor-work-card .gallery-edit-work { align-self: flex-start; margin-top: 0; }
 /* Previous and next sit at the edges of the work and wake with the controls. */
 .composition-overview button.gallery-step {
-  position: absolute; z-index: 2; top: calc(50% - var(--frame-bottom) / 2 - 32px); display: grid; place-items: center;
+  position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); display: grid; place-items: center;
   width: 44px; height: 64px; padding: 0; border: 0; background: none; color: var(--spread-heading);
   filter: drop-shadow(0 1px 6px rgb(0 0 0 / .5));
 }
