@@ -4,7 +4,7 @@ import SpaceSnapGuides from './SpaceSnapGuides.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSpaceView, spaceModuleTransform } from './SpaceViewContext.js';
-import { scaleSpaceRectangle, spaceSelectionBounds } from './spaceViewScale.js';
+import { scaleSpaceRectangle, spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { resolveSpaceGrid, spaceGridMatch, limitSpaceEdge } from './spacePatchSnap.js';
 const Placement = createContext(null);
 function activeGrid(host, point, nodes, alt = false) {

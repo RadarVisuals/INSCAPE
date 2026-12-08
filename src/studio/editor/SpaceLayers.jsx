@@ -1,6 +1,6 @@
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { clampSpacePosition } from './spaceGeometry.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';

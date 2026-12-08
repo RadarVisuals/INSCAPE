@@ -5,7 +5,7 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
 import { projectSpaceBounds } from './spaceGeometry.js';
-import { spacePaintGeometry } from './spacePaintGeometry.js';
+import { spacePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 
 export default function SpaceAlignmentGrid({ color, mode, spacing = SPACE_GRID_STEP }) {
   const { offset, subscribeCameraPaint } = useSpaceCamera();

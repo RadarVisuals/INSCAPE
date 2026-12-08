@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { selectProfilePortraitUrl } from './identity/domain/profileIdentity.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { Link2, UserRound } from 'lucide-react';
-import LibraryArtworkImage from '../studio/editor/LibraryArtworkImage.jsx';
+import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
 import './publishedCompositions.css';
 
 export function VisitorPortrait({ src, name = '', className }) {

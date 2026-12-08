@@ -1,4 +1,4 @@
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { CANVAS_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 
 // Derived presentation only: stable order, uniform scaling, and constant gaps.

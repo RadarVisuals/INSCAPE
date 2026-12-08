@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { projectDisplayPlacementRectangle, projectDisplayStageViewport } from './displayPaintGeometry.js';
-import { spacePaintStyle } from '../../studio/editor/spacePaintGeometry.js';
+import { spacePaintStyle } from '../../canvas/spacePaintGeometry.js';
 
 test('physical Stage and adjoining artwork share integer endpoints through camera pan and zoom', () => {
   const frame = Object.freeze({ left: 340.6, top: 100.7, width: 601.3, height: 601.3 * 9 / 16 });

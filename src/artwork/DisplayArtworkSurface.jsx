@@ -1,7 +1,7 @@
 import { projectDisplayArtworkOpening } from './displayArtworkOpening.js';
 import './displayArtworkSurface.css';
-import useSvgArtwork from '../../artwork/useSvgArtwork.js';
-import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
+import useSvgArtwork from './useSvgArtwork.js';
+import ProjectedSvgArtwork from './ProjectedSvgArtwork.jsx';
 
 // Keep media loading, decoding and animation in the original image element.
 // Crop its source rectangle before painting, instead of stacking independent

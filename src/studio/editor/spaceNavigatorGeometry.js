@@ -1,4 +1,4 @@
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 export { unprojectSpaceFrame as navigatorViewport } from './spaceGeometry.js';
 export function navigatorBounds(rectangles, size) {
   const valid = rectangles.filter(r => r && ['left', 'top', 'width', 'height'].every(k => Number.isFinite(r[k])) && r.width > 0 && r.height > 0);

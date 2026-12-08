@@ -3,10 +3,10 @@ import { createPortal, flushSync } from 'react-dom';
 import CanvasGroupStack from './CanvasGroupStack.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { canvasGroupWindowIds, canvasGroupModules } from '../saving/domain/canvasGroups.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { canvasGroupLayout, compactCanvasGroupRectangles } from './canvasGroupLayout.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { spaceRevealCamera } from './spaceNavigation.js';
+import { spaceRevealCamera } from '../../canvas/spaceNavigation.js';
 
 const EMPTY_GROUPS = Object.freeze([]);
 

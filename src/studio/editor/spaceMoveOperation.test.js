@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSpaceMoveOperation } from './spaceMoveOperation.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { editCanvasGroups } from '../saving/canvasGroupSession.js';
 import { artworkLayers } from '../saving/domain/artworkLayers.js';

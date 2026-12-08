@@ -7,7 +7,7 @@ import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
-import LibraryArtworkImage from './LibraryArtworkImage.jsx';
+import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { libraryFileFormat, libraryFilename, libraryPreviewUrl, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';

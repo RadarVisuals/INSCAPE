@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSpaceResizeOperation } from './spaceResizeOperation.js';
-import { spaceSelectionBounds } from './spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 
 function fixture({ visitor = false, scale = .75, continuous = false, single = false } = {}) {
   let current = true;

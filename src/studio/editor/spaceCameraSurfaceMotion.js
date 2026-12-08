@@ -1,4 +1,4 @@
-import { spacePaintGeometry } from './spacePaintGeometry.js';
+import { spacePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 
 // Use the same approach as Display Lift: lay out the live surfaces at the
 // largest required resolution once, then project them down during the journey.

@@ -6,7 +6,7 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { artworkModuleId, layerIds } from '../saving/domain/artworkLayers.js';
 import { NavigatorHome, NavigatorMap, NavigatorZoom } from './NavigatorContent.jsx';
-import SpaceMiniature from './SpaceMiniature.jsx';
+import SpaceMiniature from '../../artwork/SpaceMiniature.jsx';
 import { navigatorBounds, navigatorCentre, navigatorFrame, navigatorViewport } from './spaceNavigatorGeometry.js';
 import useSpaceUtilityWindow from './useSpaceUtilityWindow.js';
 

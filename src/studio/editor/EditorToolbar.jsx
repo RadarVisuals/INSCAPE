@@ -7,7 +7,7 @@ import { useSpaceView } from './SpaceViewContext.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { sameCreationCamera, spaceCreationPlacement } from './spaceCreationGeometry.js';
-import { isSpaceBackground } from './useSpacePan.js';
+import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';

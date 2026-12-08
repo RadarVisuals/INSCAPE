@@ -1,7 +1,7 @@
 // @ts-check
 import {
   identitySpaceTransform, proportionalCornerResize, scaleSpaceTransform, stepSpaceViewScale,
-} from './spaceViewScale.js';
+} from '../../canvas/spaceViewScale.js';
 /** @typedef {import('../../types/studio.js').Frame} Frame */
 /** @typedef {import('../../types/studio.js').Vector} Vector */
 /** @typedef {import('../../types/studio.js').AuthoredResizeTarget} AuthoredResizeTarget */

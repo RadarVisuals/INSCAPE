@@ -3,7 +3,7 @@ import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
 import { useState } from 'react';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { assetForPlacement } from '../saving/domain/placementMedia.js';
-import LibraryArtworkImage from './LibraryArtworkImage.jsx';
+import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { libraryFileFormat, libraryFilename, libraryPreviewCandidates, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
 
 export function libraryImageChoices(asset) {

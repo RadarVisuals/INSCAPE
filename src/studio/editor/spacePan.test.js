@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spacePanIntent } from './useSpacePan.js';
+import { spacePanIntent } from '../../canvas/useSpacePan.js';
 
 function fixture() {
   const body = {}, control = { closest: () => null, matches: () => false };

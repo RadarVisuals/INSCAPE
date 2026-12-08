@@ -1,4 +1,4 @@
-import { spaceSelectionBounds } from '../editor/spaceViewScale.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
 
 export function projectCompositionMember(before, after, member, fitText = false) {
