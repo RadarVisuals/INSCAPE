@@ -11,10 +11,6 @@
 :where(.library-browser-sidebar) button[data-drop-target] { background: var(--library-browser-selected-tone); box-shadow: inset 0 0 0 1px var(--library-browser-ink); color: var(--library-browser-ink); }
 :where(.library-browser-sidebar) button[data-drop-target]::before { background: var(--library-browser-ink); }
 .library-browser-sidebar > p { margin: 8px; color: var(--library-browser-faint); font: var(--window-type-value); letter-spacing: 0; }
-.library-browser-sidebar__category-heading { min-height: 38px; padding: 0; display: flex; align-items: stretch; border-bottom: 1px solid var(--library-browser-line-strong); background: transparent; }
-.library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; min-height: 36px; padding: 0 7px; justify-content: center; gap: 5px; border: 0; background: transparent; color: var(--library-browser-ink); }
-.library-browser-sidebar__category-heading > .library-browser-sidebar__create:hover { background: var(--library-browser-hover-tone); color: var(--library-browser-ink); }
-.library-browser-sidebar__category-heading > .library-browser-sidebar__create::before { display: none; }
 .library-browser-category-list { min-height: 0; flex: 1; overflow: auto; }
 .library-browser-category-list > button { width: 100%; }
 .library-browser-category-list > p { margin: 12px 18px; }
@@ -23,19 +19,11 @@
 .library-browser-sidebar-resize:hover::after,
 .library-browser-sidebar-resize:focus-visible::after { background: var(--library-browser-ink); }
 
-@container (max-width: 118px) {
-  .library-browser-sidebar__category-heading { min-height: 38px; }
-  .library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; min-height: 36px; justify-content: center; }
-  .library-browser-sidebar__category-heading > .library-browser-sidebar__create > span { display: none; }
-}
-
 @container (max-width: 76px) {
   :where(.library-browser-sidebar) button { padding-inline: 0; justify-content: center; }
   :where(.library-browser-sidebar) button > span { gap: 0; }
   :where(.library-browser-sidebar) button > span > b,
   :where(.library-browser-sidebar) button > i { display: none; }
-  .library-browser-sidebar__category-heading { padding-inline: 0; align-items: center; }
-  .library-browser-sidebar__category-heading > .library-browser-sidebar__create { width: 100%; padding: 0; }
 }
 
 .library-browser-results { min-width: 0; min-height: 0; padding: 0 var(--chrome-padding) 20px; overflow: auto; background: var(--library-browser-results-tone); }

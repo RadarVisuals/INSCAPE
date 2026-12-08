@@ -119,8 +119,6 @@
 .text-windows .text-window[data-window-chrome]::before, .text-windows .text-window[data-window-chrome]::after { display: none; }
 .text-windows .text-window[data-window-chrome]:has(.text-save-error) > .studio__detached-window-titlebar { opacity: 1; pointer-events: auto; }
 .text-save-error { border: 1px solid currentColor; background: var(--workflow-panel); color: var(--workflow-ink); }
-.text-transfer-preview { position: fixed; z-index: 10000; pointer-events: none; border: 1px dashed #ffffff; box-shadow: 0 0 0 1px #101111; box-sizing: border-box; }
-.text-transfer-preview span { position: absolute; left: 0; top: 0; color: #ffffff; background: #101111; padding: 4px 8px; font: 12px 'Inscape IBM Plex Sans Condensed'; }
 .text-document--compact { padding: 0; line-height: var(--text-line-height, 1.2); max-width: none; }
 .text-document--compact .text-document { line-height: inherit; max-width: none; }
 .text-document--compact p { margin: 0; }

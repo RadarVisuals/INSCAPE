@@ -1,9 +1,4 @@
 /* Independent Display tools reuse Space window chrome. */
-.studio__placement-size { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--workflow-border); font: var(--workflow-type-control); }
-.studio__placement-size legend { color: var(--workflow-muted); }
-.studio__placement-size label { min-width: 0; }
-.studio__placement-size input { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 5px; font: inherit; }
-.studio__placement-size [role="alert"] { display: block; }
 .studio__instrument-content {
   box-sizing: border-box;
   min-height: 0;
@@ -15,26 +10,6 @@
   border: 1px solid var(--workflow-border);
   border-radius: var(--workflow-board-radius, 10px);
 }
-.studio__instrument-layers { display: grid; grid-template-rows: none; align-content: start; min-height: 0; gap: 8px; }
-.studio__layer-controls { min-width: 0; display: grid; gap: 8px; }
-.studio__gutter-controls { display: flex; align-items: stretch; border: 1px solid var(--workflow-border); font: var(--workflow-type-control); }
-.studio__gutter-controls label { flex: 1; min-width: 0; padding: 6px; }
-.studio__gutter-controls label span { color: var(--workflow-muted); font: var(--workflow-type-technical); }
-.studio__gutter-controls input { box-sizing: border-box; display: block; width: 100%; min-width: 0; margin-top: 4px; padding: 4px; font: inherit; }
-.studio__gutter-controls button { padding: 6px; font: inherit; cursor: pointer; }
-.studio__gutter-controls button:disabled { cursor: not-allowed; }
-.studio__gutter-message { margin: 0; font: var(--workflow-type-control); color: var(--workflow-muted); }
-.studio__inspection-selector { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 4px; }
-.studio__inspection-selector > span { align-self: center; padding: 0 8px; color: var(--workflow-muted); font: 400 10px/1.2 "Inscape Sora", sans-serif; }
-.studio__inspection-selector > button { position: relative; min-width: 0; min-height: 32px; padding: 6px; font: 400 10px/1.2 "Inscape Sora", sans-serif; cursor: pointer; }
-.studio__inspection-selector > button:disabled { cursor: not-allowed; }
-/* The companion window owns scrolling, including long layer lists. */
-.studio__instrument-layers .studio__layer-list { height: auto; overflow: visible; }
-.studio__layer-controls h3, .studio__layer-hint { margin: 0; font: var(--workflow-type-control); color: var(--workflow-muted); }
-.studio__composition-tools { border-top: 1px solid var(--workflow-border); padding-top: 8px; }
-.studio__composition-tools summary { font: var(--workflow-type-control); cursor: pointer; padding: 4px 0; }
-.studio__composition-tools summary:focus-visible { outline: 1px solid var(--workflow-ink); }
-.studio__composition-tools[open] summary { margin-bottom: 8px; }
 .studio__instrument-window { --detached-window-width: 320px; position: fixed; z-index: 45; }
 .space-window-controls { position: fixed; width: 0; height: 0; z-index: 80; pointer-events: none; }
 .space-window-controls > [data-resize-edge] { pointer-events: auto; }
@@ -44,13 +19,4 @@
 .studio__instrument-window header:where(:not(.editor-object-toolbar)):focus-visible,
 .space-window-controls header:where(:not(.editor-object-toolbar)):focus-visible { outline: 1px solid var(--workflow-ink); outline-offset: -2px; }
 :is(.studio__instrument-window, .space-window-controls) [role="separator"]:focus-visible { outline: 1px solid var(--workflow-ink); outline-offset: -2px; }
-
-.studio[data-layout="narrow"] .studio__instrument-bay[data-projection="overlay"] {
-  position: fixed;
-  top: var(--instrument-overlay-top);
-  right: 8px;
-  left: 8px;
-  width: auto;
-  height: min(360px, calc(100dvh - var(--instrument-overlay-top) - 60px));
-}
 .studio[data-layout="narrow"] .studio__library-resize { display: none; }

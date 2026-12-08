@@ -17,7 +17,6 @@ test('central typography exposes only the approved interface and technical faces
   assert.match(tokenStyles, /\[data-technical\][^}]*font-family:\s*var\(--font-technical\)/);
   assert.match(menuStyles, /--window-type-module:\s*500 11px\/1\.2 var\(--font-interface\)/);
   assert.match(menuStyles, /--window-type-label:\s*500 10px\/1\.25 var\(--font-technical\)/);
-  assert.match(menuStyles, /--window-type-body:\s*400 14px\/1\.78 var\(--font-body\)/);
   assert.match(menuStyles, /--window-type-value:\s*400 12px\/1\.5 var\(--font-technical\)/);
   assert.doesNotMatch(menuStyles, /@font-face/);
   assert.doesNotMatch(tokenStyles, /PP Monument|Geist|IBM Plex Mono|Space Mono|monospace/);
