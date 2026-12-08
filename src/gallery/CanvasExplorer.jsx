@@ -87,7 +87,6 @@ export default function CanvasExplorer({ selected, model, memory, disabled, expa
       </div>
       {publishedGallery && drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera} watchers={cameraWatchers.current} selected={selected} model={model}
         artist={artist} sources={sources} onEdit={onEdit && (() => onEdit(selected.id, host.current))} />}
-      {publishedGallery && <span className="visitor-work-frame" aria-hidden="true" />}
       {framing && <span className="camera-framing-frame" data-phone={phone || undefined} aria-hidden="true" />}
       {framing ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls} phone={phone} setPhone={setPhone} />
       : publishedGallery ? <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />
