@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { GalleryStudioMotion } from '../../app/navigation/galleryStudioMotion.js';
+import { PageTransition } from '../../app/navigation/pageTransition.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import useSpacePan, { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { zoomSpaceCamera } from '../../canvas/spaceViewScale.js';
@@ -32,7 +32,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
   interactionTool = 'select', setInteractionTool,
   isEditing, cancelEditing, releaseAbandonedGesture, captureContext, restoreContext, returnTargets, resetPresentation, entries }) {
   const camera = useSpaceCamera();
-  const chrome = useContext(GalleryStudioMotion)?.chrome;
+  const chrome = useContext(PageTransition)?.chrome;
   const { offset, locked, entryFramed, setEntryFramed, getCamera, updateCamera } = camera;
   const navigatorGesture = useRef(null);
   const interaction = useRef(null);

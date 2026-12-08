@@ -5,27 +5,6 @@
 .owner-works { z-index: 80; transition: opacity 200ms ease; }
 .composition-overview[data-visitor-header] { top: var(--spread-height); bottom: var(--spread-tab-bar, 0px); background: transparent; }
 .owner-canvas-journey { position: fixed; z-index: 78; overflow: hidden; pointer-events: none; background: var(--interface-environment); }
-/* Tools arrive with the editor at the start, above the moving canvas. The
-   artwork boundary and selection wait until they align with the actual artwork. */
-.studio[data-workspace-journey="editor"] :is([data-space-toolbar], .space-tool-panel, .space-side-dock, .space-view-controls, .keeper-dock-window) { animation: workspace-tools-arrive 160ms ease-out both; }
-.studio[data-workspace-journey] :is(.space-selection, .space-canvas-edge) { visibility: hidden; }
-/* Artwork stays live while the two routes exchange their controls. */
-:root:active-view-transition-type(gallery-studio) { view-transition-name: root; }
-:root:active-view-transition-type(gallery-studio) :is(.visitor-header, .editor-menu-bar) { view-transition-name: workspace-header; }
-:root:active-view-transition-type(gallery-studio) :is(.visitor-work-controls, .gallery-step, .composition-overview-menu-trigger, [data-space-toolbar], .space-side-dock, .space-tool-panel, .space-view-controls) { view-transition-name: match-element; }
-/* The Studio controls crossfade while the artwork travels. Its draft pixels
-   still dissolve during the stationary opening part of that flight. */
-:root:active-view-transition-type(studio-to-gallery) { --studio-chrome-exchange: 460ms; }
-:root:active-view-transition-type(gallery-studio)::view-transition-group(*) { animation-duration: var(--studio-chrome-exchange, 220ms); }
-:root:active-view-transition-type(gallery-studio)::view-transition-old(*) { animation-duration: var(--studio-chrome-exchange, 200ms); }
-:root:active-view-transition-type(gallery-studio)::view-transition-new(*) { animation-duration: var(--studio-chrome-exchange, 160ms); }
-/* Dissolve the previous backdrop over the fully painted destination in either direction. */
-:root:active-view-transition-type(gallery-studio)::view-transition-old(root) {
-  z-index: 1; mix-blend-mode: normal; animation: studio-draft-dissolve 145ms linear both;
-}
-:root:active-view-transition-type(gallery-studio)::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
-@keyframes studio-draft-dissolve { from { opacity: 1; } to { opacity: 0; } }
-@keyframes workspace-tools-arrive { from { opacity: 0; } to { opacity: 1; } }
 :is(.composition-overview, .canvas-gallery-section) *, :is(.composition-overview, .canvas-gallery-section) *::before, :is(.composition-overview, .canvas-gallery-section) *::after { box-sizing: border-box; }
 :is(.composition-overview, .canvas-gallery-section) :is(button, input, textarea, select) { font: inherit; color: inherit; }
 :is(.composition-overview, .canvas-gallery-section) button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--overview-button-min-height, var(--control-target-touch)); padding: var(--overview-button-padding, 10px 16px); border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

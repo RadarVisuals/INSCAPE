@@ -14,7 +14,7 @@ import { SpacePlacement } from './SpacePlacement.jsx';
 import { SpaceViewProvider, SpaceViewControls } from './SpaceView.jsx';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import OwnerEditorMenuBar from './OwnerEditorMenuBar.jsx';
-import OwnerWorkspaceMotion from './OwnerWorkspaceMotion.jsx';
+import StudioEntryReady from './StudioEntryReady.jsx';
 import useEditorDeparture from './useEditorDeparture.js';
 import SpaceToolDocks from './SpaceToolDocks.jsx';
 import { createPortal } from 'react-dom';
@@ -32,7 +32,7 @@ import EditorPanelLayer from './EditorPanelLayer.jsx';
 import useEditorActivity from './useEditorActivity.js';
 import useSpaceController from './useSpaceController.js';
 import usePublicationProfile from './usePublicationProfile.js';
-import useSpaceGalleryJourney from './useSpaceGalleryJourney.js';
+import { spacePublicationState } from './spacePublicationState.js';
 import useSpaceSelection from './useSpaceSelection.js';
 import useSpacePreview from './useSpacePreview.js';
 import useTextRecovery from '../text/useTextRecovery.js';
@@ -92,7 +92,6 @@ export function SpaceSession({
   const pendingText = useTextRecovery(sharedStore, profileAddress);
   const [commandSearchRequest, setCommandSearchRequest] = useState(null);
   const requestCommandSearch = trigger => setCommandSearchRequest({ trigger });
-  const workspaceMotion = useRef(null);
   const textPreference = editorPreferences.section('textOpen');
   const textToolsOpen =
     useSyncExternalStore(textPreference.subscribe, textPreference.getSnapshot) ?? initialTextTools.open;
@@ -196,14 +195,7 @@ export function SpaceSession({
   };
   const compositionId = documentNavigation?.activeId;
   const resolution = publishedResolution;
-  const { journey, publicationState } = useSpaceGalleryJourney({
-    profileAddress,
-    compositionId,
-    resolution,
-    canvas: canvas,
-    workspaceMotion,
-    workspaceRef,
-  });
+  const publicationState = spacePublicationState(resolution, profileAddress, compositionId).label;
   const workspaceDestinations = {
     Studio: afterSave(ownerDestinations?.Studio),
     Curation: afterSave(ownerDestinations?.Curation),
@@ -341,8 +333,6 @@ export function SpaceSession({
                   aria-hidden={previewing || undefined}
                   className="studio"
                   data-editor-menu
-                  data-workspace-journey={journey?.direction}
-                  data-gallery-entry={journey?.direction === 'editor' || undefined}
                   data-creation-toolbar={!toolbarHidden || undefined}
                   data-canvas-context="composition"
                   data-composition-editor
@@ -529,11 +519,7 @@ export function SpaceSession({
                     onClose={() => panels.closePanel()}
                     panels={panels}
                   />
-                  <OwnerWorkspaceMotion
-                    hostRef={workspaceRef}
-                    motionRef={workspaceMotion}
-                    journey={journey}
-                  />
+                  <StudioEntryReady hostRef={workspaceRef} />
                   {noticeMessage && (
                     <button
                       aria-label="Dismiss notification"

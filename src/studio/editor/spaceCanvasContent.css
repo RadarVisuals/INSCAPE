@@ -14,7 +14,7 @@
 }
 .space-canvas-content :is([data-space-view-id], [data-space-pan], [data-space-stack]) { pointer-events: auto; }
 .space-canvas-content[data-show-outside] { clip-path: none; }
-.space-canvas-content[data-suspended], .studio[data-workspace-journey="editor"] .space-canvas-content { visibility: hidden; opacity: 0; }
+.space-canvas-content[data-suspended] { visibility: hidden; opacity: 0; }
 /* A stable DOM parent keeps SVG documents and editors alive. Only ordinary
    camera pan creates its box; resting content and inspection keep their original
    stacking/containing blocks, and group morphs retain individual projections. */
