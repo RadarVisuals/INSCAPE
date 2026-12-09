@@ -88,7 +88,7 @@ test('one Bento cell retains overlapping independent Images when one artwork is 
   assert.deepEqual(reopened.getComposition(), after); reopened.release(); scope.release();
 });
 
-test('cell deletion preserves every surviving frame across generated layouts, whole rows and selections', () => {
+test('deleting cells keeps the grid closed: neighbours only grow, and a single deleted cell is always filled', () => {
   for (const count of [3, 6, 10, 16]) for (const seed of [1, 12, 42, 77]) {
     const { scope } = fixture(count, seed), before = structuredClone(scope.getComposition());
     const selections = [...before.cells.map(cell => [cell.id]), before.cells.filter((_, i) => i % 2 === 0).map(cell => cell.id),
@@ -97,14 +97,21 @@ test('cell deletion preserves every surviving frame across generated layouts, wh
       editArtworkLayers(scope, profile, { type: 'delete', ids });
       assert.equal(scope.getCells().length, count - ids.length);
       if (scope.getCells().length) bounded(scope.getComposition());
-      for (const cell of scope.getCells()) assert.deepEqual(compositionModuleWindow(scope.getComposition(), cell.id), compositionModuleWindow(before, cell.id));
+      const after = scope.getComposition(), inside = (outer, inner) => outer.left <= inner.left && outer.top <= inner.top
+        && outer.left + outer.width >= inner.left + inner.width && outer.top + outer.height >= inner.top + inner.height;
+      for (const cell of scope.getCells()) assert.ok(inside(compositionModuleWindow(after, cell.id), compositionModuleWindow(before, cell.id)));
+      if (ids.length === 1 && scope.getCells().length) {
+        const hole = compositionModuleWindow(before, ids[0]);
+        const centre = { left: hole.left + hole.width / 2, top: hole.top + hole.height / 2, width: 0, height: 0 };
+        assert.ok(scope.getCells().some(cell => inside(compositionModuleWindow(after, cell.id), centre)), 'the hole is filled');
+      }
       assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
     }
     scope.release();
   }
 });
 
-test('deleting a spanning cell preserves its gap and live neighbouring artwork and remains one atomic history operation', () => {
+test('deleting a spanning cell lets its neighbours fill the column, carries live artwork and remains one atomic history operation', () => {
   const { root, scope, edit, fail, storage, first } = fourCells();
   edit('merge', first, 'below');
   const neighbour = 'shape:right', frame = compositionModuleWindow(scope.getComposition(), neighbour);
@@ -119,7 +126,9 @@ test('deleting a spanning cell preserves its gap and live neighbouring artwork a
   presentation.imageModules.find(item => item.id === image).position.left += 10;
   editArtworkLayers(scope, profile, { type: 'delete', ids: [first] }, scope.getGeneration(), presentation);
   const after = structuredClone(scope.getComposition()); bounded(after);
-  assert.deepEqual(compositionModuleWindow(after, neighbour), frame);
+  const hole = compositionModuleWindow(before, first), gap = before.bento.gap;
+  assert.deepEqual(compositionModuleWindow(after, neighbour), { ...frame, left: hole.left, width: frame.width + hole.width + gap },
+    'the neighbour grows into the deleted column');
   const filled = compositionModuleWindow(after, neighbour), artwork = compositionModuleWindow(after, image);
   assert.equal(artwork.width, filled.width);
   assert.ok(Math.abs(artwork.left - (filled.left + 10 * filled.width / frame.width)) < 1e-9, 'live content placement remains unchanged');
