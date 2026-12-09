@@ -118,7 +118,8 @@ function decodeCanvas(canvas, content) {
 }
 
 // ----------------------------------------------------------------- cells ---
-const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine'];
+const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine',
+  'profileCard'];
 
 function encodeCell(cell, index, links) {
   const link = has(cell, 'content') ? cell.content === null ? null : links.find(item => item.id === cell.content) : undefined;

@@ -707,3 +707,15 @@ test('camera points set from the Scapes page belong to that scape and leave the 
   assert.throws(() => store.updateSpaceCameraPoints(FIRST_COMPOSITION_ID, { points: [{ ...points.points[0], view: { left: 0, top: 0, width: 0, height: 1 } }], startId: null }), /camera point/);
   assert.equal(store.updateSpaceCameraPoints('missing', points), false);
 });
+
+test('the Profile page is one landing scape, a bento that starts with the profile card in its largest cell', () => {
+  const { store, storage } = fixture();
+  assert.equal(store.createLanding(), 'composition:landing');
+  assert.equal(store.createLanding(), 'composition:landing', 'a second request keeps the one landing');
+  const landing = store.readComposition('composition:landing');
+  assert.equal(landing.name, 'Landing');
+  assert.equal(landing.draft.cells.filter(cell => cell.profileCard === true).length, 1);
+  assert.equal(landing.draft.surfaceOpacity, 0);
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
+  assert.deepEqual(reopened.listCompositions().map(item => item.id).filter(id => id === 'composition:landing'), ['composition:landing']);
+});

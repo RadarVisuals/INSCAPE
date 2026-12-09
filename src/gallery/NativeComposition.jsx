@@ -4,5 +4,6 @@ import { useCompositionPresentation } from '../studio/composition/CompositionPre
 export default function NativeComposition({ composition, interactive, layoutWidth, paintScale }) {
   const context = useCompositionPresentation();
   return <CompositionDocumentCanvas composition={composition} layoutWidth={layoutWidth} paintScale={paintScale}
+    profileAddress={context?.snapshot?.profileAddress} interactive={interactive}
     onOpenSource={interactive ? context?.onOpenSource : undefined} />;
 }
