@@ -4,7 +4,7 @@ import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READ
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
 import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
-import { validTextModules, projectTextModules, restoreTextModules, exact } from '../text/domain/article.js';
+import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
@@ -103,7 +103,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -126,6 +126,7 @@ export function validCompositionArtwork(value, published = false) {
     || !validArtworkLayers(value.artworkLayers, value, published)
     || ['surface', 'frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
+    || Object.hasOwn(value, 'font') && value.font !== null && !ARTICLE_FONTS.some(font => font.id === value.font)
     || ['surfaceOpacity', 'frameOpacity'].some(key => Object.hasOwn(value, key) && !number(value[key], 0, 1))
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'

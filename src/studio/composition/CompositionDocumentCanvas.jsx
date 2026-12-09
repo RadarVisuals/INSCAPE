@@ -212,7 +212,8 @@ export default function CompositionDocumentCanvas({
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
               {cell.profileCard && <div className="composition-document-cell-profile">
                 <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
-                  identityPresentation={composition.identityPresentation} interactive={interactive} /></Suspense></div>}
+                  identityPresentation={composition.identityPresentation} font={composition.font}
+                  interactive={interactive} /></Suspense></div>}
             </section>
             {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

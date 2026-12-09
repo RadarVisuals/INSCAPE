@@ -1,4 +1,5 @@
 @import '../../profile/visitorFonts.css';
+@import '../text/fonts.css';
 
 /* The Profile page card inside a bento cell. Every size follows the cell's
    shorter side, so the card keeps its proportions in any cell and zoom. */
@@ -31,6 +32,7 @@
 .composition-profile-card .visitor-copy { min-width: 0; max-height: 100%; overflow: hidden; overflow-wrap: anywhere; }
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
+  font-family: var(--card-heading-font, inherit);
   font-size: clamp(12px, 10cqmin, 62px); line-height: 1.194; letter-spacing: -.0323em; font-weight: 435;
 }
 .composition-profile-card .visitor-role {

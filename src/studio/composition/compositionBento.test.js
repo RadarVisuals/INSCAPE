@@ -467,7 +467,7 @@ test('size, gutter, margin and radius refit the closed grid and survive publicat
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null, font: null });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });
@@ -863,4 +863,16 @@ test('empty space cells keep their place on a wide page and drop out when stacke
   assert.ok(ids(4000).includes(empty));
   assert.ok(!ids(375).includes(empty));
   assert.equal(ids(375).length, draft.cells.length - 1);
+});
+
+test('the page font is a known font or the Inscape default, and new text starts in it', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { compositionTextDefaults } = await import('./compositionTextDefaults.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento');
+  const styled = setCompositionBentoSettings(draft, { font: 'literata', backgroundColor: '#102030' });
+  assert.equal(styled.font, 'literata');
+  assert.equal(compositionBentoSettings(styled).backgroundColor, '#102030');
+  assert.equal(compositionTextDefaults(styled, styled.cells[0].id, 'dark').font, 'literata');
+  assert.throws(() => setCompositionBentoSettings(draft, { font: 'comic' }), /available font/);
+  assert.equal(compositionTextDefaults(setCompositionBentoSettings(styled, { font: null }), null, 'dark').font, undefined);
 });

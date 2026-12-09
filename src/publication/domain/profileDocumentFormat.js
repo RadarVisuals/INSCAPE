@@ -80,6 +80,7 @@ function encodeCanvas(content) {
     Object.assign(canvas, { x: left, y: top, width, height });
   }
   if (has(content, 'backgroundColor')) canvas.background = content.backgroundColor;
+  if (has(content, 'font')) canvas.font = content.font;
   const surface = { ...(has(content, 'surface') && { color: content.surface }), ...(has(content, 'surfaceOpacity') && { opacity: content.surfaceOpacity }) };
   if (Object.keys(surface).length) canvas.surface = surface;
   const border = { ...(has(content, 'showFrame') && { visible: content.showFrame }), ...(has(content, 'frameColor') && { color: content.frameColor }),
@@ -93,9 +94,10 @@ function encodeCanvas(content) {
 }
 function decodeCanvas(canvas, content) {
   object(canvas, 'canvas');
-  if (!allowedKeys(canvas, [], ['x', 'y', 'width', 'height', 'background', 'surface', 'frame', 'innerLines', 'bento'])) fail('Unknown field in canvas.');
+  if (!allowedKeys(canvas, [], ['x', 'y', 'width', 'height', 'background', 'font', 'surface', 'frame', 'innerLines', 'bento'])) fail('Unknown field in canvas.');
   if (has(canvas, 'width')) content.canvas.area = { left: canvas.x, top: canvas.y, width: canvas.width, height: canvas.height };
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
+  if (has(canvas, 'font')) content.font = canvas.font;
   if (canvas.surface) {
     if (!allowedKeys(canvas.surface, [], ['color', 'opacity'])) fail('Unknown field in canvas.surface.');
     if (has(canvas.surface, 'color')) content.surface = canvas.surface.color;

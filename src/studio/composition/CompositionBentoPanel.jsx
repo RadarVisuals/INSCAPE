@@ -8,6 +8,7 @@ import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import CommittedColourControls, { CommittedOpacityControl } from '../colour/CommittedColourControls.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
+import { ARTICLE_FONTS } from '../text/domain/article.js';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
 const Field = ({ label, prefix, value, onChange, min, max, placeholder, optional = false, title, commit = false, preview }) => {
@@ -183,9 +184,33 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
           })}
         </fieldset>
       </fieldset>
+      <PageStyle {...{ settings, change, blocked }} />
       {error && <p role="alert">{error}</p>}
     </div>
   </div>;
+}
+// The maker's own page: the colour around the bento and the font of headings.
+function PageStyle({ settings, change, blocked }) {
+  const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
+  const color = settings.backgroundColor || (mode === 'light' ? '#dedbd3' : '#171717');
+  const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
+    onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
+    onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
+  const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
+  return <fieldset disabled={blocked}><legend>Page</legend>
+    <FieldRow label="Colour">
+      <EditorToolbarPopover label="Page colour" className="composition-bento-color" disabled={blocked}
+        trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+          <span>{color.slice(1).toUpperCase()}</span></>}>
+        <strong>Page colour</strong><CommittedColourControls {...controls} variant="inspector" />
+        {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
+      </EditorToolbarPopover>
+    </FieldRow>
+    <FieldRow label="Font">
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
+        value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
+    </FieldRow>
+  </fieldset>;
 }
 function NewLayout({ composition, settings, setSettings, seed, variant, setVariant, generate, blocked }) {
   const empty = !composition.cells.length, range = compositionLayoutCountRange(composition);

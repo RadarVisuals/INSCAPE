@@ -24,11 +24,12 @@ export function changeTextFrames(store, profile, expected, presentation, frames,
   return next;
 }
 
-export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', appearance } = {}) {
+export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', font, appearance } = {}) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
   if ((draft.texts?.length || 0) >= MAX_TEXT_MODULES) throw new Error(`At most ${MAX_TEXT_MODULES} Text modules are supported.`);
   const item = { id: `text:${crypto.randomUUID()}`, article: createArticle(), visibility };
+  if (font) item.article.font = font;
   if (appearance) item.article.appearance = { ...item.article.appearance, ...appearance };
   const next = { ...draft, texts: [...(draft.texts || []), item] };
   const presentation = createTextPresentation(item.id, draft.texts?.length || 0);

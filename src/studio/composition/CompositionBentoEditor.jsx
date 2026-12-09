@@ -270,7 +270,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           {cell.profileCard && <div className="composition-bento-profile-card" style={{ left, top,
             width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
-              identityPresentation={composition.identityPresentation} interactive={false} /></Suspense>
+              identityPresentation={composition.identityPresentation} font={composition.font}
+              interactive={false} /></Suspense>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />

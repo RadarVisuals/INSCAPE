@@ -27,6 +27,7 @@ function publication() {
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].profileCard = true;
+  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233' });
   const { version: _version, ...content } = bento;
   const first = collection.compositions[0].content;
   content.texts = first.texts;
@@ -58,6 +59,8 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   const main = file.compositions.find(item => item.id === 'composition:main');
   assert.equal(main.content, undefined);
   assert.equal(main.artworkLayers, undefined);
+  assert.equal(main.canvas.font, 'cormorant', 'the maker\'s font is kept');
+  assert.equal(main.canvas.background, '#112233');
   const images = main.layers.filter(layer => layer.type === 'image');
   assert.deepEqual(images.map(layer => layer.asset.media.url), ['https://assets.example/work.png', 'https://assets.example/detail.png']);
   assert.deepEqual(images[1].frame, { x: 500, y: 20, width: 400, height: 300 });
