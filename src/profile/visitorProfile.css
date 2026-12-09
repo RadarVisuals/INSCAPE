@@ -276,3 +276,10 @@
   .visitor-more { display: block; }
   .visitor-more > button { display: grid; place-items: center; width: 40px; height: 40px; }
 }
+/* A scape with the profile card replaces the plain card as the landing. */
+.visitor-landing {
+  min-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar)); padding: 52px 24px 80px;
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start;
+}
+.visitor-landing[tabindex='-1']:focus { outline: none; }
+.visitor-landing .composition-document-viewport { width: min(1280px, 100%); }

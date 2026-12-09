@@ -7,10 +7,12 @@ import { readGalleryView, rememberGalleryView } from '../app/navigation/galleryV
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
+import { landingEntry } from './landingEntry.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
+const VisitorLanding = lazy(() => import('./VisitorLanding.jsx'));
 
 export default function ProfileOverview({ document: publication, section, account, ownerDestinations,
   onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview,
@@ -18,7 +20,8 @@ export default function ProfileOverview({ document: publication, section, accoun
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
   const works = section === 'Gallery', writing = section === 'Writing';
-  const snapshot = useMemo(() => works ? publishedPresentationSnapshot(publication) : null, [publication, works]);
+  const snapshot = useMemo(() => writing ? null : publishedPresentationSnapshot(publication), [publication, writing]);
+  const landing = section === 'Profile' ? landingEntry(snapshot) : null;
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
     layout: 'work', selectedId: null, cardSize: 2, viewportSize: 65,
@@ -42,7 +45,8 @@ export default function ProfileOverview({ document: publication, section, accoun
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {section}.</p>}>
       {section !== 'Profile' && <StartupDestinationReady />}
-      {writing ? <PublishedWriting /> : <>{!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
+      {writing ? <PublishedWriting /> : landing ? <VisitorLanding snapshot={snapshot} entry={landing} /> : <>
+          {!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}
             view={{ layout: gallery.layout, viewportSize: gallery.viewportSize }} onViewChange={changeGallery} cardSize={gallery.cardSize} cameraMemory={cameraMemory}
