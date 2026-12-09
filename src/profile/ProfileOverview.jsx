@@ -12,12 +12,13 @@ import './visitorProfile.css';
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 
-export default function ProfileOverview({ document: publication, works, writing, account, ownerDestinations,
+export default function ProfileOverview({ document: publication, section, account, ownerDestinations,
   onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview,
   onOpenWriting, onConnect, onDisconnect, onReturn }) {
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
-  const snapshot = useMemo(() => works && !writing ? publishedPresentationSnapshot(publication) : null, [publication, works, writing]);
+  const works = section === 'Gallery', writing = section === 'Writing';
+  const snapshot = useMemo(() => works ? publishedPresentationSnapshot(publication) : null, [publication, works]);
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
     layout: 'work', selectedId: null, cardSize: 2, viewportSize: 65,
@@ -31,16 +32,16 @@ export default function ProfileOverview({ document: publication, works, writing,
   const [toolbarHost, setToolbarHost] = useState(null);
   const [cameraMemory] = useState(() => ({ cameras: new Map() }));
   const entries = snapshot?.entries || [];
-  const current = writing ? 'Writing' : works ? 'Gallery' : 'Profile';
   const selectedId = gallery.selectedId;
   return <div className="visitor-publication" data-section={writing ? 'writing' : works ? 'works' : 'profile'}>
     <VisitorLightField onSettled={setFieldReady} />
-    <PublicWorkspaceHeader model={model} account={account} current={current} toolbarRef={works && !writing ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
+    <PublicWorkspaceHeader model={model} account={account} current={section}
+      toolbarRef={works ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
       onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
       onConnect={onConnect} onDisconnect={onDisconnect} />
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
-    <Suspense fallback={<p role="status">Opening {current}.</p>}>
-      {current !== 'Profile' && <StartupDestinationReady />}
+    <Suspense fallback={<p role="status">Opening {section}.</p>}>
+      {section !== 'Profile' && <StartupDestinationReady />}
       {writing ? <PublishedWriting /> : <>{!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readApplicationRoute, applicationRouteUrl, resolveApplicationDestination, disconnectRoute, studioOrigin } from './applicationNavigation.js';
+import {
+  readApplicationRoute, applicationRouteUrl, resolveApplicationDestination, disconnectRoute, studioOrigin, publicSection,
+} from './applicationNavigation.js';
 const A = '0x1111111111111111111111111111111111111111';
 const B = '0x2222222222222222222222222222222222222222';
 const signedOut = { status: 'complete', profileAddress: null, ownershipVerified: false };
@@ -149,4 +151,10 @@ test('the Writing room of the Studio opens only for its owner and keeps the open
   const url = applicationRouteUrl({ href: 'https://inscape.test/?view=' + A }, writingRoute);
   assert.equal(url, '/?view=' + A + '&tab=studio-writing&article=article%3Aabc');
   assert.deepEqual(route('?view=' + A + '&tab=studio-writing&article=bad id'), { kind: 'profile', address: A, studioWriting: true });
+});
+
+test('one public section follows from each public destination', () => {
+  const sections = [{}, { canvas: true }, { canvas: true, target: { moduleId: 'm' } }, { writing: true }]
+    .map(intent => publicSection(resolveApplicationDestination({ kind: 'profile', address: A, ...intent }, signedOut)));
+  assert.deepEqual(sections, ['Profile', 'Gallery', 'Gallery', 'Writing']);
 });

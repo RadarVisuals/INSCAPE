@@ -15,18 +15,19 @@ export default function ProfileDocumentPreview({ document: input, entry, account
   const document = useMemo(() => assertValidProfileDocument(input), [input]);
   const target = useMemo(() => resolvePublicCanvasTarget(document, entry?.target), [document, entry?.target]);
   const unavailableTarget = Boolean(entry?.target && !target);
-  const gallery = entry?.surface === 'canvas' && !entry.target;
-  const writing = entry?.surface === 'writing';
   // Without a deep link the visitor view opens the first composition.
   const shown = useMemo(() => {
     const entries = publishedCompositions(document);
     const entry = entries.find(item => item.id === target?.compositionId) || entries[0];
     return entry ? compositionDocument(document, entry) : null;
   }, [document, target]);
-  const overview = !shown || entry && ((!target && entry.surface !== 'canvas') || unavailableTarget);
+  // A Gallery deep link opens its composition in the visitor view instead.
+  const section = entry?.section === 'Gallery' && entry.target ? 'Profile' : entry?.section || 'Profile';
+  const overview = !shown || entry && (section !== 'Profile' || !target);
   return <Suspense fallback={<main className="public-shell" role="status">Opening publication…</main>}>
-    {(overview || gallery || writing)
-      ? <ProfileOverview key={document.profile.address} document={document} works={gallery} writing={writing}
+    {overview
+      ? <ProfileOverview key={document.profile.address} document={document}
+          section={section}
           unavailableTarget={unavailableTarget}
           {...{ account, ownerDestinations, onReturnToSpace, onOpenOverview,
             onOpenCanvas, onOpenWriting, onReturn, onConnect, onDisconnect }} />

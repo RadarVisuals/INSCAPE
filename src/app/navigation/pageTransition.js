@@ -1,5 +1,5 @@
 import { createContext, startTransition, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { resolveApplicationDestination } from './applicationNavigation.js';
+import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
 
 export const PageTransition = createContext(null);
 
@@ -32,8 +32,7 @@ export function usePageTransition(authority) {
     const to = resolveApplicationDestination(next, account.current);
     const commit = () => setRoute(next);
     const publicTabChange = from.kind === 'public' && to.kind === 'public'
-      && (Boolean(from.canvas) !== Boolean(to.canvas) || Boolean(from.writing) !== Boolean(to.writing)
-        || from.target?.moduleId !== to.target?.moduleId);
+      && (publicSection(from) !== publicSection(to) || from.target?.moduleId !== to.target?.moduleId);
     const managerChange = from.kind === 'studio' && to.kind === 'studio'
       && Boolean(from.canvas) !== Boolean(to.canvas);
     const pageChanges = from.kind !== to.kind || publicTabChange || managerChange;
@@ -50,7 +49,8 @@ export function usePageTransition(authority) {
     const ticket = { ready, route: next, authority: account.current };
     const resumeStudio = from.kind === 'public' && !from.target && isStudio(to) && !to.worksEditorId
       && !next.reviewPublication;
-    const returnToProfile = isStudio(from) && to.kind === 'public' && !to.canvas && !to.writing && !to.target;
+    const returnToProfile = isStudio(from) && to.kind === 'public'
+      && publicSection(to) === 'Profile' && !to.target;
     const types = [resumeStudio || returnToProfile ? 'studio-page' : 'destination-handoff'];
     if (publicTabChange && !from.target && !to.target) types.push('public-tabs');
     const transition = document.startViewTransition({ types, update: () => {

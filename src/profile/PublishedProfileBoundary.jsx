@@ -65,7 +65,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
     profile: { avatarUrl, description: identity?.description, tags: identity?.tags || [] },
     links: (identity?.links || []).map(link => ({ ...link, kind: 'AUTHORED' })),
   };
-  const current = entry?.surface === 'writing' ? 'Writing' : entry?.surface === 'canvas' ? 'Gallery' : 'Profile';
+  const current = entry?.section || 'Profile';
   const unpublished = state?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE && !entry?.target;
   return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
     <PublicWorkspaceHeader model={model} account={account} current={current} {...header} />
