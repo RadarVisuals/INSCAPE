@@ -337,3 +337,4 @@
   background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer;
 }
 .studio-visitor-bar button:hover { background: color-mix(in srgb, var(--interface-ink) 8%, transparent); }
+.studio-profile-intro { margin: 0; color: var(--workflow-muted, inherit); }

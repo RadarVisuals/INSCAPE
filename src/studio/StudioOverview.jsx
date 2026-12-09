@@ -12,6 +12,10 @@ import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
+import StudioProfileRoom from './StudioProfileRoom.jsx';
+
+// Coming back from the editor opens the room the work was opened from.
+let lastRoom = 'scapes';
 
 const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.jsx'));
 const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
@@ -60,6 +64,8 @@ export default function StudioOverview({
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
+  const [room, setRoom] = useState(lastRoom);
+  const showRoom = next => { lastRoom = next; setRoom(next); };
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');
@@ -106,11 +112,10 @@ export default function StudioOverview({
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
     });
-    // The landing leads: it is the Profile page, not one work among the others.
     return [
       ...localSnapshot.entries.map(entry => toScape(entry, true)),
       ...publicEntries.filter(entry => !localIds.has(entry.id)).map(entry => toScape(entry, false)),
-    ].sort((a, b) => Number(b.landing) - Number(a.landing));
+    ];
   }, [localSnapshot, publicEntries]);
 
   const openEditor = id => {
@@ -183,7 +188,8 @@ export default function StudioOverview({
       />
       <main className="studio-overview">
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current="scapes" onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
+        <StudioRooms current={room} onScapes={() => showRoom('scapes')} onProfile={() => showRoom('profile')}
+          onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && (
@@ -199,13 +205,18 @@ export default function StudioOverview({
           </p>
         )}
         <CompositionSources snapshot={localSnapshot}>
-          <StudioScapes
-            scapes={scapes}
-            actions={actions}
-            canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
-            onNew={() => setDialog({ kind: 'new' })}
-            onReview={review}
-          />
+          {room === 'profile' ? (
+            <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
+              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS} />
+          ) : (
+            <StudioScapes
+              scapes={scapes.filter(scape => !scape.landing)}
+              actions={actions}
+              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
+              onNew={() => setDialog({ kind: 'new' })}
+              onReview={review}
+            />
+          )}
         </CompositionSources>
       </main>
 

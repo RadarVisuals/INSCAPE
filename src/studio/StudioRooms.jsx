@@ -4,12 +4,12 @@ const rooms = [
   { label: 'Scapes', key: 'scapes' },
   { label: 'Library', key: 'library' },
   { label: 'Writing', key: 'writing' },
-  { label: 'Profile', soon: 'Design the front of your profile card. Coming after the alpha.' },
+  { label: 'Profile', key: 'profile' },
 ];
 
 // The rooms of the Studio, shared by the Scapes overview and the Library.
-export default function StudioRooms({ current, onScapes, onLibrary, onWriting }) {
-  const open = { scapes: onScapes, library: onLibrary, writing: onWriting };
+export default function StudioRooms({ current, onScapes, onLibrary, onWriting, onProfile }) {
+  const open = { scapes: onScapes, library: onLibrary, writing: onWriting, profile: onProfile };
   return (
     <nav className="studio-rooms" aria-label="Studio">
       {rooms.map(room =>

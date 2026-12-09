@@ -70,7 +70,7 @@ function ScapeMenu({ scape, actions, onClose }) {
   );
 }
 
-function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
+export function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef(null);
   const status = statusText(scape);
@@ -183,12 +183,6 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
               title={actions.canPublish ? 'Publish changed scapes to your Gallery' : 'Connect this profile to publish'}
               onClick={() => actions.publish()}>
               Publish
-            </button>
-          )}
-          {!allScapes.some(scape => scape.landing) && (
-            <button type="button" className="studio-quiet-button" disabled={!canCreate}
-              title="A bento with your profile card that visitors see first" onClick={actions.createLanding}>
-              Make your Profile page
             </button>
           )}
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
