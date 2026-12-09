@@ -114,3 +114,14 @@ test('automatic Metadata sizing preserves a short Display Module match while man
   assert.equal(clampEditorWindowHeight(160, 120, 500), 160);
   assert.equal(clampEditorWindowHeight(160, 120, 500, { minimum: 180 }), 180);
 });
+
+test('a resize stopped by the minimum size still ends on a grid line', () => {
+  const frame = { left: 0, top: 0, width: 480, height: 480 };
+  const bounds = { left: -1000, top: -1000, right: 1000, bottom: 1000 };
+  const grid = (axis, side, value) => Math.round(value / 24) * 24;
+  // 180 is not a whole number of 24px cells: the edge must stop at 192.
+  const right = resizeSpaceWindow(frame, 'e', { x: -400, y: 0 }, { width: 180, height: 24 }, bounds, grid);
+  assert.equal(right.width, 192);
+  const left = resizeSpaceWindow(frame, 'w', { x: 400, y: 0 }, { width: 180, height: 24 }, bounds, grid);
+  assert.deepEqual([left.left, left.width], [288, 192]);
+});

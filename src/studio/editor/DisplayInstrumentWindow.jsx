@@ -257,9 +257,18 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
   };
   const resizeTo = (origin, edge, delta, altKey) => {
     const sizeScale = anchored ? camera.scale : 1;
-    const next = (resizeTarget?.resizeCorner || resizeSpaceWindow)({ ...origin, width: origin.width / sizeScale, height: origin.height / sizeScale }, edge, delta,
-      { width: (resizeTarget?.minimumWidth ?? minimumWidth) / sizeScale, height: (resizeTarget?.minimumHeight ?? minimumHeight) / sizeScale }, bounds,
-      resizeTarget?.constrainFrame ? undefined : (axis, side, value) => placement.edge(axis, side, value, origin, altKey) ?? snapSpaceCoordinate(value, snapToGrid && !altKey));
+    const resize = resizeTarget?.resizeCorner || resizeSpaceWindow;
+    const start = { ...origin, width: origin.width / sizeScale, height: origin.height / sizeScale };
+    const minimum = {
+      width: (resizeTarget?.minimumWidth ?? minimumWidth) / sizeScale,
+      height: (resizeTarget?.minimumHeight ?? minimumHeight) / sizeScale,
+    };
+    // Snapping converts between Space and screen with the frame that is on
+    // screen now. The gesture's start frame would shift the grid once the
+    // moving left or top edge has left its starting position.
+    const snap = (axis, side, value) => placement.edge(axis, side, value, current, altKey)
+      ?? snapSpaceCoordinate(value, snapToGrid && !altKey);
+    const next = resize(start, edge, delta, minimum, bounds, resizeTarget?.constrainFrame ? undefined : snap);
     if (preserveAuthoredLayout) {
       if (!delta.x) { next.left = frame.left; next.width = frame.width; }
       if (!delta.y) { next.top = frame.top; next.height = frame.height; }

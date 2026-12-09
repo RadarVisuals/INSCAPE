@@ -1017,3 +1017,16 @@ test('fractional shared edges retain their resize handles and preserve adjoining
   assert.ok(compositionBentoDividers(value).some(d => d.before.includes(a) && d.after.includes(b)));
   scope.release();
 });
+
+test('a smaller gap pulls neighbouring cells together, down to touching at 0', () => {
+  const { scope, edit, ids } = staggeredCells(24);
+  const window = id => compositionModuleWindow(scope.getComposition(), id);
+  edit('settings', { gap: 0 });
+  assert.equal(window(ids[1]).left, window(ids[0]).left + window(ids[0]).width);
+  assert.equal(window(ids[2]).top, window(ids[0]).top + window(ids[0]).height);
+  closed(scope.getComposition());
+  edit('settings', { gap: 24 });
+  assert.equal(window(ids[1]).left, window(ids[0]).left + window(ids[0]).width + 24);
+  closed(scope.getComposition());
+  scope.release();
+});
