@@ -44,6 +44,14 @@ import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { relativeLuminance } from '../../ui/colorContrast.js';
+
+// A maker's own page colour keeps the alignment grid faint, light page or dark.
+const pageGridInk = page => {
+  if (!page) return null;
+  const channels = [1, 3, 5].map(offset => parseInt(page.slice(offset, offset + 2), 16));
+  return relativeLuminance(channels) > 0.4 ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.08)';
+};
 
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
 const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
@@ -473,7 +481,7 @@ export function SpaceSession({
                   />
                   <SpaceAlignmentGrid
                     spacing={spacePreferences.gridSpacing}
-                    color={spacePreferences.gridColor}
+                    color={spacePreferences.gridColor || pageGridInk(spaceController.draft.backgroundColor)}
                     mode={spacePreferences.gridMode}
                   />
                   <EditorModules

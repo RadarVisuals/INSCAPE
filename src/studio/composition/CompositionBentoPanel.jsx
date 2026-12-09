@@ -9,6 +9,21 @@ import CommittedColourControls, { CommittedOpacityControl } from '../colour/Comm
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
+import { COMPOSITION_STARTERS, applyCompositionStarter, starterLayout } from './compositionStarters.js';
+
+// A small picture of a ready-made start: its page colour and its tiles.
+function StarterSketch({ starter }) {
+  const { rectangles } = starterLayout(starter);
+  return <svg aria-hidden="true" viewBox={`0 0 ${starter.width} ${starter.height}`}>
+    <rect width={starter.width} height={starter.height} fill={starter.page.backgroundColor} />
+    {rectangles.map((r, index) => {
+      const [, , , , role, , color] = starter.cells[index];
+      const fill = role === 'card' ? '#8a8a8a' : role === 'empty' ? 'none' : color;
+      return <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={starter.radius} fill={fill}
+        stroke={role === 'empty' ? '#8a8a8a' : 'none'} strokeWidth={6} strokeDasharray={role === 'empty' ? '24 18' : undefined} />;
+    })}
+  </svg>;
+}
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
 const Field = ({ label, prefix, value, onChange, min, max, placeholder, optional = false, title, commit = false, preview }) => {
@@ -90,7 +105,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
   </>;
 }
 
-export default function CompositionBentoPanel({ composition, onClose, run, generate, blocked, navigationTop, previewSettings, cancelPreview }) {
+export default function CompositionBentoPanel({ composition, onClose, run, generate, applyStarter, blocked, navigationTop, previewSettings, cancelPreview }) {
   const panel = useRef(null), empty = !composition.cells.length;
   const [mode, setMode] = useState(empty ? 'new' : 'current');
   const [firstSeed] = useState(() => Math.floor(Math.random() * 4294967296));
@@ -121,7 +136,7 @@ export default function CompositionBentoPanel({ composition, onClose, run, gener
       <Control aria-pressed={mode === 'new'} onClick={() => { cancelPreview(); setMode('new'); }}>New layout</Control>
     </div>
     {mode === 'current' && !empty ? <CurrentGrid {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-      : <NewLayout {...{ composition, blocked, variant, setVariant, generate }} settings={proposalSettings} setSettings={setProposalSettings} seed={(firstSeed + variant) >>> 0} />}
+      : <NewLayout {...{ composition, blocked, variant, setVariant, generate, applyStarter }} settings={proposalSettings} setSettings={setProposalSettings} seed={(firstSeed + variant) >>> 0} />}
   </ToolPanel>;
 }
 function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview }) {
@@ -212,31 +227,45 @@ function PageStyle({ settings, change, blocked }) {
     </FieldRow>
   </fieldset>;
 }
-function NewLayout({ composition, settings, setSettings, seed, variant, setVariant, generate, blocked }) {
+function NewLayout({ composition, settings, setSettings, seed, variant, setVariant, generate, applyStarter, blocked }) {
   const empty = !composition.cells.length, range = compositionLayoutCountRange(composition);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
+  const starter = COMPOSITION_STARTERS.find(item => item.id === starterId);
   const change = patch => { setSettings(current => ({ ...current, ...patch })); setError(''); };
   const proposal = useMemo(() => {
     try {
       // Validate the actual placement of existing content, not just empty tiles.
-      const candidate = applyCompositionLayout(composition, settings, seed), area = candidate.canvas.area;
+      const candidate = starter ? applyCompositionStarter(composition, starter.id) : applyCompositionLayout(composition, settings, seed);
+      const area = candidate.canvas.area;
       return { cells: candidate.cells.map(cell => {
         const frame = compositionModuleWindow(candidate, cell.id);
         return { ...frame, left: frame.left - area.left, top: frame.top - area.top, radius: cell.radius };
       }) };
     } catch (failure) { return { error: failure.message }; }
-  }, [composition, settings, seed]);
+  }, [composition, settings, seed, starter]);
   return <form className="composition-bento-settings" onSubmit={event => {
-    event.preventDefault(); try { generate(settings, seed); setError(''); } catch (failure) { setError(failure.message); }
+    event.preventDefault();
+    try {
+      if (starter) applyStarter(starter.id); else generate(settings, seed);
+      setError('');
+    } catch (failure) { setError(failure.message); }
   }}>
     <div className="composition-bento-scroll">
-      <fieldset disabled={blocked} aria-label="New layout">
+      <fieldset disabled={blocked}><legend>Start from</legend>
+        <div className="composition-bento-starters">{COMPOSITION_STARTERS.map(item => <button key={item.id} type="button"
+          className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
+          onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
+          <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
+        {starter && <p className="composition-bento-starter-note">{starter.description} Your page colour and font change with it.</p>}
+      </fieldset>
+      <fieldset disabled={blocked} aria-label="New layout" hidden={Boolean(starter)}>
+        <legend>Or generate</legend>
         <FieldRow label="Cells">
           <Field label="Columns" prefix="Cols" min={1} max={range.max} value={settings.columns} onChange={columns => change({ columns })} />
           <Field label="Rows" prefix="Rows" min={1} max={range.max} value={settings.rows} onChange={rows => change({ rows })} />
         </FieldRow>
         <GeometryFields {...{ settings, change }} disabled={blocked} />
-        {proposal.cells && <svg className="composition-bento-preview" role="img" aria-label={`${settings.columns} columns, ${settings.rows} rows preview`} viewBox={`0 0 ${settings.width} ${settings.height}`}>
+        {proposal.cells && !starter && <svg className="composition-bento-preview" role="img" aria-label={`${settings.columns} columns, ${settings.rows} rows preview`} viewBox={`0 0 ${settings.width} ${settings.height}`}>
           {proposal.cells.map((r, index) => <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={r.radius} />)}
         </svg>}
         <div className="composition-bento-fields">
@@ -246,7 +275,8 @@ function NewLayout({ composition, settings, setSettings, seed, variant, setVaria
       </fieldset>
       <footer className="composition-bento-footer">
         {(error || proposal.error) && <p role="alert">{error || proposal.error}</p>}
-        <Control type="submit" data-primary disabled={blocked || !proposal.cells}>{empty ? 'Create Bento' : 'Replace layout'}</Control>
+        <Control type="submit" data-primary disabled={blocked || !proposal.cells}>
+          {starter ? `Use ${starter.label}` : empty ? 'Create Bento' : 'Replace layout'}</Control>
       </footer>
     </div>
   </form>;

@@ -125,6 +125,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const run = (action, args) => {
     cancelPreview(); flush(); store.editBento(action, args, store.getGeneration());
   };
+  const replaceLayout = apply => {
+    cancelPreview(); flush(); apply(); context.leaveCell(false); view.setSelection([]);
+    requestAnimationFrame(() => { if (store.isCurrent()) navigation.navigatorHome(); });
+  };
   const perform = action => { try { action(); setError(''); } catch (failure) { setError(failure.message); } };
   const cancel = useCallback(() => gestures.cancel(), [gestures]);
   useEffect(() => {
@@ -393,10 +397,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           </div>}
     </div>}
     {context.bentoOpen && !disabled && <CompositionBentoPanel {...{ composition, blocked, run, previewSettings, cancelPreview }} navigationTop={view.navigationTop}
-      onClose={() => context.setBentoOpen(false)} generate={(settings, seed) => {
-        cancelPreview(); flush(); store.generateCellLayout(settings, seed, store.getGeneration()); context.leaveCell(false); view.setSelection([]);
-        requestAnimationFrame(() => { if (store.isCurrent()) navigation.navigatorHome(); });
-      }} />}
+      onClose={() => context.setBentoOpen(false)}
+      generate={(settings, seed) => replaceLayout(() => store.generateCellLayout(settings, seed, store.getGeneration()))}
+      applyStarter={id => replaceLayout(() => store.applyStarter(id, store.getGeneration()))} />}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} selectionEnabled active /></Suspense>}

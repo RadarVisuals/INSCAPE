@@ -1,6 +1,7 @@
 import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
+import { applyCompositionStarter } from './compositionStarters.js';
 import { editCellSlides, slideIndex, slideKey, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
@@ -191,6 +192,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Close and reopen the layout generator to try again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Bento cell layout', undefined, { moveContents: true });
+    },
+    applyStarter(id, expectedGeneration) {
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return mutate(value => applyCompositionStarter(value, id), 'Start from a ready-made Bento', undefined, { moveContents: true });
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');

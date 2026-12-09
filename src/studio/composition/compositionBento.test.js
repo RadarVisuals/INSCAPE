@@ -896,3 +896,37 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.throws(() => setCompositionCellHref(draft, id, 'javascript:alert(1)'), /https/);
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
+
+test('each ready-made start builds a closed, publishable page with its own style, and one Undo returns', async () => {
+  const { COMPOSITION_STARTERS } = await import('./compositionStarters.js');
+  const { compositionBentoDividers } = await import('./compositionBento.js');
+  for (const starter of COMPOSITION_STARTERS) {
+    const { scope } = fixture(4, 7), before = structuredClone(scope.getComposition());
+    scope.applyStarter(starter.id, scope.getGeneration());
+    const value = scope.getComposition();
+    bounded(value);
+    assert.equal(value.cells.length, starter.cells.length);
+    assert.equal(value.backgroundColor, starter.page.backgroundColor);
+    assert.equal(value.font, starter.page.font);
+    assert.equal(value.cells.filter(cell => cell.profileCard).length, 1, 'one profile card');
+    const swipes = value.cells.filter(cell => cell.swipeLink);
+    assert.equal(new Set(swipes.map(cell => cell.swipeLink)).size, swipes.length ? 1 : 0, 'swipe cells turn together');
+    assert.ok(swipes.every(cell => cell.slides.length === 2));
+    assert.ok(compositionBentoDividers(value).length > 0, 'the cells share lines, so edges move together');
+    assert.ok(projectCompositionEditorDocument(value), 'the start can be published');
+    assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
+    scope.release();
+  }
+});
+
+test('a ready-made start keeps cells with work and refuses when there is more work than room', async () => {
+  const { scope } = fixture(4, 7);
+  const cell = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
+  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) };
+  const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
+  scope.applyStarter('photographer', scope.getGeneration());
+  assert.ok(scope.getCells().some(item => item.members.includes(image)), 'the work stays in a cell');
+  assert.throws(() => scope.applyStarter('unknown', scope.getGeneration()), /available start/);
+  scope.release();
+});
