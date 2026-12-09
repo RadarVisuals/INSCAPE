@@ -5,10 +5,11 @@ import ProfileCardContent, { ProfileCardModel } from '../../profile/ProfileCardC
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import './compositionProfileCard.css';
 
-// The Profile page's own card as one bento tile. A published page hands over
+// The profile as one bento tile, in the tile's own shape and the page's ink.
+// It shows the Profile page card's content. A published page hands over
 // the model it already built; the Studio builds it from the live profile and
 // the draft's identity settings.
-export default function CompositionProfileCard({ address, identityPresentation, font = null, interactive = true }) {
+export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -17,7 +18,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const model = provided || built;
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
-  return <div className="composition-profile-card" style={family ? { '--card-heading-font': `'${family}'` } : undefined}>
+  return <div className="composition-profile-card" style={{ '--tile-ink': ink, ...(family && { '--card-heading-font': `'${family}'` }) }}>
     <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} />
   </div>;
 }

@@ -16,6 +16,7 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionTextPreview from './CompositionTextPreview.jsx';
 import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
+import { profileTileInk } from './profileTileInk.js';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -222,7 +223,7 @@ export default function CompositionDocumentCanvas({
               {cell.profileCard && <div className="composition-document-cell-profile">
                 <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                   identityPresentation={composition.identityPresentation} font={composition.font}
-                  interactive={interactive} /></Suspense></div>}
+                  ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive} /></Suspense></div>}
             </section>
             {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

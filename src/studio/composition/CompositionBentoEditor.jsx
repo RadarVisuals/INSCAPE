@@ -29,6 +29,7 @@ import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
+import { profileTileInk } from './profileTileInk.js';
 import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
@@ -298,7 +299,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
               identityPresentation={composition.identityPresentation} font={composition.font}
-              interactive={false} /></Suspense>
+              ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false} /></Suspense>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
