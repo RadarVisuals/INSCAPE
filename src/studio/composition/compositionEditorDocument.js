@@ -137,10 +137,12 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine']) || cellIds.has(cell.id)
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard'])
+      || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
+      || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
     || Object.hasOwn(cell, 'clipContent') && typeof cell.clipContent !== 'boolean'
       || Object.hasOwn(cell, 'content') && cell.content !== null && !value.links?.some(link => link.id === cell.content)

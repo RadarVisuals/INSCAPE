@@ -147,6 +147,14 @@ export function setCompositionCellClip(value, id, clipContent) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, clipContent } : cell) };
 }
 
+// Only one cell carries the profile card; it is stored only while shown.
+export function setCompositionCellProfileCard(value, id, shown) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the profile card.');
+  return { ...value, cells: value.cells.map(({ profileCard, ...cell }) => shown && cell.id === id
+    ? { ...cell, profileCard: true } : cell) };
+}
+
 export function setCompositionCellSingleLine(value, id, singleLine) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   if (typeof singleLine !== 'boolean') throw new Error('Choose whether to keep text on one line.');

@@ -4,6 +4,8 @@ import CompositionOverviewPreview from '../gallery/CompositionOverviewPreview.js
 import './studioScapes.css';
 
 function statusText(scape) {
+  if (scape.landing) return scape.published ? 'Your Profile page' + (scape.draft ? ', with a draft on this device' : '')
+    : 'Profile page draft on this device';
   if (scape.published && scape.draft) return 'In Gallery, with a draft on this device';
   return scape.published ? 'In Gallery' : 'Draft on this device';
 }
@@ -36,7 +38,8 @@ function ScapeMenu({ scape, actions, onClose }) {
       }}
     >
       <button type="button" role="menuitem" onClick={run(() => actions.edit(scape))}>Edit</button>
-      <button type="button" role="menuitem" onClick={run(() => actions.view(scape))}>View</button>
+      <button type="button" role="menuitem" onClick={run(() => actions.view(scape))}>
+        {scape.landing ? 'View as visitor' : 'View'}</button>
       {scape.draft && (
         <>
           <button type="button" role="menuitem" onClick={run(() => actions.cameraPoints(scape))}>Camera points</button>
@@ -60,7 +63,7 @@ function ScapeMenu({ scape, actions, onClose }) {
           title={actions.canRemovePublished ? undefined : 'Gallery could not be checked yet'}
           onClick={run(() => actions.removeFromGallery(scape))}
         >
-          Remove from Gallery
+          {scape.landing ? 'Unpublish Profile page' : 'Remove from Gallery'}
         </button>
       )}
     </div>
@@ -72,7 +75,7 @@ function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
   const menuButton = useRef(null);
   const status = statusText(scape);
   return (
-    <li className="studio-scape" data-selected={selected || undefined}>
+    <li className="studio-scape" data-selected={selected || undefined} data-landing={scape.landing || undefined}>
       <button
         type="button"
         className="studio-scape-thumbnail"
@@ -105,6 +108,7 @@ function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
           />
         )}
         <span className="studio-scape-name" title={scape.name}>{scape.name}</span>
+        {scape.landing && <span className="studio-scape-tag">Profile page</span>}
         {!selecting && (
           <div className="studio-scape-more">
             <button
@@ -179,6 +183,12 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
               title={actions.canPublish ? 'Publish changed scapes to your Gallery' : 'Connect this profile to publish'}
               onClick={() => actions.publish()}>
               Publish
+            </button>
+          )}
+          {!allScapes.some(scape => scape.landing) && (
+            <button type="button" className="studio-quiet-button" disabled={!canCreate}
+              title="A bento with your profile card that visitors see first" onClick={actions.createLanding}>
+              Make your Profile page
             </button>
           )}
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>

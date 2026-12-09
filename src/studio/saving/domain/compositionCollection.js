@@ -4,6 +4,8 @@ import { assertValidStudioDraft, createBlankCompositionDraft, STUDIO_DRAFT_VERSI
 
 export const COMPOSITION_COLLECTION_TYPE = 'inscape-local-compositions';
 export const FIRST_COMPOSITION_ID = 'composition:main';
+// The one scape that is the artist's Profile page instead of a Gallery work.
+export const LANDING_ID = 'composition:landing';
 export const MAX_COMPOSITIONS = 30;
 export const MAX_COMPOSITION_INTRODUCTION = 280;
 export const COMPOSITION_COLLECTION_LIMIT = MAX_COMPOSITIONS * STUDIO_LIMITS.maxJsonBytes;

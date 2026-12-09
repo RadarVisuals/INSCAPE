@@ -1,15 +1,4 @@
-@font-face {
-  font-family: 'Visitor Google Sans';
-  src: url('/assets/visitor/google-sans-latin-ext.woff2') format('woff2');
-  font-style: normal; font-weight: 100 1000; font-display: swap;
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1EFF, U+2020, U+20A0-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Visitor Google Sans';
-  src: url('/assets/visitor/google-sans-latin.woff2') format('woff2');
-  font-style: normal; font-weight: 100 1000; font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+@import './visitorFonts.css';
 :root {
   /* The static field and its animated lights share the same palette. */
   --field-tint: rgb(0 0 0 / 12%);
@@ -276,3 +265,15 @@
   .visitor-more { display: block; }
   .visitor-more > button { display: grid; place-items: center; width: 40px; height: 40px; }
 }
+/* A scape with the profile card replaces the plain card as the landing. */
+/* The landing fits the screen whole, centred, at the scape's own proportions. */
+.visitor-landing {
+  --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
+  min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
+}
+.visitor-landing[tabindex='-1']:focus { outline: none; }
+.visitor-landing .composition-document-viewport {
+  width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
+}
+@media (max-width: 700px) { .visitor-landing { padding: 16px; } }
