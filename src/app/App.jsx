@@ -11,10 +11,10 @@ import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
-import { reportControlledError } from './diagnostics.js';
 import AlphaSupportPanel from './support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
-import { createStandaloneWalletLoader, hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
+import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
+import useStandaloneWallet from './useStandaloneWallet.js';
 import { normalizeProfileAddress } from '../library/config.js';
 
 const CurationPage = lazy(() => import('../library/CurationPage.jsx'));
@@ -24,11 +24,9 @@ const PublicationConfirmation = lazy(() => import('../publication/PublicationCon
 
 function App() {
   const desktopContextMenuRef = useRef(null);
-  const standaloneWalletSessionRef = useRef(null);
   const openingMenu = useRef(null);
   const [readyDestinationKey, setReadyDestinationKey] = useState(null);
   const interfaceRef = useRef(null);
-  const [standaloneSignInActive, setStandaloneSignInActive] = useState(false);
   const [galleryActive, setGalleryActive] = useState(false);
   const [publicationConfirmation, setPublicationConfirmation] = useState(null);
   const visitorWalletConnected = useWalletStore((state) => state.isWalletConnected);
@@ -38,13 +36,11 @@ function App() {
   const verifiedOwnerProfileAddress = useWalletStore((state) => state.hostProfileAddress);
   const authorityLifecycleStatus = useWalletStore((state) => state.authorityLifecycleStatus);
   const initializationError = useWalletStore((state) => state.initializationError);
-  const initWallet = useWalletStore((state) => state.initWallet);
-  const beginWalletTransition = useWalletStore((state) => state.beginWalletTransition);
-  const scheduleWalletRelease = useWalletStore((state) => state.scheduleWalletRelease);
   const [restoringSession] = useState(() => window.parent !== window || hasPersistedStandaloneConnection());
   const navigation = useApplicationNavigation({ restoringSession, status: authorityLifecycleStatus,
     profileAddress: verifiedOwnerProfileAddress, signedInAddress: connectedProfileAddress, ownershipVerified });
-  const { destination, beginDisconnect } = navigation;
+  const { destination } = navigation;
+  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone } = useStandaloneWallet(navigation);
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -120,81 +116,6 @@ function App() {
     // around the brand on every load.
     (focusTarget || node).focus({ preventScroll: true, focusVisible: false });
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
-
-  useEffect(() => {
-    if (window.parent !== window) {
-      initWallet();
-      return () => scheduleWalletRelease();
-    }
-
-    const loader = createStandaloneWalletLoader({
-          initializeWallet: initWallet,
-          disposeWallet: () => useWalletStore.getState().disposeWallet(),
-          beginWalletTransition,
-          onSignInClose: () => setStandaloneSignInActive(false),
-          onError: (error) => reportControlledError('standalone-wallet-connect', error)
-    });
-    standaloneWalletSessionRef.current = loader;
-    if (hasPersistedStandaloneConnection()) {
-      void loader.getSession().catch((error) => {
-        if (standaloneWalletSessionRef.current !== loader) return;
-        useWalletStore.getState().disposeWallet();
-        reportControlledError('standalone-wallet-setup', error);
-      });
-    } else {
-      // Fresh visitors can enter without downloading a connector runtime.
-      useWalletStore.getState().disposeWallet();
-    }
-
-    return () => {
-      if (standaloneWalletSessionRef.current === loader) {
-        standaloneWalletSessionRef.current = null;
-      }
-      loader.release();
-    };
-  }, [beginWalletTransition, initWallet, scheduleWalletRelease]);
-
-  useEffect(() => {
-    if (standaloneSignInActive && visitorWalletConnected && authorityLifecycleStatus === 'complete') {
-      setStandaloneSignInActive(false);
-    }
-  }, [authorityLifecycleStatus, standaloneSignInActive, visitorWalletConnected]);
-
-  const visitProfile = navigation.visitProfile;
-
-  const requestStandaloneSignIn = useCallback(() => {
-    if (window.parent !== window) return;
-    const loader = standaloneWalletSessionRef.current;
-    if (!loader) return;
-    setStandaloneSignInActive(true);
-    void loader.getSession().then((session) => {
-      if (!session) { setStandaloneSignInActive(false); return null; }
-      return session.showSignIn();
-    }).catch((error) => {
-      setStandaloneSignInActive(false);
-      reportControlledError('standalone-wallet-sign-in', error);
-    });
-  }, []);
-
-  const disconnectStandalone = useCallback(() => {
-    const finish = beginDisconnect();
-    if (!finish) return;
-    if (window.parent !== window) {
-      useWalletStore.getState().disposeWallet();
-      finish(true);
-      return;
-    }
-    const loader = standaloneWalletSessionRef.current;
-    if (!loader) { finish(false); return; }
-    void loader.getSession().then(async (session) => {
-      if (!session) { finish(false); return; }
-      await session.disconnect();
-      finish(true);
-    }).catch((error) => {
-      finish(false);
-      reportControlledError('standalone-wallet-disconnect', error);
-    });
-  }, [beginDisconnect]);
 
   const ownerDestinations = connectedProfileAddress ? {
     Profile: () => navigation.openOverview(connectedProfileAddress),
@@ -284,7 +205,7 @@ function App() {
             onReviewReplacement={ownViewedProfile ? () => navigation.openStudio(viewedProfileAddress, { reviewPublication: true }) : undefined}
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
-            onVisitProfile={visitProfile}
+            onVisitProfile={navigation.visitProfile}
             entry={{ section, target: destination.target }}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             onOpenCanvas={() => navigation.openCanvas(viewedProfileAddress)}
