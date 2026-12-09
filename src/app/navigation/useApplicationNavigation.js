@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { applicationRouteUrl, disconnectRoute, readApplicationRoute, resolveApplicationDestination, studioOrigin } from './applicationNavigation.js';
-import { useGalleryStudioMotion } from './galleryStudioMotion.js';
+import { usePageTransition } from './pageTransition.js';
 
 export default function useApplicationNavigation(authority) {
   const [route, setRoute] = useState(() => readApplicationRoute(window.location));
   const current = useRef(route);
   const departureGuard = useRef(null);
   const disconnecting = useRef(false);
-  const motion = useGalleryStudioMotion(authority);
-  const { changeRoute } = motion;
+  const transition = usePageTransition(authority);
+  const { changeRoute } = transition;
   const destination = resolveApplicationDestination(route, authority);
 
   const historyIndex = useRef(window.history.state?.inscapeIndex ?? 0);
@@ -144,5 +144,5 @@ export default function useApplicationNavigation(authority) {
     };
   }, [authority, navigate]);
   const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Studio';
-  return { departureGuard, motion, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
+  return { departureGuard, transition, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
 }

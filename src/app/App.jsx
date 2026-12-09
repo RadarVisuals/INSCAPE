@@ -6,8 +6,7 @@ import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
 import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
-import { GalleryStudioMotion } from './navigation/galleryStudioMotion.js';
-import GalleryStudioStage from './navigation/GalleryStudioStage.jsx';
+import { PageTransition } from './navigation/pageTransition.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
@@ -84,7 +83,7 @@ function App() {
     : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
-  const { chrome } = navigation.motion;
+  const { chrome } = navigation.transition;
   const onDestinationReady = useCallback((ready = true) => {
     if (!ready) {
       setReadyDestinationKey(current => current === destinationKey ? null : current);
@@ -96,7 +95,7 @@ function App() {
   const entryDestinationReady = showStartveilSignIn || (destination.kind !== 'pending'
     && readyDestinationKey === destinationKey);
   const opening = revealStage === 'complete' && !standaloneSignInActive && destination.kind !== 'entry'
-    && !navigation.motion.journey && !entryDestinationReady;
+    && !entryDestinationReady;
   const openingProfile = useRef(false);
   useLayoutEffect(() => {
     const wasOpening = openingProfile.current;
@@ -241,7 +240,7 @@ function App() {
           /> : null;
 
   return (
-    <GalleryStudioMotion.Provider value={navigation.motion}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
+    <PageTransition.Provider value={navigation.transition}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
       <div
         className="application-world"
         data-visible={interfaceVisible || undefined}
@@ -290,7 +289,6 @@ function App() {
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
       </StartupDestinationBoundary>
       </StartupDestinationContext.Provider>
-      <GalleryStudioStage />
       {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <Suspense fallback={null}>
         <PublicationConfirmation confirmation={publicationConfirmation} onClose={() => {
           setPublicationConfirmation(null);
@@ -305,7 +303,7 @@ function App() {
         onRevealInterface={() => setRevealStage('interface')}
         onComplete={() => setRevealStage('complete')}
       />}
-    </div></GalleryStudioMotion.Provider>
+    </div></PageTransition.Provider>
   );
 }
 
