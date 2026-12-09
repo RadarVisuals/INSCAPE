@@ -1,45 +1,53 @@
-import { compositionModuleWindow, compositionCellSizeLimits } from './compositionEditorDocument.js';
-import { pushCompositionBentoCell, compositionBentoSettings, compositionCellFrames } from './compositionBento.js';
-import { stopCompositionCellFrame } from './compositionCellPush.js';
+import { compositionModuleWindow } from './compositionEditorDocument.js';
+import { compositionBentoDividers, resizeCompositionBento } from './compositionBento.js';
 
+// A closed grid resizes a cell only by moving a line it shares with its
+// neighbours: one side grows exactly as much as the other shrinks.
+const SIDES = { w: ['x', 'after'], e: ['x', 'before'], n: ['y', 'after'], s: ['y', 'before'] };
+export function compositionCellDivider(value, id, side) {
+  const [axis, role] = SIDES[side] || [];
+  return axis ? compositionBentoDividers(value).find(d => d.axis === axis && d[role].includes(id)) || null : null;
+}
+// The cell's movable sides, in the order a corner handle resolves them.
+export const compositionCellResizableSides = (value, id) => ['n', 'e', 's', 'w']
+  .filter(side => compositionCellDivider(value, id, side));
+
+const sideFor = (value, id, axis) => {
+  const [trailing, leading] = axis === 'x' ? ['e', 'w'] : ['s', 'n'];
+  return compositionCellDivider(value, id, trailing) ? trailing : compositionCellDivider(value, id, leading) ? leading : null;
+};
 export function compositionCellSizeControl(value, id, axis) {
   const frame = compositionModuleWindow(value, id), size = axis === 'x' ? 'width' : 'height';
-  if (!frame || !value.cells.some(cell => cell.id === id)) return null;
-  const limits = compositionCellSizeLimits(value, id);
-  return { value: frame[size], min: Math.ceil(limits[axis === 'x' ? 'minimumWidth' : 'minimumHeight']),
-    max: Math.floor(limits[axis === 'x' ? 'maximumWidth' : 'maximumHeight']) };
+  const side = frame && value.cells.some(cell => cell.id === id) && sideFor(value, id, axis);
+  if (!side) return null;
+  const d = compositionCellDivider(value, id, side), trailing = side === 'e' || side === 's';
+  const grow = position => trailing ? frame[size] + position - d.position : frame[size] - position + d.position;
+  return { value: frame[size], side, min: Math.min(grow(d.min), grow(d.max)), max: Math.max(grow(d.min), grow(d.max)) };
 }
 export function setCompositionCellSize(value, id, dimensions) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   let next = value;
-  for (const [size, axis, direction] of [['width', 'x', 'right'], ['height', 'y', 'bottom']]) {
+  for (const [size, axis] of [['width', 'x'], ['height', 'y']]) {
     if (dimensions[size] === undefined) continue;
     const control = compositionCellSizeControl(next, id, axis), requested = dimensions[size];
+    if (!control) throw new Error(`This cell has no neighbour to share its ${size} with.`);
     if (!Number.isFinite(requested) || requested < control.min || requested > control.max)
       throw new Error('Cell ' + size + ' must be between ' + control.min + ' and ' + control.max + ' px.');
-    const frame = compositionModuleWindow(next, id), rounded = Math.round(requested);
-    if (rounded !== frame[size]) next = pushCompositionBentoCell(next, id, { ...frame, [size]: rounded }, direction);
+    const d = compositionCellDivider(next, id, control.side), change = Math.round(requested) - control.value;
+    if (change) next = resizeCompositionBento(next, d.id, d.position + (['e', 's'].includes(control.side) ? change : -change));
   }
   return next;
 }
-// Opposite edges stay fixed. Corner gestures resolve each axis independently.
-export function resizeCompositionCell(value, id, edge, dx, dy, push = true) {
+// Each side of the handle moves its shared line; outer sides do not move.
+export function resizeCompositionCell(value, id, edge, dx, dy) {
   if (!['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge) || !Number.isFinite(dx) || !Number.isFinite(dy))
     throw new Error('Choose a cell resize handle.');
   let next = value;
-  for (const [axis, position, size, leading, trailing, delta, before, after] of [
-    ['x', 'left', 'width', 'w', 'e', dx, 'left', 'right'], ['y', 'top', 'height', 'n', 's', dy, 'top', 'bottom'],
-  ]) {
-    if (!edge.includes(leading) && !edge.includes(trailing)) continue;
-    const control = compositionCellSizeControl(next, id, axis);
-    if (!control) throw new Error('Select an available cell.');
-    const frame = compositionModuleWindow(next, id), fromStart = edge.includes(leading);
-    const length = Math.max(control.min, Math.min(control.max, Math.round(frame[size] + (fromStart ? -delta : delta))));
-    if (length === frame[size]) continue;
-    let requested = { ...frame, [size]: length,
-      [position]: frame[position] + (fromStart ? frame[size] - length : 0) };
-    if (!push) requested = stopCompositionCellFrame(compositionCellFrames(next), id, frame, requested, compositionBentoSettings(next).gap);
-    next = pushCompositionBentoCell(next, id, requested, fromStart ? before : after);
+  for (const side of edge) {
+    const d = compositionCellDivider(next, id, side);
+    if (!d) throw new Error('This side of the cell is the outer edge. Resize the whole Bento instead.');
+    const delta = side === 'e' || side === 'w' ? dx : dy;
+    if (Math.round(delta)) next = resizeCompositionBento(next, d.id, d.position + delta);
   }
   return next;
 }

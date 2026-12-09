@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
+import { createCompositionEditorScope } from './compositionEditorScope.js';
+import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
+import { compositionModuleWindow } from './compositionEditorDocument.js';
+import { compositionBentoSettings } from './compositionBento.js';
+import { compositionCellResizableSides } from './compositionCellSizing.js';
+import { addTextModule } from '../text/textSession.js';
+
+const profile = '0x' + '9'.repeat(40);
+function fixture(columns = 2, rows = 2) {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  const scope = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
+  scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, columns, rows }, 7, scope.getGeneration());
+  return { scope, storage, edit: (action, ...args) => scope.editBento(action, args, scope.getGeneration()) };
+}
+// Every cell plus its trailing gap fills the room inside the margin exactly.
+function closed(value) {
+  const { width, height, gap, padding } = compositionBentoSettings(value);
+  const frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
+  assert.equal(frames.reduce((sum, r) => sum + (r.width + gap) * (r.height + gap), 0),
+    (width - padding * 2 + gap) * (height - padding * 2 + gap));
+}
+
+test('splitting halves a cell, keeps the grid closed and the canvas size, in one Undo', () => {
+  const { scope, edit } = fixture(), before = structuredClone(scope.getComposition()), id = before.cells[0].id;
+  const original = compositionModuleWindow(before, id);
+  edit('splitCell', id, 'x', 'shape:half');
+  const after = scope.getComposition(), left = compositionModuleWindow(after, id), right = compositionModuleWindow(after, 'shape:half');
+  closed(after); assert.deepEqual(after.canvas.area, before.canvas.area);
+  assert.equal(left.width + 24 + right.width, original.width);
+  assert.equal(right.left, left.left + left.width + 24); assert.equal(right.height, original.height);
+  edit('splitCell', 'shape:half', 'y', 'shape:quarter'); closed(scope.getComposition());
+  assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
+  scope.release();
+});
+
+test('resizing the whole Bento scales every cell and its contents instead of adding empty space', () => {
+  const { scope, edit } = fixture(), before = structuredClone(scope.getComposition()), id = before.cells[0].id;
+  const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(id, candidate, options) };
+  const text = addTextModule(target, profile, { frame: compositionModuleWindow(before, id), cellId: id });
+  edit('resizeFrame', 'e', 480, 0);
+  const after = scope.getComposition(); closed(after);
+  assert.equal(after.canvas.area.width, before.canvas.area.width + 480);
+  const cell = compositionModuleWindow(after, id), words = compositionModuleWindow(after, text);
+  assert.ok(cell.width > compositionModuleWindow(before, id).width, 'cells take the new room');
+  assert.ok(words.left >= cell.left && words.left + words.width <= cell.left + cell.width, 'contents stay inside');
+  scope.release();
+});
+
+test('only shared sides can be dragged; an outer side explains itself', () => {
+  const { scope, edit } = fixture(1, 2), [top, bottom] = scope.getCells().map(cell => cell.id);
+  assert.deepEqual(compositionCellResizableSides(scope.getComposition(), top), ['s']);
+  assert.deepEqual(compositionCellResizableSides(scope.getComposition(), bottom), ['n']);
+  assert.throws(() => edit('resizeCell', top, 'e', 40, 0), /outer edge/);
+  scope.release();
+});

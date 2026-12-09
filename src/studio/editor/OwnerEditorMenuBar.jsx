@@ -80,7 +80,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         if (!creationBarVisible) onCreationBarChange(true);
         setInteractionTool('cell');
         hostRef.current?.focus({ preventScroll: true });
-      }, { disabled: blocked })] : []),
+      }, { disabled: blocked || cells.cells.length > 0 })] : []),
       command('size', 'Canvas size', () => setSizeOpen(true), { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],

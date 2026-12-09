@@ -30,7 +30,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const size = (axis, label) => {
     const control = compositionCellSizeControl(composition, cell.id, axis), key = axis === 'x' ? 'width' : 'height';
     return <CellNumber prefix={label} label={`Cell ${key}`} value={frame[key]} min={control?.min || frame[key]} max={control?.max || frame[key]}
-      disabled={blocked || !control} title={'Resizes this cell and pushes neighbours without changing their sizes'}
+      disabled={blocked || !control} title={control ? 'Moves the line this cell shares with its neighbour' : 'This side is the outer edge of the Bento'}
       onChange={value => run('cellSize', [cell.id, { [key]: value, ...(ratio ? axis === 'x' ? { height: Math.round(value / ratio) } : { width: Math.round(value * ratio) } : {}) }])} />;
   };
   const selectMember = id => { if (cell.slides) context.store.showSlide(cell.id, slideOf(cell, id)); context.store.setEditingCell(cell.id); view.selectLayers([id], false, null); };
@@ -52,7 +52,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="space-inspector-row"><span>Size</span><div className="space-inspector-fields">{size('x', 'W')}
       <button type="button" className="workflow-tactile-control" aria-label="Keep cell proportions" aria-pressed={Boolean(ratio)} title={ratio ? 'Unlink width and height' : 'Link width and height'}
         disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
-    <p className="space-inspector-muted">Resize this cell; neighbours move aside and keep their size.</p>
+    <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
     <label className="space-inspector-check" title="Your profile card fills this cell; one cell can show it">

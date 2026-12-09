@@ -1,4 +1,4 @@
-import { canvasArea, validCanvasArea, resizeCanvasArea } from '../saving/domain/canvasArea.js';
+import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
   validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
@@ -63,12 +63,27 @@ export function pushCompositionBentoCell(value, id, frame, direction) {
   const area = containCompositionFrames(canvasArea(value.canvas), frames, padding);
   return applyCompositionBentoFrames({ ...value, canvas: { ...value.canvas, area } }, frames);
 }
-export function resizeCompositionBentoFrame(value, edge, dx, dy) {
-  if (!['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge) || !Number.isFinite(dx) || !Number.isFinite(dy))
-    throw new Error('Choose a Bento frame edge.');
-  const requested = resizeCanvasArea(canvasArea(value.canvas), edge, { x: dx, y: dy });
-  const area = containCompositionFrames(requested, compositionCellFrames(value), compositionBentoSettings(value).padding);
-  return { ...value, canvas: { ...value.canvas, area } };
+// The space the cells share: the frame minus its margin, plus one trailing gap,
+// so every cell with its own trailing gap tiles it exactly.
+const room = (area, padding, gap) => ({ left: area.left + padding, top: area.top + padding,
+  width: area.width - 2 * padding + gap, height: area.height - 2 * padding + gap });
+
+// Fit the grid into a new frame, margin and gap. Every cell keeps its share of
+// the room and shared edges stay shared, so the grid never opens or overlaps.
+export function scaleCompositionBento(value, area, padding, gap) {
+  const old = compositionBentoSettings(value), from = room(canvasArea(value.canvas), old.padding, old.gap);
+  if (!validCanvasArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
+  const to = room(area, padding, gap);
+  if (to.width - gap <= 0 || to.height - gap <= 0) throw new Error('The outer margin leaves no room for the cells.');
+  const x = value => Math.round(to.left + (value - from.left) * to.width / from.width);
+  const y = value => Math.round(to.top + (value - from.top) * to.height / from.height);
+  const frames = compositionCellFrames(value).map(r => {
+    const left = x(r.left), top = y(r.top);
+    return { id: r.id, left, top, width: x(r.left + r.width + old.gap) - left - gap,
+      height: y(r.top + r.height + old.gap) - top - gap };
+  });
+  if (frames.some(r => r.width <= 0 || r.height <= 0)) throw new Error('There is not enough room for every cell.');
+  return applyCompositionBentoFrames({ ...value, bento: { gap, padding }, canvas: { ...value.canvas, area } }, frames);
 }
 export function setCompositionBentoSettings(value, settings) {
   const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = canvasArea(value.canvas);
@@ -94,26 +109,9 @@ export function setCompositionBentoSettings(value, settings) {
   // Appearance changes do not round or relayout authored rectangles.
   if (['width', 'height', 'gap', 'padding'].every(key => next[key] === old[key])) return { ...value, ...appearance,
     cells: changeRadius ? value.cells.map(cell => ({ ...cell, radius: next.radius })) : value.cells };
-  // Spacing changes move cells, while frame dimensions only change available space.
-  const offset = next.padding - old.padding;
-  let frames = compositionCellFrames(value).map(r => ({ ...r, left: r.left + offset, top: r.top + offset }));
-  if (next.gap !== old.gap) {
-    const original = compositionCellFrames(value);
-    for (const [position, size] of [['left', 'width'], ['top', 'height']]) {
-      const ordered = [...original].sort((a, b) => a[position] - b[position]);
-      for (const cell of ordered) {
-        const r = frames.find(item => item.id === cell.id);
-        for (const before of ordered) {
-          if (before[position] + before[size] > cell[position] + .001) continue;
-          const previous = frames.find(item => item.id === before.id);
-          r[position] = Math.max(r[position], previous[position] + previous[size] + next.gap);
-        }
-      }
-    }
-  }
-  const contained = containCompositionFrames(targetArea, frames, next.padding);
-  return applyCompositionBentoFrames({ ...value, ...appearance, bento: { gap: next.gap, padding: next.padding }, canvas: { ...value.canvas, area: contained },
-    cells: changeRadius ? value.cells.map(cell => ({ ...cell, radius: next.radius })) : value.cells }, frames);
+  // Size, margin and gap refit the closed grid, so a gap of 0 closes every seam.
+  const fitted = scaleCompositionBento(value, targetArea, next.padding, next.gap);
+  return { ...fitted, ...appearance, cells: changeRadius ? fitted.cells.map(cell => ({ ...cell, radius: next.radius })) : fitted.cells };
 }
 
 export function setCompositionCellRadius(value, id, radius) {

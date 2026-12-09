@@ -148,7 +148,9 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       else { chooseTool('select'); onCommand(command.id); }
     } });
   const addCommands = [...(cells ? [{ id: 'cell', label: 'Cell', shortcut: 'C',
-    disabled: cells.cells.length >= compositionLayoutCountRange(cells.store.getComposition()).max || Boolean(historyBlocked) }] : []), ...commands].map(adapt);
+    // A grid grows by splitting cells; drawing only starts the first one.
+    disabled: cells.cells.length > 0 || cells.cells.length >= compositionLayoutCountRange(cells.store.getComposition()).max
+      || Boolean(historyBlocked), reason: cells.cells.length > 0 ? 'Split a cell to add one' : undefined }] : []), ...commands].map(adapt);
   const shapeCommands = addCommands.filter(command => isShapeCommand(command.id))
     .map(command => command.id === 'shape' ? { ...command, shortcut: 'R' } : command);
   const selectedId = view.selection.length === 1 ? artworkModuleId(view.content, view.selection[0]) : null;

@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
-import { Image, Type, CornerDownRight, Grid2X2 } from 'lucide-react';
+import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2 } from 'lucide-react';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -13,9 +13,10 @@ import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
 import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
-import { compositionBentoSettings, resizeCompositionBentoFrame, setCompositionBentoSettings } from './compositionBento.js';
-import { compositionBentoKeyboardTarget } from './compositionBentoInsertion.js';
-import { createCellClusterGesture, createCompositionCellGesture } from './compositionCellGesture.js';
+import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
+import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBentoGrid.js';
+import { compositionCellResizableSides } from './compositionCellSizing.js';
+import { createCompositionCellGesture } from './compositionCellGesture.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
 import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.js';
 import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
@@ -102,9 +103,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       const block = view.layers.find(layer => layer.children?.includes(cellId));
       const cluster = !edge && view.selection.includes(cellId) && view.selection.length > 1
         ? [...new Set(view.selection.map(id => artworkModuleId(view.content, id)))] : !edge && block && block.id !== view.editingBlockId ? block.children : [];
-      const cellGesture = cluster.length > 1 ? createCellClusterGesture(origin, cluster, scale, gridSpacing) : drawing ? createCompositionCellDrawGesture(origin, cellId,
+      // Cells of a closed grid trade places one at a time; a group stays put.
+      if (cluster.length > 1) return;
+      if (drawing && origin.cells.length) throw new Error('Split a cell to add one.');
+      const cellGesture = drawing ? createCompositionCellDrawGesture(origin, cellId,
         { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale }, scale, selectedId, gridSpacing)
-        : cellId && createCompositionCellGesture(origin, cellId, edge, scale, gridSpacing);
+        : cellId && createCompositionCellGesture(origin, cellId, edge, scale, gridSpacing,
+          { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale });
       let moved = false, accepted = false, unlock, proposal;
       if (cellId) { context.leaveCell(false); if (!drawing) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
       target.focus({ preventScroll: true }); gestureHost.current = target;
@@ -121,10 +126,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               const args = [edge, delta.x / scale, delta.y / scale];
               proposal = { action: 'resizeFrame', args, next: resizeCompositionBentoFrame(origin, ...args), guides: [] };
             }
-            if (!proposal) {
-              if (drawing) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); }
-              return;
-            }
+            if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }
             const { next, guides } = proposal;
             const neighbourIds = origin.cells.filter(cell => {
               if (cell.id === cellId || cluster.includes(cell.id)) return false;
@@ -141,11 +143,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             setSnapGuides(guides.map(m => ({ ...m, rect: screenRect(m.rect), target: screenRect(m.target),
               value: m.value + offset[m.axis], targetEdge: m.targetEdge + offset[m.axis] })));
             setAreaPreview(next.canvas.area);
-            const layerTransforms = (proposal.action === 'placeCells' ? proposal.args[1] || [] : []).map(({ id, left, top }) => {
-              const frame = compositionModuleWindow(origin, id);
-              return [id, { scale: 1, x: left - frame.left, y: top - frame.top }];
-            });
-            view.setTransforms({ ...previous, ...Object.fromEntries(layerTransforms), ...Object.fromEntries(origin.cells.map(cell => [cell.id,
+            view.setTransforms({ ...previous, ...Object.fromEntries(origin.cells.map(cell => [cell.id,
               { scale: 1, x: 0, y: 0, frame: compositionModuleWindow(next, cell.id), cellMoveContents: true }])) });
             setError('');
           } catch (failure) { setError(failure.message); gestures.cancel(); }
@@ -263,7 +261,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
-          title="Drag to snap; stops at neighbours. Hold Shift to push, Alt to bypass snapping. Alt+Arrow moves 10 px; Alt+Shift+Arrow moves 50 px."
+          title="Drag onto another cell to swap places. Alt+Arrow swaps with the neighbouring cell."
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} bento cell`}
           onPointerDown={event => { if (event.target === event.currentTarget) start(event, cell.id); }}
 
@@ -276,15 +274,18 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }
             if (event.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
               event.preventDefault(); event.stopPropagation();
-              const side = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'top', ArrowDown: 'bottom' }[event.key];
-              const next = compositionBentoKeyboardTarget(composition, cell.id, side, event.shiftKey);
-              if (next) perform(() => run('moveCell', [cell.id, next]));
+              const r = compositionModuleWindow(composition, cell.id), reach = settings.gap + 1;
+              const point = { ArrowLeft: { x: r.left - reach, y: r.top + r.height / 2 }, ArrowRight: { x: r.left + r.width + reach, y: r.top + r.height / 2 },
+                ArrowUp: { x: r.left + r.width / 2, y: r.top - reach }, ArrowDown: { x: r.left + r.width / 2, y: r.top + r.height + reach } }[event.key];
+              const other = compositionCellAt(composition, point);
+              if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          {active && !previewing && ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button"
+          {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+            .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}
             aria-label={'Resize cell ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
-            title="Resize with snapping; stops at neighbours. Hold Shift to push, Alt for fine adjustment" onPointerDown={event => start(event, cell.id, edge)}
+            title="Drag the shared edge; the neighbouring cell gives or takes the space. Hold Alt to skip snapping" onPointerDown={event => start(event, cell.id, edge)}
             onKeyDown={event => {
               if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || blocked) return;
               event.preventDefault(); event.stopPropagation();
@@ -313,9 +314,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <span className="editor-object-toolbar-label">Cell</span>
             {!blocked && !previewing && <CellFillAction key={selected.id} id={selected.id} />}
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
-            <button className="editor-object-toolbar-button" type="button" aria-label="Add cell" title="Draw a cell (C)"
-              disabled={blocked || previewing || composition.cells.length >= compositionLayoutCountRange(composition).max}
-              onClick={() => perform(() => { cancelPreview(); flush(); context.leaveCell(false); view.setInteractionTool('cell'); hostRef.current?.focus({ preventScroll: true }); })}>+ Cell</button>
+            {[['x', 'Split into columns', Columns2], ['y', 'Split into rows', Rows2]].map(([axis, label, Icon]) =>
+              <button key={axis} className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label={label} title={label}
+                disabled={blocked || previewing || composition.cells.length >= compositionLayoutCountRange(composition).max}
+                onClick={() => perform(() => {
+                  const id = 'shape:' + crypto.randomUUID();
+                  run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
+                })}><Icon aria-hidden="true" /></button>)}
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>
