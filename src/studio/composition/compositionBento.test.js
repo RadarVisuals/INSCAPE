@@ -853,3 +853,14 @@ test('fractional shared edges retain their resize handles and preserve adjoining
   assert.ok(compositionBentoDividers(value).some(d => d.before.includes(a) && d.after.includes(b)));
   scope.release();
 });
+
+test('empty space cells keep their place on a wide page and drop out when stacked on a phone', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento');
+  const empty = draft.cells[1].id;
+  draft.shapes = draft.shapes.map(shape => shape.id === empty ? { ...shape, opacity: 0, grain: 0 } : shape);
+  const ids = width => compositionResponsiveLayout(draft, width).cells.map(cell => cell.id);
+  assert.ok(ids(4000).includes(empty));
+  assert.ok(!ids(375).includes(empty));
+  assert.equal(ids(375).length, draft.cells.length - 1);
+});

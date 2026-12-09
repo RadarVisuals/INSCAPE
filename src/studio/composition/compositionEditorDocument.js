@@ -2,7 +2,7 @@ import { validSlides, pruneSwipeLinks } from './cellSlides.js';
 import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH, responsiveCellImage, responsiveImageHeight, responsiveImageFrame,
   responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames } from './compositionResponsiveImages.js';
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
-import { validShapes, validShapeOutline, projectShapes, restoreShapes } from '../shape/shapes.js';
+import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
@@ -293,6 +293,10 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
   return next;
 }
 
+export function isEmptySpace(value, cell) {
+  const shape = value.shapes.find(item => item.id === cell.id);
+  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.content);
+}
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
@@ -317,7 +321,8 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   const stacked = Boolean(progressive && visible.some(cell => compositionModuleWindow(value, cell.id).width * scale < COMPOSITION_READING_WIDTH));
   let bottom = 0, rowTop = 0, column = 0, rowHeight = 0;
   const reflowed = mobile || stacked;
-  if (reflowed) visible = compositionReadingOrder(value, visible);
+  // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
+  if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
     const image = responsiveCellImage(value, cell);

@@ -12,7 +12,7 @@ import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
-import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
+import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace } from './compositionEditorDocument.js';
 import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBentoGrid.js';
 import { compositionCellResizableSides } from './compositionCellSizing.js';
@@ -287,6 +287,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
+          data-empty-space={isEmptySpace(composition, cell) || undefined}
           data-swipe-linked={linked || undefined} data-link-target={linking && linking !== cell.id || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title={linking ? 'Click to link swiping with this cell' : 'Drag onto another cell to swap places. Alt+Arrow swaps with the neighbouring cell.'}

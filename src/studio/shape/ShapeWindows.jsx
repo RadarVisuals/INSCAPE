@@ -8,7 +8,7 @@ import ShapeOutlineControls, { PatternNumber } from './ShapeOutlineControls.jsx'
 import ShapeEffectsControls from './ShapeEffectsControls.jsx';
 import { gridShapeFrame } from './gridShapeGeometry.js';
 import { memo, useCallback, useEffect, useMemo, useState, useId } from 'react';
-import { GripVertical } from 'lucide-react';
+import { GripVertical, BoxSelect } from 'lucide-react';
 import { EditorCellTools, useEditorCells, editorCellStructureActions } from '../composition/EditorCellsContext.jsx';
 import { COMPOSITION_CELL_LIMIT } from '../composition/compositionEditorDocument.js';
 import ShapeSurface from './ShapeSurface.jsx';
@@ -20,7 +20,7 @@ import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
 import { useSpaceHostView, useSpaceView, spaceModuleTransform, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
-import { createShapePresentation, MAX_SHAPES } from './shapes.js';
+import { createShapePresentation, MAX_SHAPES, isEmptyShape } from './shapes.js';
 import { addShape, editShape, prepareShapeResize } from './shapeSession.js';
 import '../editor/displayInstruments.css';
 import '../editor/moduleSurface.css';
@@ -84,6 +84,13 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     caption={kind === 'texture' ? 'Strength' : 'Opacity'} />;
   const fillButton = <ShapeFillButton fill={fill} opacity={painted.opacity} title={cell ? 'Cell fill' : kind === 'grid' ? 'Grid' : kind === 'texture' ? 'Texture' : 'Fill'}
     error={failure?.surface === 'color' && failure.message}>{opacity}</ShapeFillButton>;
+  // One click turns a cell into deliberate empty space; clicking again gives it a fill.
+  const empty = isEmptyShape(record);
+  const emptyLabel = empty ? 'Give this cell a fill' : 'Make this cell empty space';
+  const emptyButton = <button className="editor-object-toolbar-button" type="button" data-icon-only="true"
+    aria-label={emptyLabel} title={emptyLabel} aria-pressed={empty} disabled={disabled}
+    onClick={() => change(empty ? { opacity: 0.25 } : { opacity: 0, grain: 0, ...(record.outline && { outline: { ...record.outline, width: 0 } }) }, 'color')}>
+    <BoxSelect aria-hidden="true" /></button>;
   const shapeTools = !cell && <section key={record.id} className="shape-inspector-properties" data-space-inspection-target={record.id} aria-label={`${record.name} Shape settings`}>
     {!editable ? <p>Shape settings are unavailable while viewing this artwork.</p> : <>
       <div className="space-inspector-row"><span>Shape</span><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control"
@@ -121,7 +128,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     {cell && cellContext.innerLines && <p className="space-inspector-muted">Shared inner lines replace this outline.</p>}
     {(failure?.surface === 'color' || cell && failure?.surface === 'shape') && <p role="alert">{failure.message}</p>}
   </>;
-  useSpaceToolSource(record.id, { cellFill: cell ? fillButton : undefined, cell: cell ? tools => <EditorCellInspector key={record.id} {...tools} record={record} change={change}
+  useSpaceToolSource(record.id, { cellFill: cell ? <>{fillButton}{emptyButton}</> : undefined, cell: cell ? tools => <EditorCellInspector key={record.id} {...tools} record={record} change={change}
     disabled={disabled} appearance={appearance} effects={effects}
     innerLines={cellContext.innerLines && <ShapeOutlineControls label="Inner lines" outline={cellContext.innerLines} disabled={disabled}
       scopeKey={`${profileAddress}:${record.id}:inner-lines`} getVersion={() => store.getGeneration()}
