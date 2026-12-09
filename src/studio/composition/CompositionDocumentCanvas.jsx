@@ -5,7 +5,7 @@ import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, us
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
 import { useArticleFlow } from '../text/TextFrame.jsx';
-import { textAppearance, textOutputStyle, textWindowStyle } from '../text/domain/article.js';
+import { textAppearance, textOutputStyle, textWindowStyle, ARTICLE_FONTS } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { compositionPaintLayout, compositionPaintRectangle, projectCompositionLayout } from './compositionPaintLayout.js';
@@ -101,6 +101,7 @@ export default function CompositionDocumentCanvas({
   const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
+  const pageFont = ARTICLE_FONTS.find(font => font.id === composition.font)?.family;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
@@ -229,6 +230,8 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
+            {cell.captions?.[active] && <p className="composition-cell-caption"
+              style={{ zIndex: order.length + 3, fontSize: Math.max(11, 14 * paintScale), fontFamily: pageFont }}>{cell.captions[active]}</p>}
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain} scale={layout.scale}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"

@@ -100,7 +100,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
     </FieldRow>
     <RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
-    <RangeField label="Margin" numberLabel="Margin around the cells (px)" max={256} {...{ commit, getVersion, disabled }}
+    <RangeField label="Margin" numberLabel="Margin around the cells (px)" title={commit ? "Space around the cells. At 0 the published page runs edge to edge." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} />
   </>;
 }
@@ -211,6 +211,7 @@ function PageStyle({ settings, change, blocked }) {
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
     onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
+  const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
     <FieldRow label="Colour">
@@ -221,6 +222,17 @@ function PageStyle({ settings, change, blocked }) {
         {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
       </EditorToolbarPopover>
     </FieldRow>
+    <FieldRow label="Texture">
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
+        value={settings.texture?.kind || ''} options={textures}
+        onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
+    </FieldRow>
+    {settings.texture && <FieldRow label="Strength">
+      <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
+        key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
+        onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
+        onKeyUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })} />
+    </FieldRow>}
     <FieldRow label="Font">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
         value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />

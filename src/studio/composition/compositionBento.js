@@ -1,7 +1,7 @@
 import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
 import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
-  validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE } from './compositionEditorDocument.js';
+  validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE, validPageTexture } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
@@ -14,7 +14,7 @@ export function compositionBentoSettings(value) {
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
   return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
     surfaceOpacity: value.surfaceOpacity ?? 1, frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, surface: value.surface ?? null, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
-    font: value.font ?? null,
+    font: value.font ?? null, texture: value.texture ?? null,
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
 }
@@ -102,6 +102,8 @@ export function setCompositionBentoSettings(value, settings) {
   }
   if (next.font !== null && !ARTICLE_FONTS.some(font => font.id === next.font)) throw new Error('Choose an available font.');
   if (Object.hasOwn(settings, 'font')) appearance.font = next.font;
+  if (next.texture !== null && !validPageTexture(next.texture)) throw new Error('Choose film or concrete texture with a strength between 2 and 100%.');
+  if (Object.hasOwn(settings, 'texture')) appearance.texture = next.texture;
   if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Bento radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
   for (const [key, label] of [['surfaceOpacity', 'Bento fill'], ['frameOpacity', 'Bento outline']]) {

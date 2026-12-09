@@ -476,7 +476,7 @@ test('size, gutter, margin and radius refit the closed grid and survive publicat
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null, font: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null, font: null, texture: null });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });
@@ -928,5 +928,32 @@ test('a ready-made start keeps cells with work and refuses when there is more wo
   scope.applyStarter('photographer', scope.getGeneration());
   assert.ok(scope.getCells().some(item => item.members.includes(image)), 'the work stays in a cell');
   assert.throws(() => scope.applyStarter('unknown', scope.getGeneration()), /available start/);
+  scope.release();
+});
+
+test('a slide caption stays with its slide through add, remove and publish', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { editCellSlides, setCellCaption } = await import('./cellSlides.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento'), id = draft.cells[0].id;
+  const two = editCellSlides(draft, id, 'add');
+  const captioned = setCellCaption(setCellCaption(two, id, 1, '  Beelitz,   2019 '), id, 0, 'Doel');
+  assert.deepEqual(captioned.cells[0].captions, ['Doel', 'Beelitz, 2019']);
+  assert.ok(validCompositionArtwork(captioned));
+  assert.ok(projectCompositionEditorDocument(captioned), 'captions can be published');
+  assert.deepEqual(editCellSlides(captioned, id, 'remove').cells[0].captions, ['Doel'], 'a removed slide takes its caption along');
+  assert.equal('captions' in setCellCaption(captioned, id, 0, '').cells[0], true);
+  assert.equal('captions' in setCellCaption(setCellCaption(captioned, id, 0, ''), id, 1, '').cells[0], false, 'no empty captions are kept');
+  assert.throws(() => setCellCaption(two, id, 2, 'x'), /available slide/);
+  assert.throws(() => setCellCaption(two, id, 0, 'x'.repeat(81)), /80/);
+  assert.equal(validCompositionArtwork({ ...captioned, cells: captioned.cells.map((cell, i) => i ? cell : { ...cell, captions: ['a', 'b', 'c'] }) }), false);
+});
+
+test('a page texture is kept, and an unknown texture is refused', () => {
+  const { scope } = fixture(4, 7);
+  const value = setCompositionBentoSettings(scope.getComposition(), { texture: { kind: 'film', strength: 0.4 } });
+  assert.deepEqual(compositionBentoSettings(value).texture, { kind: 'film', strength: 0.4 });
+  assert.ok(validCompositionArtwork(value));
+  assert.throws(() => setCompositionBentoSettings(value, { texture: { kind: 'glitter', strength: 0.4 } }));
+  assert.equal(compositionBentoSettings(setCompositionBentoSettings(value, { texture: null })).texture, null);
   scope.release();
 });

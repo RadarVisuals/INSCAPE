@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
-import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink } from 'lucide-react';
+import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink, Captions } from 'lucide-react';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -12,7 +12,7 @@ import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
-import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace } from './compositionEditorDocument.js';
+import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace, CAPTION_LIMIT } from './compositionEditorDocument.js';
 import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBentoGrid.js';
 import { compositionCellResizableSides } from './compositionCellSizing.js';
@@ -28,6 +28,7 @@ import CompositionBentoPanel from './CompositionBentoPanel.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
+import PageTexture from './PageTexture.jsx';
 import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
@@ -54,22 +55,19 @@ function CellSlideActions({ cell, disabled, positions, showSlide, linking, onLin
         { 'aria-pressed': linking })}
   </>;
 }
-// The whole tile opens a link on the published page: a shop, site or mail.
-function CellLinkAction({ cell, disabled, onSave }) {
-  const label = cell.href ? `Tile opens ${cell.href}` : 'Make this tile a link';
-  const save = event => {
-    event.preventDefault();
-    if (onSave(new FormData(event.currentTarget).get('href'))) event.currentTarget.closest('[popover]')?.hidePopover();
-  };
-  return <EditorToolbarPopover label={label} disabled={disabled} className={cell.href ? 'is-active' : ''}
-    trigger={<ExternalLink aria-hidden="true" />}>
-    <form className="composition-bento-link-form" onSubmit={save}>
-      <strong>Tile link</strong>
-      <input aria-label="Tile link" name="href" type="text" inputMode="url" defaultValue={cell.href || ''}
-        placeholder="https://your-site.com or mailto:" autoFocus />
+// One short line per tile: its link, or the caption under the current slide.
+function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave }) {
+  const save = (event, text) => { if (onSave(text)) event.currentTarget.closest('[popover]')?.hidePopover(); };
+  return <EditorToolbarPopover label={label} disabled={disabled} className={value ? 'is-active' : ''}
+    trigger={<Icon aria-hidden="true" />}>
+    <form className="composition-bento-link-form" onSubmit={event => {
+      event.preventDefault(); save(event, new FormData(event.currentTarget).get('text'));
+    }}>
+      <strong>{title}</strong>
+      <input aria-label={title} name="text" type="text" inputMode={inputMode} maxLength={maxLength}
+        defaultValue={value || ''} placeholder={placeholder} autoFocus />
       <div className="composition-bento-link-actions">
-        {cell.href && <button type="button" className="workflow-tactile-control"
-          onClick={event => { if (onSave('')) event.currentTarget.closest('[popover]')?.hidePopover(); }}>Remove</button>}
+        {value && <button type="button" className="workflow-tactile-control" onClick={event => save(event, '')}>Remove</button>}
         <button type="submit" className="workflow-tactile-control">Save</button>
       </div>
     </form>
@@ -130,6 +128,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     requestAnimationFrame(() => { if (store.isCurrent()) navigation.navigatorHome(); });
   };
   const perform = action => { try { action(); setError(''); } catch (failure) { setError(failure.message); } };
+  const attempt = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const cancel = useCallback(() => gestures.cancel(), [gestures]);
   useEffect(() => {
     const blur = cancelPreview, visibility = () => { if (document.hidden) blur(); };
@@ -274,6 +273,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
+  const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   const selectedFrame = selected && compositionModuleWindow(painted, selected.id);
   const screen = selectedFrame && project(selectedFrame);
@@ -284,6 +284,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   return <>
+    <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
+      className="page-texture-editor" />
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
@@ -388,8 +390,14 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               showSlide={index => store.showSlide(selected.id, index)} linking={linking === selected.id}
               onLink={() => setLinking(linking ? null : selected.id)}
               onEdit={(...args) => perform(() => run('slides', [selected.id, ...args]))} />
-            <CellLinkAction key={selected.id + '-link'} cell={selected} disabled={blocked || previewing}
-              onSave={href => { try { run('cellHref', [selected.id, href]); setError(''); return true; } catch (failure) { setError(failure.message); return false; } }} />
+            <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
+              label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
+              title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
+              placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
+            <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
+              label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
+              value={selected.href} inputMode="url" placeholder="https://your-site.com or mailto:"
+              onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>

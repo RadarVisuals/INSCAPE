@@ -27,8 +27,9 @@ function publication() {
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].profileCard = true;
-  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233' });
+  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
+  bento.cells[2].captions = ['Doel, 2021'];
   const { version: _version, ...content } = bento;
   const first = collection.compositions[0].content;
   content.texts = first.texts;
@@ -62,7 +63,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(main.artworkLayers, undefined);
   assert.equal(main.canvas.font, 'cormorant', 'the maker\'s font is kept');
   assert.equal(main.canvas.background, '#112233');
+  assert.deepEqual(main.canvas.texture, { kind: 'concrete', strength: 0.3 });
   assert.equal(main.layers.filter(layer => layer.cell?.href === 'https://shop.example/prints').length, 1, 'a link tile is kept');
+  assert.equal(main.layers.filter(layer => layer.cell?.captions?.[0] === 'Doel, 2021').length, 1, 'a caption is kept');
   const images = main.layers.filter(layer => layer.type === 'image');
   assert.deepEqual(images.map(layer => layer.asset.media.url), ['https://assets.example/work.png', 'https://assets.example/detail.png']);
   assert.deepEqual(images[1].frame, { x: 500, y: 20, width: 400, height: 300 });
@@ -90,7 +93,7 @@ test('a file written by a newer Inscape opens without the fields this version do
   const main = file.compositions.find(item => item.id === 'composition:main');
   file.futureSetting = { theme: 'night' };
   main.futureSetting = true;
-  main.canvas.texture = 'paper';
+  main.canvas.sparkle = 'paper';
   main.canvas.frame = { ...main.canvas.frame, glow: 3 };
   main.canvas.bento = { ...main.canvas.bento, rhythm: 'loose' };
   const cellLayer = main.layers.find(layer => layer.cell);

@@ -1,4 +1,4 @@
-import { validSlides, pruneSwipeLinks } from './cellSlides.js';
+import { validSlides, pruneSwipeLinks, slideCount } from './cellSlides.js';
 import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH, responsiveCellImage, responsiveImageHeight, responsiveImageFrame,
   responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames } from './compositionResponsiveImages.js';
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
@@ -103,7 +103,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -127,6 +127,7 @@ export function validCompositionArtwork(value, published = false) {
     || ['surface', 'frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
     || Object.hasOwn(value, 'font') && value.font !== null && !ARTICLE_FONTS.some(font => font.id === value.font)
+    || Object.hasOwn(value, 'texture') && value.texture !== null && !validPageTexture(value.texture)
     || ['surfaceOpacity', 'frameOpacity'].some(key => Object.hasOwn(value, key) && !number(value[key], 0, 1))
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'
@@ -138,13 +139,14 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'href'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'href', 'captions'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
       || Object.hasOwn(cell, 'href') && !safeArticleLink(cell.href)
+      || Object.hasOwn(cell, 'captions') && !validCaptions(cell)
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
     || Object.hasOwn(cell, 'clipContent') && typeof cell.clipContent !== 'boolean'
       || Object.hasOwn(cell, 'content') && cell.content !== null && !value.links?.some(link => link.id === cell.content)
@@ -328,6 +330,17 @@ function closeDeletedCells(previous, next) {
   }
   return next;
 }
+
+// A short line per slide, such as a place or a year. Missing lines are empty.
+export const CAPTION_LIMIT = 80;
+const validCaptions = cell => Array.isArray(cell.captions) && cell.captions.length > 0
+  && cell.captions.length <= slideCount(cell) && cell.captions.some(Boolean)
+  && cell.captions.every(text => typeof text === 'string' && text.length <= CAPTION_LIMIT && !/[\u0000-\u001f\u007f]/u.test(text));
+
+// Grain over the whole page: fine film grain or coarse concrete.
+export const PAGE_TEXTURES = ['film', 'concrete'];
+export const validPageTexture = texture => exact(texture, ['kind', 'strength'])
+  && PAGE_TEXTURES.includes(texture.kind) && number(texture.strength, 0.02, 1);
 
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);

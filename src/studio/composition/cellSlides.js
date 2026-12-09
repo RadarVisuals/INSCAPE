@@ -39,7 +39,7 @@ export function editCellSlides(value, id, action, argument, memberId) {
     cells = value.cells.map(item => {
       if (!peers.includes(item)) return item;
       const { slides, swipeLink, swipeDirection, ...base } = item;
-      return slides.length === 1 ? base : { ...item, slides: slides.slice(0, -1) };
+      return withCaptions(slides.length === 1 ? base : { ...item, slides: slides.slice(0, -1) }, item.captions);
     });
   } else if (action === 'link') {
     const target = value.cells.find(item => item.id === argument);
@@ -54,6 +54,22 @@ export function editCellSlides(value, id, action, argument, memberId) {
     cells = value.cells.map(item => item === cell ? standalone : item);
   } else throw Error('Unknown slide action.');
   return { ...value, cells: pruneSwipeLinks(cells) };
+}
+// Captions follow their slides; trailing empty lines are dropped.
+export function withCaptions(cell, captions) {
+  const { captions: _old, ...rest } = cell;
+  const kept = (captions || []).slice(0, slideCount(rest));
+  while (kept.length && !kept.at(-1)) kept.pop();
+  return kept.length ? { ...rest, captions: kept } : rest;
+}
+export function setCellCaption(value, id, index, text) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell) throw Error('Choose an available cell.');
+  if (!Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available slide.');
+  const line = String(text).replace(/\s+/gu, ' ').trim();
+  if (line.length > 80) throw Error('Keep a caption to 80 characters.');
+  const captions = Array.from({ length: Math.max(index + 1, cell.captions?.length || 0) }, (_, i) => i === index ? line : cell.captions?.[i] || '');
+  return { ...value, cells: value.cells.map(item => item === cell ? withCaptions(cell, captions) : item) };
 }
 export function pruneSwipeLinks(cells) {
   return cells.map(cell => {

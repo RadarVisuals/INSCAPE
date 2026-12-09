@@ -83,6 +83,7 @@ function encodeCanvas(content) {
   }
   if (has(content, 'backgroundColor')) canvas.background = content.backgroundColor;
   if (has(content, 'font')) canvas.font = content.font;
+  if (has(content, 'texture')) canvas.texture = clone(content.texture);
   const surface = { ...(has(content, 'surface') && { color: content.surface }), ...(has(content, 'surfaceOpacity') && { opacity: content.surfaceOpacity }) };
   if (Object.keys(surface).length) canvas.surface = surface;
   const border = { ...(has(content, 'showFrame') && { visible: content.showFrame }), ...(has(content, 'frameColor') && { color: content.frameColor }),
@@ -99,6 +100,7 @@ function decodeCanvas(canvas, content) {
   if (has(canvas, 'width')) content.canvas.area = { left: canvas.x, top: canvas.y, width: canvas.width, height: canvas.height };
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
   if (has(canvas, 'font')) content.font = canvas.font;
+  if (has(canvas, 'texture')) content.texture = clone(canvas.texture);
   if (canvas.surface) {
     object(canvas.surface, 'canvas.surface');
     if (has(canvas.surface, 'color')) content.surface = canvas.surface.color;
@@ -122,7 +124,7 @@ function decodeCanvas(canvas, content) {
 
 // ----------------------------------------------------------------- cells ---
 const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine',
-  'profileCard', 'href'];
+  'profileCard', 'href', 'captions'];
 
 function encodeCell(cell, index, links) {
   const link = has(cell, 'content') ? cell.content === null ? null : links.find(item => item.id === cell.content) : undefined;

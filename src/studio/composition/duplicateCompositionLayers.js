@@ -2,7 +2,7 @@ import { ARTWORK_KEYS, artworkLocked, layerMembers } from '../saving/domain/artw
 import { MAX_SHAPES } from '../shape/shapes.js';
 import { MAX_IMAGE_MODULES } from '../image/imageModule.js';
 import { MAX_TEXT_MODULES } from '../text/domain/article.js';
-import { slideOf, slideIndex, slideKey, slideCount } from './cellSlides.js';
+import { slideOf, slideIndex, slideKey, slideCount, withCaptions } from './cellSlides.js';
 import { compositionModuleWindow, withCompositionModuleWindow, COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
 
 const limits = { shapes: MAX_SHAPES, imageModules: MAX_IMAGE_MODULES, texts: MAX_TEXT_MODULES };
@@ -82,8 +82,10 @@ export function duplicateCompositionSlide(value, cellId, index) {
     if (!original) return item;
     const slides = [...(original.slides || [])];
     slides.splice(index, 0, copies(original.members));
+    const captions = [...(original.captions || [])];
+    if (captions.length > index) captions.splice(index + 1, 0, captions[index]);
     const mobile = original.mobile;
-    return { ...item, slides,
+    return { ...withCaptions({ ...item, slides }, captions),
       ...(original.memberAnchors && { memberAnchors: [...original.memberAnchors, ...original.memberAnchors
         .map(anchor => ({ ...anchor, members: copies(anchor.members) })).filter(anchor => anchor.members.length)] }),
       ...(mobile.placements && { mobile: { ...mobile, placements: [...mobile.placements, ...mobile.placements

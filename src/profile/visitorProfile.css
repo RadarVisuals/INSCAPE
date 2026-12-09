@@ -269,7 +269,7 @@
 /* The landing fits the screen whole, centred, at the scape's own proportions. */
 .visitor-landing {
   --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
-  min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
+  position: relative; min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
@@ -277,3 +277,5 @@
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
+.visitor-landing[data-bleed] { padding: 0; align-content: start; }
+.visitor-landing[data-bleed] .composition-document-viewport { width: 100%; }
