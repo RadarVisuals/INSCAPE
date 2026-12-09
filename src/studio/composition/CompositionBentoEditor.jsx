@@ -22,7 +22,7 @@ import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.j
 import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
-import { slideCount, slideIndex } from './cellSlides.js';
+import { slideCount, slideIndex, slideOf } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import CompositionBentoPanel from './CompositionBentoPanel.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
@@ -41,14 +41,13 @@ function CellSlideActions({ cell, disabled, positions, showSlide, linking, onLin
     <Icon aria-hidden="true" /></button>;
   return <>
     {cell.slides && <>
-      {button('Previous slide', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
+      {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
       <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
-      {button('Next slide', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
+      {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
     </>}
-    {button(cell.swipeLink ? 'Add a slide to every linked cell' : 'Add slide', GalleryHorizontalEnd, () => {
-      onEdit('add');
-      showSlide(count);
-    }, { disabled: disabled || count >= 32 })}
+    <button className="editor-object-toolbar-button" type="button" disabled={disabled || count >= 32}
+      title={'Add a page to swipe to. What you drop or add next lands on it.' + (cell.swipeLink ? ' Linked cells get one too.' : '')}
+      onClick={() => { onEdit('add'); showSlide(count); }}><GalleryHorizontalEnd aria-hidden="true" />+ Page</button>
     {cell.swipeLink
       ? button('Unlink swiping', Unlink2, () => onEdit('unlink'))
       : button(linking ? 'Click the cell to link, or press Escape' : 'Link swiping with another cell', Link2, onLink,
@@ -346,6 +345,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
+          {cell.slides && (page => !cell.members.some(id => slideOf(cell, id) === page)
+            && <span className="composition-bento-page-hint" aria-hidden="true">Page {page + 1} · drop a work here</span>)(slideIndex(cell, context.slidePositions))}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}
@@ -392,7 +393,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               onEdit={(...args) => perform(() => run('slides', [selected.id, ...args]))} />
             <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
-              title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
+              title={selected.slides ? `Caption for page ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"

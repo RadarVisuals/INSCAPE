@@ -37,9 +37,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const members = <div className="space-inspector-members">{layerIds(view.layers).filter(id => cell.members.includes(id)).reverse().map(id => {
     const member = records.find(item => item.id === id), hidden = view.editorHiddenIds.includes(id), locked = cell.lockedMembers?.includes(id) || false;
     return <div key={id}><button type="button" className="space-inspector-member" aria-label={`Select ${member?.name || 'Untitled'}`} onClick={() => selectMember(id)}><LayerThumbnail items={[member]} /><span>{member?.name || 'Untitled'}</span></button>
-      {cell.slides && <select aria-label={`Slide for ${member?.name || 'layer'}`} value={slideOf(cell, id)} disabled={blocked || locked}
+      {cell.slides && <select aria-label={`Page for ${member?.name || 'layer'}`} value={slideOf(cell, id)} disabled={blocked || locked}
         onChange={event => run('slides', [cell.id, 'assign', Number(event.target.value), id])}>
-        {Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Slide {i + 1}</option>)}</select>}
+        {Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Page {i + 1}</option>)}</select>}
       <button type="button" className="space-inspector-icon" disabled={blocked} aria-label={`${locked ? 'Unlock' : 'Lock'} ${member?.name || 'layer'}`} aria-pressed={locked}
         onClick={() => { try { context.store.setArtworkLocks([id], !locked); setError(''); } catch (failure) { setError(failure.message); } }}>{locked ? <Lock /> : <LockOpen />}</button>
       <button type="button" className="space-inspector-icon" aria-label={`${hidden ? 'Show' : 'Hide'} ${member?.name || 'layer'} in editor`} aria-pressed={hidden}
@@ -64,23 +64,23 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         onChange={id => { try { action.children.find(item => item.id === id)?.run(); setError(''); } catch (failure) { setError(failure.message); } }} />)}</div>, 'Structure', true)}
   </>;
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
-  const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Slide {i + 1}</option>);
+  const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Page {i + 1}</option>);
   const contentsTab = <>
-    {section('Slides', <fieldset disabled={blocked} className="cell-slide-settings">
-      {cell.slides && <label>Editing <select aria-label="Editing slide" value={slideIndex(cell, context.slidePositions)}
+    {section('Pages', <fieldset disabled={blocked} className="cell-slide-settings">
+      {cell.slides && <label>Editing <select aria-label="Editing page" value={slideIndex(cell, context.slidePositions)}
         onChange={event => context.store.showSlide(cell.id, Number(event.target.value))}>{choices}</select></label>}
       <div className="cell-slide-actions">
         <button type="button" className="workflow-tactile-control" disabled={slideCount(cell) >= 32}
-          onClick={() => { if (run('slides', [cell.id, 'add'])) context.store.showSlide(cell.id, slideCount(cell)); }}>Add slide</button>
+          onClick={() => { if (run('slides', [cell.id, 'add'])) context.store.showSlide(cell.id, slideCount(cell)); }}>Add page</button>
         <button type="button" className="workflow-tactile-control" disabled={slideCount(cell) >= 32}
-          title={peers.length ? 'Duplicate this slide in all linked cells' : 'Duplicate the current slide'}
+          title={peers.length ? 'Duplicate this page in all linked cells' : 'Duplicate the current page'}
           onClick={() => {
             const index = slideIndex(cell, context.slidePositions);
             if (run('duplicateSlide', [cell.id, index])) context.store.showSlide(cell.id, index + 1);
-          }}>Duplicate slide</button>
+          }}>Duplicate page</button>
       </div>
-      {cell.slides && <button type="button" className="workflow-tactile-control" title="Remove the last slide when empty in every linked cell"
-        disabled={[cell, ...peers].some(item => item.slides.at(-1).length)} onClick={() => run('slides', [cell.id, 'remove'])}>Remove empty last slide</button>}
+      {cell.slides && <button type="button" className="workflow-tactile-control" title="Remove the last page when empty in every linked cell"
+        disabled={[cell, ...peers].some(item => item.slides.at(-1).length)} onClick={() => run('slides', [cell.id, 'remove'])}>Remove empty last page</button>}
       {cell.slides && <label>Swipe to advance <select value={cell.swipeDirection || 'left'}
         onChange={event => run('slides', [cell.id, 'direction', event.target.value])}>
         {Object.keys(swipeOffsets).map(dir => <option key={dir} value={dir}>{dir[0].toUpperCase() + dir.slice(1)}</option>)}</select></label>}
