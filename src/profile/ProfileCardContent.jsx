@@ -13,7 +13,11 @@ function ProfileCardPortrait({ identity, officialProfile }) {
   const [failedUrls, setFailedUrls] = useState([]);
   useLayoutEffect(() => {
     const node = frame.current;
-    const measure = () => setPixels(Math.ceil(node.getBoundingClientRect().width * window.devicePixelRatio));
+    // Layout width ignores ancestor transforms, which a ResizeObserver never
+    // reports: a cell that opens scaled down must not lock in a tiny source.
+    // A sharper source already loaded is kept when the card gets smaller.
+    const measure = () => setPixels(previous => Math.max(previous,
+      Math.ceil(Math.max(node.offsetWidth, node.getBoundingClientRect().width) * window.devicePixelRatio)));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
