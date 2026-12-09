@@ -15,7 +15,10 @@ import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionTextPreview from './CompositionTextPreview.jsx';
 import CompositionTextReader from './CompositionTextReader.jsx';
+import { canvasArea } from '../saving/domain/canvasArea.js';
 import './compositionDocument.css';
+
+const FIT_MINIMUM_WIDTH = 640;
 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
@@ -71,7 +74,7 @@ function TextLayers({ record, composition, rect, sourceRect, projectFrame, rende
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, layoutWidth, paintScale = 1, profileAddress, interactive = true,
+  composition, width, onOpenSource, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
@@ -92,7 +95,12 @@ export default function CompositionDocumentCanvas({
   }, [measureOrigin]);
   // CSS can constrain a requested preview width to the available window.
   // Project into the actual host rather than the unconstrained slider value.
-  const viewportWidth = layoutWidth ?? measured;
+  // A fitted page (the landing) keeps its authored arrangement and scales as a
+  // whole on screens wider than a phone; a phone still gets the reading column.
+  const authoredWidth = canvasArea(composition.canvas).width;
+  const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
+  const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
+  const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });

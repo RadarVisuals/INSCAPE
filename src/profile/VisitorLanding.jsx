@@ -13,7 +13,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   return <main tabIndex={-1} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        <NativeComposition composition={entry.draft} interactive />
+        <NativeComposition composition={entry.draft} interactive fit />
       </CompositionSources>
     </ProfileCardModel.Provider>
   </main>;
