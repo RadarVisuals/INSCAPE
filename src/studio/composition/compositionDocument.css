@@ -68,6 +68,7 @@
 .composition-reader-close { position: absolute; z-index: 1; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .composition-reader-scroll::-webkit-scrollbar, .composition-document-cell-content::-webkit-scrollbar { display: none; }
 .composition-document-cell-profile { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.composition-document-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
 .composition-cell-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .composition-cell-caption { position: absolute; left: 0; bottom: 0; margin: 0; padding: .7em 1em; max-width: 100%; box-sizing: border-box;

@@ -221,9 +221,11 @@ export default function CompositionDocumentCanvas({
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
               {cell.profileCard && <div className="composition-document-cell-profile">
-                <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
-                  identityPresentation={composition.identityPresentation} font={composition.font}
-                  ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive} /></Suspense></div>}
+                {/* A scaled page lays the tile out at its authored size, as the editor does. */}
+                <div className="composition-document-profile-scale" style={{ width: frame.width / paintScale, height: frame.height / paintScale, transform: `scale(${paintScale})` }}>
+                  <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
+                    identityPresentation={composition.identityPresentation} font={composition.font}
+                    ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive} /></Suspense></div></div>}
             </section>
             {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

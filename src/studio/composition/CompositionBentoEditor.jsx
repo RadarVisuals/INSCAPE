@@ -297,9 +297,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         return <Fragment key={cell.id}>
           {cell.profileCard && <div className="composition-bento-profile-card" style={{ left, top,
             width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
-            <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
-              identityPresentation={composition.identityPresentation} font={composition.font}
-              ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false} /></Suspense>
+            {/* Laid out at the tile's own size and scaled to the zoom, so zooming
+                never changes what the tile shows. */}
+            <div className="composition-bento-profile-scale" style={{ width: r.width, height: r.height, transform: `scale(${view.scale * factor})` }}>
+              <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
+                identityPresentation={composition.identityPresentation} font={composition.font}
+                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false} /></Suspense>
+            </div>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
