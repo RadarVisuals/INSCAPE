@@ -90,11 +90,11 @@ test('a file written by a newer Inscape opens without the fields this version do
   const main = file.compositions.find(item => item.id === 'composition:main');
   file.futureSetting = { theme: 'night' };
   main.futureSetting = true;
-  main.canvas.font = 'some-future-font';
+  main.canvas.texture = 'paper';
   main.canvas.frame = { ...main.canvas.frame, glow: 3 };
   main.canvas.bento = { ...main.canvas.bento, rhythm: 'loose' };
   const cellLayer = main.layers.find(layer => layer.cell);
-  cellLayer.cell.href = 'https://shop.example';
+  cellLayer.cell.tilt = 4;
   cellLayer.sparkle = 0.5;
   for (const layer of main.layers.filter(item => item.type !== 'shape')) layer.futureSetting = 1;
   assert.deepEqual(parseProfileDocumentJson(JSON.stringify(file)), document);
