@@ -14,18 +14,32 @@ function ProfileCardPortrait({ identity, officialProfile }) {
   </span>;
 }
 
+const brandCandidates = media => [{ kind: 'URL', url: media.url, width: media.width, height: media.height }];
+
+// A logo, wordmark or other picture the maker chose, sized to where it shows.
+export function BrandImage({ media, alt = '', className }) {
+  return <span className={className}><ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} /></span>;
+}
+
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true }) {
   const { officialProfile, authoredProfile, profile } = model;
+  const brand = model.brand;
+  const name = brand?.displayName || officialProfile.name;
+  const role = brand?.role || authoredProfile.title;
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
   return <div className="visitor-profile-body">
     <ProfileCardPortrait key={model.address} identity={identity} officialProfile={officialProfile} />
     <section className="visitor-copy">
       <header>
-        <Heading id={headingId}>{officialProfile.name}</Heading>
-        {authoredProfile.title && <p className="visitor-role">{authoredProfile.title}</p>}
+        {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
+        <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
+        {role && <p className="visitor-role">{role}</p>}
+        {brand?.title && <p className="visitor-title">{brand.title}</p>}
       </header>
+      {brand?.aliases.length > 0 && <p className="visitor-aliases">Also known as {brand.aliases.map((alias, index) => <span key={index}>
+        {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{alias.name}</a> : alias.name}</span>)}</p>}
       {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
       {profile.tags.length > 0 && <ul className="visitor-tags" aria-label="Disciplines">
         {profile.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
@@ -37,4 +51,18 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
       </nav>}
     </section>
   </div>;
+}
+
+// The maker's other places: apps, works and collections, each with a link and
+// an optional picture.
+export function ElsewhereContent({ model, links = true }) {
+  const items = model.brand?.elsewhere || [];
+  return <section className="visitor-elsewhere" aria-label="Elsewhere">
+    <h2>Elsewhere</h2>
+    {items.length ? <ul>{items.map((item, index) => {
+      const body = <>{item.image ? <BrandImage media={item.image} className="visitor-elsewhere-image" />
+        : <span className="visitor-elsewhere-image" aria-hidden="true"><Link2 /></span>}<span>{item.name}</span></>;
+      return <li key={index}>{links ? <a href={item.url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>}</li>;
+    })}</ul> : <p>Add your other places in Studio, Profile.</p>}
+  </section>;
 }

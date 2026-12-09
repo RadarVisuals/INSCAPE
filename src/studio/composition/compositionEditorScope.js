@@ -9,7 +9,7 @@ import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '.
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
-  setCompositionCellProfileCard, setCompositionCellHref } from './compositionBento.js';
+  setCompositionCellProfileCard, setCompositionCellElsewhere, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -240,7 +240,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellProfileCard: setCompositionCellProfileCard, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
+        cellProfileCard: setCompositionCellProfileCard, cellElsewhere: setCompositionCellElsewhere, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));
@@ -251,7 +251,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         swapCells: 'Swap Bento cells', splitCell: 'Split Bento cell',
         settings: 'Change Bento settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Bento cell', fitText: 'Fit box to text', moveMembers: 'Move Bento layers', merge: 'Merge Bento cells', cellSingleLine: 'Change single-line text',
-        cellProfileCard: 'Show profile card', cellHref: 'Link tile', cellCaption: 'Slide caption' };
+        cellProfileCard: 'Show profile card', cellElsewhere: 'Show Elsewhere', cellHref: 'Link tile', cellCaption: 'Slide caption' };
       if (!operations[action]) throw new Error('Choose an available bento action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });

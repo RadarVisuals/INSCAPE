@@ -53,6 +53,8 @@ export default function StudioOverview({
   onNewOpened,
   initialPublish,
   onPublishOpened,
+  reviewAssets,
+  reviewCategories,
 }) {
   useStartupDestinationReady();
   useEffect(() => {
@@ -207,7 +209,14 @@ export default function StudioOverview({
         <CompositionSources snapshot={localSnapshot}>
           {room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
-              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS} />
+              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
+              details={{
+                store,
+                profileAddress,
+                saved: localSnapshot.entries[0]?.draft.identityPresentation.brand,
+                reviewAssets,
+                reviewCategories,
+              }} />
           ) : (
             <StudioScapes
               scapes={scapes.filter(scape => !scape.landing)}

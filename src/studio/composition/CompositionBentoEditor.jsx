@@ -295,14 +295,15 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
         const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
         return <Fragment key={cell.id}>
-          {cell.profileCard && <div className="composition-bento-profile-card" style={{ left, top,
+          {(cell.profileCard || cell.elsewhere) && <div className="composition-bento-profile-card" style={{ left, top,
             width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             {/* Laid out at the tile's own size and scaled to the zoom, so zooming
                 never changes what the tile shows. */}
             <div className="composition-bento-profile-scale" style={{ width: r.width, height: r.height, transform: `scale(${view.scale * factor})` }}>
               <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                 identityPresentation={composition.identityPresentation} font={composition.font}
-                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false} /></Suspense>
+                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
+                elsewhere={cell.elsewhere === true} /></Suspense>
             </div>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}

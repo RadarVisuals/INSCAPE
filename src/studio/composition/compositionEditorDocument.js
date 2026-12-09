@@ -139,12 +139,13 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'href', 'captions'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'elsewhere', 'href', 'captions'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
+      || Object.hasOwn(cell, 'elsewhere') && (cell.elsewhere !== true || cell.profileCard)
       || Object.hasOwn(cell, 'href') && !safeArticleLink(cell.href)
       || Object.hasOwn(cell, 'captions') && !validCaptions(cell)
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
@@ -344,7 +345,7 @@ export const validPageTexture = texture => exact(texture, ['kind', 'strength'])
 
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
-  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.content && !cell.href);
+  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.elsewhere && !cell.content && !cell.href);
 }
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);

@@ -58,6 +58,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <label className="space-inspector-check" title="Your profile card fills this cell; one cell can show it">
       <input type="checkbox" checked={cell.profileCard === true} disabled={blocked}
         onChange={event => run('cellProfileCard', [cell.id, event.target.checked])} />Show profile card</label>
+    <label className="space-inspector-check" title="Your other places (apps, works, collections) fill this cell; set them in Studio, Profile">
+      <input type="checkbox" checked={cell.elsewhere === true} disabled={blocked}
+        onChange={event => run('cellElsewhere', [cell.id, event.target.checked])} />Show Elsewhere</label>
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}

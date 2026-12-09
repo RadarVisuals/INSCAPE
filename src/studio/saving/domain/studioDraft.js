@@ -9,6 +9,7 @@ import { parseCanonicalAssetId } from '../../../publication/domain/assetReferenc
 import { PROFILE_DOCUMENT_LIMITS } from '../../../publication/domain/constants.js';
 import { isValidPlacementMedia } from './placementMedia.js';
 import { isValidIdentityCard } from '../../../profile/identity/domain/identityCard.js';
+import { isValidBrand } from '../../../profile/identity/domain/profileBrand.js';
 import { isValidCanvasLayout } from '../../../publication/domain/canvasLayout.js';
 import { validImageModules } from '../../image/imageModule.js';
 import { validTextModules } from '../../text/domain/article.js';
@@ -106,8 +107,9 @@ export function createBlankCompositionDraft(profileAddress) {
 export const createEmptyStudioDraft = createBlankCompositionDraft;
 
 function validateIdentity(value, fail) {
-  if (!exactKeys(value, [...IDENTITY_KEYS, ...['card'].filter(key => Object.hasOwn(value || {}, key))])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity');
+  if (!exactKeys(value, [...IDENTITY_KEYS, ...['card', 'brand'].filter(key => Object.hasOwn(value || {}, key))])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity');
   if (Object.hasOwn(value, 'card') && !isValidIdentityCard(value.card)) fail('identityPresentation.card', 'invalid_identity_card', 'Invalid Identity card settings');
+  if (Object.hasOwn(value, 'brand') && !isValidBrand(value.brand)) fail('identityPresentation.brand', 'invalid_identity_brand', 'Invalid profile details');
   if (!safeText(value.alias, 80)) fail('identityPresentation.alias', 'invalid_alias', 'Invalid alias');
   if (!exactKeys(value.avatar, Object.hasOwn(value.avatar || {}, 'selectedMedia') ? ['mode', 'stableAssetId', 'shape', 'selectedMedia'] : ['mode', 'stableAssetId', 'shape'])
     || (Object.hasOwn(value.avatar || {}, 'selectedMedia') && (!isValidPlacementMedia(value.avatar.selectedMedia) || value.avatar.mode !== 'inscape' || !value.avatar.stableAssetId))

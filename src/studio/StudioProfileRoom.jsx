@@ -1,7 +1,8 @@
 import { ScapeCard } from './StudioScapes.jsx';
+import StudioProfileDetails from './StudioProfileDetails.jsx';
 
 // The Profile room: the Profile page visitors see first, apart from the scapes.
-export default function StudioProfileRoom({ landing, actions, canCreate }) {
+export default function StudioProfileRoom({ landing, actions, canCreate, details }) {
   return (
     <section className="studio-scapes" aria-labelledby="studio-profile-heading">
       <div className="studio-scapes-bar">
@@ -18,9 +19,12 @@ export default function StudioProfileRoom({ landing, actions, canCreate }) {
         </div>
       </div>
       {landing ? (
-        <ul className="studio-scapes-grid">
-          <ScapeCard scape={landing} actions={actions} selecting={false} selected={false} onToggle={() => {}} />
-        </ul>
+        <div className="studio-profile-layout">
+          <ul className="studio-scapes-grid">
+            <ScapeCard scape={landing} actions={actions} selecting={false} selected={false} onToggle={() => {}} />
+          </ul>
+          {landing.draft && <StudioProfileDetails {...details} />}
+        </div>
       ) : (
         <div className="studio-scapes-empty">
           <p>You have no Profile page yet. It starts as a bento with your profile tile.</p>

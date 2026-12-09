@@ -8,6 +8,7 @@ import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { validCameraPoints } from './domain/cameraPoints.js';
+import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
@@ -267,6 +268,17 @@ export function createStudioDraftStore({
       const draft = projectCompositionDraft(collection, id);
       if (!validCameraPoints(cameraPoints, draft)) throw new Error('Check the camera point names and positions.');
       return persistCollection(replaceCompositionDraft(collection, id, { ...draft, cameraPoints }), { checkEdits: true });
+    },
+    // The maker's profile details (name, role, marks, other names and places)
+    // belong to the profile, shared by every scape like the rest of its identity.
+    updateProfileBrand(input) {
+      const brand = cleanBrand(input);
+      const collection = withCurrentLayout();
+      const id = collection.activeId || collection.compositions[0]?.id;
+      if (!id) return false;
+      const draft = projectCompositionDraft(collection, id);
+      return persistCollection(replaceCompositionDraft(collection, id,
+        { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
     },
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {

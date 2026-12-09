@@ -138,13 +138,20 @@ export function setCompositionCellClip(value, id, clipContent) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, clipContent } : cell) };
 }
 
-// Only one cell carries the profile card; it is stored only while shown.
-export function setCompositionCellProfileCard(value, id, shown) {
+// Only one cell carries the profile card, and one the Elsewhere tile; each is
+// stored only while shown, and a cell shows at most one of them.
+function setCellTile(value, id, key, shown) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
-  if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the profile card.');
-  return { ...value, cells: value.cells.map(({ profileCard, ...cell }) => shown && cell.id === id
-    ? { ...cell, profileCard: true } : cell) };
+  if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the tile.');
+  const other = key === 'profileCard' ? 'elsewhere' : 'profileCard';
+  return { ...value, cells: value.cells.map(({ [key]: _shown, ...cell }) => {
+    if (!shown || cell.id !== id) return cell;
+    const { [other]: _other, ...rest } = cell;
+    return { ...rest, [key]: true };
+  }) };
 }
+export const setCompositionCellProfileCard = (value, id, shown) => setCellTile(value, id, 'profileCard', shown);
+export const setCompositionCellElsewhere = (value, id, shown) => setCellTile(value, id, 'elsewhere', shown);
 
 // A whole tile can open the maker's shop, site or mail. Empty text removes it.
 export function setCompositionCellHref(value, id, href) {
