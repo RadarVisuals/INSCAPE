@@ -1,4 +1,4 @@
-import { isRecord as record, hasExactKeys as exactKeys, hasAllowedKeys as allowedKeys } from '../../app/recordValidation.js';
+import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordValidation.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFILE_DOCUMENT_NETWORK } from './constants.js';
 
@@ -10,9 +10,10 @@ import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFIL
 //   encodeProfileDocument(working) -> file
 //   decodeProfileDocument(file)    -> working
 //
-// decode only rearranges; validation runs on the working form. A file is
-// accepted only if encoding its decoded form gives exactly the same file, so
-// unknown, missing or duplicated fields in a file can never slip through.
+// decode only rearranges; validation runs on the working form. Fields this
+// version does not know are skipped, so a file written by a newer Inscape still
+// opens here without them. Every field it does know must read back exactly as
+// Inscape writes it, so missing or altered fields can never slip through.
 
 export class ProfileDocumentFormatError extends Error {
   constructor(message) { super(message); this.name = 'ProfileDocumentFormatError'; }
@@ -20,6 +21,7 @@ export class ProfileDocumentFormatError extends Error {
 const fail = message => { throw new ProfileDocumentFormatError(message); };
 const has = (value, key) => Object.hasOwn(value, key);
 const clone = value => structuredClone(value);
+const requires = (value, keys) => record(value) && keys.every(key => has(value, key));
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => has(value, key)).map(key => [key, clone(value[key])]));
 const point = value => ({ x: value.left, y: value.top });
 const position = value => ({ left: value.x, top: value.y });
@@ -94,17 +96,16 @@ function encodeCanvas(content) {
 }
 function decodeCanvas(canvas, content) {
   object(canvas, 'canvas');
-  if (!allowedKeys(canvas, [], ['x', 'y', 'width', 'height', 'background', 'font', 'surface', 'frame', 'innerLines', 'bento'])) fail('Unknown field in canvas.');
   if (has(canvas, 'width')) content.canvas.area = { left: canvas.x, top: canvas.y, width: canvas.width, height: canvas.height };
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
   if (has(canvas, 'font')) content.font = canvas.font;
   if (canvas.surface) {
-    if (!allowedKeys(canvas.surface, [], ['color', 'opacity'])) fail('Unknown field in canvas.surface.');
+    object(canvas.surface, 'canvas.surface');
     if (has(canvas.surface, 'color')) content.surface = canvas.surface.color;
     if (has(canvas.surface, 'opacity')) content.surfaceOpacity = canvas.surface.opacity;
   }
   if (canvas.frame) {
-    if (!allowedKeys(canvas.frame, [], ['visible', 'color', 'opacity', 'radius'])) fail('Unknown field in canvas.frame.');
+    object(canvas.frame, 'canvas.frame');
     if (has(canvas.frame, 'visible')) content.showFrame = canvas.frame.visible;
     if (has(canvas.frame, 'color')) content.frameColor = canvas.frame.color;
     if (has(canvas.frame, 'opacity')) content.frameOpacity = canvas.frame.opacity;
@@ -112,7 +113,7 @@ function decodeCanvas(canvas, content) {
   }
   if (has(canvas, 'innerLines')) content.innerLines = clone(canvas.innerLines);
   if (canvas.bento) {
-    const { stackOrder, arrangement, ...spacing } = object(canvas.bento, 'canvas.bento');
+    const { stackOrder, arrangement } = object(canvas.bento, 'canvas.bento'), spacing = pick(canvas.bento, ['gap', 'padding']);
     if (Object.keys(spacing).length) content.bento = clone(spacing);
     if (stackOrder !== undefined) content.stackOrder = stackOrder;
     if (arrangement !== undefined) content.arrangement = { groups: clone(arrangement) };
@@ -133,8 +134,7 @@ function encodeCell(cell, index, links) {
 }
 function decodeCell(id, cell, links) {
   object(cell, 'cell');
-  const { members, link, mobile, ...rest } = cell;
-  if (Object.keys(rest).some(key => !CELL_KEYS.includes(key))) fail('Unknown field in a cell.');
+  const { members, link, mobile } = cell, rest = pick(cell, CELL_KEYS);
   const { order, placements, ...phone } = object(mobile, 'cell.mobile');
   if (!Number.isInteger(order)) fail('A cell needs a mobile order.');
   if (link) {
@@ -146,6 +146,7 @@ function decodeCell(id, cell, links) {
 }
 
 // ---------------------------------------------------------------- layers ---
+const SHAPE_KEYS = ['name', 'color', 'opacity', 'grain', 'outline', 'blur', 'grid', 'texture'];
 function encodeLayer(id, content, assets, links) {
   const find = key => content[key].find(item => item.id === id);
   const placement = key => content.canvas[key]?.find(item => item.id === id) || fail(`Layer ${id} has no place on the canvas.`);
@@ -181,20 +182,20 @@ function decodeLayer(layer, content, assets, cells, links) {
   const { id, type, open, frame: box } = layer;
   if (typeof id !== 'string') fail('A layer needs an id.');
   if (type === 'text') {
-    if (!allowedKeys(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'], ['continuations', 'pagination', 'style'])) fail(`Unknown field in text ${id}.`);
+    if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
     content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font, content: clone(layer.body), ...(appearance && { appearance }) },
       ...(layer.pagination && { pagination: layer.pagination }) });
     content.canvas.texts.push({ id, open, frame: frame(box),
       ...(layer.continuations && { frames: list(layer.continuations, 'continuations').map(item => ({ id: item.id, frame: frame(item.frame) })) }) });
   } else if (type === 'image') {
-    if (!allowedKeys(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'], ['artworkId', 'crop', 'transform'])) fail(`Unknown field in image ${id}.`);
+    if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
     const asset = assets.resolve(layer.asset);
     content.imageModules.push({ id, name: layer.name, width: box.width, height: box.height,
       artwork: asset && { id: layer.artworkId, asset, crop: clone(layer.crop ?? null), transform: clone(layer.transform) } });
     content.canvas.imageModules.push({ id, open, position: position(box) });
   } else if (type === 'shape') {
-    const { id: _id, type: _type, open: _open, frame: _frame, shape: kind, cell, ...appearance } = layer;
+    const { shape: kind, cell } = layer, appearance = pick(layer, SHAPE_KEYS);
     content.shapes.push({ id, ...clone(appearance), ...(kind !== 'rectangle' && { kind }) });
     content.canvas.shapes.push({ id, open, frame: frame(box) });
     if (cell) cells.push(decodeCell(id, cell, links));
@@ -220,7 +221,7 @@ function encodeComposition(entry, assets) {
 }
 function decodeComposition(scape, assets) {
   object(scape, 'composition');
-  if (!allowedKeys(scape, ['id', 'name', 'introduction', 'thumbnailCrop', 'canvas', 'layers'], ['companions', 'canvasGroups', 'cameraPoints'])) fail('Unknown field in a composition.');
+  if (!requires(scape, ['id', 'name', 'introduction', 'thumbnailCrop', 'canvas', 'layers'])) fail('Missing field in a composition.');
   const content = { canvas: { texts: [], imageModules: [], shapes: [] }, texts: [], imageModules: [], shapes: [] };
   decodeCanvas(scape.canvas, content);
   const cells = [], links = [];
@@ -272,8 +273,8 @@ export function decodeProfileDocument(file) {
   object(file, 'The publication');
   if (file.type !== INSCAPE_PROFILE_DOCUMENT_TYPE) fail('This is not an Inscape profile.');
   if (file.version !== INSCAPE_PROFILE_DOCUMENT_VERSION) fail(`Unsupported Inscape profile version: ${String(file.version)}. Publish again from Studio.`);
-  if (!allowedKeys(file, ['type', 'version', 'revision', 'createdAt', 'publishedAt', 'chainId', 'profile', 'identityPresentation', 'assets', 'compositions'],
-    ['companions', 'articles'])) fail('The publication contains unknown or missing fields.');
+  if (!requires(file, ['type', 'version', 'revision', 'createdAt', 'publishedAt', 'chainId', 'profile', 'identityPresentation', 'assets', 'compositions']))
+    fail('The publication is missing fields.');
   if (file.chainId !== PROFILE_DOCUMENT_NETWORK.chainId) fail('Only LUKSO mainnet (42) is supported.');
   const address = object(file.profile, 'profile').address;
   const assets = assetResolver(file.assets);
@@ -302,9 +303,15 @@ function canonicalize(value) {
 }
 export const canonicalProfileFile = document => canonicalize(encodeProfileDocument(document));
 
-// The file must be exactly what Inscape itself writes for its content.
+// Everything Inscape writes for this content must be in the file exactly as
+// written. Extra fields from a newer version are left out of the comparison.
+const covers = (file, expected) => {
+  if (Array.isArray(expected)) return Array.isArray(file) && file.length === expected.length && expected.every((item, index) => covers(file[index], item));
+  if (record(expected)) return record(file) && Object.keys(expected).every(key => has(file, key) && covers(file[key], expected[key]));
+  return Object.is(file, expected);
+};
 export function assertCanonicalProfileFile(file, document) {
-  if (JSON.stringify(canonicalize(file)) !== JSON.stringify(canonicalProfileFile(document))) {
+  if (!covers(file, canonicalProfileFile(document))) {
     fail('The publication is not in the exact form Inscape writes. Publish again from Studio.');
   }
 }

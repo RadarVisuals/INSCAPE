@@ -84,10 +84,25 @@ test('reading a published file gives back exactly what was published', () => {
   assert.deepEqual(decodeProfileDocument(encodeProfileDocument(document)), document);
 });
 
-test('a file is accepted only in the exact form Inscape writes', () => {
+test('a file written by a newer Inscape opens without the fields this version does not know', () => {
+  const document = publication();
+  const file = JSON.parse(canonicalSerializeProfileDocument(document));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  file.futureSetting = { theme: 'night' };
+  main.futureSetting = true;
+  main.canvas.font = 'some-future-font';
+  main.canvas.frame = { ...main.canvas.frame, glow: 3 };
+  main.canvas.bento = { ...main.canvas.bento, rhythm: 'loose' };
+  const cellLayer = main.layers.find(layer => layer.cell);
+  cellLayer.cell.href = 'https://shop.example';
+  cellLayer.sparkle = 0.5;
+  for (const layer of main.layers.filter(item => item.type !== 'shape')) layer.futureSetting = 1;
+  assert.deepEqual(parseProfileDocumentJson(JSON.stringify(file)), document);
+});
+
+test('a file is accepted only when every field Inscape knows reads back exactly', () => {
   const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
   const variants = [
-    value => { value.extra = true; },
     value => { value.version = 11; },
     value => { value.type = 'INSCAPE_PROFILE'; },
     value => { value.assets.push({ ...value.assets[0], id: `42:${CONTRACT}:0x02` }); },
