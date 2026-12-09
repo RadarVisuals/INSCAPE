@@ -1,6 +1,11 @@
 import { normalizeProfileAddress } from '../../library/config.js';
 import { resolveOwnerAuthoringEnabled } from '../publicAccess.js';
 
+// The one answer to "which public section is showing" for a public destination.
+export function publicSection(destination) {
+  return destination.writing ? 'Writing' : destination.canvas ? 'Gallery' : 'Profile';
+}
+
 function profileIntent(value) {
   if (value?.editor === 'studio') {
     if (!value.workId) return { editor: 'studio', ...(value.newComposition === true && { newComposition: true }) };

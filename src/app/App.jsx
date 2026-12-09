@@ -7,6 +7,7 @@ import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
+import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
@@ -79,7 +80,8 @@ function App() {
   // Reveal a resolved destination or its recovery UI; optional artwork media
   // continues loading inside that destination. Sign-in is immediately available.
   const route = navigation.route;
-  const surface = destination.kind === 'public' ? (destination.target ? 'Composition' : destination.writing ? 'Writing' : destination.canvas ? 'Gallery' : 'Profile')
+  const section = destination.kind === 'public' ? publicSection(destination) : null;
+  const surface = section ? (destination.target ? 'Composition' : section)
     : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
@@ -283,7 +285,7 @@ function App() {
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onVisitProfile={visitProfile}
-            entry={{ surface: destination.writing ? 'writing' : destination.canvas ? 'canvas' : 'overview', target: destination.target }}
+            entry={{ section, target: destination.target }}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             onOpenCanvas={() => navigation.openCanvas(viewedProfileAddress)}
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
