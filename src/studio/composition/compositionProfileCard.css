@@ -1,0 +1,32 @@
+/* The tile scales with its cell: every size follows the cell's shorter side. */
+.composition-profile-card {
+  container-type: size; position: absolute; inset: 0; display: flex; gap: 6cqmin; align-items: center;
+  padding: 8cqmin; overflow: hidden; color: var(--tactile-ink, currentColor); font-family: var(--font-interface);
+}
+.composition-profile-portrait {
+  flex: none; display: grid; place-items: center; width: 34cqmin; aspect-ratio: 1; overflow: hidden;
+  border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.composition-profile-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.composition-profile-portrait svg { width: 45%; height: 45%; opacity: .6; }
+.composition-profile-copy { display: grid; gap: 3cqmin; min-width: 0; }
+.composition-profile-copy h2 { margin: 0; font-size: clamp(12px, 9cqmin, 48px); line-height: 1.1; overflow-wrap: anywhere; }
+.composition-profile-copy p {
+  display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+  font-size: clamp(10px, 4.2cqmin, 18px); line-height: 1.45; opacity: .8;
+}
+.composition-profile-copy ul { display: flex; flex-wrap: wrap; gap: 1.5cqmin; margin: 0; padding: 0; list-style: none; }
+.composition-profile-copy li {
+  padding: .2em .6em; border-radius: 999px; font-size: clamp(9px, 3.2cqmin, 14px);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.composition-profile-copy nav { display: flex; flex-wrap: wrap; gap: 3cqmin; }
+.composition-profile-copy a {
+  display: inline-flex; align-items: center; gap: .35em; color: inherit; font-size: clamp(10px, 3.6cqmin, 15px);
+  pointer-events: auto;
+}
+.composition-profile-copy a svg { width: 1em; height: 1em; }
+/* A tall, narrow cell stacks the portrait above the text. */
+@container (max-aspect-ratio: 4/5) {
+  .composition-profile-card { flex-direction: column; align-items: flex-start; justify-content: center; }
+}

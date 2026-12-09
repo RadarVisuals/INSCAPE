@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
 import { Image, Type, CornerDownRight, Grid2X2 } from 'lucide-react';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
@@ -27,6 +27,7 @@ import CompositionCellGrain from './CompositionCellGrain.jsx';
 import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
+const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Bento geometry.
 function CellFillAction({ id }) {
   const view = useSpaceView();
@@ -240,9 +241,15 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const frame = project(r), factor = transform?.scale ?? 1;
         const shape = composition.shapes.find(item => item.id === cell.id);
         const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
-        return <CompositionCellGrain key={cell.id} cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
-          style={{ left: frame.left + (transform?.x || 0) * view.scale, top: frame.top + (transform?.y || 0) * view.scale,
-            width: frame.width * factor, height: frame.height * factor }} />;
+        const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
+        return <Fragment key={cell.id}>
+          {cell.profileCard && <div className="composition-bento-profile-card" style={{ left, top, width: r.width, height: r.height,
+            borderRadius: cell.radius || 0, transform: `scale(${view.scale * factor})` }}>
+            <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress} interactive={false} /></Suspense>
+          </div>}
+          <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
+            style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
+        </Fragment>;
       })}
     </div>
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>

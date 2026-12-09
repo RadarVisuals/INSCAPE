@@ -55,6 +55,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <p className="space-inspector-muted">Resize this cell; neighbours move aside and keep their size.</p>
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
+    <label className="space-inspector-check" title="Your profile card fills this cell; one cell can show it">
+      <input type="checkbox" checked={cell.profileCard === true} disabled={blocked}
+        onChange={event => run('cellProfileCard', [cell.id, event.target.checked])} />Show profile card</label>
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}

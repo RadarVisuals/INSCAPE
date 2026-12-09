@@ -26,6 +26,7 @@ function publication() {
   const bento = createStudioComposition('bento');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
+  bento.cells[1].profileCard = true;
   const { version: _version, ...content } = bento;
   const first = collection.compositions[0].content;
   content.texts = first.texts;
@@ -52,6 +53,7 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(file.chainId, 42);
   assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
   assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
+  assert.equal(JSON.stringify(file).match(/"profileCard":true/gu)?.length, 1, 'the profile card cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
   assert.equal(main.content, undefined);

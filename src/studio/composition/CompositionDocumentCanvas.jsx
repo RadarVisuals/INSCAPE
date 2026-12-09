@@ -18,6 +18,7 @@ import CompositionTextReader from './CompositionTextReader.jsx';
 import './compositionDocument.css';
 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
+const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 
 const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow, flow, flowIndex, paintScale = 1 }) {
   if (!item) return null;
@@ -69,7 +70,9 @@ function TextLayers({ record, composition, rect, sourceRect, projectFrame, rende
 
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
-export default function CompositionDocumentCanvas({ composition, width, onOpenSource, layoutWidth, paintScale = 1 }) {
+export default function CompositionDocumentCanvas({
+  composition, width, onOpenSource, layoutWidth, paintScale = 1, profileAddress, interactive = true,
+}) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
@@ -207,6 +210,9 @@ export default function CompositionDocumentCanvas({ composition, width, onOpenSo
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
+              {cell.profileCard && <div className="composition-document-cell-profile" style={paintScale === 1 ? undefined : {
+                width: frame.width / paintScale, height: frame.height / paintScale, transformOrigin: '0 0', transform: `scale(${paintScale})` }}>
+                <Suspense fallback={null}><CompositionProfileCard address={profileAddress} interactive={interactive} /></Suspense></div>}
             </section>
             {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
