@@ -13,7 +13,7 @@ export default function CompositionProfileCard({ address, interactive = true }) 
   const portrait = identity?.avatarUrl;
   const statement = (identity?.description || '').split(/\n\s*\n/u).map(p => p.trim()).find(Boolean);
   const links = interactive ? identity?.links || [] : [];
-  return <div className="composition-profile-card">
+  return <div className="composition-profile-card"><div className="composition-profile-body">
     <span className="composition-profile-portrait">
       {portrait && portrait !== failed ? <LibraryArtworkImage src={portrait} alt="" onError={() => setFailed(portrait)} />
         : <UserRound aria-hidden="true" />}
@@ -25,5 +25,5 @@ export default function CompositionProfileCard({ address, interactive = true }) 
       {links.length > 0 && <nav aria-label="Profile links">{links.map(link =>
         <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 aria-hidden="true" />{link.label}</a>)}</nav>}
     </div>
-  </div>;
+  </div></div>;
 }

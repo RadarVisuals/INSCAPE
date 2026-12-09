@@ -1,7 +1,11 @@
 /* The tile scales with its cell: every size follows the cell's shorter side. */
+/* Padding lives inside the container, so its units measure the whole cell. */
 .composition-profile-card {
-  container-type: size; position: absolute; inset: 0; display: flex; gap: 6cqmin; align-items: center;
-  padding: 8cqmin; overflow: hidden; color: var(--tactile-ink, currentColor); font-family: var(--font-interface);
+  container-type: size; position: absolute; inset: 0; overflow: hidden;
+  color: var(--tactile-ink, currentColor); font-family: var(--font-interface);
+}
+.composition-profile-body {
+  box-sizing: border-box; display: flex; gap: 6cqmin; align-items: center; height: 100%; padding: 8cqmin;
 }
 .composition-profile-portrait {
   flex: none; display: grid; place-items: center; width: 34cqmin; aspect-ratio: 1; overflow: hidden;
@@ -28,5 +32,5 @@
 .composition-profile-copy a svg { width: 1em; height: 1em; }
 /* A tall, narrow cell stacks the portrait above the text. */
 @container (max-aspect-ratio: 4/5) {
-  .composition-profile-card { flex-direction: column; align-items: flex-start; justify-content: center; }
+  .composition-profile-body { flex-direction: column; align-items: flex-start; justify-content: center; }
 }
