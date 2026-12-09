@@ -106,7 +106,7 @@ export function setCompositionBentoSettings(value, settings) {
   if (Object.hasOwn(settings, 'texture')) appearance.texture = next.texture;
   if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Bento radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
-  for (const [key, label] of [['surfaceOpacity', 'Bento fill'], ['frameOpacity', 'Bento outline']]) {
+  for (const [key, label] of [['surfaceOpacity', 'Bento background'], ['frameOpacity', 'Bento outline']]) {
     if (!Number.isFinite(next[key]) || next[key] < 0 || next[key] > 1) throw new Error(`${label} opacity must be between 0 and 100%.`);
     if (Object.hasOwn(settings, key)) appearance[key] = next[key];
   }

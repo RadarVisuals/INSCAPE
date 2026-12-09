@@ -33,9 +33,9 @@
 .composition-bento-field:focus-within { outline: 2px solid var(--tactile-accent); outline-offset: 1px; }
 .composition-bento-field input:focus-visible { outline: none; }
 .composition-bento-field:has(input:disabled) { opacity: .5; }
-.composition-bento-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.composition-bento-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .composition-bento-check { display: flex; align-items: center; gap: 6px; min-height: 28px; color: var(--tactile-muted); white-space: nowrap; }
-.composition-bento-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--tactile-accent); }
+.composition-bento-check input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--tactile-accent); }
 .composition-bento-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .composition-bento-format { display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; width: 100%; min-width: 0; }
 .composition-bento-format svg { flex: none; transform: rotate(180deg); }

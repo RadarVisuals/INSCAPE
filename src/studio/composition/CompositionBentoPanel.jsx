@@ -173,6 +173,8 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
           title="Round the outer corners of the bento, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
+          <label className="composition-bento-check" title="The colour field behind the cells. Off lets the page colour show through."><input type="checkbox" checked={settings.surfaceOpacity > 0}
+            onChange={event => change({ surfaceOpacity: event.target.checked ? 1 : 0 })} />Show bento background</label>
           <label className="composition-bento-check"><input type="checkbox" checked={settings.showFrame}
             onChange={event => change({ showFrame: event.target.checked })} />Show bento outline</label>
           <label className="composition-bento-check"><input type="checkbox" checked={Boolean(visibleCompositionInnerLines(settings.innerLines))}
@@ -181,7 +183,7 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
         <fieldset aria-label="Bento colors">
           {[
             ['frameColor', 'Bento outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
-            ['surface', 'Bento fill', mode === 'light' ? '#dedbd3' : '#171717'],
+            ['surface', 'Bento background', mode === 'light' ? '#dedbd3' : '#171717'],
           ].map(([key, label, fallback]) => {
             const color = settings[key] || fallback, opacity = key === 'surface' ? settings.surfaceOpacity : settings.frameOpacity;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,
