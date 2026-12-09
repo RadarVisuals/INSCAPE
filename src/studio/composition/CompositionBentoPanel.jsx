@@ -82,7 +82,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
       <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
       <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
     </FieldRow>
-    <RangeField label="Gap" numberLabel="Gutter (px)" title={commit ? "Minimum distance between cells. Lowering it leaves existing spaces in place." : undefined} max={256} {...{ commit, getVersion, disabled }}
+    <RangeField label="Gap" numberLabel="Gutter (px)" title={commit ? "Distance between cells. Lowering it pulls neighbouring cells closer; 0 makes them touch." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
     <RangeField label="Spacing" numberLabel="Outer margin (px)" max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} />
