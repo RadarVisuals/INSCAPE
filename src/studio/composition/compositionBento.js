@@ -1,5 +1,5 @@
 import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
-import { ARTICLE_FONTS } from '../text/domain/article.js';
+import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
   validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
@@ -142,6 +142,18 @@ export function setCompositionCellProfileCard(value, id, shown) {
   if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the profile card.');
   return { ...value, cells: value.cells.map(({ profileCard, ...cell }) => shown && cell.id === id
     ? { ...cell, profileCard: true } : cell) };
+}
+
+// A whole tile can open the maker's shop, site or mail. Empty text removes it.
+export function setCompositionCellHref(value, id, href) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  const link = href.trim();
+  if (link && !safeArticleLink(link)) throw new Error('Use an https:// or mailto: link.');
+  return { ...value, cells: value.cells.map(cell => {
+    if (cell.id !== id) return cell;
+    const { href: _previous, ...rest } = cell;
+    return link ? { ...rest, href: link } : rest;
+  }) };
 }
 
 export function setCompositionCellSingleLine(value, id, singleLine) {

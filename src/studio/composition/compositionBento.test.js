@@ -876,3 +876,14 @@ test('the page font is a known font or the Inscape default, and new text starts 
   assert.throws(() => setCompositionBentoSettings(draft, { font: 'comic' }), /available font/);
   assert.equal(compositionTextDefaults(setCompositionBentoSettings(styled, { font: null }), null, 'dark').font, undefined);
 });
+
+test('a tile link accepts https and mailto, and an empty link removes it', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { setCompositionCellHref } = await import('./compositionBento.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento'), id = draft.cells[0].id;
+  const linked = setCompositionCellHref(draft, id, ' https://shop.example ');
+  assert.equal(linked.cells[0].href, 'https://shop.example');
+  assert.equal(setCompositionCellHref(draft, id, 'mailto:me@example.com').cells[0].href, 'mailto:me@example.com');
+  assert.throws(() => setCompositionCellHref(draft, id, 'javascript:alert(1)'), /https/);
+  assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
+});

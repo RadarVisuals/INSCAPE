@@ -223,6 +223,8 @@ export default function CompositionDocumentCanvas({
             </>}
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain} scale={layout.scale}
               style={{ zIndex: order.length + 2 }} />
+            {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
+              aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
               style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
                 ...(paintScale !== 1 && { right: 16 * paintScale, bottom: 16 * paintScale, transformOrigin: 'bottom right', transform: `scale(${paintScale})` }) }}

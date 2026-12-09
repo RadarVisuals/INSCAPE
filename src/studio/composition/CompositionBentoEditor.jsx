@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
-import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2 } from 'lucide-react';
+import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink } from 'lucide-react';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -25,6 +25,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import CompositionBentoPanel from './CompositionBentoPanel.jsx';
+import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import './compositionBento.css';
@@ -52,6 +53,27 @@ function CellSlideActions({ cell, disabled, positions, showSlide, linking, onLin
       : button(linking ? 'Click the cell to link, or press Escape' : 'Link swiping with another cell', Link2, onLink,
         { 'aria-pressed': linking })}
   </>;
+}
+// The whole tile opens a link on the published page: a shop, site or mail.
+function CellLinkAction({ cell, disabled, onSave }) {
+  const label = cell.href ? `Tile opens ${cell.href}` : 'Make this tile a link';
+  const save = event => {
+    event.preventDefault();
+    if (onSave(new FormData(event.currentTarget).get('href'))) event.currentTarget.closest('[popover]')?.hidePopover();
+  };
+  return <EditorToolbarPopover label={label} disabled={disabled} className={cell.href ? 'is-active' : ''}
+    trigger={<ExternalLink aria-hidden="true" />}>
+    <form className="composition-bento-link-form" onSubmit={save}>
+      <strong>Tile link</strong>
+      <input aria-label="Tile link" name="href" type="text" inputMode="url" defaultValue={cell.href || ''}
+        placeholder="https://your-site.com or mailto:" autoFocus />
+      <div className="composition-bento-link-actions">
+        {cell.href && <button type="button" className="workflow-tactile-control"
+          onClick={event => { if (onSave('')) event.currentTarget.closest('[popover]')?.hidePopover(); }}>Remove</button>}
+        <button type="submit" className="workflow-tactile-control">Save</button>
+      </div>
+    </form>
+  </EditorToolbarPopover>;
 }
 function CellFillAction({ id }) {
   const view = useSpaceView();
@@ -362,6 +384,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               showSlide={index => store.showSlide(selected.id, index)} linking={linking === selected.id}
               onLink={() => setLinking(linking ? null : selected.id)}
               onEdit={(...args) => perform(() => run('slides', [selected.id, ...args]))} />
+            <CellLinkAction key={selected.id + '-link'} cell={selected} disabled={blocked || previewing}
+              onSave={href => { try { run('cellHref', [selected.id, href]); setError(''); return true; } catch (failure) { setError(failure.message); return false; } }} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>

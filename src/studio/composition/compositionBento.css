@@ -65,3 +65,7 @@
 .composition-bento-cell[data-link-target]:hover { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-slide-count { padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .composition-bento-cell[data-empty-space]:not([data-selected]) { border: 1px dashed color-mix(in srgb, var(--workflow-ink) 30%, transparent); }
+.composition-bento-link-form { display: grid; gap: 8px; width: 260px; padding: 10px; box-sizing: border-box; }
+.composition-bento-link-form input { box-sizing: border-box; width: 100%; height: 30px; padding-inline: 8px; border: 1px solid var(--tactile-control-edge); border-radius: var(--tactile-radius-control); background: var(--tactile-well); color: inherit; }
+.composition-bento-link-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.editor-object-toolbar-button.is-active:not(:disabled) { color: var(--editor-accent); }

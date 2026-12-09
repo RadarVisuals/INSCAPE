@@ -4,7 +4,7 @@ import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READ
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
 import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
-import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS } from '../text/domain/article.js';
+import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
@@ -138,12 +138,13 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'href'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
+      || Object.hasOwn(cell, 'href') && !safeArticleLink(cell.href)
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
     || Object.hasOwn(cell, 'clipContent') && typeof cell.clipContent !== 'boolean'
       || Object.hasOwn(cell, 'content') && cell.content !== null && !value.links?.some(link => link.id === cell.content)
@@ -296,7 +297,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
 
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
-  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.content);
+  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.content && !cell.href);
 }
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
