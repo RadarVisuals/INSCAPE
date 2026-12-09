@@ -59,4 +59,4 @@
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=nw], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=se] { cursor: nwse-resize; }
 
 .composition-bento-cell-handle { z-index: 1; }
-.composition-bento-profile-card { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.composition-bento-profile-card { position: absolute; overflow: hidden; }

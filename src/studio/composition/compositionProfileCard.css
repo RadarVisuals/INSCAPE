@@ -20,8 +20,9 @@
   box-shadow: inset 0 0 0 1px var(--card-inner-edge, #a3a3a375);
 }
 .composition-profile-card .visitor-portrait {
-  position: relative; flex: none; display: grid; place-items: center; width: auto; height: 100%; aspect-ratio: 1; max-width: 50%;
-  overflow: hidden; border-radius: 2cqmin 0 0 2cqmin; color: var(--spread-muted, #a9a9a9);
+  position: relative; flex: none; display: grid; place-items: center;
+  width: min(50cqw, 100cqh - 2 * var(--rim) - 2px); aspect-ratio: 1;
+  overflow: hidden; border-radius: 2cqmin; color: var(--spread-muted, #a9a9a9);
 }
 .composition-profile-card .visitor-portrait img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%;
@@ -70,7 +71,7 @@
     flex-direction: column; align-items: stretch; gap: 0; padding: calc(var(--rim) + 1px);
   }
   .composition-profile-card .visitor-portrait {
-    flex: 0 0 50%; height: auto; width: 100%; max-width: none; aspect-ratio: auto; border-radius: 2cqmin 2cqmin 0 0;
+    flex: 0 0 50%; width: 100%; aspect-ratio: auto; border-radius: 2cqmin 2cqmin 0 0;
   }
   .composition-profile-card .visitor-copy { padding: 4cqmin 5cqmin; }
 }

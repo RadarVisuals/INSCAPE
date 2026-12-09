@@ -210,8 +210,7 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {cell.profileCard && <div className="composition-document-cell-profile" style={paintScale === 1 ? undefined : {
-                width: frame.width / paintScale, height: frame.height / paintScale, transformOrigin: '0 0', transform: `scale(${paintScale})` }}>
+              {cell.profileCard && <div className="composition-document-cell-profile">
                 <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                   identityPresentation={composition.identityPresentation} interactive={interactive} /></Suspense></div>}
             </section>

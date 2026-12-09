@@ -266,9 +266,14 @@
   .visitor-more > button { display: grid; place-items: center; width: 40px; height: 40px; }
 }
 /* A scape with the profile card replaces the plain card as the landing. */
+/* The landing fits the screen whole, centred, at the scape's own proportions. */
 .visitor-landing {
-  min-height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar)); padding: 52px 24px 80px;
-  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start;
+  --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
+  min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
-.visitor-landing .composition-document-viewport { width: min(1280px, 100%); }
+.visitor-landing .composition-document-viewport {
+  width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
+}
+@media (max-width: 700px) { .visitor-landing { padding: 16px; } }

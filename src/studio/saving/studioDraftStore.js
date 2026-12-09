@@ -301,6 +301,8 @@ export function createStudioDraftStore({
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
       const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
       fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, profileCard: true } : cell);
+      // The landing floats on the Profile page's own field, without a frame fill.
+      fresh.surfaceOpacity = 0;
       return persistCollection(appendComposition(collection, LANDING_ID, 'Landing', fresh), { changeContext: true })
         ? LANDING_ID : false;
     },
