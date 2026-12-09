@@ -102,9 +102,9 @@ export function setCompositionBentoSettings(value, settings) {
   }
   if (next.font !== null && !ARTICLE_FONTS.some(font => font.id === next.font)) throw new Error('Choose an available font.');
   if (Object.hasOwn(settings, 'font')) appearance.font = next.font;
-  if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Frame radius must be between 0 and 160 px.');
+  if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Bento radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
-  for (const [key, label] of [['surfaceOpacity', 'Frame fill'], ['frameOpacity', 'Frame line']]) {
+  for (const [key, label] of [['surfaceOpacity', 'Bento fill'], ['frameOpacity', 'Bento outline']]) {
     if (!Number.isFinite(next[key]) || next[key] < 0 || next[key] > 1) throw new Error(`${label} opacity must be between 0 and 100%.`);
     if (Object.hasOwn(settings, key)) appearance[key] = next[key];
   }

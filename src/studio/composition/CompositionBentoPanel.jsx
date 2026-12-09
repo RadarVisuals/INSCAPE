@@ -83,9 +83,9 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
       <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
       <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
     </FieldRow>
-    <RangeField label="Gap" numberLabel="Gutter (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
+    <RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
-    <RangeField label="Spacing" numberLabel="Outer margin (px)" max={256} {...{ commit, getVersion, disabled }}
+    <RangeField label="Margin" numberLabel="Margin around the cells (px)" max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} />
   </>;
 }
@@ -154,19 +154,19 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
         <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
           getVersion={store.getGeneration} disabled={blocked} preview={radius => preview('radius', radius)}
           title="Set the corner radius for all cells." onChange={radius => change({ radius })} />
-        <RangeField label="Frame radius" numberLabel="Outer frame radius (px)" max={160} commit value={settings.frameRadius}
+        <RangeField label="Bento radius" numberLabel="Bento corner radius (px)" max={160} commit value={settings.frameRadius}
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
-          title="Round the outer frame independently of cell corners." onChange={frameRadius => change({ frameRadius })} />
+          title="Round the outer corners of the bento, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
           <label className="composition-bento-check"><input type="checkbox" checked={settings.showFrame}
-            onChange={event => change({ showFrame: event.target.checked })} />Show outer frame</label>
+            onChange={event => change({ showFrame: event.target.checked })} />Show bento outline</label>
           <label className="composition-bento-check"><input type="checkbox" checked={Boolean(visibleCompositionInnerLines(settings.innerLines))}
             onChange={event => showInnerLines(event.target.checked)} />Show inner lines</label>
         </div>
         <fieldset aria-label="Bento colors">
           {[
-            ['frameColor', 'Frame line', mode === 'light' ? '#abaca9' : '#4c4c4b'],
-            ['surface', 'Frame fill', mode === 'light' ? '#dedbd3' : '#171717'],
+            ['frameColor', 'Bento outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
+            ['surface', 'Bento fill', mode === 'light' ? '#dedbd3' : '#171717'],
           ].map(([key, label, fallback]) => {
             const color = settings[key] || fallback, opacity = key === 'surface' ? settings.surfaceOpacity : settings.frameOpacity;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,

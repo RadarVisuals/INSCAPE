@@ -43,8 +43,10 @@ import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
+const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
 
 export default function EditorRuntime(props) {
   return <EditorSession {...props} component={SpaceSession} />;
@@ -584,7 +586,10 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />
+          {/* The landing is the Profile page, so it previews as visitors will see that page. */}
+          {preview.entry.id === LANDING_ID
+            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview} />
+            : <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />}
         </Suspense>
       )}
     </>

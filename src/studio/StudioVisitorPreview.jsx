@@ -9,7 +9,7 @@ import '../profile/visitorProfile.css';
 
 // "View as visitor" for the landing: the Profile page as published (with its
 // publication), or as it will look once this device's draft is published.
-export default function StudioVisitorPreview({ snapshot, entry, publication, onClose }) {
+export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Scapes', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const identity = useProfileIdentity(snapshot.profileAddress);
   const profile = useMemo(() => publication
@@ -21,7 +21,7 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, onC
     <VisitorLightField />
     <div className="studio-visitor-bar">
       <button ref={back} type="button" className="studio-quiet-button" onClick={onClose}>
-        <ArrowLeft size={14} aria-hidden="true" /> Back to Scapes</button>
+        <ArrowLeft size={14} aria-hidden="true" /> {backLabel}</button>
       <span>{published ? 'Your Profile page as visitors see it now.' : 'Your Profile page as visitors will see it once you publish.'}</span>
     </div>
     <div className="studio-visitor-scroll"><VisitorLanding snapshot={snapshot} entry={entry} profile={profile} /></div>
