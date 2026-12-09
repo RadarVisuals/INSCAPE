@@ -45,7 +45,7 @@ export default function ProfileOverview({ document: publication, section, accoun
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {section}.</p>}>
       {section !== 'Profile' && <StartupDestinationReady />}
-      {writing ? <PublishedWriting /> : landing ? <VisitorLanding snapshot={snapshot} entry={landing} /> : <>
+      {writing ? <PublishedWriting /> : landing ? <VisitorLanding snapshot={snapshot} entry={landing} profile={model} /> : <>
           {!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}

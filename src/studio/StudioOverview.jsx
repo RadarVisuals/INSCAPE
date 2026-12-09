@@ -249,7 +249,8 @@ export default function StudioOverview({
         const snapshot = dialog.local ? localSnapshot : publicSnapshot;
         const entry = snapshot?.entries.find(item => item.id === dialog.id);
         return entry && <Suspense fallback={<p role="status">Opening your Profile page…</p>}>
-          <StudioVisitorPreview snapshot={snapshot} entry={entry} published={!dialog.local} onClose={closeDialog} />
+          <StudioVisitorPreview snapshot={snapshot} entry={entry} publication={dialog.local ? null : document}
+            onClose={closeDialog} />
         </Suspense>;
       })()}
       {dialog?.kind === 'thumbnail' && (

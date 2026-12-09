@@ -333,6 +333,6 @@
 .studio-visitor-bar button {
   display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 14px;
   border: 1px solid color-mix(in srgb, var(--interface-ink) 20%, transparent); border-radius: 999px;
-  background: transparent; color: inherit; font: inherit; cursor: pointer;
+  background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer;
 }
 .studio-visitor-bar button:hover { background: color-mix(in srgb, var(--interface-ink) 8%, transparent); }

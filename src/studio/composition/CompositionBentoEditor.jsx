@@ -245,7 +245,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         return <Fragment key={cell.id}>
           {cell.profileCard && <div className="composition-bento-profile-card" style={{ left, top, width: r.width, height: r.height,
             borderRadius: cell.radius || 0, transform: `scale(${view.scale * factor})` }}>
-            <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress} interactive={false} /></Suspense>
+            <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
+              identityPresentation={composition.identityPresentation} interactive={false} /></Suspense>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
