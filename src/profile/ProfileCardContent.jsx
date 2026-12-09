@@ -1,6 +1,6 @@
 import { createContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link2, UserRound } from 'lucide-react';
-import { selectProfilePortraitUrl } from './identity/domain/profileIdentity.js';
+import { profilePortraitSource } from './identity/domain/profilePortraitSource.js';
 import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
 
 // The profile model a page already built, so a bento card shows exactly the
@@ -25,8 +25,7 @@ function ProfileCardPortrait({ identity, officialProfile }) {
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
   const fallback = identity?.status === 'RESOLVED' ? identity.avatarUrl : officialProfile.avatarUrl;
-  const src = pixels && (selectProfilePortraitUrl(identity?.profileImageCandidates, pixels, failedUrls)
-    || (!failedUrls.includes(fallback) && fallback));
+  const src = pixels && profilePortraitSource(identity?.profileImageCandidates, fallback, pixels, failedUrls);
   return <span className="visitor-portrait" ref={frame}>
     {src ? <LibraryArtworkImage key={src} src={src} alt={officialProfile.name}
       onError={() => setFailedUrls(previous => [...previous, src])} />
