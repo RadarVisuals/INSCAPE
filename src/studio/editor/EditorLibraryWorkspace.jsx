@@ -310,6 +310,8 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       } }} />
     {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="studio__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
       {dragPreview.kind !== 'stack' && sourceFor(dragPreview.asset) && <img alt="" src={sourceFor(dragPreview.asset)} />}
+      {dragPreview.split && <i className="studio__placement-layer-strip" data-active={dragPreview.split.asLayer || undefined}
+        style={{ height: dragPreview.split.height }}>As layer</i>}
       <span>{dragPreview.label || (dragPreview.kind === 'space-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
     </div>, workspaceRef?.current || document.body)}
   </EditorWorkspaceShell>;

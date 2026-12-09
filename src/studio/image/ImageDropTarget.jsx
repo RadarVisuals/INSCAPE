@@ -7,6 +7,11 @@ import { imageDropGeometry } from './imageDropGeometry.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { addImageModule } from './imageModuleSession.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { showingPageHolds } from '../composition/cellSlides.js';
+
+// On a cell whose page already holds work, a drop opens a new page; the strip
+// along the bottom (or Alt) adds the work as a layer instead.
+const layerStrip = rectangle => Math.min(rectangle.height / 2, Math.max(44, rectangle.height * 0.22));
 
 function cellAt(hit, context) {
   const surface = hit?.closest?.('[data-editor-cell-surface], [data-editor-cell], [data-cell-owner], [data-space-view-id]');
@@ -23,7 +28,9 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
   const latest = useRef(null);
   latest.current = { view, camera, suspended, onCreated, onError, areaBounds, editingBounds, cells };
   useLayoutEffect(() => {
-    let live = true, request = 0;
+    let live = true, request = 0, alt = false;
+    const key = event => { alt = event.altKey; };
+    window.addEventListener('keydown', key); window.addEventListener('keyup', key);
     const target = {
       targetAt(point) {
         const { camera, suspended, cells, view } = latest.current;
@@ -54,6 +61,12 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
               const { left, top, width, height } = stack.getBoundingClientRect();
               return { ...preview, kind: 'stack', label: `Add to ${group.name}`, rectangle: { left, top, width, height } };
             }
+            const cell = cellId && !editingCell && latest.current.cells?.cells.find(item => item.id === cellId);
+            if (preview && cell && showingPageHolds(cell, latest.current.cells.slidePositions)) {
+              const strip = layerStrip(preview.rectangle), asLayer = alt || point.y > preview.rectangle.top + preview.rectangle.height - strip;
+              return { ...preview, kind: 'space-image', target: destinationTarget, destination: { ...preview.destination, asLayer },
+                split: { height: strip, asLayer }, label: asLayer ? 'Release to add as a layer' : 'Release for a new page' };
+            }
             return preview && { ...preview, kind: 'space-image', target: destinationTarget };
           },
           async placeAsset(input, dimensions, destination, isCurrent) {
@@ -73,7 +86,8 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
       },
     };
     targetRef.current = target;
-    return () => { live = false; request++; if (targetRef.current === target) targetRef.current = null; };
+    return () => { live = false; request++; window.removeEventListener('keydown', key); window.removeEventListener('keyup', key);
+      if (targetRef.current === target) targetRef.current = null; };
   }, [targetRef, hostRef, view.store, view.profileAddress]);
   return null;
 }

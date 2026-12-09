@@ -2,7 +2,7 @@ import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
 import { applyCompositionStarter } from './compositionStarters.js';
-import { setCellCaption, editCellSlides, slideIndex, slideKey, assignSlide } from './cellSlides.js';
+import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
@@ -38,7 +38,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const underlying = rootStore.getCompositionScope();
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
-  let slidePositions = {};
+  let slidePositions = {}, pendingPage = null;
   const guards = new Set(), listeners = new Set();
   const current = () => !released && underlying.isCurrent();
   const writable = () => current() && underlying.hasWriteAccess();
@@ -52,14 +52,25 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     }
     return snapshot;
   };
-  const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText) => {
+  const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText, asLayer = false) => {
     if (!candidate || candidate.profileAddress !== profile) throw new Error('This scape is no longer active.');
     if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Bento cell is no longer available.');
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
-    if (targetCell && added.length) next = {
-      ...next, cells: next.cells.map(cell => cell.id === targetCell ? assignSlide({ ...cell, members: [...cell.members, ...added] }, added, slideIndex(cell, slidePositions)) : cell),
-    };
+    let page = null;
+    if (targetCell && added.length) {
+      // A work dropped on a cell from outside it opens a new page when the page
+      // showing already holds something, unless it is dropped as a layer.
+      const target = next.cells.find(cell => cell.id === targetCell);
+      page = slideIndex(target, slidePositions);
+      if (!asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:')) && showingPageHolds(target, slidePositions)
+        && next.cells.every(cell => slideKey(cell) !== slideKey(target) || slideCount(cell) < 32)) {
+        page = slideCount(target);
+        next = editCellSlides(next, targetCell, 'add');
+      }
+      next = { ...next, cells: next.cells.map(cell => cell.id === targetCell ? assignSlide({ ...cell, members: [...cell.members, ...added] }, added, page) : cell) };
+      pendingPage = { key: slideKey(target), index: page };
+    }
     if (targetCell) {
       const cell = compositionModuleWindow(next, targetCell);
       for (const id of added) {
@@ -99,7 +110,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
-    try { return underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText), opts); } catch (error) { return reject(error.code || 'invalid'); }
+    pendingPage = null;
+    try {
+      const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
+      if (saved && pendingPage && slidePositions[pendingPage.key] !== pendingPage.index) {
+        slidePositions = { ...slidePositions, [pendingPage.key]: pendingPage.index };
+        listeners.forEach(listener => listener());
+      }
+      return saved;
+    } catch (error) { return reject(error.code || 'invalid'); }
   };
   const mutate = (make, label, presentation, reconciliationOptions) => {
     if (!writable()) throw new Error('This scape is no longer active.');

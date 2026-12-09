@@ -22,7 +22,7 @@ import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.j
 import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
-import { slideCount, slideIndex, slideOf } from './cellSlides.js';
+import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import CompositionBentoPanel from './CompositionBentoPanel.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
@@ -345,8 +345,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          {cell.slides && (page => !cell.members.some(id => slideOf(cell, id) === page)
-            && <span className="composition-bento-page-hint" aria-hidden="true">Page {page + 1} · drop a work here</span>)(slideIndex(cell, context.slidePositions))}
+          {cell.slides && !showingPageHolds(cell, context.slidePositions) && <span className="composition-bento-page-hint" aria-hidden="true">
+            Page {slideIndex(cell, context.slidePositions) + 1} · drop a work here</span>}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}

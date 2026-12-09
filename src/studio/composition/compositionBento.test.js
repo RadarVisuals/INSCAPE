@@ -957,3 +957,29 @@ test('a page texture is kept, and an unknown texture is refused', () => {
   assert.equal(compositionBentoSettings(setCompositionBentoSettings(value, { texture: null })).texture, null);
   scope.release();
 });
+
+test('a work dropped on a cell opens a new page when the page showing is full; as a layer or inside the cell it joins the page', async () => {
+  const { slideOf } = await import('./cellSlides.js');
+  const { scope } = fixture(2, 3), cellId = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cellId);
+  const dropOn = id => addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(id, candidate, opts) }, profile,
+    { artwork: createCompositionExample().imageModules[0].artwork, size: { width: 200, height: 200 }, position: { x: frame.left + 10, y: frame.top + 10 }, cellId: id });
+  const cell = () => scope.getCells().find(item => item.id === cellId);
+  const first = dropOn(cellId);
+  assert.equal(cell().slides, undefined, 'an empty page takes the work itself');
+  const second = dropOn(cellId);
+  assert.equal(cell().slides.length, 1, 'a full page gets a new page');
+  assert.equal(slideOf(cell(), first), 0); assert.equal(slideOf(cell(), second), 1);
+  assert.equal(scope.getSlidePositions()[cellId], 1, 'the new page is shown');
+  const placed = addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cellId, candidate, opts) }, profile,
+    { artwork: createCompositionExample().imageModules[0].artwork, size: { width: 200, height: 200 }, position: { x: frame.left + 10, y: frame.top + 10 }, cellId, asLayer: true });
+  assert.equal(cell().slides.length, 1, 'a work dropped as a layer joins the page showing');
+  assert.equal(slideOf(cell(), placed), 1);
+  assert.equal(scope.undo(), true);
+  scope.setEditingCell(cellId);
+  const third = dropOn(cellId);
+  assert.equal(cell().slides.length, 1, 'inside the cell a work becomes a layer');
+  assert.equal(slideOf(cell(), third), 1);
+  assert.equal(scope.undo(), true); assert.equal(scope.undo(), true);
+  assert.equal(cell().slides, undefined, 'one Undo removes the work and its page');
+  scope.release();
+});

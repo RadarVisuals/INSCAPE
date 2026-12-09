@@ -3,6 +3,8 @@ export const slideOf = (cell, id) => (cell.slides || []).findIndex(slide => slid
 export const slideCount = cell => 1 + (cell.slides?.length || 0);
 export const slideKey = cell => cell.swipeLink || cell.id;
 export const slideIndex = (cell, positions) => Math.min(positions[slideKey(cell)] || 0, slideCount(cell) - 1);
+// Whether the page showing already holds work; a work dropped there then opens a new page.
+export const showingPageHolds = (cell, positions) => cell.members.some(id => slideOf(cell, id) === slideIndex(cell, positions));
 // Unit offset of the incoming slide when advancing in the authored direction.
 export const swipeOffsets = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1] };
 export const swipeOffset = cell => swipeOffsets[cell.swipeDirection || 'left'];

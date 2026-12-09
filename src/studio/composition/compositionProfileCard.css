@@ -77,3 +77,19 @@
   }
   .composition-profile-card .visitor-copy { padding: 4cqmin 5cqmin; }
 }
+/* Smaller cells show less rather than shrink text past reading size:
+   middle keeps the portrait, name, role and a short statement; small keeps
+   the portrait and name; tiny keeps the portrait alone. */
+@container (max-width: 440px) or (max-height: 280px) {
+  .composition-profile-card :is(.visitor-tags, .visitor-profile-facts, .visitor-contacts) { display: none; }
+  .composition-profile-card .visitor-statement p { -webkit-line-clamp: 3; }
+}
+@container (max-height: 190px) or ((max-width: 300px) and (min-aspect-ratio: 4/5)) {
+  .composition-profile-card :is(.visitor-statement, .visitor-role) { display: none; }
+  .composition-profile-card h2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+@container (max-width: 170px) or (max-height: 110px) {
+  .composition-profile-card .visitor-profile-body { padding: calc(var(--rim) + 1px); }
+  .composition-profile-card .visitor-copy { display: none; }
+  .composition-profile-card .visitor-portrait { flex: 1 1 auto; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 2cqmin; }
+}
