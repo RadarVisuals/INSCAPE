@@ -2,7 +2,7 @@
 import { authoredStorage, confirmWorkspaceSaved, hydrateWorkspace, workspaceSession } from './workspace/profileWorkspace.js';
 import { reconcileRemovedSpaceMembers } from './domain/canvasGroups.js';
 import { assertLockedCellMembersUnchanged } from '../composition/compositionEditGuards.js';
-import { reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
+import { compositionModuleWindow, reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
 import { changesLockedArtwork, reconcileArtworkLayers } from './domain/artworkLayers.js';
 import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
@@ -15,7 +15,7 @@ import { normalizeProfileAddress } from '../../library/config.js';
 import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistory.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import {
-  FIRST_COMPOSITION_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
+  FIRST_COMPOSITION_ID, LANDING_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft, appendComposition, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
 } from './domain/compositionCollection.js';
 
@@ -292,6 +292,17 @@ export function createStudioDraftStore({
       const id = `composition:${generateId()}`;
       const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
+    },
+    // The landing starts as a bento whose largest cell shows the profile card.
+    createLanding({ canvas } = {}) {
+      const collection = withCurrentLayout(canvas);
+      if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
+      const fresh = createStudioDraft(activeProfileAddress, 'bento');
+      const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
+      const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
+      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, profileCard: true } : cell);
+      return persistCollection(appendComposition(collection, LANDING_ID, 'Landing', fresh), { changeContext: true })
+        ? LANDING_ID : false;
     },
     /** @param {import('../../types/studio.js').CompositionId} id @param {{canvas?: import('../../types/studio.js').CanvasLayout,
      * recovered?: { id: string, name: string, draft: WorkflowDraft, introduction: string, thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null }[]}} [options] */

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
-import { MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
+import { LANDING_ID, MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
@@ -17,6 +17,7 @@ const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.j
 const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
 const ThumbnailCropForm = lazy(() => import('./ThumbnailCropForm.jsx'));
 const CompositionPreview = lazy(() => import('../gallery/CompositionPreview.jsx'));
+const StudioVisitorPreview = lazy(() => import('./StudioVisitorPreview.jsx'));
 
 function Dialog({ onClose, children }) {
   return (
@@ -103,11 +104,13 @@ export default function StudioOverview({
       model: compositionOverviewModel(entry.draft),
       draft,
       published: publishedIds.has(entry.id),
+      landing: entry.id === LANDING_ID,
     });
+    // The landing leads: it is the Profile page, not one work among the others.
     return [
       ...localSnapshot.entries.map(entry => toScape(entry, true)),
       ...publicEntries.filter(entry => !localIds.has(entry.id)).map(entry => toScape(entry, false)),
-    ];
+    ].sort((a, b) => Number(b.landing) - Number(a.landing));
   }, [localSnapshot, publicEntries]);
 
   const openEditor = id => {
@@ -153,7 +156,12 @@ export default function StudioOverview({
     edit: scape => openEditor(scape.id),
     details: scape => setDialog({ kind: 'details', scape }),
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
-    view: scape => setDialog({ kind: 'view', id: scape.id, local: scape.draft }),
+    view: scape => setDialog({ kind: scape.landing ? 'visitor' : 'view', id: scape.id, local: scape.draft }),
+    createLanding: () => {
+      const id = store.createLanding();
+      if (!id) throw compositionSaveError(store);
+      openEditor(id);
+    },
     cameraPoints: scape => setDialog({ kind: 'cameraPoints', id: scape.id, local: true }),
     deleteDraft: scape => review('drafts', [scape.id]),
     removeFromGallery: scape => review('gallery', [scape.id]),
@@ -235,6 +243,13 @@ export default function StudioOverview({
         } : undefined;
         return <Suspense fallback={<p role="status">Opening scape…</p>}>
           <CompositionPreview entry={entry} snapshot={snapshot} framing={framing} back={framing ? 'Done' : 'Back to Scapes'} onClose={closeDialog} />
+        </Suspense>;
+      })()}
+      {dialog?.kind === 'visitor' && (() => {
+        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const entry = snapshot?.entries.find(item => item.id === dialog.id);
+        return entry && <Suspense fallback={<p role="status">Opening your Profile page…</p>}>
+          <StudioVisitorPreview snapshot={snapshot} entry={entry} published={!dialog.local} onClose={closeDialog} />
         </Suspense>;
       })()}
       {dialog?.kind === 'thumbnail' && (

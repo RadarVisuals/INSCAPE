@@ -7,7 +7,7 @@ import { readGalleryView, rememberGalleryView } from '../app/navigation/galleryV
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
-import { landingEntry } from './landingEntry.js';
+import { galleryEntries, landingEntry } from './landingEntry.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
@@ -34,7 +34,7 @@ export default function ProfileOverview({ document: publication, section, accoun
   const [fieldReady, setFieldReady] = useState(false);
   const [toolbarHost, setToolbarHost] = useState(null);
   const [cameraMemory] = useState(() => ({ cameras: new Map() }));
-  const entries = snapshot?.entries || [];
+  const entries = useMemo(() => galleryEntries(snapshot?.entries || []), [snapshot]);
   const selectedId = gallery.selectedId;
   return <div className="visitor-publication" data-section={writing ? 'writing' : works ? 'works' : 'profile'}>
     <VisitorLightField onSettled={setFieldReady} />
