@@ -1,35 +1,16 @@
-import { createContext, useLayoutEffect, useRef, useState } from 'react';
+import { createContext } from 'react';
 import { Link2, UserRound } from 'lucide-react';
-import { profilePortraitSource } from './identity/domain/profilePortraitSource.js';
-import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
+import ProfileAvatar from './ProfileAvatar.jsx';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
 export const ProfileCardModel = createContext(null);
 
 function ProfileCardPortrait({ identity, officialProfile }) {
-  const frame = useRef(null);
-  const [pixels, setPixels] = useState(0);
-  const [failedUrls, setFailedUrls] = useState([]);
-  useLayoutEffect(() => {
-    const node = frame.current;
-    // Layout width ignores ancestor transforms, which a ResizeObserver never
-    // reports: a cell that opens scaled down must not lock in a tiny source.
-    // A sharper source already loaded is kept when the card gets smaller.
-    const measure = () => setPixels(previous => Math.max(previous,
-      Math.ceil(Math.max(node.offsetWidth, node.getBoundingClientRect().width) * window.devicePixelRatio)));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    window.addEventListener('resize', measure);
-    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
-  }, []);
   const fallback = identity?.status === 'RESOLVED' ? identity.avatarUrl : officialProfile.avatarUrl;
-  const src = pixels && profilePortraitSource(identity?.profileImageCandidates, fallback, pixels, failedUrls);
-  return <span className="visitor-portrait" ref={frame}>
-    {src ? <LibraryArtworkImage key={src} src={src} alt={officialProfile.name}
-      onError={() => setFailedUrls(previous => [...previous, src])} />
-      : <UserRound aria-hidden="true" />}
+  return <span className="visitor-portrait">
+    <ProfileAvatar candidates={identity?.profileImageCandidates} url={fallback} alt={officialProfile.name}
+      fallback={<UserRound aria-hidden="true" />} />
   </span>;
 }
 

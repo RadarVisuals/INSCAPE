@@ -1,15 +1,12 @@
-import { useState } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { UserRound } from 'lucide-react';
-import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
+import ProfileAvatar from './ProfileAvatar.jsx';
 import ProfileCardContent from './ProfileCardContent.jsx';
 import './publishedCompositions.css';
 
 export function VisitorPortrait({ src, name = '', className }) {
-  const [failedSource, setFailedSource] = useState(null);
   return <span className={className}>
-    {src && src !== failedSource ? <LibraryArtworkImage src={src} alt={name} onError={() => setFailedSource(src)} />
-      : <UserRound aria-hidden="true" />}
+    <ProfileAvatar url={src} alt={name} fallback={<UserRound aria-hidden="true" />} />
   </span>;
 }
 

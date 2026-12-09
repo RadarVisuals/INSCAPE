@@ -102,12 +102,12 @@ test('the account badge uses the connected visitor or the profile they are autho
   assert.equal(getConnectedProfileAddress({ ...state, authorityLifecycleStatus: 'pending' }), null);
 });
 
-test('wallet metadata selects a badge-sized official avatar from nested LSP3 image variants', async () => {
+test('wallet metadata keeps the largest official avatar from nested LSP3 image variants, for resizing on screen', async () => {
   const profile = profileResult('nomad');
   profile.value.LSP3Profile.profileImage = [[{ width: 2000, url: 'https://example.org/full.png' },
     { width: 180, url: 'https://example.org/portrait.png' }]];
   ERC725.prototype.fetchData = async () => profile;
   useWalletStore.setState({ hostProfileAddress: PROFILE_A, publicClient: { transport: { url: 'http://chain-a' } }, chainId: '0x2a' });
   await useWalletStore.getState().fetchProfileMetadata();
-  assert.equal(useWalletStore.getState().profileMetadata.avatarUrl, 'https://example.org/portrait.png');
+  assert.equal(useWalletStore.getState().profileMetadata.avatarUrl, 'https://example.org/full.png');
 });
