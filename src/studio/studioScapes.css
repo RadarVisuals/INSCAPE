@@ -350,7 +350,7 @@
   min-height: 36px; padding: 0 10px; border: 1px solid var(--studio-line); border-radius: 8px;
   background: var(--studio-well); color: var(--studio-ink); font: inherit; font-size: 15px;
 }
-.studio-brand-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.studio-brand-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .studio-brand-marks > div { display: grid; gap: 6px; justify-items: start; font-size: 14px; color: var(--studio-muted); }
 .studio-brand-marks small { font-size: 12px; }
 .studio-brand-image { position: relative; display: inline-grid; }

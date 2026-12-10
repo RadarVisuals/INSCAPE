@@ -7,7 +7,7 @@ import { BrandImage } from '../profile/ProfileCardContent.jsx';
 
 const LibraryPicker = lazy(() => import('../library/ProfileLibraryPicker.jsx'));
 
-const PICK_LABELS = { logo: 'Choose your logo', wordmark: 'Choose your wordmark', elsewhere: 'Choose a picture' };
+const PICK_LABELS = { avatar: 'Choose your profile picture', logo: 'Choose your logo', wordmark: 'Choose your wordmark', elsewhere: 'Choose a picture' };
 
 function ImageChoice({ label, media, onPick, onClear }) {
   return <div className="studio-brand-image">
@@ -21,7 +21,7 @@ function ImageChoice({ label, media, onPick, onClear }) {
 // "Your profile": the name, lines and marks visitors see on the profile tile,
 // the other names the maker goes by and their other places. Saved with the
 // scapes and published with them.
-export default function StudioProfileDetails({ store, profileAddress, saved, reviewAssets, reviewCategories }) {
+export default function StudioProfileDetails({ store, profileAddress, saved, avatar, reviewAssets, reviewCategories }) {
   const [brand, setBrand] = useState(() => structuredClone(saved || emptyBrand()));
   const [status, setStatus] = useState(''), [error, setError] = useState('');
   const [picking, setPicking] = useState(null);
@@ -32,17 +32,27 @@ export default function StudioProfileDetails({ store, profileAddress, saved, rev
   const removeRow = (list, index) => edit(current => ({ [list]: current[list].filter((_, i) => i !== index) }));
   const setImage = (target, media) => target.list
     ? setRow(target.list, target.index, { image: media }) : edit(() => ({ [target.key]: media }));
+  // The profile picture is saved at once; the other details with Save profile.
+  const saveAvatar = choice => {
+    if (store.updateProfileAvatar(choice) === false) throw new Error('Your profile picture could not be saved.');
+    setError(''); setStatus('Profile picture saved. Publish your Profile page to show it to visitors.');
+  };
   const pick = target => {
     const request = target; setPicking(request);
     pickTarget.current = { captureTarget: () => ({
       async placeAsset(input, dimensions) {
         try {
-          const { media } = await resolveLibraryImageAsset(input, dimensions);
-          setImage(request, { url: media.url, width: media.width, height: media.height });
+          const asset = await resolveLibraryImageAsset(input, dimensions);
+          const media = { url: asset.media.url, width: asset.media.width, height: asset.media.height };
+          if (request.key === 'avatar') saveAvatar({ stableAssetId: asset.stableAssetId || input.stableAssetId || input.id, media });
+          else setImage(request, media);
           setPicking(null); return true;
         } catch (failure) { setError(failure.message); return false; }
       },
     }) };
+  };
+  const clearAvatar = () => {
+    try { saveAvatar(null); } catch (failure) { setError(failure.message); }
   };
   const save = event => {
     event.preventDefault();
@@ -62,6 +72,8 @@ export default function StudioProfileDetails({ store, profileAddress, saved, rev
     {text('role', 'Role', BRAND_LIMITS.role, 'Artist · Founder')}
     {text('title', 'Title', BRAND_LIMITS.title, 'One line on what you make')}
     <div className="studio-brand-marks">
+      <div><span>Profile picture</span><ImageChoice label="profile picture" media={avatar} onPick={() => pick({ key: 'avatar' })} onClear={clearAvatar} />
+        <small>{avatar ? 'Only in Inscape; your Universal Profile keeps its own.' : 'Your Universal Profile picture.'}</small></div>
       <div><span>Logo</span><ImageChoice label="logo" media={brand.logo} onPick={() => pick({ key: 'logo' })} onClear={() => setImage({ key: 'logo' }, null)} />
         <small>Small mark on your tile and the browser tab icon.</small></div>
       <div><span>Wordmark</span><ImageChoice label="wordmark" media={brand.wordmark} onPick={() => pick({ key: 'wordmark' })} onClear={() => setImage({ key: 'wordmark' }, null)} />

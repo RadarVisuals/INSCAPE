@@ -6,10 +6,15 @@ import ProfileAvatar from './ProfileAvatar.jsx';
 // card the Profile page shows.
 export const ProfileCardModel = createContext(null);
 
-function ProfileCardPortrait({ identity, officialProfile }) {
-  const fallback = identity?.status === 'RESOLVED' ? identity.avatarUrl : officialProfile.avatarUrl;
+// A picture chosen in Inscape replaces the Universal Profile's own picture.
+export const inscapeAvatarUrl = model => model?.profile?.avatarProvenance?.startsWith('INSCAPE_') ? model.profile.avatarUrl : null;
+
+function ProfileCardPortrait({ identity, model }) {
+  const { officialProfile } = model;
+  const chosen = inscapeAvatarUrl(model);
+  const fallback = chosen || (identity?.status === 'RESOLVED' ? identity.avatarUrl : officialProfile.avatarUrl);
   return <span className="visitor-portrait">
-    <ProfileAvatar candidates={identity?.profileImageCandidates} url={fallback} alt={officialProfile.name}
+    <ProfileAvatar candidates={chosen ? undefined : identity?.profileImageCandidates} url={fallback} alt={officialProfile.name}
       fallback={<UserRound aria-hidden="true" />} />
   </span>;
 }
@@ -30,7 +35,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
   return <div className="visitor-profile-body">
-    <ProfileCardPortrait key={model.address} identity={identity} officialProfile={officialProfile} />
+    <ProfileCardPortrait key={model.address} identity={identity} model={model} />
     <section className="visitor-copy">
       <header>
         <div className="visitor-name">

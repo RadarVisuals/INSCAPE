@@ -213,6 +213,7 @@ export default function StudioOverview({
                 store,
                 profileAddress,
                 saved: localSnapshot.entries[0]?.draft.identityPresentation.brand,
+                avatar: localSnapshot.entries[0]?.draft.identityPresentation.avatar.selectedMedia || null,
                 reviewAssets,
                 reviewCategories,
               }} />

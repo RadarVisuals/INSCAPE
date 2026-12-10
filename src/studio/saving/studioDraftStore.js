@@ -280,6 +280,20 @@ export function createStudioDraftStore({
       return persistCollection(replaceCompositionDraft(collection, id,
         { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
     },
+    // The profile picture visitors see in Inscape: a Library image, or null for
+    // the Universal Profile's own picture. The Universal Profile is unchanged.
+    updateProfileAvatar(choice) {
+      const collection = withCurrentLayout();
+      const id = collection.activeId || collection.compositions[0]?.id;
+      if (!id) return false;
+      const draft = projectCompositionDraft(collection, id);
+      const { shape } = draft.identityPresentation.avatar;
+      const avatar = choice
+        ? { mode: 'inscape', stableAssetId: choice.stableAssetId, shape, selectedMedia: choice.media }
+        : { mode: 'official', stableAssetId: null, shape };
+      return persistCollection(replaceCompositionDraft(collection, id,
+        { ...draft, identityPresentation: { ...draft.identityPresentation, avatar } }), { checkEdits: true });
+    },
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {
       const collection = withCurrentLayout();
