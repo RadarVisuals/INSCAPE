@@ -4,3 +4,5 @@
 
 .cell-slide-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .cell-slide-settings { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-tile-controls { display: grid; gap: 6px; min-width: 0; }
+.profile-tile-controls input[type='range'] { width: 100%; min-width: 0; }

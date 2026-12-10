@@ -11,6 +11,7 @@ import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
+import ProfileTileControls from './ProfileTileControls.jsx';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -58,6 +59,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <label className="space-inspector-check" title="Your profile card fills this cell; one cell can show it">
       <input type="checkbox" checked={cell.profileCard === true} disabled={blocked}
         onChange={event => run('cellProfileCard', [cell.id, event.target.checked])} />Show profile card</label>
+    {cell.profileCard && section('Profile tile', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
+      onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile tile', true)}
     <label className="space-inspector-check" title="Your other places (apps, works, collections) fill this cell; set them in Studio, Profile">
       <input type="checkbox" checked={cell.elsewhere === true} disabled={blocked}
         onChange={event => run('cellElsewhere', [cell.id, event.target.checked])} />Show Elsewhere</label>

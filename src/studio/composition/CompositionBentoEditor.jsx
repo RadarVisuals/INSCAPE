@@ -303,7 +303,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                 identityPresentation={composition.identityPresentation} font={composition.font}
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
-                elsewhere={cell.elsewhere === true} /></Suspense>
+                elsewhere={cell.elsewhere === true} layout={cell.profileLayout} /></Suspense>
             </div>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}

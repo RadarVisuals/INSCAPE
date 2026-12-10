@@ -226,7 +226,7 @@ export default function CompositionDocumentCanvas({
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
-                    elsewhere={cell.elsewhere === true} /></Suspense></div></div>}
+                    elsewhere={cell.elsewhere === true} layout={cell.profileLayout} /></Suspense></div></div>}
             </section>
             {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

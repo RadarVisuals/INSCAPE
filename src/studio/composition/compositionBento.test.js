@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
-import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings } from './compositionBento.js';
+import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings,
+  setCompositionCellProfileCard, setCompositionCellProfileLayout, setCompositionCellElsewhere } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
 import { createCompositionExample } from './compositionExample.js';
@@ -982,4 +983,21 @@ test('a work dropped on a cell opens a new page when the page showing is full; a
   assert.equal(scope.undo(), true); assert.equal(scope.undo(), true);
   assert.equal(cell().slides, undefined, 'one Undo removes the work and its page');
   scope.release();
+});
+
+const profileLayoutFixture = () => ({ cells: [{ id: 'a', members: [] }, { id: 'b', members: [] }] });
+
+test('the profile tile layout changes one setting at a time and leaves with the profile card', () => {
+  const value = setCompositionCellProfileCard(profileLayoutFixture(), 'a', true);
+  const arranged = setCompositionCellProfileLayout(value, 'a', { logo: 'corner', nameSize: 140 });
+  const cell = arranged.cells.find(item => item.id === 'a');
+  assert.equal(cell.profileLayout.logo, 'corner');
+  assert.equal(cell.profileLayout.nameSize, 140);
+  assert.equal(cell.profileLayout.textSize, 100);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'a', { nameSize: 400 }), /profile tile/);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { logo: 'beside' }), /profile card/);
+  const hidden = setCompositionCellProfileCard(arranged, 'a', false).cells.find(item => item.id === 'a');
+  assert.equal(Object.hasOwn(hidden, 'profileLayout'), false);
+  const elsewhere = setCompositionCellElsewhere(arranged, 'a', true).cells.find(item => item.id === 'a');
+  assert.deepEqual([elsewhere.profileCard, elsewhere.profileLayout, elsewhere.elsewhere], [undefined, undefined, true]);
 });

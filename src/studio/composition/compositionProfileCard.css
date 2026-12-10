@@ -26,18 +26,18 @@
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
-  font-size: clamp(14px, 10cqmin, 62px); line-height: 1.194; letter-spacing: -.0323em; font-weight: 435;
+  font-size: calc(clamp(14px, 10cqmin, 62px) * var(--name-scale, 1)); line-height: 1.194; letter-spacing: -.0323em; font-weight: 435;
 }
 .composition-profile-card .visitor-role {
-  padding-top: 1.2cqmin; font-size: clamp(11px, 4.2cqmin, 22px); line-height: 1.36; font-weight: 430; color: var(--soft);
+  padding-top: 1.2cqmin; font-size: calc(clamp(11px, 4.2cqmin, 22px) * var(--text-scale, 1)); line-height: 1.36; font-weight: 430; color: var(--soft);
 }
 /* The maker's marks: a small logo above the name, a wordmark in its place. */
-.composition-profile-card .visitor-logo { display: block; width: clamp(20px, 10cqmin, 56px); aspect-ratio: 1; margin-bottom: 2.4cqmin; }
-.composition-profile-card .visitor-wordmark { display: block; height: clamp(16px, 9cqmin, 64px); }
+.composition-profile-card .visitor-logo { display: block; flex: none; width: calc(clamp(20px, 10cqmin, 56px) * var(--logo-scale, 1)); aspect-ratio: 1; margin-bottom: 2.4cqmin; }
+.composition-profile-card .visitor-wordmark { display: block; height: calc(clamp(16px, 9cqmin, 64px) * var(--name-scale, 1)); }
 .composition-profile-card :is(.visitor-logo, .visitor-wordmark) img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
 .composition-profile-card .visitor-wordmark img { width: auto; max-width: 100%; }
-.composition-profile-card .visitor-title { padding-top: .6cqmin; font-size: clamp(11px, 3.4cqmin, 18px); line-height: 1.4; }
-.composition-profile-card .visitor-aliases { margin: 2.4cqmin 0 0; font-size: clamp(10px, 2.8cqmin, 14px); color: var(--soft); }
+.composition-profile-card .visitor-title { padding-top: .6cqmin; font-size: calc(clamp(11px, 3.4cqmin, 18px) * var(--text-scale, 1)); line-height: 1.4; }
+.composition-profile-card .visitor-aliases { margin: 2.4cqmin 0 0; font-size: calc(clamp(10px, 2.8cqmin, 14px) * var(--text-scale, 1)); color: var(--soft); }
 .composition-profile-card .visitor-aliases a { color: inherit; pointer-events: auto; }
 .composition-profile-card .visitor-aliases a:hover { color: var(--ink); }
 .composition-profile-card .visitor-statement { font-size: clamp(11px, 3.6cqmin, 19px); line-height: 1.474; font-weight: 405; }
@@ -65,6 +65,23 @@
 }
 .composition-profile-card .visitor-contacts a:hover { color: var(--ink); text-decoration: underline; }
 .composition-profile-card .visitor-contacts svg { flex: none; width: 1em; height: 1em; }
+/* The maker's own arrangement (set per tile in the editor). */
+.composition-profile-card[data-logo='beside'] .visitor-name { display: flex; align-items: center; gap: 3cqmin; }
+.composition-profile-card[data-logo='beside'] .visitor-logo { margin: 0; }
+.composition-profile-card[data-logo='corner'] .visitor-logo { position: absolute; top: 5cqmin; right: 5cqmin; margin: 0; z-index: 1; }
+.composition-profile-card[data-logo='hidden'] .visitor-logo,
+.composition-profile-card[data-hide-role] .visitor-role,
+.composition-profile-card[data-hide-title] .visitor-title,
+.composition-profile-card[data-hide-aliases] .visitor-aliases { display: none; }
+.composition-profile-card[data-align-y='top'] .visitor-copy { align-self: flex-start; }
+.composition-profile-card[data-align-y='bottom'] .visitor-copy { align-self: flex-end; }
+.composition-profile-card[data-align-x='center'] .visitor-copy { flex: 1; text-align: center; }
+.composition-profile-card[data-align-x='center'] .visitor-name { justify-content: center; }
+.composition-profile-card[data-align-x='center'] :is(.visitor-logo, .visitor-wordmark) { margin-inline: auto; }
+.composition-profile-card[data-align-x='center'] .visitor-statement::before { margin-inline: auto; }
+.composition-profile-card[data-align-x='center'] :is(.visitor-logo, .visitor-wordmark) img { object-position: center; }
+.composition-profile-card[data-align-x='center'] :is(.visitor-tags, .visitor-contacts) { justify-content: center; }
+.composition-profile-card[data-align-x='center'] .visitor-wordmark img { margin-inline: auto; }
 /* Elsewhere: the maker's other places as a list of pictures and names. */
 .composition-profile-card .visitor-elsewhere { height: 100%; padding: 6cqmin; overflow: hidden; }
 .composition-profile-card .visitor-elsewhere h2 { margin: 0 0 4cqmin; font-size: clamp(12px, 5cqmin, 28px); }
@@ -93,6 +110,9 @@
 @container (max-aspect-ratio: 4/5) {
   .composition-profile-card .visitor-profile-body { flex-direction: column; align-items: stretch; }
   .composition-profile-card .visitor-portrait { flex: 0 0 50%; width: 100%; }
+  .composition-profile-card[data-align-y] .visitor-copy { align-self: stretch; flex: none; }
+  .composition-profile-card[data-align-y='center'] .visitor-copy { margin-block: auto; }
+  .composition-profile-card[data-align-y='bottom'] .visitor-copy { margin-top: auto; }
 }
 /* Smaller cells show less rather than shrink text past reading size:
    middle keeps the portrait, name, role and a short statement; small keeps

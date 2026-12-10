@@ -33,8 +33,10 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
     <ProfileCardPortrait key={model.address} identity={identity} officialProfile={officialProfile} />
     <section className="visitor-copy">
       <header>
-        {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
-        <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
+        <div className="visitor-name">
+          {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
+          <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
+        </div>
         {role && <p className="visitor-role">{role}</p>}
         {brand?.title && <p className="visitor-title">{brand.title}</p>}
       </header>
