@@ -11,11 +11,9 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
-import StudioRooms from './StudioRooms.jsx';
+import StudioRooms, { rememberStudioRoom, studioOverviewRoom } from './StudioRooms.jsx';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 
-// Coming back from the editor opens the room the work was opened from.
-let lastRoom = 'scapes';
 
 const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.jsx'));
 const StudioPublishDialog = lazy(() => import('./StudioPublishDialog.jsx'));
@@ -66,8 +64,9 @@ export default function StudioOverview({
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
-  const [room, setRoom] = useState(lastRoom);
-  const showRoom = next => { lastRoom = next; setRoom(next); };
+  // Coming back from the editor opens the room the work was opened from.
+  const [room, setRoom] = useState(studioOverviewRoom);
+  const showRoom = next => { rememberStudioRoom(next); setRoom(next); };
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');

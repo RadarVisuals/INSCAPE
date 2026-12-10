@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ToolPanel from '../ui/ToolPanel.jsx';
 import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
-import StudioRooms from '../studio/StudioRooms.jsx';
+import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
@@ -102,7 +102,7 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    <div className="curation-rooms"><StudioRooms current="library" onScapes={destinations.Studio} onWriting={destinations.StudioWriting} /></div>
+    <div className="curation-rooms"><StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} /></div>
     <main ref={bounds} className="curation-panels">
       <LibraryPane role="source" boundsRef={bounds} data={source} active={active === 'source'} onActivate={() => setActive('source')} />
       <LibraryPane role="destination" boundsRef={bounds} data={destination} commands={commands} active={active === 'destination'} onActivate={() => setActive('destination')} />
