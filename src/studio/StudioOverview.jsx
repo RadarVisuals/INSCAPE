@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
-import { createCompositionEditorScope } from './composition/compositionEditorScope.js';
 import { LANDING_ID, MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
@@ -164,20 +163,10 @@ export default function StudioOverview({
     details: scape => setDialog({ kind: 'details', scape }),
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
     view: scape => setDialog({ kind: scape.landing ? 'visitor' : 'view', id: scape.id, local: scape.draft }),
-    // The Profile page is made in the Profile room itself.
     createLanding: () => {
-      if (!store.createLanding()) throw compositionSaveError(store);
-    },
-    // Changes to the Profile page from the Profile room go through the same
-    // editing rules as the bento editor.
-    editLanding: async change => {
-      if (!store.switchComposition(LANDING_ID)) throw compositionSaveError(store);
-      const scope = createCompositionEditorScope(store, { documentId: LANDING_ID });
-      try {
-        if (await change(scope) === false) throw compositionSaveError(store);
-      } finally {
-        scope.release();
-      }
+      const id = store.createLanding();
+      if (!id) throw compositionSaveError(store);
+      openEditor(id);
     },
     cameraPoints: scape => setDialog({ kind: 'cameraPoints', id: scape.id, local: true }),
     deleteDraft: scape => review('drafts', [scape.id]),
@@ -218,7 +207,7 @@ export default function StudioOverview({
         )}
         <CompositionSources snapshot={localSnapshot}>
           {room === 'profile' ? (
-            <StudioProfileRoom landing={scapes.find(scape => scape.landing)} snapshot={localSnapshot} actions={actions}
+            <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
               canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
               details={{
                 store,

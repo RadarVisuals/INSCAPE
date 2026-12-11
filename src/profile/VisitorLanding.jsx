@@ -23,7 +23,7 @@ function useLogoFavicon(logo) {
   }, [url]);
 }
 
-export default function VisitorLanding({ snapshot, entry, profile = null, interactive = true }) {
+export default function VisitorLanding({ snapshot, entry, profile = null }) {
   useStartupDestinationReady(true);
   useLogoFavicon(profile?.brand?.logo);
   const area = entry.draft.canvas?.area;
@@ -36,7 +36,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null, intera
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        <NativeComposition composition={entry.draft} interactive={interactive} fit />
+        <NativeComposition composition={entry.draft} interactive fit />
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />

@@ -54,7 +54,7 @@ export default function StudioProfileDetails({ store, profileAddress, saved, ava
   return <form className="studio-brand" aria-labelledby="studio-brand-heading"
     onSubmit={event => { event.preventDefault(); keep(brand); }}
     onBlur={event => { if (event.target.matches('input')) keep(brand); }}>
-    <h3 id="studio-brand-heading"><span>1</span>You</h3>
+    <h3 id="studio-brand-heading">Your profile</h3>
     <div className="studio-brand-marks">
       <div><span>Picture</span>
         <ImageChoice label="profile picture" media={avatar} onPick={pickAvatar} onClear={() => saveAvatar(null)} />
