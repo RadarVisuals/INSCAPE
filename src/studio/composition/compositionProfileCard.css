@@ -125,7 +125,7 @@
 }
 /* The picture tile is the portrait alone: it fills the cell, or sits in it as a circle. */
 .composition-profile-card[data-tile='picture'] { display: grid; place-items: center; }
-.composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; }
+.composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; aspect-ratio: auto; }
 /* The crop: zoomed in around the chosen point, which stays in view. */
 .composition-profile-card[data-tile='picture'] .visitor-portrait img {
   object-position: var(--picture-x, 50%) var(--picture-y, 32%);
