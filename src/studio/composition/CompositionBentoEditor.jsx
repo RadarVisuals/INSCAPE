@@ -303,7 +303,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 tile={cell.tile} layout={cell.profileLayout} picture={cell.picture} /></Suspense>
             </div>
           </div>}
-          <CompositionCellGrain cell={cell} grain={grain} scale={view.scale * factor} radius={(cell.radius || 0) * view.scale * factor}
+          <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
         </Fragment>;
       })}

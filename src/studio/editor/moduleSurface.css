@@ -9,5 +9,5 @@
 .module-surface-controls .module-surface-check { flex-direction: row; align-items: center; }
 .module-corner-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .module-surface-controls :focus-visible { outline: 1px solid var(--workflow-ink); outline-offset: 2px; }
-.module-surface-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: url('/assets/noise-samples/grain-mono.png') repeat; background-size: calc(var(--workflow-window-chrome-noise-size, 128px) * var(--space-content-scale, 1)); opacity: var(--module-grain, 0); mix-blend-mode: hard-light; }
+.module-surface-grain { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: url('/assets/noise-samples/grain-fine.png') repeat; background-size: calc(256 * var(--device-pixel, 1px)); image-rendering: pixelated; opacity: var(--module-grain, 0); mix-blend-mode: hard-light; }
 .text-window > .module-surface-outline { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; }

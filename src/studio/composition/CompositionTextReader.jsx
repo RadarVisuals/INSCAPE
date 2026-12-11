@@ -29,7 +29,7 @@ export default function CompositionTextReader({ articles, cell, surface, trigger
     <div ref={scroll} className="composition-reader-scroll" tabIndex={0} role="region" aria-label="Article text">
       {readable.map((article, index) => <div key={index} style={textWindowStyle(article)}><ArticleView article={article} containerOwned /></div>)}
     </div>
-    <CompositionCellGrain cell={cell} grain={surface?.grain} scale={1} />
+    <CompositionCellGrain cell={cell} grain={surface?.grain} />
     <button type="button" className="composition-reader-close" aria-label="Close reading view" onClick={onClose}><X size={20} /></button>
   </dialog>;
 }

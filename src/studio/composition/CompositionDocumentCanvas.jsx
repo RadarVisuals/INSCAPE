@@ -204,7 +204,7 @@ export default function CompositionDocumentCanvas({
             </>}
             {cell.captions?.[active] && <p className="composition-cell-caption"
               style={{ zIndex: order.length + 3, fontSize: Math.max(11, 14 * paintScale), fontFamily: pageFont }}>{cell.captions[active]}</p>}
-            <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain} scale={layout.scale}
+            <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
               aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
