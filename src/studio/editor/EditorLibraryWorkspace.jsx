@@ -6,8 +6,7 @@ import { X } from 'lucide-react';
 import { EditorWorkspaceShell } from './EditorBrowserWorkspace.jsx';
 import { decodeEditorAssetDimensions, editorAssetDimensions } from './editorAssetDimensions.js';
 import EditorLibraryPresenter from './EditorLibraryPresenter.jsx';
-import { libraryCategoryImage, libraryImageChoices } from './EditorLibraryImages.jsx';
-import { assetForPlacement } from '../saving/domain/placementMedia.js';
+import { libraryCategoryImage } from './EditorLibraryImages.jsx';
 import './libraryWorkspace.css';
 
 const DRAG_THRESHOLD = 6;
@@ -15,7 +14,7 @@ const sourceFor = (asset) => asset?.previewSrc || asset?.src || asset?.imageUrl 
 const ownerLibraryPreviewRecords = new Map();
 
 export default function EditorLibraryWorkspace({ authoringLocked = false, categoryCommands, placementScope, data, onClose, phase, open = phase !== 'closing' && phase !== 'closed',
-  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, selectionAction, selectionEnabled = true, onPlacingChange, header, embedded = false }) {
+  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, pickOnClick = false, onPlacingChange, header, embedded = false }) {
   // Host closure invalidates pending drops immediately, before exit animation.
   const libraryClosed = !open;
   const workspace = useBrowserWorkspace(data, previewRecords, preferences, preferenceStore, !libraryClosed);
@@ -32,10 +31,6 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   const [imageSelection, setImageSelection] = useState(null);
   const source = workspace.selectedAsset;
   const imageChoice = source && imageSelection?.assetId === (source.stableAssetId || source.id) ? imageSelection : null;
-  const selectedAsset = imageChoice ? imageChoice.ownerContext === data.ownerContext
-    && (libraryImageChoices(source).some(choice => choice.sources.includes(imageChoice.media.url))
-      || workspace.selectedCategory?.imageSelections?.some(entry => entry.assetId === imageChoice.assetId && entry.url === imageChoice.media.url))
-      ? assetForPlacement(source, { selectedMedia: imageChoice.media }) : null : source;
   const resolveDimensions = asset => (data.curatedPicker && editorAssetDimensions(asset))
     || decodeEditorAssetDimensions(asset, { preferMetadata: true });
   const preload = asset => { if (data.curatedPicker && editorAssetDimensions(asset)) return; void (resolveAssetDimensions || decodeEditorAssetDimensions)(asset).catch(() => {}); };
@@ -292,9 +287,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         setLibraryWidth(clampWidth(event.key === 'Home' ? 300 : event.key === 'End' ? window.innerWidth
           : width + (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 80 : 20)));
       }} />}
-    placing={placing} rail={selectionAction ? <button type="button" className="workflow-tactile-control studio__library-selection-action"
-        disabled={authoringLocked || !selectionEnabled || !selectedAsset}
-        onClick={() => { if (selectedAsset) activate(selectedAsset); }}>{selectionAction}</button> : null}
+    placing={placing}
     >
     <EditorLibraryPresenter key={data.ownerContext} categoryCommands={categoryCommands} data={data} open={!libraryClosed}
       navigationTargetRef={navigationTargetRef}
@@ -302,7 +295,8 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
        onAssetActivate={(_event, asset) => data.curationRole === 'source' && !asset.isCollection ? data.onCurationAction([asset.stableAssetId || asset.id]) : activate(asset)}
       onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => data.curationRole === 'source'
         ? data.onCurationAction([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
-      workspace={{ ...workspace, curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {
+      workspace={{ ...workspace, pick: pickOnClick ? (event, asset) => { if (!suppressSelection.current || event.detail === 0) activate(asset); } : null,
+        curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {
         if (!suppressSelection.current || event.detail === 0) {
           workspace.selectAsset(id, event);
           setImageSelection(media ? { assetId: id, ownerContext: data.ownerContext, media } : null);
@@ -310,6 +304,8 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       } }} />
     {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="studio__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
       {dragPreview.kind !== 'stack' && sourceFor(dragPreview.asset) && <img alt="" src={sourceFor(dragPreview.asset)} />}
+      {dragPreview.split && <i className="studio__placement-layer-strip" data-active={dragPreview.split.asLayer || undefined}
+        style={{ height: dragPreview.split.height }}>As layer</i>}
       <span>{dragPreview.label || (dragPreview.kind === 'space-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
     </div>, workspaceRef?.current || document.body)}
   </EditorWorkspaceShell>;

@@ -1,11 +1,11 @@
 import { drawnCellArgs, drawOuterCell } from './fixtures/cellDrawing.js';
-import { moveCompositionBentoCell, compositionBentoKeyboardTarget } from './compositionBentoInsertion.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
-import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings } from './compositionBento.js';
+import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings,
+  setCompositionCellTile, setCompositionCellProfileLayout, setCompositionCellPicture } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
 import { createCompositionExample } from './compositionExample.js';
@@ -66,7 +66,7 @@ function fourCells() {
   return { ...state, first };
 }
 
-test('one Bento cell retains overlapping independent Images when one artwork is replaced, including Undo and reload', () => {
+test('one Grid cell retains overlapping independent Images when one artwork is replaced, including Undo and reload', () => {
   const { scope, storage } = fixture(1), cell = scope.getCells()[0].id;
   const frame = compositionModuleWindow(scope.getComposition(), cell);
   const artwork = createCompositionExample().imageModules[0].artwork;
@@ -89,7 +89,7 @@ test('one Bento cell retains overlapping independent Images when one artwork is 
   assert.deepEqual(reopened.getComposition(), after); reopened.release(); scope.release();
 });
 
-test('cell deletion preserves every surviving frame across generated layouts, whole rows and selections', () => {
+test('deleting cells keeps the grid closed: neighbours only grow, and a single deleted cell is always filled', () => {
   for (const count of [3, 6, 10, 16]) for (const seed of [1, 12, 42, 77]) {
     const { scope } = fixture(count, seed), before = structuredClone(scope.getComposition());
     const selections = [...before.cells.map(cell => [cell.id]), before.cells.filter((_, i) => i % 2 === 0).map(cell => cell.id),
@@ -98,14 +98,21 @@ test('cell deletion preserves every surviving frame across generated layouts, wh
       editArtworkLayers(scope, profile, { type: 'delete', ids });
       assert.equal(scope.getCells().length, count - ids.length);
       if (scope.getCells().length) bounded(scope.getComposition());
-      for (const cell of scope.getCells()) assert.deepEqual(compositionModuleWindow(scope.getComposition(), cell.id), compositionModuleWindow(before, cell.id));
+      const after = scope.getComposition(), inside = (outer, inner) => outer.left <= inner.left && outer.top <= inner.top
+        && outer.left + outer.width >= inner.left + inner.width && outer.top + outer.height >= inner.top + inner.height;
+      for (const cell of scope.getCells()) assert.ok(inside(compositionModuleWindow(after, cell.id), compositionModuleWindow(before, cell.id)));
+      if (ids.length === 1 && scope.getCells().length) {
+        const hole = compositionModuleWindow(before, ids[0]);
+        const centre = { left: hole.left + hole.width / 2, top: hole.top + hole.height / 2, width: 0, height: 0 };
+        assert.ok(scope.getCells().some(cell => inside(compositionModuleWindow(after, cell.id), centre)), 'the hole is filled');
+      }
       assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
     }
     scope.release();
   }
 });
 
-test('deleting a spanning cell preserves its gap and live neighbouring artwork and remains one atomic history operation', () => {
+test('deleting a spanning cell lets its neighbours fill the column, carries live artwork and remains one atomic history operation', () => {
   const { root, scope, edit, fail, storage, first } = fourCells();
   edit('merge', first, 'below');
   const neighbour = 'shape:right', frame = compositionModuleWindow(scope.getComposition(), neighbour);
@@ -120,7 +127,9 @@ test('deleting a spanning cell preserves its gap and live neighbouring artwork a
   presentation.imageModules.find(item => item.id === image).position.left += 10;
   editArtworkLayers(scope, profile, { type: 'delete', ids: [first] }, scope.getGeneration(), presentation);
   const after = structuredClone(scope.getComposition()); bounded(after);
-  assert.deepEqual(compositionModuleWindow(after, neighbour), frame);
+  const hole = compositionModuleWindow(before, first), gap = before.bento.gap;
+  assert.deepEqual(compositionModuleWindow(after, neighbour), { ...frame, left: hole.left, width: frame.width + hole.width + gap },
+    'the neighbour grows into the deleted column');
   const filled = compositionModuleWindow(after, neighbour), artwork = compositionModuleWindow(after, image);
   assert.equal(artwork.width, filled.width);
   assert.ok(Math.abs(artwork.left - (filled.left + 10 * filled.width / frame.width)) < 1e-9, 'live content placement remains unchanged');
@@ -451,33 +460,15 @@ test('shared boundaries preserve a closed partition across rows and T junctions'
   assert.throws(() => drawOuterCell(scope, 'right'), /room/u); assert.deepEqual(scope.getComposition(), before);
   scope.release();
 });
-test('insertion moves the whole cell and native image content in one undo without touching canvas', () => {
-  const { root, scope, edit } = fixture(), first = scope.getCells()[0].id, second = scope.getCells()[1].id;
-  const frame = compositionModuleWindow(scope.getComposition(), first), canvas = structuredClone(scope.getSnapshot());
-  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(first, candidate, opts) };
-  const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
-    position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
-  const before = structuredClone(scope.getComposition()), otherCanvas = root.getDraft().compositions;
-  edit('moveCell', first, { left: compositionModuleWindow(before, second).left, top: compositionModuleWindow(before, second).top });
-  assert.equal(compositionModuleWindow(scope.getComposition(), first).width, compositionModuleWindow(before, first).width);
-  assert.ok(compositionModuleWindow(scope.getComposition(), first).left < compositionModuleWindow(scope.getComposition(), second).left);
-  assert.deepEqual(compositionModuleWindow(scope.getComposition(), image), compositionModuleWindow(scope.getComposition(), first));
-  assert.deepEqual(scope.getCells().find(cell => cell.id === first).members, [image]); bounded(scope.getComposition());
-  assert.deepEqual(root.getDraft().compositions, otherCanvas);
-  assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
-  assert.equal(scope.redo(), true); assert.ok(compositionModuleWindow(scope.getComposition(), first).left < compositionModuleWindow(scope.getComposition(), second).left);
-  assert.equal(canvas.profileAddress, profile); scope.release();
-});
-test('size, gutter, margin and radius preserve cell dimensions and survive publication and reload', () => {
+test('size, gutter, margin and radius refit the closed grid and survive publication and reload', () => {
   const { scope, storage, edit } = fixture(8), before = structuredClone(scope.getComposition());
   edit('settings', { width: 1920, height: 1080, gap: 32, padding: 40, radius: 24 });
-  const value = structuredClone(scope.getComposition()); bounded(value);
-  for (const cell of before.cells) {
-    assert.equal(compositionModuleWindow(value, cell.id).width, compositionModuleWindow(before, cell.id).width);
-    assert.equal(compositionModuleWindow(value, cell.id).height, compositionModuleWindow(before, cell.id).height);
-  }
+  const value = structuredClone(scope.getComposition()); closed(value);
+  assert.deepEqual([value.canvas.area.width, value.canvas.area.height], [1920, 1080]);
   assert.deepEqual(value.bento, { gap: 32, padding: 40 }); assert.ok(value.cells.every(cell => cell.radius === 24));
   assert.ok(validCompositionArtwork(projectCompositionEditorDocument(value), true));
+  edit('settings', { gap: 0 }); closed(scope.getComposition());
+  assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), value);
   assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
   assert.equal(scope.redo(), true); scope.release();
   const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
@@ -486,7 +477,7 @@ test('size, gutter, margin and radius preserve cell dimensions and survive publi
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, frameOpacity: 1, frameRadius: 0, frameColor: null, backgroundColor: null, font: null, texture: null });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });
@@ -578,8 +569,8 @@ test('row/cell growth rejects size limits, failed storage and stale authority at
   const large = root.getDraft(); large.canvas.area = { ...large.canvas.area, width: 16384, height: 16384 };
   assert.ok(root.commitCompletedOperation(large, { expectedGeneration: root.getGeneration() }));
   const before = structuredClone(scope.getComposition()), generation = scope.getGeneration(), history = scope.getHistory();
-  assert.throws(() => edit('drawCell', 'shape:overflow-x', {left:16384,top:24,width:320,height:240}, 'right'), /maximum Bento size/);
-  assert.throws(() => edit('drawCell', 'shape:overflow-y', {left:24,top:16384,width:320,height:240}, 'bottom'), /maximum Bento size/);
+  assert.throws(() => edit('drawCell', 'shape:overflow-x', {left:16384,top:24,width:320,height:240}, 'right'), /maximum Grid size/);
+  assert.throws(() => edit('drawCell', 'shape:overflow-y', {left:24,top:16384,width:320,height:240}, 'bottom'), /maximum Grid size/);
   assert.deepEqual(scope.getComposition(), before); assert.deepEqual(scope.getHistory(), history);
   assert.ok(scope.undo());
   const current = structuredClone(scope.getComposition());
@@ -592,7 +583,7 @@ test('row/cell growth rejects size limits, failed storage and stale authority at
   scope.release(); assert.throws(() => edit('drawCell', ...drawnCellArgs(current,'bottom')), /no longer active/u);
 });
 
-test('Bento preserves mixed radii through geometry, replacement and explicit per-cell styling', () => {
+test('Grid preserves mixed radii through geometry, replacement and explicit per-cell styling', () => {
   const { scope, edit } = fixture(2);
   const [a, b] = scope.getCells();
   edit('cellRadius', a.id, 12); edit('cellRadius', b.id, 64);
@@ -673,23 +664,27 @@ test('cell height changes crop stationary text through preview, save, Undo and r
 });
 
 test('minimum Image content rejects proportional shrink with a useful error and no history or data loss', () => {
-  const { scope, edit } = fixture(1), cell = scope.getCells()[0].id;
+  const { scope, edit, first: cell } = fourCells();
   const frame = compositionModuleWindow(scope.getComposition(), cell);
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(cell, candidate, options) };
   addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork, position: { left: frame.left, top: frame.top }, size: { width: 32, height: 32 } });
   const before = structuredClone(scope.getComposition()), history = structuredClone(scope.getHistory());
-  assert.throws(() => edit('cellSize', cell, { width: frame.width / 2 }), /between|Image needs a frame/);
+  assert.throws(() => edit('cellSize', cell, { width: 60 }), /between|Image needs a frame/);
   assert.deepEqual(scope.getComposition(), before); assert.deepEqual(scope.getHistory(), history);
   scope.release();
 });
 
 
-test('numeric shrinking leaves adjacent geometry and canvas bounds unchanged', () => {
+test('numeric sizes move the shared edge: the neighbour takes the space and the canvas stays', () => {
   const { scope, edit, first } = fourCells(), before = scope.getComposition();
   edit('cellSize', first, { width: 400, height: 250 });
-  const after = scope.getComposition(); bounded(after);
+  const after = scope.getComposition(); closed(after);
   assert.deepEqual(after.canvas.area, before.canvas.area);
-  for (const cell of before.cells.filter(c => c.id !== first)) assert.deepEqual(compositionModuleWindow(after, cell.id), compositionModuleWindow(before, cell.id));
+  assert.deepEqual(compositionModuleWindow(after, first), { left: 24, top: 24, width: 400, height: 250 });
+  assert.deepEqual(compositionModuleWindow(after, 'shape:right'), { left: 448, top: 24, width: 968, height: 250 });
+  // A straight line runs the whole width, so both rows follow it.
+  assert.deepEqual(compositionModuleWindow(after, 'shape:bottom-left'), { left: 24, top: 298, width: 684, height: 578 });
+  assert.deepEqual(compositionModuleWindow(after, 'shape:bottom-right'), { left: 732, top: 298, width: 684, height: 578 });
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before); scope.release();
 });
 
@@ -719,78 +714,6 @@ function threeCells() {
     ['shape:bottom-right', { left: 732, top: 462, width: 684, height: 414 }]]);
   return { ...state, left, top: 'shape:right', bottom: 'shape:bottom-right' };
 }
-test('moving below the right column leaves a gap without touching the left cell', () => {
-  const { scope, edit, left, top, bottom } = threeCells(), before = scope.getComposition();
-  edit('moveCell', top, { left: 732, top: 900 });
-  const after = scope.getComposition(); bounded(after);
-  assert.deepEqual(compositionModuleWindow(after, left), compositionModuleWindow(before, left));
-  assert.equal(compositionModuleWindow(after, top).left, compositionModuleWindow(before, top).left);
-  assert.ok(compositionModuleWindow(after, top).top > compositionModuleWindow(after, bottom).top);
-  assert.ok(after.canvas.area.height > before.canvas.area.height);
-  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before); scope.release();
-});
-test('moving past the right edge keeps both text slots stacked in place, with reload and Undo', () => {
-  const { scope, edit, storage, root, left, top, bottom } = threeCells();
-  const before = scope.getComposition(), other = structuredClone(root.getDraft().compositions);
-  const cellStore = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(top, candidate, options) };
-  const text = addTextModule(cellStore, profile, { cellId: top, frame: compositionModuleWindow(before, top) });
-  const origin = scope.getComposition();
-  edit('moveCell', left, { left: 1440, top: 24 });
-  const after = scope.getComposition(); bounded(after);
-  const a = compositionModuleWindow(after, left), b = compositionModuleWindow(after, top), c = compositionModuleWindow(after, bottom);
-  assert.equal(a.height, compositionModuleWindow(origin, left).height); assert.equal(b.left, c.left);
-  assert.ok(b.left < a.left); assert.ok(b.top < c.top);
-  assert.deepEqual(after.texts, origin.texts); assert.equal(after.cells.find(c => c.id === top).members.includes(text), true);
-  assert.ok(after.canvas.area.width > origin.canvas.area.width);
-  assert.deepEqual(b, compositionModuleWindow(origin, top)); assert.deepEqual(c, compositionModuleWindow(origin, bottom)); assert.deepEqual(root.getDraft().compositions, other);
-  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
-  assert.deepEqual(reopened.getComposition(), after); reopened.release();
-  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), origin); assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-});
-test('moving above and below the canvas preserves sizes, contents and authored responsive order', () => {
-  for (const y of [-500, 1000]) {
-    const { scope, edit, top } = threeCells(), before = scope.getComposition();
-    edit('moveCell', top, { left: 732, top: y });
-    const after = scope.getComposition(); bounded(after);
-    for (const cell of before.cells) {
-      assert.equal(compositionModuleWindow(after, cell.id).width, compositionModuleWindow(before, cell.id).width);
-      assert.equal(compositionModuleWindow(after, cell.id).height, compositionModuleWindow(before, cell.id).height);
-    }
-    assert.deepEqual(after.cells, before.cells); assert.deepEqual(after.shapes, before.shapes);
-    assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before); scope.release();
-  }
-});
-test('free destinations preserve generated cell dimensions and source documents with bounded nonoverlap', () => {
-  let applied = 0;
-  for (const count of [2, 4, 6, 10]) for (const seed of [1, 42]) {
-    const { scope } = fixture(count, seed), before = scope.getComposition(), copy = structuredClone(before);
-    for (const cell of before.cells) for (const destination of [{left:-300,top:24},{left:1600,top:24},{left:24,top:-400},{left:24,top:1000}, ...before.cells.map(c=>compositionModuleWindow(before,c.id))]) {
-      const next = moveCompositionBentoCell(before, cell.id, destination); bounded(next);
-      for (const other of before.cells) {
-        assert.equal(compositionModuleWindow(next,other.id).width, compositionModuleWindow(before,other.id).width);
-        assert.equal(compositionModuleWindow(next,other.id).height, compositionModuleWindow(before,other.id).height);
-      }
-      applied++;
-    }
-    assert.deepEqual(before, copy); scope.release();
-  }
-  assert.ok(applied > 100);
-});
-test('keyboard cell movement uses fixed world distances in every direction', () => {
-  const { scope, left } = threeCells(), value = scope.getComposition(), r = compositionModuleWindow(value,left);
-  for (const [side,axis,sign] of [['left','left',-1],['right','left',1],['top','top',-1],['bottom','top',1]]) for (const large of [false,true])
-    assert.deepEqual(compositionBentoKeyboardTarget(value,left,side,large), {left:r.left,top:r.top,[axis]:r[axis]+sign*(large?50:10)});
-  scope.release();
-});
-test('failed, stale and released moves leave the accepted composition and history unchanged', () => {
-  const { scope, edit, fail, left } = threeCells(), before = scope.getComposition(), generation = scope.getGeneration();
-  fail(true); assert.throws(() => edit('moveCell', left, { left: 1440, top: 24 }), /could not be saved/);
-  assert.deepEqual(scope.getComposition(), before); fail(false);
-  edit('moveCell', left, { left: 1440, top: 24 });
-  assert.throws(() => scope.editBento('moveCell', [left, { left: -720, top: 24 }], generation), /changed/);
-  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before); scope.release();
-  assert.throws(() => edit('moveCell', left, { left: 1440, top: 24 }), /no longer active/);
-});
 
 test('readable desktop reflow adds rows before the phone breakpoint without changing authored geometry', () => {
   const { scope } = fixture(16), before = scope.getComposition(), copy = structuredClone(before);
@@ -818,7 +741,7 @@ test('long native text retains a bounded responsive preview and its complete sav
 test('Composition frame colors save atomically with undo, publication, recovery and canvas isolation', () => {
   const { root, scope, storage, edit, fail } = fixture();
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
-  const colors = { frameColor: '#ff5500', surface: '#112233', backgroundColor: '#345678' };
+  const colors = { frameColor: '#ff5500', backgroundColor: '#345678' };
   edit('settings', colors);
   const saved = structuredClone(scope.getComposition());
   assert.deepEqual(saved, { ...before, showFrame: false, ...colors });
@@ -829,7 +752,7 @@ test('Composition frame colors save atomically with undo, publication, recovery 
   assert.ok(validCompositionArtwork(published, true));
   const restored = restoreCompositionEditorDocument(published);
   for (const key of Object.keys(colors)) assert.equal(restored[key], colors[key]);
-  fail(true); assert.throws(() => edit('settings', { surface: '#abcdef' })); fail(false);
+  fail(true); assert.throws(() => edit('settings', { frameColor: '#abcdef' })); fail(false);
   assert.deepEqual(scope.getComposition(), saved);
   for (const key of Object.keys(colors)) for (const invalid of ['red', '#abc', '#12345678', 123, ['#abcdef']]) {
     assert.throws(() => edit('settings', { [key]: invalid }));
@@ -840,9 +763,9 @@ test('Composition frame colors save atomically with undo, publication, recovery 
   assert.deepEqual(reopened.getComposition(), saved);
   reopened.generateCellLayout(COMPOSITION_LAYOUT_DEFAULTS, 15, reopened.getGeneration());
   for (const key of Object.keys(colors)) assert.equal(reopened.getComposition()[key], colors[key]);
-  reopened.editBento('settings', [{ surface: null, frameColor: null, backgroundColor: null }], reopened.getGeneration());
-  assert.equal(reopened.getComposition().surface, null);
-  assert.ok(reopened.undo()); assert.equal(reopened.getComposition().surface, colors.surface);
+  reopened.editBento('settings', [{ frameColor: null, backgroundColor: null }], reopened.getGeneration());
+  assert.equal(reopened.getComposition().frameColor, null);
+  assert.ok(reopened.undo()); assert.equal(reopened.getComposition().frameColor, colors.frameColor);
   reopened.release();
 });
 
@@ -877,27 +800,27 @@ test('outer frame radius is independent of cell radii and survives history, stor
 });
 
 
-for (const opacityKey of ['surfaceOpacity', 'frameOpacity']) test(`${opacityKey} preserves geometry and saves transparent and partial appearance`, () => {
+for (const opacityKey of ['frameOpacity']) test(`${opacityKey} preserves geometry and saves transparent and partial appearance`, () => {
   const { root, scope, storage, edit, fail } = fixture();
-  edit('settings', { surface: '#ffffff', frameColor: '#ff5500', backgroundColor: '#001120', frameRadius: 32 });
+  edit('settings', { frameColor: '#ff5500', backgroundColor: '#001120', frameRadius: 32 });
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
-  for (const surfaceOpacity of [0, .35, 1]) {
-    edit('settings', { [opacityKey]: surfaceOpacity });
+  for (const opacity of [0, .35, 1]) {
+    edit('settings', { [opacityKey]: opacity });
     const saved = structuredClone(scope.getComposition());
-    assert.deepEqual(saved, { ...before, [opacityKey]: surfaceOpacity });
+    assert.deepEqual(saved, { ...before, [opacityKey]: opacity });
     assert.deepEqual(root.getDraft().compositions, canvases);
     assert.ok(scope.undo()); assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), saved);
     const published = projectCompositionEditorDocument(saved);
     assert.ok(validCompositionArtwork(published, true));
-    assert.equal(restoreCompositionEditorDocument(published)[opacityKey], surfaceOpacity);
+    assert.equal(restoreCompositionEditorDocument(published)[opacityKey], opacity);
   }
   edit('settings', { [opacityKey]: 0 });
   const transparent = structuredClone(scope.getComposition());
   fail(true); assert.throws(() => edit('settings', { [opacityKey]: .5 })); fail(false);
   assert.deepEqual(scope.getComposition(), transparent);
-  for (const surfaceOpacity of [-1, 1.01, null, '0', Infinity, NaN]) {
-    assert.throws(() => edit('settings', { [opacityKey]: surfaceOpacity }));
-    assert.equal(validCompositionArtwork({ ...transparent, [opacityKey]: surfaceOpacity }), false);
+  for (const opacity of [-1, 1.01, null, '0', Infinity, NaN]) {
+    assert.throws(() => edit('settings', { [opacityKey]: opacity }));
+    assert.equal(validCompositionArtwork({ ...transparent, [opacityKey]: opacity }), false);
   }
   scope.release();
   const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
@@ -931,83 +854,6 @@ test('cell grain coverage is independent of fill opacity and survives history, p
   assert.deepEqual(reopened.getComposition(), saved); reopened.release();
 });
 
-test('removed cell partition command rejects without changing content, generation or history', () => {
-  const { scope, edit } = fixture(2), before = structuredClone(scope.getComposition()), generation = scope.getGeneration();
-  assert.throws(() => edit('split', before.cells[0].id, 'vertical'), /available bento action/u);
-  assert.deepEqual(scope.getComposition(), before); assert.equal(scope.getGeneration(), generation);
-  assert.ok(scope.undo()); assert.equal(scope.getCells().length, 0, 'rejection adds no history entry');
-  scope.release();
-});
-
-for (const side of ['top', 'bottom']) test('Drawing ' + side + ' accepts odd-height rows, saves and survives Undo and reload', () => {
-  const { scope, root, edit, storage } = fixture(1);
-  edit('settings', { height: 901 });
-  const before = structuredClone(scope.getComposition());
-  drawOuterCell(scope, side, 'shape:odd-row');
-  const after = structuredClone(scope.getComposition()); bounded(after);
-  for (const cell of before.cells) {
-    assert.equal(compositionModuleWindow(after,cell.id).width,compositionModuleWindow(before,cell.id).width);
-    assert.equal(compositionModuleWindow(after,cell.id).height,compositionModuleWindow(before,cell.id).height);
-  }
-  const added = after.cells.find(cell => cell.id === 'shape:odd-row');
-  assert.equal(after.cells.length, 2);
-  assert.ok(Number.isInteger(added.mobile.height) && added.mobile.height >= 80 && added.mobile.height <= 1200);
-  assert.deepEqual(after.canvas.area, { ...before.canvas.area, top: before.canvas.area.top - (side === 'top' ? compositionModuleWindow(after,added.id).height + before.bento.gap : 0), height: before.canvas.area.height + compositionModuleWindow(after, added.id).height + before.bento.gap });
-  root.undo(); assert.deepEqual(scope.getComposition(), before);
-  root.redo(); assert.deepEqual(scope.getComposition(), after);
-  scope.release();
-  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
-  assert.deepEqual(reopened.getDraft(), after);
-});
-
-for (const side of ['left', 'right', 'top', 'bottom']) test('Drawing ' + side + ' preserves locked artwork without scaling, with history and reload', () => {
-  const { scope, root, edit, storage, first } = fourCells();
-  const frame = compositionModuleWindow(scope.getComposition(), first);
-  const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(first, candidate, options) };
-  const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
-    position: { left: frame.left + 10, top: frame.top + 10 }, size: { width: 200, height: 160 } });
-  const text = addTextModule(target, profile, { frame: { left: frame.left + 20, top: frame.top + 20, width: 240, height: 120 } });
-  const draft = root.getDraft(); draft.cells.find(cell => cell.id === first).lockedMembers = [image, text];
-  assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
-  const before = structuredClone(scope.getComposition()), canvases = root.getDraft().compositions;
-  drawOuterCell(scope, side);
-  const after = structuredClone(scope.getComposition()); closed(after);
-  const horizontal = ['left','right'].includes(side);
-  const added = after.cells.find(cell => !before.cells.some(old => old.id === cell.id)), addedFrame = compositionModuleWindow(after, added.id);
-  assert.equal(addedFrame.width, horizontal ? 320 : before.canvas.area.width - before.bento.padding * 2);
-  assert.equal(addedFrame.height, horizontal ? before.canvas.area.height - before.bento.padding * 2 : 240);
-  for (const id of [...before.cells.map(cell => cell.id), image, text]) {
-    const old = compositionModuleWindow(before, id);
-    assert.deepEqual(compositionModuleWindow(after, id), old);
-  }
-  assert.deepEqual(after.imageModules, before.imageModules); assert.deepEqual(after.texts, before.texts);
-  assert.deepEqual(after.cells.find(cell => cell.id === first), before.cells.find(cell => cell.id === first));
-  assert.deepEqual(root.getDraft().compositions, canvases);
-  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
-  assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
-  assert.deepEqual(reopened.getComposition(), after); reopened.release();
-});
-
-for (const edge of ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']) test('outer frame ' + edge + ' resize anchors opposite edges and saves one reversible operation', () => {
-  const { scope, edit, fail, storage } = fixture(6);
-  const dx = edge.includes('w') ? -40 : 40, dy = edge.includes('n') ? -30 : 30;
-  const before = structuredClone(scope.getComposition()), history = scope.getHistory();
-  fail(true); assert.throws(() => edit('resizeFrame', edge, dx, dy), /could not be saved/); fail(false);
-  assert.deepEqual(scope.getComposition(), before); assert.deepEqual(scope.getHistory(), history);
-  edit('resizeFrame', edge, dx, dy);
-  const after = structuredClone(scope.getComposition()), old = before.canvas.area, next = after.canvas.area;
-  bounded(after);
-  assert.deepEqual(after.canvas.shapes, before.canvas.shapes);
-  assert.equal(next.left, old.left + (edge.includes('w') ? -40 : 0));
-  assert.equal(next.top, old.top + (edge.includes('n') ? -30 : 0));
-  assert.equal(next.width, old.width + (/[we]/.test(edge) ? 40 : 0));
-  assert.equal(next.height, old.height + (/[ns]/.test(edge) ? 30 : 0));
-  assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
-  assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), after); scope.release();
-  const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
-  assert.deepEqual(reopened.getComposition(), after); reopened.release();
-});
 
 test('fractional shared edges retain their resize handles and preserve adjoining cells', () => {
   const { scope } = fixture(3), value = structuredClone(scope.getComposition());
@@ -1016,4 +862,168 @@ test('fractional shared edges retain their resize handles and preserve adjoining
   for (const [id, frame] of regions) Object.assign(value.canvas.shapes.find(item => item.id === id).frame, frame);
   assert.ok(compositionBentoDividers(value).some(d => d.before.includes(a) && d.after.includes(b)));
   scope.release();
+});
+
+test('empty space cells keep their place on a wide page and drop out when stacked on a phone', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid');
+  const empty = draft.cells[1].id;
+  draft.shapes = draft.shapes.map(shape => shape.id === empty ? { ...shape, opacity: 0, grain: 0 } : shape);
+  const ids = width => compositionResponsiveLayout(draft, width).cells.map(cell => cell.id);
+  assert.ok(ids(4000).includes(empty));
+  assert.ok(!ids(375).includes(empty));
+  assert.equal(ids(375).length, draft.cells.length - 1);
+});
+
+test('the page font is a known font or the Inscape default, and new text starts in it', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { compositionTextDefaults } = await import('./compositionTextDefaults.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid');
+  const styled = setCompositionBentoSettings(draft, { font: 'literata', backgroundColor: '#102030' });
+  assert.equal(styled.font, 'literata');
+  assert.equal(compositionBentoSettings(styled).backgroundColor, '#102030');
+  assert.equal(compositionTextDefaults(styled, styled.cells[0].id, 'dark').font, 'literata');
+  assert.throws(() => setCompositionBentoSettings(draft, { font: 'comic' }), /available font/);
+  assert.equal(compositionTextDefaults(setCompositionBentoSettings(styled, { font: null }), null, 'dark').font, undefined);
+});
+
+test('a tile link accepts https and mailto, and an empty link removes it', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { setCompositionCellHref } = await import('./compositionBento.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
+  const linked = setCompositionCellHref(draft, id, ' https://shop.example ');
+  assert.equal(linked.cells[0].href, 'https://shop.example');
+  assert.equal(setCompositionCellHref(draft, id, 'mailto:me@example.com').cells[0].href, 'mailto:me@example.com');
+  assert.throws(() => setCompositionCellHref(draft, id, 'javascript:alert(1)'), /https/);
+  assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
+});
+
+test('each ready-made start builds a closed, publishable page with its own style, and one Undo returns', async () => {
+  const { COMPOSITION_STARTERS } = await import('./compositionStarters.js');
+  const { compositionBentoDividers } = await import('./compositionBento.js');
+  for (const starter of COMPOSITION_STARTERS) {
+    const { scope } = fixture(4, 7), before = structuredClone(scope.getComposition());
+    scope.applyStarter(starter.id, scope.getGeneration());
+    const value = scope.getComposition();
+    bounded(value);
+    assert.equal(value.cells.length, starter.cells.length);
+    assert.equal(value.backgroundColor, starter.page.backgroundColor);
+    assert.equal(value.font, starter.page.font);
+    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, 1, 'one profile card');
+    const swipes = value.cells.filter(cell => cell.swipeLink);
+    assert.equal(new Set(swipes.map(cell => cell.swipeLink)).size, swipes.length ? 1 : 0, 'swipe cells turn together');
+    assert.ok(swipes.every(cell => cell.slides.length === 2));
+    assert.ok(compositionBentoDividers(value).length > 0, 'the cells share lines, so edges move together');
+    assert.ok(projectCompositionEditorDocument(value), 'the start can be published');
+    assert.equal(scope.undo(), true); assert.deepEqual(scope.getComposition(), before);
+    scope.release();
+  }
+});
+
+test('a ready-made start keeps cells with work and refuses when there is more work than room', async () => {
+  const { scope } = fixture(4, 7);
+  const cell = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
+  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) };
+  const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
+  scope.applyStarter('photographer', scope.getGeneration());
+  assert.ok(scope.getCells().some(item => item.members.includes(image)), 'the work stays in a cell');
+  assert.throws(() => scope.applyStarter('unknown', scope.getGeneration()), /available start/);
+  scope.release();
+});
+
+test('a slide caption stays with its slide through add, remove and publish', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { editCellSlides, setCellCaption } = await import('./cellSlides.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
+  const two = editCellSlides(draft, id, 'add');
+  const captioned = setCellCaption(setCellCaption(two, id, 1, '  Beelitz,   2019 '), id, 0, 'Doel');
+  assert.deepEqual(captioned.cells[0].captions, ['Doel', 'Beelitz, 2019']);
+  assert.ok(validCompositionArtwork(captioned));
+  assert.ok(projectCompositionEditorDocument(captioned), 'captions can be published');
+  assert.deepEqual(editCellSlides(captioned, id, 'remove').cells[0].captions, ['Doel'], 'a removed slide takes its caption along');
+  assert.equal('captions' in setCellCaption(captioned, id, 0, '').cells[0], true);
+  assert.equal('captions' in setCellCaption(setCellCaption(captioned, id, 0, ''), id, 1, '').cells[0], false, 'no empty captions are kept');
+  assert.throws(() => setCellCaption(two, id, 2, 'x'), /available slide/);
+  assert.throws(() => setCellCaption(two, id, 0, 'x'.repeat(81)), /80/);
+  assert.equal(validCompositionArtwork({ ...captioned, cells: captioned.cells.map((cell, i) => i ? cell : { ...cell, captions: ['a', 'b', 'c'] }) }), false);
+});
+
+test('a page texture is kept, and an unknown texture is refused', () => {
+  const { scope } = fixture(4, 7);
+  const value = setCompositionBentoSettings(scope.getComposition(), { texture: { kind: 'film', strength: 0.4 } });
+  assert.deepEqual(compositionBentoSettings(value).texture, { kind: 'film', strength: 0.4 });
+  assert.ok(validCompositionArtwork(value));
+  assert.throws(() => setCompositionBentoSettings(value, { texture: { kind: 'glitter', strength: 0.4 } }));
+  assert.equal(compositionBentoSettings(setCompositionBentoSettings(value, { texture: null })).texture, null);
+  scope.release();
+});
+
+test('a work dropped on a cell opens a new page when the page showing is full; as a layer or inside the cell it joins the page', async () => {
+  const { slideOf } = await import('./cellSlides.js');
+  const { scope } = fixture(2, 3), cellId = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cellId);
+  const dropOn = id => addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(id, candidate, opts) }, profile,
+    { artwork: createCompositionExample().imageModules[0].artwork, size: { width: 200, height: 200 }, position: { x: frame.left + 10, y: frame.top + 10 }, cellId: id });
+  const cell = () => scope.getCells().find(item => item.id === cellId);
+  const first = dropOn(cellId);
+  assert.equal(cell().slides, undefined, 'an empty page takes the work itself');
+  const second = dropOn(cellId);
+  assert.equal(cell().slides.length, 1, 'a full page gets a new page');
+  assert.equal(slideOf(cell(), first), 0); assert.equal(slideOf(cell(), second), 1);
+  assert.equal(scope.getSlidePositions()[cellId], 1, 'the new page is shown');
+  const placed = addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cellId, candidate, opts) }, profile,
+    { artwork: createCompositionExample().imageModules[0].artwork, size: { width: 200, height: 200 }, position: { x: frame.left + 10, y: frame.top + 10 }, cellId, asLayer: true });
+  assert.equal(cell().slides.length, 1, 'a work dropped as a layer joins the page showing');
+  assert.equal(slideOf(cell(), placed), 1);
+  assert.equal(scope.undo(), true);
+  scope.setEditingCell(cellId);
+  const third = dropOn(cellId);
+  assert.equal(cell().slides.length, 1, 'inside the cell a work becomes a layer');
+  assert.equal(slideOf(cell(), third), 1);
+  assert.equal(scope.undo(), true); assert.equal(scope.undo(), true);
+  assert.equal(cell().slides, undefined, 'one Undo removes the work and its page');
+  scope.release();
+});
+
+const profileLayoutFixture = () => ({ cells: [{ id: 'a', members: [] }, { id: 'b', members: [] }] });
+
+test('the profile tile layout changes one setting at a time and leaves with the profile text', () => {
+  const value = setCompositionCellTile(profileLayoutFixture(), 'a', 'profile');
+  const arranged = setCompositionCellProfileLayout(value, 'a', { logo: 'corner', nameSize: 140 });
+  const cell = arranged.cells.find(item => item.id === 'a');
+  assert.equal(cell.profileLayout.logo, 'corner');
+  assert.equal(cell.profileLayout.nameSize, 140);
+  assert.equal(cell.profileLayout.textSize, 100);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'a', { nameSize: 400 }), /profile tile/);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { logo: 'beside' }), /profile text/);
+  const hidden = setCompositionCellTile(arranged, 'a', null).cells.find(item => item.id === 'a');
+  assert.equal(Object.hasOwn(hidden, 'profileLayout'), false);
+  const elsewhere = setCompositionCellTile(arranged, 'a', 'elsewhere').cells.find(item => item.id === 'a');
+  assert.deepEqual([elsewhere.tile, elsewhere.profileLayout], ['elsewhere', undefined]);
+});
+
+test('each profile tile shows in one cell, and the picture can be cropped and round', () => {
+  const picture = setCompositionCellTile(profileLayoutFixture(), 'a', 'picture');
+  const moved = setCompositionCellTile(picture, 'b', 'picture');
+  assert.deepEqual(moved.cells.map(cell => cell.tile), [undefined, 'picture']);
+  const cropped = setCompositionCellPicture(moved, 'b', { shape: 'round', zoom: 180, x: 20 });
+  assert.deepEqual(cropped.cells[1].picture, { shape: 'round', zoom: 180, x: 20, y: 32 });
+  assert.throws(() => setCompositionCellPicture(cropped, 'b', { zoom: 50 }), /profile picture/);
+  assert.throws(() => setCompositionCellPicture(cropped, 'a', { zoom: 120 }), /profile picture/);
+  assert.equal(Object.hasOwn(setCompositionCellTile(cropped, 'b', 'profile').cells[1], 'picture'), false);
+});
+
+test('any empty page can be removed, and the pages after it move up', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { editCellSlides, setCellCaption } = await import('./cellSlides.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
+  const three = editCellSlides(editCellSlides(draft, id, 'add'), id, 'add');
+  const captioned = setCellCaption(setCellCaption(three, id, 1, 'Middle'), id, 2, 'Last');
+  const withoutMiddle = editCellSlides(captioned, id, 'remove', 1).cells[0];
+  assert.equal(withoutMiddle.slides.length, 1);
+  assert.deepEqual(withoutMiddle.captions, ['', 'Last']);
+  const withoutFirst = editCellSlides(captioned, id, 'remove', 0).cells[0];
+  assert.deepEqual(withoutFirst.captions, ['Middle', 'Last']);
+  assert.equal('slides' in editCellSlides(editCellSlides(draft, id, 'add'), id, 'remove', 0).cells[0], false, 'one page left is a plain cell');
+  assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available page/);
 });

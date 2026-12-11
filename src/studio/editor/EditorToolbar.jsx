@@ -1,6 +1,6 @@
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Ghost, Grid2X2, Grid3X3, Image, Info, Redo2, Settings2, RectangleHorizontal, SquarePlus, Type, Undo2 } from 'lucide-react';
+import { Grid2X2, Grid3X3, Image, Info, Redo2, Settings2, RectangleHorizontal, SquarePlus, Type, Undo2 } from 'lucide-react';
 import SpaceToolbar from './SpaceToolbar.jsx';
 import './spaceCreation.css';
 import { useSpaceView } from './SpaceViewContext.js';
@@ -8,14 +8,14 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { sameCreationCamera, spaceCreationPlacement } from './spaceCreationGeometry.js';
 import { isSpaceBackground } from '../../canvas/useSpacePan.js';
-import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.js';
+import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
 import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
 
-const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2, keeper: Ghost };
-const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle', keeper: 'Keeper',
-  'shape-grid': 'Grid' };
+const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
+const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
+  'shape-grid': 'Lines' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
 const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],[data-context-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
@@ -148,10 +148,12 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       else { chooseTool('select'); onCommand(command.id); }
     } });
   const addCommands = [...(cells ? [{ id: 'cell', label: 'Cell', shortcut: 'C',
-    disabled: cells.cells.length >= compositionLayoutCountRange(cells.store.getComposition()).max || Boolean(historyBlocked) }] : []), ...commands].map(adapt);
+    // A grid grows by splitting cells; drawing only starts the first one.
+    disabled: cells.cells.length > 0 || cells.cells.length >= compositionLayoutCountRange(cells.store.getComposition()).max
+      || Boolean(historyBlocked), reason: cells.cells.length > 0 ? 'Split a cell to add one' : undefined }] : []), ...commands].map(adapt);
   const shapeCommands = addCommands.filter(command => isShapeCommand(command.id))
     .map(command => command.id === 'shape' ? { ...command, shortcut: 'R' } : command);
-  const selectedId = view.selection.length === 1 ? artworkModuleId(view.content, view.selection[0]) : null;
+  const selectedId = view.selection.length === 1 ? view.selection[0] : null;
   const selectedKind = selectedId && (cells?.cells.some(cell => cell.id === selectedId) ? 'cell'
     : artworkRecords(view.content).find(item => item.id === selectedId)?.key);
   const sections = { cell: ['Cell', 'Contents', 'Color', 'FX'], texts: ['Text', 'Transform', 'Color'],
@@ -164,7 +166,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
     { id: 'metadata', label: 'Artwork info', icon: Info, group: 'Selection', disabled: !info.enabled, reason: info.reason, selected: info.open, onSelect: info.onToggle },
     ...['undo', 'redo'].map(id => ({ id, label: id === 'undo' ? 'Undo' : 'Redo', icon: id === 'undo' ? Undo2 : Redo2, group: 'Editing',
       shortcut: id === 'undo' ? 'Ctrl / ⌘ Z' : 'Ctrl / ⌘ ⇧ Z', disabled: Boolean(historyBlocked || !history[id]), reason: historyBlocked || `Nothing to ${id}.`, onSelect: () => onHistory(id) })),
-    ...(cells ? [{ id: 'bento', label: 'Bento settings', icon: Grid3X3, group: 'View', onSelect: cells.openSettings }] : [{ id: 'grid', label: 'Space grid', icon: Grid3X3, group: 'View', selected: preferences.gridMode !== 'NONE',
+    ...(cells ? [{ id: 'bento', label: 'Scape settings', icon: Grid3X3, group: 'View', onSelect: cells.openSettings }] : [{ id: 'grid', label: 'Guides', icon: Grid3X3, group: 'View', selected: preferences.gridMode !== 'NONE',
       onSelect: () => onPreferencesChange({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' }) }]),
     { id: 'library', label: 'Library', icon: Image, group: 'Open', onSelect: () => onOpenLibrary(hostRef.current) },
   ];

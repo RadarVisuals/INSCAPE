@@ -8,8 +8,8 @@ import RackMenu from '../../app/menus/RackMenu.jsx';
 import { Wrench } from 'lucide-react';
 
 export const displayToolCommands = (readOnly = false) => [
-  ...(!readOnly ? [{ id: 'tool-layers', label: 'LAYERS' }] : []),
-  { id: 'tool-metadata', label: 'METADATA' },
+  ...(!readOnly ? [{ id: 'tool-layers', label: 'Layers' }] : []),
+  { id: 'tool-metadata', label: 'Artwork info' },
 ];
 export function SharedDisplayToolsLauncher({ readOnly = false, onOpen }) {
   const tools = useSharedDisplayTools();

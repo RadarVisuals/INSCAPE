@@ -5,6 +5,11 @@ import App from './app/App.jsx';
 import './app/theme/index.css';
 import './app/theme/interfaceTheme.js';
 
+// Grain draws one dot per screen pixel, at every zoom and on every display.
+const setDevicePixel = () => document.documentElement.style.setProperty('--device-pixel', `${1 / window.devicePixelRatio}px`);
+setDevicePixel();
+window.addEventListener('resize', setDevicePixel);
+
 if (import.meta.env.PROD) {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();

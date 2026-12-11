@@ -3,7 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
-import StudioRooms from '../studio/StudioRooms.jsx';
+import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';
@@ -81,7 +81,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close} />
       : <main className="studio-overview writing-overview">
         <h1 className="studio-visually-hidden">Writing</h1>
-        <StudioRooms current="writing" onScapes={destinations.Studio} onLibrary={destinations.Curation} />
+        <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
         {(error || actionError) && <p role="alert" className="visitor-notice">{error || actionError}</p>}
         {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
         {writing && <>

@@ -5,7 +5,7 @@ import useTextExcerpt from '../text/useTextExcerpt.js';
 export default function CompositionTextPreview({ article, id, singleLine = false, clipBounds, onOverflow }) {
   const host = useRef(null), content = useRef(null);
   const clip = useTextExcerpt(host, content, { article, id, singleLine, clipBounds, onOverflow });
-  return <div ref={host} className="composition-text-preview" data-stacked={!singleLine && article.appearance?.writingDirection === 'stacked' || undefined}
+  return <div ref={host} className="composition-text-preview"
     data-text-single-line={singleLine || undefined} data-overflow={clip.overflow || undefined}>
     <div className="composition-text-excerpt" style={{ height: clip.horizontal ? '100%' : clip.size ?? '100%',
       width: clip.horizontal ? clip.size ?? '100%' : undefined, ...clip.style }}>

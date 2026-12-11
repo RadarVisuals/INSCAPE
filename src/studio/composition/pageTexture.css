@@ -1,0 +1,7 @@
+.page-texture { position: absolute; inset: 0; z-index: 5; pointer-events: none; background-image: url('/assets/noise-samples/grain-mono.png'); background-repeat: repeat; }
+.page-texture[data-kind=film] { background-size: 160px; }
+.page-texture[data-kind=concrete] {
+  background-image: url('/assets/noise-samples/grain-mono.png'), url('/assets/noise-samples/grain-mono.png');
+  background-size: 200px, 1400px; filter: contrast(1.4);
+}
+.page-texture-editor { position: fixed; z-index: 69; }

@@ -19,6 +19,7 @@ import { createDefaultCanvasLayout } from './canvasLayout.js';
 function restoredIdentity(identity) {
   return {
     ...(identity.card ? { card: structuredClone(identity.card) } : {}),
+    ...(identity.brand ? { brand: structuredClone(identity.brand) } : {}),
     alias: identity.alias,
     avatar: {
       mode: identity.avatar.mode,

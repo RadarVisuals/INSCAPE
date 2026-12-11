@@ -15,7 +15,7 @@ function fixture() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  const old = createStudioComposition('bento');
+  const old = createStudioComposition('grid');
   old.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   old.cells[0].content = 'link:story';
   const { version, ...content } = old;
@@ -60,6 +60,6 @@ test('native Composition can be backed up with the real canvas collection and su
   const record = fixture();
   const restored = parseStudioBackup(serializeStudioBackup(record), profileAddress).draft;
   assert.deepEqual(restored, record);
-  assert.match(summarizeStudioBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Bento cells'));
+  assert.match(summarizeStudioBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Grid cells'));
 });
 

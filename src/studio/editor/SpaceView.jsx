@@ -37,7 +37,6 @@ export {
   useSpaceViewRegistration,
 } from './SpaceViewContext.js';
 
-const SpaceCanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 const CanvasGroups = lazy(() => import('./CanvasGroups.jsx'));
 const SpaceNavigator = lazy(() => import('./SpaceNavigator.jsx'));
 const CameraPoints = lazy(() => import('./CameraPoints.jsx'));
@@ -47,7 +46,6 @@ const CompositionBentoEditor = lazy(() => import('../composition/CompositionBent
 export function SpaceViewControls({
   hostRef,
   bentoLibrary,
-  canvasColor,
   gridSnap,
   gridSpacing,
   bentoLibraryPreferences,
@@ -438,7 +436,7 @@ export function SpaceViewControls({
       )}
       {(!disabled || exiting) && (
         <>
-          <CanvasArea hostRef={hostRef} canvasColor={canvasColor} />
+          <CanvasArea hostRef={hostRef} />
           {renderMenuBar && <SpaceFrame />}
           {objectPicker.element}
           {moveError && (
@@ -504,7 +502,7 @@ export function SpaceViewControls({
               </div>
             )}
           <Suspense fallback={null}>
-            <SpaceNavigator hostRef={hostRef} navigation={navigation} />
+            {view.showNavigator && <SpaceNavigator hostRef={hostRef} navigation={navigation} />}
           </Suspense>
           {renderMenuBar ? (
             navigationTools
@@ -559,15 +557,6 @@ export function SpaceViewControls({
                 <span className="space-view-controls__selection-count">
                   {focusSelected.length} selected
                 </span>
-              )}
-              {view.store && !renderMenuBar && (
-                <Suspense fallback={null}>
-                  <SpaceCanvasControls
-                    hostRef={hostRef}
-                    navigation={navigation}
-                    historyBlocked={historyBlocked}
-                  />
-                </Suspense>
               )}
               {navigationTools}
             </div>

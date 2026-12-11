@@ -23,12 +23,7 @@ export function canvasGroupModules(draft) {
 
 export function spaceMemberIds(draft, windowIds) {
   const modules = canvasGroupModules(draft);
-  return [...new Set(windowIds.map(id => modules.has(id) ? id
-    : draft.canvas?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id).filter(Boolean))];
-}
-
-export function canvasGroupWindowIds(draft, group) {
-  return group.memberIds.flatMap(id => [id, ...(draft.canvas?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
+  return [...new Set(windowIds.filter(id => modules.has(id)))];
 }
 
 export function validCanvasGroups(groups, draft) {

@@ -4,7 +4,7 @@ import { changeSpaceSelection as change, initialSpaceSelection as initial, recon
 
 const content = () => ({
   imageModules: [{ id: 'image:a' }, { id: 'image:b' }], shapes: [{ id: 'shape:a' }], texts: [{ id: 'text:a' }],
-  canvas: { texts: [{ id: 'text:a', frames: [{ id: 'text-frame:a' }] }] },
+  canvas: { texts: [{ id: 'text:a' }] },
   artworkLayers: ['image:a', 'image:b', 'shape:a', 'text:a'],
 });
 test('Layers replacement and additive toggles derive the surviving and empty tool target', () => {
@@ -26,16 +26,6 @@ test('focus changes ordinary activation but cannot replace an explicit candidate
   assert.equal(change(state, { type: 'focus', id: 'shape:a' }, draft), state);
   state = change(state, { type: 'select', id: 'shape:a' }, draft);
   assert.deepEqual(state.ids, ['shape:a']); assert.equal(state.mode, 'module');
-});
-test('continuation windows stay distinct while a single frame targets its Text owner', () => {
-  const draft = content(); let state = change(initial(draft), { type: 'select', id: 'text-frame:a' }, draft);
-  assert.equal(target(state, draft), 'text:a');
-  assert.equal(change(state, { type: 'focus', id: 'text:a' }, draft), state);
-  state = change(state, { type: 'layers', ids: ['text:a'] }, draft);
-  assert.deepEqual(state.ids, ['text:a', 'text-frame:a']); assert.equal(target(state, draft), null);
-  const next = structuredClone(draft); next.canvas.texts[0].frames = [];
-  state = reconcile(state, next);
-  assert.deepEqual(state.ids, ['text:a']); assert.equal(target(state, next), 'text:a');
 });
 test('confirmed deletion discards a selection that Undo does not automatically resurrect', () => {
   const draft = content(), state = initial(draft, 'image:a'), before = structuredClone(draft);
@@ -111,11 +101,10 @@ test('first explicit membership after arrival starts empty; ordinary activation 
   assert.deepEqual(change(ordinary, { type: 'replace', ids: toggle('image:a') }, draft).ids, []);
   assert.equal(change(same, { type: 'focus', id: 'image:b' }, draft), same);
 });
-test('Back can restore an arrival target, a continuation window and explicit membership without focus changing their meaning', () => {
+test('Back can restore an arrival target and explicit membership without focus changing their meaning', () => {
   const draft = content();
   const states = [
     change(initial(draft), { type: 'arrive', id: 'image:a' }, draft),
-    change(initial(draft), { type: 'arrive', id: 'text-frame:a' }, draft),
     change(initial(draft), { type: 'replace', ids: ['image:a', 'image:b'] }, draft),
   ];
   for (const saved of states) {

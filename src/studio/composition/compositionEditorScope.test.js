@@ -13,7 +13,7 @@ import { cellLayerOutline } from '../editor/spaceLayerOutline.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { layerIds, layerMembers } from '../saving/domain/artworkLayers.js';
 import { validCompositionArtwork as validComposition, projectCompositionEditorDocument as projectComposition } from './compositionEditorDocument.js';
-import { addTextModule, saveTextModuleResult, changeTextFrames } from '../text/textSession.js';
+import { addTextModule, saveTextModuleResult } from '../text/textSession.js';
 import { createCompositionExample } from './compositionExample.js';
 import { editCanvasGroups } from '../saving/canvasGroupSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
@@ -139,7 +139,7 @@ test('linked slides keep layers, frames and private assignments scoped across hi
   const caption = rectangle(scope, 650), caption2 = rectangle(scope, 660);
   edit(a, 'assign', 1, art);
   assert.deepEqual(scope.getComposition().cells.map(cell => cell.slides), [[[art]], [[caption, caption2]]]);
-  assert.throws(() => edit(a, 'remove'), /Move the layers/);
+  assert.throws(() => edit(a, 'remove'), /Delete the works/);
   edit(a, 'add');
   assert.deepEqual(scope.getComposition().cells.map(cell => cell.slides.length), [2, 2]);
   edit(a, 'remove');
@@ -174,20 +174,20 @@ test('single-line cell choice persists, publishes and undoes without changing au
   scope.release();
 });
 
-test('one cell shows the profile card; the choice persists, publishes and undoes', () => {
+test('one cell shows the profile text; the choice persists, publishes and undoes', () => {
   const { scope, storage } = fixture();
   const first = rectangle(scope); scope.turnShapeIntoCell(first);
   const second = rectangle(scope); scope.turnShapeIntoCell(second);
   const before = structuredClone(scope.getComposition());
-  const show = (id, shown) => scope.editBento('cellProfileCard', [id, shown], scope.getGeneration());
-  show(first, true); show(second, true);
+  const show = (id, tile) => scope.editBento('cellTile', [id, tile], scope.getGeneration());
+  show(first, 'profile'); show(second, 'profile');
   const accepted = structuredClone(scope.getComposition());
-  assert.deepEqual(accepted.cells.map(cell => cell.profileCard), [undefined, true]);
+  assert.deepEqual(accepted.cells.map(cell => cell.tile), [undefined, 'profile']);
   assert.equal(validComposition(accepted), true);
-  assert.equal(projectComposition(accepted).cells.find(cell => cell.id === second).profileCard, true);
+  assert.equal(projectComposition(accepted).cells.find(cell => cell.id === second).tile, 'profile');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), accepted);
-  show(second, false);
-  assert.ok(scope.getCells().every(cell => !Object.hasOwn(cell, 'profileCard')));
+  show(second, null);
+  assert.ok(scope.getCells().every(cell => !Object.hasOwn(cell, 'tile')));
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), accepted);
   assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.throws(() => show(first, 'yes'));
@@ -578,22 +578,6 @@ test('native Text retry merges into the latest saved Composition without overwri
 });
 
 
-test('linked and paginated Text retain their content and history in the same composition', () => {
-  const { scope, storage } = fixture(), cell = rectangle(scope);
-  scope.turnShapeIntoCell(cell);
-  const id = addTextModule(scope, profile), expected = scope.getSnapshot().texts.find(item => item.id === id);
-  const before = scope.getSnapshot(), presentation = before.canvas.texts.find(item => item.id === id);
-  const frames = [{ id: 'text-frame:continued', frame: { left: 500, top: 100, width: 400, height: 300 } }];
-  changeTextFrames(scope, profile, expected, presentation, frames);
-  assert.deepEqual(scope.getSnapshot().canvas.texts.find(item => item.id === id).frames, frames);
-  assert.equal(saveTextModuleResult(scope, profile, expected, { ...expected, pagination: 'pages' }).saved, true);
-  const saved = scope.getSnapshot();
-  assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getSnapshot(), before);
-  assert.ok(scope.redo()); assert.ok(scope.redo()); assert.deepEqual(scope.getSnapshot(), saved);
-  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
-  scope.release();
-});
-
 test('Cell edit failures retain their reason and unsaved Text without changing history', () => {
   const { scope, root, canvas, fail } = fixture({ earlyRead: true }), cell = rectangle(scope);
   scope.turnShapeIntoCell(cell); scope.setEditingCell(cell);
@@ -673,7 +657,7 @@ test('cell deletion removes locked members and prunes mixed groups without touch
   scope.release();
 });
 
-test('Studio Canvas and Bento start the same named composition with isolated layers, cells, history and reload', () => {
+test('Studio Canvas and Grid start the same named composition with isolated layers, cells, history and reload', () => {
   const { root, scope: firstScope, storage, fail } = fixture();
   const firstCell = rectangle(firstScope);
   firstScope.turnShapeIntoCell(firstCell);
@@ -696,11 +680,11 @@ test('Studio Canvas and Bento start the same named composition with isolated lay
   const checkpoint = structuredClone(canvas.getComposition());
   assert.deepEqual(projectCompositionDraft(canvas.getBackupSnapshot(), canvasId), checkpoint);
   fail(true);
-  assert.equal(root.createComposition('Failed', { layout: 'bento' }), false);
+  assert.equal(root.createComposition('Failed', { start: 'grid' }), false);
   assert.equal(canvas.isCurrent(), true);
   assert.deepEqual(canvas.getComposition(), checkpoint);
   fail(false);
-  const bentoId = root.createComposition('Index', { layout: 'bento' });
+  const bentoId = root.createComposition('Index', { start: 'grid' });
   assert.ok(bentoId);
   assert.equal(canvas.isCurrent(), false);
   assert.equal(canvas.undo(), false);
@@ -810,10 +794,10 @@ test('a first Studio session opens a mixed canvas while preserving an existing d
 });
 
 
-for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains every module capability before and after cells`, () => {
+for (const start of ['empty', 'grid']) test(`a ${start} start retains every module capability before and after cells`, () => {
   const { root, scope: firstScope, storage } = fixture();
   firstScope.release();
-  const id = root.createComposition('Modules', { layout });
+  const id = root.createComposition('Modules', { start });
   const scope = createCompositionEditorScope(root, { documentId: id });
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   const shape = rectangle(scope, 320);

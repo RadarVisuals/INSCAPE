@@ -22,7 +22,7 @@ export function compositionOverviewModel(draft) {
   }
   for (const [index, record] of (draft.texts || []).entries()) {
     const layout = presentation.texts?.find(item => item.id === record.id) || createTextPresentation(record.id, index);
-    artwork.set(record.id, add(record.id, layout, { kind: 'text', article: record.article, frames: layout.frames || [] }));
+    artwork.set(record.id, add(record.id, layout, { kind: 'text', article: record.article }));
   }
   const items = layerIds(artworkLayers(draft)).map(id => artwork.get(id)).filter(Boolean);
   const counts = [[draft.imageModules?.length, 'image', 'images'], [draft.texts?.length, 'text', 'texts'],

@@ -21,7 +21,6 @@ import { createPortal } from 'react-dom';
 import {
   SharedDisplayToolsProvider,
   SharedDisplayToolWindows,
-  displayToolCommands,
 } from './SharedDisplayTools.jsx';
 import { ContextToolbarProvider, ContextToolbar } from './ContextToolbar.jsx';
 import { SharedTextToolsProvider } from '../text/SharedTextTools.jsx';
@@ -43,8 +42,18 @@ import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { relativeLuminance } from '../../ui/colorContrast.js';
+
+// A maker's own page colour keeps the alignment grid faint, light page or dark.
+const pageGridInk = page => {
+  if (!page) return null;
+  const channels = [1, 3, 5].map(offset => parseInt(page.slice(offset, offset + 2), 16));
+  return relativeLuminance(channels) > 0.4 ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.08)';
+};
 
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
+const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
 
 export default function EditorRuntime(props) {
   return <EditorSession {...props} component={SpaceSession} />;
@@ -71,7 +80,6 @@ export function SpaceSession({
   sharedStore,
   focusSpace,
   companionPositions,
-  navigatorPosition,
   editorPreferences,
   spacePreferenceStore,
   documentNavigation,
@@ -102,6 +110,9 @@ export function SpaceSession({
     },
     [textPreference, editorPreferences]
   );
+  const navigatorPreference = editorPreferences.section('navigator');
+  const navigatorOpen =
+    useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const creationBarPreference = editorPreferences.section('creationBar');
   const creationBarVisible =
     useSyncExternalStore(creationBarPreference.subscribe, creationBarPreference.getSnapshot) ?? true;
@@ -257,9 +268,6 @@ export function SpaceSession({
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
-  const revealInstruments = () => {
-    if (instrumentsObscured) panels.closePanel({ returnFocus: false });
-  };
   const { addCommands, runCommand } = spaceCommands({
     store: sharedStore,
     draft: spaceController.draft,
@@ -268,8 +276,6 @@ export function SpaceSession({
     setNotice,
     activateArtwork,
     setTextToolsOpen,
-    revealInstruments,
-    changeTool,
     openLibrary,
     openPreview,
     setWorkspaceMenu,
@@ -310,7 +316,7 @@ export function SpaceSession({
             onOpenChange={setTextToolsOpen}
           >
             <SpaceViewProvider
-              navigatorPosition={navigatorPosition}
+              showNavigator={navigatorOpen}
               sideDockPreferences={editorPreferences.section('sideDock')}
               key={profileAddress}
               store={sharedStore}
@@ -363,7 +369,6 @@ export function SpaceSession({
                 >
                   <SpaceViewControls
                     bentoLibrary={library}
-                    canvasColor={previewing ? null : spacePreferences.canvasColor}
                     gridSnap={spacePreferences.shortcutSnap}
                     gridSpacing={spacePreferences.gridSpacing}
                     bentoLibraryPreferences={editorPreferences.section('library')}
@@ -471,7 +476,7 @@ export function SpaceSession({
                   />
                   <SpaceAlignmentGrid
                     spacing={spacePreferences.gridSpacing}
-                    color={spacePreferences.gridColor}
+                    color={spacePreferences.gridColor || pageGridInk(spaceController.draft.backgroundColor)}
                     mode={spacePreferences.gridMode}
                   />
                   <EditorModules
@@ -536,25 +541,10 @@ export function SpaceSession({
                         key={`${workspaceMenu.x}:${workspaceMenu.y}`}
                         anchor={workspaceMenu}
                         commands={[
-                          { id: 'tools', label: 'TOOLS' },
-                          { id: 'add', label: 'ADD' },
-                          ...(spaceController.draft.shapes?.length
-                            ? [{ id: 'shapes', label: 'SHAPES' }]
-                            : []),
-                          { id: 'library', label: 'LIBRARY' },
-                          { id: 'preview', label: 'PREVIEW' },
+                          ...addCommands,
+                          { id: 'library', label: 'Library' },
+                          { id: 'preview', label: 'Preview' },
                         ]}
-                        getSubmenuCommands={id =>
-                          id === 'tools'
-                            ? displayToolCommands()
-                            : id === 'add'
-                              ? addCommands
-                              : id === 'shapes'
-                                ? [...(spaceController.draft.shapes || [])]
-                                    .reverse()
-                                    .map(shape => ({ id: shape.id, label: shape.name }))
-                                : addCommands.find(command => command.id === id)?.children || []
-                        }
                         label="Studio commands"
 
                         returnFocus={workspaceRef.current}
@@ -584,7 +574,10 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />
+          {/* The landing is the Profile page, so it previews as visitors will see that page. */}
+          {preview.entry.id === LANDING_ID
+            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview} />
+            : <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />}
         </Suspense>
       )}
     </>

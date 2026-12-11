@@ -33,7 +33,7 @@ export function addImageModule(store, profile, placed = null) {
     next.canvasGroups = draft.canvasGroups.map(item => item === group
       ? { ...item, memberIds: [...item.memberIds, record.id] } : item);
   }
-  const options = { expectedGeneration: generation, historyLabel: placed?.groupId ? 'Add Image to group' : 'Add Image' };
+  const options = { expectedGeneration: generation, historyLabel: placed?.groupId ? 'Add Image to group' : 'Add Image', asLayer: placed?.asLayer === true };
   const saved = placed?.cellId ? store.commitInCell?.(placed.cellId, next, options) : store.commitCompletedOperation(next, options);
   if (!saved) {
     throw new Error('Image could not be saved. Try again when local storage is available.');

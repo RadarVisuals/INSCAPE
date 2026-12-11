@@ -21,6 +21,7 @@ const first = doc => compositionDocument(doc, doc.compositions[0]);
 import { createOwnerDraftFromPublishedProfile } from '../storage/ownerDraftReconciliation.js';
 import { STUDIO_LIMITS } from '../../studio/saving/domain/studioDraft.js';
 import { isValidIdentityCard, resolveIdentityCard } from '../../profile/identity/domain/identityCard.js';
+import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const CONTRACT = '0x2222222222222222222222222222222222222222';
@@ -85,6 +86,25 @@ test('Identity settings round-trip, empty fields stay private, and legacy cards 
   const changed = structuredClone(published); changed.identityPresentation.card.background.speed = 0.8;
   assert.notEqual(profileDocumentContentFingerprint(changed), profileDocumentContentFingerprint(published));
   assert.notEqual(profileDocumentCanonicalHash(changed), profileDocumentCanonicalHash(published));
+});
+
+test('Profile details are published with the page and come back into the Studio unchanged', () => {
+  const input = draft();
+  input.identityPresentation.brand = cleanBrand({
+    displayName: 'Human Underneath', role: 'Artist · Founder', title: 'Builds rooms for art.',
+    logo: { url: 'https://assets.example/logo.png', width: 512, height: 512 }, wordmark: null,
+    aliases: [{ name: 'RadarVisuals', url: 'https://radar.example' }, { name: 'HU', url: '' }],
+    elsewhere: [{ name: 'Inscape', url: 'https://inscape.example', image: null }],
+  });
+  const published = document({ studioDraft: input });
+  const parsed = parseProfileDocumentJson(canonicalSerializeProfileDocument(published));
+  assert.deepEqual(parsed.identityPresentation.brand, input.identityPresentation.brand);
+  for (const restore of [reconcileStudioDraftFromProfileDocument, createOwnerDraftFromPublishedProfile]) {
+    assert.deepEqual(restore(first(published)).identityPresentation.brand, input.identityPresentation.brand);
+  }
+  const unsafe = structuredClone(published);
+  unsafe.identityPresentation.brand.elsewhere[0].url = 'javascript:alert(1)';
+  assert.equal(validateProfileDocument(unsafe).valid, false);
 });
 
 test('Identity card boundaries reject executable settings, invalid values and unbounded fields', () => {

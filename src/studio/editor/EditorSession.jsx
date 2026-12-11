@@ -57,10 +57,8 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       profile: props.profileAddress,
       storage: props.reviewStorage ?? globalThis.localStorage,
       canSave: store.hasWriteAccess,
-      fresh: store.getRecordState().status === 'absent',
     })
   );
-  const [navigatorPosition] = useState(() => editorPreferences.ref('navigator'));
   // Flush before the parent releases its editor lease, including page-cache exits.
   useLayoutEffect(() => {
     editorPreferences.resume();
@@ -112,11 +110,11 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, layout, size) => {
+  const createDocument = (name, start) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { layout, size });
+    const id = store.createComposition(title, { start });
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
   };
@@ -174,7 +172,6 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
-        navigatorPosition={navigatorPosition}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
       />
     </StartupDestinationContext.Provider>

@@ -9,7 +9,7 @@ const subscribeNone = () => () => {};
 
 // The host supplies explicit receivers. Browsing, click/drag threshold, fading,
 // cancellation and asynchronous destination capture are the Space's path.
-export default function ProfileLibraryPicker({ library, onClose, placementScope, placementTargetRef, preferences, framePreferences, boundsRef, initialTop = 16, selectionEnabled, active = true, onActivate, onPlacingChange, label = 'Choose Profile image', selectionAction = 'Use selected image' }) {
+export default function ProfileLibraryPicker({ library, onClose, placementScope, placementTargetRef, preferences, framePreferences, boundsRef, initialTop = 16, active = true, onActivate, onPlacingChange, label = 'Choose Profile image' }) {
   const { canvasHost } = useCanvasArea();
   const [localFrames, setLocalFrames] = useState({}), [placing, setPlacing] = useState(false);
   const frames = useSyncExternalStore(framePreferences?.subscribe || subscribeNone, framePreferences?.getSnapshot || (() => localFrames));
@@ -30,7 +30,7 @@ export default function ProfileLibraryPicker({ library, onClose, placementScope,
     {renderHeader => <>{renderHeader()}<LibraryWorkspace className="composition-library" label={label} phase="open" resizable={false} overlayPlacement embedded
       data={library.libraryData} categoryCommands={library.categoryCommands}
       placementScope={placementScope} placementTargetRef={placementTargetRef} preferenceStore={preferences}
-      selectionAction={selectionAction} selectionEnabled={selectionEnabled} onPlacingChange={handlePlacing} /></>}
+      pickOnClick onPlacingChange={handlePlacing} /></>}
   </ToolPanel>;
   // The picker is a screen tool, outside clipped/non-interactive artwork planes.
   return canvasHost?.parentElement ? createPortal(panel, canvasHost.parentElement) : panel;

@@ -1,19 +1,16 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
-import CompositionStartLayout from '../../ui/CompositionStartLayout.jsx';
-import CompositionStartSize from '../../ui/CompositionStartSize.jsx';
-import { CANVAS_START_SIZES } from '../saving/domain/canvasArea.js';
+import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
+import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import './editorMenuBar.css';
 
-
-const CanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
@@ -21,12 +18,14 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
   const cells = useEditorCells();
-  const camera = useSpaceCamera();
+  const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
+  const navigatorPreference = editorPreferences.section('navigator');
+  const navigatorOpen = useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
   const measuredTop = useRef(0);
-  const { setNavigationTop, setInteractionTool } = useSpaceView();
+  const { setNavigationTop } = useSpaceView();
   useLayoutEffect(() => {
     const host = bar.current.closest('main') || hostRef.current;
     const measure = () => {
@@ -40,22 +39,21 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     return () => { observer.disconnect(); setNavigationTop(0); host?.style.removeProperty('--workspace-navigation-top'); };
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
   const [form, setForm] = useState(null), [name, setName] = useState('');
-  const [startLayout, setStartLayout] = useState('canvas');
-  const [startSize, setStartSize] = useState(() => ({ ...CANVAS_START_SIZES.landscape }));
-  const [error, setError] = useState(''), [sizeOpen, setSizeOpen] = useState(false);
+  const [start, setStart] = useState('empty');
+  const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   useLayoutEffect(() => { if (focusOnMount) trigger.current?.focus({ preventScroll: true }); }, [focusOnMount]);
   useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
-  useLayoutEffect(() => { setForm(null); setSizeOpen(false); setError(''); }, [hidden, activeId]);
+  useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
   const formTrigger = useRef(null);
   const closeForm = () => { setForm(null); setError(''); (formTrigger.current || trigger.current)?.focus(); formTrigger.current = null; };
   const perform = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const startForm = (kind, source = trigger.current) => {
     formTrigger.current = source;
     setName('Scape ' + (items.length + 1));
-    setStartLayout('canvas'); setForm(kind);
+    setStart('empty'); setForm(kind);
   };
   const command = (id, label, run, state = {}) => ({ id, label, run, ...state });
   const check = (id, label, selected, run, state = {}) => command(id, label, run, { checkable: true, selected, ...state });
@@ -76,12 +74,10 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
       command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
-      ...(cells ? [command('add-cell', 'Add cell', () => {
-        if (!creationBarVisible) onCreationBarChange(true);
-        setInteractionTool('cell');
-        hostRef.current?.focus({ preventScroll: true });
-      }, { disabled: blocked })] : []),
-      command('size', 'Canvas size', () => setSizeOpen(true), { disabled: blocked }),
+      command('settings', 'Scape settings', () => {
+        cells?.openSettings();
+        docks.change({ type: 'open', tab: 'Inspector' });
+      }, { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],
     Edit: historyCommands,
@@ -89,18 +85,19 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...zoomCommands,
       command('focus', 'Focus selection', navigation.focusSelection, { disabled: camera.locked || !navigation.canFocusSelection }),
       command('back', 'Previous view', navigation.goBack, { disabled: camera.locked || !navigation.canGoBack }),
-      check('snap-grid', 'Snap to grid', preferences.shortcutSnap, () => change({ shortcutSnap: !preferences.shortcutSnap })),
-      check('grid', 'Grid', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
+      check('snap-grid', 'Snap to guides', preferences.shortcutSnap, () => change({ shortcutSnap: !preferences.shortcutSnap })),
+      check('grid', 'Guides', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
       check('snap-edges', 'Snap to edges', preferences.edgeSnap, () => change({ edgeSnap: !preferences.edgeSnap })),
+      check('outside', 'Show outside canvas', canvas.showOutside, () => canvas.setShowOutside(value => !value)),
     ],
     Tools: [
-      ...(cells ? [command('bento', 'Bento settings', cells.openSettings, { disabled: blocked })] : []),
       check('library', 'Library', openPanels.includes('library'), () => onLibrary(trigger.current)),
       ...(navigation.openGroups ? [command('groups', 'Groups', navigation.openGroups, { disabled: camera.locked })] : []),
       check('drawing', 'Drawing toolbar', creationBarVisible, () => onCreationBarChange(!creationBarVisible)),
       check('Layers', 'Layers', artworkLayersOpen, onToggleLayers),
       check('Inspector', 'Inspector', toolIsVisible(layout, 'Inspector'),
         () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
+      check('navigator', 'Navigator', navigatorOpen, () => navigatorPreference.update(!navigatorOpen)),
     ],
   };
   return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-studio-overlay data-space-selection-tools>
@@ -110,7 +107,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           editorActions={onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []}
           destinations={workspaceDestinations}
           blocked={blocked} onPanel={onOpenPanel} onError={setError} onSearch={!camera.locked && onSearchCommands}
-          onOpen={() => { setForm(null); setSizeOpen(false); setError(''); }} />}
+          onOpen={() => { setForm(null); setError(''); }} />}
         {onReturnToWorks && <button className="editor-return-link" type="button" aria-label={'Back to ' + returnLabel}
           disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}
         <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
@@ -129,17 +126,14 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       {form === 'new' && <form role="dialog" aria-label="New scape" className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
         onSubmit={event => { event.preventDefault(); if (perform(() => {
-          documentNavigation.create(name.trim(), startLayout, startSize);
+          documentNavigation.create(name.trim(), start);
         })) closeForm(); }}>
-        <CompositionStartSize value={startSize} onChange={setStartSize} />
-        <CompositionStartLayout value={startLayout} onChange={setStartLayout} />
+        <CompositionStartTemplate value={start} onChange={setStart} />
         <label>Name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
         <div><button type="submit">Create scape</button><button type="button" onClick={closeForm}>Cancel</button></div>
       </form>}
       {error && <p className="editor-menu-error" role="alert">{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
     </div>}
-    <Suspense fallback={null}><CanvasControls hostRef={hostRef} navigation={navigation} historyBlocked={historyBlocked}
-      open={sizeOpen} onOpenChange={setSizeOpen} returnFocus={trigger.current} /></Suspense>
   </div>
     {!hidden && <EditorCellEditingNotice />}
   </>;

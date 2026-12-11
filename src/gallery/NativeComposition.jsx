@@ -1,9 +1,9 @@
 import CompositionDocumentCanvas from '../studio/composition/CompositionDocumentCanvas.jsx';
 import { useCompositionPresentation } from '../studio/composition/CompositionPresentation.jsx';
 
-export default function NativeComposition({ composition, interactive, layoutWidth, paintScale }) {
+export default function NativeComposition({ composition, interactive, layoutWidth, paintScale, fit }) {
   const context = useCompositionPresentation();
   return <CompositionDocumentCanvas composition={composition} layoutWidth={layoutWidth} paintScale={paintScale}
-    profileAddress={context?.snapshot?.profileAddress} interactive={interactive}
+    profileAddress={context?.snapshot?.profileAddress} interactive={interactive} fit={fit}
     onOpenSource={interactive ? context?.onOpenSource : undefined} />;
 }

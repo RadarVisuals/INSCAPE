@@ -8,7 +8,6 @@ export default function TextPaddingHandles({ article, frame, preview, onPreview,
   const appearance = article.appearance || {};
   const fallback = appearance.compact ? 0 : window.matchMedia('(max-width:600px)').matches ? 16 : 24;
   const padding = preview || Object.fromEntries(sides.map(side => [side, fallback]));
-  const transform = appearance.transform || {};
   useEffect(() => () => { drag.current = null; onPreview(null); }, [article, onPreview]);
 
   function update(event, finish) {
@@ -28,8 +27,7 @@ export default function TextPaddingHandles({ article, frame, preview, onPreview,
   }
   return <div ref={surface} className="text-padding-handles" data-space-selection-tools>
     {sides.map((side, index) => {
-      const mirrored = index % 2 ? transform.mirrorX : transform.mirrorY;
-      const edge = sides[(index + (mirrored ? 2 : 0) + (transform.quarterTurns || 0)) % 4];
+      const edge = side;
       const horizontal = edge === 'left' || edge === 'right';
       const dimension = frame[horizontal ? 'width' : 'height'] / (appearance.scale || 1);
       const max = Math.min(512, Math.max(padding[side], Math.floor(dimension - padding[sides[(index + 2) % 4]] - 1)));

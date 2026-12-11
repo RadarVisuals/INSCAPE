@@ -2,22 +2,25 @@ import { createImagePresentation } from '../../image/imageModule.js';
 import { createTextPresentation } from '../../../publication/domain/canvasLayout.js';
 import { createCompositionEditorDocument, reconcileCompositionCells } from '../../composition/compositionEditorDocument.js';
 import { applyCompositionLayout, COMPOSITION_LAYOUT_DEFAULTS } from '../../composition/compositionLayoutGenerator.js';
+import { COMPOSITION_STARTERS, applyCompositionStarter } from '../../composition/compositionStarters.js';
 import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
 import { assertValidStudioDraft, createBlankCompositionDraft } from './studioDraft.js';
-import { CANVAS_START_SIZES, validCanvasArea } from './canvasArea.js';
+import { CANVAS_START_SIZE, validCanvasArea } from './canvasArea.js';
 
-export function createStudioComposition(layout, size = CANVAS_START_SIZES.landscape) {
+// A scape starts empty, as a plain grid, or from one of the ready-made templates.
+export function createStudioComposition(start = 'empty', size = CANVAS_START_SIZE) {
   const area = { left: 0, top: 0, width: size?.width, height: size?.height };
   if (!validCanvasArea(area)) throw new Error('Use a canvas size of whole pixels between 1 and 16384.');
   const blank = createCompositionEditorDocument();
-  if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
-  if (layout !== 'canvas') throw new Error('Choose Canvas or Bento.');
-  return { ...blank, canvas: { ...blank.canvas, area } };
+  if (start === 'empty') return { ...blank, canvas: { ...blank.canvas, area } };
+  if (start === 'grid') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
+  if (!COMPOSITION_STARTERS.some(item => item.id === start)) throw new Error('Choose a template to start from.');
+  return reconcileCompositionCells(blank, applyCompositionStarter(blank, start));
 }
 
-export function createStudioDraft(profileAddress, layout = 'canvas', size) {
-  const { version, ...content } = createStudioComposition(layout, size);
+export function createStudioDraft(profileAddress, start = 'empty', size) {
+  const { version, ...content } = createStudioComposition(start, size);
   return { ...createBlankCompositionDraft(profileAddress), ...content };
 }
 
@@ -26,7 +29,7 @@ export function createStudioDraft(profileAddress, layout = 'canvas', size) {
 export function currentStudioDraft(input, livePresentation) {
   if (Array.isArray(input?.cells)) return assertValidStudioDraft(input);
   const outer = assertValidStudioDraft(input);
-  const { version, ...blank } = createStudioComposition('canvas');
+  const { version, ...blank } = createStudioComposition();
   const next = { ...blank, ...outer };
   const presentation = { ...blank.canvas, ...outer.canvas, ...livePresentation };
   const defaults = { shapes: createShapePresentation, texts: createTextPresentation, imageModules: createImagePresentation };

@@ -24,20 +24,7 @@ function frameEntry(layout, id, live) {
       return copy;
     }
   }
-  const savedFrame = layout.texts?.flatMap(text => text.frames || []).find(frame => frame.id === id);
-  if (savedFrame || !live) return savedFrame;
-  const parent = live.texts?.find(text => text.frames?.some(frame => frame.id === id));
-  const frame = parent?.frames?.find(item => item.id === id);
-  if (!frame || !parent) return;
-  const savedParent = layout.texts?.find(text => text.id === parent.id);
-  if (!savedParent) {
-    const copy = structuredClone(parent);
-    (layout.texts ??= []).push(copy);
-    return copy.frames?.find(item => item.id === id);
-  }
-  const copy = structuredClone(frame);
-  (savedParent.frames ??= []).push(copy);
-  return copy;
+  return undefined;
 }
 
 /**

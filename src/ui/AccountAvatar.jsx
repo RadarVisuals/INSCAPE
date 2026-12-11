@@ -1,14 +1,12 @@
-import { useState } from 'react';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
-import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
+import ProfileAvatar from '../profile/ProfileAvatar.jsx';
+import { inscapeAvatarUrl } from '../profile/ProfileCardContent.jsx';
 
 export default function AccountAvatar({ account, model, children }) {
-  const [failed, setFailed] = useState([]);
-  const identity = useProfileIdentity(account?.avatarUrl && !failed.includes(account.avatarUrl) ? null : account?.address);
+  const identity = useProfileIdentity(account?.address);
   const ownProfile = account?.address && account.address.toLowerCase() === model?.address?.toLowerCase();
-  const sources = [account?.avatarUrl, identity?.avatarUrl, ownProfile && model.officialProfile?.avatarUrl];
-  const src = sources.find(url => url && !failed.includes(url));
-  if (!src) return children;
-  return <LibraryArtworkImage key={src} src={src} alt="" onError={() =>
-    setFailed(previous => previous.includes(src) ? previous : [...previous, src])} />;
+  const chosen = ownProfile ? inscapeAvatarUrl(model) : null;
+  if (chosen) return <ProfileAvatar url={chosen} fallback={children} />;
+  const url = account?.avatarUrl || identity?.avatarUrl || (ownProfile && model.officialProfile?.avatarUrl) || null;
+  return <ProfileAvatar candidates={identity?.profileImageCandidates} url={url} fallback={children} />;
 }

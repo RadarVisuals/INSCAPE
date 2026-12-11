@@ -4,12 +4,24 @@ const rooms = [
   { label: 'Scapes', key: 'scapes' },
   { label: 'Library', key: 'library' },
   { label: 'Writing', key: 'writing' },
-  { label: 'Profile', soon: 'Design the front of your profile card. Coming after the alpha.' },
+  { label: 'Profile', key: 'profile' },
 ];
 
+// Scapes and Profile both live on the Studio overview. It opens on the room
+// chosen last, also when the choice was made from the Library or Writing.
+let overviewRoom = 'scapes';
+export const studioOverviewRoom = () => overviewRoom;
+export const rememberStudioRoom = room => { overviewRoom = room; };
+
+// From the Library or Writing, open the Studio overview on one of its rooms.
+export const overviewRoomOpeners = openStudio => openStudio && {
+  onScapes: () => { rememberStudioRoom('scapes'); openStudio(); },
+  onProfile: () => { rememberStudioRoom('profile'); openStudio(); },
+};
+
 // The rooms of the Studio, shared by the Scapes overview and the Library.
-export default function StudioRooms({ current, onScapes, onLibrary, onWriting }) {
-  const open = { scapes: onScapes, library: onLibrary, writing: onWriting };
+export default function StudioRooms({ current, onScapes, onLibrary, onWriting, onProfile }) {
+  const open = { scapes: onScapes, library: onLibrary, writing: onWriting, profile: onProfile };
   return (
     <nav className="studio-rooms" aria-label="Studio">
       {rooms.map(room =>

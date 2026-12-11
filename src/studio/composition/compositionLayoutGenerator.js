@@ -65,7 +65,10 @@ export function generateCompositionLayout(settings, seed = 1) {
 // Reuse occupied cells first, then empty cells in their existing reading order.
 // Artwork records stay intact; the normal cell reconciler carries their geometry.
 export function applyCompositionLayout(value, settings, seed) {
-  const layout = generateCompositionLayout(settings, seed), range = compositionLayoutCountRange(value), count = layout.rectangles.length;
+  return placeCompositionLayout(value, generateCompositionLayout(settings, seed), settings);
+}
+export function placeCompositionLayout(value, layout, { gap, padding }) {
+  const range = compositionLayoutCountRange(value), count = layout.rectangles.length;
   if (count < range.min) throw new Error(`Keep at least ${range.min} cells to retain their content.`);
   if (count > range.max) throw new Error(`There is room for ${range.max} cells alongside your other shapes.`);
   let emptySlots = count - value.cells.filter(occupied).length;
@@ -74,7 +77,7 @@ export function applyCompositionLayout(value, settings, seed) {
   const area = { ...canvasArea(value.canvas), width: layout.width, height: layout.height };
   if (!validCanvasArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
   let next = { ...value,
-    bento: { gap: settings.gap, padding: settings.padding }, cells: [...cells], shapes: value.shapes.filter(shape => !removed.has(shape.id)),
+    bento: { gap, padding }, cells: [...cells], shapes: value.shapes.filter(shape => !removed.has(shape.id)),
     canvas: { ...value.canvas, area, shapes: value.canvas.shapes.filter(shape => !removed.has(shape.id)) },
     ...(value.arrangement ? { arrangement: { groups: [] } } : {}) };
   while (next.cells.length < count) {

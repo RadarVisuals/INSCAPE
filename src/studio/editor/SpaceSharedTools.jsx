@@ -2,7 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore
 import { ChevronRight, Link2 } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
-import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.js';
+import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { MetadataDockContent, useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
@@ -66,10 +66,11 @@ export function SpaceInspectorTitle() {
   const view = useSpaceView();
   const cells = useEditorCells(), textTools = useSharedTextTools();
   useSyncExternalStore(view.subscribe, view.snapshot);
-  const ids = [...new Set(view.selection.map(id => artworkModuleId(view.content, id)))];
+  const ids = [...new Set(view.selection.map(id => id))];
   const record = ids.length === 1 && artworkRecords(view.content).find(item => item.id === ids[0]);
   return record ? `${cells?.cells.some(cell => cell.id === record.id) ? 'Cell' : record.key === 'imageModules' ? 'Image' : record.key === 'texts' ? 'Text' : record.key === 'shapes' ? 'Shape' : 'Artwork'} · ${record.name || 'Untitled'}`
-    : textTools?.open && textTools.source?.targetId === textTools.activeModuleId ? `Text · ${textTools.source.label || 'Article'}` : 'Inspector';
+    : textTools?.open && textTools.source?.targetId === textTools.activeModuleId ? `Text · ${textTools.source.label || 'Article'}`
+      : view.selection.length ? 'Inspector' : 'Scape';
 }
 
 // Sections move together with their host; module controls retain their own state.
@@ -108,7 +109,7 @@ export default function SpaceSharedTools({ visible, historyBlocked, requestedSec
   useSyncExternalStore(view.subscribe, view.snapshot);
   useSyncExternalStore(view.subscribeTools, view.toolsSnapshot);
   const selected = view.selection, id = selected.length === 1 ? selected[0] : null;
-  const moduleIds = [...new Set(selected.map(id => artworkModuleId(view.content, id)))];
+  const moduleIds = [...new Set(selected.map(id => id))];
   const moduleId = moduleIds.length === 1 ? moduleIds[0] : null;
   const record = artworkRecords(view.content).find(item => item.id === moduleId);
   // Display owns its placement selection and is not an artworkRecords entry.
@@ -131,7 +132,7 @@ export default function SpaceSharedTools({ visible, historyBlocked, requestedSec
   return <InspectorColourPreferences preference={colourPreference}><div ref={element} className="space-inspector" data-space-inspector key={moduleId || 'selection'}>
     {articleTarget ? <><SharedTextToolsInspectorContent targetId={articleTarget} />{information}</>
       : displayInformation ? information
-      : !selected.length ? <p className="space-tools-empty">Select a cell or artwork to see its settings.</p>
+      : !selected.length ? view.toolSources.get('scape')?.current?.scape?.() || <p className="space-tools-empty">Select something to see its settings.</p>
       : !record ? <p className="space-tools-empty">Select one artwork to edit its settings.</p>
       : source?.cell ? source.cell({ section, requestedSection, request, historyBlocked })
       : record.key === 'texts' && source?.text ? source.text({ transform, color, position, information })

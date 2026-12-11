@@ -29,7 +29,7 @@ function inputs(draft, composition) {
 
 test('the selected composition preview filters unpublished layers and preserves the current draft and public artwork order', async () => {
   const draft = createEmptyStudioDraft(profileAddress);
-  const composition = createStudioComposition('bento');
+  const composition = createStudioComposition('grid');
   addCaption(composition, 'text:first', 'First visible title', 'PUBLIC');
   addCaption(composition, 'text:private', 'Private title', 'PRIVATE');
   addCaption(composition, 'text:last', 'Last visible title', 'PUBLIC');
@@ -49,13 +49,13 @@ test('the selected composition preview filters unpublished layers and preserves 
 
 test('an obsolete composition preview request yields no preview', async () => {
   const draft = createEmptyStudioDraft(profileAddress);
-  const composition = createStudioComposition('canvas');
+  const composition = createStudioComposition();
   assert.equal(await prepareSpacePreview({ ...inputs(draft, composition), current: () => false }), null);
 });
 
 test('linked sources come from the same profile publication and never from unselected local works', async () => {
   const draft = createEmptyStudioDraft(profileAddress);
-  const composition = createStudioComposition('canvas');
+  const composition = createStudioComposition();
   const sourceId = 'composition:source';
   function publication(address) {
     const sharedDraft = createEmptyStudioDraft(address);

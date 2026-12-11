@@ -1,13 +1,27 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import ToolPanel from '../editor/SpaceToolPanel.jsx';
-import { applyCompositionLayout, compositionLayoutCountRange, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { compositionBentoSettings } from './compositionBento.js';
-import { compositionModuleWindow, visibleCompositionInnerLines } from './compositionEditorDocument.js';
+import { visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import CommittedColourControls, { CommittedOpacityControl } from '../colour/CommittedColourControls.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
+import { ARTICLE_FONTS } from '../text/domain/article.js';
+import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
+
+// A small picture of a ready-made start: its page colour and its tiles.
+function StarterSketch({ starter }) {
+  const { rectangles } = starterLayout(starter);
+  return <svg aria-hidden="true" viewBox={`0 0 ${starter.width} ${starter.height}`}>
+    <rect width={starter.width} height={starter.height} fill={starter.page.backgroundColor} />
+    {rectangles.map((r, index) => {
+      const [, , , , role, , color] = starter.cells[index];
+      const fill = role === 'card' ? '#8a8a8a' : role === 'empty' ? 'none' : color;
+      return <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={starter.radius} fill={fill}
+        stroke={role === 'empty' ? '#8a8a8a' : 'none'} strokeWidth={6} strokeDasharray={role === 'empty' ? '24 18' : undefined} />;
+    })}
+  </svg>;
+}
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
 const Field = ({ label, prefix, value, onChange, min, max, placeholder, optional = false, title, commit = false, preview }) => {
@@ -71,8 +85,8 @@ function RangeField({ label, numberLabel, value, max, commit = false, preview, o
       title={title} preview={preview} onChange={onChange} />
   </div></FieldRow>;
 }
-const FORMATS = [['Landscape', 1440, 900], ['Square', 1080, 1080], ['Portrait', 900, 1440]];
-function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled }) {
+const FORMATS = [['Landscape', 1920, 1080], ['Square', 1600, 1600], ['Portrait', 1080, 1920]];
+function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled, grid }) {
   const format = FORMATS.find(([_, width, height]) => settings.width === width && settings.height === height)?.[0] || '';
   return <>
     <FieldRow label="Format"><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
@@ -82,48 +96,24 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
       <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
       <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
     </FieldRow>
-    <RangeField label="Gap" numberLabel="Gutter (px)" title={commit ? "Minimum distance between cells. Lowering it leaves existing spaces in place." : undefined} max={256} {...{ commit, getVersion, disabled }}
+    {grid && <><RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
-    <RangeField label="Spacing" numberLabel="Outer margin (px)" max={256} {...{ commit, getVersion, disabled }}
-      preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} />
+    <RangeField label="Margin" numberLabel="Margin around the cells (px)" title={commit ? "Space around the cells. At 0 the published page runs edge to edge." : undefined} max={256} {...{ commit, getVersion, disabled }}
+      preview={preview && (padding => preview('padding', padding))} value={settings.padding} onChange={padding => change({ padding })} /></>}
   </>;
 }
 
-export default function CompositionBentoPanel({ composition, onClose, run, generate, blocked, navigationTop, previewSettings, cancelPreview }) {
-  const panel = useRef(null), empty = !composition.cells.length;
-  const [mode, setMode] = useState(empty ? 'new' : 'current');
-  const [firstSeed] = useState(() => Math.floor(Math.random() * 4294967296));
-  const [variant, setVariant] = useState(0);
-  // The proposal survives changes to the current grid. It is revalidated against
-  // the latest contents below; only Generate can turn it into authored state.
-  const [proposalSettings, setProposalSettings] = useState(() => {
-    if (empty) return COMPOSITION_LAYOUT_DEFAULTS;
-    const { count, width, height, gap, padding, radius } = compositionBentoSettings(composition);
-    let columns = Math.min(4, Math.ceil(Math.sqrt(count)));
-    while (count % columns) columns--;
-    return { width, height, gap, padding, columns, rows: count / columns, radius: radius ?? 0 };
-  });
+// The scape itself: what the Inspector shows when nothing is selected. Size,
+// the grid when there is one, the page around it, and the templates.
+export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview }) {
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
-  useLayoutEffect(() => {
-    const returnFocus = document.activeElement;
-    panel.current?.querySelector('input')?.focus({ preventScroll: true });
-    return () => { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); };
-  }, []);
-  const [frame, setFrame] = useState(() => ({ left: innerWidth - 340, top: navigationTop + 16, width: 324, height: 1 }));
-  return <ToolPanel title="Bento" label="Bento settings" closeLabel="Close Bento" chrome="flat"
-    frame={frame} onFrameChange={setFrame} onClose={onClose} navigationTop={navigationTop}
-    minimumWidth={290} fitContentHeight className="composition-bento-panel space-tool-controls"
-    role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-space-selection-tools data-studio-overlay
-    onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
-    <div className="composition-bento-modes" role="group" aria-label="Bento task">
-      <Control disabled={empty} aria-pressed={mode === 'current'} onClick={() => { cancelPreview(); setMode('current'); }}>Current grid</Control>
-      <Control aria-pressed={mode === 'new'} onClick={() => { cancelPreview(); setMode('new'); }}>New layout</Control>
-    </div>
-    {mode === 'current' && !empty ? <CurrentGrid {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-      : <NewLayout {...{ composition, blocked, variant, setVariant, generate }} settings={proposalSettings} setSettings={setProposalSettings} seed={(firstSeed + variant) >>> 0} />}
-  </ToolPanel>;
+  return <div className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
+    <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
+    <Templates {...{ composition, blocked, applyStarter }} />
+  </div>;
 }
-function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview }) {
+function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
+  const grid = composition.cells.length > 0;
   const { mode } = useInterfaceTheme(), settings = compositionBentoSettings(composition);
   const { store, previewAppearance } = useEditorCells();
   const [error, setError] = useState('');
@@ -132,7 +122,7 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
     catch (failure) { setError(failure.message); return false; }
   };
   const colorPatch = (key, patch) => ({ ...('color' in patch ? { [key]: patch.color } : {}),
-    ...('opacity' in patch ? { [key === 'surface' ? 'surfaceOpacity' : 'frameOpacity']: patch.opacity } : {}) });
+    ...('opacity' in patch ? { frameOpacity: patch.opacity } : {}) });
   const showInnerLines = visible => {
     const { hidden: _hidden, ...outline } = settings.innerLines ?? { width: 1, color: mode === 'light' ? '#171717' : '#ebece7', opacity: 1 };
     change({ innerLines: visible ? outline : { ...outline, hidden: true } });
@@ -146,28 +136,28 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
     if (key === 'frameRadius') { previewAppearance({ frameRadius: value }); return; }
     try { previewSettings({ [key]: value }); } catch (failure) { cancelPreview(); setError(failure.message); }
   };
-  return <div className="composition-bento-settings">
-    <div className="composition-bento-scroll">
-      <fieldset disabled={blocked}><legend>Whole Bento</legend>
-        <GeometryFields {...{ settings, change, preview }} commit getVersion={store.getGeneration} disabled={blocked} />
+  return <>
+      <fieldset disabled={blocked}><legend>Size</legend>
+        <GeometryFields {...{ settings, change, preview, grid }} commit getVersion={store.getGeneration} disabled={blocked} />
+      </fieldset>
+      {grid && <fieldset disabled={blocked}><legend>Grid</legend>
         <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
           getVersion={store.getGeneration} disabled={blocked} preview={radius => preview('radius', radius)}
           title="Set the corner radius for all cells." onChange={radius => change({ radius })} />
-        <RangeField label="Frame radius" numberLabel="Outer frame radius (px)" max={160} commit value={settings.frameRadius}
+        <RangeField label="Grid radius" numberLabel="Grid corner radius (px)" max={160} commit value={settings.frameRadius}
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
-          title="Round the outer frame independently of cell corners." onChange={frameRadius => change({ frameRadius })} />
+          title="Round the outer corners of the grid, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
           <label className="composition-bento-check"><input type="checkbox" checked={settings.showFrame}
-            onChange={event => change({ showFrame: event.target.checked })} />Show outer frame</label>
+            onChange={event => change({ showFrame: event.target.checked })} />Show grid outline</label>
           <label className="composition-bento-check"><input type="checkbox" checked={Boolean(visibleCompositionInnerLines(settings.innerLines))}
             onChange={event => showInnerLines(event.target.checked)} />Show inner lines</label>
         </div>
-        <fieldset aria-label="Bento colors">
+        <fieldset aria-label="Grid colors">
           {[
-            ['frameColor', 'Frame line', mode === 'light' ? '#abaca9' : '#4c4c4b'],
-            ['surface', 'Frame fill', mode === 'light' ? '#dedbd3' : '#171717'],
+            ['frameColor', 'Grid outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
           ].map(([key, label, fallback]) => {
-            const color = settings[key] || fallback, opacity = key === 'surface' ? settings.surfaceOpacity : settings.frameOpacity;
+            const color = settings[key] || fallback, opacity = settings.frameOpacity;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,
               onPreview: patch => previewAppearance(patch ? colorPatch(key, patch) : null),
               onChange: patch => change(colorPatch(key, patch)) };
@@ -182,47 +172,64 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
             </FieldRow>;
           })}
         </fieldset>
-      </fieldset>
+      </fieldset>}
+      <PageStyle {...{ settings, change, blocked }} />
       {error && <p role="alert">{error}</p>}
-    </div>
-  </div>;
+  </>;
 }
-function NewLayout({ composition, settings, setSettings, seed, variant, setVariant, generate, blocked }) {
-  const empty = !composition.cells.length, range = compositionLayoutCountRange(composition);
-  const [error, setError] = useState('');
-  const change = patch => { setSettings(current => ({ ...current, ...patch })); setError(''); };
-  const proposal = useMemo(() => {
-    try {
-      // Validate the actual placement of existing content, not just empty tiles.
-      const candidate = applyCompositionLayout(composition, settings, seed), area = candidate.canvas.area;
-      return { cells: candidate.cells.map(cell => {
-        const frame = compositionModuleWindow(candidate, cell.id);
-        return { ...frame, left: frame.left - area.left, top: frame.top - area.top, radius: cell.radius };
-      }) };
-    } catch (failure) { return { error: failure.message }; }
-  }, [composition, settings, seed]);
-  return <form className="composition-bento-settings" onSubmit={event => {
-    event.preventDefault(); try { generate(settings, seed); setError(''); } catch (failure) { setError(failure.message); }
+// The maker's own page: the colour around the bento and the font of headings.
+function PageStyle({ settings, change, blocked }) {
+  const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
+  const color = settings.backgroundColor || (mode === 'light' ? '#dedbd3' : '#171717');
+  const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
+    onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
+    onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
+  const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
+  const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
+  return <fieldset disabled={blocked}><legend>Page</legend>
+    <FieldRow label="Colour">
+      <EditorToolbarPopover label="Page colour" className="composition-bento-color" disabled={blocked}
+        trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
+          <span>{color.slice(1).toUpperCase()}</span></>}>
+        <strong>Page colour</strong><CommittedColourControls {...controls} variant="inspector" />
+        {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
+      </EditorToolbarPopover>
+    </FieldRow>
+    <FieldRow label="Texture">
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
+        value={settings.texture?.kind || ''} options={textures}
+        onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
+    </FieldRow>
+    {settings.texture && <FieldRow label="Strength">
+      <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
+        key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
+        onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
+        onKeyUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })} />
+    </FieldRow>}
+    <FieldRow label="Font">
+      <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
+        value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
+    </FieldRow>
+  </fieldset>;
+}
+// Templates replace the layout. The works already placed move along.
+function Templates({ composition, blocked, applyStarter }) {
+  const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
+  const starter = COMPOSITION_STARTERS.find(item => item.id === starterId);
+  return <form onSubmit={event => {
+    event.preventDefault();
+    try { applyStarter(starter.id); setStarterId(null); setError(''); }
+    catch (failure) { setError(failure.message); }
   }}>
-    <div className="composition-bento-scroll">
-      <fieldset disabled={blocked} aria-label="New layout">
-        <FieldRow label="Cells">
-          <Field label="Columns" prefix="Cols" min={1} max={range.max} value={settings.columns} onChange={columns => change({ columns })} />
-          <Field label="Rows" prefix="Rows" min={1} max={range.max} value={settings.rows} onChange={rows => change({ rows })} />
-        </FieldRow>
-        <GeometryFields {...{ settings, change }} disabled={blocked} />
-        {proposal.cells && <svg className="composition-bento-preview" role="img" aria-label={`${settings.columns} columns, ${settings.rows} rows preview`} viewBox={`0 0 ${settings.width} ${settings.height}`}>
-          {proposal.cells.map((r, index) => <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={r.radius} />)}
-        </svg>}
-        <div className="composition-bento-fields">
-          <Control disabled={variant === 0} onClick={() => setVariant(value => value - 1)}>Previous layout</Control>
-          <Control onClick={() => setVariant(value => value + 1)}>Another layout</Control>
-        </div>
-      </fieldset>
-      <footer className="composition-bento-footer">
-        {(error || proposal.error) && <p role="alert">{error || proposal.error}</p>}
-        <Control type="submit" data-primary disabled={blocked || !proposal.cells}>{empty ? 'Create Bento' : 'Replace layout'}</Control>
-      </footer>
-    </div>
+    <fieldset disabled={blocked}><legend>Templates</legend>
+      <div className="composition-bento-starters">{COMPOSITION_STARTERS.map(item => <button key={item.id} type="button"
+        className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
+        onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
+        <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
+      {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
+        ? 'It replaces the current layout; your works move along.' : ''} Your page colour and font change with it.</p>}
+      {error && <p role="alert">{error}</p>}
+      {starter && <Control type="submit" data-primary>Use {starter.label}</Control>}
+    </fieldset>
   </form>;
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal, flushSync } from 'react-dom';
 import CanvasGroupStack from './CanvasGroupStack.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
-import { canvasGroupWindowIds, canvasGroupModules } from '../saving/domain/canvasGroups.js';
+import { canvasGroupModules } from '../saving/domain/canvasGroups.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { canvasGroupLayout, compactCanvasGroupRectangles } from './canvasGroupLayout.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
@@ -38,7 +38,7 @@ export function useCanvasGroupScene({ view, content, navigation, sceneRef, disab
   ], [content.canvasGroups, content.artworkLayers]);
   const active = groups.find(group => group.id === openId) || null;
   const { entries, presentationTransforms, setPresentationTransforms, hiddenModuleIds, setHiddenModuleIds, selection, setSelection } = view;
-  const ids = useCallback(group => canvasGroupWindowIds(content, group).filter(id => entries.has(id)), [content, entries]);
+  const ids = useCallback(group => group.memberIds.filter(id => entries.has(id)), [entries]);
   const authoredRectangles = group => Object.fromEntries(ids(group).flatMap(id => {
     const local = view.transforms[id] || { scale: 1, x: 0, y: 0 };
     const frame = local.frame || view.frames.get(id)?.current;

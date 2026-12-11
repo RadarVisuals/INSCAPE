@@ -140,7 +140,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     } catch (e) { setError(e.message, errorSurface); return false; }
   }, [store, profileAddress, suspended, setError]);
   const changeArtwork = (change, expected = record) => save({ ...expected, artwork: { ...expected.artwork, ...change } }, expected);
-  // Fit in Bento targets the owning cell, including an independently moved or
+  // Fit in Grid targets the owning cell, including an independently moved or
   // resized Image. Frame and fitting mode save together through native history.
   const fitImage = crop => {
     if (!artwork || !editable) return;
@@ -379,7 +379,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       </>}
     </ImageWindow>}
     {replacementActive && <Suspense fallback={<p role="status">Opening Library…</p>}><LibraryPicker library={library}
-      label="Choose replacement image" selectionAction={artwork ? 'Replace image' : 'Use image'} placementScope={replacement}
+      label="Choose replacement image" placementScope={replacement}
       placementTargetRef={replacementTarget} onClose={closeReplacement} /></Suspense>}
     {error && activeTarget !== record.id && <button type="button" className="workflow-tactile-control studio__notice" role="alert" onClick={() => onActivate?.(record.id)}>{error}</button>}
     {inspect && artwork && !inactive && <ImageLift source={source.current} entry={liftEntry} reducedMotion={reducedMotion} onClose={() => setInspect(false)}

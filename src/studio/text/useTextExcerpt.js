@@ -1,9 +1,9 @@
 import { useLayoutEffect, useState } from 'react';
 
-// Shared by native Bento Text and its public reading projection. Measurement
+// Shared by native Grid Text and its public reading projection. Measurement
 // clips complete lines/columns without changing the authored box or article.
 export default function useTextExcerpt(host, content, { article, enabled = true, id, singleLine = false, clipBounds, onOverflow }) {
-  const horizontal = singleLine || article.appearance?.writingDirection === 'stacked';
+  const horizontal = singleLine;
   const { left = 0, top = 0, right = Infinity, bottom = Infinity } = clipBounds || {};
   const [clip, setClip] = useState({ overflow: false, size: null, fade: 0, start: 0 });
   useLayoutEffect(() => {

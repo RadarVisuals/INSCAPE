@@ -185,6 +185,8 @@ function ReconciliationSession(props) {
           onOpenGallery={props.onOpenGallery}
           onOpenProfile={props.onOpenProfile}
           onOpenWriting={props.onOpenWriting}
+          reviewAssets={props.reviewAssets}
+          reviewCategories={props.reviewCategories}
         />
       </Suspense>
     );

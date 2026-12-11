@@ -44,7 +44,6 @@ export function textContentStyle(article, { containerOwned = false } = {}) {
   const padding = containerOwned ? { top: 0, right: 0, bottom: 0, left: 0 } : article.appearance?.padding;
   return { fontFamily: ARTICLE_FONTS.find(f => f.id === article.font).family, fontSize: appearance.fontSize,
     color: article.appearance ? appearance.color : 'inherit', zoom: appearance.scale,
-    '--text-columns': appearance.columns > 1 ? appearance.columns : 'auto', '--text-column-gap': `${appearance.columnGap ?? 24}px`,
     '--text-line-height': appearance.lineHeight ?? undefined,
     ...articleRoleVariables(appearance.textStyles),
     ...(padding ? { padding: `${padding.top}px ${padding.right}px ${padding.bottom}px ${padding.left}px`, maxWidth: 'none' } : {}) };
@@ -69,16 +68,6 @@ export function textWindowStyle(article, scale = 1) {
   return { ...style, borderRadius: style['--module-corners'] || 0,
     boxShadow: article.appearance?.edges?.shadow ? 'var(--workflow-window-chrome-shadow)' : 'none' };
 }
-export function textOutputStyle(article, window) {
-  const transform = article.appearance?.transform;
-  if (!transform) return {};
-  const rotated = transform.quarterTurns % 2 === 1;
-  return { position: 'absolute', left: '50%', top: '50%',
-    '--space-content-width': `${rotated ? window.height : window.width}px`,
-    width: rotated ? 'var(--space-paint-height)' : 'var(--space-paint-width)',
-    height: rotated ? 'var(--space-paint-width)' : 'var(--space-paint-height)',
-    transform: `translate(-50%, -50%) rotate(${transform.quarterTurns * 90}deg) scale(${transform.mirrorX ? -1 : 1}, ${transform.mirrorY ? -1 : 1})` };
-}
 export const TEXT_ID = /^text:[A-Za-z0-9_-]{1,80}$/u;
 export const ARTICLE_ALIGNMENTS = Object.freeze(['left', 'center', 'right', 'justify-left', 'justify-center', 'justify-right', 'justify-all']);
 export function articleAlignmentStyle(alignment) {
@@ -98,7 +87,7 @@ export function safeArticleLink(value) {
   if (!string(value, 2048) || /[\u0000-\u0020\u007f]/u.test(value)) return false;
   try { const u = new URL(value); return ['https:', 'mailto:'].includes(u.protocol) && !u.username && !u.password; } catch { return false; }
 }
-const blocks = ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'artwork', 'pageBreak'];
+const blocks = ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'artwork'];
 function validMark(mark) {
   if (['bold', 'italic', 'strike', 'underline', 'code'].includes(mark?.type)) return exact(mark, ['type']);
   if (mark?.type === 'textStyle') return exact(mark, ['type', 'attrs']) && exact(mark.attrs, [], ['fontFamily', 'color', 'fontSize', 'letterSpacing'])
@@ -134,7 +123,7 @@ export function assertArticle(article) {
     || article.version !== 1 || !string(article.title, 160) || !ARTICLE_FONTS.some(f => f.id === article.font)) throw new Error('Unsupported article format. The source has not been changed.');
   if (article.appearance !== undefined) {
     const a = article.appearance;
-    if (!exact(a, ['background', 'opacity', 'frame', 'scale', 'fontSize', 'color'], ['transform', 'compact', 'padding', 'edges', 'titleFontSize', 'titleLetterSpacing', 'titleGap', 'titleAlignment', 'titleColor', 'columns', 'columnGap', 'lineHeight', 'textStyles', 'verticalAlign', 'writingDirection', 'overflow'])
+    if (!exact(a, ['background', 'opacity', 'frame', 'scale', 'fontSize', 'color'], ['compact', 'padding', 'edges', 'titleFontSize', 'titleLetterSpacing', 'titleGap', 'titleAlignment', 'titleColor', 'lineHeight', 'textStyles', 'verticalAlign', 'overflow'])
       || !(a.background === null || /^#[\da-f]{6}$/iu.test(a.background)) || !/^#[\da-f]{6}$/iu.test(a.color)
       || !Number.isFinite(a.opacity) || a.opacity < 0 || a.opacity > 1 || typeof a.frame !== 'boolean'
       || !Number.isFinite(a.scale) || a.scale < .01 || a.scale > 100
@@ -156,17 +145,12 @@ export function assertArticle(article) {
     if (a.titleGap !== undefined && !validArticleSpacing(a.titleGap)) throw new Error('Unsupported title spacing.');
     if (a.titleAlignment !== undefined && !['left', 'center', 'right'].includes(a.titleAlignment)) throw new Error('Unsupported title alignment.');
     if (a.titleColor !== undefined && !/^#[\da-f]{6}$/iu.test(a.titleColor)) throw new Error('Unsupported title colour.');
-    if (a.columns !== undefined && ![1, 2, 3].includes(a.columns)) throw new Error('Unsupported Text columns.');
-    if (a.columnGap !== undefined && (!Number.isFinite(a.columnGap) || a.columnGap < 0 || a.columnGap > 128)) throw new Error('Unsupported Text column spacing.');
     if (a.edges !== undefined && !validModuleEdges(a.edges)) throw new Error('Unsupported Text edges.');
     if (a.compact !== undefined && typeof a.compact !== 'boolean') throw new Error('Unsupported Text spacing.');
     if (a.verticalAlign !== undefined && !['top', 'center', 'bottom'].includes(a.verticalAlign)) throw new Error('Unsupported Text vertical alignment.');
-    if (a.writingDirection !== undefined && !['horizontal', 'stacked'].includes(a.writingDirection)) throw new Error('Unsupported Text writing direction.');
     if (a.overflow !== undefined && !['clip', 'scroll'].includes(a.overflow)) throw new Error('Unsupported Text overflow.');
     if (a.padding !== undefined && (!exact(a.padding, ['top', 'right', 'bottom', 'left'])
       || Object.values(a.padding).some(value => !Number.isFinite(value) || value < 0 || value > 512))) throw new Error('Unsupported Text inner spacing.');
-    if (a.transform !== undefined && (!exact(a.transform, ['quarterTurns', 'mirrorX', 'mirrorY']) || ![0, 1, 2, 3].includes(a.transform.quarterTurns)
-      || typeof a.transform.mirrorX !== 'boolean' || typeof a.transform.mirrorY !== 'boolean')) throw new Error('Unsupported Text transform.');
   }
   let count = 0;
   function visit(node, parent, depth) {
@@ -195,7 +179,7 @@ export function assertArticle(article) {
         || node.attrs.asset.media.type !== 'image' || typeof node.attrs.asset.media.url !== 'string'
         || !string(node.attrs.alt, 1000) || !string(node.attrs.caption, 2000)) throw new Error('Invalid artwork reference.');
     } else if (node.attrs && Object.keys(node.attrs).length) throw new Error('Unsupported block attributes.');
-    if (['hardBreak', 'horizontalRule', 'artwork', 'pageBreak'].includes(type)) { if (node.content !== undefined) throw new Error('Invalid leaf block.'); return; }
+    if (['hardBreak', 'horizontalRule', 'artwork'].includes(type)) { if (node.content !== undefined) throw new Error('Invalid leaf block.'); return; }
     if (node.content !== undefined && !Array.isArray(node.content)) throw new Error('Invalid article content.');
     if (['doc', 'blockquote', 'listItem', 'bulletList', 'orderedList'].includes(type) && !node.content?.length) throw new Error('Empty article structure.');
     if (type === 'listItem' && node.content[0].type !== 'paragraph') throw new Error('A list item must start with a paragraph.');
@@ -214,16 +198,15 @@ export function validTextModules(items, published = false) {
     if (!Array.isArray(items) || items.length > MAX_TEXT_MODULES) return false;
     const ids = new Set();
     return items.every(item => {
-      if (!exact(item, ['id', 'article', ...(!published ? ['visibility'] : [])], ['pagination']) || !TEXT_ID.test(item.id) || ids.has(item.id)) return false;
+      if (!exact(item, ['id', 'article', ...(!published ? ['visibility'] : [])]) || !TEXT_ID.test(item.id) || ids.has(item.id)) return false;
       ids.add(item.id); assertArticle(item.article);
-      if (item.pagination !== undefined && item.pagination !== 'pages') return false;
       return published || ['PRIVATE', 'PUBLIC'].includes(item.visibility);
     });
   } catch { return false; }
 }
 export function projectTextModules(items) {
   return items.filter(item => item.visibility === 'PUBLIC')
-    .map(({ id, article, pagination }) => ({ id, article: structuredClone(article), ...(pagination && { pagination }) }));
+    .map(({ id, article }) => ({ id, article: structuredClone(article) }));
 }
 
 export { restoreModuleRecords as restoreTextModules } from '../../saving/domain/restoreModuleRecords.js';

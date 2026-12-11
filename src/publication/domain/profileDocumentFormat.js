@@ -82,8 +82,8 @@ function encodeCanvas(content) {
     Object.assign(canvas, { x: left, y: top, width, height });
   }
   if (has(content, 'backgroundColor')) canvas.background = content.backgroundColor;
-  const surface = { ...(has(content, 'surface') && { color: content.surface }), ...(has(content, 'surfaceOpacity') && { opacity: content.surfaceOpacity }) };
-  if (Object.keys(surface).length) canvas.surface = surface;
+  if (has(content, 'font')) canvas.font = content.font;
+  if (has(content, 'texture')) canvas.texture = clone(content.texture);
   const border = { ...(has(content, 'showFrame') && { visible: content.showFrame }), ...(has(content, 'frameColor') && { color: content.frameColor }),
     ...(has(content, 'frameOpacity') && { opacity: content.frameOpacity }), ...(has(content, 'frameRadius') && { radius: content.frameRadius }) };
   if (Object.keys(border).length) canvas.frame = border;
@@ -97,11 +97,8 @@ function decodeCanvas(canvas, content) {
   object(canvas, 'canvas');
   if (has(canvas, 'width')) content.canvas.area = { left: canvas.x, top: canvas.y, width: canvas.width, height: canvas.height };
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
-  if (canvas.surface) {
-    object(canvas.surface, 'canvas.surface');
-    if (has(canvas.surface, 'color')) content.surface = canvas.surface.color;
-    if (has(canvas.surface, 'opacity')) content.surfaceOpacity = canvas.surface.opacity;
-  }
+  if (has(canvas, 'font')) content.font = canvas.font;
+  if (has(canvas, 'texture')) content.texture = clone(canvas.texture);
   if (canvas.frame) {
     object(canvas.frame, 'canvas.frame');
     if (has(canvas.frame, 'visible')) content.showFrame = canvas.frame.visible;
@@ -120,7 +117,7 @@ function decodeCanvas(canvas, content) {
 
 // ----------------------------------------------------------------- cells ---
 const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine',
-  'profileCard'];
+  'tile', 'profileLayout', 'picture', 'href', 'captions'];
 
 function encodeCell(cell, index, links) {
   const link = has(cell, 'content') ? cell.content === null ? null : links.find(item => item.id === cell.content) : undefined;
@@ -155,8 +152,7 @@ function encodeLayer(id, content, assets, links) {
     // `frame` is the place of a layer in the file, so the text's own frame switch is `framed`.
     const style = appearance && (({ frame: framed, ...rest }) => ({ ...clone(rest), ...(has(appearance, 'frame') && { framed }) }))(appearance);
     return { id, type: 'text', open: placed.open, frame: rect(placed.frame),
-      ...(placed.frames && { continuations: placed.frames.map(item => ({ id: item.id, frame: rect(item.frame) })) }),
-      ...(text.pagination && { pagination: text.pagination }), title, font, body: clone(body), ...(style && { style }) };
+      title, font, body: clone(body), ...(style && { style }) };
   }
   const image = find('imageModules');
   if (image) {
@@ -182,10 +178,9 @@ function decodeLayer(layer, content, assets, cells, links) {
   if (type === 'text') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
-    content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font, content: clone(layer.body), ...(appearance && { appearance }) },
-      ...(layer.pagination && { pagination: layer.pagination }) });
-    content.canvas.texts.push({ id, open, frame: frame(box),
-      ...(layer.continuations && { frames: list(layer.continuations, 'continuations').map(item => ({ id: item.id, frame: frame(item.frame) })) }) });
+    content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font,
+      content: clone(layer.body), ...(appearance && { appearance }) } });
+    content.canvas.texts.push({ id, open, frame: frame(box) });
   } else if (type === 'image') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
     const asset = assets.resolve(layer.asset);

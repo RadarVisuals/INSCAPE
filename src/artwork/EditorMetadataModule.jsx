@@ -2,6 +2,7 @@ import TokenMetadataDetails from '../library/TokenMetadataDetails.jsx';
 import { ExternalLink, UserRound } from 'lucide-react';
 import { normalizeProfileAddress } from '../library/config.js';
 import { useProfileIdentity } from '../profile/identity/index.js';
+import ProfileAvatar from '../profile/ProfileAvatar.jsx';
 import './artworkInfo.css';
 
 const compact = (value) => value?.length > 18 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;
@@ -13,7 +14,7 @@ export function MetadataCreator({ creator }) {
   const name = resolved && identity.name || creator?.name || compact(address) || 'Unknown creator';
   const href = address ? resolved ? `https://universaleverything.io/${address}`
     : `https://explorer.lukso.network/address/${address}` : null;
-  const body = <><i>{resolved && identity.avatarUrl ? <img alt="" src={identity.avatarUrl} /> : <UserRound />}</i>
+  const body = <><i>{resolved ? <ProfileAvatar candidates={identity.profileImageCandidates} url={identity.avatarUrl} fallback={<UserRound />} /> : <UserRound />}</i>
     <span><strong>{name}</strong>{address && <small>{compact(address)}</small>}</span>{href && <ExternalLink />}</>;
   return href ? <a aria-label={`Open creator ${name}`} href={href} rel="noreferrer" target="_blank">{body}</a> : <div>{body}</div>;
 }

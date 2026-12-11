@@ -18,7 +18,7 @@ const withLink = () => {
   const draft = createEmptyStudioDraft(profile, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
   const record = appendComposition(createCompositionCollection(draft), 'composition:second', 'Second canvas', currentStudioDraft(draft));
-  const composition = createStudioComposition('bento');
+  const composition = createStudioComposition('grid');
   composition.links = [link()];
   composition.cells[0].content = link().id;
   const { version, ...content } = composition;

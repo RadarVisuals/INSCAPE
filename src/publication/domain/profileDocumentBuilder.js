@@ -101,6 +101,7 @@ export function buildCompositionDocument({
     profile: { address, cachedIdentity: cachedIdentity(profileIdentity, address) },
     identityPresentation: {
       ...(identity.card ? { card: projectIdentityCard(identity.card) } : {}),
+      ...(identity.brand ? { brand: structuredClone(identity.brand) } : {}),
       alias: identity.alias,
       avatar: { mode: identity.avatar.mode, asset: avatarAsset, shape: identity.avatar.shape },
       bio: {

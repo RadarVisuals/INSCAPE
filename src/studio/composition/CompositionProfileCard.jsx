@@ -1,13 +1,17 @@
 import { useContext, useMemo } from 'react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import ProfileCardContent, { ProfileCardModel } from '../../profile/ProfileCardContent.jsx';
+import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
+import { ARTICLE_FONTS } from '../text/domain/article.js';
+import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.js';
 import './compositionProfileCard.css';
 
-// The Profile page's own card as one bento tile. A published page hands over
+// The profile picture, the profile text or the maker's other places as one
+// bento tile, in the tile's own shape and the page's ink.
+// It shows the Profile page card's content. A published page hands over
 // the model it already built; the Studio builds it from the live profile and
 // the draft's identity settings.
-export default function CompositionProfileCard({ address, identityPresentation, interactive = true }) {
+export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, tile = 'profile', layout, picture }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -15,7 +19,15 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   }), [identity, identityPresentation, address]);
   const model = provided || built;
   if (!model) return null;
-  return <div className="composition-profile-card">
-    <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} />
+  const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
+  const arranged = profileTileStyle(layout);
+  const style = { '--tile-ink': ink, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
+  const crop = picture || DEFAULT_PROFILE_PICTURE;
+  const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
+  return <div className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
+    style={{ ...style, ...pictureStyle }} {...arranged.data}>
+    {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
+      : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
+        : <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} portrait={false} />}
   </div>;
 }

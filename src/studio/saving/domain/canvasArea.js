@@ -2,12 +2,8 @@
 export const CANVAS_WIDTH = 2000;
 export const CANVAS_HEIGHT = 4000;
 export const DEFAULT_CANVAS_AREA = Object.freeze({ left: 0, top: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT });
-// Sizes offered when a new scape starts. Landscape is the default.
-export const CANVAS_START_SIZES = Object.freeze({
-  landscape: Object.freeze({ width: 1920, height: 1080 }),
-  portrait: Object.freeze({ width: 1080, height: 1920 }),
-  square: Object.freeze({ width: 1600, height: 1600 }),
-});
+// The size of an empty new scape; templates bring their own.
+export const CANVAS_START_SIZE = Object.freeze({ width: 1920, height: 1080 });
 export const MIN_CANVAS_SIZE = 1;
 export const MAX_CANVAS_SIZE = 16384;
 // Finite editing space, independent of the visible canvas. Crossing a canvas

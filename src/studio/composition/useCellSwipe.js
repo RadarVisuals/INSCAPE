@@ -197,7 +197,9 @@ export function useCellSwipe(owner, canvas) {
       const speed = clamp(g.speed / g.extent, -.012, .012) * clamp(1 - Math.max(0, age - 32) / 80, 0, 1);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const coast = reduced ? clamp(speed * 500, -.5, .5) : speed * 500;
-      const target = Math.round(g.position + coast);
+      // One swipe turns one page, however hard the flick.
+      const start = Math.round(g.origin);
+      const target = clamp(Math.round(g.position + coast), start - 1, start + 1);
       settle(g, target, speed);
     },
     onLostPointerCapture(event) { if (event.target === event.currentTarget && gesture.current?.pointer === event.pointerId) settle(gesture.current, gesture.current.active); },

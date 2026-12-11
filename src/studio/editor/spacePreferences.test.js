@@ -23,11 +23,11 @@ test('space preferences remain profile-scoped local editor state', () => {
   const storage = memoryStorage();
   const profile = '0xAbC';
   const saved = saveSpacePreferences(profile, {
-    chromeNoise: false, compositionLocked: true, canvasColor: '#A2B3C4', gridColor: '#AABBCC', gridMode: 'DOTS', shortcutSnap: false, surfaceId: 'carbon',
+    chromeNoise: false, compositionLocked: true, gridColor: '#AABBCC', gridMode: 'DOTS', shortcutSnap: false, surfaceId: 'carbon',
   }, storage);
 
   assert.deepEqual(saved, {
-    galleryCardSize: 2, gridSpacing: 24, edgeSnap: true, moduleGap: 0, chromeNoise: false, compositionLocked: true, canvasColor: '#a2b3c4', gridColor: '#aabbcc', gridMode: 'DOTS', shortcutSnap: false,
+    galleryCardSize: 2, gridSpacing: 24, edgeSnap: true, moduleGap: 0, chromeNoise: false, compositionLocked: true, gridColor: '#aabbcc', gridMode: 'DOTS', shortcutSnap: false,
   });
   assert.deepEqual(loadSpacePreferences(profile, storage), saved);
   assert.equal(storage.values.size, 1);
@@ -37,7 +37,7 @@ test('space preferences remain profile-scoped local editor state', () => {
 test('failed writes keep the latest visible preferences and retry only their own profile record', () => {
   const storage = memoryStorage(), write = storage.setItem;
   storage.setItem('composition', 'unchanged');
-  const store = createSpacePreferencesStore({ profile: 'alice', storage, fresh: true });
+  const store = createSpacePreferencesStore({ profile: 'alice', storage });
   assert.equal(storage.values.size, 1, 'constructing the store does not write');
   assert.equal(store.flush(), true);
   assert.equal(store.getSnapshot().gridMode, 'NONE');
@@ -150,7 +150,7 @@ test('retired frame preferences are ignored without changing other settings or r
   assert.equal(Object.hasOwn(restored, 'surfaceId'), false);
   assert.equal(restored.shortcutSnap, false);
   assert.equal(Object.hasOwn(restored, 'dockVisible'), false);
-  assert.equal(loadSpacePreferences('0xdef', storage).gridMode, 'LINES');
+  assert.equal(loadSpacePreferences('0xdef', storage).gridMode, 'NONE');
   for (const width of [0, -1, 1.5, 7945, Infinity, NaN, '1920', null]) {
     assert.equal('referenceFrameSize' in normalizeSpacePreferences({ referenceFrameSize: { width, height: 1080 } }), false);
   }
@@ -171,12 +171,11 @@ test('space preferences reject malformed values and discard retired background c
   assert.equal(spaceGridColorPreview('dark'), '#3d3d3c');
 });
 
-test('cell size persists, invalid spacing is rejected, and only fresh workspaces begin without guides', () => {
+test('cell size persists, invalid spacing is rejected, and workspaces begin without guides', () => {
   const storage = memoryStorage();
-  assert.equal(loadSpacePreferences('fresh', storage, true).gridMode, 'NONE');
-  assert.equal(loadSpacePreferences('existing', storage, false).gridMode, 'LINES');
+  assert.equal(loadSpacePreferences('fresh', storage).gridMode, 'NONE');
   saveSpacePreferences('fresh', { gridMode: 'DOTS', gridSpacing: 37.5 }, storage);
-  assert.equal(loadSpacePreferences('fresh', storage, true).gridMode, 'DOTS');
-  assert.equal(loadSpacePreferences('fresh', storage, true).gridSpacing, 37.5);
+  assert.equal(loadSpacePreferences('fresh', storage).gridMode, 'DOTS');
+  assert.equal(loadSpacePreferences('fresh', storage).gridSpacing, 37.5);
   for (const gridSpacing of [0, 7, 513, NaN, '24']) assert.equal(normalizeSpacePreferences({ gridSpacing }).gridSpacing, 24);
 });

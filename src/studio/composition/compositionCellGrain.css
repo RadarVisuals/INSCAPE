@@ -1,2 +1,3 @@
-.composition-cell-grain { position: absolute; inset: 0; pointer-events: none; background-image: url('/assets/noise-samples/grain-mono.png'); background-repeat: repeat; }
+.composition-cell-grain { position: absolute; inset: 0; pointer-events: none; background: url('/assets/noise-samples/grain-fine.png') repeat;
+  background-size: calc(256 * var(--device-pixel, 1px)); image-rendering: pixelated; }
 .composition-cell-grain-layer { position: fixed; inset: 0; z-index: 69; pointer-events: none; }

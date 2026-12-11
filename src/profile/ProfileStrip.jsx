@@ -4,6 +4,7 @@ import { getOfficialProfileUrl } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
 import { VisitorPortrait } from './VisitorProfile.jsx';
+import { inscapeAvatarUrl } from './ProfileCardContent.jsx';
 import './profileStrip.css';
 
 export default function ProfileStrip({ address, account, model, accountStrip, onPanel, onDisconnect, onProfile }) {
@@ -77,7 +78,7 @@ export default function ProfileStrip({ address, account, model, accountStrip, on
     <button className={'strip-trigger ' + (accountStrip ? 'strip-account' : 'visitor-breadcrumb')} ref={trigger} type="button"
       popovertarget={id} aria-expanded={open} aria-label={accountStrip ? name + ' account' : 'Profile of ' + name} title={name}>
       {accountStrip ? <span className="visitor-account-avatar"><AccountAvatar account={account} model={matching}><UserRound size={14} /></AccountAvatar></span>
-        : <VisitorPortrait src={official?.avatarUrl} className="visitor-avatar" />}
+        : <VisitorPortrait src={inscapeAvatarUrl(matching) || official?.avatarUrl} className="visitor-avatar" />}
       {!accountStrip && <span className="strip-name">{name}</span>}<ChevronDown size={11} aria-hidden="true" />
     </button>
     <section className="strip-drawer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" id={id} ref={drawer} popover="auto" aria-label={name + ' profile details'}>
