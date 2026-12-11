@@ -45,7 +45,7 @@ export function resizeCompositionCell(value, id, edge, dx, dy) {
   let next = value;
   for (const side of edge) {
     const d = compositionCellDivider(next, id, side);
-    if (!d) throw new Error('This side of the cell is the outer edge. Resize the whole Bento instead.');
+    if (!d) throw new Error('This side of the cell is the outer edge. Resize the whole Grid instead.');
     const delta = side === 'e' || side === 'w' ? dx : dy;
     if (Math.round(delta)) next = resizeCompositionBento(next, d.id, d.position + delta);
   }

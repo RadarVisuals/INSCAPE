@@ -154,7 +154,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
     const face = `16px "${family}"`;
     if (!quickToolsHost || !fonts || fonts.check(face)) return apply();
 
-    // Bento fits the frame in the same edit. Measure the chosen face on its first use.
+    // Grid fits the frame in the same edit. Measure the chosen face on its first use.
     const { doc, selection, storedMarks } = editor.state;
     const applyIfCurrent = () => {
       if (request !== fontRequest.current || editor.isDestroyed || !editor.isEditable) return;

@@ -31,7 +31,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const size = (axis, label) => {
     const control = compositionCellSizeControl(composition, cell.id, axis), key = axis === 'x' ? 'width' : 'height';
     return <CellNumber prefix={label} label={`Cell ${key}`} value={frame[key]} min={control?.min || frame[key]} max={control?.max || frame[key]}
-      disabled={blocked || !control} title={control ? 'Moves the line this cell shares with its neighbour' : 'This side is the outer edge of the Bento'}
+      disabled={blocked || !control} title={control ? 'Moves the line this cell shares with its neighbour' : 'This side is the outer edge of the Grid'}
       onChange={value => run('cellSize', [cell.id, { [key]: value, ...(ratio ? axis === 'x' ? { height: Math.round(value / ratio) } : { width: Math.round(value * ratio) } : {}) }])} />;
   };
   const selectMember = id => { if (cell.slides) context.store.showSlide(cell.id, slideOf(cell, id)); context.store.setEditingCell(cell.id); view.selectLayers([id], false, null); };
@@ -112,9 +112,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       {section('Color', appearance, tab === 'Cell' ? 'Appearance' : 'Cell appearance', tab === 'Cell')}
       {section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
         onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects')}
-      {section('Bento', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Whole Bento settings</button>
+      {section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Grid settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
-          : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Bento', true)}
+          : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid', true)}
       {tab === 'Cell' && <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
         onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>}
       {error && <p role="alert">{error}</p>}

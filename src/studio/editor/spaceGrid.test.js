@@ -14,5 +14,5 @@ test('existing snapping preferences remain authoritative; removed column mode fa
   const old = normalizeSpacePreferences({ shortcutSnap: false, gridMode: 'DOTS', surfaceId: 'carbon' });
   assert.equal(old.shortcutSnap, false); assert.equal(old.gridMode, 'DOTS');
   const trial = normalizeSpacePreferences({ shortcutSnap: true, gridMode: 'COLUMNS', surfaceId: 'carbon' });
-  assert.equal(trial.gridMode, 'LINES'); assert.equal(Object.hasOwn(trial, 'surfaceId'), false);
+  assert.equal(trial.gridMode, 'NONE'); assert.equal(Object.hasOwn(trial, 'surfaceId'), false);
 });

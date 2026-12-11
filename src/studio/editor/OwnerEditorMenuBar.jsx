@@ -26,7 +26,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
   const measuredTop = useRef(0);
-  const { setNavigationTop, setInteractionTool } = useSpaceView();
+  const { setNavigationTop } = useSpaceView();
   useLayoutEffect(() => {
     const host = bar.current.closest('main') || hostRef.current;
     const measure = () => {
@@ -76,11 +76,6 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
       command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
-      ...(cells ? [command('add-cell', 'Add cell', () => {
-        if (!creationBarVisible) onCreationBarChange(true);
-        setInteractionTool('cell');
-        hostRef.current?.focus({ preventScroll: true });
-      }, { disabled: blocked || cells.cells.length > 0 })] : []),
       command('size', 'Canvas size', () => setSizeOpen(true), { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],
@@ -89,12 +84,12 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...zoomCommands,
       command('focus', 'Focus selection', navigation.focusSelection, { disabled: camera.locked || !navigation.canFocusSelection }),
       command('back', 'Previous view', navigation.goBack, { disabled: camera.locked || !navigation.canGoBack }),
-      check('snap-grid', 'Snap to grid', preferences.shortcutSnap, () => change({ shortcutSnap: !preferences.shortcutSnap })),
-      check('grid', 'Grid', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
+      check('snap-grid', 'Snap to guides', preferences.shortcutSnap, () => change({ shortcutSnap: !preferences.shortcutSnap })),
+      check('grid', 'Guides', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
       check('snap-edges', 'Snap to edges', preferences.edgeSnap, () => change({ edgeSnap: !preferences.edgeSnap })),
     ],
     Tools: [
-      ...(cells ? [command('bento', 'Bento settings', cells.openSettings, { disabled: blocked })] : []),
+      ...(cells ? [command('bento', 'Grid settings', cells.openSettings, { disabled: blocked })] : []),
       check('library', 'Library', openPanels.includes('library'), () => onLibrary(trigger.current)),
       ...(navigation.openGroups ? [command('groups', 'Groups', navigation.openGroups, { disabled: camera.locked })] : []),
       check('drawing', 'Drawing toolbar', creationBarVisible, () => onCreationBarChange(!creationBarVisible)),

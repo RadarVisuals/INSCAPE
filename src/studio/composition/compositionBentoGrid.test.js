@@ -37,7 +37,7 @@ test('splitting halves a cell, keeps the grid closed and the canvas size, in one
   scope.release();
 });
 
-test('resizing the whole Bento scales every cell and its contents instead of adding empty space', () => {
+test('resizing the whole Grid scales every cell and its contents instead of adding empty space', () => {
   const { scope, edit } = fixture(), before = structuredClone(scope.getComposition()), id = before.cells[0].id;
   const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(id, candidate, options) };
   const text = addTextModule(target, profile, { frame: compositionModuleWindow(before, id), cellId: id });

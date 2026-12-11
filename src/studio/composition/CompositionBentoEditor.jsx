@@ -34,7 +34,7 @@ import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
-const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Bento geometry.
+const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geometry.
 function CellSlideActions({ cell, disabled, positions, showSlide, linking, onLink, onEdit }) {
   const count = slideCount(cell), index = slideIndex(cell, positions);
   const button = (label, Icon, onClick, extra) => <button className="editor-object-toolbar-button" type="button"
@@ -110,7 +110,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   }, [setAreaPreview]);
   const previewSettings = useCallback(settings => {
     if (!store.isCurrent() || !store.hasWriteAccess() || live.current.disabled) return;
-    if (!preview.current && !live.current.flushLayout()) throw new Error('Save the current edit before previewing the bento.');
+    if (!preview.current && !live.current.flushLayout()) throw new Error('Save the current edit before previewing the grid.');
     const origin = store.getComposition(), next = setCompositionBentoSettings(origin, settings);
     if (!preview.current) preview.current = { previous: live.current.view.transforms, generation: store.getGeneration() };
     preview.current.next = next;
@@ -119,7 +119,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       { scale: 1, x: 0, y: 0, frame: compositionModuleWindow(next, cell.id), cellMoveContents: true, cellRadius: next.cells.find(item => item.id === cell.id).radius }])) });
     setPreviewing(true);
   }, [store, setAreaPreview]);
-  const flush = () => { if (!flushLayout()) throw new Error('Save the current edit before changing the bento.'); };
+  const flush = () => { if (!flushLayout()) throw new Error('Save the current edit before changing the grid.'); };
   const run = (action, args) => {
     cancelPreview(); flush(); store.editBento(action, args, store.getGeneration());
   };
@@ -137,7 +137,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       if (gestures.isActive()) cancel();
       if (preview.current?.generation !== store.getGeneration()) cancelPreview();
     });
-    const unguard = store.guardSpaceTransition(() => { cancelPreview(); return gestures.isActive() ? 'Finish or cancel the bento gesture before leaving Studio.' : null; });
+    const unguard = store.guardSpaceTransition(() => { cancelPreview(); return gestures.isActive() ? 'Finish or cancel the grid gesture before leaving Studio.' : null; });
     return () => { cancel(); cancelPreview(); imageRequest.current = null; unsubscribe(); unguard(); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility); };
   }, [store, cancelPreview, gestures, cancel]);
   useEffect(() => { if (disabled) { cancel(); cancelPreview(); imageRequest.current = null; setImageCell(null); } }, [disabled, cancelPreview, cancel]);
@@ -325,7 +325,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           data-swipe-linked={linked || undefined} data-link-target={linking && linking !== cell.id || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title={linking ? 'Click to link swiping with this cell' : 'Drag onto another cell to swap places. Alt+Arrow swaps with the neighbouring cell.'}
-          role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} bento cell`}
+          role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
           onPointerDown={event => {
             if (event.target !== event.currentTarget) return;
             if (!linking) { start(event, cell.id); return; }
@@ -368,10 +368,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         </div>;
       })}
       {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
-        <span className="composition-bento-dimensions" aria-label="Bento dimensions">{Math.round(area.width)} &times; {Math.round(area.height)} px</span>
+        <span className="composition-bento-dimensions" aria-label="Grid dimensions">{Math.round(area.width)} &times; {Math.round(area.height)} px</span>
         {['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button" className="composition-bento-frame-handle" data-edge={edge}
-          aria-label={'Resize Bento ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
-          title="Drag to resize Bento" onPointerDown={event => start(event, null, edge)}
+          aria-label={'Resize canvas ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
+          title="Drag to resize Grid" onPointerDown={event => start(event, null, edge)}
           onKeyDown={event => {
             if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || blocked) return;
             event.preventDefault(); event.stopPropagation();
@@ -408,7 +408,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>
-            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Bento settings" disabled={blocked} title="Whole Bento settings" onClick={() => context.openSettings(selected.id)}><Grid2X2 aria-hidden="true" /></button>
+            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Grid settings" disabled={blocked} title="Grid settings" onClick={() => context.openSettings(selected.id)}><Grid2X2 aria-hidden="true" /></button>
           </div>}
     </div>}
     {context.bentoOpen && !disabled && <CompositionBentoPanel {...{ composition, blocked, run, previewSettings, cancelPreview }} navigationTop={view.navigationTop}

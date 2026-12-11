@@ -9,7 +9,7 @@ export const DEFAULT_SPACE_PREFERENCES = Object.freeze({
   canvasColor: null,
   gridColor: null,
   gridSpacing: 24,
-  gridMode: 'LINES',
+  gridMode: 'NONE',
   shortcutSnap: true,
   edgeSnap: true,
   moduleGap: 0,
@@ -39,9 +39,9 @@ export function normalizeSpacePreferences(value) {
   });
 }
 
-export function loadSpacePreferences(profileAddress, storage = globalThis.localStorage, fresh = false) {
+export function loadSpacePreferences(profileAddress, storage = globalThis.localStorage) {
   const stored = storage.getItem(spacePreferencesStorageKey(profileAddress));
-  return stored === null ? normalizeSpacePreferences(fresh ? { gridMode: 'NONE' } : null)
+  return stored === null ? normalizeSpacePreferences(null)
     : decodeSpacePreferences(stored);
 }
 
@@ -57,11 +57,11 @@ function decodeSpacePreferences(serialized) {
   return normalizeSpacePreferences(value);
 }
 
-export function createSpacePreferencesStore({ profile, storage, fresh, canSave }) {
+export function createSpacePreferencesStore({ profile, storage, canSave }) {
   const record = createLocalPreferencesStore({
     key: spacePreferencesStorageKey(profile), storage, canSave, delay: 0,
     label: 'Space', initializeMissing: true,
-    initial: normalizeSpacePreferences(fresh ? { gridMode: 'NONE' } : null),
+    initial: normalizeSpacePreferences(null),
     decode: serialized => decodeSpacePreferences(serialized),
   });
   return { ...record, update: change => record.update(current =>

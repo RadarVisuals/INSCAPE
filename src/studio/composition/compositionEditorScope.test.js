@@ -673,7 +673,7 @@ test('cell deletion removes locked members and prunes mixed groups without touch
   scope.release();
 });
 
-test('Studio Canvas and Bento start the same named composition with isolated layers, cells, history and reload', () => {
+test('Studio Canvas and Grid start the same named composition with isolated layers, cells, history and reload', () => {
   const { root, scope: firstScope, storage, fail } = fixture();
   const firstCell = rectangle(firstScope);
   firstScope.turnShapeIntoCell(firstCell);

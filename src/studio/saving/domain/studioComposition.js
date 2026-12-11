@@ -12,7 +12,7 @@ export function createStudioComposition(layout, size = CANVAS_START_SIZES.landsc
   if (!validCanvasArea(area)) throw new Error('Use a canvas size of whole pixels between 1 and 16384.');
   const blank = createCompositionEditorDocument();
   if (layout === 'bento') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
-  if (layout !== 'canvas') throw new Error('Choose Canvas or Bento.');
+  if (layout !== 'canvas') throw new Error('Choose Canvas or Grid.');
   return { ...blank, canvas: { ...blank.canvas, area } };
 }
 

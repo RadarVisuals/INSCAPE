@@ -126,12 +126,12 @@ export default function CompositionBentoPanel({ composition, onClose, run, gener
     return () => { if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true }); };
   }, []);
   const [frame, setFrame] = useState(() => ({ left: innerWidth - 340, top: navigationTop + 16, width: 324, height: 1 }));
-  return <ToolPanel title="Bento" label="Bento settings" closeLabel="Close Bento" chrome="flat"
+  return <ToolPanel title="Grid" label="Grid settings" closeLabel="Close grid settings" chrome="flat"
     frame={frame} onFrameChange={setFrame} onClose={onClose} navigationTop={navigationTop}
     minimumWidth={290} fitContentHeight className="composition-bento-panel space-tool-controls"
     role="dialog" panelRef={panel} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-space-selection-tools data-studio-overlay
     onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
-    <div className="composition-bento-modes" role="group" aria-label="Bento task">
+    <div className="composition-bento-modes" role="group" aria-label="Grid task">
       <Control disabled={empty} aria-pressed={mode === 'current'} onClick={() => { cancelPreview(); setMode('current'); }}>Current grid</Control>
       <Control aria-pressed={mode === 'new'} onClick={() => { cancelPreview(); setMode('new'); }}>New layout</Control>
     </div>
@@ -164,26 +164,26 @@ function CurrentGrid({ composition, run, blocked, previewSettings, cancelPreview
   };
   return <div className="composition-bento-settings">
     <div className="composition-bento-scroll">
-      <fieldset disabled={blocked}><legend>Whole Bento</legend>
+      <fieldset disabled={blocked}><legend>Whole grid</legend>
         <GeometryFields {...{ settings, change, preview }} commit getVersion={store.getGeneration} disabled={blocked} />
         <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
           getVersion={store.getGeneration} disabled={blocked} preview={radius => preview('radius', radius)}
           title="Set the corner radius for all cells." onChange={radius => change({ radius })} />
-        <RangeField label="Bento radius" numberLabel="Bento corner radius (px)" max={160} commit value={settings.frameRadius}
+        <RangeField label="Grid radius" numberLabel="Grid corner radius (px)" max={160} commit value={settings.frameRadius}
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
-          title="Round the outer corners of the bento, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
+          title="Round the outer corners of the grid, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
           <label className="composition-bento-check" title="The colour field behind the cells. Off lets the page colour show through."><input type="checkbox" checked={settings.surfaceOpacity > 0}
-            onChange={event => change({ surfaceOpacity: event.target.checked ? 1 : 0 })} />Show bento background</label>
+            onChange={event => change({ surfaceOpacity: event.target.checked ? 1 : 0 })} />Show grid background</label>
           <label className="composition-bento-check"><input type="checkbox" checked={settings.showFrame}
-            onChange={event => change({ showFrame: event.target.checked })} />Show bento outline</label>
+            onChange={event => change({ showFrame: event.target.checked })} />Show grid outline</label>
           <label className="composition-bento-check"><input type="checkbox" checked={Boolean(visibleCompositionInnerLines(settings.innerLines))}
             onChange={event => showInnerLines(event.target.checked)} />Show inner lines</label>
         </div>
-        <fieldset aria-label="Bento colors">
+        <fieldset aria-label="Grid colors">
           {[
-            ['frameColor', 'Bento outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
-            ['surface', 'Bento background', mode === 'light' ? '#dedbd3' : '#171717'],
+            ['frameColor', 'Grid outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
+            ['surface', 'Grid background', mode === 'light' ? '#dedbd3' : '#171717'],
           ].map(([key, label, fallback]) => {
             const color = settings[key] || fallback, opacity = key === 'surface' ? settings.surfaceOpacity : settings.frameOpacity;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,
@@ -290,7 +290,7 @@ function NewLayout({ composition, settings, setSettings, seed, variant, setVaria
       <footer className="composition-bento-footer">
         {(error || proposal.error) && <p role="alert">{error || proposal.error}</p>}
         <Control type="submit" data-primary disabled={blocked || !proposal.cells}>
-          {starter ? `Use ${starter.label}` : empty ? 'Create Bento' : 'Replace layout'}</Control>
+          {starter ? `Use ${starter.label}` : empty ? 'Create Grid' : 'Replace layout'}</Control>
       </footer>
     </div>
   </form>;

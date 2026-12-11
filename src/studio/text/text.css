@@ -81,7 +81,7 @@
 .text-editor-page > .text-document-title[data-empty-optional-title]:not(:focus) { display: none; }
 .text-editor-content { min-height: 1lh; outline: none; white-space: pre-wrap; }
 .text-editor-body { position: relative; }
-/* Keep unfocused title-only Bento labels clean, without unmounting the editor. */
+/* Keep unfocused title-only Grid labels clean, without unmounting the editor. */
 .text-editor-page[data-title-only]:not(:focus-within) > .text-editor-body { display: none; }
 /* Editing guides use the same light/dark edges as module bounds, independently of authored ink and background. */
 .text-editor-content:focus-visible { outline: none; caret-color: currentColor; cursor: text; }

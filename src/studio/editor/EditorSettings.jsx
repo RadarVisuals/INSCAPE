@@ -51,13 +51,13 @@ export default function EditorSettings({ profileAddress: profile, onClose,
       {signalProfile === profile && signalPersistenceError && <p role="alert">{signalPersistenceError}</p>}
     </section>}
     {spacePreferences && <section className="studio__settings-section studio__settings-theme"><header><strong>Space</strong><span>Local to this device</span></header>
-      <CheckControl checked={spacePreferences.shortcutSnap} label="Grid snapping"
+      <CheckControl checked={spacePreferences.shortcutSnap} label="Snap to guides"
         onChange={(shortcutSnap) => onSpacePreferencesChange({ shortcutSnap })} />
       <p>Hold Alt while dragging to temporarily skip snapping.</p>
       {canvasGuides && <>
-      <label><span>Grid style</span><EditorSelectMenu flat label="Space grid style"  onChange={(gridMode) => onSpacePreferencesChange({ gridMode })} options={guideOptions} value={spacePreferences.gridMode} /></label>
-      <label><span>Grid color</span><span className="studio__settings-color"><input aria-label="Space grid color" onChange={(event) => onSpacePreferencesChange({ gridColor: event.target.value })} type="color" value={spacePreferences.gridColor || spaceGridColorPreview(mode)} /><button disabled={!spacePreferences.gridColor} onClick={() => onSpacePreferencesChange({ gridColor: null })} type="button">Auto</button></span></label>
-      <label><span>Grid cell size</span><input key={spacePreferences.gridSpacing} aria-label="Space grid cell size" type="number" min="8" max="512" step="any" defaultValue={spacePreferences.gridSpacing}
+      <label><span>Guide style</span><EditorSelectMenu flat label="Guide style"  onChange={(gridMode) => onSpacePreferencesChange({ gridMode })} options={guideOptions} value={spacePreferences.gridMode} /></label>
+      <label><span>Guide color</span><span className="studio__settings-color"><input aria-label="Guide color" onChange={(event) => onSpacePreferencesChange({ gridColor: event.target.value })} type="color" value={spacePreferences.gridColor || spaceGridColorPreview(mode)} /><button disabled={!spacePreferences.gridColor} onClick={() => onSpacePreferencesChange({ gridColor: null })} type="button">Auto</button></span></label>
+      <label><span>Guide spacing</span><input key={spacePreferences.gridSpacing} aria-label="Guide spacing" type="number" min="8" max="512" step="any" defaultValue={spacePreferences.gridSpacing}
         onBlur={event => { const gridSpacing = event.target.valueAsNumber; if (Number.isFinite(gridSpacing) && gridSpacing >= 8 && gridSpacing <= 512) onSpacePreferencesChange({ gridSpacing }); else event.target.value = spacePreferences.gridSpacing; }}
         onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
       <CheckControl checked={spacePreferences.edgeSnap} label="Module edge snapping" onChange={edgeSnap => onSpacePreferencesChange({ edgeSnap })} />

@@ -3,10 +3,10 @@ import { compositionBentoSettings, compositionCellFrames, applyCompositionBentoF
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 
-// Dragging an edge of the whole Bento resizes it; the cells scale along.
+// Dragging an edge of the whole Grid resizes it; the cells scale along.
 export function resizeCompositionBentoFrame(value, edge, dx, dy) {
   if (!['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge) || !Number.isFinite(dx) || !Number.isFinite(dy))
-    throw new Error('Choose a Bento frame edge.');
+    throw new Error('Choose a Grid frame edge.');
   const { padding, gap } = compositionBentoSettings(value);
   return scaleCompositionBento(value, resizeCanvasArea(canvasArea(value.canvas), edge, { x: dx, y: dy }), padding, gap);
 }

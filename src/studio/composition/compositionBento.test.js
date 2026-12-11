@@ -66,7 +66,7 @@ function fourCells() {
   return { ...state, first };
 }
 
-test('one Bento cell retains overlapping independent Images when one artwork is replaced, including Undo and reload', () => {
+test('one Grid cell retains overlapping independent Images when one artwork is replaced, including Undo and reload', () => {
   const { scope, storage } = fixture(1), cell = scope.getCells()[0].id;
   const frame = compositionModuleWindow(scope.getComposition(), cell);
   const artwork = createCompositionExample().imageModules[0].artwork;
@@ -569,8 +569,8 @@ test('row/cell growth rejects size limits, failed storage and stale authority at
   const large = root.getDraft(); large.canvas.area = { ...large.canvas.area, width: 16384, height: 16384 };
   assert.ok(root.commitCompletedOperation(large, { expectedGeneration: root.getGeneration() }));
   const before = structuredClone(scope.getComposition()), generation = scope.getGeneration(), history = scope.getHistory();
-  assert.throws(() => edit('drawCell', 'shape:overflow-x', {left:16384,top:24,width:320,height:240}, 'right'), /maximum Bento size/);
-  assert.throws(() => edit('drawCell', 'shape:overflow-y', {left:24,top:16384,width:320,height:240}, 'bottom'), /maximum Bento size/);
+  assert.throws(() => edit('drawCell', 'shape:overflow-x', {left:16384,top:24,width:320,height:240}, 'right'), /maximum Grid size/);
+  assert.throws(() => edit('drawCell', 'shape:overflow-y', {left:24,top:16384,width:320,height:240}, 'bottom'), /maximum Grid size/);
   assert.deepEqual(scope.getComposition(), before); assert.deepEqual(scope.getHistory(), history);
   assert.ok(scope.undo());
   const current = structuredClone(scope.getComposition());
@@ -583,7 +583,7 @@ test('row/cell growth rejects size limits, failed storage and stale authority at
   scope.release(); assert.throws(() => edit('drawCell', ...drawnCellArgs(current,'bottom')), /no longer active/u);
 });
 
-test('Bento preserves mixed radii through geometry, replacement and explicit per-cell styling', () => {
+test('Grid preserves mixed radii through geometry, replacement and explicit per-cell styling', () => {
   const { scope, edit } = fixture(2);
   const [a, b] = scope.getCells();
   edit('cellRadius', a.id, 12); edit('cellRadius', b.id, 64);

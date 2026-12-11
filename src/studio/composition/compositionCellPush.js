@@ -61,6 +61,6 @@ export function containCompositionFrames(area, frames, padding) {
   const right = Math.ceil(Math.max(area.left + area.width, ...frames.map(r => r.left + r.width + padding)));
   const bottom = Math.ceil(Math.max(area.top + area.height, ...frames.map(r => r.top + r.height + padding)));
   const next = { left, top, width: right - left, height: bottom - top };
-  if (!validCanvasArea(next)) throw new Error('This change exceeds the maximum Bento size.');
+  if (!validCanvasArea(next)) throw new Error('This change exceeds the maximum Grid size.');
   return next;
 }

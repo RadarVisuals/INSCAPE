@@ -21,7 +21,6 @@ import { createPortal } from 'react-dom';
 import {
   SharedDisplayToolsProvider,
   SharedDisplayToolWindows,
-  displayToolCommands,
 } from './SharedDisplayTools.jsx';
 import { ContextToolbarProvider, ContextToolbar } from './ContextToolbar.jsx';
 import { SharedTextToolsProvider } from '../text/SharedTextTools.jsx';
@@ -267,9 +266,6 @@ export function SpaceSession({
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
-  const revealInstruments = () => {
-    if (instrumentsObscured) panels.closePanel({ returnFocus: false });
-  };
   const { addCommands, runCommand } = spaceCommands({
     store: sharedStore,
     draft: spaceController.draft,
@@ -278,8 +274,6 @@ export function SpaceSession({
     setNotice,
     activateArtwork,
     setTextToolsOpen,
-    revealInstruments,
-    changeTool,
     openLibrary,
     openPreview,
     setWorkspaceMenu,
@@ -546,25 +540,10 @@ export function SpaceSession({
                         key={`${workspaceMenu.x}:${workspaceMenu.y}`}
                         anchor={workspaceMenu}
                         commands={[
-                          { id: 'tools', label: 'TOOLS' },
-                          { id: 'add', label: 'ADD' },
-                          ...(spaceController.draft.shapes?.length
-                            ? [{ id: 'shapes', label: 'SHAPES' }]
-                            : []),
-                          { id: 'library', label: 'LIBRARY' },
-                          { id: 'preview', label: 'PREVIEW' },
+                          ...addCommands,
+                          { id: 'library', label: 'Library' },
+                          { id: 'preview', label: 'Preview' },
                         ]}
-                        getSubmenuCommands={id =>
-                          id === 'tools'
-                            ? displayToolCommands()
-                            : id === 'add'
-                              ? addCommands
-                              : id === 'shapes'
-                                ? [...(spaceController.draft.shapes || [])]
-                                    .reverse()
-                                    .map(shape => ({ id: shape.id, label: shape.name }))
-                                : addCommands.find(command => command.id === id)?.children || []
-                        }
                         label="Studio commands"
 
                         returnFocus={workspaceRef.current}

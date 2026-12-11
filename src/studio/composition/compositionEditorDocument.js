@@ -193,7 +193,7 @@ export function validCompositionArtwork(value, published = false) {
   return !Object.hasOwn(value, 'arrangement') || validCompositionArrangement(value.arrangement, value.cells);
 }
 export function assertCompositionEditorDocument(value) {
-  if (!validCompositionEditorDocument(value)) throw new Error('The Bento cells or artwork are invalid. Your saved work is unchanged.');
+  if (!validCompositionEditorDocument(value)) throw new Error('The Grid cells or artwork are invalid. Your saved work is unchanged.');
   return value;
 }
 const filterLayout = (canvas, allowed) => ({ ...canvas, ...Object.fromEntries(keys.map(key => [key, (canvas[key] || []).filter(item => allowed.has(item.id))])) });

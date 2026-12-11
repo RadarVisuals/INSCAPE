@@ -140,7 +140,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     } catch (e) { setError(e.message, errorSurface); return false; }
   }, [store, profileAddress, suspended, setError]);
   const changeArtwork = (change, expected = record) => save({ ...expected, artwork: { ...expected.artwork, ...change } }, expected);
-  // Fit in Bento targets the owning cell, including an independently moved or
+  // Fit in Grid targets the owning cell, including an independently moved or
   // resized Image. Frame and fitting mode save together through native history.
   const fitImage = crop => {
     if (!artwork || !editable) return;

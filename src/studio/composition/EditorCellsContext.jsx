@@ -58,7 +58,7 @@ export function EditorCellsProvider({ store, selection, children }) {
   const paintedAppearance = appearancePreview && appearancePreview.store === store && appearancePreview.generation === generation ? appearancePreview.patch : null;
   const previewInnerLines = useCallback(patch => setLinePreview(patch ? { store, generation, patch } : null), [store, generation]);
   const changeInnerLines = useCallback(patch => {
-    if (!innerLines) throw new Error('Enable inner lines in Bento settings.');
+    if (!innerLines) throw new Error('Enable inner lines in Grid settings.');
     store.editBento('settings', [{ innerLines: { ...innerLines, ...patch } }], generation);
   }, [store, generation, innerLines]);
   const paintedInnerLines = useMemo(() => innerLines && linePreview && linePreview.store === store && linePreview.generation === generation

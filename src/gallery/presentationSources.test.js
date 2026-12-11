@@ -33,7 +33,7 @@ test('references resolve only against the assembled public versions, including r
   assert.equal(resolvePresentationDestination(snapshot, { ...ref(), cameraPointId: 'camera:missing' }).status, 'unavailable');
   assert.equal(resolvePresentationDestination(snapshot, ref()).status, 'ready');
 });
-test('a named native work resolves its own source layers in a Bento link', () => {
+test('a named native work resolves its own source layers in a Grid link', () => {
   const native = { id: 'text:native', article: createArticle('Native article') };
   const snapshot = { kind: 'published', profileAddress, revision: '1',
     entries: [{ id: 'composition:mixed', draft: { texts: [native] } }] };

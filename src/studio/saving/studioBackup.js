@@ -52,7 +52,7 @@ export function summarizeStudioBackup(draft) {
     ['Shapes', draft.shapes?.length || 0],
     ['Keepers', draft.companions?.length || 0],
     ['Groups', draft.canvasGroups?.length || 0],
-    ['Bento cells', draft.cells?.length ?? 0],
+    ['Grid cells', draft.cells?.length ?? 0],
   ].map(([name, count]) => `${count} ${name}`).join(' · ');
 }
 

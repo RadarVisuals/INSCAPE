@@ -207,7 +207,7 @@ test('named Studio composition survives publication and fresh restore with priva
   assert.deepEqual(restored.cells, published.cells);
 });
 
-test('named Bento sources resolve against selected and retained named works, including after hydration', () => {
+test('named Grid sources resolve against selected and retained named works, including after hydration', () => {
   const record = fixture();
   const link = { id: 'link:title', kind: 'source', source: { profileAddress: address, compositionId: 'composition:second', moduleId: 'text:title' }, destination: null };
   const linked = createStudioComposition('bento');

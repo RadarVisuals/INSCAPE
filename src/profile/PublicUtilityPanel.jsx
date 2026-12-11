@@ -9,7 +9,7 @@ const titles = { activity: 'Activity', settings: 'Settings' };
 
 function PublicSettings({ profileAddress, onClose }) {
   const [store] = useState(() => createSpacePreferencesStore({
-    profile: profileAddress, storage: globalThis.localStorage, fresh: true,
+    profile: profileAddress, storage: globalThis.localStorage,
   }));
   const preferences = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const error = useSyncExternalStore(store.subscribe, store.getError);

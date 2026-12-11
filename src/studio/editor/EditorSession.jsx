@@ -57,7 +57,6 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       profile: props.profileAddress,
       storage: props.reviewStorage ?? globalThis.localStorage,
       canSave: store.hasWriteAccess,
-      fresh: store.getRecordState().status === 'absent',
     })
   );
   const [navigatorPosition] = useState(() => editorPreferences.ref('navigator'));

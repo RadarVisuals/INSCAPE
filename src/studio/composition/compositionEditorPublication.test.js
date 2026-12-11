@@ -60,6 +60,6 @@ test('native Composition can be backed up with the real canvas collection and su
   const record = fixture();
   const restored = parseStudioBackup(serializeStudioBackup(record), profileAddress).draft;
   assert.deepEqual(restored, record);
-  assert.match(summarizeStudioBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Bento cells'));
+  assert.match(summarizeStudioBackup(restored), new RegExp(restored.compositions[0].content.cells.length + ' Grid cells'));
 });
 

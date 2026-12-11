@@ -7,7 +7,7 @@ export default function StudioProfileRoom({ landing, actions, canCreate, details
     <section className="studio-scapes" aria-labelledby="studio-profile-heading">
       <div className="studio-scapes-bar">
         <h2 id="studio-profile-heading" className="studio-visually-hidden">Profile page</h2>
-        <p className="studio-profile-intro">Your Profile page is the bento visitors see first.</p>
+        <p className="studio-profile-intro">Your Profile page is the grid visitors see first.</p>
         <div className="studio-scapes-tools">
           {landing?.draft && (
             <button type="button" className="studio-quiet-button" disabled={!actions.canPublish}
@@ -27,7 +27,7 @@ export default function StudioProfileRoom({ landing, actions, canCreate, details
         </div>
       ) : (
         <div className="studio-scapes-empty">
-          <p>You have no Profile page yet. It starts as a bento with your profile tile.</p>
+          <p>You have no Profile page yet. It starts as a grid with your profile tile.</p>
           <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={actions.createLanding}>
             Make your Profile page
           </button>

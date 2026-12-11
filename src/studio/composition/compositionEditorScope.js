@@ -54,7 +54,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   };
   const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText, asLayer = false) => {
     if (!candidate || candidate.profileAddress !== profile) throw new Error('This scape is no longer active.');
-    if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Bento cell is no longer available.');
+    if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Grid cell is no longer available.');
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
     let page = null;
@@ -210,13 +210,13 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Close and reopen the layout generator to try again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Bento cell layout', undefined, { moveContents: true });
+      return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Grid cell layout', undefined, { moveContents: true });
     },
     applyStarter(id, expectedGeneration) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      return mutate(value => applyCompositionStarter(value, id), 'Start from a ready-made Bento', undefined, { moveContents: true });
+      return mutate(value => applyCompositionStarter(value, id), 'Start from a ready-made Grid', undefined, { moveContents: true });
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');
@@ -247,12 +247,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
-      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Bento cell', resizeFrame: 'Resize Bento frame', resizeCell: 'Resize Bento cell',
-        swapCells: 'Swap Bento cells', splitCell: 'Split Bento cell',
-        settings: 'Change Bento settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
-        cellSize: 'Resize Bento cell', fitText: 'Fit box to text', moveMembers: 'Move Bento layers', merge: 'Merge Bento cells', cellSingleLine: 'Change single-line text',
+      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
+        swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
+        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
+        cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellProfileCard: 'Show profile card', cellElsewhere: 'Show Elsewhere', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
-      if (!operations[action]) throw new Error('Choose an available bento action.');
+      if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
     },

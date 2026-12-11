@@ -6,8 +6,6 @@ import { addImageModule } from '../image/imageModuleSession.js';
 import { MAX_IMAGE_MODULES } from '../image/imageModule.js';
 import { MAX_SHAPES, isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { addShape } from '../shape/shapeSession.js';
-import { MAX_KEEPER_DOCKS } from '../../keeper/keeper.js';
-import { addKeeperDock } from '../../keeper/keeperSession.js';
 
 // Receives the active composition's scoped writer and explicit host actions.
 // Module sessions keep validation, persistence and undo authority.
@@ -19,8 +17,6 @@ export default function spaceCommands({
   setNotice,
   activateArtwork,
   setTextToolsOpen,
-  revealInstruments,
-  changeTool,
   openLibrary,
   openPreview,
   setWorkspaceMenu,
@@ -30,23 +26,18 @@ export default function spaceCommands({
     {
       disabled: (draft.texts?.length || 0) >= MAX_TEXT_MODULES,
       id: 'text',
-      label: 'TEXT',
+      label: 'Text',
     },
     {
       disabled: (draft.imageModules?.length || 0) >= MAX_IMAGE_MODULES,
       id: 'image',
-      label: 'IMAGE',
+      label: 'Image',
     },
-    { disabled: (draft.shapes?.length || 0) >= MAX_SHAPES, id: 'shape', label: 'SHAPE' },
+    { disabled: (draft.shapes?.length || 0) >= MAX_SHAPES, id: 'shape', label: 'Rectangle' },
     {
       disabled: (draft.shapes?.length || 0) >= MAX_SHAPES,
       id: 'shape-grid',
-      label: 'GRID SHAPE',
-    },
-    {
-      disabled: (draft.companions?.length || 0) >= MAX_KEEPER_DOCKS,
-      id: 'keeper',
-      label: 'KEEPER',
+      label: 'Lines',
     },
   ];
   const runCommand = (id, placement) => {
@@ -63,9 +54,6 @@ export default function spaceCommands({
           );
           setTextToolsOpen(true);
           break;
-        case 'keeper':
-          addKeeperDock(store, profileAddress);
-          break;
         case 'image':
           activateArtwork(addImageModule(store, profileAddress));
           break;
@@ -81,17 +69,8 @@ export default function spaceCommands({
     } catch (error) {
       setNotice(error.message);
     }
-    if (id === 'tool-layers' || id === 'tool-metadata') {
-      revealInstruments();
-      changeTool({
-        type: 'open',
-        tab: id === 'tool-metadata' ? 'Inspector' : 'Layers',
-        ...(id === 'tool-metadata' ? { section: 'Info' } : {}),
-      });
-    }
     if (id === 'library') openLibrary();
     if (id === 'preview') openPreview(workspaceRef.current);
-    if (id.startsWith('shape:')) activateArtwork(id);
     setWorkspaceMenu(null);
   };
 
