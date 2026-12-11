@@ -13,8 +13,10 @@ import './studioScapes.css';
 export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Scapes', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const identity = useProfileIdentity(snapshot.profileAddress);
-  const profile = useMemo(() => publication
-    ? createPublishedIdentityRackViewModel({ document: publication, identity }) : null, [publication, identity]);
+  // The editor previews a publication document: its profile tiles read it as
+  // visitors do, so the picture chosen in Inscape shows as it will once published.
+  const source = publication || (entry.draft.documentType ? entry.draft : null);
+  const profile = useMemo(() => source ? createPublishedIdentityRackViewModel({ document: source, identity }) : null, [source, identity]);
   useEffect(() => { back.current?.focus(); }, []);
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
     aria-label="Your Profile page as visitors see it"
