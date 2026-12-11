@@ -284,5 +284,6 @@
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
-.visitor-landing[data-bleed] { padding: 0; align-content: start; }
-.visitor-landing[data-bleed] .composition-document-viewport { width: 100%; }
+/* Without a margin the page loses the frame around it, but still fits the screen whole. */
+.visitor-landing[data-bleed] { padding: 0; }
+.visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
