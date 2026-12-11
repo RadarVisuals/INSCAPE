@@ -3,4 +3,3 @@
 .composition-library-window.is-placing .studio__library { opacity: 1; }
 .composition-library-window.is-placing .library-browser-sidebar { pointer-events: none; }
 .composition-library-window .studio__workspace-search { grid-column: 1 / -1; }
-.composition-library-window .studio__library-selection-action { width: 100%; }

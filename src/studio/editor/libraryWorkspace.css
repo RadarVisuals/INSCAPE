@@ -299,7 +299,6 @@
 .studio__library .library-browser-asset__record { padding: var(--library-record-padding, 10px); border-top: var(--library-record-border, 1px solid var(--library-browser-line-strong)); }
 .studio__workspace-window .library-browser-asset__record strong { font: var(--library-record-font, 400 10px/1.2 "Inscape Sora", sans-serif); font-variation-settings: "wght" 400; text-transform: none; }
 .studio__workspace-window .library-browser-asset__record > small { color: var(--workflow-muted); font: 400 10px/1.35 "Inscape IBM Plex Sans Condensed", "Arial Narrow", sans-serif; letter-spacing: .07em; text-transform: none; }
-.studio__library .workflow-tactile-control.studio__library-selection-action { font: var(--workflow-type-control); }
 .studio__library[data-placing] { opacity: .075; pointer-events: none; box-shadow: none; transition-delay: 90ms; }
 .studio__library[data-placing] .library-browser-sidebar { pointer-events: auto; }
 .studio__library-drag-ghost { position: fixed; z-index: 96; translate: 10px 10px; padding: 5px 7px; border: 1px solid var(--menu-line); color: var(--menu-ink); background: var(--menu-panel); font: var(--workflow-type-micro); letter-spacing: .06em; pointer-events: none; }

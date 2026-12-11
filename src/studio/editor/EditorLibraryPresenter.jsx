@@ -86,9 +86,10 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection} key={id}
-        onClick={(event) => opensCollection ? onActivate?.(event, asset) : workspace.selectAsset(id, event)}
+        onClick={(event) => opensCollection ? onActivate?.(event, asset)
+          : workspace.pick ? workspace.pick(event, asset) : workspace.selectAsset(id, event)}
         onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContext?.(event, asset); }}
-        onDoubleClick={(event) => { if (!opensCollection) onActivate?.(event, asset); }}
+        onDoubleClick={(event) => { if (!opensCollection && !workspace.pick) onActivate?.(event, asset); }}
         onPointerDown={(event) => onPointerDown?.(event, asset)}
         onDragStart={(event) => { event.dataTransfer.effectAllowed = 'copy';
           event.dataTransfer.setData('application/x-inscape-asset', id); event.preventDefault(); }}

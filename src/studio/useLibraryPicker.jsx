@@ -29,8 +29,8 @@ export default function useLibraryPicker({ profileAddress, reviewAssets, reviewC
     }) };
   };
   const element = request && <Suspense fallback={<p role="status">Opening Library…</p>}>
-    <LibraryPicker library={library} label={request.label} selectionAction="Use image" placementScope={request.scope}
-      placementTargetRef={target} onClose={() => setRequest(null)} selectionEnabled active />
+    <LibraryPicker library={library} label={request.label} placementScope={request.scope}
+      placementTargetRef={target} onClose={() => setRequest(null)} active />
   </Suspense>;
   return { open, element };
 }
