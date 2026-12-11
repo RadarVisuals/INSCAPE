@@ -27,6 +27,26 @@ export function validateStoredDraft(candidate, profileAddress) {
   };
 }
 
+// Settings the editor no longer has: the grid background, the single profile
+// card and the text layout options. Saved scapes drop them, so they still open.
+const RETIRED_TEXT_STYLE = ['columns', 'columnGap', 'writingDirection', 'transform'];
+const RETIRED_TILES = { profileCard: 'profile', elsewhere: 'elsewhere' };
+function dropRetiredFields(content) {
+  if (!content || typeof content !== 'object') return;
+  delete content.surface; delete content.surfaceOpacity;
+  for (const cell of Array.isArray(content.cells) ? content.cells : []) {
+    for (const [key, tile] of Object.entries(RETIRED_TILES)) if (cell[key] === true) { delete cell[key]; cell.tile ??= tile; }
+  }
+  for (const text of Array.isArray(content.texts) ? content.texts : []) {
+    delete text.pagination;
+    const style = text.article?.appearance;
+    if (style) RETIRED_TEXT_STYLE.forEach(key => delete style[key]);
+    if (Array.isArray(text.article?.content?.content))
+      text.article.content.content = text.article.content.content.filter(block => block?.type !== 'pageBreak');
+  }
+  for (const frame of Array.isArray(content.canvas?.texts) ? content.canvas.texts : []) delete frame.frames;
+}
+
 /**
  * Decode one saved record. Only the local editor can supply a matching layout
  * for older flat drafts. Backups carry their own authored geometry.
@@ -47,6 +67,7 @@ export function readCompositionRecord(raw, profile, readLayout) {
     const candidate = JSON.parse(raw);
     reason = 'validation_failed';
     if (isCompositionCollection(candidate)) {
+      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => dropRetiredFields(item?.content));
       let record = assertValidCompositionCollection(candidate);
       for (const item of record.compositions) record = replaceCompositionDraft(record, item.id, adopt(projectCompositionDraft(candidate, item.id), item.id));
       record = assertValidCompositionCollection(record);

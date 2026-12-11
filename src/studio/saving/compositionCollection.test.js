@@ -718,3 +718,13 @@ test('the Profile page is one landing scape, a bento that starts with the profil
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.listCompositions().map(item => item.id).filter(id => id === 'composition:landing'), ['composition:landing']);
 });
+
+test('a saved scape with retired settings still opens without them', () => {
+  const { store, storage, records } = fixture();
+  store.createLanding();
+  const key = studioDraftKey(profile);
+  records.set(key, records.get(key).replace('"cells":', '"surface":"#ffffff","surfaceOpacity":1,"cells":').replace('"tile":"profile"', '"profileCard":true'));
+  const landing = createStudioDraftStore({ profileAddress: profile, storage }).readComposition('composition:landing').draft;
+  assert.equal(Object.hasOwn(landing, 'surface'), false);
+  assert.equal(landing.cells.filter(cell => cell.tile === 'profile').length, 1);
+});
