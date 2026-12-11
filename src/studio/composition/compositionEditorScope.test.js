@@ -139,7 +139,7 @@ test('linked slides keep layers, frames and private assignments scoped across hi
   const caption = rectangle(scope, 650), caption2 = rectangle(scope, 660);
   edit(a, 'assign', 1, art);
   assert.deepEqual(scope.getComposition().cells.map(cell => cell.slides), [[[art]], [[caption, caption2]]]);
-  assert.throws(() => edit(a, 'remove'), /Move the layers/);
+  assert.throws(() => edit(a, 'remove'), /Delete the works/);
   edit(a, 'add');
   assert.deepEqual(scope.getComposition().cells.map(cell => cell.slides.length), [2, 2]);
   edit(a, 'remove');

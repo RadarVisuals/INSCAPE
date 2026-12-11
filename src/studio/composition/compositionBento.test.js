@@ -1012,3 +1012,18 @@ test('each profile tile shows in one cell, and the picture can be cropped and ro
   assert.throws(() => setCompositionCellPicture(cropped, 'a', { zoom: 120 }), /profile picture/);
   assert.equal(Object.hasOwn(setCompositionCellTile(cropped, 'b', 'profile').cells[1], 'picture'), false);
 });
+
+test('any empty page can be removed, and the pages after it move up', async () => {
+  const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
+  const { editCellSlides, setCellCaption } = await import('./cellSlides.js');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
+  const three = editCellSlides(editCellSlides(draft, id, 'add'), id, 'add');
+  const captioned = setCellCaption(setCellCaption(three, id, 1, 'Middle'), id, 2, 'Last');
+  const withoutMiddle = editCellSlides(captioned, id, 'remove', 1).cells[0];
+  assert.equal(withoutMiddle.slides.length, 1);
+  assert.deepEqual(withoutMiddle.captions, ['', 'Last']);
+  const withoutFirst = editCellSlides(captioned, id, 'remove', 0).cells[0];
+  assert.deepEqual(withoutFirst.captions, ['Middle', 'Last']);
+  assert.equal('slides' in editCellSlides(editCellSlides(draft, id, 'add'), id, 'remove', 0).cells[0], false, 'one page left is a plain cell');
+  assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available page/);
+});
