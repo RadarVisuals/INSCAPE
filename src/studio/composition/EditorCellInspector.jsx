@@ -13,7 +13,7 @@ import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 
-export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, appearance, effects, innerLines, requestedSection, request }) {
+export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
   const [tab, setTab] = useState('Cell'), [ratio, setRatio] = useState(null), [error, setError] = useState('');
   useEffect(() => { if (['Cell', 'Contents', 'Color', 'FX'].includes(requestedSection)) setTab(requestedSection === 'Contents' ? 'Contents' : 'Cell'); }, [requestedSection, request]);
@@ -46,20 +46,17 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       <button type="button" className="space-inspector-icon" aria-label={`${hidden ? 'Show' : 'Hide'} ${member?.name || 'layer'} in editor`} aria-pressed={hidden}
         title="Show or hide while editing; publication stays unchanged" onClick={() => view.setEditorHiddenIds(current => hidden ? current.filter(item => item !== id) : [...current, id])}>{hidden ? <EyeOff /> : <Eye />}</button></div>;
   })}{!cell.members.length && <p className="space-inspector-muted">No content yet.</p>}</div>;
+  const effectsSection = section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
+        onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects');
+  const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
+        {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
+          : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
+  // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
-    <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
-      onBlur={event => { const name = event.target.value.trim(); if (name && name !== record.name) change({ name }); else event.target.value = record.name; }}
-      onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = record.name; event.currentTarget.blur(); } }} /></div>
-    <div className="space-inspector-row"><span>Size</span><div className="space-inspector-fields">{size('x', 'W')}
-      <button type="button" className="workflow-tactile-control" aria-label="Keep cell proportions" aria-pressed={Boolean(ratio)} title={ratio ? 'Unlink width and height' : 'Link width and height'}
-        disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
-    <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
-    <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
-    <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || ''} disabled={blocked}
         onChange={event => run('cellTile', [cell.id, event.target.value || null])}>
-        <option value="">Its own contents</option>
+        <option value="">Work</option>
         <option value="picture">Profile picture</option>
         <option value="profile">Profile text</option>
         <option value="elsewhere">Elsewhere</option>
@@ -68,10 +65,28 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
+    {fill}
+    <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
+    {section('More', <>
+    <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
+      onBlur={event => { const name = event.target.value.trim(); if (name && name !== record.name) change({ name }); else event.target.value = record.name; }}
+      onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = record.name; event.currentTarget.blur(); } }} /></div>
+    <div className="space-inspector-row"><span>Size</span><div className="space-inspector-fields">{size('x', 'W')}
+      <button type="button" className="workflow-tactile-control" aria-label="Keep cell proportions" aria-pressed={Boolean(ratio)} title={ratio ? 'Unlink width and height' : 'Link width and height'}
+        disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
+    <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
+    <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
+      {appearance}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}
-        onChange={id => { try { action.children.find(item => item.id === id)?.run(); setError(''); } catch (failure) { setError(failure.message); } }} />)}</div>, 'Structure', true)}
+        onChange={id => { try { action.children.find(item => item.id === id)?.run(); setError(''); } catch (failure) { setError(failure.message); } }} />)}</div>, 'Structure')}
+      {section('Responsive', <CompositionCellReadingControls cell={cell} disabled={blocked}
+        onChange={enabled => run('cellSingleLine', [cell.id, enabled])} />, 'Responsive reading')}
+      {effectsSection}{gridSection}
+      <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
+        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>
+    </>, 'More', requestedSection === 'FX')}
   </>;
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
   const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Page {i + 1}</option>);
@@ -111,16 +126,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div key={tab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
       {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={tab === 'Contents'} />}
       {tab === 'Cell' ? cellTab : contentsTab}
-      {tab === 'Cell' && section('Responsive', <CompositionCellReadingControls cell={cell} disabled={blocked}
-        onChange={enabled => run('cellSingleLine', [cell.id, enabled])} />, 'Responsive reading')}
-      {section('Color', appearance, tab === 'Cell' ? 'Appearance' : 'Cell appearance', tab === 'Cell')}
-      {section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
-        onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects')}
-      {section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
-        {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
-          : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid', true)}
-      {tab === 'Cell' && <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
-        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>}
+      {tab === 'Contents' && <>{section('Color', <>{fill}{appearance}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
       {error && <p role="alert">{error}</p>}
     </div>
   </>;

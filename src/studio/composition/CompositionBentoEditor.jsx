@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink, Captions } from 'lucide-react';
+import { Image, Type, Columns2, Rows2, ChevronLeft, ChevronRight, ExternalLink, Captions } from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -34,24 +34,17 @@ import './compositionBento.css';
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geometry.
-function CellSlideActions({ cell, disabled, positions, showSlide, linking, onLink, onEdit }) {
+// A cell with pages steps through them; adding and linking pages lives in the Inspector.
+function CellPageNavigation({ cell, disabled, positions, showSlide }) {
+  if (!cell.slides) return null;
   const count = slideCount(cell), index = slideIndex(cell, positions);
-  const button = (label, Icon, onClick, extra) => <button className="editor-object-toolbar-button" type="button"
-    data-icon-only="true" aria-label={label} title={label} disabled={disabled} onClick={onClick} {...extra}>
+  const button = (label, Icon, onClick) => <button className="editor-object-toolbar-button" type="button"
+    data-icon-only="true" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
     <Icon aria-hidden="true" /></button>;
   return <>
-    {cell.slides && <>
-      {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
-      <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
-      {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
-    </>}
-    <button className="editor-object-toolbar-button" type="button" disabled={disabled || count >= 32}
-      title={'Add a page to swipe to. What you drop or add next lands on it.' + (cell.swipeLink ? ' Linked cells get one too.' : '')}
-      onClick={() => { onEdit('add'); showSlide(count); }}><GalleryHorizontalEnd aria-hidden="true" />+ Page</button>
-    {cell.swipeLink
-      ? button('Unlink swiping', Unlink2, () => onEdit('unlink'))
-      : button(linking ? 'Click the cell to link, or press Escape' : 'Link swiping with another cell', Link2, onLink,
-        { 'aria-pressed': linking })}
+    {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
+    <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
+    {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
   </>;
 }
 // One short line per tile: its link, or the caption under the current slide.
@@ -90,10 +83,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const imageTarget = useRef(null), preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
   // Cell whose swiping is being linked: the next cell clicked joins it.
-  const [linking, setLinking] = useState(null);
   const snapHost = useRef(null), [snapGuides, setSnapGuides] = useState([]);
   const selectedId = view.selection.length === 1 ? view.selection[0] : null;
-  useEffect(() => setLinking(null), [selectedId]);
   const [neighbourMotion] = useState(createCompositionNeighbourMotion);
   useLayoutEffect(() => { neighbourMotion.paint(); }, [neighbourMotion, view.transforms]);
   useEffect(() => () => neighbourMotion.dispose(), [neighbourMotion]);
@@ -327,16 +318,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
           data-empty-space={isEmptySpace(composition, cell) || undefined}
-          data-swipe-linked={linked || undefined} data-link-target={linking && linking !== cell.id || undefined}
+          data-swipe-linked={linked || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
-          title={linking ? 'Click to link swiping with this cell' : 'Drag onto another cell to swap places. Alt+Arrow swaps with the neighbouring cell.'}
+          title="Drag onto another cell to swap places. Alt+Arrow swaps with the neighbouring cell."
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
           onPointerDown={event => {
-            if (event.target !== event.currentTarget) return;
-            if (!linking) { start(event, cell.id); return; }
-            event.preventDefault(); event.stopPropagation();
-            if (cell.id !== linking) perform(() => run('slides', [linking, 'link', cell.id]));
-            setLinking(null);
+            if (event.target === event.currentTarget) start(event, cell.id);
           }}
 
           onDoubleClick={event => { if (event.target !== event.currentTarget || previewing) return;
@@ -345,7 +332,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             else { context.enterCell(cell.id); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
-            if (event.key === 'Escape' && linking) { event.stopPropagation(); setLinking(null); return; }
             if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }
             if (event.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
               event.preventDefault(); event.stopPropagation();
@@ -398,10 +384,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                   const id = 'shape:' + crypto.randomUUID();
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
-            <CellSlideActions cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
-              showSlide={index => store.showSlide(selected.id, index)} linking={linking === selected.id}
-              onLink={() => setLinking(linking ? null : selected.id)}
-              onEdit={(...args) => perform(() => run('slides', [selected.id, ...args]))} />
+            <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
+              showSlide={index => store.showSlide(selected.id, index)} />
             <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
               title={selected.slides ? `Caption for page ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
@@ -412,8 +396,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
-            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>
-            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Scape settings" disabled={blocked} title="Scape settings" onClick={() => context.openSettings(selected.id)}><Grid2X2 aria-hidden="true" /></button>
           </div>}
     </div>}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
