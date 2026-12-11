@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { COMPOSITION_CELL_LIMIT, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { compositionCellStructureActions } from './compositionCellStructure.js';
+import { editArtworkLayers } from '../saving/artworkLayerSession.js';
+import { slideKey, slideOf } from './cellSlides.js';
 import './editorCells.css';
 
 const EditorCellsContext = createContext(null);
@@ -44,7 +46,7 @@ export function EditorCellsProvider({ store, selection, children }) {
   const addImage = useCallback(id => contentActions.current?.addImage(id), []);
   const editingCellId = useSyncExternalStore(store?.subscribe || noSubscription, store?.getEditingCell || noEditingCell, noEditingCell);
   const slidePositions = useSyncExternalStore(store?.subscribe || noSubscription, store?.getSlidePositions || noSlides, noSlides);
-  const nativeCells = store?.getCells?.() || NO_CELLS, transforms = useSpaceView()?.transforms;
+  const view = useSpaceView(), nativeCells = store?.getCells?.() || NO_CELLS, transforms = view?.transforms;
   const innerLines = visibleCompositionInnerLines(store?.getComposition?.()?.innerLines);
   const [linePreview, setLinePreview] = useState(null), generation = store?.getGeneration();
   const [cellGrainPreview, setCellGrainPreview] = useState(null);
@@ -82,10 +84,20 @@ export function EditorCellsProvider({ store, selection, children }) {
     store?.setEditingCell?.(null);
     setSelection([]);
   }, [store, setSelection]);
+  // Removing a page takes the works on it along, in this cell and its linked cells; Undo brings them back.
+  const removePage = useCallback((id, index) => {
+    const cell = store.getCells().find(item => item.id === id);
+    const works = store.getCells().filter(item => slideKey(item) === slideKey(cell))
+      .flatMap(item => item.members.filter(member => slideOf(item, member) === index));
+    if (works.length) editArtworkLayers(store, store.getProfileAddress(), { type: 'delete', ids: works }, store.getGeneration(), view.getPresentation());
+    // No presentation here: it may still hold the works just deleted.
+    store.editBento('slides', [id, 'remove', index], store.getGeneration());
+    store.showSlide(id, Math.max(0, index - 1));
+  }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings,
-    store, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
+    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

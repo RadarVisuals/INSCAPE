@@ -45,7 +45,7 @@ function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) 
     {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
     <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
     {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
-    {showingPageHolds(cell, positions) ? null : button('Remove this page', Trash2, () => onRemove(index))}
+    {button(showingPageHolds(cell, positions) ? 'Remove this page and its works' : 'Remove this page', Trash2, () => onRemove(index))}
   </>;
 }
 // One short line per tile: its link, or the caption under the current slide.
@@ -387,7 +387,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 })}><Icon aria-hidden="true" /></button>)}
             <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
-              onRemove={index => perform(() => { run('slides', [selected.id, 'remove', index]); store.showSlide(selected.id, Math.max(0, index - 1)); })} />
+              onRemove={index => perform(() => context.removePage(selected.id, index))} />
             <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
               title={selected.slides ? `Caption for page ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}

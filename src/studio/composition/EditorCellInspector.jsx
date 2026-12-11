@@ -104,11 +104,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
             if (run('duplicateSlide', [cell.id, index])) context.store.showSlide(cell.id, index + 1);
           }}>Duplicate page</button>
       </div>
-      {cell.slides && <button type="button" className="workflow-tactile-control" title="Delete the works on this page first, in each linked cell"
-        disabled={[cell, ...peers].some(item => showingPageHolds(item, context.slidePositions))} onClick={() => {
-          const index = slideIndex(cell, context.slidePositions);
-          if (run('slides', [cell.id, 'remove', index])) context.store.showSlide(cell.id, Math.max(0, index - 1));
-        }}>Remove this page</button>}
+      {cell.slides && <button type="button" className="workflow-tactile-control"
+        title={[cell, ...peers].some(item => showingPageHolds(item, context.slidePositions)) ? 'The works on this page are deleted too. Undo brings them back.' : undefined}
+        onClick={() => { try { context.removePage(cell.id, slideIndex(cell, context.slidePositions)); setError(''); } catch (failure) { setError(failure.message); } }}>Remove this page</button>}
       {cell.slides && <label>Swipe to advance <select value={cell.swipeDirection || 'left'}
         onChange={event => run('slides', [cell.id, 'direction', event.target.value])}>
         {Object.keys(swipeOffsets).map(dir => <option key={dir} value={dir}>{dir[0].toUpperCase() + dir.slice(1)}</option>)}</select></label>}
