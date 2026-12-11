@@ -29,9 +29,9 @@ function publication() {
   const bento = createStudioComposition('grid');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
-  bento.cells[1].profileCard = true;
+  bento.cells[1].tile = 'profile';
   bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'corner', nameSize: 140 };
-  bento.cells[0].elsewhere = true;
+  bento.cells[0].tile = 'elsewhere';
   Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
   bento.cells[2].captions = ['Doel, 2021'];
@@ -61,9 +61,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(file.chainId, 42);
   assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
   assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
-  assert.equal(JSON.stringify(file).match(/"profileCard":true/gu)?.length, 1, 'the profile card cell is kept');
+  assert.equal(JSON.stringify(file).match(/"tile":"profile"/gu)?.length, 1, 'the profile card cell is kept');
   assert.equal(JSON.stringify(file).match(/"logo":"corner","logoSize":100,"nameSize":140/gu)?.length, 1, 'the profile tile layout is kept');
-  assert.equal(JSON.stringify(file).match(/"elsewhere":true/gu)?.length, 1, 'the Elsewhere cell is kept');
+  assert.equal(JSON.stringify(file).match(/"tile":"elsewhere"/gu)?.length, 1, 'the Elsewhere cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
   assert.equal(main.content, undefined);

@@ -78,8 +78,8 @@ export function applyCompositionStarter(value, id) {
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index]]));
   next = { ...next, ...starter.page, showFrame: false,
     cells: next.cells.map(cell => {
-      const { profileCard: _card, ...rest } = cell;
-      return { ...rest, radius: starter.radius, ...(roles.get(cell.id)[4] === 'card' && { profileCard: true }) };
+      const { tile: _tile, ...rest } = cell;
+      return { ...rest, radius: starter.radius, ...(roles.get(cell.id)[4] === 'card' && { tile: 'profile' }) };
     }),
     shapes: next.shapes.map(shape => {
       const role = roles.get(shape.id);

@@ -174,20 +174,20 @@ test('single-line cell choice persists, publishes and undoes without changing au
   scope.release();
 });
 
-test('one cell shows the profile card; the choice persists, publishes and undoes', () => {
+test('one cell shows the profile text; the choice persists, publishes and undoes', () => {
   const { scope, storage } = fixture();
   const first = rectangle(scope); scope.turnShapeIntoCell(first);
   const second = rectangle(scope); scope.turnShapeIntoCell(second);
   const before = structuredClone(scope.getComposition());
-  const show = (id, shown) => scope.editBento('cellProfileCard', [id, shown], scope.getGeneration());
-  show(first, true); show(second, true);
+  const show = (id, tile) => scope.editBento('cellTile', [id, tile], scope.getGeneration());
+  show(first, 'profile'); show(second, 'profile');
   const accepted = structuredClone(scope.getComposition());
-  assert.deepEqual(accepted.cells.map(cell => cell.profileCard), [undefined, true]);
+  assert.deepEqual(accepted.cells.map(cell => cell.tile), [undefined, 'profile']);
   assert.equal(validComposition(accepted), true);
-  assert.equal(projectComposition(accepted).cells.find(cell => cell.id === second).profileCard, true);
+  assert.equal(projectComposition(accepted).cells.find(cell => cell.id === second).tile, 'profile');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), accepted);
-  show(second, false);
-  assert.ok(scope.getCells().every(cell => !Object.hasOwn(cell, 'profileCard')));
+  show(second, null);
+  assert.ok(scope.getCells().every(cell => !Object.hasOwn(cell, 'tile')));
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), accepted);
   assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.throws(() => show(first, 'yes'));

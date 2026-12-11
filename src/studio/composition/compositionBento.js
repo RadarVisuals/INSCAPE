@@ -3,7 +3,7 @@ import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
   validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE, validPageTexture } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
-import { isValidProfileTileLayout, profileTileLayout } from './profileTileLayout.js';
+import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, PICTURE_SHAPES } from './profileTileLayout.js';
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
@@ -139,30 +139,32 @@ export function setCompositionCellClip(value, id, clipContent) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, clipContent } : cell) };
 }
 
-// Only one cell carries the profile card, and one the Elsewhere tile; each is
-// stored only while shown, and a cell shows at most one of them.
-const TILE_KEYS = { profileCard: ['profileCard', 'profileLayout'], elsewhere: ['elsewhere'] };
+// A cell can show one profile tile: the profile picture, the profile text or
+// Elsewhere. Each tile shows in one cell at most. Its settings stay with it.
+const TILE_SETTINGS = ['tile', 'profileLayout', 'pictureShape'];
 const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter(([key]) => !keys.includes(key)));
 
-function setCellTile(value, id, key, shown) {
+export function setCompositionCellTile(value, id, tile) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
-  if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the tile.');
-  const other = key === 'profileCard' ? 'elsewhere' : 'profileCard';
+  if (tile !== null && !PROFILE_TILES.includes(tile)) throw new Error('Choose what this cell shows.');
   return { ...value, cells: value.cells.map(cell => {
-    const rest = without(cell, TILE_KEYS[key]);
-    if (!shown || cell.id !== id) return rest;
-    // The tile's layout stays with a profile card that is shown again.
-    const layout = key === 'profileCard' && cell.profileLayout ? { profileLayout: cell.profileLayout } : {};
-    return { ...without(rest, TILE_KEYS[other]), [key]: true, ...layout };
+    if (cell.id === id) return tile ? { ...without(cell, TILE_SETTINGS), tile } : without(cell, TILE_SETTINGS);
+    return tile && cell.tile === tile ? without(cell, TILE_SETTINGS) : cell;
   }) };
 }
-export const setCompositionCellProfileCard = (value, id, shown) => setCellTile(value, id, 'profileCard', shown);
-export const setCompositionCellElsewhere = (value, id, shown) => setCellTile(value, id, 'elsewhere', shown);
+
+export function setCompositionCellPictureShape(value, id, shape) {
+  const cell = value.cells.find(item => item.id === id);
+  if (cell?.tile !== 'picture') throw new Error('Show the profile picture in this cell first.');
+  if (!PICTURE_SHAPES.includes(shape)) throw new Error('Choose a square or round picture.');
+  return { ...value, cells: value.cells.map(item => item.id !== id ? item
+    : shape === 'round' ? { ...item, pictureShape: shape } : without(item, ['pictureShape'])) };
+}
 
 // One change to the profile tile's layout; the rest stays as it was.
 export function setCompositionCellProfileLayout(value, id, change) {
   const cell = value.cells.find(item => item.id === id);
-  if (!cell?.profileCard) throw new Error('Show the profile card in this cell first.');
+  if (cell?.tile !== 'profile') throw new Error('Show the profile text in this cell first.');
   const profileLayout = { ...profileTileLayout(cell), ...change };
   if (!isValidProfileTileLayout(profileLayout)) throw new Error('Check the profile tile settings.');
   return { ...value, cells: value.cells.map(item => item.id === id ? { ...item, profileLayout } : item) };

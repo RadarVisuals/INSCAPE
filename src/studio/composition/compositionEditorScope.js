@@ -9,7 +9,7 @@ import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '.
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
-  setCompositionCellProfileCard, setCompositionCellElsewhere, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
+  setCompositionCellTile, setCompositionCellPictureShape, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -240,7 +240,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellProfileCard: setCompositionCellProfileCard, cellElsewhere: setCompositionCellElsewhere, cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
+        cellTile: setCompositionCellTile, cellPictureShape: setCompositionCellPictureShape, cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));
@@ -251,7 +251,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
-        cellProfileCard: 'Show profile card', cellElsewhere: 'Show Elsewhere', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
+        cellTile: 'Profile tile', cellPictureShape: 'Picture shape', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });

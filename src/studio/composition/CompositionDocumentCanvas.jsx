@@ -187,13 +187,13 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {(cell.profileCard || cell.elsewhere) && <div className="composition-document-cell-profile">
+              {cell.tile && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the editor does. */}
                 <div className="composition-document-profile-scale" style={{ width: frame.width / paintScale, height: frame.height / paintScale, transform: `scale(${paintScale})` }}>
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
-                    elsewhere={cell.elsewhere === true} layout={cell.profileLayout} /></Suspense></div></div>}
+                    tile={cell.tile} layout={cell.profileLayout} shape={cell.pictureShape} /></Suspense></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

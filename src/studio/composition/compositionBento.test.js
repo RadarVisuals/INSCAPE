@@ -5,7 +5,7 @@ import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings,
-  setCompositionCellProfileCard, setCompositionCellProfileLayout, setCompositionCellElsewhere } from './compositionBento.js';
+  setCompositionCellTile, setCompositionCellProfileLayout, setCompositionCellPictureShape } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
 import { createCompositionExample } from './compositionExample.js';
@@ -909,7 +909,7 @@ test('each ready-made start builds a closed, publishable page with its own style
     assert.equal(value.cells.length, starter.cells.length);
     assert.equal(value.backgroundColor, starter.page.backgroundColor);
     assert.equal(value.font, starter.page.font);
-    assert.equal(value.cells.filter(cell => cell.profileCard).length, 1, 'one profile card');
+    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, 1, 'one profile card');
     const swipes = value.cells.filter(cell => cell.swipeLink);
     assert.equal(new Set(swipes.map(cell => cell.swipeLink)).size, swipes.length ? 1 : 0, 'swipe cells turn together');
     assert.ok(swipes.every(cell => cell.slides.length === 2));
@@ -987,17 +987,28 @@ test('a work dropped on a cell opens a new page when the page showing is full; a
 
 const profileLayoutFixture = () => ({ cells: [{ id: 'a', members: [] }, { id: 'b', members: [] }] });
 
-test('the profile tile layout changes one setting at a time and leaves with the profile card', () => {
-  const value = setCompositionCellProfileCard(profileLayoutFixture(), 'a', true);
+test('the profile tile layout changes one setting at a time and leaves with the profile text', () => {
+  const value = setCompositionCellTile(profileLayoutFixture(), 'a', 'profile');
   const arranged = setCompositionCellProfileLayout(value, 'a', { logo: 'corner', nameSize: 140 });
   const cell = arranged.cells.find(item => item.id === 'a');
   assert.equal(cell.profileLayout.logo, 'corner');
   assert.equal(cell.profileLayout.nameSize, 140);
   assert.equal(cell.profileLayout.textSize, 100);
   assert.throws(() => setCompositionCellProfileLayout(arranged, 'a', { nameSize: 400 }), /profile tile/);
-  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { logo: 'beside' }), /profile card/);
-  const hidden = setCompositionCellProfileCard(arranged, 'a', false).cells.find(item => item.id === 'a');
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { logo: 'beside' }), /profile text/);
+  const hidden = setCompositionCellTile(arranged, 'a', null).cells.find(item => item.id === 'a');
   assert.equal(Object.hasOwn(hidden, 'profileLayout'), false);
-  const elsewhere = setCompositionCellElsewhere(arranged, 'a', true).cells.find(item => item.id === 'a');
-  assert.deepEqual([elsewhere.profileCard, elsewhere.profileLayout, elsewhere.elsewhere], [undefined, undefined, true]);
+  const elsewhere = setCompositionCellTile(arranged, 'a', 'elsewhere').cells.find(item => item.id === 'a');
+  assert.deepEqual([elsewhere.tile, elsewhere.profileLayout], ['elsewhere', undefined]);
+});
+
+test('each profile tile shows in one cell, and the picture can be round', () => {
+  const picture = setCompositionCellTile(profileLayoutFixture(), 'a', 'picture');
+  const moved = setCompositionCellTile(picture, 'b', 'picture');
+  assert.deepEqual(moved.cells.map(cell => cell.tile), [undefined, 'picture']);
+  const round = setCompositionCellPictureShape(moved, 'b', 'round');
+  assert.equal(round.cells[1].pictureShape, 'round');
+  assert.equal(Object.hasOwn(setCompositionCellPictureShape(round, 'b', 'square').cells[1], 'pictureShape'), false);
+  assert.throws(() => setCompositionCellPictureShape(round, 'a', 'round'), /profile picture/);
+  assert.equal(Object.hasOwn(setCompositionCellTile(round, 'b', 'profile').cells[1], 'pictureShape'), false);
 });

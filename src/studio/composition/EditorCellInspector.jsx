@@ -56,14 +56,22 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
-    <label className="space-inspector-check" title="Your profile card fills this cell; one cell can show it">
-      <input type="checkbox" checked={cell.profileCard === true} disabled={blocked}
-        onChange={event => run('cellProfileCard', [cell.id, event.target.checked])} />Show profile card</label>
-    {cell.profileCard && section('Profile tile', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
-      onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile tile', true)}
-    <label className="space-inspector-check" title="Your other places (apps, works, collections) fill this cell; set them in Studio, Profile">
-      <input type="checkbox" checked={cell.elsewhere === true} disabled={blocked}
-        onChange={event => run('cellElsewhere', [cell.id, event.target.checked])} />Show Elsewhere</label>
+    <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
+      <select aria-label="Profile tile in this cell" value={cell.tile || ''} disabled={blocked}
+        onChange={event => run('cellTile', [cell.id, event.target.value || null])}>
+        <option value="">Its own contents</option>
+        <option value="picture">Profile picture</option>
+        <option value="profile">Profile text</option>
+        <option value="elsewhere">Elsewhere</option>
+      </select></div>
+    {cell.tile === 'picture' && <div className="space-inspector-row"><span>Shape</span>
+      <select aria-label="Profile picture shape" value={cell.pictureShape || 'square'} disabled={blocked}
+        onChange={event => run('cellPictureShape', [cell.id, event.target.value])}>
+        <option value="square">Fill the cell</option>
+        <option value="round">Round</option>
+      </select></div>}
+    {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
+      onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}

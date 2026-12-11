@@ -3,6 +3,10 @@ import { hasExactKeys as exact } from '../../app/recordValidation.js';
 // How the profile tile arranges the maker's details: where the logo sits,
 // how large the logo, name and small lines are, which lines show, and where
 // the text block sits in the tile. Sizes are percentages of the tile's own.
+// What a profile tile shows: the picture, the text or Elsewhere.
+export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
+export const PICTURE_SHAPES = ['square', 'round'];
+
 export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'hidden'];
 export const PROFILE_TILE_SIZE = Object.freeze({ min: 50, max: 200 });
 

@@ -319,14 +319,14 @@ export function createStudioDraftStore({
       const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
-    // The landing starts as a bento whose largest cell shows the profile card.
+    // The landing starts as a bento whose largest cell shows the profile text.
     createLanding({ canvas } = {}) {
       const collection = withCurrentLayout(canvas);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
       const fresh = createStudioDraft(activeProfileAddress, 'grid');
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
       const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
-      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, profileCard: true } : cell);
+      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, tile: 'profile' } : cell);
       return persistCollection(appendComposition(collection, LANDING_ID, 'Landing', fresh), { changeContext: true })
         ? LANDING_ID : false;
     },

@@ -11,7 +11,7 @@ import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } f
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { validCompositionArrangement, pruneCompositionArrangement } from './compositionArrangement.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
-import { isValidProfileTileLayout } from './profileTileLayout.js';
+import { isValidProfileTileLayout, PROFILE_TILES } from './profileTileLayout.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -140,14 +140,14 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard', 'profileLayout', 'elsewhere', 'href', 'captions'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'pictureShape', 'href', 'captions'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
-      || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
-      || Object.hasOwn(cell, 'elsewhere') && (cell.elsewhere !== true || cell.profileCard)
-      || Object.hasOwn(cell, 'profileLayout') && (!cell.profileCard || !isValidProfileTileLayout(cell.profileLayout))
+      || Object.hasOwn(cell, 'tile') && !PROFILE_TILES.includes(cell.tile)
+      || Object.hasOwn(cell, 'profileLayout') && (cell.tile !== 'profile' || !isValidProfileTileLayout(cell.profileLayout))
+      || Object.hasOwn(cell, 'pictureShape') && (cell.tile !== 'picture' || cell.pictureShape !== 'round')
       || Object.hasOwn(cell, 'href') && !safeArticleLink(cell.href)
       || Object.hasOwn(cell, 'captions') && !validCaptions(cell)
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
@@ -347,7 +347,7 @@ export const validPageTexture = texture => exact(texture, ['kind', 'strength'])
 
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
-  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.profileCard && !cell.elsewhere && !cell.content && !cell.href);
+  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.content && !cell.href);
 }
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);

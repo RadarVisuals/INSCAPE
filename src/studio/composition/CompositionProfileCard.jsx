@@ -1,16 +1,17 @@
 import { useContext, useMemo } from 'react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import ProfileCardContent, { ElsewhereContent, ProfileCardModel } from '../../profile/ProfileCardContent.jsx';
+import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileStyle } from './profileTileLayout.js';
 import './compositionProfileCard.css';
 
-// The profile, or the maker's other places, as one bento tile, in the tile's own shape and the page's ink.
+// The profile picture, the profile text or the maker's other places as one
+// bento tile, in the tile's own shape and the page's ink.
 // It shows the Profile page card's content. A published page hands over
 // the model it already built; the Studio builds it from the live profile and
 // the draft's identity settings.
-export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, elsewhere = false, layout }) {
+export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, tile = 'profile', layout, shape = 'square' }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -21,8 +22,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const arranged = profileTileStyle(layout);
   const style = { '--tile-ink': ink, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
-  return <div className="composition-profile-card" style={style} {...arranged.data}>
-    {elsewhere ? <ElsewhereContent model={model} links={interactive} />
-      : <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} />}
+  return <div className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? shape : undefined} style={style} {...arranged.data}>
+    {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
+      : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
+        : <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} portrait={false} />}
   </div>;
 }
