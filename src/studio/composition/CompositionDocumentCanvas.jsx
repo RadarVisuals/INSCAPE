@@ -71,9 +71,10 @@ export default function CompositionDocumentCanvas({
   // CSS can constrain a requested preview width to the available window.
   // Project into the actual host rather than the unconstrained slider value.
   // A fitted page (the landing) keeps its authored arrangement and scales as a
-  // whole on screens wider than a phone; a phone still gets the reading column.
+  // whole, up or down, to the screen, as the editor shows it; a phone still
+  // gets the reading column.
   const authoredWidth = canvasArea(composition.canvas).width;
-  const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
+  const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
   const pageFont = ARTICLE_FONTS.find(font => font.id === composition.font)?.family;
