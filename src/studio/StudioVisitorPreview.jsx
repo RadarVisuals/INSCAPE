@@ -6,6 +6,7 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { createPublishedIdentityRackViewModel } from '../profile/publishedIdentityRackViewModel.js';
 import '../profile/visitorProfile.css';
+import './studioScapes.css';
 
 // "View as visitor" for the landing: the Profile page as published (with its
 // publication), or as it will look once this device's draft is published.
