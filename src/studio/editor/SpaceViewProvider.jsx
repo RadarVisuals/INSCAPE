@@ -43,7 +43,7 @@ function SpaceViewStateProvider({
   groupContent,
   content,
   selectionState,
-  navigatorPosition,
+  showNavigator = true,
   sideDockPreferences,
 }) {
   const localNavigatorPosition = useRef(null);
@@ -189,7 +189,8 @@ function SpaceViewStateProvider({
       setUtilitySettings,
       miniatures,
       utilityWindows: utilityWindows.current,
-      navigatorPosition: navigatorPosition || localNavigatorPosition,
+      navigatorPosition: localNavigatorPosition,
+      showNavigator,
       scale,
       setScale,
       transforms: paintedTransforms,
@@ -248,7 +249,7 @@ function SpaceViewStateProvider({
       subscribeTools,
       toolsSnapshot,
       miniatures,
-      navigatorPosition,
+      showNavigator,
       utilitySettings,
     ]
   );

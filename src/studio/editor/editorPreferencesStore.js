@@ -1,10 +1,12 @@
 import { isRecord } from '../../app/recordValidation.js';
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
-import { createToolDockLayout, changeToolDock, integrateLibraryDockLayout, toolIsVisible, validToolDockLayout, validToolFrame } from './spaceToolDockState.js';
+import {
+  createToolDockLayout, changeToolDock, toolIsVisible, validToolDockLayout, validToolFrame,
+} from './spaceToolDockState.js';
 import { defaultBrowserPreferences, validBrowserPreferences } from '../../library/browser/browserPreferences.js';
 import { emptySideDock, validSideDock } from './spaceSideDockState.js';
 
-export const editorPreferencesKey = profile => `inscape:editor-preferences:v1:${profile.toLowerCase()}`;
+export const editorPreferencesKey = profile => `inscape:editor-preferences:v2:${profile.toLowerCase()}`;
 const position = value => value === null || Boolean(value && ['left', 'top'].every(key => Number.isFinite(value[key]) && Math.abs(value[key]) <= 100000)
   && (value.width === undefined && value.height === undefined || validToolFrame(value)));
 const positions = value => isRecord(value) && Object.keys(value).length <= 16
@@ -15,23 +17,21 @@ const validators = {
   colourPickers: value => value == null || Array.isArray(value) && value.length <= 16 && value.every(label => typeof label === 'string' && label.length <= 40) && new Set(value).size === value.length,
   library: validBrowserPreferences, docks: validToolDockLayout,
   textOpen: value => value === null || typeof value === 'boolean',
-  navigator: position, keeper: positions,
+  navigator: value => value == null || typeof value === 'boolean',
+  keeper: positions,
   sideDock: validSideDock,
 };
-const defaults = width => {
-  const docks = createToolDockLayout(width);
-  const [layers, inspector] = docks.groups;
-  const sideDock = docks.hidden.includes('Layers') ? emptySideDock() : {
-    leftWidth: layers.frame.width, width: inspector.frame.width,
-    items: [
-      { id: `tools:${layers.id}`, side: 'left', height: layers.frame.height },
-      { id: 'Navigator', side: 'left', height: 120 },
-      { id: `tools:${inspector.id}`, side: 'right', height: inspector.frame.height },
-    ],
-  };
-  return { lastShape: null, creationBar: true, colourPickers: [], library: defaultBrowserPreferences(), docks,
-    textOpen: null, navigator: null, keeper: {}, sideDock };
-};
+const defaults = width => ({
+  lastShape: null,
+  creationBar: true,
+  colourPickers: [],
+  library: defaultBrowserPreferences(),
+  docks: createToolDockLayout(width),
+  textOpen: null,
+  navigator: false,
+  keeper: {},
+  sideDock: emptySideDock(),
+});
 
 // One profile-local owner for editor preferences. No composition content or camera
 // state is stored here. Sections expose stable snapshots to their actual controls.
@@ -42,14 +42,10 @@ export function createEditorPreferencesStore({ profile, storage, canSave = () =>
     decode(serialized) {
       const saved = JSON.parse(serialized);
       if (saved.version !== 1 || !saved.value) throw Error('Invalid preferences');
-      const docks = integrateLibraryDockLayout(saved.value.docks, saved.value.libraryWindow);
-      if (!docks || Object.keys(validators).some(name => name !== 'docks' && !validators[name](saved.value[name]))) throw Error('Invalid preferences');
+      if (Object.keys(validators).some(name => !validators[name](saved.value[name]))) throw Error('Invalid preferences');
       const value = Object.fromEntries(Object.keys(validators).map(name => [name, saved.value[name]]));
-      const libraryGroup = docks.groups.find(group => group.panes.some(pane => pane.tabs.includes('Library')));
-      const sideDock = value.sideDock ? { ...value.sideDock, items: value.sideDock.items.map(item => docks !== saved.value.docks && item.id === 'Library'
-        ? { ...item, id: `tools:${libraryGroup.id}` } : item).filter((item, index, items) => items.findIndex(other => other.id === item.id) === index) } : emptySideDock();
-      return { ...value, lastShape: value.lastShape ?? null,
-        colourPickers: value.colourPickers ?? [], sideDock, creationBar: value.creationBar ?? true, docks: { ...docks, activeGroup: null, focusRequest: undefined } };
+      return { ...value, lastShape: value.lastShape ?? null, colourPickers: value.colourPickers ?? [],
+        creationBar: value.creationBar ?? true, docks: { ...value.docks, focusRequest: undefined } };
     },
   });
   const { subscribe, getSnapshot } = record;

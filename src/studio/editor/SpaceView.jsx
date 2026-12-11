@@ -503,7 +503,7 @@ export function SpaceViewControls({
               </div>
             )}
           <Suspense fallback={null}>
-            <SpaceNavigator hostRef={hostRef} navigation={navigation} />
+            {view.showNavigator && <SpaceNavigator hostRef={hostRef} navigation={navigation} />}
           </Suspense>
           {renderMenuBar ? (
             navigationTools

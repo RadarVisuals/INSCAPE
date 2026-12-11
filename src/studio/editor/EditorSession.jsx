@@ -59,7 +59,6 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       canSave: store.hasWriteAccess,
     })
   );
-  const [navigatorPosition] = useState(() => editorPreferences.ref('navigator'));
   // Flush before the parent releases its editor lease, including page-cache exits.
   useLayoutEffect(() => {
     editorPreferences.resume();
@@ -173,7 +172,6 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
-        navigatorPosition={navigatorPosition}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
       />
     </StartupDestinationContext.Provider>

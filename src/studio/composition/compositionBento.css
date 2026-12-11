@@ -67,6 +67,13 @@
 .composition-bento-starter-note { margin: 0; color: var(--workflow-muted, inherit); }
 .composition-bento-page-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; pointer-events: none; text-align: center; color: color-mix(in srgb, var(--workflow-ink) 55%, transparent); font-size: 12px; }
 /* The scape's own settings, in the Inspector when nothing is selected. */
-.scape-settings { display: grid; gap: 18px; padding: 4px 0 12px; }
+.scape-settings { display: grid; align-content: start; gap: 18px; padding: 4px 0 12px; }
 .scape-settings .composition-bento-starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.scape-settings .composition-bento-starters button span { min-width: 0; overflow-wrap: anywhere; }
+.scape-settings .composition-bento-starters button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  gap: 6px;
+}
+.scape-settings .composition-bento-starters button span { min-width: 0; text-align: center; }

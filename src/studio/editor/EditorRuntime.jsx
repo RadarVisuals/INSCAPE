@@ -80,7 +80,6 @@ export function SpaceSession({
   sharedStore,
   focusSpace,
   companionPositions,
-  navigatorPosition,
   editorPreferences,
   spacePreferenceStore,
   documentNavigation,
@@ -111,6 +110,9 @@ export function SpaceSession({
     },
     [textPreference, editorPreferences]
   );
+  const navigatorPreference = editorPreferences.section('navigator');
+  const navigatorOpen =
+    useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const creationBarPreference = editorPreferences.section('creationBar');
   const creationBarVisible =
     useSyncExternalStore(creationBarPreference.subscribe, creationBarPreference.getSnapshot) ?? true;
@@ -314,7 +316,7 @@ export function SpaceSession({
             onOpenChange={setTextToolsOpen}
           >
             <SpaceViewProvider
-              navigatorPosition={navigatorPosition}
+              showNavigator={navigatorOpen}
               sideDockPreferences={editorPreferences.section('sideDock')}
               key={profileAddress}
               store={sharedStore}

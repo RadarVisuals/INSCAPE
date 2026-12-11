@@ -88,7 +88,8 @@ export default function SpaceNavigator({ hostRef, navigation }) {
   const end = cancelled => { navigation.endNavigator(cancelled); dragging.current = false; paint(camera.getCamera()); };
   const readView = () => navigatorFrame(navigatorViewport(camera.getCamera(), navigation.navigationViewport()), mapping.current).view;
   return createPortal(<div data-space-navigator data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette={view.store ? 'editor' : undefined}>
-    <SpaceToolPanel label="Navigator" title="Navigator" moveLabel="Move Navigator window" titleContent={<strong>Navigator</strong>} chrome="flat" className="space-navigator space-utility-panel space-editor-panel"
+    <SpaceToolPanel label="Navigator" title="Navigator"
+      dockId={view.store ? 'Navigator' : 'Visitor navigator'} moveLabel="Move Navigator window" titleContent={<strong>Navigator</strong>} chrome="flat" className="space-navigator space-utility-panel space-editor-panel"
       minimumWidth={160} minimumHeight={120} zIndex={85}
       frame={utility.frame} onFrameChange={utility.commit}
       headerActions={<NavigatorHome disabled={navigation.locked} onClick={navigation.navigatorHome} />}>

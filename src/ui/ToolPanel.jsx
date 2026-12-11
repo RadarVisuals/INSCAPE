@@ -4,12 +4,18 @@ import { clampEditorWindowPosition, resizeSpaceWindow, SPACE_RESIZE_EDGES } from
 import '../studio/editor/spaceToolPanel.css';
 
 // Screen-only tool chrome. Artwork, camera, selection and saving stay with callers.
-export default function ToolPanel({ label, title, titleContent, moveLabel, headerContent, headerActions, children, onClose, active = false, zIndex = active ? 85 : 84, onActivate, chrome, className = '', frame, onFrameChange: setFrame, panelRef, closeLabel, onMoveStart, onMove, onMoveEnd, minimumWidth = 280, minimumHeight = 240, topBoundaryRef, boundsRef, navigationTop = 0, fitContentHeight = false, preservePreferredFrame = false, resizable = true, hidden = false, edgeMargin = 8, resizeEdges, deferFrameChange, floatingFrame, ...surfaceProps }) {
+export default function ToolPanel({
+  label, title, titleContent, moveLabel, headerContent, headerActions, children, onClose,
+  active = false, zIndex = active ? 85 : 84, onActivate, chrome, className = '',
+  frame, onFrameChange: setFrame, panelRef, closeLabel,
+  minimumWidth = 280, minimumHeight = 240, topBoundaryRef, boundsRef, navigationTop = 0,
+  fitContentHeight = false, preservePreferredFrame = false, resizable = true, movable = true,
+  hidden = false, edgeMargin = 8, resizeEdges, ...surfaceProps
+}) {
   const [viewport, setViewport] = useState(() => ({ width: innerWidth, height: innerHeight }));
   const [hostSize, setHostSize] = useState(null);
   const [boundaryTop, setTop] = useState(0);
   const [contentHeight, setContentHeight] = useState(null);
-  const [preview, setPreview] = useState(null);
   const element = useRef(null);
   const top = boundsRef ? 0 : Math.max(boundaryTop, navigationTop);
   const width = boundsRef ? (hostSize?.width || viewport.width) : viewport.width;
@@ -22,21 +28,16 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
     const next = clampEditorWindowPosition({ x: candidate.left, y: candidate.top - top }, size, { width, height: bottom - top }, edgeMargin);
     return { left: Math.max(bounds.left, Math.min(bounds.right - size.width, next.x)), top: next.y + top, ...size };
   };
-  const placed = clamp(preview || frame);
+  const placed = clamp(frame);
   const edges = resizeEdges || (fitContentHeight ? ['e', 'w'] : null);
   const resized = (start, edge, delta) => resizeSpaceWindow(start, edge, delta, { width: minimumWidth, height: minimumHeight }, bounds);
   const release = drag => { if (drag?.element.hasPointerCapture(drag.id)) drag.element.releasePointerCapture(drag.id); };
-  const finish = (cancelled, event) => {
+  const finish = cancelled => {
     const drag = gesture.current;
     if (!drag) return;
     gesture.current = null;
-    if (cancelled && !drag.deferred) setFrame(drag.frame);
+    if (cancelled) setFrame(drag.frame);
     release(drag);
-    const docked = !drag.edge && onMoveEnd?.(cancelled, event);
-    if (drag.deferred) {
-      setPreview(null);
-      if (!cancelled && drag.next && !docked) setFrame(drag.next);
-    }
   };
   latest.current = { finish, clamp, setFrame };
 
@@ -114,12 +115,9 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
     // Pointer resizing must stay invisible, even after keyboard resizing left
     // this same target focused. Tab can still reveal the keyboard resize target.
     if (edge) { event.preventDefault(); event.currentTarget.blur(); }
-    // A docked tool drags out at its floating size. Authored frames commit on release.
-    const preferred = !edge && floatingFrame ? floatingFrame : frame;
-    const start = !edge && floatingFrame ? { ...placed, width: preferred.width, height: preferred.height } : placed;
-    gesture.current = { id: event.pointerId, element: event.currentTarget, x: event.clientX, y: event.clientY, frame: preferred, start, edge, deferred: deferFrameChange?.(edge) };
+    gesture.current = { id: event.pointerId, element: event.currentTarget,
+      x: event.clientX, y: event.clientY, frame, start: placed, edge };
     event.currentTarget.setPointerCapture(event.pointerId);
-    if (!edge) onMoveStart?.(event);
     // The title button keeps native pointer-versus-keyboard focus behavior.
   };
   const move = event => {
@@ -127,17 +125,14 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
     if (!drag || event.pointerId !== drag.id) return;
     event.stopPropagation();
     const delta = { x: event.clientX - drag.x, y: event.clientY - drag.y };
-    if (drag.deferred && !drag.edge && !drag.next && Math.hypot(delta.x, delta.y) < 6) return;
-    const next = drag.edge ? resized(drag.start, drag.edge, delta) : clamp({ ...drag.start, left: drag.start.left + delta.x, top: drag.start.top + delta.y });
-    if (drag.deferred) {
-      drag.next = drag.edge ? next : { ...drag.frame, left: next.left, top: next.top };
-      setPreview(drag.next);
-    } else setFrame(next);
-    if (!drag.edge) onMove?.(event);
+    setFrame(drag.edge
+      ? resized(drag.start, drag.edge, delta)
+      : clamp({ ...drag.start, left: drag.start.left + delta.x, top: drag.start.top + delta.y }));
   };
   const end = (event, cancelled) => {
     if (event.pointerId !== gesture.current?.id) return;
-    event.stopPropagation(); finish(cancelled, event);
+    event.stopPropagation();
+    finish(cancelled);
   };
   const key = (event, edge = null) => {
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
@@ -148,7 +143,9 @@ export default function ToolPanel({ label, title, titleContent, moveLabel, heade
       : clamp({ ...placed, left: placed.left + delta[0] * step, top: placed.top + delta[1] * step }));
   };
 
-  const renderMoveHandle = (content = titleContent || title, className = 'space-tool-panel-grip') => (
+  const renderMoveHandle = (content = titleContent || title, className = 'space-tool-panel-grip') => !movable
+    ? <span className={className}>{content}</span>
+    : (
     <button type="button" className={className} aria-label={moveLabel || `Move ${title} panel`}
       title="Drag to move; use arrow keys when focused" onKeyDown={event => key(event)} onPointerDown={event => begin(event)} onPointerMove={move}
       onPointerUp={event => end(event, false)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}>{content}</button>

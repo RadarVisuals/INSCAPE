@@ -21,6 +21,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
+  const navigatorPreference = editorPreferences.section('navigator');
+  const navigatorOpen = useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
   const measuredTop = useRef(0);
   const { setNavigationTop } = useSpaceView();
@@ -95,6 +97,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       check('Layers', 'Layers', artworkLayersOpen, onToggleLayers),
       check('Inspector', 'Inspector', toolIsVisible(layout, 'Inspector'),
         () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
+      check('navigator', 'Navigator', navigatorOpen, () => navigatorPreference.update(!navigatorOpen)),
     ],
   };
   return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-studio-overlay data-space-selection-tools>
