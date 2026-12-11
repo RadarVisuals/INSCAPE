@@ -76,7 +76,7 @@ export function applyCompositionStarter(value, id) {
   if (!starter) throw new Error('Choose an available start.');
   let next = placeCompositionLayout(value, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index]]));
-  next = { ...next, ...starter.page, surfaceOpacity: 0, showFrame: false,
+  next = { ...next, ...starter.page, showFrame: false,
     cells: next.cells.map(cell => {
       const { profileCard: _card, ...rest } = cell;
       return { ...rest, radius: starter.radius, ...(roles.get(cell.id)[4] === 'card' && { profileCard: true }) };

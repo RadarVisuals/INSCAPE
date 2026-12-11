@@ -16,19 +16,18 @@ test('new transparent Composition Text chooses readable ink on the effective cel
 });
 
 
-test('new Text composites transparent cells over the authored frame fill independently of theme', () => {
-  for (const mode of ['dark', 'light']) for (const [surface, ink] of [['#ffffff', '#000000'], ['#000000', '#ffffff']]) {
-    const value = { surface, shapes: [{ id: 'cell', color: '#808080', opacity: 0 }] };
+test('new Text composites transparent cells over the page colour independently of theme', () => {
+  for (const mode of ['dark', 'light']) for (const [page, ink] of [['#ffffff', '#000000'], ['#000000', '#ffffff']]) {
+    const value = { backgroundColor: page, shapes: [{ id: 'cell', color: '#808080', opacity: 0 }] };
     assert.equal(compositionTextDefaults(value, 'cell', mode).appearance.color, ink);
   }
 });
 
 
-test('transparent frame fill chooses new text ink from the page background', () => {
+test('new text ink follows the page colour', () => {
   for (const mode of ['dark', 'light']) {
-    const base = { surface: '#ffffff', surfaceOpacity: 0, backgroundColor: '#001120', shapes: [] };
+    const base = { backgroundColor: '#001120', shapes: [] };
     assert.equal(compositionTextDefaults(base, null, mode).appearance.color, '#ffffff');
-    assert.equal(compositionTextDefaults({ ...base, surfaceOpacity: 1 }, null, mode).appearance.color, '#000000');
     assert.equal(compositionTextDefaults({ ...base, backgroundColor: '#ffffff' }, null, mode).appearance.color, '#000000');
   }
 });

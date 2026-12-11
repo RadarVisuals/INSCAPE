@@ -369,7 +369,6 @@ export function SpaceSession({
                 >
                   <SpaceViewControls
                     bentoLibrary={library}
-                    canvasColor={previewing ? null : spacePreferences.canvasColor}
                     gridSnap={spacePreferences.shortcutSnap}
                     gridSpacing={spacePreferences.gridSpacing}
                     bentoLibraryPreferences={editorPreferences.section('library')}

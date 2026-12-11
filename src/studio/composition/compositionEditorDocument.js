@@ -104,7 +104,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -125,11 +125,11 @@ export function validCompositionArtwork(value, published = false) {
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
     || !validTextModules(value.texts, published)
     || !validArtworkLayers(value.artworkLayers, value, published)
-    || ['surface', 'frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
+    || ['frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
     || Object.hasOwn(value, 'font') && value.font !== null && !ARTICLE_FONTS.some(font => font.id === value.font)
     || Object.hasOwn(value, 'texture') && value.texture !== null && !validPageTexture(value.texture)
-    || ['surfaceOpacity', 'frameOpacity'].some(key => Object.hasOwn(value, key) && !number(value[key], 0, 1))
+    || Object.hasOwn(value, 'frameOpacity') && !number(value.frameOpacity, 0, 1)
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'
     || Object.hasOwn(value, 'innerLines') && value.innerLines !== null && !validCompositionInnerLines(value.innerLines)

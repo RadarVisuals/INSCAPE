@@ -14,7 +14,7 @@ export function compositionBentoSettings(value) {
     area.left + area.width - r.left - r.width, area.top + area.height - r.top - r.height]))));
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
   return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
-    surfaceOpacity: value.surfaceOpacity ?? 1, frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, surface: value.surface ?? null, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
+    frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
     font: value.font ?? null, texture: value.texture ?? null,
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
@@ -97,7 +97,7 @@ export function setCompositionBentoSettings(value, settings) {
   if (typeof next.showFrame !== 'boolean') throw new Error('Choose whether to show the outer frame.');
   if (next.innerLines !== null && !validCompositionInnerLines(next.innerLines)) throw new Error('Choose valid Stroke settings for the inner lines.');
   const appearance = { showFrame: next.showFrame, ...(Object.hasOwn(settings, 'innerLines') ? { innerLines: next.innerLines } : {}) };
-  for (const key of ['surface', 'frameColor', 'backgroundColor']) {
+  for (const key of ['frameColor', 'backgroundColor']) {
     if (next[key] !== null && (typeof next[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(next[key]))) throw new Error('Choose a valid six-digit hex color.');
     if (Object.hasOwn(settings, key)) appearance[key] = next[key];
   }
@@ -107,10 +107,10 @@ export function setCompositionBentoSettings(value, settings) {
   if (Object.hasOwn(settings, 'texture')) appearance.texture = next.texture;
   if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Grid radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
-  for (const [key, label] of [['surfaceOpacity', 'Grid background'], ['frameOpacity', 'Grid outline']]) {
-    if (!Number.isFinite(next[key]) || next[key] < 0 || next[key] > 1) throw new Error(`${label} opacity must be between 0 and 100%.`);
-    if (Object.hasOwn(settings, key)) appearance[key] = next[key];
+  if (!Number.isFinite(next.frameOpacity) || next.frameOpacity < 0 || next.frameOpacity > 1) {
+    throw new Error('Grid outline opacity must be between 0 and 100%.');
   }
+  if (Object.hasOwn(settings, 'frameOpacity')) appearance.frameOpacity = next.frameOpacity;
   const targetArea = { ...area, width: next.width, height: next.height };
   if (!validCanvasArea(targetArea)) throw new Error('This size extends beyond the canvas editing limits.');
   // Appearance changes do not round or relayout authored rectangles.

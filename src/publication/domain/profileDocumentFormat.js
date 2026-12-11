@@ -84,8 +84,6 @@ function encodeCanvas(content) {
   if (has(content, 'backgroundColor')) canvas.background = content.backgroundColor;
   if (has(content, 'font')) canvas.font = content.font;
   if (has(content, 'texture')) canvas.texture = clone(content.texture);
-  const surface = { ...(has(content, 'surface') && { color: content.surface }), ...(has(content, 'surfaceOpacity') && { opacity: content.surfaceOpacity }) };
-  if (Object.keys(surface).length) canvas.surface = surface;
   const border = { ...(has(content, 'showFrame') && { visible: content.showFrame }), ...(has(content, 'frameColor') && { color: content.frameColor }),
     ...(has(content, 'frameOpacity') && { opacity: content.frameOpacity }), ...(has(content, 'frameRadius') && { radius: content.frameRadius }) };
   if (Object.keys(border).length) canvas.frame = border;
@@ -101,11 +99,6 @@ function decodeCanvas(canvas, content) {
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
   if (has(canvas, 'font')) content.font = canvas.font;
   if (has(canvas, 'texture')) content.texture = clone(canvas.texture);
-  if (canvas.surface) {
-    object(canvas.surface, 'canvas.surface');
-    if (has(canvas.surface, 'color')) content.surface = canvas.surface.color;
-    if (has(canvas.surface, 'opacity')) content.surfaceOpacity = canvas.surface.opacity;
-  }
   if (canvas.frame) {
     object(canvas.frame, 'canvas.frame');
     if (has(canvas.frame, 'visible')) content.showFrame = canvas.frame.visible;

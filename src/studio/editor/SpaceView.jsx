@@ -46,7 +46,6 @@ const CompositionBentoEditor = lazy(() => import('../composition/CompositionBent
 export function SpaceViewControls({
   hostRef,
   bentoLibrary,
-  canvasColor,
   gridSnap,
   gridSpacing,
   bentoLibraryPreferences,
@@ -437,7 +436,7 @@ export function SpaceViewControls({
       )}
       {(!disabled || exiting) && (
         <>
-          <CanvasArea hostRef={hostRef} canvasColor={canvasColor} />
+          <CanvasArea hostRef={hostRef} />
           {renderMenuBar && <SpaceFrame />}
           {objectPicker.element}
           {moveError && (

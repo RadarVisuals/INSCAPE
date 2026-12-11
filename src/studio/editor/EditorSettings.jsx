@@ -21,7 +21,7 @@ function CheckControl({ checked, disabled = false, label, onChange }) {
 }
 
 export default function EditorSettings({ profileAddress: profile, onClose,
-  onSpacePreferencesChange, phase, spacePreferences, canvasPreferences = spacePreferences, onCanvasColorChange = canvasColor => onSpacePreferencesChange({ canvasColor }), canvasGuides = true }) {
+  onSpacePreferencesChange, phase, spacePreferences, canvasGuides = true }) {
   const signalSettings = useSignalStore((state) => state.settings);
   const signalProfile = useSignalStore((state) => state.profileAddress);
   const signalPersistenceError = useSignalStore((state) => state.persistenceError);
@@ -35,16 +35,6 @@ export default function EditorSettings({ profileAddress: profile, onClose,
       <button aria-label="Close Settings" className="space-tool-panel-close" onClick={onClose} title="Close Settings" type="button"><X /></button>
     </header>
     <div className="studio__settings-body">
-    {canvasPreferences && <section className="studio__settings-section studio__settings-theme"><header><strong>Studio</strong></header>
-      <div className="studio-canvas-color"><label htmlFor="studio-canvas-color">Canvas color</label>
-        <span className="studio__settings-color">
-          <input id="studio-canvas-color" type="color" ref={input => {
-            if (input && !canvasPreferences.canvasColor) input.value = getComputedStyle(input).getPropertyValue('--editor-surround').trim();
-          }} value={canvasPreferences.canvasColor || '#000000'} onChange={event => onCanvasColorChange(event.target.value)} />
-          <button type="button" aria-label="Reset canvas color" disabled={!canvasPreferences.canvasColor} onClick={() => onCanvasColorChange(null)}>Auto</button>
-        </span>
-      </div>
-    </section>}
     {profile && <section className="studio__settings-section"><header><strong>Activity</strong></header>
       <div>{SIGNAL_OPTIONS.map(([key, label]) => <CheckControl checked={signalProfile === profile && signalSettings[key]} disabled={signalProfile !== profile} key={key} label={label}
         onChange={(checked) => updateSignalSetting(key, checked, profile)} />)}</div>

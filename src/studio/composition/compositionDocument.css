@@ -1,10 +1,10 @@
 .composition-document-viewport { flex: none; width: 100%; min-width: 0; margin-block: auto; }
-.composition-document-canvas { position: relative; flex: none; width: 100%; min-width: 0; margin-inline: auto; overflow: hidden; isolation: isolate; background: color-mix(in srgb, var(--composition-frame-fill, var(--interface-environment)) var(--composition-frame-fill-opacity, 100%), transparent); }
+.composition-document-canvas { position: relative; flex: none; width: 100%; min-width: 0; margin-inline: auto; overflow: hidden; isolation: isolate; background: var(--interface-environment); }
 .composition-document-canvas[data-show-frame] { outline: var(--composition-frame-outline-width, 1px) solid color-mix(in srgb, var(--composition-frame-line, color-mix(in srgb, currentColor 6%, transparent)) var(--composition-frame-line-opacity, 100%), transparent); outline-offset: calc(-1 * var(--composition-frame-outline-width, 1px)); }
-.composition-document-layer, .composition-document-cell { position: absolute; box-sizing: border-box; min-width: 0; isolation: isolate; }
+.composition-document-layer, .composition-document-cell { position: absolute; box-sizing: border-box; min-width: 0; isolation: isolate; background: var(--interface-environment); }
 /* ShapeSurface owns the fill boundary; clipping it again compounds fractional
    edge alpha. Content keeps its independent rounded scroll clip below. */
-.composition-document-cell { overflow: visible; isolation: isolate; }
+.composition-document-cell { overflow: visible; isolation: isolate; background: var(--interface-environment); }
 .composition-document-cell-surface { position: absolute; inset: 0; }
 .composition-document-cell-content { position: absolute; inset: 0; display: flex; padding: 24px; box-sizing: border-box; overflow: auto; scrollbar-width: none; border-radius: inherit; }
 .composition-document-layer[data-text] { overflow: hidden; overflow-wrap: anywhere; }
@@ -57,7 +57,7 @@
 .composition-slide-status {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.composition-text-reader { font: var(--workflow-type-control, inherit); box-sizing: border-box; width: min(calc(66ch + 64px), calc(100vw - 32px)); max-height: calc(100dvh - 64px); margin: auto; padding: 0; border: 0; overflow: hidden; background: var(--interface-window, #080808); isolation: isolate; }
+.composition-text-reader { font: var(--workflow-type-control, inherit); box-sizing: border-box; width: min(calc(66ch + 64px), calc(100vw - 32px)); max-height: calc(100dvh - 64px); margin: auto; padding: 0; border: 0; overflow: hidden; background: var(--interface-window, #080808); isolation: isolate; background: var(--interface-environment); }
 .composition-text-reader[open] { display: flex; }
 .composition-text-reader::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .composition-reader-surface { position: absolute; inset: 0; pointer-events: none; }

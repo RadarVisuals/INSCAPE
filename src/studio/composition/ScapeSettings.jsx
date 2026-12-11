@@ -122,7 +122,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
     catch (failure) { setError(failure.message); return false; }
   };
   const colorPatch = (key, patch) => ({ ...('color' in patch ? { [key]: patch.color } : {}),
-    ...('opacity' in patch ? { [key === 'surface' ? 'surfaceOpacity' : 'frameOpacity']: patch.opacity } : {}) });
+    ...('opacity' in patch ? { frameOpacity: patch.opacity } : {}) });
   const showInnerLines = visible => {
     const { hidden: _hidden, ...outline } = settings.innerLines ?? { width: 1, color: mode === 'light' ? '#171717' : '#ebece7', opacity: 1 };
     change({ innerLines: visible ? outline : { ...outline, hidden: true } });
@@ -148,8 +148,6 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
           title="Round the outer corners of the grid, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
-          <label className="composition-bento-check" title="The colour field behind the cells. Off lets the page colour show through."><input type="checkbox" checked={settings.surfaceOpacity > 0}
-            onChange={event => change({ surfaceOpacity: event.target.checked ? 1 : 0 })} />Show grid background</label>
           <label className="composition-bento-check"><input type="checkbox" checked={settings.showFrame}
             onChange={event => change({ showFrame: event.target.checked })} />Show grid outline</label>
           <label className="composition-bento-check"><input type="checkbox" checked={Boolean(visibleCompositionInnerLines(settings.innerLines))}
@@ -158,9 +156,8 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
         <fieldset aria-label="Grid colors">
           {[
             ['frameColor', 'Grid outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
-            ['surface', 'Grid background', mode === 'light' ? '#dedbd3' : '#171717'],
           ].map(([key, label, fallback]) => {
-            const color = settings[key] || fallback, opacity = key === 'surface' ? settings.surfaceOpacity : settings.frameOpacity;
+            const color = settings[key] || fallback, opacity = settings.frameOpacity;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,
               onPreview: patch => previewAppearance(patch ? colorPatch(key, patch) : null),
               onChange: patch => change(colorPatch(key, patch)) };

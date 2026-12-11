@@ -1,24 +1,10 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import EditorActivity from '../studio/editor/EditorActivity.jsx';
 import EditorSettings from '../studio/editor/EditorSettings.jsx';
 import useEditorActivity from '../studio/editor/useEditorActivity.js';
-import { createSpacePreferencesStore } from '../studio/editor/spacePreferences.js';
 import './publicUtilityPanel.css';
 
 const titles = { activity: 'Activity', settings: 'Settings' };
-
-function PublicSettings({ profileAddress, onClose }) {
-  const [store] = useState(() => createSpacePreferencesStore({
-    profile: profileAddress, storage: globalThis.localStorage,
-  }));
-  const preferences = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const error = useSyncExternalStore(store.subscribe, store.getError);
-  return <>
-    <EditorSettings profileAddress={profileAddress} onClose={onClose}
-      canvasPreferences={preferences} onCanvasColorChange={canvasColor => store.update(current => ({ ...current, canvasColor }))} />
-    {error && <p role="alert">{error}</p>}
-  </>;
-}
 
 export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
   const dialog = useRef(null);
@@ -33,6 +19,6 @@ export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     {panel === 'activity' && <EditorActivity activity={activity} onClose={onClose} />}
-    {panel === 'settings' && <PublicSettings key={profileAddress} profileAddress={profileAddress} onClose={onClose} />}
+    {panel === 'settings' && <EditorSettings profileAddress={profileAddress} onClose={onClose} />}
   </dialog>;
 }

@@ -477,7 +477,7 @@ test('size, gutter, margin and radius refit the closed grid and survive publicat
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, surfaceOpacity: 1, frameOpacity: 1, frameRadius: 0, surface: null, frameColor: null, backgroundColor: null, font: null, texture: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, frameOpacity: 1, frameRadius: 0, frameColor: null, backgroundColor: null, font: null, texture: null });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });
@@ -741,7 +741,7 @@ test('long native text retains a bounded responsive preview and its complete sav
 test('Composition frame colors save atomically with undo, publication, recovery and canvas isolation', () => {
   const { root, scope, storage, edit, fail } = fixture();
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
-  const colors = { frameColor: '#ff5500', surface: '#112233', backgroundColor: '#345678' };
+  const colors = { frameColor: '#ff5500', backgroundColor: '#345678' };
   edit('settings', colors);
   const saved = structuredClone(scope.getComposition());
   assert.deepEqual(saved, { ...before, showFrame: false, ...colors });
@@ -752,7 +752,7 @@ test('Composition frame colors save atomically with undo, publication, recovery 
   assert.ok(validCompositionArtwork(published, true));
   const restored = restoreCompositionEditorDocument(published);
   for (const key of Object.keys(colors)) assert.equal(restored[key], colors[key]);
-  fail(true); assert.throws(() => edit('settings', { surface: '#abcdef' })); fail(false);
+  fail(true); assert.throws(() => edit('settings', { frameColor: '#abcdef' })); fail(false);
   assert.deepEqual(scope.getComposition(), saved);
   for (const key of Object.keys(colors)) for (const invalid of ['red', '#abc', '#12345678', 123, ['#abcdef']]) {
     assert.throws(() => edit('settings', { [key]: invalid }));
@@ -763,9 +763,9 @@ test('Composition frame colors save atomically with undo, publication, recovery 
   assert.deepEqual(reopened.getComposition(), saved);
   reopened.generateCellLayout(COMPOSITION_LAYOUT_DEFAULTS, 15, reopened.getGeneration());
   for (const key of Object.keys(colors)) assert.equal(reopened.getComposition()[key], colors[key]);
-  reopened.editBento('settings', [{ surface: null, frameColor: null, backgroundColor: null }], reopened.getGeneration());
-  assert.equal(reopened.getComposition().surface, null);
-  assert.ok(reopened.undo()); assert.equal(reopened.getComposition().surface, colors.surface);
+  reopened.editBento('settings', [{ frameColor: null, backgroundColor: null }], reopened.getGeneration());
+  assert.equal(reopened.getComposition().frameColor, null);
+  assert.ok(reopened.undo()); assert.equal(reopened.getComposition().frameColor, colors.frameColor);
   reopened.release();
 });
 
@@ -800,27 +800,27 @@ test('outer frame radius is independent of cell radii and survives history, stor
 });
 
 
-for (const opacityKey of ['surfaceOpacity', 'frameOpacity']) test(`${opacityKey} preserves geometry and saves transparent and partial appearance`, () => {
+for (const opacityKey of ['frameOpacity']) test(`${opacityKey} preserves geometry and saves transparent and partial appearance`, () => {
   const { root, scope, storage, edit, fail } = fixture();
-  edit('settings', { surface: '#ffffff', frameColor: '#ff5500', backgroundColor: '#001120', frameRadius: 32 });
+  edit('settings', { frameColor: '#ff5500', backgroundColor: '#001120', frameRadius: 32 });
   const before = structuredClone(scope.getComposition()), canvases = structuredClone(root.getDraft().compositions);
-  for (const surfaceOpacity of [0, .35, 1]) {
-    edit('settings', { [opacityKey]: surfaceOpacity });
+  for (const opacity of [0, .35, 1]) {
+    edit('settings', { [opacityKey]: opacity });
     const saved = structuredClone(scope.getComposition());
-    assert.deepEqual(saved, { ...before, [opacityKey]: surfaceOpacity });
+    assert.deepEqual(saved, { ...before, [opacityKey]: opacity });
     assert.deepEqual(root.getDraft().compositions, canvases);
     assert.ok(scope.undo()); assert.ok(scope.redo()); assert.deepEqual(scope.getComposition(), saved);
     const published = projectCompositionEditorDocument(saved);
     assert.ok(validCompositionArtwork(published, true));
-    assert.equal(restoreCompositionEditorDocument(published)[opacityKey], surfaceOpacity);
+    assert.equal(restoreCompositionEditorDocument(published)[opacityKey], opacity);
   }
   edit('settings', { [opacityKey]: 0 });
   const transparent = structuredClone(scope.getComposition());
   fail(true); assert.throws(() => edit('settings', { [opacityKey]: .5 })); fail(false);
   assert.deepEqual(scope.getComposition(), transparent);
-  for (const surfaceOpacity of [-1, 1.01, null, '0', Infinity, NaN]) {
-    assert.throws(() => edit('settings', { [opacityKey]: surfaceOpacity }));
-    assert.equal(validCompositionArtwork({ ...transparent, [opacityKey]: surfaceOpacity }), false);
+  for (const opacity of [-1, 1.01, null, '0', Infinity, NaN]) {
+    assert.throws(() => edit('settings', { [opacityKey]: opacity }));
+    assert.equal(validCompositionArtwork({ ...transparent, [opacityKey]: opacity }), false);
   }
   scope.release();
   const reopened = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
