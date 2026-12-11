@@ -13,7 +13,7 @@ import { cellLayerOutline } from '../editor/spaceLayerOutline.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { layerIds, layerMembers } from '../saving/domain/artworkLayers.js';
 import { validCompositionArtwork as validComposition, projectCompositionEditorDocument as projectComposition } from './compositionEditorDocument.js';
-import { addTextModule, saveTextModuleResult, changeTextFrames } from '../text/textSession.js';
+import { addTextModule, saveTextModuleResult } from '../text/textSession.js';
 import { createCompositionExample } from './compositionExample.js';
 import { editCanvasGroups } from '../saving/canvasGroupSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
@@ -577,22 +577,6 @@ test('native Text retry merges into the latest saved Composition without overwri
   assert.deepEqual(profileFields(root.getSnapshot()), profileFields(canvas)); scope.release();
 });
 
-
-test('linked and paginated Text retain their content and history in the same composition', () => {
-  const { scope, storage } = fixture(), cell = rectangle(scope);
-  scope.turnShapeIntoCell(cell);
-  const id = addTextModule(scope, profile), expected = scope.getSnapshot().texts.find(item => item.id === id);
-  const before = scope.getSnapshot(), presentation = before.canvas.texts.find(item => item.id === id);
-  const frames = [{ id: 'text-frame:continued', frame: { left: 500, top: 100, width: 400, height: 300 } }];
-  changeTextFrames(scope, profile, expected, presentation, frames);
-  assert.deepEqual(scope.getSnapshot().canvas.texts.find(item => item.id === id).frames, frames);
-  assert.equal(saveTextModuleResult(scope, profile, expected, { ...expected, pagination: 'pages' }).saved, true);
-  const saved = scope.getSnapshot();
-  assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getSnapshot(), before);
-  assert.ok(scope.redo()); assert.ok(scope.redo()); assert.deepEqual(scope.getSnapshot(), saved);
-  assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getSnapshot(), saved);
-  scope.release();
-});
 
 test('Cell edit failures retain their reason and unsaved Text without changing history', () => {
   const { scope, root, canvas, fail } = fixture({ earlyRead: true }), cell = rectangle(scope);

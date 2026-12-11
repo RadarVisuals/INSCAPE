@@ -1,7 +1,6 @@
 // @ts-check
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { spaceMemberIds } from '../saving/domain/canvasGroups.js';
-import { artworkWindowIds } from '../saving/domain/artworkLayers.js';
 import { clampSpaceMove, identitySpaceTransform } from '../../canvas/spaceViewScale.js';
 
 /** @typedef {import('../../types/studio.js').WindowId} WindowId */
@@ -18,9 +17,9 @@ import { clampSpaceMove, identitySpaceTransform } from '../../canvas/spaceViewSc
 export function createSpaceMoveOperation({
   origin, selection, registry, geometry, transforms, setTransforms, reportError,
 }) {
-  const { content, layers, selectedIds } = selection;
+  const { layers, selectedIds } = selection;
   const blocks = layers.flatMap(layer => typeof layer === 'string' ? []
-    : [/** @type {WindowId[]} */ (artworkWindowIds(content, layer.children))]);
+    : [/** @type {WindowId[]} */ (layer.children)]);
   const ids = [...new Set([
     ...selection.ids,
     ...blocks.flatMap(windows => windows.every(id => selectedIds.includes(id))
@@ -78,8 +77,7 @@ export function createSpaceMoveOperation({
           /** @type {{id: WindowId, position?: Position, window?: Position} | undefined} */
           const saved = /** @type {const} */ (['texts', 'imageModules', 'shapes']).flatMap(
             /** @returns {{id: WindowId, position?: Position, window?: Position}[]} */ key => presentation?.[key] || [])
-            .find(item => item.id === id)
-            || presentation?.texts?.flatMap(text => text.frames || []).find(frame => frame.id === id);
+            .find(item => item.id === id);
           const frame = registrations[index]?.current || saved?.position || saved?.frame;
           if (!frame || !transform || (!transform.x && !transform.y)) return [];
           return [{ id, from: frame, left: frame.left + transform.x / transform.scale,

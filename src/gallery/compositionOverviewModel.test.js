@@ -14,14 +14,13 @@ test('preview uses saved origin, open frames, artwork and authored layer order w
   draft.canvas = { ...createDefaultCanvasLayout(), area: { left: -100, top: -50, width: 800, height: 600 },
     shapes: [{ id: 'shape:a', open: true, frame: { left: -80, top: 0, width: 200, height: 100 } }, { id: 'shape:closed', open: false }],
     imageModules: [{ id: 'image:a', open: true, position: { left: 100, top: 80 } }],
-    texts: [{ id: 'text:a', open: true, frame: { left: 200, top: 150, width: 200, height: 250 }, frames: [{ id: 'text-frame:a', frame: { left: 400, top: 150, width: 200, height: 250 } }] }] };
+    texts: [{ id: 'text:a', open: true, frame: { left: 200, top: 150, width: 200, height: 250 } }] };
   const before = structuredClone(draft), result = compositionOverviewModel(draft);
   assert.doesNotMatch(result.contains, /Display/);
   assert.deepEqual(result.area, draft.canvas.area);
   assert.deepEqual(result.items.map(item => item.id), ['image:a', 'shape:a', 'text:a']);
   assert.deepEqual(result.items[0].frame, { left: 100, top: 80, width: 120, height: 80 });
   assert.deepEqual(result.items[0].source.crop, draft.imageModules[0].artwork.crop);
-  assert.deepEqual(result.items[2].source.frames, draft.canvas.texts[0].frames);
   assert.equal(result.items[2].source.article, draft.texts[0].article);
   assert.deepEqual(draft, before);
 });

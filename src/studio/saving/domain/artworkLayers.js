@@ -43,12 +43,6 @@ export function changesLockedArtwork(before, next) {
       || owner(before) !== owner(next) || !equal(cell(before), cell(next));
   });
 }
-export function artworkModuleId(draft, id) {
-  return draft?.canvas?.texts?.find(text => text.frames?.some(frame => frame.id === id))?.id || id;
-}
-export function artworkWindowIds(draft, ids) {
-  return ids.flatMap(id => [id, ...(draft?.canvas?.texts?.find(text => text.id === id)?.frames || []).map(frame => frame.id)]);
-}
 export function validArtworkLayers(layers, draft, publicOnly = false) {
   if (!Array.isArray(layers)) return false;
   const available = new Set(artworkRecords(draft).map(item => item.id)), seen = new Set(), groups = new Set();

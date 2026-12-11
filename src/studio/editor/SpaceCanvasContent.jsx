@@ -3,7 +3,7 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import './spaceCanvasContent.css';
-import { artworkModuleId, layerIds } from '../saving/domain/artworkLayers.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
 import { slideOf, slideIndex } from '../composition/cellSlides.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { editorCellClip, transformedCellWindow } from '../composition/editorCellGeometry.js';
@@ -40,12 +40,12 @@ export default function SpaceCanvasContent({ children, suspended = false }) {
       ? cell.members.filter(id => slideOf(cell, id) !== slideIndex(cell, slidePositions)) : []));
     const update = () => {
       for (const [id, element] of entries) {
-        const moduleId = artworkModuleId(content, id), index = order.indexOf(moduleId);
+        const index = order.indexOf(id);
         if (index < 0 || !node.current?.contains(element)) continue;
         element.setAttribute('data-space-artwork', '');
         // At most 64 artwork modules; host controls begin above this band.
         element.style.setProperty('--artwork-order', String(index + 1));
-        element.toggleAttribute('data-editor-hidden', editorHiddenIds?.includes(moduleId) || offSlide.has(moduleId));
+        element.toggleAttribute('data-editor-hidden', editorHiddenIds?.includes(id) || offSlide.has(id));
       }
     };
     update(); return subscribe(update);
@@ -77,8 +77,7 @@ export default function SpaceCanvasContent({ children, suspended = false }) {
       const frame = id => transformedCellWindow(frames.get(id)?.current, transforms[id]);
       for (const [id, element] of entries) {
         if (!node.current?.contains(element)) continue;
-        const moduleId = artworkModuleId(content, id);
-        const cell = cells.find(value => value.members.includes(moduleId));
+        const cell = cells.find(value => value.members.includes(id));
         // Inspection stays viewport-owned; ordinary cell paint is clipped by
         // its owner's native window, regardless of temporary editor focus.
         const clip = cell && cell.clipContent !== false && !presentationTransforms?.[id] && !element.hasAttribute('data-svg-inspection')

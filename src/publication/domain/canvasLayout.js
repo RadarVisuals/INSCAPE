@@ -57,20 +57,12 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
   }
   if (Object.hasOwn(value, 'texts')) {
     if (!Array.isArray(value.texts) || value.texts.length > MAX_TEXT_MODULES) return false;
-    const ids = new Set(), frameIds = new Set();
+    const ids = new Set();
     for (const item of value.texts) {
       const inCell = cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(item?.id));
       const limits = inCell ? CELL_TEXT_WINDOW_LIMITS : TEXT_WINDOW_LIMITS;
-      if (!exact(item, ['id', 'open', 'frame'], ['frames']) || !TEXT_ID.test(item.id) || ids.has(item.id)
+      if (!exact(item, ['id', 'open', 'frame']) || !TEXT_ID.test(item.id) || ids.has(item.id)
         || typeof item.open !== 'boolean' || !validFrame(item.frame, limits.minimumWidth, limits.minimumHeight)) return false;
-      if (item.frames !== undefined) {
-        if (!Array.isArray(item.frames) || !item.frames.length || item.frames.length > 7) return false;
-        for (const frame of item.frames) {
-          if (!exact(frame, ['id', 'frame']) || !/^text-frame:[A-Za-z0-9_-]{1,80}$/u.test(frame.id)
-            || frameIds.has(frame.id) || !validFrame(frame.frame, TEXT_WINDOW_LIMITS.minimumWidth, TEXT_WINDOW_LIMITS.minimumHeight)) return false;
-          frameIds.add(frame.id);
-        }
-      }
       ids.add(item.id);
     }
   }

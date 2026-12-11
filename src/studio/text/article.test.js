@@ -249,7 +249,7 @@ test('title alignment, title colour and inline colours survive save, publication
   for (const titleAlignment of ['left', 'center', 'right']) {
     const f = fixture(); addTextModule(f.store, profile);
     const original = f.store.getDraft().texts[0], article = structuredClone(old);
-    Object.assign(article.appearance, { titleAlignment, titleColor: '#ff8800', columns: 3, columnGap: 32 });
+    Object.assign(article.appearance, { titleAlignment, titleColor: '#ff8800' });
     article.content.content[0].content = [
       { type: 'text', text: 'Coloured', marks: [{ type: 'textStyle', attrs: { fontFamily: null, color: '#9876ff' } }] },
       { type: 'text', text: 'Coloured font', marks: [{ type: 'textStyle', attrs: { fontFamily: 'Inscape Article Literata', color: '#ab12ef' } }] },
@@ -263,8 +263,9 @@ test('title alignment, title colour and inline colours survive save, publication
     assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
   }
   for (const titleAlignment of [null, 'justify', 1, {}]) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, titleAlignment } }));
-  for (const columns of [null, 0, 4, 1.5, '2']) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, columns } }));
-  for (const columnGap of [null, -1, 129, '24']) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, columnGap } }));
+  for (const removed of [{ columns: 2 }, { writingDirection: 'stacked' }, { transform: { quarterTurns: 1, mirrorX: false, mirrorY: false } }]) {
+    assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, ...removed } }), 'removed text options are rejected');
+  }
   for (const color of [null, 'red', '#fff', 'url(https://example.com)', 123]) {
     assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, titleColor: color } }));
     const invalid = structuredClone(old);

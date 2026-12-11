@@ -8,7 +8,7 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { sameCreationCamera, spaceCreationPlacement } from './spaceCreationGeometry.js';
 import { isSpaceBackground } from '../../canvas/useSpacePan.js';
-import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.js';
+import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
 import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
@@ -153,7 +153,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       || Boolean(historyBlocked), reason: cells.cells.length > 0 ? 'Split a cell to add one' : undefined }] : []), ...commands].map(adapt);
   const shapeCommands = addCommands.filter(command => isShapeCommand(command.id))
     .map(command => command.id === 'shape' ? { ...command, shortcut: 'R' } : command);
-  const selectedId = view.selection.length === 1 ? artworkModuleId(view.content, view.selection[0]) : null;
+  const selectedId = view.selection.length === 1 ? view.selection[0] : null;
   const selectedKind = selectedId && (cells?.cells.some(cell => cell.id === selectedId) ? 'cell'
     : artworkRecords(view.content).find(item => item.id === selectedId)?.key);
   const sections = { cell: ['Cell', 'Contents', 'Color', 'FX'], texts: ['Text', 'Transform', 'Color'],

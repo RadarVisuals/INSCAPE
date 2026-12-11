@@ -10,17 +10,14 @@ import { useSpaceHostView, spaceModuleTransform, useArtworkOpener, useClosedArtw
 import { useEditorCellLayout } from '../composition/EditorCellsContext.jsx';
 import { CellPositionButton } from '../composition/EditorCellPositionControls.jsx';
 import { transformedCellWindow } from '../composition/editorCellGeometry.js';
-import { clampSpacePosition } from '../editor/spaceGeometry.js';
 import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { textAppearance, textOutputStyle, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
-import { saveTextModuleResult, prepareTextResize, changeTextFrames, duplicateTextModule } from './textSession.js';
+import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
+import { saveTextModuleResult, prepareTextResize, duplicateTextModule } from './textSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { TextToolsContent } from './TextTools.jsx';
 import { SharedTextToolsProvider, SharedTextToolsContent, SharedTextToolsInspectorContent, useSharedTextTools } from './SharedTextTools.jsx';
 import { restoreTextToolsView } from './sharedTextToolsState.js';
-import LinkedTextWindow, { TextFrameLinks } from './LinkedTextFrames.jsx';
-import { useArticleFlow } from './TextFrame.jsx';
 import { textRecoveryScope } from './textEditRecovery.js';
 import useTextEditSession from './useTextEditSession.js';
 import '../editor/displayInstruments.css';
@@ -32,7 +29,7 @@ const saveText = (store, scope, expected, next, options) => saveTextModuleResult
 
 const TextInstance = memo(function TextInstance({ record, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, suspended, active, activateModule, toolsOpen, setToolsOpen, savedLayout, windowSnap, onViewChange, initiallyOpenId, canDuplicate }) {
   const onActivate = useCallback(() => activateModule(record.id), [activateModule, record.id]);
-  const { bounds: areaBounds, canvasHost } = useCanvasArea();
+  const { canvasHost } = useCanvasArea();
   const spaceView = useSpaceHostView();
   const cells = useEditorCellLayout();
   const cell = cells?.cells.find(cell => cell.members.includes(record.id));
@@ -46,15 +43,6 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   const [presentation, setPresentation] = useState(() => ({ ...(initialPresentation || createTextPresentation(record.id, index)), ...(initiallyOpenId === record.id ? { open: true } : {}) }));
   useArtworkOpener(record.id, () => setPresentation(current => ({ ...current, open: true })));
   useClosedArtworkLayout(presentation, setPresentation, savedLayout?.texts?.find(item => item.id === record.id));
-  const linked = Boolean(presentation.frames?.length);
-  const [flowEditor, setFlowEditor] = useState(null);
-  const savedFrames = savedLayout?.texts?.find(item => item.id === record.id)?.frames;
-  const savedFramesKey = JSON.stringify(savedFrames || []), previousFramesKey = useRef(savedFramesKey);
-  useEffect(() => {
-    if (previousFramesKey.current === savedFramesKey) return;
-    previousFramesKey.current = savedFramesKey;
-    setPresentation(current => { const next = { ...current }; if (savedFrames?.length) next.frames = savedFrames; else delete next.frames; return next; });
-  }, [savedFramesKey, savedFrames]);
   const mode = store && !view.presented && (!cell || editingCell) ? 'write' : 'read';
   const [paddingPreview, setPaddingPreview] = useState(null);
   const settings = Boolean(store && toolsOpen && active);
@@ -72,22 +60,16 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   const surface = useRef(null), editor = useRef(null);
   const [colourEditor, setColourEditor] = useState(null), [colourTarget, setColourTarget] = useState('default');
   const [colourPreview, setColourPreview] = useState(null);
-  const paginated = working.pagination === 'pages';
   const baseArticle = colourPreview?.source === working ? colourPreview.article : working.article;
   const article = useMemo(() => active && paddingPreview?.source === baseArticle
     ? { ...baseArticle, appearance: { ...textAppearance(baseArticle), padding: paddingPreview.padding } } : baseArticle,
   [active, paddingPreview, baseArticle]);
   const appearance = textAppearance(article);
-  const flow = useArticleFlow(article, [record.id, ...(presentation.frames || []).map(frame => frame.id)]);
-  const { id: miniatureFrame, from: miniatureFrom, to: miniatureTo } = flow.ranges.length > 1 ? flow.ranges[0] : {};
-  useSpaceMiniature(record.id, useMemo(() => ({ kind: 'text', article,
-    range: miniatureFrame ? { id: miniatureFrame, from: miniatureFrom, to: miniatureTo } : null, index: 0 }),
-  [article, miniatureFrame, miniatureFrom, miniatureTo]));
+  useSpaceMiniature(record.id, useMemo(() => ({ kind: 'text', article }), [article]));
   const paintScale = view.scale * (globalThis.devicePixelRatio || 1);
   const parentFrame = cell && transformedCellWindow(savedLayout?.shapes?.find(item => item.id === cell.id)?.frame, spaceView.transforms[cell.id]);
   const textFrame = transformedCellWindow(presentation.frame, spaceView.transforms[record.id]);
-  const transform = article.appearance?.transform;
-  const excerpt = cell && !transform?.quarterTurns && !transform?.mirrorX && !transform?.mirrorY ? {
+  const excerpt = cell ? {
     singleLine: cell.singleLine,
     clipBounds: parentFrame && cell.clipContent !== false ? { left: parentFrame.left - textFrame.left, top: parentFrame.top - textFrame.top,
       right: parentFrame.left + parentFrame.width - textFrame.left, bottom: parentFrame.top + parentFrame.height - textFrame.top } : undefined,
@@ -114,9 +96,9 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     try {
       const resolved = createProfileDocumentAssetResolver([{ ...(asset.assetRecord || asset), id }], { compactContentReference: false })(id, asset.selectedMedia);
       if (resolved.media.type !== 'image') throw new Error('Choose a Library image.');
-      return editor.current.chain().insertArticleArtwork({ asset: resolved, alt: resolved.name || '', caption: '' }, point, flowEditor?.bridge.viewAt(point)).focus().run();
+      return editor.current.chain().insertArticleArtwork({ asset: resolved, alt: resolved.name || '', caption: '' }, point).focus().run();
     } catch (e) { setError(e.message); return false; }
-  }, [edit, editBlocked, presentation.open, mode, flowEditor, setError]);
+  }, [edit, editBlocked, presentation.open, mode, setError]);
   useEffect(() => {
     if (!store || !registerTarget || suspended || !presentation.open || mode !== 'write') return;
     registerTarget(record.id, { get node() { return surface.current; }, label: 'Insert artwork into article', placeAsset: acceptImage });
@@ -126,10 +108,6 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   useEffect(() => { onPresentationChange?.(record.id, presentation); }, [record.id, presentation, onPresentationChange]);
   useEffect(() => () => onPresentationChange?.(record.id, null), [record.id, onPresentationChange]);
   const layout = useCallback(window => setPresentation(current => JSON.stringify(current.frame) === JSON.stringify(window) ? current : { ...current, frame: window }), []);
-  const frameLayout = useCallback((id, window) => setPresentation(current => {
-    if (JSON.stringify(current.frames?.find(frame => frame.id === id)?.frame) === JSON.stringify(window)) return current;
-    return { ...current, frames: current.frames?.map(frame => frame.id === id ? { ...frame, frame: window } : frame) };
-  }), []);
   const [committedFrame, setCommittedFrame] = useState(null);
   const applyGroupFrame = useCallback(frame => { setCommittedFrame(frame); layout(frame); }, [layout]);
   const resizeTarget = useMemo(() => {
@@ -143,19 +121,6 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     };
   }, [store, profileAddress, editBlocked, failed, working, record, applyGroupFrame, setError, limits]);
   const name = article.title || 'Untitled article';
-  const changeFrames = frames => {
-    if (editBlocked || failed) return;
-    try { setPresentation(changeTextFrames(store, profileAddress, edit.getSnapshot().record, presentation, frames, spaceView.getPresentation?.())); setError(''); return true; }
-    catch (error) { setError(error.message); return false; }
-  };
-  const addFrame = after => {
-    const frames = presentation.frames || [], index = frames.findIndex(frame => frame.id === after);
-    if (frames.length >= 7) return;
-    const previous = index < 0 ? presentation.frame : frames[index].frame;
-    const window = { ...previous, ...clampSpacePosition({ left: previous.left + previous.width + 24, top: previous.top }, previous, areaBounds) };
-    const next = [...frames]; next.splice(index + 1, 0, { id: `text-frame:${crypto.randomUUID()}`, frame: window });
-    changeFrames(next);
-  };
   const closeTools = () => { setSettings(false); queueMicrotask(() => toolsTrigger.current?.focus()); };
   const colorTools = (target, compact = false) => <Suspense fallback={<p>Opening Color…</p>}>
     <TextColourTools article={working.article} editor={colourEditor} target={target} compact={compact} onTarget={setColourTarget}
@@ -184,8 +149,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     color: colorTools(colourTarget) });
   return <div className="text-windows" hidden={suspended} data-space-module="text" data-text-id={record.id} data-text-tools-open={settings || undefined}
     style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={onActivate} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}>
-    {store && active && linked && presentation.open && spaceView.subscribe && <TextFrameLinks ids={[record.id, ...presentation.frames.map(frame => frame.id)]} />}
-    {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{(cell || linked) && 'Text'}{linked ? ` · 1/${flow.ranges.length}` : ''}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active} snapToGrid={Boolean(store) && windowSnap}
+    {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{cell && 'Text'}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active} snapToGrid={Boolean(store) && windowSnap}
       frameControls={store && !cell && active && !editBlocked && !failed && <TextPaddingHandles article={baseArticle}
         frame={textFrame} preview={article.appearance?.padding} onPreview={setPaddingPreview}
         onCommit={padding => changeArticle({ ...baseArticle, appearance: { ...textAppearance(baseArticle), padding } })} />}
@@ -205,19 +169,16 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       <div className="text-module-body" ref={surface} onClick={event => {
         if (cell || mode !== 'write' || editBlocked || event.target.closest('[contenteditable],textarea,input,button,a')) return;
         if (event.target.closest('.text-module-scroll') && window.getSelection()?.isCollapsed) editor.current?.commands.focus('end');
-      }} data-text-single-line={cell?.singleLine || undefined} style={textOutputStyle(article, fontPreviewFrame || view.frame || presentation.frame)}>
-          <TextContentPage article={article} paginated={paginated} mode={mode} flow={linked ? flow : null}
+      }} data-text-single-line={cell?.singleLine || undefined}>
+          <TextContentPage article={article} mode={mode}
             defaultOverflow={cell ? 'clip' : 'scroll'} excerpt={excerpt}>
                   {store && <div hidden={mode !== 'write'}><Suspense fallback={<p role="status">Opening editor…</p>}><ArticleEditor sharedColour={sharedColour} titlePlaceholder={false} article={article}
                     quickToolsHost={!failed && !view.presented ? quickToolsHost : null} quickColor={target => colorTools(target, true)}
                     onFitFontPreview={editingCell?.fitText?.includes(record.id) && store?.previewFittedTextFrame ? fitFontPreview : undefined}
-                    onChange={changeArticle} onEditor={setEditor} onFlowEditor={setFlowEditor} flowRange={linked ? flow.ranges[0] : null} controlsHost={controlsHost} disabled={editBlocked || mode !== 'write'} /></Suspense></div>}
+                    onChange={changeArticle} onEditor={setEditor} controlsHost={controlsHost} disabled={editBlocked || mode !== 'write'} /></Suspense></div>}
           </TextContentPage>
       </div>
     </SpaceWindow>}
-    {presentation.open && presentation.frames?.map((frame, index) => <LinkedTextWindow key={frame.id} {...{ frame, article, flow, active, store, resizeTarget, windowSnap, mode, flowEditor }} registerTarget={!editBlocked ? registerTarget : null} acceptImage={acceptImage}
-      index={index + 1} ownerId={record.id} onLayout={frameLayout} onAdd={addFrame} onRemove={id => { if (changeFrames(presentation.frames.filter(frame => frame.id !== id))) queueMicrotask(() => toolsTrigger.current?.focus()); }}
-      onTools={() => { setSettings(true); }} />)}
     {store && !sharedColour && <SharedTextToolsContent targetId={record.id} available={presentation.open && !suspended} label={name} onClose={closeTools}>
       {textControls()}
     </SharedTextToolsContent>}

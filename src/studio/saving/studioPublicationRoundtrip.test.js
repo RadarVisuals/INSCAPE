@@ -63,14 +63,13 @@ test('restoring a changed public cell preserves private member slides, constrain
   assert.doesNotThrow(() => assertValidStudioDraft(local));
 });
 
-test('linked frames and paginated text survive the same public projection and fresh recovery as cells', () => {
+test('public text survives the same public projection and fresh recovery as cells', () => {
   const draft = createStudioDraft(profile, 'grid');
-  for (const [id, pagination] of [['text:linked', undefined], ['text:pages', 'pages']]) {
-    draft.texts.push({ id, article: createArticle(id), visibility: 'PUBLIC', ...(pagination ? { pagination } : {}) });
+  for (const id of ['text:one', 'text:two']) {
+    draft.texts.push({ id, article: createArticle(id), visibility: 'PUBLIC' });
     draft.canvas.texts.push(createTextPresentation(id));
     draft.artworkLayers.push(id);
   }
-  draft.canvas.texts[0].frames = [{ id: 'text-frame:continued', frame: { left: 800, top: 300, width: 400, height: 300 } }];
   const document = publish(draft), recovered = restore(document);
   assert.deepEqual(recovered.canvas.texts, draft.canvas.texts);
   assert.deepEqual(recovered.texts, draft.texts);

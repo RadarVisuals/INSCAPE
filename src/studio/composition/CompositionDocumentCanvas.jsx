@@ -4,11 +4,10 @@ import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
-import { useArticleFlow } from '../text/TextFrame.jsx';
-import { textAppearance, textOutputStyle, textWindowStyle, ARTICLE_FONTS } from '../text/domain/article.js';
+import { textAppearance, textWindowStyle, ARTICLE_FONTS } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
-import { compositionPaintLayout, compositionPaintRectangle, projectCompositionLayout } from './compositionPaintLayout.js';
+import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
 import { CompositionImage } from './CompositionImage.jsx';
 import { compositionModuleWindow, compositionResponsiveLayout, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js';
@@ -24,7 +23,7 @@ const FIT_MINIMUM_WIDTH = 640;
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 
-const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow, flow, flowIndex, paintScale = 1 }) {
+const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow, paintScale = 1 }) {
   if (!item) return null;
   if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
     hideOutline={Boolean(background && visibleCompositionInnerLines(composition.innerLines))} />;
@@ -34,43 +33,18 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
-  const transform = item.article.appearance?.transform;
-  const excerpt = cell && !flow && !item.pagination && !transform?.quarterTurns && !transform?.mirrorX && !transform?.mirrorY;
+  const excerpt = Boolean(cell);
   return <>
     {appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 1px ${appearance.color}` }} />}
     {excerpt ? <CompositionTextPreview article={article} id={id} singleLine={cell.singleLine} onOverflow={reportOverflow}
       clipBounds={cell.clipContent === false ? undefined : { left: cell.frame.left - rect.left, top: cell.frame.top - rect.top,
         right: cell.frame.left + cell.frame.width - rect.left, bottom: cell.frame.top + cell.frame.height - rect.top }} />
-    : <div className="text-module-body" style={textOutputStyle(article, rect)}>
-      <TextContentPage article={article} paginated={!flow && item.pagination === 'pages'} flow={flow} flowIndex={flowIndex} defaultOverflow={cell ? 'clip' : 'scroll'} />
+    : <div className="text-module-body">
+      <TextContentPage article={article} defaultOverflow="scroll" />
     </div>}
   </>;
 });
-
-// Continuations share one article and the same measured flow as Studio. Their
-// authored frames remain separate windows; the public reader stores no copies.
-function TextLayers({ record, composition, rect, sourceRect, projectFrame, render }) {
-  const presentation = composition.canvas.texts.find(item => item.id === record.id);
-  const frames = presentation.frames || [];
-  const flow = useArticleFlow(record.article, [record.id, ...frames.map(frame => frame.id)]);
-  if (!rect) return null;
-  const scale = rect.width / presentation.frame.width;
-  const contentScale = sourceRect.width / presentation.frame.width;
-  return <>{render(rect, record.id, frames.length ? flow : undefined, 0, sourceRect)}
-    {frames.map(({ id, frame: window }, index) => {
-      const source = {
-      left: sourceRect.left + (window.left - presentation.frame.left) * contentScale,
-      top: sourceRect.top + (window.top - presentation.frame.top) * contentScale,
-      width: window.width * contentScale, height: window.height * contentScale,
-      };
-      return render(projectFrame ? projectFrame(source) : {
-        left: rect.left + (window.left - presentation.frame.left) * scale,
-        top: rect.top + (window.top - presentation.frame.top) * scale,
-        width: window.width * scale, height: window.height * scale,
-      }, id, flow, index + 1, source);
-    })}</>;
-}
 
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
@@ -139,12 +113,8 @@ export default function CompositionDocumentCanvas({
   const records = useMemo(() => new Map([...composition.imageModules, ...composition.texts, ...composition.shapes]
     .map(item => [item.id, item])), [composition]);
   const record = id => records.get(id);
-  const projectFrame = source => {
-    const rect = { left: source.left * paintScale, top: source.top * paintScale,
-      width: source.width * paintScale, height: source.height * paintScale };
-    return layout.gap > 0 ? rect : compositionPaintRectangle(rect, globalThis.devicePixelRatio || 1, origin);
-  };
-  const paintLayer = (id, cell, slide = null, inactive = false, original = layout.windows[id], frameId = id, flow, flowIndex, sourceRect = world.windows[id]) => {
+  const paintLayer = (id, cell, slide = null, inactive = false) => {
+    const original = layout.windows[id], sourceRect = world.windows[id];
     if (!original) return null;
     const parent = cell?.frame, text = id.startsWith('text:');
     const article = text && record(id)?.article;
@@ -162,7 +132,7 @@ export default function CompositionDocumentCanvas({
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
       ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0) : editorCellClip(parent, rect, corner)
       : undefined;
-    return <div key={frameId} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={frameId} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
+    return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: sourceRect.width, height: sourceRect.height, transformOrigin: '0 0', transform: `scale(${paintScale})` }),
@@ -170,12 +140,8 @@ export default function CompositionDocumentCanvas({
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
           id={id} item={record(id)} cell={paintScale === 1 ? cell : worldCells.get(cell?.id)} rect={contentRect}
-          composition={composition} reportOverflow={reportOverflow} flow={flow} flowIndex={flowIndex} /></div>;
+          composition={composition} reportOverflow={reportOverflow} /></div>;
   };
-  const renderLayer = (id, cell, slide, inactive) => id.startsWith('text:')
-    ? <TextLayers key={id} record={record(id)} composition={composition} rect={layout.windows[id]} sourceRect={world.windows[id]} projectFrame={paintScale !== 1 ? projectFrame : undefined}
-      render={(rect, frameId, flow, flowIndex, sourceRect) => paintLayer(id, cell, slide, inactive, rect, frameId, flow, flowIndex, sourceRect)} />
-    : paintLayer(id, cell, slide, inactive);
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
@@ -228,7 +194,7 @@ export default function CompositionDocumentCanvas({
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
                     elsewhere={cell.elsewhere === true} layout={cell.profileLayout} /></Suspense></div></div>}
             </section>
-            {ids.map(id => renderLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
+            {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
               <span aria-hidden="true" className="composition-swipe-glow" data-advance={cell.swipeDirection || 'left'}
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
@@ -248,7 +214,7 @@ export default function CompositionDocumentCanvas({
             </button>}
           </div>;
       })}
-      {layout && freeLayers.map(id => renderLayer(id))}
+      {layout && freeLayers.map(id => paintLayer(id))}
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}

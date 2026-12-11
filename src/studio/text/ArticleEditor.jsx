@@ -15,26 +15,9 @@ import { ArticleSpacing, articleLineToSeparate, selectedBlockSpacing, captureArt
 import { ArticleTextStyle, ArticleTypography, activeArticleFontPreview, articleContentWithFont, previewArticleFont, selectedFont, selectedTypography, selectedCharacterStyle, captureArticleTypography } from './articleTypography.js';
 import TextTypographyInput, { TitleTypographyInput } from './TextTypographyInput.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
-import { ArticleFlowFocus, createArticleFlowEditor } from './articleFlowEditor.js';
 import { insertArticleArtwork, moveArticleArtwork } from './articleArtworkEditing.js';
 import { Bold, Italic, MoveHorizontal, Underline, Strikethrough, Quote, List, ListOrdered, Link, Undo2 as Undo, Redo2 as Redo, AlignLeft, AlignCenter, AlignRight, AlignJustify, X } from 'lucide-react';
 const formattingIcons = { Bold, Italic, Underline, Strikethrough, Quote, Bullets: List, Numbered: ListOrdered, Link, Undo, Redo, 'Align left': AlignLeft, 'Align center': AlignCenter, 'Align right': AlignRight };
-
-export function ContinuationEditor({ controller, article, range, index }) {
-  const host = useRef(null), mounted = useRef(null), currentRange = useRef(range);
-  currentRange.current = range;
-  useLayoutEffect(() => {
-    // Range updates below keep the existing editor view and its selection alive.
-    const item = controller.bridge.create(range.id, host.current, currentRange.current.from ?? 0, currentRange.current.to ?? 0);
-    item.view.setProps({ attributes: { ...controller.editor.view.props.attributes, 'aria-label': `Article text in frame ${index + 1}` } });
-    mounted.current = item;
-    return () => { mounted.current = null; item.dispose(); };
-  }, [controller, range.id, index]);
-  useLayoutEffect(() => { controller.bridge.update(range.id, range.from ?? 0, range.to ?? 0); }, [controller, range.id, range.from, range.to]);
-  return <div className={`text-editor-page${article.appearance?.compact ? ' text-document--compact' : ''}`} style={textContentStyle(article)}>
-    <div className="text-editor-body"><div ref={host} /></div>
-  </div>;
-}
 
 function ArtworkEditor({ node }) {
   return <NodeViewWrapper contentEditable={false} data-drag-handle="" className="text-artwork-editor">
@@ -47,39 +30,21 @@ const Artwork = Node.create({ name: 'artwork', group: 'block', atom: true, dragg
   parseHTML: () => [], renderHTML: () => ['figure', { 'data-inscape-artwork': '' }],
   addNodeView: () => ReactNodeViewRenderer(ArtworkEditor),
 });
-const PageBreak = Node.create({ name: 'pageBreak', group: 'block', atom: true,
-  parseHTML: () => [{ tag: 'div[data-text-page-break]' }],
-  renderHTML: () => ['div', { 'data-text-page-break': '', class: 'text-page-break' }],
-});
-export default function ArticleEditor({ article, onChange, onEditor, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, flowRange, onFlowEditor, sharedColour = false, containerOwned = false, titlePlaceholder = true }) {
-  const [flowBridge] = useState(createArticleFlowEditor);
+export default function ArticleEditor({ article, onChange, onEditor, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, sharedColour = false, containerOwned = false, titlePlaceholder = true }) {
   const latest = useRef({ article, onChange }); latest.current = { article, onChange };
   const fontRequest = useRef(0);
   const [focusedPart, setFocusedPart] = useState(null);
-  flowBridge.configure(Boolean(flowRange), false);
   const [, rerender] = useState(0), [link, setLink] = useState(null), [linkError, setLinkError] = useState('');
   const editor = useEditor({
-    extensions: [...articleExtensions, ArticleTextStyle, FontFamily, Color, Artwork, ArticleAlignment, ArticleSpacing, ArticleTypography, PageBreak, ArticleFlowFocus(flowBridge)],
+    extensions: [...articleExtensions, ArticleTextStyle, FontFamily, Color, Artwork, ArticleAlignment, ArticleSpacing, ArticleTypography],
     content: article.content, editable: !disabled,
-    editorProps: { ...flowBridge.props('first'), attributes: { class: 'text-document text-document-body text-editor-content', 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true',
+    editorProps: { attributes: { class: 'text-document text-document-body text-editor-content', 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true',
       spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' },
-      handleKeyDown: (_view, event) => _view === editor?.view && flowBridge.props('first').handleKeyDown(_view, event),
       handlePaste: pastePlainText },
     onUpdate: ({ editor: current, transaction }) => { if (!transaction.getMeta(COLOUR_PREVIEW)) latest.current.onChange({ ...latest.current.article, content: current.getJSON() }); },
     onSelectionUpdate: () => rerender(n => n + 1), onTransaction: () => rerender(n => n + 1),
   });
-  useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed) return;
-    const disconnect = flowBridge.connect(editor), unregister = flowBridge.register('first', editor.view, 0, editor.state.doc.content.size);
-    onFlowEditor?.({ editor, bridge: flowBridge });
-    return () => { onFlowEditor?.(null); unregister(); disconnect(); };
-  }, [editor, flowBridge, onFlowEditor]);
   useLayoutEffect(() => () => { fontRequest.current += 1; }, [editor, quickToolsHost, disabled, focusedPart]);
-  const hasFlowRange = Boolean(flowRange);
-  useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed) return;
-    flowBridge.update('first', flowRange?.from || 0, flowRange?.to ?? editor.state.doc.content.size); flowBridge.refresh();
-  }, [editor, flowBridge, flowRange?.from, flowRange?.to, hasFlowRange]);
   useEffect(() => { onEditor?.(editor?.isDestroyed ? null : editor); return () => onEditor?.(null); }, [editor, onEditor]);
   // Read/Write and suspension change interaction, not authored content. Tiptap's
   // default update event would otherwise save (and clear recovery) on reopening.
@@ -281,7 +246,7 @@ export default function ArticleEditor({ article, onChange, onEditor, disabled, c
       <button className="workflow-tactile-control" type="button" disabled={disabled} onClick={() => editor.chain().focus().deleteSelection().run()}>Remove artwork</button>
     </section>}
     </>, controlsHost)}
-    <div className={`text-editor-page${appearance.compact ? ' text-document--compact' : ''}`} data-writing-direction={appearance.writingDirection} style={textContentStyle(article, { containerOwned })}
+    <div className={`text-editor-page${appearance.compact ? ' text-document--compact' : ''}`} style={textContentStyle(article, { containerOwned })}
       onFocusCapture={event => { if (quickToolsHost) setFocusedPart(event.target.matches('.text-document-title') ? 'title' : 'body'); }}
       data-title-only={(!titlePlaceholder && Boolean(article.title) && editor.isEmpty) || undefined}>
       {(article.title || !disabled) && <textarea className="text-document-title" aria-label="Article title" placeholder="Title" rows={1}

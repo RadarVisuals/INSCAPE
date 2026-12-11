@@ -8,8 +8,7 @@ export type ShapeId = `shape:${string}`;
 export type TextId = `text:${string}`;
 export type KeeperId = `companion:${string}`;
 export type ModuleId = ImageId | ShapeId | TextId | KeeperId;
-export type TextFrameId = `text-frame:${string}`;
-export type SelectionId = ModuleId | TextFrameId;
+export type SelectionId = ModuleId;
 export type WindowId = SelectionId;
 /** Activation is a single module or no module; selection can contain several windows. */
 export type ModuleActivation = ModuleId | null;
@@ -36,7 +35,6 @@ export interface TextPresentation {
   id: TextId;
   open: boolean;
   frame: Frame;
-  frames?: { id: TextFrameId; frame: Frame }[];
 }
 export interface CanvasLayout {
   lockedLayerIds?: string[];

@@ -1,5 +1,4 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { artworkModuleId } from '../saving/domain/artworkLayers.js';
 import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink, Captions } from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
@@ -153,7 +152,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       if (drawing) cellId = 'shape:' + crypto.randomUUID();
       const block = view.layers.find(layer => layer.children?.includes(cellId));
       const cluster = !edge && view.selection.includes(cellId) && view.selection.length > 1
-        ? [...new Set(view.selection.map(id => artworkModuleId(view.content, id)))] : !edge && block && block.id !== view.editingBlockId ? block.children : [];
+        ? [...new Set(view.selection.map(id => id))] : !edge && block && block.id !== view.editingBlockId ? block.children : [];
       // Cells of a closed grid trade places one at a time; a group stays put.
       if (cluster.length > 1) return;
       if (drawing && origin.cells.length) throw new Error('Split a cell to add one.');

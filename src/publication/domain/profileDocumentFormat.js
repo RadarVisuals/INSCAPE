@@ -159,8 +159,7 @@ function encodeLayer(id, content, assets, links) {
     // `frame` is the place of a layer in the file, so the text's own frame switch is `framed`.
     const style = appearance && (({ frame: framed, ...rest }) => ({ ...clone(rest), ...(has(appearance, 'frame') && { framed }) }))(appearance);
     return { id, type: 'text', open: placed.open, frame: rect(placed.frame),
-      ...(placed.frames && { continuations: placed.frames.map(item => ({ id: item.id, frame: rect(item.frame) })) }),
-      ...(text.pagination && { pagination: text.pagination }), title, font, body: clone(body), ...(style && { style }) };
+      title, font, body: clone(body), ...(style && { style }) };
   }
   const image = find('imageModules');
   if (image) {
@@ -186,10 +185,9 @@ function decodeLayer(layer, content, assets, cells, links) {
   if (type === 'text') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
-    content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font, content: clone(layer.body), ...(appearance && { appearance }) },
-      ...(layer.pagination && { pagination: layer.pagination }) });
-    content.canvas.texts.push({ id, open, frame: frame(box),
-      ...(layer.continuations && { frames: list(layer.continuations, 'continuations').map(item => ({ id: item.id, frame: frame(item.frame) })) }) });
+    content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font,
+      content: clone(layer.body), ...(appearance && { appearance }) } });
+    content.canvas.texts.push({ id, open, frame: frame(box) });
   } else if (type === 'image') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
     const asset = assets.resolve(layer.asset);

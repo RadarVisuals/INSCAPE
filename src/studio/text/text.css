@@ -1,23 +1,8 @@
 @import './fonts.css';
 @import './textTools.css';
 .text-content-viewport { flex: 1; min-height: 0; overflow: hidden; position: relative; }
-.text-authoring-viewport, .text-paged-reader { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.text-authoring-viewport { height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .text-authoring-viewport[hidden] { display: none; }
-.text-page-viewport { flex: 1; min-height: 0; overflow: hidden; perspective: 1000px; }
-.text-page-turn { height: 100%; transform-origin: left center; }
-.text-page-turn[data-turn] { animation: text-page-turn 220ms ease-out; }
-.text-page-turn[data-direction='previous'] { transform-origin: right center; }
-.text-page-track > article.text-document { box-sizing: border-box; width: var(--text-page-width); height: var(--text-page-height); max-width: none; margin: 0; column-count: 1; column-gap: var(--text-page-gap); column-fill: auto; }
-.text-page-track .text-page-break { break-before: column; }
-.text-page-track :is(p, li) { orphans: 2; widows: 2; }
-.text-page-track :is(figure, h1, h2, h3) { break-inside: avoid; }
-.text-page-navigation { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px; height: 30px; font: 12px 'Inscape IBM Plex Sans Condensed'; }
-.text-module-body .text-page-navigation button { border: 0; background: transparent; padding: 0 8px; min-width: 30px; }
-.text-editor-content .text-page-break { border-top: 1px dashed currentColor; margin: 12px 0; }
-.text-editor-content .text-page-break::after { content: 'Page break'; font: 11px 'Inscape IBM Plex Sans Condensed'; }
-.text-page-viewport:focus-visible { outline: 1px solid currentColor; outline-offset: -1px; }
-@keyframes text-page-turn { from { opacity: .25; transform: rotateY(-90deg); } to { opacity: 1; transform: rotateY(0); } }
-@media (prefers-reduced-motion: reduce) { .text-page-turn[data-turn] { animation: none; } }
 .text-windows { color: var(--workflow-ink); font: var(--workflow-type-control); }
 .text-windows .studio__instrument-window { z-index: var(--text-z, 46); }
 .text-windows .studio__instrument-window > .studio__instrument-content { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
@@ -45,26 +30,6 @@
 .text-windows :is(button, input, select, summary):where(:not(.editor-object-toolbar-button)):focus-visible { outline: 2px solid var(--workflow-ink); outline-offset: -2px; }
 .text-document, .text-editor-page { --text-automatic-padding: 24px; max-width: 66ch; margin: 0 auto; padding: var(--text-automatic-padding); font-size: 16px; line-height: var(--text-line-height, 1.65); overflow-wrap: anywhere; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 .text-editor-page .text-document { padding: 0; max-width: inherit; font-family: inherit; font-size: inherit; }
-.text-document-body { column-count: var(--text-columns, auto); column-gap: var(--text-column-gap, 24px); column-fill: balance; }
-/* A composition frame fills down, then across. Focus writing and the page
-   reader remain continuous views of the same complete article. */
-/* Hidden keeps read-only flex articles painted in Chromium. The body itself
-   clips continuation columns, so the frame has no horizontal scroll range. */
-[data-text-frame] { position: relative; overflow: hidden; }
-[data-text-frame] :is(.text-editor-page, article.text-document) { height: var(--text-frame-height); min-height: 0; display: flex; flex-direction: column; }
-[data-text-frame] .text-document-title { flex-shrink: 0; }
-[data-text-frame] .text-editor-body, [data-text-frame] article > .text-document-body { flex: 1; min-height: 0; }
-[data-text-frame] .text-editor-body > div { height: 100%; }
-[data-text-frame] .text-editor-content { height: 100%; min-height: 0; }
-[data-text-frame] .text-document-body { column-fill: auto; overflow: clip; }
-.text-linked-content, .text-flow-visible { height: 100%; min-height: 0; }
-/* Keep the visible article's paint separate from the hidden measuring copy. */
-.text-flow-visible { isolation: isolate; }
-.text-flow-selection { background: Highlight; color: HighlightText; }
-.text-flow-measure { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
-.text-flow-links { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 45; overflow: visible; color: var(--workflow-ink); }
-.text-flow-links line { stroke: currentColor; stroke-width: 1; opacity: .6; }
-.text-flow-links rect { fill: var(--workflow-panel); stroke: currentColor; stroke-width: 1; }
 .text-document-body :is(figure, .text-artwork-editor) { break-inside: avoid; }
 .text-document :is(p, h1, h2, h3, blockquote, figure, ul, ol) { margin: 0 0 1em; }
 .text-document :is(p, h1, h2, h3, figcaption) { white-space: break-spaces; }
@@ -122,17 +87,6 @@
 .text-document--compact { padding: 0; line-height: var(--text-line-height, 1.2); max-width: none; }
 .text-document--compact .text-document { line-height: inherit; max-width: none; }
 .text-document--compact p { margin: 0; }
-.text-module-scroll[data-stacked] { container-type: size; --text-stack-height: 100cqh; }
-:is(.text-editor-page, article.text-document)[data-writing-direction='stacked'] {
-  writing-mode: vertical-lr;
-  text-orientation: upright;
-  inline-size: max-content;
-  max-inline-size: var(--text-stack-height, none);
-  max-width: none;
-  margin: 0;
-  box-sizing: border-box;
-}
-.text-editor-page[data-writing-direction='stacked'] > .text-document-title { width: auto; }
 /* An explicit Composition cell choice; typography and article content stay authored. */
 [data-text-single-line] :is(.text-document, .text-editor-page) { writing-mode: horizontal-tb; inline-size: auto; max-inline-size: none; }
 [data-text-single-line] :is(.text-document-title, .text-editor-content, p, h1, h2, h3, figcaption) { white-space: nowrap; overflow-wrap: normal; }

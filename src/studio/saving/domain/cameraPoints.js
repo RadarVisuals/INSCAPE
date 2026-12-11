@@ -12,12 +12,7 @@ export function cameraPointAnchor(content, follow, getFrame) {
   const groups = Array.isArray(content?.canvasGroups) ? content.canvasGroups : [];
   const group = groups.find(item => item?.id === follow?.groupId);
   if (!Array.isArray(group?.memberIds) || !follow) return null;
-  const texts = Array.isArray(content.canvas?.texts) ? content.canvas.texts : [];
-  const ids = group.memberIds.flatMap(id => {
-    const text = texts.find(item => item?.id === id);
-    return [id, ...(Array.isArray(text?.frames) ? text.frames.map(frame => frame?.id) : [])];
-  });
-  if (!ids.includes(follow.anchorId)) return null;
+  if (!group.memberIds.includes(follow.anchorId)) return null;
   if (group.position) return group.position;
   const live = getFrame?.(follow.anchorId);
   if (live) return { left: live.left, top: live.top };

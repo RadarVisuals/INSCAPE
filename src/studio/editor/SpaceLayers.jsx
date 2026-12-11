@@ -4,7 +4,7 @@ import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
-import { artworkLocked, artworkRecords, artworkModuleId, artworkWindowIds, layerMembers } from '../saving/domain/artworkLayers.js';
+import { artworkLocked, artworkRecords, layerMembers } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { canvasGroupModules, CANVAS_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { cellLayerOutline, spaceLayerOutline } from './spaceLayerOutline.js';
@@ -30,7 +30,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   const records = artworkRecords(content), byId = new Map(records.map(item => [item.id, item]));
   // Arrival retains module tools, not a layer selection or layer commands.
   const selected = view.selectionMode === 'activation' ? []
-    : [...new Set(view.selection.map(id => artworkModuleId(content, id)))].filter(id => byId.has(id));
+    : [...new Set(view.selection.map(id => id))].filter(id => byId.has(id));
   const { outline, blockOwners } = cellLayerOutline(layers, cellOwners);
   const revealIds = [...new Set([
     cellContext?.editingCellId,
@@ -134,7 +134,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   const disclosure = (id, name) => <button type="button" aria-label={`${expanded.includes(id) ? 'Collapse' : 'Expand'} ${name}`} aria-expanded={expanded.includes(id)} onClick={() => toggleExpanded(id)}>{expanded.includes(id) ? <ChevronDown /> : <ChevronRight />}</button>;
   const toggleStack = layer => {
     if (layer.stackPosition) return run({ type: 'unstack', id: layer.id });
-    const frames = artworkWindowIds(content, layer.children).map(id => view.frames.get(id)?.current).filter(Boolean);
+    const frames = layer.children.map(id => view.frames.get(id)?.current).filter(Boolean);
     const origin = spaceSelectionBounds(frames) || areaBounds;
     const position = clampSpacePosition(origin, CANVAS_GROUP_STACK_SIZE, areaBounds);
     return run({ type: 'stack', id: layer.id, position });
@@ -200,7 +200,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           : <>
             {children ? disclosure(id, name) : <span className="space-layer-indent" />}
             <button type="button" className="space-layer-name" aria-label={`Select ${name}`} aria-description={description} title={description ? `${name} · ${description}` : name} aria-pressed={chosen} onClick={event => select(ids, event.shiftKey || event.ctrlKey || event.metaKey, parent || blockOwners.get(id), owningCell)}
-              onDoubleClick={() => view.focusModulesRef.current?.(artworkWindowIds(content, ids))}><LayerThumbnail items={samples.map(sample => byId.get(sample))} /><span>{name}</span></button>
+              onDoubleClick={() => view.focusModulesRef.current?.(ids)}><LayerThumbnail items={samples.map(sample => byId.get(sample))} /><span>{name}</span></button>
             <button type="button" className="space-layer-lock" aria-label={`${locked ? 'Unlock' : 'Lock'} ${name}`} aria-pressed={locked} disabled={transferBlocked} title={locked ? 'Unlock layer' : 'Lock layer'} onClick={() => run({ type: 'lock', ids, lock: !locked })}>{locked ? <Lock /> : <LockOpen />}</button>
             <button type="button" className="space-layer-visibility" aria-label={`${invisible ? 'Show' : 'Hide'} ${name} in editor`} aria-pressed={invisible} title="Show or hide while editing; publication stays unchanged." onClick={() => toggleVisible(visibilityIds)}>{invisible ? <EyeOff /> : <Eye />}</button>
             {isBlock && <button type="button" className="space-layer-stack" disabled={transferBlocked} aria-label={`${layer.stackPosition ? 'Unstack' : 'Stack'} ${name}`}
@@ -245,7 +245,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           <ArtworkOrderControls disabled={!selected.length || Boolean(historyBlocked)} onOrder={direction => run({ type: 'order', ids: selected, direction })} />
           <button type="button" aria-label="Group selected layers" title="Group selected layers" disabled={selected.length < 2 || selected.some(id => layers.some(layer => layer.children?.includes(id)))} onClick={() => setGrouping(true)}><Group /></button>
           <button type="button" aria-label="Ungroup selected group" title="Ungroup; keep all artwork" disabled={!block} onClick={() => run({ type: 'ungroup', id: block.id })}><Ungroup /></button>
-          <button type="button" aria-label="Focus selected layers" title="Focus selected layers" disabled={!selected.length} onClick={() => view.focusModulesRef.current?.(artworkWindowIds(content, selected))}><Scan /></button>
+          <button type="button" aria-label="Focus selected layers" title="Focus selected layers" disabled={!selected.length} onClick={() => view.focusModulesRef.current?.(selected)}><Scan /></button>
         </nav>
         <div className="space-layers-list" aria-label="Artwork layers" data-cell-list={cells.length > 0 || undefined}
           onDragOver={event => {

@@ -6,7 +6,7 @@ import { CANVAS_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { Image, Layers, Monitor, Square, Type, X } from 'lucide-react';
 import SpaceToolPanel from './SpaceToolPanel.jsx';
 import { editCanvasGroups } from '../saving/canvasGroupSession.js';
-import { canvasGroupModules, canvasGroupWindowIds, spaceMemberIds } from '../saving/domain/canvasGroups.js';
+import { canvasGroupModules, spaceMemberIds } from '../saving/domain/canvasGroups.js';
 import './canvasGroups.css';
 import { useCanvasGroupScene, CanvasGroupStacks } from './CanvasGroupScene.jsx';
 
@@ -63,7 +63,7 @@ export default function CanvasGroups({ view, hostRef, positionArtwork, locked, d
   const updateMembers = memberIds => perform({ type: 'members', id: active.id, expected: active, memberIds });
   const selectGroup = group => {
     setActiveId(group.id); setError('');
-    if (!group.position) setSelection(canvasGroupWindowIds(draft, group).filter(id => entries.has(id)));
+    if (!group.position) setSelection(group.memberIds.filter(id => entries.has(id)));
   };
   const reorder = (index, direction) => {
     const members = [...active.memberIds], target = index + direction;

@@ -11,8 +11,7 @@ import { useSpaceInspectionLock } from '../editor/SpaceCamera.jsx';
 export default function CompositionTextReader({ articles, cell, surface, trigger, onClose }) {
   useSpaceInspectionLock();
   const dialog = useRef(null), scroll = useRef(null);
-  const readable = articles.map(article => ({ ...article, appearance: { ...article.appearance, scale: 1, columns: 1,
-    writingDirection: 'horizontal', transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }));
+  const readable = articles.map(article => ({ ...article, appearance: { ...article.appearance, scale: 1 } }));
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal(); scroll.current.focus({ preventScroll: true });
