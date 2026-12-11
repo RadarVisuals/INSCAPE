@@ -1,8 +1,6 @@
 .space-side-dock { position: fixed; z-index: 80; box-sizing: border-box; pointer-events: none; }
 .space-side-dock[data-dock-side='left'] { left: 0; }
 .space-side-dock[data-dock-side='right'] { right: 0; }
-.space-side-dock[data-drop-preview] { z-index: 109; background: color-mix(in srgb, var(--tactile-face) 85%, transparent); outline: 1px solid var(--tactile-ink); outline-offset: -1px; }
-.space-side-dock-hint { padding: 12px; color: var(--tactile-ink); font: var(--workflow-type-control); }
 .space-side-dock-toggle { position: absolute; top: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--editor-muted); cursor: pointer; pointer-events: auto; }
 .space-side-dock[data-dock-side='left'] .space-side-dock-toggle { left: calc(100% + 6px); }
 .space-side-dock[data-dock-side='right'] .space-side-dock-toggle { right: calc(100% + 6px); }

@@ -15,14 +15,12 @@ export function createCompositionTextMeasure() {
         host.inert = true;
         root = createRoot(host);
       }
-      const rotated = article.appearance?.transform?.quarterTurns % 2 === 1;
-      host.style.maxWidth = `${rotated ? cell.height : cell.width}px`;
-      host.style.setProperty('--text-stack-height', `${(rotated ? cell.width : cell.height) / (article.appearance?.scale || 1)}px`);
+      host.style.maxWidth = `${cell.width}px`;
       document.body.append(host);
       try {
         flushSync(() => root.render(<ArticleView article={article} />));
         const { width, height } = host.getBoundingClientRect();
-        return rotated ? { width: height, height: width } : { width, height };
+        return { width, height };
       } finally {
         host.remove();
       }

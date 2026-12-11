@@ -3,6 +3,8 @@ export const slideOf = (cell, id) => (cell.slides || []).findIndex(slide => slid
 export const slideCount = cell => 1 + (cell.slides?.length || 0);
 export const slideKey = cell => cell.swipeLink || cell.id;
 export const slideIndex = (cell, positions) => Math.min(positions[slideKey(cell)] || 0, slideCount(cell) - 1);
+// Whether the page showing already holds work; a work dropped there then opens a new page.
+export const showingPageHolds = (cell, positions) => cell.members.some(id => slideOf(cell, id) === slideIndex(cell, positions));
 // Unit offset of the incoming slide when advancing in the authored direction.
 export const swipeOffsets = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1] };
 export const swipeOffset = cell => swipeOffsets[cell.swipeDirection || 'left'];
@@ -35,11 +37,18 @@ export function editCellSlides(value, id, action, argument, memberId) {
     if (peers.some(item => slideCount(item) >= 32)) throw Error('A cell can contain up to 32 slides.');
     cells = value.cells.map(item => peers.includes(item) ? { ...item, slides: [...(item.slides || []), []] } : item);
   } else if (action === 'remove') {
-    if (peers.some(item => !item.slides || item.slides.at(-1).length)) throw Error('Move the layers off the last slide in each linked cell first.');
+    // Removes one page (the last when none is named) from the cell and its linked cells, once it is empty in each.
+    const index = argument ?? slideCount(cell) - 1;
+    if (!cell.slides || !Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available page.');
+    const holds = item => item.members.some(member => slideOf(item, member) === index);
+    if (peers.some(holds)) throw Error('Delete the works on this page first, in each linked cell.');
     cells = value.cells.map(item => {
       if (!peers.includes(item)) return item;
       const { slides, swipeLink, swipeDirection, ...base } = item;
-      return slides.length === 1 ? base : { ...item, slides: slides.slice(0, -1) };
+      // Page 1 holds the unassigned works, so removing it makes page 2 the new page 1.
+      const kept = index ? slides.filter((_, i) => i + 1 !== index) : slides.slice(1);
+      const captions = item.captions?.filter((_, i) => i !== index);
+      return withCaptions(kept.length ? { ...item, slides: kept } : base, captions);
     });
   } else if (action === 'link') {
     const target = value.cells.find(item => item.id === argument);
@@ -54,6 +63,22 @@ export function editCellSlides(value, id, action, argument, memberId) {
     cells = value.cells.map(item => item === cell ? standalone : item);
   } else throw Error('Unknown slide action.');
   return { ...value, cells: pruneSwipeLinks(cells) };
+}
+// Captions follow their slides; trailing empty lines are dropped.
+export function withCaptions(cell, captions) {
+  const { captions: _old, ...rest } = cell;
+  const kept = (captions || []).slice(0, slideCount(rest));
+  while (kept.length && !kept.at(-1)) kept.pop();
+  return kept.length ? { ...rest, captions: kept } : rest;
+}
+export function setCellCaption(value, id, index, text) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell) throw Error('Choose an available cell.');
+  if (!Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available slide.');
+  const line = String(text).replace(/\s+/gu, ' ').trim();
+  if (line.length > 80) throw Error('Keep a caption to 80 characters.');
+  const captions = Array.from({ length: Math.max(index + 1, cell.captions?.length || 0) }, (_, i) => i === index ? line : cell.captions?.[i] || '');
+  return { ...value, cells: value.cells.map(item => item === cell ? withCaptions(cell, captions) : item) };
 }
 export function pruneSwipeLinks(cells) {
   return cells.map(cell => {

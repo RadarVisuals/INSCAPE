@@ -1,5 +1,5 @@
 // @ts-check
-import { artworkLocked, artworkModuleId } from '../saving/domain/artworkLayers.js';
+import { artworkLocked } from '../saving/domain/artworkLayers.js';
 import { editorCellForModule } from '../composition/editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { spaceModuleTransform } from './SpaceViewContext.js';
@@ -53,7 +53,7 @@ export function createSpaceTransformCommands({
   };
   /** @param {import('../../types/studio.js').TransformCommandView} current @param {import('../../types/studio.js').WindowId[]} ids */
   const lockedSelection = (current, ids) =>
-    ids.some(id => artworkLocked(current.content, artworkModuleId(current.content, id), readCells()?.cells));
+    ids.some(id => artworkLocked(current.content, id, readCells()?.cells));
   /** @param {import('../../types/studio.js').TransformCommandView} current @param {import('../../types/studio.js').WindowId[]} ids */
   const moveOperation = (current, ids) => {
     if (lockedSelection(current, ids)) return null;
@@ -228,7 +228,7 @@ export function createSpaceTransformCommands({
     const generation = current.store?.getGeneration() ?? null;
     const valid = () => operation.valid() && (!current.store || current.store.getGeneration() === generation);
     /** @type {import('../../types/studio.js').WindowId[]} */
-    const memberIds = operation.ids.map(id => artworkModuleId(readView().content, id));
+    const memberIds = operation.ids.map(id => id);
     /** @param {Element[]} hit */
     const targetAt = hit => {
       if (!context) return null;

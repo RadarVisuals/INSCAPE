@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
-import { addTextModule, duplicateTextModule, changeTextFrames, saveTextModuleResult } from './textSession.js';
-import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
+import { addTextModule, duplicateTextModule, saveTextModuleResult } from './textSession.js';
 
 const profile = `0x${'4'.repeat(40)}`;
 function fixture() {
@@ -16,17 +15,14 @@ function fixture() {
   return { store, storage, id, fail: value => { fail = value; } };
 }
 
-test('Text duplication retains the article and independent linked frames in one undoable saved operation', () => {
+test('Text duplication retains the article in one undoable saved operation', () => {
   const { store, storage, id } = fixture();
-  const source = store.getSnapshot().texts[0], layout = store.getSnapshot().canvas;
-  changeTextFrames(store, profile, source, layout.texts[0], [{ id: 'text-frame:original', frame: { left: 700, top: 200, width: 300, height: 400 } }], layout);
+  const source = store.getSnapshot().texts[0];
   const before = store.getDraft(), copyId = duplicateTextModule(store, profile, source, before.canvas);
   const after = store.getDraft(), copy = after.texts.find(item => item.id === copyId);
   assert.notEqual(copyId, id); assert.deepEqual(copy, { ...source, id: copyId });
   assert.deepEqual(after.texts[0], source);
   const window = after.canvas.texts.find(item => item.id === copyId), original = before.canvas.texts[0];
-  assert.notEqual(window.frames[0].id, original.frames[0].id);
-  assert.deepEqual(window.frames[0].frame, { ...original.frames[0].frame, left: 724, top: 224 });
   assert.equal(window.frame.left, original.frame.left + 24);
   assert.equal(store.undo(), true); assert.deepEqual(store.getDraft(), before);
   assert.equal(store.redo(), true); assert.deepEqual(store.getDraft(), after);
@@ -43,17 +39,4 @@ test('Text duplication rejects stale sources, wrong profiles, capacity and faile
   const full = store.getDraft();
   assert.throws(() => duplicateTextModule(store, profile, source), /At most 16/u);
   assert.deepEqual(store.getDraft(), full);
-});
-
-test('linked Text frames keep their relative positions when the copy meets the canvas edge', () => {
-  const { store } = fixture(), source = store.getSnapshot().texts[0], layout = store.getSnapshot().canvas;
-  const bounds = canvasAreaBounds(canvasArea(layout));
-  const frame = { id: 'text-frame:edge', frame: { left: bounds.right - 300, top: 200, width: 300, height: 400 } };
-  changeTextFrames(store, profile, source, layout.texts[0], [frame], layout);
-  const before = store.getDraft().canvas.texts[0];
-  const id = duplicateTextModule(store, profile, source);
-  const copy = store.getDraft().canvas.texts.find(item => item.id === id);
-  assert.equal(copy.frames[0].frame.left - copy.frame.left, before.frames[0].frame.left - before.frame.left);
-  assert.equal(copy.frames[0].frame.top - copy.frame.top, before.frames[0].frame.top - before.frame.top);
-  assert.equal(copy.frames[0].frame.left + copy.frames[0].frame.width, bounds.right);
 });

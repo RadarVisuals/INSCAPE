@@ -15,30 +15,9 @@ import { ArticleSpacing, articleLineToSeparate, selectedBlockSpacing, captureArt
 import { ArticleTextStyle, ArticleTypography, activeArticleFontPreview, articleContentWithFont, previewArticleFont, selectedFont, selectedTypography, selectedCharacterStyle, captureArticleTypography } from './articleTypography.js';
 import TextTypographyInput, { TitleTypographyInput } from './TextTypographyInput.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
-import ArticleOutline from './ArticleOutline.jsx';
-import ArticleSearch from './ArticleSearch.jsx';
-import ArticleFocusWriting from './ArticleFocusWriting.jsx';
-import { ArticleSearchExtension, setArticleSearch } from './articleSearch.js';
-import { ArticleFlowFocus, createArticleFlowEditor } from './articleFlowEditor.js';
 import { insertArticleArtwork, moveArticleArtwork } from './articleArtworkEditing.js';
 import { Bold, Italic, MoveHorizontal, Underline, Strikethrough, Quote, List, ListOrdered, Link, Undo2 as Undo, Redo2 as Redo, AlignLeft, AlignCenter, AlignRight, AlignJustify, X } from 'lucide-react';
 const formattingIcons = { Bold, Italic, Underline, Strikethrough, Quote, Bullets: List, Numbered: ListOrdered, Link, Undo, Redo, 'Align left': AlignLeft, 'Align center': AlignCenter, 'Align right': AlignRight };
-
-export function ContinuationEditor({ controller, article, range, index }) {
-  const host = useRef(null), mounted = useRef(null), currentRange = useRef(range);
-  currentRange.current = range;
-  useLayoutEffect(() => {
-    // Range updates below keep the existing editor view and its selection alive.
-    const item = controller.bridge.create(range.id, host.current, currentRange.current.from ?? 0, currentRange.current.to ?? 0);
-    item.view.setProps({ attributes: { ...controller.editor.view.props.attributes, 'aria-label': `Article text in frame ${index + 1}` } });
-    mounted.current = item;
-    return () => { mounted.current = null; item.dispose(); };
-  }, [controller, range.id, index]);
-  useLayoutEffect(() => { controller.bridge.update(range.id, range.from ?? 0, range.to ?? 0); }, [controller, range.id, range.from, range.to]);
-  return <div className={`text-editor-page${article.appearance?.compact ? ' text-document--compact' : ''}`} style={textContentStyle(article)}>
-    <div className="text-editor-body"><div ref={host} /></div>
-  </div>;
-}
 
 function ArtworkEditor({ node }) {
   return <NodeViewWrapper contentEditable={false} data-drag-handle="" className="text-artwork-editor">
@@ -51,73 +30,25 @@ const Artwork = Node.create({ name: 'artwork', group: 'block', atom: true, dragg
   parseHTML: () => [], renderHTML: () => ['figure', { 'data-inscape-artwork': '' }],
   addNodeView: () => ReactNodeViewRenderer(ArtworkEditor),
 });
-const PageBreak = Node.create({ name: 'pageBreak', group: 'block', atom: true,
-  parseHTML: () => [{ tag: 'div[data-text-page-break]' }],
-  renderHTML: () => ['div', { 'data-text-page-break': '', class: 'text-page-break' }],
-});
-export default function ArticleEditor({ article, onChange, onEditor, onFindRequest, saveError, saveStatus, focusClassName, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, flowRange, onFlowEditor, sharedColour = false, containerOwned = false, titlePlaceholder = true }) {
-  const [flowBridge] = useState(createArticleFlowEditor);
+export default function ArticleEditor({ article, onChange, onEditor, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, sharedColour = false, containerOwned = false, titlePlaceholder = true }) {
   const latest = useRef({ article, onChange }); latest.current = { article, onChange };
-  const searchHost = useRef(controlsHost); searchHost.current = controlsHost;
-  const findRequest = useRef(onFindRequest); findRequest.current = onFindRequest;
-  const pendingFind = useRef(false);
   const fontRequest = useRef(0);
   const [focusedPart, setFocusedPart] = useState(null);
-  const [searchFocusRequest, requestSearchFocus] = useState(0);
-  const [focusWriting, setFocusWriting] = useState(false), focusTrigger = useRef(null);
-  flowBridge.configure(Boolean(flowRange), focusWriting);
-  const focusWritingRef = useRef(focusWriting); focusWritingRef.current = focusWriting;
   const [, rerender] = useState(0), [link, setLink] = useState(null), [linkError, setLinkError] = useState('');
   const editor = useEditor({
-    extensions: [...articleExtensions, ArticleTextStyle, FontFamily, Color, Artwork, ArticleAlignment, ArticleSpacing, ArticleTypography, PageBreak, ArticleSearchExtension, ArticleFlowFocus(flowBridge)],
+    extensions: [...articleExtensions, ArticleTextStyle, FontFamily, Color, Artwork, ArticleAlignment, ArticleSpacing, ArticleTypography],
     content: article.content, editable: !disabled,
-    editorProps: { ...flowBridge.props('first'), attributes: { class: 'text-document text-document-body text-editor-content', 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true',
+    editorProps: { attributes: { class: 'text-document text-document-body text-editor-content', 'aria-label': 'Article text', role: 'textbox', 'aria-multiline': 'true',
       spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' },
-      handleKeyDown: (_view, event) => {
-        if (_view === editor?.view && flowBridge.props('first').handleKeyDown(_view, event)) return true;
-        if (event.key === 'Escape' && !event.isComposing && focusWritingRef.current) {
-          event.preventDefault(); setFocusWriting(false); return true;
-        }
-        if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f' && editor?.isEditable && (searchHost.current || findRequest.current)) {
-          event.preventDefault();
-          if (focusWritingRef.current) { pendingFind.current = true; setFocusWriting(false); return true; }
-          if (!searchHost.current) { pendingFind.current = true; findRequest.current(); return true; }
-          setArticleSearch(editor, { open: true }); requestSearchFocus(value => value + 1);
-          return true;
-        }
-        return false;
-      },
       handlePaste: pastePlainText },
     onUpdate: ({ editor: current, transaction }) => { if (!transaction.getMeta(COLOUR_PREVIEW)) latest.current.onChange({ ...latest.current.article, content: current.getJSON() }); },
     onSelectionUpdate: () => rerender(n => n + 1), onTransaction: () => rerender(n => n + 1),
   });
-  useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed) return;
-    const disconnect = flowBridge.connect(editor), unregister = flowBridge.register('first', editor.view, 0, editor.state.doc.content.size);
-    onFlowEditor?.({ editor, bridge: flowBridge });
-    return () => { onFlowEditor?.(null); unregister(); disconnect(); };
-  }, [editor, flowBridge, onFlowEditor]);
-  useLayoutEffect(() => () => { fontRequest.current += 1; }, [editor, quickToolsHost, disabled, focusWriting, focusedPart]);
-  const hasFlowRange = Boolean(flowRange);
-  useLayoutEffect(() => {
-    if (!editor || editor.isDestroyed) return;
-    flowBridge.update('first', flowRange?.from || 0, flowRange?.to ?? editor.state.doc.content.size); flowBridge.refresh();
-  }, [editor, flowBridge, flowRange?.from, flowRange?.to, hasFlowRange, focusWriting]);
+  useLayoutEffect(() => () => { fontRequest.current += 1; }, [editor, quickToolsHost, disabled, focusedPart]);
   useEffect(() => { onEditor?.(editor?.isDestroyed ? null : editor); return () => onEditor?.(null); }, [editor, onEditor]);
   // Read/Write and suspension change interaction, not authored content. Tiptap's
   // default update event would otherwise save (and clear recovery) on reopening.
   useEffect(() => { if (editor && !editor.isDestroyed) editor.setEditable(!disabled, false); }, [editor, disabled]);
-  useEffect(() => {
-    if (editor && !editor.isDestroyed && (disabled || !controlsHost)) setArticleSearch(editor, { close: true });
-    if (disabled || !controlsHost) setFocusWriting(false);
-  }, [editor, disabled, controlsHost]);
-  useEffect(() => {
-    if (disabled) pendingFind.current = false;
-    if (editor && !editor.isDestroyed && controlsHost && !disabled && !focusWriting && pendingFind.current) {
-      pendingFind.current = false;
-      setArticleSearch(editor, { open: true }); requestSearchFocus(value => value + 1);
-    }
-  }, [editor, disabled, controlsHost, focusWriting]);
   useEffect(() => {
     if (editor && !editor.isDestroyed && !editor.state.doc.eq(editor.schema.nodeFromJSON(article.content))) editor.commands.setContent(article.content, { emitUpdate: false });
   }, [editor, article.content]);
@@ -154,7 +85,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
     const face = `16px "${family}"`;
     if (!quickToolsHost || !fonts || fonts.check(face)) return apply();
 
-    // Bento fits the frame in the same edit. Measure the chosen face on its first use.
+    // Grid fits the frame in the same edit. Measure the chosen face on its first use.
     const { doc, selection, storedMarks } = editor.state;
     const applyIfCurrent = () => {
       if (request !== fontRequest.current || editor.isDestroyed || !editor.isEditable) return;
@@ -194,7 +125,7 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
   const AlignmentIcon = justification ? AlignJustify : alignmentActive('center') ? AlignCenter : alignmentActive('right') ? AlignRight : AlignLeft;
   const editingTitle = Boolean(article.title && (focusedPart === 'title' || (!focusedPart && editor.isEmpty)));
   return <>
-    {quickToolsHost && !disabled && !focusWriting && createPortal(<>
+    {quickToolsHost && !disabled && createPortal(<>
       {editingTitle ? <TitleTypographyInput {...{ article, onChange, disabled }} compact /> : <>
         {fontMenu(true)}{sizeField(true)}{emphasis('editor-object-toolbar-button')}
         {command('Underline', () => editor.chain().focus().toggleUnderline().run(), editor.isActive('underline'), 'editor-object-toolbar-button')}
@@ -256,11 +187,6 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
           options={[{ value: '', label: 'Justify: off' }, { value: 'justify-left', label: 'Justify Left' }, { value: 'justify-center', label: 'Justify Center' }, { value: 'justify-right', label: 'Justify Right' }, { value: 'justify-all', label: 'Justify All' }]}
           onChange={value => editor.chain().focus().setArticleAlignment(value || 'left').run()} />
       </div>
-      <div className="text-toolbar-row text-writing-shortcuts">
-        <button className="workflow-tactile-control workflow-tactile-control--quiet" type="button" aria-label="Insert page break" title="Insert page break" disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().insertContent({ type: 'pageBreak' }).run()}>Page break</button>
-        <button className="workflow-tactile-control workflow-tactile-control--quiet" ref={focusTrigger} type="button" disabled={disabled} onMouseDown={event => event.preventDefault()}
-          onClick={() => { setArticleSearch(editor, { close: true }); setFocusWriting(true); }}>Focus writing</button>
-      </div>
       </section>
       <details className="text-inspector-section text-more-tools"><summary>More text tools</summary>
       <div className="text-toolbar-row text-block-row">
@@ -307,10 +233,6 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
     }}><label>Link URL<input autoFocus value={link} maxLength={2048} onChange={e => setLink(e.target.value)} /></label>
       <button className="workflow-tactile-control" type="submit">Apply link</button><button className="workflow-tactile-control" type="button" onClick={() => { setLink(null); editor.commands.focus(); }}>Cancel</button>{linkError && <p role="alert">{linkError}</p>}</form>}
       </details>
-      <details className="text-inspector-section text-writing-tools"><summary>Find and replace / Outline</summary>
-        <ArticleSearch editor={editor} article={article} disabled={disabled} focusRequest={searchFocusRequest} />
-        <ArticleOutline editor={editor} disabled={disabled} />
-      </details>
     </div>
     {editor.isActive('artwork') && <section className="text-inline-form" aria-label="Selected artwork">
       {[-1, 1].map(direction => <button className="workflow-tactile-control" type="button" key={direction}
@@ -324,11 +246,9 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
       <button className="workflow-tactile-control" type="button" disabled={disabled} onClick={() => editor.chain().focus().deleteSelection().run()}>Remove artwork</button>
     </section>}
     </>, controlsHost)}
-    <ArticleFocusWriting active={focusWriting} onClose={() => setFocusWriting(false)} editor={editor} returnFocus={focusTrigger}
-      title={article.title} background={article.appearance?.background} saveError={saveError} saveStatus={saveStatus} className={focusClassName}>
-    <div className={`text-editor-page${appearance.compact ? ' text-document--compact' : ''}`} data-writing-direction={appearance.writingDirection} style={textContentStyle(article, { containerOwned: containerOwned && !focusWriting })}
+    <div className={`text-editor-page${appearance.compact ? ' text-document--compact' : ''}`} style={textContentStyle(article, { containerOwned })}
       onFocusCapture={event => { if (quickToolsHost) setFocusedPart(event.target.matches('.text-document-title') ? 'title' : 'body'); }}
-      data-title-only={(!titlePlaceholder && !focusWriting && Boolean(article.title) && editor.isEmpty) || undefined}>
+      data-title-only={(!titlePlaceholder && Boolean(article.title) && editor.isEmpty) || undefined}>
       {(article.title || !disabled) && <textarea className="text-document-title" aria-label="Article title" placeholder="Title" rows={1}
         data-empty-optional-title={(!titlePlaceholder && !article.title) || undefined}
         spellCheck={false} autoCorrect="off" autoCapitalize="off" maxLength={160} disabled={disabled}
@@ -340,6 +260,5 @@ export default function ArticleEditor({ article, onChange, onEditor, onFindReque
         {!disabled && editor.isEmpty && <span className="text-editor-placeholder" aria-hidden="true">{titlePlaceholder ? 'Start writing…' : 'Type text…'}</span>}
       </div>
     </div>
-    </ArticleFocusWriting>
   </>;
 }

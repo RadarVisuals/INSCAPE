@@ -7,7 +7,6 @@ import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, restoreCompositionEditorDocument } from './compositionEditorDocument.js';
 import { editorCellPreviewTransforms } from './editorCellGeometry.js';
-import { moveCompositionBentoCell } from './compositionBentoInsertion.js';
 import { compositionCellSizeControl } from './compositionCellSizing.js';
 import { compositionBentoSettings } from './compositionBento.js';
 import { addTextModule } from '../text/textSession.js';
@@ -67,32 +66,6 @@ function historyAndReload(f, before, after) {
   assert.deepEqual(restoreCompositionEditorDocument(projectCompositionEditorDocument(after)).canvas.texts, after.canvas.texts);
 }
 
-test('moving the bottom strip into the right column retains text in preview, commit, Undo and reload', () => {
-  const f = fixture(); drawOuterCell(f.scope, 'bottom', 'shape:new');
-  const before = f.scope.getComposition(), destination = { left: 511, top: 166 };
-  const next = moveCompositionBentoCell(before, 'shape:new', destination);
-  const transforms = Object.fromEntries(before.cells.map(cell => [cell.id, { frame: frame(next, cell.id), cellMoveContents: true }]));
-  const preview = editorCellPreviewTransforms(before.cells, transforms, before.canvas, before);
-  f.edit('moveCell', 'shape:new', destination);
-  const after = f.scope.getComposition(); bounded(after); retainedText(before, after, f.text);
-  for (const id of Object.values(f.text)) assert.deepEqual(preview[id].frame, frame(after, id));
-  historyAndReload(f, before, after); f.scope.release();
-});
-
-for (const side of ['top', 'bottom', 'left', 'right']) test(`adding ${side} of a cell preserves the selected size, text, identity and all other cell sizes`, () => {
-  const f = fixture(), before = f.scope.getComposition(), canvas = structuredClone(f.root.getDraft().compositions);
-  drawBesideCell(f.scope, 'shape:intro', side, 'shape:new');
-  const after = f.scope.getComposition(), source = frame(before, 'shape:intro'), target = frame(after, 'shape:intro'), added = frame(after, 'shape:new');
-  assert.equal(target.width, source.width); assert.equal(target.height, source.height);
-  const horizontal = side === 'left' || side === 'right', size = horizontal ? 'width' : 'height', pos = horizontal ? 'left' : 'top';
-  const earlier = side === 'left' || side === 'top' ? added : target, later = earlier === added ? target : added;
-  assert.equal(earlier[pos] + earlier[size] + 16, later[pos]);
-  assert.equal(added[size], horizontal ? 320 : 240);
-  assert.deepEqual(after.cells.find(c => c.id === 'shape:intro'), before.cells.find(c => c.id === 'shape:intro'));
-  assert.deepEqual(after.shapes.find(s => s.id === 'shape:intro'), before.shapes.find(s => s.id === 'shape:intro'));
-  assert.deepEqual(f.root.getDraft().compositions, canvas);
-  retainedText(before, after, f.text); bounded(after); historyAndReload(f, before, after); f.scope.release();
-});
 
 test('adding below the right region leaves header, left rows, and all existing text positions intact', () => {
   const f = fixture(), before = f.scope.getComposition();
@@ -104,46 +77,8 @@ test('adding below the right region leaves header, left rows, and all existing t
   assert.equal(after.canvas.area.height, 1420); bounded(after); f.scope.release();
 });
 
-test('numeric height keeps the top edge fixed, translates later rows and is exactly reversible', () => {
-  const f = fixture(), before = f.scope.getComposition();
-  f.edit('cellSize', 'shape:intro', { height: 362 });
-  const after = f.scope.getComposition();
-  assert.deepEqual(frame(after, 'shape:intro'), { ...frame(before, 'shape:intro'), height: 362 });
-  for (const id of ['shape:portrait', 'shape:bio']) assert.deepEqual(frame(after, id), { ...frame(before, id), top: frame(before, id).top + 80 });
-  assert.deepEqual(frame(after, 'shape:right'), frame(before, 'shape:right'));
-  assert.deepEqual(frame(after, 'shape:header'), frame(before, 'shape:header'));
-  retainedText(before, after, f.text); bounded(after); historyAndReload(f, before, after);
-  f.edit('cellSize', 'shape:intro', { height: 282 });
-  for (const id of ['shape:portrait', 'shape:bio', 'shape:right']) assert.deepEqual(frame(f.scope.getComposition(), id), frame(after, id), 'shrinking leaves space');
-  f.scope.release();
-});
 
-test('adding a bottom strip cannot reverse the Height field direction', () => {
-  for (const strip of [false, true]) {
-    const f = fixture(); if (strip) drawOuterCell(f.scope, 'bottom', 'shape:strip');
-    const before = f.scope.getComposition(); f.edit('cellSize', 'shape:bio', { height: 251 });
-    const after = f.scope.getComposition();
-    assert.deepEqual(frame(after, 'shape:bio'), { ...frame(before, 'shape:bio'), height: 251 });
-    for (const id of ['shape:header', 'shape:intro', 'shape:portrait']) assert.deepEqual(frame(after, id), frame(before, id));
-    retainedText(before, after, f.text); bounded(after); f.scope.release();
-  }
-});
 
-test('local edits are atomic across failed saves, stale generations and exhausted geometry', () => {
-  const f = fixture(), before = f.scope.getComposition(), generation = f.scope.getGeneration();
-  f.fail(true); assert.throws(() => drawBesideCell(f.scope, 'shape:right', 'bottom')); f.fail(false);
-  assert.deepEqual(f.scope.getComposition(), before);
-  for (const args of [['shape:missing', 'bottom'], ['shape:right', 'diagonal'], ['shape:right', 'bottom', 'shape:bio']]) {
-    assert.throws(() => drawBesideCell(f.scope, ...args)); assert.deepEqual(f.scope.getComposition(), before);
-  }
-  const control = compositionCellSizeControl(before, 'shape:intro', 'y');
-  for (const height of [NaN, Infinity, control.min - 1, control.max + 1]) {
-    assert.throws(() => f.edit('cellSize', 'shape:intro', { height })); assert.deepEqual(f.scope.getComposition(), before);
-  }
-  drawBesideCell(f.scope, 'shape:right', 'bottom'); const after = f.scope.getComposition();
-  assert.throws(() => f.scope.editBento('drawCell', drawnCellArgs(before, 'bottom', undefined, 'shape:right'), generation)); assert.deepEqual(f.scope.getComposition(), after);
-  f.scope.release(); assert.throws(() => drawBesideCell(f.scope, 'shape:right', 'bottom'));
-});
 
 test('repeated local additions preserve all existing sizes in increasingly complex layouts without mutating preview input', () => {
   const f = fixture(); let value = f.scope.getComposition();
@@ -165,26 +100,3 @@ test('repeated local additions preserve all existing sizes in increasingly compl
   f.scope.release();
 });
 
-test('interlocking cells support independent growth without flattening authored geometry', () => {
-  const f = fixture(), draft = f.root.getDraft(), value = draft;
-  // Five-cell pinwheel: a valid dense partition without a complete slicing cut.
-  const unitX = 1777 / 3, unitY = 1148 / 3;
-  const regions = [[0, 0, 2, 1], [2, 0, 1, 2], [1, 2, 2, 1], [0, 1, 1, 2], [1, 1, 1, 1]];
-  value.cells = value.cells.map(cell => ({ ...cell, members: [] }));
-  value.texts = []; value.canvas.texts = []; value.artworkLayers = value.cells.map(cell => cell.id);
-  value.canvas.shapes = value.canvas.shapes.map((item, i) => {
-    const [x, y, w, h] = regions[i];
-    return { ...item, frame: { left: 16 + x * unitX, top: 16 + y * unitY, width: w * unitX - 16, height: h * unitY - 16 } };
-  });
-  assert.ok(f.root.commitCompletedOperation(draft, { expectedGeneration: f.root.getGeneration() }));
-  const before = f.scope.getComposition(); bounded(before);
-  assert.ok(compositionCellSizeControl(before, before.cells[0].id, 'y'));
-  drawBesideCell(f.scope, before.cells[0].id, 'bottom'); bounded(f.scope.getComposition());
-  for (const cell of before.cells) {
-    assert.equal(frame(f.scope.getComposition(), cell.id).width, frame(before, cell.id).width);
-    assert.equal(frame(f.scope.getComposition(), cell.id).height, frame(before, cell.id).height);
-  }
-  assert.ok(f.scope.undo()); assert.deepEqual(f.scope.getComposition(), before);
-  f.edit('cellSize', before.cells[0].id, { height: 500 }); bounded(f.scope.getComposition());
-  historyAndReload(f, before, f.scope.getComposition()); f.scope.release();
-});

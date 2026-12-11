@@ -20,7 +20,7 @@ export function addShape(store, profile, placed, source = null) {
   const appearance = kind === 'grid' ? { kind, grid: { spacing: 24, lineWidth: 1 }, color: '#b8b8b8', opacity: .4 }
     : kind === 'texture' ? { kind, texture: { scale: 1 }, color: '#ffffff', opacity: .25 }
       : { color: '#101111', opacity: 1 };
-  const name = kind === 'grid' ? 'Grid' : kind === 'texture' ? 'Texture' : 'Shape';
+  const name = kind === 'grid' ? 'Lines' : kind === 'texture' ? 'Texture' : 'Shape';
   const record = { ...(source || { name: `${name} ${(draft.shapes?.length || 0) + 1}`, ...appearance, visibility: 'PUBLIC' }), id: `shape:${crypto.randomUUID()}` };
   if (source) record.name = `${source.name.slice(0, 43)} copy`;
   const layout = placed?.canvas || draft.canvas || createDefaultCanvasLayout();
@@ -55,7 +55,7 @@ export function prepareShapeResize(draft, { expected, gridScale }) {
   if (!draft.shapes?.some(item => JSON.stringify(item) === JSON.stringify(expected))) throw new Error('This shape changed during resizing. Try again.');
   if (expected.kind === 'grid' && gridScale != null) {
     const spacing = expected.grid.spacing * gridScale;
-    if (!Number.isFinite(spacing) || spacing < 8 || spacing > 512) throw new Error('Grid cell size must stay between 8 and 512.');
+    if (!Number.isFinite(spacing) || spacing < 8 || spacing > 512) throw new Error('Line spacing must stay between 8 and 512.');
     return { ...draft, shapes: draft.shapes.map(item => item.id === expected.id ? { ...item, grid: { ...item.grid, spacing } } : item) };
   }
   return draft;

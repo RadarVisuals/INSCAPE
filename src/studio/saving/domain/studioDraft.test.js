@@ -68,10 +68,12 @@ test('draft size validation still accepts the exact byte ceiling for native imag
   assert.ok(validateStudioDraft(draft).errors.some(error => error.code === 'draft_too_large'));
 });
 
-test('a new scape starts at the chosen canvas size, landscape by default', async () => {
+test('a new scape starts empty and landscape, as a grid, or from a template', async () => {
   const { createStudioComposition } = await import('./studioComposition.js');
-  assert.deepEqual(createStudioComposition('canvas').canvas.area, { left: 0, top: 0, width: 1920, height: 1080 });
-  assert.deepEqual(createStudioComposition('canvas', { width: 1080, height: 1920 }).canvas.area, { left: 0, top: 0, width: 1080, height: 1920 });
-  assert.equal(createStudioComposition('bento', { width: 1600, height: 1600 }).canvas.area.width, 1600);
-  assert.throws(() => createStudioComposition('canvas', { width: 0, height: 100 }), /canvas size/);
+  assert.deepEqual(createStudioComposition().canvas.area, { left: 0, top: 0, width: 1920, height: 1080 });
+  assert.equal(createStudioComposition().cells.length, 0);
+  assert.equal(createStudioComposition('grid', { width: 1600, height: 1600 }).canvas.area.width, 1600);
+  assert.ok(createStudioComposition('editorial').cells.length > 0);
+  assert.throws(() => createStudioComposition('empty', { width: 0, height: 100 }), /canvas size/);
+  assert.throws(() => createStudioComposition('bento'), /template/);
 });

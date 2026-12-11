@@ -1,10 +1,5 @@
 // @ts-check
-import {
-  artworkLocked,
-  artworkModuleId,
-  artworkWindowIds,
-  layerIds,
-} from '../saving/domain/artworkLayers.js';
+import { artworkLocked, layerIds } from '../saving/domain/artworkLayers.js';
 import { editorCellForModule } from '../composition/editorCellGeometry.js';
 import { spaceModuleTransform } from './SpaceViewContext.js';
 import {
@@ -107,7 +102,7 @@ export function attachSpaceSelectionInput({
         ids =
           current.selectionMode === 'activation'
             ? []
-            : current.selection.map(id => artworkModuleId(current.content, id));
+            : current.selection.map(id => id);
       const selectedCell = cellContext?.cells.find(cell => ids.length === 1 && ids[0] === cell.id);
       if (cellContext && selectedCell && cellContext.editingCellId !== selectedCell.id) {
         event.preventDefault();
@@ -281,7 +276,7 @@ export function attachSpaceSelectionInput({
     const viewId = registeredSpaceId(readView().entries, module?.getAttribute('data-space-view-id'));
     if ((module && !viewId) || (viewId && readView().presentationTransforms[viewId])) return;
     const current = readView(),
-      moduleId = viewId && artworkModuleId(current.content, viewId);
+      moduleId = viewId;
     const cellContext = readCells();
     const cell = editorCellForModule(cellContext?.cells || [], moduleId);
     if (
@@ -325,7 +320,7 @@ export function attachSpaceSelectionInput({
         'input,textarea,[contenteditable="true"],[role="separator"],button:not([data-space-selectable])'
       )
     ) {
-      const ids = artworkWindowIds(current.content, block.children);
+      const ids = block.children;
       const groupedCell = cellContext?.cells.find(item => ids.includes(item.id));
       if (groupedCell && !event.shiftKey) {
         clusterDrag.current?.(event, groupedCell.id);
@@ -408,7 +403,7 @@ export function attachSpaceSelectionInput({
       hits: rectangle =>
         [...readView().entries]
           .filter(([id, node]) => {
-            const owner = editorCellForModule(cellContext?.cells || [], artworkModuleId(current.content, id));
+            const owner = editorCellForModule(cellContext?.cells || [], id);
             if (owner && owner.id !== id) return false;
             if (
               node.matches(
@@ -451,7 +446,7 @@ export function attachSpaceSelectionInput({
         surface?.closest('[data-space-view-id]')?.getAttribute('data-space-view-id')
     );
     if (!id) return;
-    const member = artworkModuleId(current.content, id);
+    const member = id;
     const group = current.layers?.filter(isArtworkLayerGroup).find(layer => layer.children.includes(member));
     if (group && current.editingBlockId !== group.id) {
       event.preventDefault();
@@ -501,7 +496,7 @@ export function attachSpaceSelectionInput({
         event.type === 'focusin' &&
         current.store &&
         id &&
-        layerIds(current.layers || []).includes(artworkModuleId(current.content, id))
+        layerIds(current.layers || []).includes(id)
       )
         current.focusModule(id);
     } else if (event.type === 'pointerdown' && eventTarget === host) inspectionTarget.current = null;

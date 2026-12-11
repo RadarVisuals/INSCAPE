@@ -22,6 +22,7 @@ import { assertCanonicalProfileFile, decodeProfileDocument, ProfileDocumentForma
 import { validArticleEntries } from '../../writing/domain/writingCollection.js';
 import { validateProfileDocumentAsset } from './profileDocumentAsset.js';
 import { isValidIdentityCard } from '../../profile/identity/domain/identityCard.js';
+import { isValidBrand } from '../../profile/identity/domain/profileBrand.js';
 import { isValidCanvasLayout } from './canvasLayout.js';
 import { validImageModules } from '../../studio/image/imageModule.js';
 import { validShapes } from '../../studio/shape/shapes.js';
@@ -57,8 +58,9 @@ function depth(value, current = 0) {
 }
 
 function validateIdentity(value, fail) {
-  if (!allowedKeys(value, IDENTITY_KEYS, ['card'])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity presentation');
+  if (!allowedKeys(value, IDENTITY_KEYS, ['card', 'brand'])) return fail('identityPresentation', 'invalid_identity_structure', 'Invalid identity presentation');
   if (Object.hasOwn(value, 'card') && !isValidIdentityCard(value.card, { published: true })) fail('identityPresentation.card', 'invalid_identity_card', 'Invalid public Identity card');
+  if (Object.hasOwn(value, 'brand') && !isValidBrand(value.brand)) fail('identityPresentation.brand', 'invalid_identity_brand', 'Invalid public profile details');
   if (!safeText(value.alias, 80)) fail('identityPresentation.alias', 'invalid_alias', 'Invalid identity alias');
   if (!exactKeys(value.avatar, ['mode', 'asset', 'shape'])
     || !['official', 'inscape'].includes(value.avatar?.mode)

@@ -8,14 +8,7 @@
 .composition-bento-cell:focus-visible:not([data-dragging]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
 .composition-bento-overlay[data-previewing] .composition-bento-cell { cursor: default; }
 .composition-bento-cell-actions { position: absolute; cursor: default; pointer-events: auto; }
-.composition-bento-panel { --tool-control-height: max(var(--control-height-sm), var(--tool-touch-target)); --tool-icon-target: max(var(--control-height-sm), var(--tool-touch-target)); }
-.composition-bento-panel .space-tool-panel-content { flex-direction: column; }
-.composition-bento-panel .workflow-tactile-control { min-height: var(--tool-control-height); padding: 4px 8px; }
-.composition-bento-modes { display: grid; flex: none; grid-template-columns: 1fr 1fr auto; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--tactile-edge); }
 .composition-bento-settings { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
-.composition-bento-scroll { display: grid; align-content: start; gap: 16px; padding: 12px; overflow: auto; overscroll-behavior: contain; min-height: 0; }
-.composition-bento-footer { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--tactile-edge); }
-.composition-bento-footer [role=alert] { max-height: 5em; overflow: auto; }
 .composition-bento-settings fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .composition-bento-settings fieldset:has(legend) { padding-top: 12px; border-top: 1px solid var(--tactile-edge); }
 .composition-bento-settings legend { max-width: 100%; padding: 0 8px 0 0; font-weight: 500; overflow-wrap: anywhere; }
@@ -33,14 +26,11 @@
 .composition-bento-field:focus-within { outline: 2px solid var(--tactile-accent); outline-offset: 1px; }
 .composition-bento-field input:focus-visible { outline: none; }
 .composition-bento-field:has(input:disabled) { opacity: .5; }
-.composition-bento-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.composition-bento-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .composition-bento-check { display: flex; align-items: center; gap: 6px; min-height: 28px; color: var(--tactile-muted); white-space: nowrap; }
-.composition-bento-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--tactile-accent); }
-.composition-bento-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.composition-bento-check input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--tactile-accent); }
 .composition-bento-format { display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; width: 100%; min-width: 0; }
 .composition-bento-format svg { flex: none; transform: rotate(180deg); }
-.composition-bento-preview { display: block; width: 100%; max-height: 160px; border-radius: var(--tactile-radius-control); background: var(--tactile-well); }
-.composition-bento-preview rect { fill: var(--tactile-ink); fill-opacity: .48; stroke: var(--tactile-well); vector-effect: non-scaling-stroke; }
 .composition-bento-error { position: fixed; z-index: 90; bottom: calc(var(--workflow-dock-height, 0px) + var(--space-toolbar-offset, 0px) + var(--space-toolbar-clearance, 60px) + 8px); left: 24px; max-width: min(480px, calc(100vw - 48px)); padding: 12px; border: 1px solid var(--workflow-border); background: var(--workflow-panel); color: var(--workflow-ink); font: var(--workflow-type-control); }
 
 
@@ -60,3 +50,28 @@
 
 .composition-bento-cell-handle { z-index: 1; }
 .composition-bento-profile-card { position: absolute; overflow: hidden; }
+.composition-bento-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.composition-bento-cell[data-swipe-linked] { border: 1px dashed var(--editor-accent); }
+.composition-bento-slide-count { padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.composition-bento-cell[data-empty-space]:not([data-selected]) { border: 1px dashed color-mix(in srgb, var(--workflow-ink) 30%, transparent); }
+.composition-bento-link-form { display: grid; gap: 8px; width: 260px; padding: 10px; box-sizing: border-box; }
+.composition-bento-link-form input { box-sizing: border-box; width: 100%; height: 30px; padding-inline: 8px; border: 1px solid var(--tactile-control-edge); border-radius: var(--tactile-radius-control); background: var(--tactile-well); color: inherit; }
+.composition-bento-link-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.editor-object-toolbar-button.is-active:not(:disabled) { color: var(--editor-accent); }
+.composition-bento-starters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.composition-bento-starters button { display: grid; gap: 4px; justify-items: center; padding: 6px; }
+.composition-bento-starters svg { width: 100%; height: auto; border-radius: 3px; }
+.composition-bento-starters button[aria-pressed='true'] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
+.composition-bento-starter-note { margin: 0; color: var(--workflow-muted, inherit); }
+.composition-bento-page-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; pointer-events: none; text-align: center; color: color-mix(in srgb, var(--workflow-ink) 55%, transparent); font-size: 12px; }
+/* The scape's own settings, in the Inspector when nothing is selected. */
+.scape-settings { display: grid; align-content: start; gap: 18px; padding: 4px 0 12px; }
+.scape-settings .composition-bento-starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scape-settings .composition-bento-starters button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  gap: 6px;
+}
+.scape-settings .composition-bento-starters button span { min-width: 0; text-align: center; }

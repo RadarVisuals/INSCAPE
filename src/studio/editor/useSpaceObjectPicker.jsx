@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { createPortal } from 'react-dom';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { nextSpaceObject, spaceObjectsAtPoint } from './spaceObjectPicking.js';
-import { artworkModuleId, artworkRecords } from '../saving/domain/artworkLayers.js';
+import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
@@ -35,9 +35,9 @@ export default function useSpaceObjectPicker({ hostRef, view, disabled, locked, 
     event.preventDefault(); event.stopPropagation(); choose(id); return true;
   }, [hostRef, choose]);
   const targetFor = id => {
-    const { view, cells } = current.current, moduleId = artworkModuleId(view.content, id);
-    const cell = cells?.cells.find(cell => cell.id === moduleId || cell.members.includes(moduleId));
-    return cell && cells.editingCellId !== cell.id ? cell.id : moduleId;
+    const { cells } = current.current;
+    const cell = cells?.cells.find(cell => cell.id === id || cell.members.includes(id));
+    return cell && cells.editingCellId !== cell.id ? cell.id : id;
   };
   useEffect(() => {
     const host = hostRef.current;

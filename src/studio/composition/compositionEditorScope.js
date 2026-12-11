@@ -1,14 +1,15 @@
 import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
-import { editCellSlides, slideIndex, slideKey, assignSlide } from './cellSlides.js';
+import { applyCompositionStarter } from './compositionStarters.js';
+import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
-import { moveCompositionBentoCell, placeCompositionBentoCells } from './compositionBentoInsertion.js';
+import { resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
-import { resizeCompositionBentoFrame, setCompositionBentoSettings,
+import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
-  setCompositionCellProfileCard } from './compositionBento.js';
+  setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -37,7 +38,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const underlying = rootStore.getCompositionScope();
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
-  let slidePositions = {};
+  let slidePositions = {}, pendingPage = null;
   const guards = new Set(), listeners = new Set();
   const current = () => !released && underlying.isCurrent();
   const writable = () => current() && underlying.hasWriteAccess();
@@ -51,14 +52,25 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     }
     return snapshot;
   };
-  const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText) => {
+  const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText, asLayer = false) => {
     if (!candidate || candidate.profileAddress !== profile) throw new Error('This scape is no longer active.');
-    if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Bento cell is no longer available.');
+    if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Grid cell is no longer available.');
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
-    if (targetCell && added.length) next = {
-      ...next, cells: next.cells.map(cell => cell.id === targetCell ? assignSlide({ ...cell, members: [...cell.members, ...added] }, added, slideIndex(cell, slidePositions)) : cell),
-    };
+    let page = null;
+    if (targetCell && added.length) {
+      // A work dropped on a cell from outside it opens a new page when the page
+      // showing already holds something, unless it is dropped as a layer.
+      const target = next.cells.find(cell => cell.id === targetCell);
+      page = slideIndex(target, slidePositions);
+      if (!asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:')) && showingPageHolds(target, slidePositions)
+        && next.cells.every(cell => slideKey(cell) !== slideKey(target) || slideCount(cell) < 32)) {
+        page = slideCount(target);
+        next = editCellSlides(next, targetCell, 'add');
+      }
+      next = { ...next, cells: next.cells.map(cell => cell.id === targetCell ? assignSlide({ ...cell, members: [...cell.members, ...added] }, added, page) : cell) };
+      pendingPage = { key: slideKey(target), index: page };
+    }
     if (targetCell) {
       const cell = compositionModuleWindow(next, targetCell);
       for (const id of added) {
@@ -98,7 +110,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
-    try { return underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText), opts); } catch (error) { return reject(error.code || 'invalid'); }
+    pendingPage = null;
+    try {
+      const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
+      if (saved && pendingPage && slidePositions[pendingPage.key] !== pendingPage.index) {
+        slidePositions = { ...slidePositions, [pendingPage.key]: pendingPage.index };
+        listeners.forEach(listener => listener());
+      }
+      return saved;
+    } catch (error) { return reject(error.code || 'invalid'); }
   };
   const mutate = (make, label, presentation, reconciliationOptions) => {
     if (!writable()) throw new Error('This scape is no longer active.');
@@ -190,7 +210,13 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Close and reopen the layout generator to try again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Bento cell layout', undefined, { moveContents: true });
+      return mutate(value => applyCompositionLayout(value, settings, seed), 'Generate Grid cell layout', undefined, { moveContents: true });
+    },
+    applyStarter(id, expectedGeneration) {
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return mutate(value => applyCompositionStarter(value, id), 'Start from a ready-made Grid', undefined, { moveContents: true });
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');
@@ -207,24 +233,26 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: drawCompositionBentoCell, placeCells: placeCompositionBentoCells, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell, moveCell: moveCompositionBentoCell,
+      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: drawCompositionBentoCell, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
+        swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
         fitText: (value, cellId, id, enabled) => {
           const next = setCompositionTextFit(value, cellId, id, enabled);
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellProfileCard: setCompositionCellProfileCard,
+        cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture, cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
-      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Bento cell', placeCells: 'Move Bento cell', resizeFrame: 'Resize Bento frame', resizeCell: 'Resize Bento cell', moveCell: 'Move Bento cell',
-        settings: 'Change Bento settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
-        cellSize: 'Resize Bento cell', fitText: 'Fit box to text', moveMembers: 'Move Bento layers', merge: 'Merge Bento cells', cellSingleLine: 'Change single-line text',
-        cellProfileCard: 'Show profile card' };
-      if (!operations[action]) throw new Error('Choose an available bento action.');
+      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
+        swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
+        settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
+        cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
+        cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
+      if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
     },

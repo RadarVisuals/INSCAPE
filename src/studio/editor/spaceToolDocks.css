@@ -1,24 +1,11 @@
 .space-dock-tabs { display: flex; align-self: stretch; min-width: 0; padding-left: 6px; overflow-x: auto; scrollbar-width: none; }
 .space-dock-tabs::-webkit-scrollbar { display: none; }
-.space-dock-tabs [role='tab'] { flex: none; position: relative; padding: 8px; border-radius: 0; cursor: grab; touch-action: none; user-select: none; white-space: nowrap; color: var(--tactile-muted); }
+.space-dock-tabs [role='tab'] { flex: none; position: relative; padding: 8px; border-radius: 0; cursor: pointer; user-select: none; white-space: nowrap; color: var(--tactile-muted); }
 .space-dock-tabs [aria-selected='true'] { background: transparent; color: var(--tactile-ink); }
 .space-dock-tabs [aria-selected='true']:not(:only-child) { box-shadow: inset 0 -1px var(--tactile-accent); }
-.space-dock-tabs [data-drop-before]::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; border-left: 2px solid var(--tactile-ink); }
 .space-tool-dock .space-tool-panel-grip { min-width: 20px; padding-inline: 4px; }
 .space-tool-dock .space-tool-panel-close { flex: none; }
-.space-dock-pane--target > .space-tool-panel-header { background: var(--tactile-hover); box-shadow: inset 0 -2px var(--tactile-ink); }
 .space-dock-stack { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.space-dock-pane { position: relative; display: flex; flex-direction: column; flex-basis: 0; flex-shrink: 0; min-width: 0; min-height: 72px; }
-.space-dock-divider { position: relative; flex: none; height: 1px; background: var(--tactile-divider); cursor: ns-resize; touch-action: none; z-index: 2; }
-.space-dock-divider::before { content: ''; position: absolute; inset: -3px 0; }
-.space-dock-divider:focus-visible { outline: 2px solid var(--tactile-ink); outline-offset: 1px; }
-.space-dock-pane[data-drop-side]::after { content: ''; position: absolute; z-index: 3; pointer-events: none; left: 3px; right: 3px; height: 32px; border: 1px solid var(--tactile-ink); background: var(--tactile-hover); border-radius: var(--control-radius); }
-.space-dock-pane[data-drop-side='above']::after { top: 2px; }
-.space-dock-pane[data-drop-side='below']::after { bottom: 2px; }
+.space-dock-pane { position: relative; display: flex; flex-direction: column; flex: 1 0 0; min-width: 0; min-height: 72px; }
 .space-dock-slot, .space-docked-content { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .space-docked-content[hidden], .space-dock-slot[hidden] { display: none; }
-.space-dock-ghost { position: fixed; z-index: 110; pointer-events: none; box-sizing: border-box; border: 1px solid var(--tactile-edge); border-radius: var(--control-shell-radius); background: var(--tactile-face); color: var(--tactile-ink); padding: 10px; font: var(--workflow-type-control); }
-.space-dock-menu { position: fixed; z-index: 111; display: flex; flex-direction: column; gap: 2px; width: 220px; max-width: calc(100vw - 16px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 3px; border: 1px solid var(--tactile-edge); border-radius: var(--control-shell-radius); background: var(--tactile-face); color: var(--tactile-ink); font: var(--workflow-type-control); }
-.space-dock-menu button { flex-shrink: 0; }
-.space-dock-menu button { border: 0; background: transparent; color: inherit; border-radius: var(--control-radius); padding: 8px; font: inherit; text-align: left; cursor: pointer; }
-.space-dock-menu button:hover, .space-dock-menu button:focus-visible { background: var(--tactile-hover); outline: 1px solid var(--tactile-ink); outline-offset: -1px; }

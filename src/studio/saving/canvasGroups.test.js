@@ -2,15 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from './studioDraftStore.js';
 import { editCanvasGroups } from './canvasGroupSession.js';
-import { validCanvasGroups, spaceMemberIds, canvasGroupWindowIds } from './domain/canvasGroups.js';
+import { validCanvasGroups } from './domain/canvasGroups.js';
 import { validateStudioDraft } from './domain/studioDraft.js';
 import { addShape } from '../shape/shapeSession.js';
 import { removeCompositionModule } from './removeCompositionModule.js';
 import { moveSpaceSelection } from './moveSpaceSelection.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
-import { createArticle } from '../text/domain/article.js';
-import { createTextPresentation } from '../../publication/domain/canvasLayout.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const values = new Map(); let fail = false, writes = 0;
@@ -99,14 +97,6 @@ test('local group names stay private and restoration retains existing members', 
   const restored = reconcileStudioDraftFromProfileDocument(old, current);
   assert.deepEqual(restored.canvasGroups, current.canvasGroups);
   assert.equal(Object.hasOwn(reconcileStudioDraftFromProfileDocument(old), 'canvasGroups'), false);
-});
-
-test('linked Text windows resolve to one module membership and reselect all of its frames', () => {
-  const f = fixture(), draft = f.store.getDraft();
-  draft.texts = [{ id: 'text:story', article: createArticle('Story'), visibility: 'PUBLIC' }];
-  draft.canvas.texts = [{ ...createTextPresentation('text:story'), frames: [{ id: 'text-frame:next', frame: { left: 900, top: 80, width: 300, height: 200 } }] }];
-  assert.deepEqual(spaceMemberIds(draft, ['text:story', 'text-frame:next']), ['text:story']);
-  assert.deepEqual(canvasGroupWindowIds(draft, { memberIds: ['text:story'] }), ['text:story', 'text-frame:next']);
 });
 
 test('stack location is optional, bounded, undoable and independent of every member layout', () => {

@@ -82,12 +82,12 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     onChange: patch => change(patch, 'color'), onPreview: patch => setColorPreview(patch ? { record, patch } : null) };
   const opacity = <CommittedOpacityControl {...fill} opacity={painted.opacity} label={kind === 'texture' ? 'Noise strength' : 'Fill opacity'}
     caption={kind === 'texture' ? 'Strength' : 'Opacity'} />;
-  const fillButton = <ShapeFillButton fill={fill} opacity={painted.opacity} title={cell ? 'Cell fill' : kind === 'grid' ? 'Grid' : kind === 'texture' ? 'Texture' : 'Fill'}
+  const fillButton = <ShapeFillButton fill={fill} opacity={painted.opacity} title={cell ? 'Cell fill' : kind === 'grid' ? 'Lines' : kind === 'texture' ? 'Texture' : 'Fill'}
     error={failure?.surface === 'color' && failure.message}>{opacity}</ShapeFillButton>;
   const shapeTools = !cell && <section key={record.id} className="shape-inspector-properties" data-space-inspection-target={record.id} aria-label={`${record.name} Shape settings`}>
     {!editable ? <p>Shape settings are unavailable while viewing this artwork.</p> : <>
       <div className="space-inspector-row"><span>Shape</span><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control"
-        label="Selected shape" value={record.id} onChange={select} options={[...records].reverse().map(item => ({ value: item.id, label: `${item.name} · ${item.kind === 'grid' ? 'Grid' : item.kind === 'texture' ? 'Texture' : 'Rectangle'}` }))} /></div>
+        label="Selected shape" value={record.id} onChange={select} options={[...records].reverse().map(item => ({ value: item.id, label: `${item.name} · ${item.kind === 'grid' ? 'Lines' : item.kind === 'texture' ? 'Texture' : 'Rectangle'}` }))} /></div>
       <div className="space-inspector-row"><span>Name</span><LayerNameInput label="Shape name" name={record.name} disabled={disabled} onRename={name => change({ name })} /></div>
       {kind === 'texture' && <>{opacity}
         <PatternNumber label="Noise scale" caption="Scale" value={record.texture.scale} min={.25} max={8} step={.25} disabled={disabled}
@@ -98,7 +98,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
         <PatternNumber label="Line width" prefix="px" value={record.grid.lineWidth} min={.25} max={4} step={.25} disabled={disabled}
           onChange={lineWidth => change({ grid: { ...record.grid, lineWidth } })} />
         <label className="space-inspector-check"><input type="checkbox" checked={record.grid.snap !== false} disabled={disabled}
-          onChange={event => change({ grid: { ...record.grid, snap: event.target.checked } })} />Snap to this grid</label>
+          onChange={event => change({ grid: { ...record.grid, snap: event.target.checked } })} />Snap to these lines</label>
       </>}
       <EditorCellTools record={record} view={view} run={run} />
     </>}
@@ -112,8 +112,9 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       }} onChange={patch => change(patch, 'fx')} />
     {failure?.surface === 'fx' && <p role="alert">{failure.message}</p>}
   </section>;
-  const appearance = <>
-    <InspectorColourControls label="Fill" {...fill} />
+  const fillControl = <InspectorColourControls label="Fill" {...fill} />;
+  // A cell shows its fill first and keeps the rest of its look under More.
+  const outlook = <>
     {kind !== 'texture' && opacity}
     {kind === 'rectangle' && <ShapeOutlineControls outline={outline} disabled={disabled || Boolean(cell && cellContext.innerLines)}
       scopeKey={`${profileAddress}:${record.id}:outline`} getVersion={() => store.getGeneration()} onChange={patch => change({ outline: { ...outline, ...patch } }, 'color')}
@@ -121,19 +122,20 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     {cell && cellContext.innerLines && <p className="space-inspector-muted">Shared inner lines replace this outline.</p>}
     {(failure?.surface === 'color' || cell && failure?.surface === 'shape') && <p role="alert">{failure.message}</p>}
   </>;
+  const appearance = <>{fillControl}{outlook}</>;
   useSpaceToolSource(record.id, { cellFill: cell ? fillButton : undefined, cell: cell ? tools => <EditorCellInspector key={record.id} {...tools} record={record} change={change}
-    disabled={disabled} appearance={appearance} effects={effects}
+    disabled={disabled} fill={fillControl} appearance={outlook} effects={effects}
     innerLines={cellContext.innerLines && <ShapeOutlineControls label="Inner lines" outline={cellContext.innerLines} disabled={disabled}
       scopeKey={`${profileAddress}:${record.id}:inner-lines`} getVersion={() => store.getGeneration()}
       onChange={patch => run(() => cellContext.changeInnerLines(patch), 'color')} onPreview={cellContext.previewInnerLines} />} /> : undefined, actions: {
     disabled: !editable,
     duplicate: { disabled: Boolean(cell) || records.length >= MAX_SHAPES,
-      reason: cell ? 'Duplicating a whole Bento cell is not available.' : records.length >= MAX_SHAPES ? 'At most 32 shapes are supported.' : undefined,
+      reason: cell ? 'Duplicating a whole Grid cell is not available.' : records.length >= MAX_SHAPES ? 'At most 32 shapes are supported.' : undefined,
       run: () => select(addShape(store, profileAddress, { canvas: view.getPresentation() }, record)) },
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
       { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
-      { id: 'cell-settings', label: 'Bento settings', run: () => cellContext.openSettings(record.id) },
+      { id: 'cell-settings', label: 'Scape settings', run: () => cellContext.openSettings(record.id) },
       ...editorCellStructureActions(store, record.id, view),
     ] : [{ id: 'make-cell', label: 'Turn into cell', disabled: Boolean(cellParent) || cellContext.cells.length >= COMPOSITION_CELL_LIMIT,
       run: () => { store.turnShapeIntoCell(record.id, view.getPresentation()); view.selectArtwork(record.id); } }] : []; },
@@ -156,7 +158,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     {store && !cell && <SharedDisplayToolContent id="metadata" targetId={record.id} label={record.name}
       available={!disabled && view.selection?.length === 1 && view.selection[0] === record.id}>
       <article className="artwork-info" aria-label="Shape information"><header><h3>{record.name}</h3><p>Inscape shape</p></header>
-        <dl><div><dt>Type</dt><dd>{{ rectangle: 'Rectangle', grid: 'Grid', texture: 'Texture' }[kind]}</dd></div>
+        <dl><div><dt>Type</dt><dd>{{ rectangle: 'Rectangle', grid: 'Lines', texture: 'Texture' }[kind]}</dd></div>
           <div><dt>Size</dt><dd>{Math.round(presentation.frame.width)} × {Math.round(presentation.frame.height)} px</dd></div></dl>
       </article>
     </SharedDisplayToolContent>}

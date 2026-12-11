@@ -18,15 +18,23 @@ const asset = (media = 'https://assets.example/work.png') => ({
   media: { url: media, width: 1081, height: 1409, type: 'image' }, creators: [], attributes: [],
 });
 
+import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTileLayout.js';
+
 // A bento scape (cells, a link), a free text, two images of the same NFT, a group and a camera point.
+
 function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  const bento = createStudioComposition('bento');
+  const bento = createStudioComposition('grid');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
-  bento.cells[1].profileCard = true;
+  bento.cells[1].tile = 'profile';
+  bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'corner', nameSize: 140 };
+  bento.cells[0].tile = 'elsewhere';
+  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', texture: { kind: 'concrete', strength: 0.3 } });
+  bento.cells[2].href = 'https://shop.example/prints';
+  bento.cells[2].captions = ['Doel, 2021'];
   const { version: _version, ...content } = bento;
   const first = collection.compositions[0].content;
   content.texts = first.texts;
@@ -53,11 +61,18 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(file.chainId, 42);
   assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
   assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
-  assert.equal(JSON.stringify(file).match(/"profileCard":true/gu)?.length, 1, 'the profile card cell is kept');
+  assert.equal(JSON.stringify(file).match(/"tile":"profile"/gu)?.length, 1, 'the profile card cell is kept');
+  assert.equal(JSON.stringify(file).match(/"logo":"corner","logoSize":100,"nameSize":140/gu)?.length, 1, 'the profile tile layout is kept');
+  assert.equal(JSON.stringify(file).match(/"tile":"elsewhere"/gu)?.length, 1, 'the Elsewhere cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
   assert.equal(main.content, undefined);
   assert.equal(main.artworkLayers, undefined);
+  assert.equal(main.canvas.font, 'cormorant', 'the maker\'s font is kept');
+  assert.equal(main.canvas.background, '#112233');
+  assert.deepEqual(main.canvas.texture, { kind: 'concrete', strength: 0.3 });
+  assert.equal(main.layers.filter(layer => layer.cell?.href === 'https://shop.example/prints').length, 1, 'a link tile is kept');
+  assert.equal(main.layers.filter(layer => layer.cell?.captions?.[0] === 'Doel, 2021').length, 1, 'a caption is kept');
   const images = main.layers.filter(layer => layer.type === 'image');
   assert.deepEqual(images.map(layer => layer.asset.media.url), ['https://assets.example/work.png', 'https://assets.example/detail.png']);
   assert.deepEqual(images[1].frame, { x: 500, y: 20, width: 400, height: 300 });
@@ -85,11 +100,11 @@ test('a file written by a newer Inscape opens without the fields this version do
   const main = file.compositions.find(item => item.id === 'composition:main');
   file.futureSetting = { theme: 'night' };
   main.futureSetting = true;
-  main.canvas.font = 'some-future-font';
+  main.canvas.sparkle = 'paper';
   main.canvas.frame = { ...main.canvas.frame, glow: 3 };
   main.canvas.bento = { ...main.canvas.bento, rhythm: 'loose' };
   const cellLayer = main.layers.find(layer => layer.cell);
-  cellLayer.cell.href = 'https://shop.example';
+  cellLayer.cell.tilt = 4;
   cellLayer.sparkle = 0.5;
   for (const layer of main.layers.filter(item => item.type !== 'shape')) layer.futureSetting = 1;
   assert.deepEqual(parseProfileDocumentJson(JSON.stringify(file)), document);

@@ -38,7 +38,7 @@ test('Studio opens a published-only work and its linked source in one local save
   work.introduction = 'A linked study';
   work.thumbnailCrop = { x: 0.4, y: 0.6, zoom: 2 };
   for (const [entry, target] of [[work, source], [source, work]]) {
-    const composition = createStudioComposition('bento');
+    const composition = createStudioComposition('grid');
     const text = 'text:caption';
     composition.texts.push({ id: text, visibility: 'PUBLIC', article: createArticle(entry.name) });
     composition.canvas.texts.push(createTextPresentation(text));
@@ -171,7 +171,7 @@ test('a published collection restores all public canvases in order', () => {
 
 test('named Studio composition survives publication and fresh restore with private layers excluded', () => {
   const record = fixture();
-  const composition = createStudioComposition('bento');
+  const composition = createStudioComposition('grid');
   const free = { id: 'text:free', article: createArticle('Free title'), visibility: 'PUBLIC' };
   const member = { id: 'text:cell', article: createArticle('Cell caption'), visibility: 'PUBLIC' };
   const secret = { id: 'text:secret', article: createArticle('Private story'), visibility: 'PRIVATE' };
@@ -207,13 +207,13 @@ test('named Studio composition survives publication and fresh restore with priva
   assert.deepEqual(restored.cells, published.cells);
 });
 
-test('named Bento sources resolve against selected and retained named works, including after hydration', () => {
+test('named Grid sources resolve against selected and retained named works, including after hydration', () => {
   const record = fixture();
   const link = { id: 'link:title', kind: 'source', source: { profileAddress: address, compositionId: 'composition:second', moduleId: 'text:title' }, destination: null };
-  const linked = createStudioComposition('bento');
+  const linked = createStudioComposition('grid');
   linked.links = [link]; linked.cells[0].content = link.id;
   setComposition(record.compositions[0], linked);
-  const source = createStudioComposition('canvas');
+  const source = createStudioComposition();
   source.texts.push({ id: 'text:title', visibility: 'PUBLIC', article: createArticle('Title') });
   source.canvas.texts.push(createTextPresentation('text:title'));
   source.artworkLayers.push('text:title');
@@ -236,7 +236,7 @@ test('named Bento sources resolve against selected and retained named works, inc
 
 test('physical removal handles primary and secondary works without altering retained works', () => {
   const record = fixture();
-  setComposition(record.compositions[0], createStudioComposition('bento'));
+  setComposition(record.compositions[0], createStudioComposition('grid'));
   const doc = buildCompositionPublication({ candidates: project(record), includeShared: true,
     selectedIds: ['composition:main', 'composition:second'] });
   const [primary, second] = publishedCompositions(doc);
@@ -253,7 +253,7 @@ test('physical removal handles primary and secondary works without altering reta
 
 test('removing the last work leaves an empty verified profile and supports a later publication', () => {
   const record = fixture();
-  setComposition(record.compositions[0], createStudioComposition('bento'));
+  setComposition(record.compositions[0], createStudioComposition('grid'));
   record.shared.identityPresentation.alias = 'Public identity';
   const named = publish(record, ['composition:main']);
   for (const doc of [named]) {
@@ -312,7 +312,7 @@ test('mutually linked Gallery works can be removed together, and only surviving 
   const record = fixture();
   const [first, second, third] = record.compositions.map(item => item.id);
   function linkedTo(id) {
-    const composition = createStudioComposition('bento');
+    const composition = createStudioComposition('grid');
     composition.links = [{ id: 'link:title', kind: 'source', source: { profileAddress: address, compositionId: id, moduleId: 'text:title' }, destination: null }];
     composition.cells[0].content = 'link:title';
     composition.texts.push({ id: 'text:title', visibility: 'PUBLIC', article: createArticle('Title') });
@@ -344,7 +344,7 @@ test('publishing named compositions omits retired profile data and placement con
   const record = fixture();
   record.shared.reception = { corrupt: true };
   record.compositions[0].name = 'The Last one';
-  setComposition(record.compositions[0], createStudioComposition('bento'));
+  setComposition(record.compositions[0], createStudioComposition('grid'));
   const document = publish(record, ['composition:main']);
   assert.deepEqual(publishedCompositions(document).map(entry => entry.name), ['The Last one']);
   assert.equal(Object.hasOwn(document.compositions[0], 'destinations'), false);

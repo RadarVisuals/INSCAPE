@@ -198,6 +198,13 @@
 .visitor-profile-card .visitor-copy header { min-height: 0; }
 .visitor-profile-card .visitor-copy h1 { margin: 0; font-size: clamp(42px, 6.078cqw, 62px); line-height: 1.194; letter-spacing: -.0323em; font-weight: 435; }
 .visitor-profile-card .visitor-role { padding-top: .98cqw; font-size: clamp(17px, 2.157cqw, 22px); line-height: 1.36; font-weight: 430; }
+.visitor-profile-card .visitor-logo { display: block; width: clamp(28px, 4cqw, 44px); aspect-ratio: 1; margin-bottom: 1.6cqw; }
+.visitor-profile-card .visitor-wordmark { display: block; height: clamp(40px, 5.6cqw, 60px); }
+.visitor-profile-card :is(.visitor-logo, .visitor-wordmark) img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
+.visitor-profile-card .visitor-wordmark img { width: auto; max-width: 100%; }
+.visitor-profile-card .visitor-title { padding-top: .5cqw; font-size: clamp(15px, 1.765cqw, 18px); line-height: 1.4; color: var(--spread-role); }
+.visitor-profile-card .visitor-aliases { margin-top: 1.6cqw; font-size: clamp(12px, 1.275cqw, 13px); color: var(--spread-muted); }
+.visitor-profile-card .visitor-aliases a { color: inherit; }
 .visitor-profile-card .visitor-statement {
   min-height: 0; max-width: 52.55cqw; padding: 0; font-size: clamp(16px, 1.863cqw, 19px);
   line-height: 1.474; letter-spacing: normal; font-weight: 405; color: inherit;
@@ -269,7 +276,7 @@
 /* The landing fits the screen whole, centred, at the scape's own proportions. */
 .visitor-landing {
   --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
-  min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
+  position: relative; min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
@@ -277,3 +284,6 @@
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
+/* Without a margin the page loses the frame around it, but still fits the screen whole. */
+.visitor-landing[data-bleed] { padding: 0; }
+.visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }

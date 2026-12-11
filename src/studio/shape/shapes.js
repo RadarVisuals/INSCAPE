@@ -35,5 +35,7 @@ export function validShapes(items, published = false) {
 }
 export const createShapePresentation = (id, index = 0) => ({ id, open: true,
   frame: { left: 120 + index * 24, top: 120 + index * 24, width: 288, height: 288 } });
+// A rectangle that paints nothing: no fill, no grain and no outline.
+export const isEmptyShape = shape => shape.opacity === 0 && !shape.grain && !(shape.outline?.width > 0);
 export const projectShapes = items => structuredClone(items.filter(item => item.visibility === 'PUBLIC').map(({ visibility, ...item }) => item));
 export { restoreModuleRecords as restoreShapes } from '../saving/domain/restoreModuleRecords.js';

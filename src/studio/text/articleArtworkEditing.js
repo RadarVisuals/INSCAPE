@@ -2,12 +2,12 @@ import { Fragment } from '@tiptap/pm/model';
 import { NodeSelection } from '@tiptap/pm/state';
 import { closeHistory } from '@tiptap/pm/history';
 
-export function insertArticleArtwork(attrs, point, inputView) {
+export function insertArticleArtwork(attrs, point) {
   return ({ editor, state, tr, commands }) => {
     let position = state.selection.from;
     if (point) {
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
-      const view = inputView || editor.view;
+      const view = editor.view;
       const bounds = view.dom.getBoundingClientRect();
       position = point.y < bounds.top ? 0 : point.y > bounds.bottom ? state.doc.content.size
         : view.posAtCoords({ left: point.x, top: point.y })?.pos;

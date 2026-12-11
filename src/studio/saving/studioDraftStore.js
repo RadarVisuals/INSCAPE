@@ -8,6 +8,7 @@ import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { validCameraPoints } from './domain/cameraPoints.js';
+import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
@@ -268,6 +269,31 @@ export function createStudioDraftStore({
       if (!validCameraPoints(cameraPoints, draft)) throw new Error('Check the camera point names and positions.');
       return persistCollection(replaceCompositionDraft(collection, id, { ...draft, cameraPoints }), { checkEdits: true });
     },
+    // The maker's profile details (name, role, marks, other names and places)
+    // belong to the profile, shared by every scape like the rest of its identity.
+    updateProfileBrand(input) {
+      const brand = cleanBrand(input);
+      const collection = withCurrentLayout();
+      const id = collection.activeId || collection.compositions[0]?.id;
+      if (!id) return false;
+      const draft = projectCompositionDraft(collection, id);
+      return persistCollection(replaceCompositionDraft(collection, id,
+        { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
+    },
+    // The profile picture visitors see in Inscape: a Library image, or null for
+    // the Universal Profile's own picture. The Universal Profile is unchanged.
+    updateProfileAvatar(choice) {
+      const collection = withCurrentLayout();
+      const id = collection.activeId || collection.compositions[0]?.id;
+      if (!id) return false;
+      const draft = projectCompositionDraft(collection, id);
+      const { shape } = draft.identityPresentation.avatar;
+      const avatar = choice
+        ? { mode: 'inscape', stableAssetId: choice.stableAssetId, shape, selectedMedia: choice.media }
+        : { mode: 'official', stableAssetId: null, shape };
+      return persistCollection(replaceCompositionDraft(collection, id,
+        { ...draft, identityPresentation: { ...draft.identityPresentation, avatar } }), { checkEdits: true });
+    },
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {
       const collection = withCurrentLayout();
@@ -283,26 +309,24 @@ export function createStudioDraftStore({
         ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, layout?: 'canvas' | 'bento', size?: { width: number, height: number }, generateId?: () => string}} [options] */
-    createComposition(name, { canvas: canvas, layout, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, size?: { width: number, height: number }, generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, start, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
       const collection = withCurrentLayout(canvas);
-      const fresh = createStudioDraft(activeProfileAddress, layout, size);
+      const fresh = createStudioDraft(activeProfileAddress, start, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
       const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
-    // The landing starts as a bento whose largest cell shows the profile card.
+    // The landing starts as a bento whose largest cell shows the profile text.
     createLanding({ canvas } = {}) {
       const collection = withCurrentLayout(canvas);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
-      const fresh = createStudioDraft(activeProfileAddress, 'bento');
+      const fresh = createStudioDraft(activeProfileAddress, 'grid');
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
       const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
-      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, profileCard: true } : cell);
-      // The landing floats on the Profile page's own field, without a frame fill.
-      fresh.surfaceOpacity = 0;
+      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, tile: 'profile' } : cell);
       return persistCollection(appendComposition(collection, LANDING_ID, 'Landing', fresh), { changeContext: true })
         ? LANDING_ID : false;
     },

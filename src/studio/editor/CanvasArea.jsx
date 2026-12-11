@@ -8,14 +8,13 @@ import './canvasArea.css';
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
   edge: getComputedStyle(canvas).color });
 
-export default function CanvasArea({ hostRef, canvasColor }) {
+export default function CanvasArea({ hostRef }) {
   const { mode, palette: paletteId } = useInterfaceTheme();
   const { area, showOutside } = useCanvasArea();
   const cells = useEditorCells(), composition = cells?.store.getComposition();
   const appearance = { ...composition, ...cells?.paintedAppearance };
   const showFrame = composition?.showFrame !== false;
   const colors = useRef(null); colors.current = composition ? appearance : null;
-  const customFill = useRef(canvasColor); customFill.current = canvasColor;
   const frameVisible = useRef(showFrame); frameVisible.current = showFrame;
   const outside = useRef(showOutside); outside.current = showOutside;
   const currentArea = useRef(area); currentArea.current = area;
@@ -48,16 +47,9 @@ export default function CanvasArea({ hostRef, canvasColor }) {
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       framePath(ctx);
       ctx.fillStyle = colors.current?.backgroundColor || palette.current.surface; ctx.fill('evenodd');
-      if (customFill.current) {
-        ctx.fillStyle = customFill.current;
-        ctx.beginPath(); framePath(ctx); ctx.fill();
-      } else if (colors.current) {
+      if (colors.current) {
         ctx.fillStyle = colors.current.backgroundColor || palette.current.surface;
         ctx.beginPath(); framePath(ctx); ctx.fill();
-        ctx.globalAlpha = colors.current.surfaceOpacity ?? 1;
-        ctx.fillStyle = colors.current.surface || palette.current.surface;
-        ctx.beginPath(); framePath(ctx); ctx.fill();
-        ctx.globalAlpha = 1;
       }
       if (frameVisible.current && !colors.current) {
         ctx.strokeStyle = palette.current.edge; ctx.lineWidth = 1 / density;
@@ -96,7 +88,7 @@ export default function CanvasArea({ hostRef, canvasColor }) {
     const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); unsubscribe(); repaint.current = null; };
   }, [hostRef, getCamera, subscribeCameraPaint]);
-  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, canvasColor, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.surface, appearance.surfaceOpacity, appearance.frameColor, appearance.backgroundColor, appearance.frameRadius]);
+  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, appearance.backgroundColor, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
   return <><canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />

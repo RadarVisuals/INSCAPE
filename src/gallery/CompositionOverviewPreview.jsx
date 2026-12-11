@@ -1,9 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import SpaceMiniature from '../artwork/SpaceMiniature.jsx';
-import { useArticleFlow } from '../studio/text/TextFrame.jsx';
 import TextViewport from '../studio/text/TextViewport.jsx';
 import ArticleView from '../studio/text/ArticleView.jsx';
-import { textWindowStyle, textOutputStyle } from '../studio/text/domain/article.js';
+import { textWindowStyle } from '../studio/text/domain/article.js';
 import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
@@ -23,17 +22,16 @@ function contentFrame(frame, area, scale) {
 }
 
 function TextPreview({ item, scale, area }) {
-  const { article, frames } = item.source;
-  const windows = [{ id: item.id, frame: item.frame }, ...frames];
-  const flow = useArticleFlow(article, windows.map(frame => frame.id));
-  return windows.map(({ id, frame: frame }, index) => <div key={id} className="navigator-object" style={contentFrame(frame, area, scale)}>
-    <div className="text-module-body" style={{ ...textWindowStyle(article), ...textOutputStyle(article, frame),
+  const { article } = item.source;
+  const { frame } = item;
+  return <div className="navigator-object" style={contentFrame(frame, area, scale)}>
+    <div className="text-module-body" style={{ ...textWindowStyle(article),
       '--space-content-scale': 1, '--space-content-width': `${frame.width}px`, '--space-paint-width': `${frame.width}px`, '--space-paint-height': `${frame.height}px` }}>
-      <TextViewport article={article} mode="read" flow={frames.length ? flow : undefined} flowIndex={index}>
-        {!frames.length && <ArticleView article={article} />}
+      <TextViewport article={article} mode="read">
+        <ArticleView article={article} />
       </TextViewport>
     </div>
-  </div>);
+  </div>;
 }
 
 export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, highlights = [], presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {

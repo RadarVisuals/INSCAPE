@@ -9,26 +9,12 @@ export function prepareTextResize(draft, { expected }) {
   return draft;
 }
 
-export function changeTextFrames(store, profile, expected, presentation, frames, canvas) {
-  if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
-  const draft = store.getDraft(), generation = store.getGeneration();
-  prepareTextResize(draft, { expected });
-  if (expected.pagination) throw new Error('Turn off Read as pages before adding linked frames.');
-  const next = { ...presentation };
-  if (frames.length) next.frames = frames; else delete next.frames;
-  const layout = canvas || draft.canvas || createDefaultCanvasLayout();
-  const texts = [...(layout.texts || []).filter(item => item.id !== expected.id), next];
-  if (!store.commitCompletedOperation({ ...draft, canvas: { ...layout, texts } }, {
-    expectedGeneration: generation, historyLabel: frames.length > (presentation.frames?.length || 0) ? 'Add linked Text frame' : 'Remove linked Text frame',
-  })) throw new Error('The linked frames could not be saved. Your text and saved layout are unchanged.');
-  return next;
-}
-
-export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', appearance } = {}) {
+export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', font, appearance } = {}) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
   if ((draft.texts?.length || 0) >= MAX_TEXT_MODULES) throw new Error(`At most ${MAX_TEXT_MODULES} Text modules are supported.`);
   const item = { id: `text:${crypto.randomUUID()}`, article: createArticle(), visibility };
+  if (font) item.article.font = font;
   if (appearance) item.article.appearance = { ...item.article.appearance, ...appearance };
   const next = { ...draft, texts: [...(draft.texts || []), item] };
   const presentation = createTextPresentation(item.id, draft.texts?.length || 0);
@@ -66,14 +52,11 @@ export function duplicateTextModule(store, profile, expected, canvas) {
   const record = { ...structuredClone(expected), id: `text:${crypto.randomUUID()}` };
   const layout = canvas || draft.canvas || createDefaultCanvasLayout();
   const original = layout.texts?.find(item => item.id === expected.id) || createTextPresentation(expected.id);
-  const windows = [original.frame, ...(original.frames || []).map(frame => frame.frame)];
-  const left = Math.min(...windows.map(window => window.left)), top = Math.min(...windows.map(window => window.top));
-  const size = { width: Math.max(...windows.map(window => window.left + window.width)) - left,
-    height: Math.max(...windows.map(window => window.top + window.height)) - top };
-  const offset = clampSpacePosition({ left: left + 24, top: top + 24 }, size, canvasAreaBounds(canvasArea(layout)));
-  const shift = window => ({ ...window, left: window.left + offset.left - left, top: window.top + offset.top - top });
-  const presentation = { ...structuredClone(original), id: record.id, open: true, frame: shift(original.frame),
-    ...(original.frames ? { frames: original.frames.map(frame => ({ id: `text-frame:${crypto.randomUUID()}`, frame: shift(frame.frame) })) } : {}) };
+  const { left, top } = original.frame;
+  const offset = clampSpacePosition({ left: left + 24, top: top + 24 }, original.frame,
+    canvasAreaBounds(canvasArea(layout)));
+  const presentation = { ...structuredClone(original), id: record.id, open: true,
+    frame: { ...original.frame, ...offset } };
   if (!store.commitCompletedOperation({ ...draft, texts: [...draft.texts, record], canvas: { ...layout, texts: [...(layout.texts || []), presentation] } },
     { expectedGeneration: generation, historyLabel: 'Duplicate Text', historyPresentation: layout }))
     throw new Error('The Text copy could not be saved. Your saved work is unchanged.');
@@ -113,7 +96,7 @@ export function saveTextRecordResult(store, profile, expected, next, { retry = f
     const current = collection.read(draft)?.find(item => item.id === expected.id);
     if (!current) { reason = 'missing'; return null; }
     const value = { ...current };
-    for (const key of ['article', 'visibility', 'pagination']) {
+    for (const key of ['article', 'visibility']) {
       if (JSON.stringify(expected[key]) === JSON.stringify(next[key])) continue;
       if (JSON.stringify(current[key]) !== JSON.stringify(expected[key]) && JSON.stringify(current[key]) !== JSON.stringify(next[key]) && !replace) {
         reason = 'conflict'; return null;

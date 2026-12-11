@@ -2,6 +2,7 @@ import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js
 import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
 import { PROFILE_IDENTITY_STATUS } from './domain/profileIdentity.js';
 import { resolveIdentityCard } from './domain/identityCard.js';
+import { isValidBrand } from './domain/profileBrand.js';
 
 const cleanOverlayText = (value, maximum) => typeof value === 'string' && !/[\u0000-\u001f\u007f]/u.test(value)
   ? value.trim().slice(0, maximum) : '';
@@ -123,6 +124,7 @@ export function createProductionIdentityDossierViewModel({
       && contractFacts.chain.value === LUKSO_CHAIN_ID
       ? Object.freeze({ label: 'Founder', title: 'INSCAPE founder' }) : null,
     card: resolveIdentityCard(presentation),
+    brand: isValidBrand(presentation.brand) ? presentation.brand : null,
     cardConfigured: Object.hasOwn(presentation, 'card'),
     officialProfile: Object.freeze({
       name: officialName || 'UNNAMED PROFILE',

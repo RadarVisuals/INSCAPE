@@ -10,7 +10,7 @@ export default function EditorHeaderActions({ saveState, publicationState, dirty
   return <div className="editor-header-actions">
     <div role="status" aria-label={saveState} className="editor-save-status" data-dirty={dirty || undefined}>
       <span>{saveFailed && <CircleAlert aria-hidden="true" />}{saveState}</span>
-      <span title="Where a published version of this scape is visible">{publicationState}</span>
+      {publicationState === 'Published in Gallery' && <span>{publicationState}</span>}
     </div>
     <StudioHeaderTools studioMenu={scapes}>
       <button type="button" aria-label="Preview" title="Preview" disabled={blocked} onClick={event => onPreview(event.currentTarget)}><Play aria-hidden="true" /></button>

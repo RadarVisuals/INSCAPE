@@ -6,8 +6,7 @@ import { projectStudioTransform, projectStudioImageRenderRectangle } from '../st
 import { projectCroppedMediaRectangle } from './focus/focusCrop.js';
 import { fitNativeMediaRectangle } from './mediaRectangle.js';
 import ArticleView from '../studio/text/ArticleView.jsx';
-import { articleFlowSlice } from '../studio/text/articleFlow.js';
-import { textWindowStyle, textOutputStyle } from '../studio/text/domain/article.js';
+import { textWindowStyle } from '../studio/text/domain/article.js';
 
 const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -30,10 +29,9 @@ export default memo(function SpaceMiniature({ item, paint }) {
   if (source?.kind === 'image') content = <ImageMiniature source={source} width={frame.width} height={frame.height} />;
   else if (source?.kind === 'shape') content = <ShapeSurface record={source.record} radius={source.radius} />;
   else if (source?.kind === 'text') {
-    const { article, range, index } = source;
-    const flow = range ? { ...articleFlowSlice(article.content, range.from, range.to), title: !index } : undefined;
-    content = <div className="text-module-body" style={{ ...textWindowStyle(article), ...textOutputStyle(article, frame),
-      '--space-content-scale': 1, '--space-content-width': `${frame.width}px`, '--space-paint-width': `${frame.width}px`, '--space-paint-height': `${frame.height}px` }}><ArticleView article={article} flow={flow} /></div>;
+    const { article } = source;
+    content = <div className="text-module-body" style={{ ...textWindowStyle(article),
+      '--space-content-scale': 1, '--space-content-width': `${frame.width}px`, '--space-paint-width': `${frame.width}px`, '--space-paint-height': `${frame.height}px` }}><ArticleView article={article} /></div>;
   } else content = <span>{source?.name || item.name || 'Content'}</span>;
   return <div data-navigator-object={id} className={`navigator-object${source ? '' : ' navigator-object--missing'}`} style={{ ...item.frame, ...paint, '--space-content-scale': 1, '--space-density': 1 }}>
     <div className="navigator-object-content" style={{ width: paint?.width ?? frame.width, height: paint?.height ?? frame.height, transform: paint ? undefined : `scale(${scale})` }}>{content}</div></div>;

@@ -15,7 +15,7 @@ export function SpaceSideDockProvider({ preferences, children }) {
 function dockPresentation(state) {
   const frames = sideDockFrames(state.layout, state.windows, state.viewport);
   const widths = Object.fromEntries(['left', 'right'].map(side => [side,
-    frames[state.layout.items.find(item => dockSide(item) === side && frames[item.id])?.id]?.width || 0]));
+    Object.entries(frames).find(([id]) => dockSide(id) === side)?.[1].width || 0]));
   const collapsed = Object.fromEntries(['left', 'right'].map(side => [side, Boolean(widths[side] && state.layout.collapsed?.[side])]));
   return { widths, collapsed, left: collapsed.left ? 0 : widths.left, right: collapsed.right ? 0 : widths.right };
 }
@@ -47,18 +47,17 @@ function SideDockSurface({ controller }) {
   }, [host, leftWidth, rightWidth]);
   if (!host) return null;
   return createPortal(['left', 'right'].map(side => {
-    const preview = state.preview === side;
     const width = widths[side];
     const collapsed = Boolean(state.layout.collapsed?.[side]);
-    return (width || preview) ? <aside key={side} aria-label={`${side === 'left' ? 'Left' : 'Right'} tool dock`} className="space-side-dock"
-      data-dock-side={side} data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat"
-      data-collapsed={collapsed || undefined} data-drop-preview={preview || undefined}
-      style={{ top: navigationTop, width: collapsed && !preview ? 0 : width || Math.min(320, state.viewport.width), bottom: 0 }}>
-      {width > 0 && <button type="button" className="space-side-dock-toggle" data-reopen-side={side}
+    if (!width) return null;
+    return <aside key={side} aria-label={`${side === 'left' ? 'Left' : 'Right'} tool dock`}
+      className="space-side-dock" data-dock-side={side} data-space-selection-tools
+      data-workflow-material="tactile" data-workflow-finish="flat" data-collapsed={collapsed || undefined}
+      style={{ top: navigationTop, width: collapsed ? 0 : width, bottom: 0 }}>
+      <button type="button" className="space-side-dock-toggle" data-reopen-side={side}
         aria-label={(collapsed ? 'Expand ' : 'Collapse ') + side + ' sidebar'} aria-expanded={!collapsed}
         title={(collapsed ? 'Show ' : 'Hide ') + side + ' panels'}
-        onClick={() => controller.setCollapsed(side, !collapsed)}><span /></button>}
-      {preview && <div className="space-side-dock-hint">Dock on {side}</div>}
-    </aside> : null;
+        onClick={() => controller.setCollapsed(side, !collapsed)}><span /></button>
+    </aside>;
   }), host);
 }

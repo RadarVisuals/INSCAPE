@@ -1,16 +1,17 @@
-import { validSlides, pruneSwipeLinks } from './cellSlides.js';
+import { validSlides, pruneSwipeLinks, slideCount } from './cellSlides.js';
 import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH, responsiveCellImage, responsiveImageHeight, responsiveImageFrame,
   responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames } from './compositionResponsiveImages.js';
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
-import { validShapes, validShapeOutline, projectShapes, restoreShapes } from '../shape/shapes.js';
+import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
-import { validTextModules, projectTextModules, restoreTextModules, exact } from '../text/domain/article.js';
+import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { validCompositionArrangement, pruneCompositionArrangement } from './compositionArrangement.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
+import { isValidProfileTileLayout, isValidProfilePicture, PROFILE_TILES } from './profileTileLayout.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -103,7 +104,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'surface', 'surfaceOpacity', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -124,9 +125,11 @@ export function validCompositionArtwork(value, published = false) {
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
     || !validTextModules(value.texts, published)
     || !validArtworkLayers(value.artworkLayers, value, published)
-    || ['surface', 'frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
+    || ['frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
-    || ['surfaceOpacity', 'frameOpacity'].some(key => Object.hasOwn(value, key) && !number(value[key], 0, 1))
+    || Object.hasOwn(value, 'font') && value.font !== null && !ARTICLE_FONTS.some(font => font.id === value.font)
+    || Object.hasOwn(value, 'texture') && value.texture !== null && !validPageTexture(value.texture)
+    || Object.hasOwn(value, 'frameOpacity') && !number(value.frameOpacity, 0, 1)
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'
     || Object.hasOwn(value, 'innerLines') && value.innerLines !== null && !validCompositionInnerLines(value.innerLines)
@@ -137,12 +140,16 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'profileCard'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'href', 'captions'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
-      || Object.hasOwn(cell, 'profileCard') && cell.profileCard !== true
+      || Object.hasOwn(cell, 'tile') && !PROFILE_TILES.includes(cell.tile)
+      || Object.hasOwn(cell, 'profileLayout') && (cell.tile !== 'profile' || !isValidProfileTileLayout(cell.profileLayout))
+      || Object.hasOwn(cell, 'picture') && (cell.tile !== 'picture' || !isValidProfilePicture(cell.picture))
+      || Object.hasOwn(cell, 'href') && !safeArticleLink(cell.href)
+      || Object.hasOwn(cell, 'captions') && !validCaptions(cell)
       || Object.hasOwn(cell, 'grainOverContent') && typeof cell.grainOverContent !== 'boolean'
     || Object.hasOwn(cell, 'clipContent') && typeof cell.clipContent !== 'boolean'
       || Object.hasOwn(cell, 'content') && cell.content !== null && !value.links?.some(link => link.id === cell.content)
@@ -186,7 +193,7 @@ export function validCompositionArtwork(value, published = false) {
   return !Object.hasOwn(value, 'arrangement') || validCompositionArrangement(value.arrangement, value.cells);
 }
 export function assertCompositionEditorDocument(value) {
-  if (!validCompositionEditorDocument(value)) throw new Error('The Bento cells or artwork are invalid. Your saved work is unchanged.');
+  if (!validCompositionEditorDocument(value)) throw new Error('The Grid cells or artwork are invalid. Your saved work is unchanged.');
   return value;
 }
 const filterLayout = (canvas, allowed) => ({ ...canvas, ...Object.fromEntries(keys.map(key => [key, (canvas[key] || []).filter(item => allowed.has(item.id))])) });
@@ -251,6 +258,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
     if (frame && (frame.width < limits.minimumWidth || frame.height < limits.minimumHeight))
       next = withCompositionModuleWindow(next, id, { ...frame, width: Math.max(frame.width, limits.minimumWidth), height: Math.max(frame.height, limits.minimumHeight) });
   }
+  if (previous.bento) next = closeDeletedCells(previous, next);
   if (next.arrangement) next.arrangement = pruneCompositionArrangement(next.arrangement, next.cells.map(cell => cell.id));
   for (const cell of next.cells) {
     const before = compositionModuleWindow(previous, cell.id), after = compositionModuleWindow(next, cell.id);
@@ -293,6 +301,54 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
   return next;
 }
 
+// A closed grid has no holes: the neighbours along one whole side of a deleted
+// cell grow into its place. Merges already cover the space, so they are left alone.
+function closeDeletedCells(previous, next) {
+  const gap = previous.bento.gap, near = (a, b) => Math.abs(a - b) <= 1;
+  const frames = () => next.cells.map(cell => ({ id: cell.id, ...compositionModuleWindow(next, cell.id) }));
+  const overlaps = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  for (const gone of previous.cells.filter(cell => !next.cells.some(item => item.id === cell.id))) {
+    const hole = compositionModuleWindow(previous, gone.id);
+    if (!hole || frames().some(frame => overlaps(frame, hole))) continue;
+    for (const side of ['right', 'left', 'below', 'above']) {
+      const across = side === 'right' || side === 'left';
+      const [start, size, crossStart, crossSize] = across ? ['top', 'height', 'left', 'width'] : ['left', 'width', 'top', 'height'];
+      const touching = frames().filter(frame => side === 'right' || side === 'below'
+        ? near(frame[crossStart], hole[crossStart] + hole[crossSize] + gap)
+        : near(frame[crossStart] + frame[crossSize] + gap, hole[crossStart]))
+        .filter(frame => frame[start] >= hole[start] - 1 && frame[start] + frame[size] <= hole[start] + hole[size] + 1)
+        .sort((a, b) => a[start] - b[start]);
+      const spans = touching.length && near(touching[0][start], hole[start])
+        && near(touching.at(-1)[start] + touching.at(-1)[size], hole[start] + hole[size])
+        && touching.every((frame, index) => !index || near(touching[index - 1][start] + touching[index - 1][size] + gap, frame[start]));
+      if (!spans) continue;
+      for (const { id, ...frame } of touching) {
+        const grown = side === 'right' || side === 'below'
+          ? { ...frame, [crossStart]: hole[crossStart], [crossSize]: frame[crossSize] + hole[crossSize] + gap }
+          : { ...frame, [crossSize]: frame[crossSize] + hole[crossSize] + gap };
+        next = withCompositionModuleWindow(next, id, grown);
+      }
+      break;
+    }
+  }
+  return next;
+}
+
+// A short line per slide, such as a place or a year. Missing lines are empty.
+export const CAPTION_LIMIT = 80;
+const validCaptions = cell => Array.isArray(cell.captions) && cell.captions.length > 0
+  && cell.captions.length <= slideCount(cell) && cell.captions.some(Boolean)
+  && cell.captions.every(text => typeof text === 'string' && text.length <= CAPTION_LIMIT && !/[\u0000-\u001f\u007f]/u.test(text));
+
+// Grain over the whole page: fine film grain or coarse concrete.
+export const PAGE_TEXTURES = ['film', 'concrete'];
+export const validPageTexture = texture => exact(texture, ['kind', 'strength'])
+  && PAGE_TEXTURES.includes(texture.kind) && number(texture.strength, 0.02, 1);
+
+export function isEmptySpace(value, cell) {
+  const shape = value.shapes.find(item => item.id === cell.id);
+  return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.content && !cell.href);
+}
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
@@ -317,7 +373,8 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   const stacked = Boolean(progressive && visible.some(cell => compositionModuleWindow(value, cell.id).width * scale < COMPOSITION_READING_WIDTH));
   let bottom = 0, rowTop = 0, column = 0, rowHeight = 0;
   const reflowed = mobile || stacked;
-  if (reflowed) visible = compositionReadingOrder(value, visible);
+  // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
+  if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
     const image = responsiveCellImage(value, cell);

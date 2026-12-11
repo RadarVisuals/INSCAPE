@@ -6,10 +6,9 @@ import { createLocalPreferencesStore } from './localPreferencesStore.js';
 export const DEFAULT_SPACE_PREFERENCES = Object.freeze({
   chromeNoise: true,
   compositionLocked: false,
-  canvasColor: null,
   gridColor: null,
   gridSpacing: 24,
-  gridMode: 'LINES',
+  gridMode: 'NONE',
   shortcutSnap: true,
   edgeSnap: true,
   moduleGap: 0,
@@ -32,16 +31,15 @@ export function normalizeSpacePreferences(value) {
     chromeNoise: typeof source.chromeNoise === 'boolean' ? source.chromeNoise : true,
     compositionLocked: typeof source.compositionLocked === 'boolean' ? source.compositionLocked : false,
     gridSpacing: Number.isFinite(source.gridSpacing) && source.gridSpacing >= 8 && source.gridSpacing <= 512 ? source.gridSpacing : 24,
-    canvasColor: validHexColor(source.canvasColor) ? source.canvasColor.toLowerCase() : null,
     gridColor: validHexColor(source.gridColor) ? source.gridColor.toLowerCase() : null,
     gridMode: STUDIO_GUIDE_MODES.includes(source.gridMode) ? source.gridMode : DEFAULT_SPACE_PREFERENCES.gridMode,
     shortcutSnap: typeof source.shortcutSnap === 'boolean' ? source.shortcutSnap : DEFAULT_SPACE_PREFERENCES.shortcutSnap,
   });
 }
 
-export function loadSpacePreferences(profileAddress, storage = globalThis.localStorage, fresh = false) {
+export function loadSpacePreferences(profileAddress, storage = globalThis.localStorage) {
   const stored = storage.getItem(spacePreferencesStorageKey(profileAddress));
-  return stored === null ? normalizeSpacePreferences(fresh ? { gridMode: 'NONE' } : null)
+  return stored === null ? normalizeSpacePreferences(null)
     : decodeSpacePreferences(stored);
 }
 
@@ -57,11 +55,11 @@ function decodeSpacePreferences(serialized) {
   return normalizeSpacePreferences(value);
 }
 
-export function createSpacePreferencesStore({ profile, storage, fresh, canSave }) {
+export function createSpacePreferencesStore({ profile, storage, canSave }) {
   const record = createLocalPreferencesStore({
     key: spacePreferencesStorageKey(profile), storage, canSave, delay: 0,
     label: 'Space', initializeMissing: true,
-    initial: normalizeSpacePreferences(fresh ? { gridMode: 'NONE' } : null),
+    initial: normalizeSpacePreferences(null),
     decode: serialized => decodeSpacePreferences(serialized),
   });
   return { ...record, update: change => record.update(current =>

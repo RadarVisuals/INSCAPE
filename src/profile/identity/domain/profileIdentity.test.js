@@ -13,7 +13,7 @@ test('the card uses the smallest adequate LSP3 portrait for its square crop, the
     ],
   });
   const pick = (pixels, failed) => selectProfilePortraitUrl(profileImageCandidates, pixels, failed);
-  assert.equal(avatarUrl, 'https://images.test/thumbnail');
+  assert.equal(avatarUrl, 'https://images.test/large', 'the avatar starts from the largest square-enough upload');
   assert.equal(pick(560), 'https://images.test/medium');
   assert.equal(pick(1120), 'https://images.test/large');
   assert.equal(pick(1120, ['https://images.test/large']), 'https://images.test/medium');
@@ -109,9 +109,9 @@ test('bounds hostile names and never interprets their markup', () => {
   assert.match(identity.name, /^<script>/);
 });
 
-test('selects the smallest suitable safe avatar and resolves IPFS', () => {
+test('selects the largest safe avatar and resolves IPFS', () => {
   const avatar = selectProfileAvatar([{ url: 'ipfs://large', width: 1200 }, { url: 'ipfs://small', width: 96 }, { url: 'javascript:bad', width: 64 }], { ipfsGateway: 'https://gw.test/ipfs/' });
-  assert.equal(avatar, 'https://gw.test/ipfs/small');
+  assert.equal(avatar, 'https://gw.test/ipfs/large');
 });
 
 test('constructs official links from addresses only', () => {

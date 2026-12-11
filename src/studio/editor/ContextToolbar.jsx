@@ -31,9 +31,7 @@ export const ContextToolbar = memo(function ContextToolbar({ hidden }) {
   const dockState = useSyncExternalStore(sideDock?.subscribe || noSubscribe, sideDock?.getSnapshot || noSnapshot);
   const frames = dockState ? sideDockFrames(dockState.layout, dockState.windows, dockState.viewport) : {};
   const insets = { left: 0, right: 0 };
-  for (const item of dockState?.layout.items || []) {
-    if (frames[item.id]) insets[dockSide(item)] = frames[item.id].width;
-  }
+  for (const [id, frame] of Object.entries(frames)) insets[dockSide(id)] = frame.width;
   const recoveryControls = view.entries.get(context?.target)?.querySelectorAll('[data-space-recovery-control]');
   return <div data-context-tools hidden={hidden || !content?.properties}>
     <SpaceWindow label="Properties" title={content?.label || 'Selection'} width={320} initialHeight={132} minimumHeight={64} viewportInsets={insets}

@@ -1,7 +1,9 @@
-import { canvasArea, validCanvasArea, resizeCanvasArea } from '../saving/domain/canvasArea.js';
+import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
+import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
-  validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE } from './compositionEditorDocument.js';
+  validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE, validPageTexture } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
+import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProfilePicture, profilePicture } from './profileTileLayout.js';
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
@@ -12,7 +14,8 @@ export function compositionBentoSettings(value) {
     area.left + area.width - r.left - r.width, area.top + area.height - r.top - r.height]))));
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
   return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
-    surfaceOpacity: value.surfaceOpacity ?? 1, frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, surface: value.surface ?? null, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
+    frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
+    font: value.font ?? null, texture: value.texture ?? null,
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
 }
@@ -63,12 +66,27 @@ export function pushCompositionBentoCell(value, id, frame, direction) {
   const area = containCompositionFrames(canvasArea(value.canvas), frames, padding);
   return applyCompositionBentoFrames({ ...value, canvas: { ...value.canvas, area } }, frames);
 }
-export function resizeCompositionBentoFrame(value, edge, dx, dy) {
-  if (!['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].includes(edge) || !Number.isFinite(dx) || !Number.isFinite(dy))
-    throw new Error('Choose a Bento frame edge.');
-  const requested = resizeCanvasArea(canvasArea(value.canvas), edge, { x: dx, y: dy });
-  const area = containCompositionFrames(requested, compositionCellFrames(value), compositionBentoSettings(value).padding);
-  return { ...value, canvas: { ...value.canvas, area } };
+// The space the cells share: the frame minus its margin, plus one trailing gap,
+// so every cell with its own trailing gap tiles it exactly.
+const room = (area, padding, gap) => ({ left: area.left + padding, top: area.top + padding,
+  width: area.width - 2 * padding + gap, height: area.height - 2 * padding + gap });
+
+// Fit the grid into a new frame, margin and gap. Every cell keeps its share of
+// the room and shared edges stay shared, so the grid never opens or overlaps.
+export function scaleCompositionBento(value, area, padding, gap) {
+  const old = compositionBentoSettings(value), from = room(canvasArea(value.canvas), old.padding, old.gap);
+  if (!validCanvasArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
+  const to = room(area, padding, gap);
+  if (to.width - gap <= 0 || to.height - gap <= 0) throw new Error('The outer margin leaves no room for the cells.');
+  const x = value => Math.round(to.left + (value - from.left) * to.width / from.width);
+  const y = value => Math.round(to.top + (value - from.top) * to.height / from.height);
+  const frames = compositionCellFrames(value).map(r => {
+    const left = x(r.left), top = y(r.top);
+    return { id: r.id, left, top, width: x(r.left + r.width + old.gap) - left - gap,
+      height: y(r.top + r.height + old.gap) - top - gap };
+  });
+  if (frames.some(r => r.width <= 0 || r.height <= 0)) throw new Error('There is not enough room for every cell.');
+  return applyCompositionBentoFrames({ ...value, bento: { gap, padding }, canvas: { ...value.canvas, area } }, frames);
 }
 export function setCompositionBentoSettings(value, settings) {
   const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = canvasArea(value.canvas);
@@ -79,41 +97,28 @@ export function setCompositionBentoSettings(value, settings) {
   if (typeof next.showFrame !== 'boolean') throw new Error('Choose whether to show the outer frame.');
   if (next.innerLines !== null && !validCompositionInnerLines(next.innerLines)) throw new Error('Choose valid Stroke settings for the inner lines.');
   const appearance = { showFrame: next.showFrame, ...(Object.hasOwn(settings, 'innerLines') ? { innerLines: next.innerLines } : {}) };
-  for (const key of ['surface', 'frameColor', 'backgroundColor']) {
+  for (const key of ['frameColor', 'backgroundColor']) {
     if (next[key] !== null && (typeof next[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(next[key]))) throw new Error('Choose a valid six-digit hex color.');
     if (Object.hasOwn(settings, key)) appearance[key] = next[key];
   }
-  if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Frame radius must be between 0 and 160 px.');
+  if (next.font !== null && !ARTICLE_FONTS.some(font => font.id === next.font)) throw new Error('Choose an available font.');
+  if (Object.hasOwn(settings, 'font')) appearance.font = next.font;
+  if (next.texture !== null && !validPageTexture(next.texture)) throw new Error('Choose film or concrete texture with a strength between 2 and 100%.');
+  if (Object.hasOwn(settings, 'texture')) appearance.texture = next.texture;
+  if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Grid radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
-  for (const [key, label] of [['surfaceOpacity', 'Frame fill'], ['frameOpacity', 'Frame line']]) {
-    if (!Number.isFinite(next[key]) || next[key] < 0 || next[key] > 1) throw new Error(`${label} opacity must be between 0 and 100%.`);
-    if (Object.hasOwn(settings, key)) appearance[key] = next[key];
+  if (!Number.isFinite(next.frameOpacity) || next.frameOpacity < 0 || next.frameOpacity > 1) {
+    throw new Error('Grid outline opacity must be between 0 and 100%.');
   }
+  if (Object.hasOwn(settings, 'frameOpacity')) appearance.frameOpacity = next.frameOpacity;
   const targetArea = { ...area, width: next.width, height: next.height };
   if (!validCanvasArea(targetArea)) throw new Error('This size extends beyond the canvas editing limits.');
   // Appearance changes do not round or relayout authored rectangles.
   if (['width', 'height', 'gap', 'padding'].every(key => next[key] === old[key])) return { ...value, ...appearance,
     cells: changeRadius ? value.cells.map(cell => ({ ...cell, radius: next.radius })) : value.cells };
-  // Spacing changes move cells, while frame dimensions only change available space.
-  const offset = next.padding - old.padding;
-  let frames = compositionCellFrames(value).map(r => ({ ...r, left: r.left + offset, top: r.top + offset }));
-  if (next.gap !== old.gap) {
-    const original = compositionCellFrames(value);
-    for (const [position, size] of [['left', 'width'], ['top', 'height']]) {
-      const ordered = [...original].sort((a, b) => a[position] - b[position]);
-      for (const cell of ordered) {
-        const r = frames.find(item => item.id === cell.id);
-        for (const before of ordered) {
-          if (before[position] + before[size] > cell[position] + .001) continue;
-          const previous = frames.find(item => item.id === before.id);
-          r[position] = Math.max(r[position], previous[position] + previous[size] + next.gap);
-        }
-      }
-    }
-  }
-  const contained = containCompositionFrames(targetArea, frames, next.padding);
-  return applyCompositionBentoFrames({ ...value, ...appearance, bento: { gap: next.gap, padding: next.padding }, canvas: { ...value.canvas, area: contained },
-    cells: changeRadius ? value.cells.map(cell => ({ ...cell, radius: next.radius })) : value.cells }, frames);
+  // Size, margin and gap refit the closed grid, so a gap of 0 closes every seam.
+  const fitted = scaleCompositionBento(value, targetArea, next.padding, next.gap);
+  return { ...fitted, ...appearance, cells: changeRadius ? fitted.cells.map(cell => ({ ...cell, radius: next.radius })) : fitted.cells };
 }
 
 export function setCompositionCellRadius(value, id, radius) {
@@ -134,12 +139,48 @@ export function setCompositionCellClip(value, id, clipContent) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, clipContent } : cell) };
 }
 
-// Only one cell carries the profile card; it is stored only while shown.
-export function setCompositionCellProfileCard(value, id, shown) {
+// A cell can show one profile tile: the profile picture, the profile text or
+// Elsewhere. Each tile shows in one cell at most. Its settings stay with it.
+const TILE_SETTINGS = ['tile', 'profileLayout', 'picture'];
+const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter(([key]) => !keys.includes(key)));
+
+export function setCompositionCellTile(value, id, tile) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
-  if (typeof shown !== 'boolean') throw new Error('Choose whether this cell shows the profile card.');
-  return { ...value, cells: value.cells.map(({ profileCard, ...cell }) => shown && cell.id === id
-    ? { ...cell, profileCard: true } : cell) };
+  if (tile !== null && !PROFILE_TILES.includes(tile)) throw new Error('Choose what this cell shows.');
+  return { ...value, cells: value.cells.map(cell => {
+    if (cell.id === id) return tile ? { ...without(cell, TILE_SETTINGS), tile } : without(cell, TILE_SETTINGS);
+    return tile && cell.tile === tile ? without(cell, TILE_SETTINGS) : cell;
+  }) };
+}
+
+// One change to how the profile picture sits in its tile; the rest stays.
+export function setCompositionCellPicture(value, id, change) {
+  const cell = value.cells.find(item => item.id === id);
+  if (cell?.tile !== 'picture') throw new Error('Show the profile picture in this cell first.');
+  const picture = { ...profilePicture(cell), ...change };
+  if (!isValidProfilePicture(picture)) throw new Error('Check the profile picture settings.');
+  return { ...value, cells: value.cells.map(item => item.id === id ? { ...item, picture } : item) };
+}
+
+// One change to the profile tile's layout; the rest stays as it was.
+export function setCompositionCellProfileLayout(value, id, change) {
+  const cell = value.cells.find(item => item.id === id);
+  if (cell?.tile !== 'profile') throw new Error('Show the profile text in this cell first.');
+  const profileLayout = { ...profileTileLayout(cell), ...change };
+  if (!isValidProfileTileLayout(profileLayout)) throw new Error('Check the profile tile settings.');
+  return { ...value, cells: value.cells.map(item => item.id === id ? { ...item, profileLayout } : item) };
+}
+
+// A whole tile can open the maker's shop, site or mail. Empty text removes it.
+export function setCompositionCellHref(value, id, href) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  const link = href.trim();
+  if (link && !safeArticleLink(link)) throw new Error('Use an https:// or mailto: link.');
+  return { ...value, cells: value.cells.map(cell => {
+    if (cell.id !== id) return cell;
+    const { href: _previous, ...rest } = cell;
+    return link ? { ...rest, href: link } : rest;
+  }) };
 }
 
 export function setCompositionCellSingleLine(value, id, singleLine) {

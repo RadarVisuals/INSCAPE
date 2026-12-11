@@ -4,7 +4,7 @@ import SpaceToolPanel from './SpaceToolPanel.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceCamera } from './SpaceCamera.jsx';
-import { artworkModuleId, layerIds } from '../saving/domain/artworkLayers.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
 import { NavigatorHome, NavigatorMap, NavigatorZoom } from './NavigatorContent.jsx';
 import SpaceMiniature from '../../artwork/SpaceMiniature.jsx';
 import { navigatorBounds, navigatorCentre, navigatorFrame, navigatorViewport } from './spaceNavigatorGeometry.js';
@@ -23,16 +23,16 @@ export default function SpaceNavigator({ hostRef, navigation }) {
   const { items } = useMemo(() => {
     const order = layerIds(view.layers || []), hidden = new Set(view.editorHiddenIds);
     return { revision, mediaRevision, items: [...view.frames].flatMap(([id, ref]) => {
-      const node = view.entries.get(id), moduleId = artworkModuleId(view.content, id);
-      if (!node?.closest('.space-canvas-content') || node.hasAttribute('data-canvas-group-hidden') || hidden.has(moduleId)) return [];
+      const node = view.entries.get(id);
+      if (!node?.closest('.space-canvas-content') || node.hasAttribute('data-canvas-group-hidden') || hidden.has(id)) return [];
       const transform = view.presentationTransforms?.[id] || view.transforms[id] || { scale: 1, x: 0, y: 0 };
       const base = transform.frame || ref.current;
       if (!base) return [];
       const frame = { left: base.left * transform.scale + transform.x, top: base.top * transform.scale + transform.y,
         width: base.width * transform.scale, height: base.height * transform.scale };
-      return [{ id, frame, scale: transform.scale, source: view.miniatures.sources.get(id)?.current, name: node.getAttribute('aria-label'), order: order.indexOf(moduleId) }];
+      return [{ id, frame, scale: transform.scale, source: view.miniatures.sources.get(id)?.current, name: node.getAttribute('aria-label'), order: order.indexOf(id) }];
     }).sort((a, b) => a.order - b.order) };
-  }, [revision, mediaRevision, view.layers, view.editorHiddenIds, view.transforms, view.presentationTransforms, view.content, view.frames, view.entries, view.miniatures]);
+  }, [revision, mediaRevision, view.layers, view.editorHiddenIds, view.transforms, view.presentationTransforms, view.frames, view.entries, view.miniatures]);
   current.current = { navigation, area, showOutside, items };
   // Content still updates the miniatures, but only geometry can change the map
   // projection. Compare coordinates rather than freshly allocated item objects.
@@ -88,7 +88,8 @@ export default function SpaceNavigator({ hostRef, navigation }) {
   const end = cancelled => { navigation.endNavigator(cancelled); dragging.current = false; paint(camera.getCamera()); };
   const readView = () => navigatorFrame(navigatorViewport(camera.getCamera(), navigation.navigationViewport()), mapping.current).view;
   return createPortal(<div data-space-navigator data-space-selection-tools data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette={view.store ? 'editor' : undefined}>
-    <SpaceToolPanel label="Navigator" title="Navigator" moveLabel="Move Navigator window" titleContent={<strong>Navigator</strong>} chrome="flat" className="space-navigator space-utility-panel space-editor-panel"
+    <SpaceToolPanel label="Navigator" title="Navigator"
+      dockId={view.store ? 'Navigator' : 'Visitor navigator'} moveLabel="Move Navigator window" titleContent={<strong>Navigator</strong>} chrome="flat" className="space-navigator space-utility-panel space-editor-panel"
       minimumWidth={160} minimumHeight={120} zIndex={85}
       frame={utility.frame} onFrameChange={utility.commit}
       headerActions={<NavigatorHome disabled={navigation.locked} onClick={navigation.navigatorHome} />}>

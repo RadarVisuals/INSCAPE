@@ -1,4 +1,4 @@
-import { artworkLayers, artworkModuleId, artworkWindowIds } from '../saving/domain/artworkLayers.js';
+import { artworkLayers } from '../saving/domain/artworkLayers.js';
 
 // Selection contains window ids. The tool target is a projection, never a
 // separately synchronized fact.
@@ -8,13 +8,7 @@ const sameIds = (left, right) => left.length === right.length && left.every((id,
 const modules = content => [
   ...['imageModules', 'shapes', 'texts', 'companions'].flatMap(key => (content?.[key] || []).map(item => item.id)),
 ];
-function availableIds(content) {
-  const ids = new Set(modules(content));
-  for (const text of content?.canvas?.texts || []) {
-    if (ids.has(text.id)) for (const frame of text.frames || []) ids.add(frame.id);
-  }
-  return ids;
-}
+const availableIds = content => new Set(modules(content));
 function choose(state, ids, mode = 'explicit', blockId = state.blockId) {
   const unique = [...new Set(ids)], nextMode = unique.length ? mode : null;
   return sameIds(state.ids, unique) && state.mode === nextMode && state.blockId === blockId
@@ -31,7 +25,7 @@ export function initialSpaceSelection(content, targetId = null) {
 }
 export function spaceSelectionTarget(state, content) {
   if (state.ids.length !== 1) return null;
-  const id = artworkModuleId(content, state.ids[0]);
+  const id = state.ids[0];
   return modules(content).includes(id) ? id : null;
 }
 export function changeSpaceSelection(previous, action, content) {
@@ -46,7 +40,7 @@ export function changeSpaceSelection(previous, action, content) {
     if (state.mode === 'explicit' && state.ids.length) return state;
     // Refocusing the arrived window or its owner does not recreate a rail
     // selection. A deliberate click/Layers choice uses select/layers instead.
-    if (state.ids.length === 1 && (state.ids[0] === action.id || artworkModuleId(content, state.ids[0]) === action.id)) return state;
+    if (state.ids.length === 1 && (state.ids[0] === action.id || state.ids[0] === action.id)) return state;
     next = choose(state, action.id ? [action.id] : [], 'module');
   } else if (action.type === 'replace') {
     // A retained arrival target is not an existing explicit membership.
@@ -54,7 +48,7 @@ export function changeSpaceSelection(previous, action, content) {
     const ids = typeof action.ids === 'function' ? action.ids(selected) : action.ids;
     next = choose(state, ids || [], 'explicit');
   } else if (action.type === 'layers') {
-    const ids = artworkWindowIds(content, action.ids);
+    const ids = action.ids;
     const previousIds = state.mode === 'activation' ? [] : state.ids;
     const selected = action.additive
       ? ids.every(id => previousIds.includes(id)) ? previousIds.filter(id => !ids.includes(id)) : [...previousIds, ...ids]
@@ -64,7 +58,7 @@ export function changeSpaceSelection(previous, action, content) {
     next = choose(state, [], null, action.id);
   } else if (action.type === 'leave') {
     const block = artworkLayers(content).find(layer => layer.id === state.blockId);
-    next = choose(state, action.selectMembers !== false && block ? artworkWindowIds(content, block.children) : state.ids, 'explicit', null);
+    next = choose(state, action.selectMembers !== false && block ? block.children : state.ids, 'explicit', null);
   }
   return reconcileSpaceSelection(next, content);
 }

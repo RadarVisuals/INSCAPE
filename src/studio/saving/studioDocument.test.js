@@ -6,7 +6,7 @@ import { createEmptyStudioDraft, validateStudioDraft } from './domain/studioDraf
 import { createCompositionEditorDocument, projectCompositionEditorDocument, validCompositionEditorDocument } from '../composition/compositionEditorDocument.js';
 import { addShape } from '../shape/shapeSession.js';
 import { addImageModule } from '../image/imageModuleSession.js';
-import { addTextModule, changeTextFrames, saveTextModuleResult } from '../text/textSession.js';
+import { addTextModule } from '../text/textSession.js';
 import { addKeeperDock } from '../../keeper/keeperSession.js';
 import { editCanvasGroups } from './canvasGroupSession.js';
 
@@ -59,19 +59,11 @@ for (const cellFirst of [false, true]) test(`cells coexist with existing module 
   }, 'Add first cell');
   if (cellFirst) addCell();
   const text = addTextModule(store, profile);
-  const record = store.getSnapshot().texts.find(item => item.id === text);
-  const presentation = store.getSnapshot().canvas.texts.find(item => item.id === text);
-  const frames = [{ id: 'text-frame:continued', frame: { left: 600, top: 120, width: 400, height: 300 } }];
-  changeTextFrames(store, profile, record, presentation, frames);
-  const paginated = addTextModule(store, profile), pages = store.getSnapshot().texts.find(item => item.id === paginated);
-  assert.equal(saveTextModuleResult(store, profile, pages, { ...pages, pagination: 'pages' }).saved, true);
   const keeper = addKeeperDock(store, profile);
   assert.ok(store.commitCompletedOperation({ ...store.getDraft(), cameraPoints: { points: [], startId: null } }, { expectedGeneration: store.getGeneration() }));
   editCanvasGroups(store, profile, { type: 'create', name: 'Existing group', memberIds: [text, artwork] });
   if (!cellFirst) addCell();
   const draft = store.getSnapshot();
-  assert.deepEqual(draft.canvas.texts.find(item => item.id === text).frames, frames);
-  assert.equal(draft.texts.find(item => item.id === paginated).pagination, 'pages');
   assert.equal(draft.companions[0].id, keeper);
   assert.ok(draft.cameraPoints);
   assert.deepEqual(draft.canvasGroups[0].memberIds, [text, artwork]);

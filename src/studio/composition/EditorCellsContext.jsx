@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { COMPOSITION_CELL_LIMIT, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { compositionCellStructureActions } from './compositionCellStructure.js';
+import { editArtworkLayers } from '../saving/artworkLayerSession.js';
+import { slideKey, slideOf } from './cellSlides.js';
 import './editorCells.css';
 
 const EditorCellsContext = createContext(null);
@@ -35,7 +37,6 @@ export function isEditorCellSurface(target, context) {
   return Boolean(cell && (cell.id === id || cell.members.includes(id)));
 }
 export function EditorCellsProvider({ store, selection, children }) {
-  const [bentoOpen, setBentoOpen] = useState(false);
   const contentActions = useRef(null);
   const registerContentActions = useCallback(actions => {
     contentActions.current = actions;
@@ -45,7 +46,7 @@ export function EditorCellsProvider({ store, selection, children }) {
   const addImage = useCallback(id => contentActions.current?.addImage(id), []);
   const editingCellId = useSyncExternalStore(store?.subscribe || noSubscription, store?.getEditingCell || noEditingCell, noEditingCell);
   const slidePositions = useSyncExternalStore(store?.subscribe || noSubscription, store?.getSlidePositions || noSlides, noSlides);
-  const nativeCells = store?.getCells?.() || NO_CELLS, transforms = useSpaceView()?.transforms;
+  const view = useSpaceView(), nativeCells = store?.getCells?.() || NO_CELLS, transforms = view?.transforms;
   const innerLines = visibleCompositionInnerLines(store?.getComposition?.()?.innerLines);
   const [linePreview, setLinePreview] = useState(null), generation = store?.getGeneration();
   const [cellGrainPreview, setCellGrainPreview] = useState(null);
@@ -58,7 +59,7 @@ export function EditorCellsProvider({ store, selection, children }) {
   const paintedAppearance = appearancePreview && appearancePreview.store === store && appearancePreview.generation === generation ? appearancePreview.patch : null;
   const previewInnerLines = useCallback(patch => setLinePreview(patch ? { store, generation, patch } : null), [store, generation]);
   const changeInnerLines = useCallback(patch => {
-    if (!innerLines) throw new Error('Enable inner lines in Bento settings.');
+    if (!innerLines) throw new Error('Enable inner lines in Grid settings.');
     store.editBento('settings', [{ innerLines: { ...innerLines, ...patch } }], generation);
   }, [store, generation, innerLines]);
   const paintedInnerLines = useMemo(() => innerLines && linePreview && linePreview.store === store && linePreview.generation === generation
@@ -78,14 +79,25 @@ export function EditorCellsProvider({ store, selection, children }) {
     store?.setEditingCell?.(null);
     if (select && editingCellId) selectArtwork(editingCellId);
   }, [store, selectArtwork, editingCellId]);
-  const openSettings = useCallback(id => {
-    if (cells.some(cell => cell.id === id)) selection.selectArtwork(id);
-    setBentoOpen(true);
-  }, [cells, selection]);
+  // The scape's own settings show in the Inspector when nothing is selected.
+  const openSettings = useCallback(() => {
+    store?.setEditingCell?.(null);
+    setSelection([]);
+  }, [store, setSelection]);
+  // Removing a page takes the works on it along, in this cell and its linked cells; Undo brings them back.
+  const removePage = useCallback((id, index) => {
+    const cell = store.getCells().find(item => item.id === id);
+    const works = store.getCells().filter(item => slideKey(item) === slideKey(cell))
+      .flatMap(item => item.members.filter(member => slideOf(item, member) === index));
+    if (works.length) editArtworkLayers(store, store.getProfileAddress(), { type: 'delete', ids: works }, store.getGeneration(), view.getPresentation());
+    // No presentation here: it may still hold the works just deleted.
+    store.editBento('slides', [id, 'remove', index], store.getGeneration());
+    store.showSlide(id, Math.max(0, index - 1));
+  }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings,
-    bentoOpen, setBentoOpen, store, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, bentoOpen, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
+    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

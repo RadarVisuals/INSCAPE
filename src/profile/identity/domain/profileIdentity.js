@@ -92,16 +92,20 @@ export function createProfileIdentity(address, overrides = {}) {
   };
 }
 
+// The avatar is always drawn from the largest upload: ProfileAvatar asks the
+// image service for a copy at the size it shows. Smaller uploaded variants are
+// often resized poorly and look jagged.
+const edge = image => Math.min(image.width || image.height || 0, image.height || image.width || 0);
+export function largestImageUrl(candidates = [], failedUrls = []) {
+  return candidates.filter(image => image.kind === 'URL' && !failedUrls.includes(image.url))
+    .sort((a, b) => edge(b) - edge(a))[0]?.url || null;
+}
 export function selectProfileAvatar(images, options = {}) {
-  const candidates = normalizeLsp3ImageCandidates(images, options)
-    .filter((image) => image.kind === 'URL')
-    .sort((a, b) => a.width - b.width);
-  return candidates.length ? (candidates.find((image) => image.width >= 64) || candidates.at(-1)).url : null;
+  return largestImageUrl(normalizeLsp3ImageCandidates(images, options));
 }
 
 // The card crops to a square, so the shorter image edge determines sharpness.
 export function selectProfilePortraitUrl(candidates = [], pixels, failedUrls = []) {
-  const edge = image => Math.min(image.width || image.height || 0, image.height || image.width || 0);
   const available = candidates.filter(image => image.kind === 'URL' && !failedUrls.includes(image.url))
     .sort((a, b) => edge(a) - edge(b));
   return (available.find(image => edge(image) >= pixels) || available.at(-1))?.url;
@@ -112,8 +116,7 @@ export function normalizeLsp3Identity(address, profile, options = {}) {
   if (!normalizedAddress || !profile || typeof profile !== 'object' || Array.isArray(profile)) return null;
   const profileImageCandidates = normalizeLsp3ImageCandidates(profile.profileImage, { ...options, source: 'LSP3_PROFILE_IMAGE' });
   const backgroundImageCandidates = normalizeLsp3ImageCandidates(profile.backgroundImage, { ...options, source: 'LSP3_BACKGROUND_IMAGE' });
-  const avatarCandidates = profileImageCandidates.filter((image) => image.kind === 'URL').sort((a, b) => a.width - b.width);
-  const avatarUrl = (avatarCandidates.find((image) => image.width >= 64) || avatarCandidates.at(-1))?.url || null;
+  const avatarUrl = largestImageUrl(profileImageCandidates);
   return createProfileIdentity(normalizedAddress, {
     name: cleanText(profile.name, LSP3_METADATA_LIMITS.name),
     description: cleanLongText(profile.description, LSP3_METADATA_LIMITS.description), avatarUrl,
