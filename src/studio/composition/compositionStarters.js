@@ -20,6 +20,17 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
+    id: 'editorial', label: 'Editorial', description: 'One big image edge to edge, no cards, open space around the text.',
+    width: 1600, height: 1000, gap: 0, padding: 0, radius: 0,
+    page: { backgroundColor: '#ecebe6', font: 'cormorant' },
+    cells: [
+      [0, 0, 12, 5, 'image', 'Main work', '#d6d2c9'],
+      [0, 5, 5, 3, 'card', 'Profile card'],
+      [5, 5, 3, 3, 'empty', 'Space'],
+      [8, 5, 4, 3, 'image', 'Second work', '#d6d2c9'],
+    ],
+  },
+  {
     id: 'musician', label: 'Musician', description: 'Releases that swipe together, in a dark room.',
     width: 1600, height: 1000, gap: 12, padding: 12, radius: 18,
     page: { backgroundColor: '#101014', font: 'plex' },
