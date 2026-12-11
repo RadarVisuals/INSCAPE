@@ -166,7 +166,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
     { id: 'metadata', label: 'Artwork info', icon: Info, group: 'Selection', disabled: !info.enabled, reason: info.reason, selected: info.open, onSelect: info.onToggle },
     ...['undo', 'redo'].map(id => ({ id, label: id === 'undo' ? 'Undo' : 'Redo', icon: id === 'undo' ? Undo2 : Redo2, group: 'Editing',
       shortcut: id === 'undo' ? 'Ctrl / ⌘ Z' : 'Ctrl / ⌘ ⇧ Z', disabled: Boolean(historyBlocked || !history[id]), reason: historyBlocked || `Nothing to ${id}.`, onSelect: () => onHistory(id) })),
-    ...(cells ? [{ id: 'bento', label: 'Grid settings', icon: Grid3X3, group: 'View', onSelect: cells.openSettings }] : [{ id: 'grid', label: 'Guides', icon: Grid3X3, group: 'View', selected: preferences.gridMode !== 'NONE',
+    ...(cells ? [{ id: 'bento', label: 'Scape settings', icon: Grid3X3, group: 'View', onSelect: cells.openSettings }] : [{ id: 'grid', label: 'Guides', icon: Grid3X3, group: 'View', selected: preferences.gridMode !== 'NONE',
       onSelect: () => onPreferencesChange({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' }) }]),
     { id: 'library', label: 'Library', icon: Image, group: 'Open', onSelect: () => onOpenLibrary(hostRef.current) },
   ];

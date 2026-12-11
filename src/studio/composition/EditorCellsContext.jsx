@@ -35,7 +35,6 @@ export function isEditorCellSurface(target, context) {
   return Boolean(cell && (cell.id === id || cell.members.includes(id)));
 }
 export function EditorCellsProvider({ store, selection, children }) {
-  const [bentoOpen, setBentoOpen] = useState(false);
   const contentActions = useRef(null);
   const registerContentActions = useCallback(actions => {
     contentActions.current = actions;
@@ -78,14 +77,15 @@ export function EditorCellsProvider({ store, selection, children }) {
     store?.setEditingCell?.(null);
     if (select && editingCellId) selectArtwork(editingCellId);
   }, [store, selectArtwork, editingCellId]);
-  const openSettings = useCallback(id => {
-    if (cells.some(cell => cell.id === id)) selection.selectArtwork(id);
-    setBentoOpen(true);
-  }, [cells, selection]);
+  // The scape's own settings show in the Inspector when nothing is selected.
+  const openSettings = useCallback(() => {
+    store?.setEditingCell?.(null);
+    setSelection([]);
+  }, [store, setSelection]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings,
-    bentoOpen, setBentoOpen, store, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, bentoOpen, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
+    store, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

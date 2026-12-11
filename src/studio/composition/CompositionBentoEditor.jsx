@@ -1,7 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { artworkModuleId } from '../saving/domain/artworkLayers.js';
 import { Image, Type, CornerDownRight, Grid2X2, Columns2, Rows2, ChevronLeft, ChevronRight, GalleryHorizontalEnd, Link2, Unlink2, ExternalLink, Captions } from 'lucide-react';
-import { useSpaceView } from '../editor/SpaceViewContext.js';
+import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { addImageModule } from '../image/imageModuleSession.js';
@@ -24,7 +24,7 @@ import { SpaceSnapGuideOverlay } from '../editor/SpaceSnapGuides.jsx';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
-import CompositionBentoPanel from './CompositionBentoPanel.jsx';
+import ScapeSettings from './ScapeSettings.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -275,6 +275,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
+  // One stable source; the Inspector re-renders with the scape and reads the latest settings.
+  const scapeProps = useRef(null);
+  scapeProps.current = { composition, run, previewSettings, cancelPreview, blocked,
+    applyStarter: id => replaceLayout(() => store.applyStarter(id, store.getGeneration())) };
+  const [scapeSource] = useState(() => ({ scape: () => <ScapeSettings {...scapeProps.current} /> }));
+  useSpaceToolSource('scape', scapeSource);
   const selectedFrame = selected && compositionModuleWindow(painted, selected.id);
   const screen = selectedFrame && project(selectedFrame);
   const actionPosition = screen ? {
@@ -408,13 +414,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Edit cell contents" disabled={blocked || previewing} title="Edit cell contents" onClick={() => context.enterCell(selected.id)}><CornerDownRight aria-hidden="true" /></button>
-            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Grid settings" disabled={blocked} title="Grid settings" onClick={() => context.openSettings(selected.id)}><Grid2X2 aria-hidden="true" /></button>
+            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="Scape settings" disabled={blocked} title="Scape settings" onClick={() => context.openSettings(selected.id)}><Grid2X2 aria-hidden="true" /></button>
           </div>}
     </div>}
-    {context.bentoOpen && !disabled && <CompositionBentoPanel {...{ composition, blocked, run, previewSettings, cancelPreview }} navigationTop={view.navigationTop}
-      onClose={() => context.setBentoOpen(false)}
-      generate={(settings, seed) => replaceLayout(() => store.generateCellLayout(settings, seed, store.getGeneration()))}
-      applyStarter={id => replaceLayout(() => store.applyStarter(id, store.getGeneration()))} />}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} selectionEnabled active /></Suspense>}

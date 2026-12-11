@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
@@ -7,11 +7,10 @@ import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
+import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import './editorMenuBar.css';
 
-
-const CanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
@@ -19,7 +18,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
   const cells = useEditorCells();
-  const camera = useSpaceCamera();
+  const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
@@ -39,13 +38,13 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
   const [form, setForm] = useState(null), [name, setName] = useState('');
   const [start, setStart] = useState('empty');
-  const [error, setError] = useState(''), [sizeOpen, setSizeOpen] = useState(false);
+  const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   useLayoutEffect(() => { if (focusOnMount) trigger.current?.focus({ preventScroll: true }); }, [focusOnMount]);
   useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
-  useLayoutEffect(() => { setForm(null); setSizeOpen(false); setError(''); }, [hidden, activeId]);
+  useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
   const formTrigger = useRef(null);
   const closeForm = () => { setForm(null); setError(''); (formTrigger.current || trigger.current)?.focus(); formTrigger.current = null; };
   const perform = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
@@ -73,7 +72,10 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
       command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
-      command('size', 'Canvas size', () => setSizeOpen(true), { disabled: blocked }),
+      command('settings', 'Scape settings', () => {
+        cells?.openSettings();
+        docks.change({ type: 'open', tab: 'Inspector' });
+      }, { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],
     Edit: historyCommands,
@@ -84,9 +86,9 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       check('snap-grid', 'Snap to guides', preferences.shortcutSnap, () => change({ shortcutSnap: !preferences.shortcutSnap })),
       check('grid', 'Guides', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
       check('snap-edges', 'Snap to edges', preferences.edgeSnap, () => change({ edgeSnap: !preferences.edgeSnap })),
+      check('outside', 'Show outside canvas', canvas.showOutside, () => canvas.setShowOutside(value => !value)),
     ],
     Tools: [
-      ...(cells ? [command('bento', 'Grid settings', cells.openSettings, { disabled: blocked })] : []),
       check('library', 'Library', openPanels.includes('library'), () => onLibrary(trigger.current)),
       ...(navigation.openGroups ? [command('groups', 'Groups', navigation.openGroups, { disabled: camera.locked })] : []),
       check('drawing', 'Drawing toolbar', creationBarVisible, () => onCreationBarChange(!creationBarVisible)),
@@ -102,7 +104,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           editorActions={onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []}
           destinations={workspaceDestinations}
           blocked={blocked} onPanel={onOpenPanel} onError={setError} onSearch={!camera.locked && onSearchCommands}
-          onOpen={() => { setForm(null); setSizeOpen(false); setError(''); }} />}
+          onOpen={() => { setForm(null); setError(''); }} />}
         {onReturnToWorks && <button className="editor-return-link" type="button" aria-label={'Back to ' + returnLabel}
           disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}
         <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
@@ -129,8 +131,6 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       </form>}
       {error && <p className="editor-menu-error" role="alert">{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
     </div>}
-    <Suspense fallback={null}><CanvasControls hostRef={hostRef} navigation={navigation} historyBlocked={historyBlocked}
-      open={sizeOpen} onOpenChange={setSizeOpen} returnFocus={trigger.current} /></Suspense>
   </div>
     {!hidden && <EditorCellEditingNotice />}
   </>;

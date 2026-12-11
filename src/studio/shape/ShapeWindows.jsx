@@ -140,7 +140,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
       { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
-      { id: 'cell-settings', label: 'Grid settings', run: () => cellContext.openSettings(record.id) },
+      { id: 'cell-settings', label: 'Scape settings', run: () => cellContext.openSettings(record.id) },
       ...editorCellStructureActions(store, record.id, view),
     ] : [{ id: 'make-cell', label: 'Turn into cell', disabled: Boolean(cellParent) || cellContext.cells.length >= COMPOSITION_CELL_LIMIT,
       run: () => { store.turnShapeIntoCell(record.id, view.getPresentation()); view.selectArtwork(record.id); } }] : []; },

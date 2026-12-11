@@ -37,7 +37,6 @@ export {
   useSpaceViewRegistration,
 } from './SpaceViewContext.js';
 
-const SpaceCanvasControls = lazy(() => import('./SpaceCanvasControls.jsx'));
 const CanvasGroups = lazy(() => import('./CanvasGroups.jsx'));
 const SpaceNavigator = lazy(() => import('./SpaceNavigator.jsx'));
 const CameraPoints = lazy(() => import('./CameraPoints.jsx'));
@@ -559,15 +558,6 @@ export function SpaceViewControls({
                 <span className="space-view-controls__selection-count">
                   {focusSelected.length} selected
                 </span>
-              )}
-              {view.store && !renderMenuBar && (
-                <Suspense fallback={null}>
-                  <SpaceCanvasControls
-                    hostRef={hostRef}
-                    navigation={navigation}
-                    historyBlocked={historyBlocked}
-                  />
-                </Suspense>
               )}
               {navigationTools}
             </div>

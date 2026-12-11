@@ -63,4 +63,3 @@
 }
 
 /* An open Canvas menu stays above the screen utilities. */
-.space-view-controls:has(.space-canvas-tools) { z-index: 100; }
