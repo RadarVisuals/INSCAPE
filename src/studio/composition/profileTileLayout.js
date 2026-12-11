@@ -7,6 +7,18 @@ import { hasExactKeys as exact } from '../../app/recordValidation.js';
 export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
 export const PICTURE_SHAPES = ['square', 'round'];
 
+// How the profile picture sits in its tile: square or round, how far it is
+// zoomed in, and which point of the picture stays in view (percentages).
+export const PICTURE_ZOOM = Object.freeze({ min: 100, max: 400 });
+export const DEFAULT_PROFILE_PICTURE = Object.freeze({ shape: 'square', zoom: 100, x: 50, y: 32 });
+const percent = value => Number.isInteger(value) && value >= 0 && value <= 100;
+export function isValidProfilePicture(value) {
+  return exact(value, Object.keys(DEFAULT_PROFILE_PICTURE)) && PICTURE_SHAPES.includes(value.shape)
+    && Number.isInteger(value.zoom) && value.zoom >= PICTURE_ZOOM.min && value.zoom <= PICTURE_ZOOM.max
+    && percent(value.x) && percent(value.y);
+}
+export const profilePicture = cell => cell?.picture || DEFAULT_PROFILE_PICTURE;
+
 export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'hidden'];
 export const PROFILE_TILE_SIZE = Object.freeze({ min: 50, max: 200 });
 

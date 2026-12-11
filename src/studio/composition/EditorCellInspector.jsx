@@ -11,7 +11,7 @@ import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
-import ProfileTileControls from './ProfileTileControls.jsx';
+import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -64,12 +64,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <option value="profile">Profile text</option>
         <option value="elsewhere">Elsewhere</option>
       </select></div>
-    {cell.tile === 'picture' && <div className="space-inspector-row"><span>Shape</span>
-      <select aria-label="Profile picture shape" value={cell.pictureShape || 'square'} disabled={blocked}
-        onChange={event => run('cellPictureShape', [cell.id, event.target.value])}>
-        <option value="square">Fill the cell</option>
-        <option value="round">Round</option>
-      </select></div>}
+    {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
+      onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>

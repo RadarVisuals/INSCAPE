@@ -36,6 +36,8 @@ function dropRetiredFields(content) {
   delete content.surface; delete content.surfaceOpacity;
   for (const cell of Array.isArray(content.cells) ? content.cells : []) {
     for (const [key, tile] of Object.entries(RETIRED_TILES)) if (cell[key] === true) { delete cell[key]; cell.tile ??= tile; }
+    if (cell.pictureShape === 'round') cell.picture ??= { shape: 'round', zoom: 100, x: 50, y: 32 };
+    delete cell.pictureShape;
   }
   for (const text of Array.isArray(content.texts) ? content.texts : []) {
     delete text.pagination;

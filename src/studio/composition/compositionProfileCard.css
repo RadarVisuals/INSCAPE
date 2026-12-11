@@ -126,6 +126,11 @@
 /* The picture tile is the portrait alone: it fills the cell, or sits in it as a circle. */
 .composition-profile-card[data-tile='picture'] { display: grid; place-items: center; }
 .composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; }
+/* The crop: zoomed in around the chosen point, which stays in view. */
+.composition-profile-card[data-tile='picture'] .visitor-portrait img {
+  object-position: var(--picture-x, 50%) var(--picture-y, 32%);
+  transform: scale(var(--picture-zoom, 1)); transform-origin: var(--picture-x, 50%) var(--picture-y, 32%);
+}
 .composition-profile-card[data-shape='round'] .visitor-portrait {
   position: relative; inset: auto; width: min(100cqw, 100cqh); aspect-ratio: 1; border-radius: 50%;
 }

@@ -5,7 +5,7 @@ import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento, setCompositionBentoSettings,
-  setCompositionCellTile, setCompositionCellProfileLayout, setCompositionCellPictureShape } from './compositionBento.js';
+  setCompositionCellTile, setCompositionCellProfileLayout, setCompositionCellPicture } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addImageModule, saveImageModule } from '../image/imageModuleSession.js';
 import { createCompositionExample } from './compositionExample.js';
@@ -1002,13 +1002,13 @@ test('the profile tile layout changes one setting at a time and leaves with the 
   assert.deepEqual([elsewhere.tile, elsewhere.profileLayout], ['elsewhere', undefined]);
 });
 
-test('each profile tile shows in one cell, and the picture can be round', () => {
+test('each profile tile shows in one cell, and the picture can be cropped and round', () => {
   const picture = setCompositionCellTile(profileLayoutFixture(), 'a', 'picture');
   const moved = setCompositionCellTile(picture, 'b', 'picture');
   assert.deepEqual(moved.cells.map(cell => cell.tile), [undefined, 'picture']);
-  const round = setCompositionCellPictureShape(moved, 'b', 'round');
-  assert.equal(round.cells[1].pictureShape, 'round');
-  assert.equal(Object.hasOwn(setCompositionCellPictureShape(round, 'b', 'square').cells[1], 'pictureShape'), false);
-  assert.throws(() => setCompositionCellPictureShape(round, 'a', 'round'), /profile picture/);
-  assert.equal(Object.hasOwn(setCompositionCellTile(round, 'b', 'profile').cells[1], 'pictureShape'), false);
+  const cropped = setCompositionCellPicture(moved, 'b', { shape: 'round', zoom: 180, x: 20 });
+  assert.deepEqual(cropped.cells[1].picture, { shape: 'round', zoom: 180, x: 20, y: 32 });
+  assert.throws(() => setCompositionCellPicture(cropped, 'b', { zoom: 50 }), /profile picture/);
+  assert.throws(() => setCompositionCellPicture(cropped, 'a', { zoom: 120 }), /profile picture/);
+  assert.equal(Object.hasOwn(setCompositionCellTile(cropped, 'b', 'profile').cells[1], 'picture'), false);
 });

@@ -3,7 +3,7 @@ import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
   validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE, validPageTexture } from './compositionEditorDocument.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
-import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, PICTURE_SHAPES } from './profileTileLayout.js';
+import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProfilePicture, profilePicture } from './profileTileLayout.js';
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
@@ -141,7 +141,7 @@ export function setCompositionCellClip(value, id, clipContent) {
 
 // A cell can show one profile tile: the profile picture, the profile text or
 // Elsewhere. Each tile shows in one cell at most. Its settings stay with it.
-const TILE_SETTINGS = ['tile', 'profileLayout', 'pictureShape'];
+const TILE_SETTINGS = ['tile', 'profileLayout', 'picture'];
 const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter(([key]) => !keys.includes(key)));
 
 export function setCompositionCellTile(value, id, tile) {
@@ -153,12 +153,13 @@ export function setCompositionCellTile(value, id, tile) {
   }) };
 }
 
-export function setCompositionCellPictureShape(value, id, shape) {
+// One change to how the profile picture sits in its tile; the rest stays.
+export function setCompositionCellPicture(value, id, change) {
   const cell = value.cells.find(item => item.id === id);
   if (cell?.tile !== 'picture') throw new Error('Show the profile picture in this cell first.');
-  if (!PICTURE_SHAPES.includes(shape)) throw new Error('Choose a square or round picture.');
-  return { ...value, cells: value.cells.map(item => item.id !== id ? item
-    : shape === 'round' ? { ...item, pictureShape: shape } : without(item, ['pictureShape'])) };
+  const picture = { ...profilePicture(cell), ...change };
+  if (!isValidProfilePicture(picture)) throw new Error('Check the profile picture settings.');
+  return { ...value, cells: value.cells.map(item => item.id === id ? { ...item, picture } : item) };
 }
 
 // One change to the profile tile's layout; the rest stays as it was.

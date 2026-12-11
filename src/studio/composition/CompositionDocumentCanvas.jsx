@@ -194,7 +194,7 @@ export default function CompositionDocumentCanvas({
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
-                    tile={cell.tile} layout={cell.profileLayout} shape={cell.pictureShape} /></Suspense></div></div>}
+                    tile={cell.tile} layout={cell.profileLayout} picture={cell.picture} /></Suspense></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
