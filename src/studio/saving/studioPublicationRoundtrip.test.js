@@ -10,7 +10,7 @@ import { slideOf } from '../composition/cellSlides.js';
 
 const profile = '0x' + 'a'.repeat(40);
 function fixture() {
-  const draft = createStudioDraft(profile, 'bento');
+  const draft = createStudioDraft(profile, 'grid');
   for (const [id, visibility] of [['text:public', 'PUBLIC'], ['text:private', 'PRIVATE'], ['text:hidden', 'PUBLIC']]) {
     draft.texts.push({ id, visibility, article: createArticle(id) });
     draft.canvas.texts.push(createTextPresentation(id));
@@ -64,7 +64,7 @@ test('restoring a changed public cell preserves private member slides, constrain
 });
 
 test('linked frames and paginated text survive the same public projection and fresh recovery as cells', () => {
-  const draft = createStudioDraft(profile, 'bento');
+  const draft = createStudioDraft(profile, 'grid');
   for (const [id, pagination] of [['text:linked', undefined], ['text:pages', 'pages']]) {
     draft.texts.push({ id, article: createArticle(id), visibility: 'PUBLIC', ...(pagination ? { pagination } : {}) });
     draft.canvas.texts.push(createTextPresentation(id));

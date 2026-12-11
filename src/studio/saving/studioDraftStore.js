@@ -309,11 +309,11 @@ export function createStudioDraftStore({
         ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, layout?: 'canvas' | 'bento', size?: { width: number, height: number }, generateId?: () => string}} [options] */
-    createComposition(name, { canvas: canvas, layout, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, size?: { width: number, height: number }, generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, start, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
       const collection = withCurrentLayout(canvas);
-      const fresh = createStudioDraft(activeProfileAddress, layout, size);
+      const fresh = createStudioDraft(activeProfileAddress, start, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
       const next = appendComposition(collection, id, name, fresh);
@@ -323,7 +323,7 @@ export function createStudioDraftStore({
     createLanding({ canvas } = {}) {
       const collection = withCurrentLayout(canvas);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
-      const fresh = createStudioDraft(activeProfileAddress, 'bento');
+      const fresh = createStudioDraft(activeProfileAddress, 'grid');
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
       const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
       fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, profileCard: true } : cell);

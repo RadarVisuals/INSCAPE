@@ -26,7 +26,7 @@ function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  const bento = createStudioComposition('bento');
+  const bento = createStudioComposition('grid');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].profileCard = true;

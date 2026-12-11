@@ -15,7 +15,7 @@ function fixture() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  const old = createStudioComposition('bento');
+  const old = createStudioComposition('grid');
   old.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   old.cells[0].content = 'link:story';
   const { version, ...content } = old;

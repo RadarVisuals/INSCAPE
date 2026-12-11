@@ -315,7 +315,6 @@
 }
 
 /* Width and height side by side under the canvas size choice. */
-.studio-dialog .composition-start-size { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .studio-scape-tag {
   flex: none; padding: 2px 8px; border: 1px solid var(--inscape-accent); border-radius: 999px;
   color: var(--inscape-accent); font-size: 11px; white-space: nowrap;

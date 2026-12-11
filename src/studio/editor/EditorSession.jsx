@@ -111,11 +111,11 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, layout, size) => {
+  const createDocument = (name, start) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { layout, size });
+    const id = store.createComposition(title, { start });
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
   };

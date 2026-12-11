@@ -33,7 +33,7 @@ function requestFor(body, overrides = {}) {
 function studioReplacement() {
   const record = createCompositionCollection(createEmptyStudioDraft(PROFILE));
   const [work] = record.compositions;
-  const { version, ...content } = createStudioComposition('canvas');
+  const { version, ...content } = createStudioComposition();
   Object.assign(work.content, content);
   const previousDocument = resolvePublicationBaseline({ status: 'INVALID', errorCode: 'INVALID_DOCUMENT', address: PROFILE },
     PROFILE, { replaceInvalid: true });

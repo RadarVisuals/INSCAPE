@@ -696,11 +696,11 @@ test('Studio Canvas and Grid start the same named composition with isolated laye
   const checkpoint = structuredClone(canvas.getComposition());
   assert.deepEqual(projectCompositionDraft(canvas.getBackupSnapshot(), canvasId), checkpoint);
   fail(true);
-  assert.equal(root.createComposition('Failed', { layout: 'bento' }), false);
+  assert.equal(root.createComposition('Failed', { start: 'grid' }), false);
   assert.equal(canvas.isCurrent(), true);
   assert.deepEqual(canvas.getComposition(), checkpoint);
   fail(false);
-  const bentoId = root.createComposition('Index', { layout: 'bento' });
+  const bentoId = root.createComposition('Index', { start: 'grid' });
   assert.ok(bentoId);
   assert.equal(canvas.isCurrent(), false);
   assert.equal(canvas.undo(), false);
@@ -810,10 +810,10 @@ test('a first Studio session opens a mixed canvas while preserving an existing d
 });
 
 
-for (const layout of ['canvas', 'bento']) test(`a ${layout} starter retains every module capability before and after cells`, () => {
+for (const start of ['empty', 'grid']) test(`a ${start} start retains every module capability before and after cells`, () => {
   const { root, scope: firstScope, storage } = fixture();
   firstScope.release();
-  const id = root.createComposition('Modules', { layout });
+  const id = root.createComposition('Modules', { start });
   const scope = createCompositionEditorScope(root, { documentId: id });
   assert.equal(scope.getSnapshot(), root.getSnapshot());
   const shape = rectangle(scope, 320);

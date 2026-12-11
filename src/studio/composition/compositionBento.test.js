@@ -866,7 +866,7 @@ test('fractional shared edges retain their resize handles and preserve adjoining
 
 test('empty space cells keep their place on a wide page and drop out when stacked on a phone', async () => {
   const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
-  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid');
   const empty = draft.cells[1].id;
   draft.shapes = draft.shapes.map(shape => shape.id === empty ? { ...shape, opacity: 0, grain: 0 } : shape);
   const ids = width => compositionResponsiveLayout(draft, width).cells.map(cell => cell.id);
@@ -878,7 +878,7 @@ test('empty space cells keep their place on a wide page and drop out when stacke
 test('the page font is a known font or the Inscape default, and new text starts in it', async () => {
   const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
   const { compositionTextDefaults } = await import('./compositionTextDefaults.js');
-  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento');
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid');
   const styled = setCompositionBentoSettings(draft, { font: 'literata', backgroundColor: '#102030' });
   assert.equal(styled.font, 'literata');
   assert.equal(compositionBentoSettings(styled).backgroundColor, '#102030');
@@ -890,7 +890,7 @@ test('the page font is a known font or the Inscape default, and new text starts 
 test('a tile link accepts https and mailto, and an empty link removes it', async () => {
   const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
   const { setCompositionCellHref } = await import('./compositionBento.js');
-  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento'), id = draft.cells[0].id;
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
   const linked = setCompositionCellHref(draft, id, ' https://shop.example ');
   assert.equal(linked.cells[0].href, 'https://shop.example');
   assert.equal(setCompositionCellHref(draft, id, 'mailto:me@example.com').cells[0].href, 'mailto:me@example.com');
@@ -935,7 +935,7 @@ test('a ready-made start keeps cells with work and refuses when there is more wo
 test('a slide caption stays with its slide through add, remove and publish', async () => {
   const { createStudioDraft } = await import('../saving/domain/studioComposition.js');
   const { editCellSlides, setCellCaption } = await import('./cellSlides.js');
-  const draft = createStudioDraft('0x' + '1'.repeat(40), 'bento'), id = draft.cells[0].id;
+  const draft = createStudioDraft('0x' + '1'.repeat(40), 'grid'), id = draft.cells[0].id;
   const two = editCellSlides(draft, id, 'add');
   const captioned = setCellCaption(setCellCaption(two, id, 1, '  Beelitz,   2019 '), id, 0, 'Doel');
   assert.deepEqual(captioned.cells[0].captions, ['Doel', 'Beelitz, 2019']);

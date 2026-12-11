@@ -117,7 +117,7 @@ test('a local Grid link to the canvas prevents deletion', () => {
   const added = actions.create('Linked canvas');
   root.switchComposition('composition:main');
   const linked = root.getDraft();
-  const { version, ...layout } = createStudioComposition('bento');
+  const { version, ...layout } = createStudioComposition('grid');
   Object.assign(linked, layout);
   linked.cells[0].content = 'link:study';
   linked.links = [{ id: 'link:study', kind: 'source', destination: null,

@@ -1,8 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
-import CompositionStartLayout from '../../ui/CompositionStartLayout.jsx';
-import CompositionStartSize from '../../ui/CompositionStartSize.jsx';
-import { CANVAS_START_SIZES } from '../saving/domain/canvasArea.js';
+import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
@@ -40,8 +38,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     return () => { observer.disconnect(); setNavigationTop(0); host?.style.removeProperty('--workspace-navigation-top'); };
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
   const [form, setForm] = useState(null), [name, setName] = useState('');
-  const [startLayout, setStartLayout] = useState('canvas');
-  const [startSize, setStartSize] = useState(() => ({ ...CANVAS_START_SIZES.landscape }));
+  const [start, setStart] = useState('empty');
   const [error, setError] = useState(''), [sizeOpen, setSizeOpen] = useState(false);
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
@@ -55,7 +52,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const startForm = (kind, source = trigger.current) => {
     formTrigger.current = source;
     setName('Scape ' + (items.length + 1));
-    setStartLayout('canvas'); setForm(kind);
+    setStart('empty'); setForm(kind);
   };
   const command = (id, label, run, state = {}) => ({ id, label, run, ...state });
   const check = (id, label, selected, run, state = {}) => command(id, label, run, { checkable: true, selected, ...state });
@@ -124,10 +121,9 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       {form === 'new' && <form role="dialog" aria-label="New scape" className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
         onSubmit={event => { event.preventDefault(); if (perform(() => {
-          documentNavigation.create(name.trim(), startLayout, startSize);
+          documentNavigation.create(name.trim(), start);
         })) closeForm(); }}>
-        <CompositionStartSize value={startSize} onChange={setStartSize} />
-        <CompositionStartLayout value={startLayout} onChange={setStartLayout} />
+        <CompositionStartTemplate value={start} onChange={setStart} />
         <label>Name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
         <div><button type="submit">Create scape</button><button type="button" onClick={closeForm}>Cancel</button></div>
       </form>}
