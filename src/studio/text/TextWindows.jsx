@@ -3,7 +3,7 @@ import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { TextContentPage } from './TextContentPage.jsx';
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ellipsis, Plus, GripVertical } from 'lucide-react';
+import { Ellipsis, GripVertical } from 'lucide-react';
 import TextPaddingHandles from './TextPaddingHandles.jsx';
 import { SpaceWindow } from '../editor/DisplayInstrumentWindow.jsx';
 import { useSpaceHostView, spaceModuleTransform, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
@@ -162,25 +162,20 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       store={store} scopeKey={`${profileAddress}:${record.id}`} disabled={editBlocked || failed || !presentation.open} error={error} onRecovery={() => setSettings(true)} onChange={changeArticle}
       onPreview={value => setColourPreview(value ? { source: working, article: value } : null)} />
   </Suspense>;
-  const textControls = (hostTools = {}) => <TextToolsContent {...hostTools} sharedColour={sharedColour} titleInput defaultOverflow={cell ? 'clip' : 'scroll'} frameLayout targetId={record.id} available={presentation.open && !suspended} article={article} onChange={changeArticle}
+  const textControls = (hostTools = {}) => <TextToolsContent {...hostTools} sharedColour={sharedColour} frameLayout targetId={record.id} available={presentation.open && !suspended} article={article} onChange={changeArticle}
       onBackToCell={cell ? () => cells.leaveCell(true) : undefined}
       onEditText={cell && !editingCell && !view.presented ? () => {
         if (editBlocked || failed || !presentation.open) return;
         if (cell && !editingCell) cells.enterCell(cell.id);
         setSettings(true);
       } : undefined}
-      backupScope={JSON.stringify([profileAddress, record.id, null])} recoveryPending={failed}
+      recoveryPending={failed}
       controlsRef={setControlsHost} disabled={editBlocked || !presentation.open}
       footer={error ? <div className="text-status" role="alert">{error}
         {failed && <button type="button" onClick={() => change(edit.getSnapshot().value, { retry: true })}>Retry local save</button>}
         {reason === 'conflict' && <button type="button" onClick={() => change(edit.getSnapshot().value, { retry: true, replace: true })}>Replace saved Text with my edits</button>}
       </div> : <p className="text-save-summary" role="status">{saveLabel}</p>}
-      readOptions={!linked && <label className="text-visibility text-settings-wide"><input type="checkbox" checked={working.pagination === 'pages'} onChange={e => {
-        const next = { ...edit.getSnapshot().value }; if (e.target.checked) next.pagination = 'pages'; else delete next.pagination; change(next);
-      }} />Read as pages</label>}
-      publication={<label className="text-visibility"><input type="checkbox" checked={working.visibility === 'PUBLIC'} onChange={e => change({ ...edit.getSnapshot().value, visibility: e.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>}>
-
-    </TextToolsContent>;
+      publication={<label className="text-visibility"><input type="checkbox" checked={working.visibility === 'PUBLIC'} onChange={e => change({ ...edit.getSnapshot().value, visibility: e.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>} />;
   useSpaceToolSource(record.id, { actions: { disabled: !store || editBlocked || failed,
     duplicate: { disabled: !canDuplicate,
       reason: !canDuplicate ? 'At most sixteen Text modules are supported.' : undefined,
@@ -205,9 +200,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
         <span className="bento-text-toolbar" data-space-selection-tools ref={setQuickToolsHost} />}
         {editingCell && active && !suspended && <CellPositionButton cellId={cell.id} memberIds={[record.id]} disabled={editBlocked || failed} />}
         {!cell && <><button ref={toolsTrigger} type="button" className="editor-object-toolbar-button" aria-label="Open text inspector"
-          title="Open text inspector" onClick={() => setSettings(true)}><Ellipsis /></button>
-        {<button className="editor-object-toolbar-button" type="button" aria-label="Add linked Text frame" title={working.pagination ? 'Turn off Read as pages first' : 'Add linked frame'}
-          disabled={editBlocked || failed || Boolean(working.pagination) || flow.ranges.length >= 8} onClick={() => addFrame(record.id)}><Plus /></button>}</>}
+          title="Open text inspector" onClick={() => setSettings(true)}><Ellipsis /></button></>}
         {error && <button type="button" className="text-save-error" aria-label="Text not saved — open recovery" onClick={() => setSettings(true)}>!</button>}</>}>
       <div className="text-module-body" ref={surface} onClick={event => {
         if (cell || mode !== 'write' || editBlocked || event.target.closest('[contenteditable],textarea,input,button,a')) return;
@@ -215,11 +208,10 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       }} data-text-single-line={cell?.singleLine || undefined} style={textOutputStyle(article, fontPreviewFrame || view.frame || presentation.frame)}>
           <TextContentPage article={article} paginated={paginated} mode={mode} flow={linked ? flow : null}
             defaultOverflow={cell ? 'clip' : 'scroll'} excerpt={excerpt}>
-                  {store && <div hidden={mode !== 'write'}><Suspense fallback={<p role="status">Opening editor…</p>}><ArticleEditor saveStatus={saveLabel} sharedColour={sharedColour} titlePlaceholder={false} article={article}
+                  {store && <div hidden={mode !== 'write'}><Suspense fallback={<p role="status">Opening editor…</p>}><ArticleEditor sharedColour={sharedColour} titlePlaceholder={false} article={article}
                     quickToolsHost={!failed && !view.presented ? quickToolsHost : null} quickColor={target => colorTools(target, true)}
                     onFitFontPreview={editingCell?.fitText?.includes(record.id) && store?.previewFittedTextFrame ? fitFontPreview : undefined}
-                    onChange={changeArticle} onEditor={setEditor} onFlowEditor={setFlowEditor} flowRange={linked ? flow.ranges[0] : null} controlsHost={controlsHost} disabled={editBlocked || mode !== 'write'} saveError={error}
-                    onFindRequest={() => { if (!editBlocked && mode === 'write') setSettings(true); }} /></Suspense></div>}
+                    onChange={changeArticle} onEditor={setEditor} onFlowEditor={setFlowEditor} flowRange={linked ? flow.ranges[0] : null} controlsHost={controlsHost} disabled={editBlocked || mode !== 'write'} /></Suspense></div>}
           </TextContentPage>
       </div>
     </SpaceWindow>}
