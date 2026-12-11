@@ -70,7 +70,6 @@ export function resizeCompositionBentoFrame(value, edge, dx, dy) {
   const area = containCompositionFrames(requested, compositionCellFrames(value), compositionBentoSettings(value).padding);
   return { ...value, canvas: { ...value.canvas, area } };
 }
-const frameExtent = (frames, position, size) => Math.max(...frames.map(r => r[position] + r[size]));
 export function setCompositionBentoSettings(value, settings) {
   const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = canvasArea(value.canvas);
   const changeRadius = Object.hasOwn(settings, 'radius');
@@ -104,25 +103,13 @@ export function setCompositionBentoSettings(value, settings) {
       const ordered = [...original].sort((a, b) => a[position] - b[position]);
       for (const cell of ordered) {
         const r = frames.find(item => item.id === cell.id);
-        // A cell follows the cells before it at the new gap, keeping any
-        // extra space it had beyond the old gap. A smaller gap therefore
-        // pulls cells closer, and a gap of 0 makes neighbours touch.
-        const before = ordered.filter(other => other[position] + other[size] <= cell[position] + .001);
-        if (!before.length) continue;
-        const nearest = Math.max(...before.map(other => other[position] + other[size]));
-        const extra = Math.max(0, cell[position] - nearest - old.gap);
-        const ends = before.map(other => frames.find(item => item.id === other.id))
-          .map(previous => previous[position] + previous[size]);
-        r[position] = Math.max(...ends) + next.gap + extra;
+        for (const before of ordered) {
+          if (before[position] + before[size] > cell[position] + .001) continue;
+          const previous = frames.find(item => item.id === before.id);
+          r[position] = Math.max(r[position], previous[position] + previous[size] + next.gap);
+        }
       }
     }
-  }
-  // A larger gap grows the frame to make room. Give that room back when the
-  // gap shrinks, so the outer padding stays even.
-  if (next.gap < old.gap) {
-    const before = compositionCellFrames(value).map(r => ({ ...r, left: r.left + offset, top: r.top + offset }));
-    targetArea.width -= frameExtent(before, 'left', 'width') - frameExtent(frames, 'left', 'width');
-    targetArea.height -= frameExtent(before, 'top', 'height') - frameExtent(frames, 'top', 'height');
   }
   const contained = containCompositionFrames(targetArea, frames, next.padding);
   return applyCompositionBentoFrames({ ...value, ...appearance, bento: { gap: next.gap, padding: next.padding }, canvas: { ...value.canvas, area: contained },
