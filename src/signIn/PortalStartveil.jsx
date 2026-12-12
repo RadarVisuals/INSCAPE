@@ -40,7 +40,7 @@ export default function PortalStartveil({ portal = false, onConnect, ready: dest
     data-portal={portal || undefined} data-ready={ready || undefined}
     data-reduced-motion={reducedMotion || undefined} data-sequence={shortened ? 'short' : 'full'}
     data-state={state} data-exiting={exiting || undefined} data-menu-surface >
-    {portal && ready ? <ProfileSignIn onConnect={onConnect} /> : intro}
+    {portal && ready ? <ProfileSignIn nested onConnect={onConnect} /> : intro}
     <span aria-live="polite" className="startveil__status">
       {exiting ? 'Opening INSCAPE.' : portal && ready ? 'Connect your profile to continue.'
         : ready ? 'INSCAPE ready.' : destinationReady ? 'Resolving INSCAPE.' : 'Preparing INSCAPE.'}
