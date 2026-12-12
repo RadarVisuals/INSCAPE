@@ -1,15 +1,15 @@
 .composition-bento-overlay { position: fixed; inset: 0; z-index: 79; pointer-events: none; }
 .composition-bento-line-layer { position: fixed; inset: 0; z-index: 78; pointer-events: none; }
 .composition-bento-cell { position: absolute; box-sizing: border-box; border: 1px solid transparent; pointer-events: auto; cursor: grab; touch-action: none; }
-/* The Inscape accent between two dark hairlines reads on light and on dark pages. */
+/* One thin accent line; a faint shadow keeps it visible on an orange cell. */
 .composition-bento-cell[data-selected]:not([data-dragging]) {
-  border: 2px solid var(--inscape-accent);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(0 0 0 / .6);
+  border: 1.5px solid var(--inscape-accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .3);
 }
 .composition-bento-cell[data-cell-drop] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-cell[data-dragging] { cursor: grabbing; }
 .composition-bento-insertion { position: absolute; box-sizing: border-box; border: 2px solid var(--editor-accent); background: color-mix(in srgb, var(--editor-accent) 7%, transparent); pointer-events: none; }
-.composition-bento-cell:focus-visible:not([data-dragging]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
+.composition-bento-cell:focus-visible:not([data-dragging], [data-selected]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
 .composition-bento-overlay[data-previewing] .composition-bento-cell { cursor: default; }
 .composition-bento-cell-actions { position: absolute; cursor: default; pointer-events: auto; }
 .composition-bento-settings { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
