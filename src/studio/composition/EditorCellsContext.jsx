@@ -75,9 +75,12 @@ export function EditorCellsProvider({ store, selection, children }) {
   const enterCell = useCallback(id => {
     if (store?.setEditingCell?.(id)) setSelection([]);
   }, [store, setSelection]);
-  const leaveCell = useCallback((select = true) => {
+  // A work picked straight from the page, not from inside its cell, names
+  // the cell to go back to.
+  const leaveCell = useCallback((select = true, ownerId = null) => {
     store?.setEditingCell?.(null);
-    if (select && editingCellId) selectArtwork(editingCellId);
+    const cellId = editingCellId || ownerId;
+    if (select && cellId) selectArtwork(cellId);
   }, [store, selectArtwork, editingCellId]);
   // The scape's own settings show in the Inspector when nothing is selected.
   const openSettings = useCallback(() => {
@@ -110,7 +113,7 @@ export function EditorCellEditingNotice() {
   const name = context.store.getComposition().shapes.find(item => item.id === context.editingCellId)?.name || 'Cell';
   return <div className="editor-cell-editing" data-space-selection-tools role="status">
     <span>Editing contents · {name}</span>
-    <button className="workflow-tactile-control" type="button" onClick={() => context.leaveCell()}>Back to cells</button>
+    <button type="button" onClick={() => context.leaveCell()}>Back to cells</button>
   </div>;
 }
 export function EditorCellTools({ record, view, run }) {

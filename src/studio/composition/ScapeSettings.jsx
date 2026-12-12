@@ -158,13 +158,15 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
             ['frameColor', 'Grid outline', mode === 'light' ? '#abaca9' : '#4c4c4b'],
           ].map(([key, label, fallback]) => {
             const color = settings[key] || fallback, opacity = settings.frameOpacity;
+            const hex = color.slice(1).toUpperCase(), percent = `${Math.round(opacity * 100)}%`;
             const controls = { color, disabled: blocked, scopeKey: `composition:${key}`, getVersion: store.getGeneration,
               onPreview: patch => previewAppearance(patch ? colorPatch(key, patch) : null),
               onChange: patch => change(colorPatch(key, patch)) };
             return <FieldRow key={key} label={label}>
-              <EditorToolbarPopover label={`${label} color`} className="composition-bento-color" disabled={blocked}
+              <EditorToolbarPopover label={`${label} color ${hex} ${percent}`} className="composition-bento-color"
+                disabled={blocked}
                 trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color, opacity }} aria-hidden="true" />
-                  <span>{color.slice(1).toUpperCase()}</span><span>{Math.round(opacity * 100)}%</span></>}>
+                  <span>{hex}</span> <span>{percent}</span></>}>
                 <strong>{label}</strong><CommittedColourControls {...controls} variant="inspector" />
                 <CommittedOpacityControl {...controls} opacity={opacity} label={`${label} opacity`} />
                 {settings[key] && <Control aria-label={`Reset ${label.toLowerCase()} to theme`} onClick={() => change({ [key]: null })}>Use theme color</Control>}
@@ -181,17 +183,18 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
   const color = settings.backgroundColor || (mode === 'light' ? '#dedbd3' : '#171717');
+  const hex = color.slice(1).toUpperCase();
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
     onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    <FieldRow label="Colour">
-      <EditorToolbarPopover label="Page colour" className="composition-bento-color" disabled={blocked}
+    <FieldRow label="Color">
+      <EditorToolbarPopover label={`Page color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
-          <span>{color.slice(1).toUpperCase()}</span></>}>
-        <strong>Page colour</strong><CommittedColourControls {...controls} variant="inspector" />
+          <span>{hex}</span></>}>
+        <strong>Page color</strong><CommittedColourControls {...controls} variant="inspector" />
         {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
       </EditorToolbarPopover>
     </FieldRow>
@@ -227,7 +230,7 @@ function Templates({ composition, blocked, applyStarter }) {
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
         <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout; your works move along.' : ''} Your page colour and font change with it.</p>}
+        ? 'It replaces the current layout; your works move along.' : ''} Your page color and font change with it.</p>}
       {error && <p role="alert">{error}</p>}
       {starter && <Control type="submit" data-primary>Use {starter.label}</Control>}
     </fieldset>

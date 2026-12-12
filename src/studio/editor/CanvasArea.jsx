@@ -13,7 +13,8 @@ export default function CanvasArea({ hostRef }) {
   const { area, showOutside } = useCanvasArea();
   const cells = useEditorCells(), composition = cells?.store.getComposition();
   const appearance = { ...composition, ...cells?.paintedAppearance };
-  const showFrame = composition?.showFrame !== false;
+  // The editor shows the grid outline only when the page shows it too.
+  const showFrame = composition ? composition.showFrame === true : true;
   const colors = useRef(null); colors.current = composition ? appearance : null;
   const frameVisible = useRef(showFrame); frameVisible.current = showFrame;
   const outside = useRef(showOutside); outside.current = showOutside;

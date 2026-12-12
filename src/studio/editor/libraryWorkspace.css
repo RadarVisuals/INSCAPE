@@ -289,7 +289,7 @@
 .studio__library-presenter[data-navigation="icons"] .library-browser-sidebar > button b,
 .studio__library-presenter[data-navigation="icons"] .library-browser-sidebar > button i { display: none; }
 .studio__library-presenter[data-navigation="icons"] .library-browser-sidebar-resize { cursor: default; pointer-events: none; }
-.studio__browser-workspace .library-browser-sidebar button { min-height: var(--workflow-row-height); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 450; letter-spacing: 0; }
+.studio__browser-workspace .library-browser-sidebar button { min-height: var(--workflow-row-height); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 400; letter-spacing: 0; }
 .studio__browser-workspace .library-browser-sidebar > button { text-transform: var(--library-navigation-case, uppercase); }
 .studio__browser-workspace .library-browser-category-list button { text-transform: none; }
 .studio__browser-workspace .library-browser-sidebar button:is([aria-pressed="true"], [data-active]) { color: var(--workflow-ink); font-weight: 500; font-variation-settings: "wght" 500; }
@@ -318,7 +318,7 @@
 .studio__browser-workspace .library-browser-sidebar-resize:disabled { cursor: default; }
 .studio__browser-workspace .library-browser-sidebar-resize:disabled::after { background: var(--workflow-border-strong); }
 .studio__browser-workspace .library-browser-results { box-sizing: border-box; padding: var(--workflow-gap-medium); }
-.studio__browser-workspace .library-browser-sidebar > button { color: var(--workflow-muted); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 450; letter-spacing: 0; }
+.studio__browser-workspace .library-browser-sidebar > button { color: var(--workflow-muted); font: var(--workflow-type-sidebar); font-variation-settings: "wght" 400; letter-spacing: 0; }
 .studio__browser-workspace .library-browser-sidebar > button:is([aria-pressed="true"], [data-active]) { color: var(--workflow-ink); font-weight: 500; font-variation-settings: "wght" 500; }
 .studio .studio__sidebar-editor { box-sizing: border-box; width: 100%; min-width: 0; height: var(--library-row-height, 28px); display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 0; background: var(--workflow-panel); }
 .studio .studio__sidebar-editor input { box-sizing: border-box; min-width: 0; width: 100%; height: 100%; padding: 0 10px; border: 0; outline: 0; color: var(--workflow-ink); caret-color: var(--workflow-ink); background: color-mix(in srgb, var(--workflow-ink) 5%, var(--workflow-panel)); font: 400 10px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 400; }
@@ -327,13 +327,13 @@
 .studio .studio__sidebar-editor input:focus { box-shadow: inset 3px 0 var(--workflow-ink); }
 .studio .studio__sidebar-editor[data-error] input { box-shadow: inset 3px 0 var(--workflow-ink); }
 .studio__sidebar-delete { box-sizing: border-box; width: 100%; min-width: 0; min-height: 39px; display: grid; grid-template-columns: minmax(0, 1fr) 38px 38px; align-items: stretch; color: var(--workflow-ink); background: var(--workflow-selection); }
-.studio__sidebar-delete > span { min-width: 0; padding: 0 10px; display: flex; align-items: center; overflow: hidden; color: var(--workflow-ink); font: 450 10px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 450; text-overflow: ellipsis; white-space: nowrap; }
+.studio__sidebar-delete > span { min-width: 0; padding: 0 10px; display: flex; align-items: center; overflow: hidden; color: var(--workflow-ink); font: 400 10px/1 "Inscape Sora", sans-serif; font-variation-settings: "wght" 400; text-overflow: ellipsis; white-space: nowrap; }
 .studio .studio__sidebar-delete > button { box-sizing: border-box; width: 100%; height: 100%; min-width: 38px; min-height: 39px; padding: 0; display: grid; place-items: center; align-self: stretch; justify-self: stretch; border: 0; color: var(--workflow-ink); background: transparent; opacity: .48; cursor: pointer; transition: opacity 120ms ease; }
 .studio__sidebar-delete button > svg { display: block; margin: auto; }
 .studio .studio__sidebar-delete > button:is(:hover, :focus-visible) { outline: 0; color: var(--workflow-ink); background: transparent; opacity: 1; }
 .studio__library-tree { overflow: visible; }
 .studio__library-tree-category { position: relative; min-width: 0; }
-.library-folder-row > button[data-browser-category-id] { width: 100%; min-width: 0; min-height: var(--library-row-height, 39px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; color: var(--workflow-muted); text-align: left; font: var(--workflow-type-sidebar); font-variation-settings: "wght" 430, "wdth" 90; cursor: grab; }
+.library-folder-row > button[data-browser-category-id] { width: 100%; min-width: 0; min-height: var(--library-row-height, 39px); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; color: var(--workflow-muted); text-align: left; font: var(--workflow-type-sidebar); font-variation-settings: "wght" 400, "wdth" 90; cursor: grab; }
 .library-folder-row > button[data-browser-category-id]:active { cursor: grabbing; }
 .library-folder-row > button[data-browser-category-id]:is(:hover, :focus-visible) { outline: 0; color: var(--workflow-ink); background: var(--workflow-hover); }
 .library-folder-row > button[data-browser-category-id]:is([aria-pressed="true"], [data-active]) { color: var(--workflow-ink); background: var(--workflow-selection); font-variation-settings: "wght" 500, "wdth" 90; }
@@ -465,3 +465,6 @@
 .library-folder-drop-picker .library-tree-heading { margin-top: 0; }
 .library-folder-tree [data-tree-drop="section"]::after, .library-folder-tree [data-tree-drop="before"]::after { content: ''; position: absolute; z-index: 2; left: 4px; right: 4px; top: 0; height: 2px; background: var(--library-accent, var(--workflow-ink)); pointer-events: none; }
 .library-folder-tree [data-tree-drop="inside"] > .library-folder-row { border-radius: var(--control-radius); background: var(--workflow-selection); box-shadow: inset 0 0 0 1px var(--library-accent, var(--workflow-ink)); }
+/* A closed list points down; an open one turns its arrow up. */
+.editor-select-chevron { transition: rotate var(--workflow-motion-in, .12s) ease; }
+[aria-expanded="true"] > .editor-select-chevron { rotate: 180deg; }

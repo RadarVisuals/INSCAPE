@@ -1,0 +1,17 @@
+.composition-cell-caption-frame {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.composition-cell-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: .5em .85em;
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}

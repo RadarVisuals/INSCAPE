@@ -1,7 +1,11 @@
 .composition-bento-overlay { position: fixed; inset: 0; z-index: 79; pointer-events: none; }
 .composition-bento-line-layer { position: fixed; inset: 0; z-index: 78; pointer-events: none; }
 .composition-bento-cell { position: absolute; box-sizing: border-box; border: 1px solid transparent; pointer-events: auto; cursor: grab; touch-action: none; }
-.composition-bento-cell[data-selected]:not([data-dragging]) { border-color: var(--workflow-ink); }
+/* The Inscape accent between two dark hairlines reads on light and on dark pages. */
+.composition-bento-cell[data-selected]:not([data-dragging]) {
+  border: 2px solid var(--inscape-accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .6), inset 0 0 0 1px rgb(0 0 0 / .6);
+}
 .composition-bento-cell[data-cell-drop] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-cell[data-dragging] { cursor: grabbing; }
 .composition-bento-insertion { position: absolute; box-sizing: border-box; border: 2px solid var(--editor-accent); background: color-mix(in srgb, var(--editor-accent) 7%, transparent); pointer-events: none; }
@@ -30,15 +34,68 @@
 .composition-bento-check { display: flex; align-items: center; gap: 6px; min-height: 28px; color: var(--tactile-muted); white-space: nowrap; }
 .composition-bento-check input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--tactile-accent); }
 .composition-bento-format { display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; width: 100%; min-width: 0; }
-.composition-bento-format svg { flex: none; transform: rotate(180deg); }
-.composition-bento-error { position: fixed; z-index: 90; bottom: calc(var(--workflow-dock-height, 0px) + var(--space-toolbar-offset, 0px) + var(--space-toolbar-clearance, 60px) + 8px); left: 24px; max-width: min(480px, calc(100vw - 48px)); padding: 12px; border: 1px solid var(--workflow-border); background: var(--workflow-panel); color: var(--workflow-ink); font: var(--workflow-type-control); }
+.composition-bento-error {
+  position: fixed;
+  z-index: 90;
+  bottom: calc(var(--workflow-dock-height, 0px) + var(--space-toolbar-offset, 0px) + var(--space-toolbar-clearance, 60px) + 8px);
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(480px, calc(100vw - 48px));
+  margin: 0;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--editor-line);
+  border-radius: 8px;
+  background: var(--editor-panel);
+  color: var(--editor-ink);
+  font: var(--workflow-type-control);
+  box-shadow: 0 4px 16px #0003;
+}
+.composition-bento-error button {
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--editor-field);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
 
 
 .composition-bento-color { flex: 1; justify-content: flex-start; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
 .composition-bento-color > span:last-child { margin-left: auto; }
 
+.composition-bento-frame-name {
+  position: absolute;
+  transform: translateY(calc(-100% - 6px));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--editor-ink);
+  font: var(--workflow-type-control);
+  opacity: .45;
+  cursor: default;
+  pointer-events: auto;
+}
+.composition-bento-frame-name:is(:hover, :focus-visible, [data-selected]) { opacity: 1; }
+.composition-bento-frame-name[data-selected] { color: var(--editor-accent); }
 .composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--editor-accent); pointer-events: none; }
-.composition-bento-dimensions { position: absolute; right: 0; bottom: calc(100% + 8px); color: var(--editor-ink); font: var(--workflow-type-control); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* The page colour fills the workspace, so the size sits on a small panel label. */
+.composition-bento-dimensions {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--editor-panel);
+  color: var(--editor-ink);
+  font: var(--workflow-type-control);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle) { position: absolute; top: 0; left: 0; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; transform: translate(-50%, -50%); }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--editor-accent); border-radius: 3px; background: var(--editor-panel); }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=n], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=s] { left: 50%; cursor: ns-resize; }
@@ -54,7 +111,8 @@
 .composition-bento-cell[data-swipe-linked] { border: 1px dashed var(--editor-accent); }
 .composition-bento-slide-count { padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .composition-bento-cell[data-empty-space]:not([data-selected]) { border: 1px dashed color-mix(in srgb, var(--workflow-ink) 30%, transparent); }
-.composition-bento-link-form { display: grid; gap: 8px; width: 260px; padding: 10px; box-sizing: border-box; }
+/* The popover gives the room around the form. */
+.composition-bento-link-form { display: grid; gap: 8px; min-width: 0; }
 .composition-bento-link-form input { box-sizing: border-box; width: 100%; height: 30px; padding-inline: 8px; border: 1px solid var(--tactile-control-edge); border-radius: var(--tactile-radius-control); background: var(--tactile-well); color: inherit; }
 .composition-bento-link-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .editor-object-toolbar-button.is-active:not(:disabled) { color: var(--editor-accent); }
@@ -63,7 +121,15 @@
 .composition-bento-starters svg { width: 100%; height: auto; border-radius: 3px; }
 .composition-bento-starters button[aria-pressed='true'] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-starter-note { margin: 0; color: var(--workflow-muted, inherit); }
-.composition-bento-page-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; pointer-events: none; text-align: center; color: color-mix(in srgb, var(--workflow-ink) 55%, transparent); font-size: 12px; }
+/* Hints sit on their own dark chip, so they read on light and dark pages alike. */
+.composition-bento-page-hint {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 8px;
+  pointer-events: none; text-align: center;
+}
+.composition-bento-page-hint > span {
+  padding: 5px 10px; border-radius: 999px; color: #f4f2ee; background: rgb(24 24 22 / .78);
+  font: 500 12px/1.3 var(--font-interface); white-space: nowrap;
+}
 /* The scape's own settings, in the Inspector when nothing is selected. */
 .scape-settings { display: grid; align-content: start; gap: 18px; padding: 4px 0 12px; }
 .scape-settings .composition-bento-starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

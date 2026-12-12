@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion: reduce) { .strip-drawer:popover-open { animation: none; } }
 .strip-drawer header { display: flex; align-items: center; gap: 8px; }
 .strip-drawer header { justify-content: space-between; padding-inline: 4px; }
-.strip-drawer header strong { font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.strip-drawer header strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .strip-drawer :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; font: inherit; color: inherit; }
 .strip-drawer :is(button:enabled,a,summary):is(:hover,:focus-visible) {
   background: var(--tactile-selected); color: var(--tactile-selected-ink); text-decoration: none;
@@ -58,7 +58,15 @@
 .strip-qr { justify-items: center; text-align: center; }
 .strip-qr img { width: min(100%,200px); height: auto; border-radius: 4px; }
 .strip-drawer input { box-sizing: border-box; width: 100%; padding: 7px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--spread-line,var(--interface-line)); border-radius: 5px; }
-@media(max-width:700px) { .visitor-header .strip-trigger { gap: 3px; padding: 1px 3px; } .visitor-header .strip-account { padding: 0; } }
+@media(max-width:700px) {
+  .visitor-header .strip-trigger { position: relative; gap: 3px; padding: 1px 3px; }
+  .visitor-header .strip-account { padding: 0; }
+  /* A thumb needs a larger target than the chip shows. */
+  .visitor-header .strip-trigger::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
 @media(max-width:480px) { .strip-name,.strip-account > svg { display:none; } }
 
 @media(max-width:480px) { .visitor-header .profile-strip:not([data-account]) .strip-trigger { padding:0; border:0; box-shadow:none; background:transparent; } .strip-trigger > svg,.profile-strip:not([data-account]) .strip-trigger::before { display:none; } }

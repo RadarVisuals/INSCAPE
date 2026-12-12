@@ -79,4 +79,4 @@ export function subscribeTextRecovery(store, listener) {
   const s = state(store); s.listeners.add(listener); return () => s.listeners.delete(listener);
 }
 export const textRecoveryRevision = store => state(store).revision;
-export const TEXT_RECOVERY_MESSAGE = 'Text has unsaved changes. Reopen its editor and retry saving before previewing, publishing or changing the composition.';
+export const TEXT_RECOVERY_MESSAGE = 'Text has unsaved changes. Reopen its editor and retry saving before previewing, publishing or changing the scape.';

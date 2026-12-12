@@ -216,7 +216,9 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      return mutate(value => applyCompositionStarter(value, id), 'Start from a ready-made Grid', undefined, { moveContents: true });
+      // The template places every work itself; the reconciler must not move them again.
+      const placed = { resizeContents: false };
+      return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');

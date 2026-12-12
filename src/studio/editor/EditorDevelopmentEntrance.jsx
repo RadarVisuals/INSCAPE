@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { FIRST_COMPOSITION_ID } from '../saving/domain/compositionCollection.js';
 import EditorShell from '../EditorShell.jsx';
 import {
@@ -11,8 +11,14 @@ import {
 
 export default function EditorDevelopmentEntrance() {
   const storage = useMemo(createEditorReviewStorage, []);
+  // The overview and its publish dialog, as the application route opens them.
+  const [workId, setWorkId] = useState(FIRST_COMPOSITION_ID), [publish, setPublish] = useState(false);
+  const openOverview = ({ review = false } = {}) => { setPublish(review); setWorkId(null); };
   return <EditorShell ownerAuthoringEnabled workspaceProfileAddress={STUDIO_REVIEW_PROFILE} viewedProfileAddress={STUDIO_REVIEW_PROFILE}
-    requestedWorkId={FIRST_COMPOSITION_ID} reviewStorage={storage} reviewAssets={STUDIO_REVIEW_ASSETS} reviewCategories={STUDIO_REVIEW_CATEGORIES}
+    requestedWorkId={workId} reviewStorage={storage}
+    onManageCompositions={() => openOverview()} onPublishScapes={() => openOverview({ review: true })}
+    initialPublicationReview={publish} onPublicationReviewOpened={() => setPublish(false)}
+    onEditorDocumentChange={setWorkId} reviewAssets={STUDIO_REVIEW_ASSETS} reviewCategories={STUDIO_REVIEW_CATEGORIES}
     reviewActivity={STUDIO_REVIEW_ACTIVITY}
     publishedResolution={{ status: 'UNAVAILABLE' }}
     reviewProfile={{

@@ -1,5 +1,6 @@
 // src/app/App.jsx
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { focusQuietly } from './focus/quietFocus.js';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
@@ -114,7 +115,7 @@ function App() {
       .find((target) => !target.closest('[inert]') && target.getClientRects().length && !target.disabled);
     // Focus moves for keyboard and screen-reader users, without drawing a ring
     // around the brand on every load.
-    (focusTarget || node).focus({ preventScroll: true, focusVisible: false });
+    focusQuietly(focusTarget || node);
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
 
   const ownerDestinations = connectedProfileAddress ? {
@@ -136,6 +137,9 @@ function App() {
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
             onOpenGallery={() => navigation.openCanvas(viewedProfileAddress)}
             onManageCompositions={() => navigation.manageCompositions(viewedProfileAddress)}
+            onPublishScapes={ownViewedProfile
+              ? () => navigation.manageCompositions(viewedProfileAddress, { reviewPublication: true })
+              : undefined}
             initialPublicationReview={navigation.route.reviewPublication === true && navigation.route.address === publicationAddress}
             onPublicationReviewOpened={navigation.consumePublicationReview}
             initialNew={destination.newComposition === true}
@@ -183,7 +187,7 @@ function App() {
       >
       <StartupDestinationContext.Provider key={`${destination.kind}:${viewedProfileAddress || ''}`} value={onDestinationReady}>
       <StartupDestinationBoundary>
-        {authorityLifecycleStatus === 'complete' && initializationError && <AlphaSupportPanel compact
+        {authorityLifecycleStatus === 'complete' && initializationError && destination.kind !== 'public' && <AlphaSupportPanel compact
           code={ALPHA_SUPPORT_CODES.AUTHORITY_INITIALIZATION_FAILED} phase="OWNER_AUTHORITY"
           providerCategory="UP_PROVIDER" profileAddress={viewedProfileAddress} routeClass="AUTHORITY_ENTRY"
            />}

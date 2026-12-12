@@ -28,7 +28,7 @@ export function compositionDocument(document, entry) {
 }
 export function validatePublishedCompositions(document, validate, fail) {
   if (!Array.isArray(document.compositions) || document.compositions.length > MAX_COMPOSITIONS) {
-    fail('compositions', 'invalid_compositions', `Publish at most ${MAX_COMPOSITIONS} compositions`); return;
+    fail('compositions', 'invalid_compositions', `Publish at most ${MAX_COMPOSITIONS} scapes`); return;
   }
   const ids = new Set();
   for (const entry of document.compositions) {

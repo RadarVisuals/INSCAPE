@@ -108,7 +108,6 @@ export function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
           />
         )}
         <span className="studio-scape-name" title={scape.name}>{scape.name}</span>
-        {scape.landing && <span className="studio-scape-tag">Profile page</span>}
         {!selecting && (
           <div className="studio-scape-more">
             <button

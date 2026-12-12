@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronUp, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
 export function EditorSelectMenu({ flat = false, compact = false, aboveToolbar = false, defaultValue, label, onChange, onPreview, options, triggerPrefix, value, palette, disabled = false, className = 'studio__rail-select' }) {
@@ -48,22 +48,29 @@ export function EditorSelectMenu({ flat = false, compact = false, aboveToolbar =
   useEffect(() => { if (!open) return undefined; const dismiss = (event) => { if (!triggerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) close(); }; addEventListener('pointerdown', dismiss, true); return () => removeEventListener('pointerdown', dismiss, true); }, [open, close]);
   useEffect(() => {
     if (!open) return undefined;
-    const dismiss = event => { if (!menuRef.current?.contains(event.target)) close(); };
-    addEventListener('resize', dismiss); document.addEventListener('scroll', dismiss, true);
-    return () => { removeEventListener('resize', dismiss); document.removeEventListener('scroll', dismiss, true); };
+    // A resize comes from the window, which is no node: it always closes.
+    const dismiss = () => close();
+    const dismissOutside = event => { if (!menuRef.current?.contains(event.target)) close(); };
+    addEventListener('resize', dismiss);
+    document.addEventListener('scroll', dismissOutside, true);
+    return () => {
+      removeEventListener('resize', dismiss);
+      document.removeEventListener('scroll', dismissOutside, true);
+    };
   }, [open, close]);
   const triggerLabel = compact
     ? value === defaultValue && triggerPrefix ? triggerPrefix : selectedLabel
     : `${triggerPrefix ? `${triggerPrefix}: ` : ''}${selectedLabel}`;
   return <><button disabled={disabled} aria-expanded={open} aria-haspopup="listbox" aria-label={value === defaultValue && triggerPrefix ? label : `${label}: ${selectedLabel}`} className={className}
     onClick={() => open ? close() : show()} onKeyDown={event => { if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); show(); } }}
-    ref={triggerRef} title={aboveToolbar ? selectedLabel : undefined} type="button"><span>{triggerLabel}</span><ChevronUp size={12} /></button>
+    ref={triggerRef} title={aboveToolbar ? selectedLabel : undefined} type="button"><span>{triggerLabel}</span><ChevronDown className="editor-select-chevron" size={12} aria-hidden="true" /></button>
     {open && position && !disabled && createPortal(<div className="studio__select-popover" data-toolbar-menu={aboveToolbar || undefined} data-workflow-menu={flat || undefined} data-workflow-material={flat ? "tactile" : undefined} data-workflow-finish={flat ? "flat" : undefined}
       data-workflow-palette={palette} data-menu-surface data-studio-overlay aria-label={label}
       onPointerLeave={() => onPreview?.(null)}
       onBlur={event => { if (!menuRef.current?.contains(event.relatedTarget) && !triggerRef.current?.contains(event.relatedTarget)) close(); }}
       onKeyDown={event => {
-        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
+        // Escape and Tab leave the list where it was opened, on its button.
+        if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); close(true); }
         else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length); }
         else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); setActiveIndex(event.key === 'Home' ? 0 : options.length - 1); }
       }} ref={menuRef} role="listbox" style={position}>{!compact && <header>{label}</header>}{options.map((option, index) => <button aria-selected={option.value === value} aria-disabled={option.disabled || undefined} title={option.reason} key={option.value}
@@ -106,7 +113,7 @@ export function EditorFilterMenu({ flat = false, onChange, options, value, palet
   useLayoutEffect(() => { if (open) menuRef.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' }); }, [open, position?.maxHeight]);
   useEffect(() => { if (!open) return undefined; addEventListener('resize', locate); return () => removeEventListener('resize', locate); }, [open]);
   useEffect(() => { if (!open) return undefined; const dismiss = (event) => { if (!triggerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) close(); }; addEventListener('pointerdown', dismiss, true); return () => removeEventListener('pointerdown', dismiss, true); }, [open, close]);
-  return <><button aria-expanded={open} aria-haspopup="dialog" aria-label={`Filters: ${selected}`} className="studio__rail-select" data-active={active || undefined} onBlur={leave} onClick={() => open ? close() : show()} onKeyDown={keyDown} ref={triggerRef} type="button"><span>{active ? selected : 'Filters'}</span><ChevronUp size={12} /></button>
+  return <><button aria-expanded={open} aria-haspopup="dialog" aria-label={`Filters: ${selected}`} className="studio__rail-select" data-active={active || undefined} onBlur={leave} onClick={() => open ? close() : show()} onKeyDown={keyDown} ref={triggerRef} type="button"><span>{active ? selected : 'Filters'}</span><ChevronDown className="editor-select-chevron" size={12} aria-hidden="true" /></button>
     {open && position && createPortal(<div aria-label="Filters" className="studio__filter-popover" data-workflow-menu={flat || undefined} data-workflow-material={flat ? "tactile" : undefined} data-workflow-finish={flat ? "flat" : undefined} data-workflow-palette={palette} data-menu-surface data-studio-overlay onBlur={leave} onKeyDown={keyDown} ref={menuRef} role="dialog" style={position}><div className="studio__filter-options" role="radiogroup">{options.map((option) => <button aria-checked={option.value === value} key={option.value} onClick={() => onChange(option.value)} role="radio" type="button"><span>{option.label}</span></button>)}</div></div>, document.body)}
   </>;
 }

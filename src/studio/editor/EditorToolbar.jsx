@@ -139,10 +139,12 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
   const inspector = (id, reason) => ({ enabled: tools.isAvailable(id), open: tools.isAvailable(id) && Boolean(tools.state[id]), reason: tools.isAvailable(id) ? undefined : reason,
     onToggle: () => tools.command(id, undefined, document.activeElement) });
   const layers = onToggleArtworkLayers ? { enabled: true, open: artworkLayersOpen, onToggle: onToggleArtworkLayers }
-    : inspector('layers', 'Select a composition to see its layers.');
+    : inspector('layers', 'Select a scape to see its layers.');
   const info = inspector('metadata', 'Select an artwork to see its information.');
+  // A command's own reason says best why it is unavailable.
+  const disabledReason = command => command.reason || 'There is no room for more on this page.';
   const adapt = command => ({ ...command, label: LABELS[command.id] || command.label, icon: ICONS[command.id],
-    reason: command.disabled ? 'Module limit reached.' : undefined,
+    reason: command.disabled ? disabledReason(command) : undefined,
     children: command.children?.map(adapt), onSelect: () => {
       if (isCreationTool(command.id)) chooseTool(command.id);
       else { chooseTool('select'); onCommand(command.id); }

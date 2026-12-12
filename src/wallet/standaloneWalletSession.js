@@ -11,13 +11,28 @@ let sharedSessionPromise = null;
 let sharedConsumers = 0;
 let pendingRelease = null;
 
+// Closing the sign-in modal while a wallet (for example WalletConnect) is still
+// connecting abandons that attempt. Without this the connection stays
+// "connecting" and Inscape waits on it forever.
+export async function cancelAbandonedSignIn(config, {
+  readConnection = getConnection,
+  disconnect = disconnectWagmi,
+} = {}) {
+  if (readConnection(config)?.status !== 'connecting') return false;
+  await disconnect(config);
+  return true;
+}
+
 export async function createStandaloneWalletSession({ initializeWallet, disposeWallet, beginWalletTransition, onError, onSignInClose }) {
   const connector = await setupLuksoConnector({
     theme: interfaceTheme.getSnapshot().mode,
     chains: { defaultChainId: 42 },
     connectors: { eoa: false },
     storage: { key: STANDALONE_WALLET_STORAGE_KEY },
-    onClose: () => onSignInClose?.(),
+    onClose: () => {
+      cancelAbandonedSignIn(connector.wagmiConfig).catch((error) => onError?.(error));
+      onSignInClose?.();
+    },
     onError: (event) => onError?.(event?.detail?.error || new Error('Universal Profile connection failed.'))
   });
 

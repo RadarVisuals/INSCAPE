@@ -195,10 +195,10 @@ export default function ArticleEditor({ article, onChange, onEditor, disabled, c
           <option value="paragraph">Paragraph</option>{[1, 2, 3].map(n => <option key={n} value={n}>Heading {n}</option>)}
         </select>
         {!sharedColour && <div className="text-selection-colour">
-          <label>Colour<input aria-label="Selected text colour" type="color" disabled={disabled}
+          <label>Color<input aria-label="Selected text color" type="color" disabled={disabled}
             value={editor.getAttributes('textStyle').color || appearance.color}
             onChange={event => editor.chain().focus().setColor(event.target.value).run()} /></label>
-          <button className="workflow-tactile-control" type="button" aria-label="Use document text colour" title="Use document text colour" disabled={disabled || !editor.getAttributes('textStyle').color}
+          <button className="workflow-tactile-control" type="button" aria-label="Use document text color" title="Use document text color" disabled={disabled || !editor.getAttributes('textStyle').color}
             onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().unsetColor().run()}><X /></button>
         </div>}
       </div>

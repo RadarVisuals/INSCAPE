@@ -4,7 +4,7 @@ import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
-import { textAppearance, textWindowStyle, ARTICLE_FONTS } from '../text/domain/article.js';
+import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
@@ -16,6 +16,8 @@ import CompositionTextPreview from './CompositionTextPreview.jsx';
 import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
+import CellCaption from './CellCaption.jsx';
+import PageTexture from './PageTexture.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -77,7 +79,6 @@ export default function CompositionDocumentCanvas({
   const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
-  const pageFont = ARTICLE_FONTS.find(font => font.id === composition.font)?.family;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
@@ -194,7 +195,8 @@ export default function CompositionDocumentCanvas({
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
-                    tile={cell.tile} layout={cell.profileLayout} picture={cell.picture} /></Suspense></div></div>}
+                    tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
+                    overPicture={ids.some(id => id.startsWith('image:'))} /></Suspense></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
@@ -202,8 +204,9 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
-            {cell.captions?.[active] && <p className="composition-cell-caption"
-              style={{ zIndex: order.length + 3, fontSize: Math.max(11, 14 * paintScale), fontFamily: pageFont }}>{cell.captions[active]}</p>}
+            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={composition.backgroundColor}
+              font={composition.font} size={Math.max(11, 14 * paintScale)}
+              style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
@@ -220,6 +223,8 @@ export default function CompositionDocumentCanvas({
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}
+      {/* The scape's grain over its page; the Profile page lays it over the whole screen instead. */}
+      <PageTexture texture={composition.texture} zIndex={order.length + 4} />
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}
         cell={reading.cell} surface={record(reading.cell.id)} onClose={() => setReading(null)} />}
     </section>

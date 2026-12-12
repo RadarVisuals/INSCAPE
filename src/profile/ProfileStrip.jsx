@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, ExternalLink, Gift, LogOut, QrCode, Settings, UserRound } from 'lucide-react';
-import { getOfficialProfileUrl } from './identity/domain/profileIdentity.js';
+import { getOfficialProfileUrl, shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
 import { VisitorPortrait } from './VisitorProfile.jsx';
@@ -18,9 +18,9 @@ export default function ProfileStrip({ address, account, model, accountStrip, on
   const matching = model?.address?.toLowerCase() === address.toLowerCase() ? model : null;
   const identity = useProfileIdentity(!matching && (open || !account?.name) ? address : null);
   const official = matching?.officialProfile || identity;
-  const name = (accountStrip && account.name) || official?.name || matching?.profile?.displayName || address.slice(0, 6) + '…' + address.slice(-4);
+  const shortAddress = shortProfileAddress(address);
+  const name = (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
-  const shortAddress = address.slice(0, 6) + '\u2026' + address.slice(-4);
   const profileUrl = getOfficialProfileUrl(address);
   const close = () => drawer.current?.hidePopover();
   useEffect(() => {

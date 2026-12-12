@@ -7,6 +7,21 @@ import { compositionModuleWindow, withCompositionModuleWindow, COMPOSITION_CELL_
 
 const limits = { shapes: MAX_SHAPES, imageModules: MAX_IMAGE_MODULES, texts: MAX_TEXT_MODULES };
 
+const overlaps = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
+  && a.top < b.top + b.height && b.top < a.top + a.height;
+
+// A copied cell lands only on empty canvas: on top of another cell it would
+// cover it and break the grid.
+function assertCopiedCellsFree(value, copiedCellIds) {
+  const frames = value.cells.map(cell => ({ id: cell.id, frame: compositionModuleWindow(value, cell.id) }))
+    .filter(entry => entry.frame);
+  for (const id of copiedCellIds) {
+    const frame = compositionModuleWindow(value, id);
+    const covered = frames.some(other => other.id !== id && overlaps(frame, other.frame));
+    if (covered) throw Error('A copied cell cannot land on another cell. Drop it on empty canvas.');
+  }
+}
+
 // Build the entire copy before committing, including references internal to
 // copied cells and groups. Asset references continue to use the existing media.
 export function duplicateCompositionLayers(value, selection, delta, destination, positions) {
@@ -14,6 +29,7 @@ export function duplicateCompositionLayers(value, selection, delta, destination,
   const selected = new Set(selection);
   if (!selected.size || selection.some(id => artworkLocked(value, id))) throw Error('Select unlocked artwork to duplicate.');
   const cells = value.cells.filter(cell => selected.has(cell.id));
+  if (cells.some(cell => cell.tile)) throw Error('The profile tile is one per page and cannot be copied.');
   if (cells.length && value.cells.length + cells.length > COMPOSITION_CELL_LIMIT) throw Error('This selection exceeds the cell limit.');
   const sources = new Set([...selected, ...cells.flatMap(cell => cell.members)]);
   const ids = new Map([...sources].map(id => [id, id.split(':')[0] + ':' + crypto.randomUUID()]));
@@ -62,6 +78,7 @@ export function duplicateCompositionLayers(value, selection, delta, destination,
     if (!frame) throw Error('The selected artwork is no longer available.');
     placed = withCompositionModuleWindow(placed, copyId(id), { ...frame, left: frame.left + delta.x, top: frame.top + delta.y });
   }
+  assertCopiedCellsFree(placed, cells.map(cell => copyId(cell.id)));
   return { value: placed, selection: [...selected].map(copyId) };
 }
 

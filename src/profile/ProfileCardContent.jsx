@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import { Link2, UserRound } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
+import { useTransparentInset } from './brandImageTrim.js';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
@@ -23,7 +24,11 @@ const brandCandidates = media => [{ kind: 'URL', url: media.url, width: media.wi
 
 // A logo, wordmark or other picture the maker chose, sized to where it shows.
 export function BrandImage({ media, alt = '', className }) {
-  return <span className={className}><ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} /></span>;
+  const inset = useTransparentInset(media.url);
+  const style = inset ? { '--brand-trim': `inset(${inset})` } : undefined;
+  return <span className={className} style={style}>
+    <ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} />
+  </span>;
 }
 
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
@@ -61,9 +66,10 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
 }
 
 // The maker's other places: apps, works and collections, each with a link and
-// an optional picture.
+// an optional picture. With none yet, only the maker sees how to add them.
 export function ElsewhereContent({ model, links = true }) {
   const items = model.brand?.elsewhere || [];
+  if (!items.length && links) return null;
   return <section className="visitor-elsewhere" aria-label="Elsewhere">
     <h2>Elsewhere</h2>
     {items.length ? <ul>{items.map((item, index) => {

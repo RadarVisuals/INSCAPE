@@ -108,7 +108,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             <label><input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
               onChange={event => setChosenIds(event.target.checked ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />{' '}
               {item.name} · {item.first ? 'First publication' : item.changed ? 'Update' : 'Published'}</label>
-            {item.error && <small>{item.error}</small>}
+            {/* A selected scape's problem shows once, in the message below. */}
+            {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
           </div>)}
           <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
           <label className="publication-shared"><input type="checkbox" checked={publishShared} disabled={sharedRequired}
@@ -121,7 +122,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
         <p>Your public images, text and shapes, scape layout, Keeper content and profile details.</p>
         <h3>What stays private</h3>
         <p>Private layers, Library organisation, Layers tools, Activity, selections and local preferences stay private.</p>
-        <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your INSCAPE profile presents them.</small>
+        <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your Inscape profile presents them.</small>
       </section>
     </>}
   </PublicationDelivery>;

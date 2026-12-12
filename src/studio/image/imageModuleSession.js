@@ -16,7 +16,7 @@ function validEditingImages(store, images, addedId, targetCell = store?.getEditi
 export function addImageModule(store, profile, placed = null) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
-  if ((draft.imageModules?.length || 0) >= MAX_IMAGE_MODULES) throw new Error('At most sixteen Image modules are supported.');
+  if ((draft.imageModules?.length || 0) >= MAX_IMAGE_MODULES) throw new Error('At most sixteen Image elements are supported.');
   const record = { id: `image:${crypto.randomUUID()}`, name: 'Image',
     width: placed?.size.width ?? 360, height: placed?.size.height ?? 360,
     artwork: placed?.artwork ?? null, visibility: placed ? 'PUBLIC' : 'PRIVATE' };
@@ -46,7 +46,7 @@ export function duplicateImageModule(store, profile, expected, { canvas: canvas,
   const index = draft.imageModules?.findIndex(item => item.id === expected?.id) ?? -1;
   if (index < 0 || JSON.stringify(draft.imageModules[index]) !== JSON.stringify(expected))
     throw new Error('This Image changed. Try duplicating it again.');
-  if (draft.imageModules.length >= MAX_IMAGE_MODULES) throw new Error('At most sixteen Image modules are supported.');
+  if (draft.imageModules.length >= MAX_IMAGE_MODULES) throw new Error('At most sixteen Image elements are supported.');
   // Copy the authored artwork directly: Library insertion and resize intentionally
   // choose new fitting defaults and must not run for an existing composition.
   const record = structuredClone(expected);

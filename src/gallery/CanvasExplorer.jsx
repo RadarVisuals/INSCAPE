@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, X, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
+import { Minus, Plus, X, ChevronLeft, ChevronRight, Play, Pause, Info } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import { canvasArtworkSources, canvasDestinations } from './canvasPresentationModel.js';
@@ -32,11 +32,24 @@ export default function CanvasExplorer({ selected, model, memory, artist, step, 
   const [phone, setPhone] = useState(false);
   // Bring the whole work on screen first, then lay the glass over it.
   const showInformation = () => { setTimeout(() => setDrawer(true), navigation.reveal() ? 450 : 0); };
-  const closeInformation = useCallback(() => setDrawer(false), []);
+  const informationTrigger = useRef(null);
+  // Closing with the keyboard inside the glass returns to the button that opens it.
+  const closeInformation = useCallback(() => {
+    const card = stage.current?.querySelector('.visitor-work-card');
+    if (card?.contains(document.activeElement)) informationTrigger.current?.focus({ preventScroll: true });
+    setDrawer(false);
+  }, []);
   const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
   useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation });
   useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: !framing });
   const tour = useCameraTour({ host, navigation, destinations, tour: selected.draft.cameraPoints?.tour });
+  // The way to ask for the information on every screen; on a phone the only one.
+  const informationButton = <button ref={informationTrigger} type="button" className="visitor-work-information"
+    aria-label={`About ${selected.name}`} title="About this work (I)"
+    aria-expanded={drawer} aria-controls={drawer ? drawerId : undefined}
+    onClick={toggleInformation}>
+    <Info size={17} aria-hidden="true" />
+  </button>;
   const zoomLabel = `${Math.round((navigation.camera?.scale || 0) * 100)}%`;
   const zoomControls = <div className="composition-explorer-zoom">
     <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => navigation.zoom(.8)}><Minus size={15} /></button>
@@ -77,7 +90,8 @@ export default function CanvasExplorer({ selected, model, memory, artist, step, 
       {framing
         ? <CameraFraming framing={framing} host={host} navigation={navigation} points={cameraPoints} zoom={zoomControls}
           phone={phone} setPhone={setPhone} />
-        : <WorkControls position={position} points={cameraPoints} zoom={zoomControls} />}
+        : <WorkControls information={informationButton} position={position}
+          points={cameraPoints} zoom={zoomControls} />}
     </div>
   </section>;
 }
@@ -271,11 +285,16 @@ function useCameraTour({ host, navigation, destinations, tour }) {
   return { available, playing: playing && available, toggle: () => setPlaying(value => !value) };
 }
 
-// The bottom of the frame: the camera points in the middle, zoom and position at the right.
-function WorkControls({ position, points, zoom }) {
+// The bottom of the frame: the information at the left, the camera points
+// in the middle, zoom and position at the right.
+function WorkControls({ information, position, points, zoom }) {
   return <div className="visitor-work-controls">
+    <div className="visitor-work-controls-information">{information}</div>
     <div className="visitor-work-controls-points">{points}</div>
-    <div className="visitor-work-controls-tools">{position && <span className="visitor-work-controls-position">{position}</span>}{zoom}</div>
+    <div className="visitor-work-controls-tools">
+      {position && <span className="visitor-work-controls-position">{position}</span>}
+      {zoom}
+    </div>
   </div>;
 }
 

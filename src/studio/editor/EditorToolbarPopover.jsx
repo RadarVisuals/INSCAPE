@@ -1,10 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function EditorToolbarPopover({ label, trigger, triggerRef, className = '', panelClassName = '', keepMounted = false, disabled, children }) {
+export default function EditorToolbarPopover({ label, trigger, triggerRef, className = '', panelClassName = '', keepMounted = false, disabled, onClose, children }) {
   const id = useId(), panel = useRef(null), [open, setOpen] = useState(false);
+  const closed = useRef(onClose);
+  closed.current = onClose;
   useEffect(() => {
-    const node = panel.current, toggle = event => setOpen(event.newState === 'open');
+    const node = panel.current;
+    const toggle = event => {
+      if (event.newState === 'closed') closed.current?.();
+      setOpen(event.newState === 'open');
+    };
     node.addEventListener('toggle', toggle);
     return () => node.removeEventListener('toggle', toggle);
   }, []);

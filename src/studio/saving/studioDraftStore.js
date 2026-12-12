@@ -213,7 +213,7 @@ export function createStudioDraftStore({
     // is never a writable operation candidate or a second cached document.
     getSnapshot() {
       if (!currentDraft) {
-        if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
+        if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local scapes.');
         const unavailable = /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.UNAVAILABLE;
         throw storeError(
           unavailable ? 'STUDIO_STORAGE_UNAVAILABLE' : 'STUDIO_DRAFT_CORRUPT',
@@ -319,7 +319,7 @@ export function createStudioDraftStore({
       const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
-    // The landing starts as a bento whose largest cell shows the profile text.
+    // The Profile page starts as a bento whose largest cell shows the profile text.
     createLanding({ canvas } = {}) {
       const collection = withCurrentLayout(canvas);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
@@ -327,7 +327,7 @@ export function createStudioDraftStore({
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
       const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
       fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, tile: 'profile' } : cell);
-      return persistCollection(appendComposition(collection, LANDING_ID, 'Landing', fresh), { changeContext: true })
+      return persistCollection(appendComposition(collection, LANDING_ID, 'Profile page', fresh), { changeContext: true })
         ? LANDING_ID : false;
     },
     /** @param {import('../../types/studio.js').CompositionId} id @param {{canvas?: import('../../types/studio.js').CanvasLayout,
@@ -387,7 +387,7 @@ export function createStudioDraftStore({
     getCompositionScope() {
       if (scopedSession?.activation === activation) return /** @type {CompositionScope} */ (scopedSession.api);
       const id = compositionId();
-      if (id === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
+      if (id === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local scapes.');
       /** @type {ScopedSession} */ const session = { activation, snapshot: currentDraft, generation, profile: activeProfileAddress, id };
       const current = () => session.activation === activation;
       const writable = () => current() && api.hasWriteAccess();

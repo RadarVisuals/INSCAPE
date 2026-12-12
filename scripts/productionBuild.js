@@ -10,38 +10,9 @@ import { NETLIFY_HEADERS_FILE, writeNetlifyHeaders } from './productionSecurityP
 export const BUILD_REPORT_FILE = 'bundle-report.json';
 export const GENERATED_BUILD_FILES = Object.freeze([BUILD_REPORT_FILE, 'owner-runtime-graph.json', NETLIFY_HEADERS_FILE]);
 export const UNUSED_PUBLIC_PATHS = Object.freeze([
-  // Local recovery materials remain in public/ for development only.
-  'recovery',
-  'artwork-experiments', // Local self-contained HTML trials; never shipped as app assets.
-  'assets/PFP',
-  'assets/patterns',
-  'assets/palettes',
-  'assets/prototype',
-  'assets/ratio',
-  'assets/brand/fonts',
-  'assets/fonts/Sora/README.txt',
-  'assets/fonts/Sora/static',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-SemiBold.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Bold.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-ExtraLight.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Light.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Thin.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-MediumItalic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-ThinItalic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Italic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-BoldItalic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-ExtraLightItalic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Medium.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-LightItalic.ttf',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-SemiBoldItalic.ttf',
-  'assets/inscape-table-grid-arena-banner.png',
-  'assets/inscape-table-grid-banner.png',
-  'assets/inscape-table-grid-grunge-banner.png',
-  'assets/inscape-table-grid-grunge-lit-banner.png',
-  'assets/fonts/moon.webp',
-  'assets/manifest.json',
-  'assets/actors/abyssal_eye/full multi eye purple.afdesign',
-  'assets/actors/skull_reaper/position.afdesign'
+  // Development-only files in public/ that production never requests.
+  'assets/actors', // Images for the development Studio fixture.
+  'assets/stage', // Images for the development Studio fixture.
 ]);
 
 const PROHIBITED_ARTIFACT_RULES = Object.freeze([
@@ -282,30 +253,25 @@ export const PRODUCTION_BUDGETS = Object.freeze({
   // Optional app modules remain included; wallet classification is unchanged.
   // Warn at 95% of either aggregate limit and fail only above its ceiling.
   coreJavaScript: Object.freeze({ raw: 3_000_000, gzip: 1_000_000 }),
-  // Approved local article fonts plus the creation bar's Inter variable face.
-  // Inter and its license/provenance add 357,042 bytes; measured copied assets:
-  // 17,811,402 bytes. Retain the previous margin, rounded up by less than 3 kB.
-  // Fonts load only when used; JavaScript budgets are unchanged.
-  publicAssets: Object.freeze({ raw: 17_960_000 }),
-  largestPublicAsset: Object.freeze({ raw: 2_700_000 })
+  // Fonts are woff2 and development-only images stay out of production.
+  // Measured copied assets: 1,361,365 bytes; largest file is Literata.woff2.
+  publicAssets: Object.freeze({ raw: 1_450_000 }),
+  largestPublicAsset: Object.freeze({ raw: 420_000 })
 });
 
 const normalize = (value) => value.replaceAll('\\', '/');
 const LEGACY_FONT_PATTERN = /(?:PP Monument|Geist(?: Sans| Mono)?|IBM Plex Mono|Space Mono|Bahnschrift|system-ui|\bmonospace\b)/iu;
 const PRODUCTION_FONT_FILES = Object.freeze([
-  'assets/fonts/Cormorant/Cormorant.ttf',
+  'assets/fonts/Cormorant/Cormorant.woff2',
   'assets/fonts/Cormorant/OFL.txt',
-  'assets/fonts/IBM_Plex_Mono/IBMPlexMono-Regular.ttf',
+  'assets/fonts/IBM_Plex_Mono/IBMPlexMono-Regular.woff2',
   'assets/fonts/IBM_Plex_Mono/OFL.txt',
-  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf',
+  'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2',
   'assets/fonts/IBM_Plex_Sans_Condensed/OFL.txt',
-  'assets/fonts/Inter/InterVariable.woff2',
-  'assets/fonts/Inter/OFL.txt',
-  'assets/fonts/Inter/SOURCE.txt',
-  'assets/fonts/Literata/Literata.ttf',
+  'assets/fonts/Literata/Literata.woff2',
   'assets/fonts/Literata/OFL.txt',
   'assets/fonts/Sora/OFL.txt',
-  'assets/fonts/Sora/Sora-VariableFont_wght.ttf',
+  'assets/fonts/Sora/Sora-VariableFont_wght.woff2',
 ]);
 const isWithin = (parent, child) => {
   const path = relative(parent, child);
@@ -383,9 +349,8 @@ export async function assertProductionFontContract(outputDirectory) {
   const css = (await Promise.all(cssFiles.map((file) => readFile(resolve(outputDirectory, file), 'utf8')))).join('\n');
   if (LEGACY_FONT_PATTERN.test(css)) throw new Error('Production font contract failed: a CSS chunk contains a legacy font');
   for (const [family, fontPath] of [
-    ['Inter Variable', '/assets/fonts/Inter/InterVariable.woff2'],
-    ['Inscape Sora', '/assets/fonts/Sora/Sora-VariableFont_wght.ttf'],
-    ['Inscape IBM Plex Sans Condensed', '/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf'],
+    ['Inscape Sora', '/assets/fonts/Sora/Sora-VariableFont_wght.woff2'],
+    ['Inscape IBM Plex Sans Condensed', '/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2'],
   ]) {
     if (!css.includes(family) || !css.includes(fontPath)) {
       throw new Error(`Production font contract failed: missing ${family} declaration or request`);

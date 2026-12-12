@@ -15,6 +15,7 @@ import { compositionCellMerge, mergeCompositionCells } from './compositionCellSt
 import { projectCompositionMember } from './editorCellGeometry.js';
 import { addTextModule } from '../text/textSession.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 
 const profile = '0x' + '7'.repeat(40);
@@ -895,6 +896,8 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.equal(linked.cells[0].href, 'https://shop.example');
   assert.equal(setCompositionCellHref(draft, id, 'mailto:me@example.com').cells[0].href, 'mailto:me@example.com');
   assert.throws(() => setCompositionCellHref(draft, id, 'javascript:alert(1)'), /https/);
+  assert.equal(setCompositionCellHref(draft, id, 'maravelde.com/contact').cells[0].href, 'https://maravelde.com/contact');
+  assert.equal(setCompositionCellHref(draft, id, 'me@example.com').cells[0].href, 'mailto:me@example.com');
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
 
@@ -920,14 +923,43 @@ test('each ready-made start builds a closed, publishable page with its own style
   }
 });
 
-test('a ready-made start keeps cells with work and refuses when there is more work than room', async () => {
+function inside(value, id, cellId) {
+  const frame = compositionModuleWindow(value, id), cell = compositionModuleWindow(value, cellId);
+  return frame.left >= cell.left - 0.5 && frame.top >= cell.top - 0.5
+    && frame.left + frame.width <= cell.left + cell.width + 0.5 && frame.top + frame.height <= cell.top + cell.height + 0.5;
+}
+
+test('a template moves every work into a work cell, never onto the profile card', async () => {
+  const { slideCount, slideOf } = await import('./cellSlides.js');
   const { scope } = fixture(4, 7);
+  const artwork = createCompositionExample().imageModules[0].artwork;
   const cell = scope.getCells()[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
   const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) };
-  const image = addImageModule(target, profile, { artwork: createCompositionExample().imageModules[0].artwork,
+  const placed = addImageModule(target, profile, { artwork,
     position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
-  scope.applyStarter('photographer', scope.getGeneration());
-  assert.ok(scope.getCells().some(item => item.members.includes(image)), 'the work stays in a cell');
+  const loose = () => addImageModule(scope, profile, { artwork, position: { left: 40, top: 40 }, size: { width: 300, height: 200 } });
+  const works = [placed, loose()];
+  const check = () => {
+    const value = scope.getComposition();
+    for (const id of works) {
+      const owner = value.cells.find(item => item.members.includes(id));
+      assert.ok(owner, 'every work sits in a cell');
+      assert.notEqual(owner.tile, 'profile', 'no work on the profile card');
+      assert.notEqual(value.shapes.find(shape => shape.id === owner.id).opacity, 0, 'no work in an empty space');
+      assert.ok(inside(value, id, owner.id), 'the work is inside its cell');
+      const order = layerIds(value.artworkLayers);
+      assert.ok(order.indexOf(owner.id) < order.indexOf(id), 'the work sits in front of its cell');
+    }
+    return value;
+  };
+  scope.applyStarter('shop', scope.getGeneration());
+  check();
+  works.push(loose(), loose(), loose());
+  scope.applyStarter('editorial', scope.getGeneration());
+  const value = check(), main = value.cells[0];
+  assert.equal(slideCount(main), 4, 'works without a free cell become extra pages');
+  assert.deepEqual(works.map(id => slideOf(value.cells.find(item => item.members.includes(id)), id)).sort(), [0, 0, 1, 2, 3]);
+  assert.equal(scope.getHistory().undo, 'Apply template');
   assert.throws(() => scope.applyStarter('unknown', scope.getGeneration()), /available start/);
   scope.release();
 });

@@ -314,12 +314,6 @@
   .studio-overview .studio-scape-thumbnail { transition: none; }
 }
 
-/* Width and height side by side under the canvas size choice. */
-.studio-scape-tag {
-  flex: none; padding: 2px 8px; border: 1px solid var(--inscape-accent); border-radius: 999px;
-  color: var(--inscape-accent); font-size: 11px; white-space: nowrap;
-}
-
 /* The Profile page exactly as visitors get it, before anything is published. */
 .studio-visitor-preview.visitor-publication {
   --spread-height: 52px; --spread-tab-bar: 0px; z-index: 120; display: flex; flex-direction: column; overflow: hidden; }
@@ -341,7 +335,7 @@
 /* The Profile room: the Profile page card beside "Your profile". */
 .studio-profile-layout { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 560px); gap: 48px; align-items: start; }
 .studio-brand { display: grid; gap: 16px; margin: 0; }
-.studio-brand h3 { margin: 0; font-size: 18px; font-weight: 450; }
+.studio-brand h3 { margin: 0; font-size: 18px; font-weight: 400; }
 .studio-brand-note { margin: 0; color: var(--studio-muted); font-size: 14px; line-height: 1.45; }
 .studio-brand-error { margin: 0; color: #d9534f; font-size: 14px; }
 .studio-brand-field { display: grid; gap: 6px; font-size: 14px; color: var(--studio-muted); }
@@ -375,4 +369,21 @@
 .studio-brand-more[open] { display: grid; gap: 16px; }
 @media (max-width: 760px) {
   .studio-profile-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A status line under the rooms, with its action as a quiet link. */
+.studio-overview > .visitor-notice {
+  margin: 20px 0 0;
+  text-align: left;
+  color: var(--studio-muted);
+}
+.studio-overview > .visitor-notice button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--studio-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

@@ -34,10 +34,16 @@ const RETIRED_TILES = { profileCard: 'profile', elsewhere: 'elsewhere' };
 function dropRetiredFields(content) {
   if (!content || typeof content !== 'object') return;
   delete content.surface; delete content.surfaceOpacity;
+  const tiles = new Set();
   for (const cell of Array.isArray(content.cells) ? content.cells : []) {
+    if (!cell || typeof cell !== 'object') continue;
     for (const [key, tile] of Object.entries(RETIRED_TILES)) if (cell[key] === true) { delete cell[key]; cell.tile ??= tile; }
     if (cell.pictureShape === 'round') cell.picture ??= { shape: 'round', zoom: 100, x: 50, y: 32 };
     delete cell.pictureShape;
+    // An older editor could copy a profile tile. The first cell keeps it; a
+    // copy becomes an ordinary cell the maker can delete.
+    if (tiles.has(cell.tile)) { delete cell.tile; delete cell.profileLayout; delete cell.picture; }
+    else if (cell.tile) tiles.add(cell.tile);
   }
   for (const text of Array.isArray(content.texts) ? content.texts : []) {
     delete text.pagination;

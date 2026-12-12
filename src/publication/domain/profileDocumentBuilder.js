@@ -11,6 +11,7 @@ import {
 } from './constants.js';
 import { parsePublishedAssetUrl } from './publishedAssetUrl.js';
 import { createProfileDocumentAssetResolver } from './profileDocumentAsset.js';
+import { withCurrentAssetFacts } from './currentAssetFacts.js';
 import { assertValidProfileDocument, assertValidCompositionDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, compositionDocument, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
@@ -90,7 +91,7 @@ export function buildCompositionDocument({
   const companions = draft.companions ? projectKeeperDocks(draft.companions) : undefined;
   const canvasGroups = projectPublishedCanvasGroups(draft.canvasGroups, { texts, imageModules, shapes, companions });
   const cameraPoints = projectCameraPoints(draft.cameraPoints, { canvas: publicSpace, canvasGroups, texts, imageModules, shapes, companions });
-  return assertValidCompositionDocument(normalizeCompositionDocument(assertValidCompositionDocument({
+  return assertValidCompositionDocument(normalizeCompositionDocument(assertValidCompositionDocument(withCurrentAssetFacts(structuredClone({
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE,
     version: INSCAPE_PROFILE_DOCUMENT_VERSION,
     documentId: documentId || `profile:${address}`,
@@ -115,7 +116,7 @@ export function buildCompositionDocument({
     ...(canvasGroups.length ? { canvasGroups } : {}),
     ...(cameraPoints ? { cameraPoints } : {}),
     ...(companions?.length ? { companions } : {}),
-  })));
+  }), assetRecords))));
 }
 
 // Asset references in one composition document, including the shared avatar and Keepers.

@@ -5,6 +5,7 @@ import './displayInstruments.css';
 import '../../artwork/focus/focusMenuSurface.css';
 import useCanvasLayout, { useSpaceLayoutSession } from './useCanvasLayout.js';
 import EditorSession from './EditorSession.jsx';
+import StudioSmallScreen, { useSmallScreen } from './StudioSmallScreen.jsx';
 import useSpaceModuleRegistry from './useSpaceModuleRegistry.js';
 import useEditorLibrary from './useEditorLibrary.js';
 import prepareSpacePreview from './prepareSpacePreview.js';
@@ -56,7 +57,8 @@ const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.j
 const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
 
 export default function EditorRuntime(props) {
-  return <EditorSession {...props} component={SpaceSession} />;
+  const small = useSmallScreen();
+  return <EditorSession {...props} component={small ? StudioSmallScreen : SpaceSession} />;
 }
 
 export function SpaceSession({
@@ -67,6 +69,7 @@ export function SpaceSession({
   ownerDestinations,
   returnLabel = 'Gallery',
   onOpenCompositionOverview,
+  onPublishScapes,
   profileAddress,
   publishedResolution,
   reviewStorage,
@@ -198,6 +201,7 @@ export function SpaceSession({
     setNotice,
   });
   const showCompositionOverview = afterSave(onOpenCompositionOverview);
+  const publishScapes = afterSave(onPublishScapes);
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
       saveBeforeDeparture();
@@ -283,6 +287,10 @@ export function SpaceSession({
   const previewing = Boolean(preview);
   const canvasSuspended = previewing;
   const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved locally');
+  // Saving is only news once something changed in this session.
+  const generation = useSyncExternalStore(sharedStore.subscribe, sharedStore.getGeneration);
+  const [openedGeneration] = useState(generation);
+  const savedLabel = generation === openedGeneration ? '' : committedLabel;
   const recordStatus = sharedStore.getRecordState().status;
   const commitFailure = useSyncExternalStore(sharedStore.subscribe, sharedStore.getLastCommitFailure);
   const saveState =
@@ -296,7 +304,7 @@ export function SpaceSession({
       : layoutPersistence.pending
         ? 'Saving layout'
         : recordStatus === 'valid'
-          ? committedLabel
+          ? savedLabel
           : 'No saved draft';
   const toolbarHidden = previewing || instrumentsObscured || !creationBarVisible;
   return (
@@ -398,6 +406,7 @@ export function SpaceSession({
                         }
                         onReturnToWorks={afterSave(onReturnToWorks) || showCompositionOverview}
                         onManageCompositions={showCompositionOverview}
+                        onPublish={publishScapes}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
                         saveState={saveState}

@@ -80,7 +80,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   const cropInProgress = useRef(crop);
   cropInProgress.current = crop;
   useEffect(() => store?.guardSpaceTransition?.(() => cropInProgress.current
-    ? 'Finish or cancel the Image crop before switching Compositions.' : null), [store]);
+    ? 'Finish or cancel the Image crop before switching scapes.' : null), [store]);
   const prepareInspection = () => {
     if (liftEntry && !inactive && !crop && !inspect && !reducedMotion)
       projectedSvgArtworkFor(source.current, liftEntry.media.src)?.prepareImages();
@@ -255,7 +255,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   }), [editable, cropping, inspect, record, store, profileAddress, layout, setError, sizeLimits]);
   // Only the tool's presentation moves to the shared dock. Validation, saving and undo remain with this Image.
   useSpaceToolSource(record.id, { actions: { disabled: !editable || Boolean(crop || inspect),
-    duplicate: { disabled: !canDuplicate, reason: !canDuplicate ? 'At most sixteen Image modules are supported.' : undefined, run: duplicate } },
+    duplicate: { disabled: !canDuplicate, reason: !canDuplicate ? 'At most sixteen Image elements are supported.' : undefined, run: duplicate } },
     image: ({ transform, position, information }) => <section key={record.id} className="space-image-inspector" data-space-inspection-target={record.id} aria-label={`${record.name} Image settings`}>
     {!presentation.open ? <p>Open this Image to edit its settings.</p>
       : !editable || inspect ? <p>Image settings are unavailable while viewing this artwork.</p>
@@ -280,7 +280,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
         {!crop && <>
         {information}
         <label className="image-module__publication"><input type="checkbox" checked={record.visibility === 'PUBLIC'} onChange={event => save({ ...record, visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' }, record, 'settings')} />Include Image in publication</label>
-        {ownerCell && <div className="space-inspector-actions"><button className="workflow-tactile-control" type="button" onClick={() => cells.leaveCell(true)}><ChevronLeft />Back to cell</button></div>}
+        {ownerCell && <div className="space-inspector-actions"><button className="workflow-tactile-control" type="button" onClick={() => cells.leaveCell(true, ownerCell.id)}><ChevronLeft />Back to cell</button></div>}
         </>}
       </>}
     {failure?.surface === 'settings' && <p role="alert" className="image-module__error">{error}</p>}

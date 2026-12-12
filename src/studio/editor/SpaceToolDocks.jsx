@@ -48,6 +48,13 @@ export default function SpaceToolDocks({
       (fallback || hostRef.current)?.focus({ preventScroll: true });
     });
   };
+  // Escape closes the Library from anywhere in its panel, its tab included.
+  const closeLibraryOnEscape = (event, active) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || active !== 'Library') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close(active);
+  };
   const keyboard = (event, visible, tab) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -67,13 +74,7 @@ export default function SpaceToolDocks({
         onOpen={() => dispatch({ type: 'open', tab })} historyBlocked={historyBlocked} hostRef={hostRef} />;
     }
     if (tab === 'Library') {
-      return libraryMounted.current && <div className="space-library-content" data-studio-panel="library"
-        onKeyDown={event => {
-          if (event.key !== 'Escape' || event.defaultPrevented) return;
-          event.preventDefault();
-          event.stopPropagation();
-          close(tab);
-        }}>
+      return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
         <LibraryWorkspace {...libraryProps} embedded resizable={false}
           phase={isVisible(tab) ? 'open' : 'closed'} open={isVisible(tab)} />
       </div>;
@@ -94,7 +95,8 @@ export default function SpaceToolDocks({
         className="space-tool-dock space-editor-panel"
         data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor"
         zIndex={84} topBoundaryRef={navigationRef}>
-        {renderHeader => <div className="space-dock-stack"><div className="space-dock-pane">
+        {renderHeader => <div className="space-dock-stack"><div className="space-dock-pane"
+          onKeyDown={event => closeLibraryOnEscape(event, active)}>
           {renderHeader(<div className="space-dock-tabs" role="tablist" aria-label="Artwork tools">
             {visible.map(tab => <button key={tab} type="button" role="tab"
               id={`${prefix}-tab-${tab}`} data-tool-tab={tab}
@@ -105,7 +107,7 @@ export default function SpaceToolDocks({
               onKeyDown={event => keyboard(event, visible, tab)}>
               {tab === 'Inspector' ? <SpaceInspectorTitle /> : tab}
             </button>)}
-          </div>, () => close(active), `Close ${active}`)}
+          </div>, () => close(active), active ? `Close ${active}` : `Close ${title}`)}
           <div className="space-dock-slot">
             {group.tabs.map(tab => <div key={tab} className="space-docked-content" role="tabpanel"
               id={`${prefix}-panel-${tab}`} aria-labelledby={`${prefix}-tab-${tab}`}

@@ -36,7 +36,7 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
   next.canvas = { ...canvas, texts: [...(canvas.texts || []), presentation] };
   const cellId = placed?.cellId ?? store.getEditingCell?.();
   if (!store.commitCompletedOperation(next, { expectedGeneration: generation, historyLabel: 'Add Text',
-    ...(cellId ? { newText: item.id } : {}) })) throw new Error('Text module could not be saved.');
+    ...(cellId ? { newText: item.id } : {}) })) throw new Error('Text could not be saved.');
   return item.id;
 }
 export function saveTextModule(store, profile, expected, next) {

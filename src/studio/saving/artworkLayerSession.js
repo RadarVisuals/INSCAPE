@@ -53,11 +53,21 @@ export function editArtworkLayers(store, profile, action, expectedGeneration = s
     }
     // The store reconciles both block and navigation membership atomically.
     next.artworkLayers = layers;
-    label = `Delete ${ids.size} artwork layer${ids.size === 1 ? '' : 's'}`;
+    label = deletionLabel(draft, ids);
   } else throw new Error('Unknown layer action.');
   if (JSON.stringify(next) === JSON.stringify(draft)) return true;
   if (!store.commitCompletedOperation(next, { expectedGeneration, historyLabel: label,
     ...(action.type === 'delete' && presentation ? { historyPresentation: presentation } : {}) }))
     throw new Error('Could not save the layer change. Your scape is unchanged. Try again.');
   return true;
+}
+
+// Name what the maker sees: a cell is a cell, everything else a layer.
+function deletionLabel(draft, ids) {
+  const cells = new Set((draft.cells || []).map(cell => cell.id));
+  const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+  const cellCount = [...ids].filter(id => cells.has(id)).length;
+  const layerCount = ids.size - cellCount;
+  const parts = [cellCount && plural(cellCount, 'cell'), layerCount && plural(layerCount, 'layer')].filter(Boolean);
+  return `Delete ${parts.join(' and ')}`;
 }

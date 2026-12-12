@@ -166,8 +166,11 @@ export default function VisitorLightField({ paused = false, onSettled }) {
     function paint() {
       clearTimeout(timer);
       if (!field || document.hidden || pausedRef.current) { last = undefined; return; }
-      const width = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
-      const height = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio));
+      // The field is soft light: drawing it at more than one pixel per CSS
+      // pixel costs a phone three to nine times the work for no visible gain.
+      const pixelRatio = Math.min(devicePixelRatio, 1);
+      const width = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
+      const height = Math.max(1, Math.round(canvas.clientHeight * pixelRatio));
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       const now = performance.now();

@@ -128,7 +128,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       onPreview={value => setColourPreview(value ? { source: working, article: value } : null)} />
   </Suspense>;
   const textControls = (hostTools = {}) => <TextToolsContent {...hostTools} sharedColour={sharedColour} frameLayout targetId={record.id} available={presentation.open && !suspended} article={article} onChange={changeArticle}
-      onBackToCell={cell ? () => cells.leaveCell(true) : undefined}
+      onBackToCell={cell ? () => cells.leaveCell(true, cell.id) : undefined}
       onEditText={cell && !editingCell && !view.presented ? () => {
         if (editBlocked || failed || !presentation.open) return;
         if (cell && !editingCell) cells.enterCell(cell.id);
@@ -143,7 +143,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       publication={<label className="text-visibility"><input type="checkbox" checked={working.visibility === 'PUBLIC'} onChange={e => change({ ...edit.getSnapshot().value, visibility: e.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>} />;
   useSpaceToolSource(record.id, { actions: { disabled: !store || editBlocked || failed,
     duplicate: { disabled: !canDuplicate,
-      reason: !canDuplicate ? 'At most sixteen Text modules are supported.' : undefined,
+      reason: !canDuplicate ? 'At most sixteen Text elements are supported.' : undefined,
       run: () => { const id = duplicateTextModule(store, profileAddress, edit.getSnapshot().value, spaceView.getPresentation()); spaceView.setSelection([id]); } } },
     text: hostTools => textControls(hostTools),
     color: colorTools(colourTarget) });

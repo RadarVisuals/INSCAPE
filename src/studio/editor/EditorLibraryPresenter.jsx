@@ -135,6 +135,22 @@ function contextAnchor(event) {
   return { x: bounds.left + Math.min(18, bounds.width / 2), y: bounds.bottom };
 }
 
+const NARROW_PANEL_WIDTH = 460;
+function useNarrowPanel(ref) {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(() => {
+      const width = node.getBoundingClientRect().width;
+      if (width > 0) setNarrow(width < NARROW_PANEL_WIDTH);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref]);
+  return narrow;
+}
+
 export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, open = true,
   onAssetActivate, onAssetPointerDown, onImageActivate, navigationTargetRef, workspace }) {
   // Temporary browsing state, retained across filtering and closing the drawer.
@@ -146,7 +162,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     return next;
   });
   const categorySectionRef = useRef(null), panelRef = useRef(null), foldersButton = useRef(null);
-  const compact = workspace.navigationMode === 'icons';
+  const presenterRef = useRef(null), narrow = useNarrowPanel(presenterRef);
+  // A narrow panel shows folders as icons, so the works keep their room.
+  const compact = workspace.navigationMode === 'icons' || narrow;
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };
   useEffect(() => { if (!open || !compact) setFoldersOpen(false); }, [open, compact]);
@@ -501,7 +519,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       {!compact && folderTree}
     </>}
   </nav>;
-  return <div className="studio__library-presenter" data-navigation={compact ? 'icons' : 'names'} onKeyDown={(event) => {
+  return <div ref={presenterRef} className="studio__library-presenter" data-navigation={compact ? 'icons' : 'names'}
+    onKeyDown={(event) => {
     if (event.key !== 'Escape') return;
     if (workspace.dialog) { event.stopPropagation(); closeDialog(); }
     else if (contextMenu) { event.stopPropagation(); closeContextMenu(); }

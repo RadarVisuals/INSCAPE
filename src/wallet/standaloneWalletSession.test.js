@@ -38,3 +38,20 @@ test('standalone disconnect uses the active Wagmi configuration before clearing 
   assert.ok(disconnectIndex >= 0);
   assert.ok(disposeIndex > disconnectIndex);
 });
+
+test('closing the sign-in modal abandons a connection that is still connecting', async () => {
+  const { cancelAbandonedSignIn } = await import('./standaloneWalletSession.js');
+  const disconnected = [];
+  const disconnect = async (config) => { disconnected.push(config); };
+  const config = { id: 'wagmi' };
+
+  const connecting = await cancelAbandonedSignIn(config, { readConnection: () => ({ status: 'connecting' }), disconnect });
+  assert.equal(connecting, true);
+  assert.deepEqual(disconnected, [config]);
+
+  for (const status of ['connected', 'disconnected', 'reconnecting']) {
+    const cancelled = await cancelAbandonedSignIn(config, { readConnection: () => ({ status }), disconnect });
+    assert.equal(cancelled, false, `a ${status} session is left alone`);
+  }
+  assert.equal(disconnected.length, 1);
+});

@@ -171,11 +171,19 @@ export function setCompositionCellProfileLayout(value, id, change) {
   return { ...value, cells: value.cells.map(item => item.id === id ? { ...item, profileLayout } : item) };
 }
 
+// What a maker types without a scheme: a mail address or a site.
+function completeLink(text) {
+  if (!text || /^[a-z][a-z0-9+.-]*:/i.test(text) || /\s/.test(text)) return text;
+  if (/^[^@/]+@[^@/]+\.[^@/]+$/.test(text)) return `mailto:${text}`;
+  if (/^[^@/]+\.[a-z]{2,}(?:[/?#]|$)/i.test(text)) return `https://${text}`;
+  return text;
+}
+
 // A whole tile can open the maker's shop, site or mail. Empty text removes it.
 export function setCompositionCellHref(value, id, href) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
-  const link = href.trim();
-  if (link && !safeArticleLink(link)) throw new Error('Use an https:// or mailto: link.');
+  const link = completeLink(href.trim());
+  if (link && !safeArticleLink(link)) throw new Error('Use a web address such as https://your-site.com, or an email address.');
   return { ...value, cells: value.cells.map(cell => {
     if (cell.id !== id) return cell;
     const { href: _previous, ...rest } = cell;

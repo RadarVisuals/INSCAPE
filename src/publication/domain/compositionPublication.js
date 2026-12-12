@@ -4,7 +4,7 @@ import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
-import { buildProfileDocumentAsset } from './profileDocumentAsset.js';
+import { withCurrentAssetFacts } from './currentAssetFacts.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
 export { canReplaceInvalidPublication };
@@ -52,30 +52,6 @@ export function compositionPublicationChanges(candidates, previous) {
 // describe the same NFT differently. Those facts are public LUKSO metadata,
 // not the artist's design: the Library's current facts replace them in every
 // scape, and an NFT the Library no longer holds takes the facts of its first use.
-const ASSET_FACTS = ['name', 'description', 'collectionName', 'creators', 'attributes'];
-function withCurrentAssetFacts(document, assetRecords) {
-  const records = new Map([...(assetRecords || [])].map(record => Array.isArray(record) ? record : [record.id, record]));
-  const facts = new Map(), nodes = [];
-  const visit = node => {
-    if (Array.isArray(node)) { node.forEach(visit); return; }
-    if (!node || typeof node !== 'object') return;
-    if (typeof node.stableAssetId === 'string' && typeof node.tokenStandard === 'string') nodes.push(node);
-    Object.values(node).forEach(visit);
-  };
-  visit(document);
-  for (const node of nodes) {
-    if (facts.has(node.stableAssetId)) continue;
-    let source = node;
-    try { if (records.has(node.stableAssetId)) source = buildProfileDocumentAsset(records.get(node.stableAssetId), node.stableAssetId, { compactContentReference: false }); }
-    catch { source = node; }
-    facts.set(node.stableAssetId, Object.fromEntries(ASSET_FACTS.filter(key => Object.hasOwn(source, key)).map(key => [key, structuredClone(source[key])])));
-  }
-  for (const node of nodes) {
-    for (const key of ASSET_FACTS) delete node[key];
-    Object.assign(node, structuredClone(facts.get(node.stableAssetId)));
-  }
-  return document;
-}
 
 export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, assetRecords, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;

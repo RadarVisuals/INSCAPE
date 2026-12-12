@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
+import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
@@ -28,9 +29,11 @@ function RetryButton({ state, onRetry }) {
     aria-disabled={state?.busy} aria-busy={state?.busy}>{state?.busy ? 'Trying again…' : 'Try again'}</button>;
 }
 
-function PublishedStatusSurface({ state, onRetry, onReviewReplacement }) {
+// Support details are for the owner; a visitor only needs to know what happened.
+function PublishedStatusSurface({ state, own, onRetry, onReviewReplacement }) {
   const [title, message] = STATUS_COPY[state?.status] || STATUS_COPY.ERROR;
-  const supportRequired = [PUBLISHED_PROFILE_STATUS.INVALID, PUBLISHED_PROFILE_STATUS.ERROR].includes(state?.status);
+  const failed = [PUBLISHED_PROFILE_STATUS.INVALID, PUBLISHED_PROFILE_STATUS.ERROR].includes(state?.status);
+  const supportRequired = own && failed;
   return <main className="published-profile-status" data-menu-surface
     data-published-focus-fallback tabIndex="-1" aria-label="Published profile status">
     {state?.status !== PUBLISHED_PROFILE_STATUS.LOADING && <StartupDestinationReady />}
@@ -60,7 +63,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   const avatarUrl = identity?.avatarUrl || (own && account.avatarUrl) || null;
   const model = address && {
     address,
-    officialProfile: { name: name || address.slice(0, 6) + '.' + address.slice(-4), avatarUrl },
+    officialProfile: { name: name || shortProfileAddress(address), avatarUrl },
     authoredProfile: {},
     profile: { avatarUrl, description: identity?.description, tags: identity?.tags || [] },
     links: (identity?.links || []).map(link => ({ ...link, kind: 'AUTHORED' })),
@@ -77,8 +80,20 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
       </>}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot} />}
       {current === 'Writing' && <PublishedWriting />}
-    </Suspense> : <PublishedStatusSurface state={state} onRetry={onRetry} onReviewReplacement={onReviewReplacement} />}
+    </Suspense> : <PublishedStatusSurface state={state} own={own} onRetry={onRetry}
+      onReviewReplacement={onReviewReplacement} />}
   </div>;
+}
+
+// The browser tab names the profile that is open.
+function useProfileTabTitle(address) {
+  const identity = useProfileIdentity(address);
+  const name = address ? identity?.name || shortProfileAddress(address) : null;
+  useEffect(() => {
+    if (!name) return undefined;
+    document.title = `${name} — Inscape`;
+    return () => { document.title = 'Inscape'; };
+  }, [name]);
 }
 
 export default function PublishedProfileBoundary({
@@ -86,6 +101,7 @@ export default function PublishedProfileBoundary({
   onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
+  useProfileTabTitle(address);
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;
