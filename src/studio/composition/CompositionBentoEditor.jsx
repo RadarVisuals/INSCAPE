@@ -24,6 +24,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
+import { isStarterLinkTile } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -83,6 +84,17 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
       </div>
     </form>
   </EditorToolbarPopover>;
+}
+// An empty work cell, or an empty page of one, says how to fill it.
+function CellWorkHint({ composition, cell, positions }) {
+  if (cell.tile || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
+  if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
+  const page = cell.slides ? `Page ${slideIndex(cell, positions) + 1} · ` : '';
+  const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
+  const link = !cell.slides && isStarterLinkTile(name);
+  return <span className="composition-bento-page-hint" aria-hidden="true">
+    <span>{page}{link ? '+ Add a link' : '+ Add a work'}</span>
+  </span>;
 }
 function CellFillAction({ id }) {
   const view = useSpaceView();
@@ -361,8 +373,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          {cell.slides && !showingPageHolds(cell, context.slidePositions) && <span className="composition-bento-page-hint" aria-hidden="true">
-            Page {slideIndex(cell, context.slidePositions) + 1} · drop a work here</span>}
+          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions} />
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}

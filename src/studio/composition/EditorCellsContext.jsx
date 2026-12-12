@@ -110,7 +110,7 @@ export function EditorCellEditingNotice() {
   const name = context.store.getComposition().shapes.find(item => item.id === context.editingCellId)?.name || 'Cell';
   return <div className="editor-cell-editing" data-space-selection-tools role="status">
     <span>Editing contents · {name}</span>
-    <button className="workflow-tactile-control" type="button" onClick={() => context.leaveCell()}>Back to cells</button>
+    <button type="button" onClick={() => context.leaveCell()}>Back to cells</button>
   </div>;
 }
 export function EditorCellTools({ record, view, run }) {

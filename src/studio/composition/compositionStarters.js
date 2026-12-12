@@ -63,6 +63,10 @@ export const COMPOSITION_STARTERS = Object.freeze([
   },
 ]);
 const SWIPE_PAGES = 3;
+const LINK_TILE_NAMES = new Set(COMPOSITION_STARTERS.flatMap(starter => starter.cells)
+  .filter(cell => cell[4] === 'tile').map(cell => cell[5]));
+// A template's colour tile is meant to lead somewhere, not to hold a work.
+export const isStarterLinkTile = name => LINK_TILE_NAMES.has(name);
 
 // Grid lines are shared, so neighbouring cells always meet exactly at the gap.
 export function starterLayout(starter) {

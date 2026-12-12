@@ -1,5 +1,18 @@
-.editor-cell-editing { position: fixed; top: calc(var(--workspace-navigation-top, 48px) + 16px); left: 50%; z-index: 79; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--tactile-edge); background: var(--tactile-face); color: var(--tactile-ink); font: var(--workflow-type-control); pointer-events: auto; }
-.editor-cell-editing > span { padding: 0 4px; }
+/* The bar keeps its own panel colours, so it reads over any page. */
+.editor-cell-editing {
+  position: fixed; top: calc(var(--workspace-navigation-top, 48px) + 16px); left: 50%; z-index: 79;
+  transform: translateX(-50%); max-width: calc(100vw - 24px);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 5px 5px 5px 12px; border: 1px solid var(--editor-line); border-radius: 999px;
+  background: var(--editor-panel); color: var(--editor-ink); box-shadow: 0 4px 16px rgb(0 0 0 / .28);
+  font: var(--workflow-type-control); pointer-events: auto;
+}
+.editor-cell-editing > button {
+  height: 26px; padding: 0 12px; border: 1px solid var(--editor-line); border-radius: 999px;
+  color: inherit; background: var(--editor-field); font: inherit; cursor: pointer;
+}
+.editor-cell-editing > button:hover { border-color: var(--editor-ink); }
+.editor-cell-editing > button:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: 2px; }
 .editor-cell-content-note { position: absolute; inset: 0; display: grid; place-items: center; padding: calc(12px * var(--space-content-scale, 1)); color: var(--workflow-ink); font: var(--workflow-type-control); font-size: calc(12px * var(--space-content-scale, 1)); pointer-events: none; }
 
 .cell-slide-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
