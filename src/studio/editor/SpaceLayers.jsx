@@ -1,4 +1,5 @@
 import { useCanvasArea } from './CanvasAreaContext.jsx';
+import { createPortal } from 'react-dom';
 import { clampSpacePosition } from './spaceGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -80,13 +81,28 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
       (row?.querySelector('button[aria-label^="Delete "]') || (returnFocus.current?.isConnected ? returnFocus.current : root.current))?.focus();
     });
   };
-  const requestDelete = (ids, id, cellId = cellOwners.get(ids[0])) => {
+  // From the panel the question stands in the row. From the canvas, with the
+  // panel closed, it floats above the page, so the grid stays in view.
+  const requestDelete = (ids, id, cellId = cellOwners.get(ids[0]), floating = false) => {
     returnFocus.current = document.activeElement;
     const parents = layers.filter(layer => layer.children?.includes(id) || layer.children?.includes(cellId)).map(layer => layer.id);
     const folderId = groupOwners.get(ids[0])?.id;
     setExpanded(current => [...new Set([...current, ...parents, ...[cellId, folderId].filter(Boolean)])]);
-    onOpen();
-    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration() }); setError('');
+    if (!floating) onOpen();
+    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating });
+    setError('');
+  };
+  const pendingName = ids => {
+    if (ids.length > 1) return `${ids.length} layers`;
+    const name = byId.get(ids[0])?.name || 'this layer';
+    return cellsById.has(ids[0]) ? `cell “${name}”` : name;
+  };
+  const confirmDelete = () => {
+    if (!run({ type: 'delete', ids: pending.ids }, pending.generation)) return;
+    const focus = pending.floating ? hostRef.current : root.current;
+    setPending(null);
+    view.clearSelection();
+    focus?.focus({ preventScroll: true });
   };
   // The host listener is installed for its lifetime, but Delete uses the current
   // composition and row action even when grouping did not change selected ids.
@@ -95,7 +111,8 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     if (!selected.length || selected.some(id => artworkLocked(content, id, cells))) return false;
     const owner = cellOwners.get(selected[0]);
     const wholeRow = block?.children.every(id => groupOwners.get(id) === groupOwners.get(selected[0]));
-    requestDelete(selected, wholeRow ? block.id : selected[0], wholeRow && !outline.get(owner)?.includes(block) ? null : owner);
+    const cellId = wholeRow && !outline.get(owner)?.includes(block) ? null : owner;
+    requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open);
     return true;
   };
   const select = (ids, additive = false, part = null, cellId = null) => {
@@ -116,7 +133,8 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   useEffect(() => { if (!open || hidden) { setPending(null); setGrouping(false); } }, [open, hidden]);
   useLayoutEffect(() => {
     if (!pending) return;
-    const frame = requestAnimationFrame(() => root.current?.querySelector('[aria-label="Cancel layer deletion"]')?.focus());
+    // Enter deletes, Escape cancels.
+    const frame = requestAnimationFrame(() => document.querySelector('[aria-label="Confirm layer deletion"]')?.focus());
     return () => cancelAnimationFrame(frame);
   }, [pending]);
   useEffect(() => {
@@ -129,7 +147,9 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     host.addEventListener('keydown', key);
     return () => host.removeEventListener('keydown', key);
   }, [hostRef, hidden]);
-  if (!open || hidden) return null;
+  if (hidden) return null;
+  if (!open) return pending?.floating ? <FloatingDeleteConfirm name={pendingName(pending.ids)}
+    onCancel={cancel} onConfirm={confirmDelete} /> : null;
   const toggleExpanded = id => setExpanded(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
   const disclosure = (id, name) => <button type="button" aria-label={`${expanded.includes(id) ? 'Collapse' : 'Expand'} ${name}`} aria-expanded={expanded.includes(id)} onClick={() => toggleExpanded(id)}>{expanded.includes(id) ? <ChevronDown /> : <ChevronRight />}</button>;
   const toggleStack = layer => {
@@ -196,7 +216,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
         }}>
         {deleting ? <><span className="space-layer-confirm">Delete {pending.ids.length === 1 ? name : `${pending.ids.length} layers`}?</span>
           <button type="button" aria-label="Cancel layer deletion" onClick={cancel}><X /></button>
-          <button type="button" aria-label="Confirm layer deletion" onClick={() => { if (run({ type: 'delete', ids: pending.ids }, pending.generation)) { setPending(null); view.clearSelection(); root.current?.focus(); } }}><Check /></button></>
+          <button type="button" aria-label="Confirm layer deletion" onClick={confirmDelete}><Check /></button></>
           : <>
             {children ? disclosure(id, name) : <span className="space-layer-indent" />}
             <button type="button" className="space-layer-name" aria-label={`Select ${name}`} aria-description={description} title={description ? `${name} · ${description}` : name} aria-pressed={chosen} onClick={event => select(ids, event.shiftKey || event.ctrlKey || event.metaKey, parent || blockOwners.get(id), owningCell)}
@@ -277,4 +297,20 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
         {error && <p role="alert">{error}</p>}
       </div>
   );
+}
+
+// Rendered on the page itself: the closed Layers panel hides its own content.
+function FloatingDeleteConfirm({ name, onCancel, onConfirm }) {
+  return createPortal(<div className="space-layer-floating-confirm" role="alertdialog" aria-label={`Delete ${name}`}
+    data-space-selection-tools data-workflow-material="tactile" data-workflow-palette="editor"
+    onKeyDown={event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    }}>
+    <span>Delete {name}?</span>
+    <button type="button" aria-label="Cancel layer deletion" onClick={onCancel}>Cancel</button>
+    <button type="button" aria-label="Confirm layer deletion" onClick={onConfirm}>Delete</button>
+  </div>, document.body);
 }
