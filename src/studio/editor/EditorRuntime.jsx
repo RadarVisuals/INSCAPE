@@ -5,6 +5,7 @@ import './displayInstruments.css';
 import '../../artwork/focus/focusMenuSurface.css';
 import useCanvasLayout, { useSpaceLayoutSession } from './useCanvasLayout.js';
 import EditorSession from './EditorSession.jsx';
+import StudioSmallScreen, { useSmallScreen } from './StudioSmallScreen.jsx';
 import useSpaceModuleRegistry from './useSpaceModuleRegistry.js';
 import useEditorLibrary from './useEditorLibrary.js';
 import prepareSpacePreview from './prepareSpacePreview.js';
@@ -56,7 +57,8 @@ const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.j
 const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
 
 export default function EditorRuntime(props) {
-  return <EditorSession {...props} component={SpaceSession} />;
+  const small = useSmallScreen();
+  return <EditorSession {...props} component={small ? StudioSmallScreen : SpaceSession} />;
 }
 
 export function SpaceSession({
