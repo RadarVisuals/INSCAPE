@@ -6,6 +6,7 @@ import '../../studio/editor/workflowTokens.css';
 import '../../studio/editor/workflowTactile.css';
 import '../../studio/editor/workflowFlat.css';
 import './workspaceHeader.css';
+import InscapeWordmark from './InscapeWordmark.jsx';
 
 export const profileTabs = ['Profile', 'Gallery', 'Writing'];
 
@@ -35,8 +36,7 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
     window.addEventListener('resize', close);
     return () => window.removeEventListener('resize', close);
   }, [menu, trigger]);
-  const logo = <svg className="workspace-wordmark" viewBox="0 0 480 154" aria-hidden="true">
-    <use href="/assets/brand/inscape-wordmark-new.svg#inscape-wordmark" /></svg>;
+  const logo = <InscapeWordmark className="workspace-wordmark" />;
   if (!destinations) return <a className="workspace-brand" href="/" aria-label="Inscape home">{logo}</a>;
   const open = focusLast => {
     onOpen?.();

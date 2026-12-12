@@ -1,4 +1,5 @@
 import './startveil.css';
+import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 
 const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 
@@ -8,7 +9,7 @@ export default function ProfileSignIn({ onConnect, nested = false }) {
   return <Landmark className="profile-sign-in" aria-label="Connect profile">
     <div className="profile-sign-in__content">
       <h1 className="profile-sign-in__title">
-        <span aria-hidden="true" className="startveil__intro-wordmark" />
+        <InscapeWordmark className="startveil__intro-wordmark" />
         <span className="profile-sign-in__name">Inscape</span>
       </h1>
       <p>Curate, create and show your work on your Universal Profile.</p>

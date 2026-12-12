@@ -4,6 +4,7 @@ import { useStartveil } from './useStartveil.js';
 import '../artwork/focus/focusMenuSurface.css';
 import ProfileSignIn from './ProfileSignIn.jsx';
 import './startveil.css';
+import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 
 const INTRO_MS = 720;
 
@@ -31,7 +32,7 @@ export default function PortalStartveil({ portal = false, onConnect, ready: dest
   if (state === STARTVEIL_STATES.COMPLETE) return null;
 
   const intro = <div className="startveil__intro">
-    {destinationReady && !portal && <span aria-hidden="true" className="startveil__intro-wordmark" />}
+    {destinationReady && !portal && <InscapeWordmark className="startveil__intro-wordmark" />}
     <small>Preparing Inscape</small>
   </div>;
 

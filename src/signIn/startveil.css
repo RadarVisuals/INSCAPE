@@ -1,11 +1,17 @@
+/* The Universal Profile sign-in modal in Inscape's own colours, light and
+   dark: the sign-in screen's ground, its ink and its quiet buttons. */
 :root {
   --up-modal-font-family: "Inscape Sora", sans-serif;
   --up-modal-font-color: var(--interface-ink);
+  --up-modal-font-dark-color: var(--interface-ink);
+  --up-modal-bg: var(--interface-environment);
+  --up-modal-dark-bg: var(--interface-environment);
   --up-modal-btn-color: var(--interface-hover);
   --up-modal-btn-text: var(--interface-ink);
-  --up-modal-btn-radius: 0px;
-  --up-modal-border-radius: 0px;
-  --up-modal-bg: var(--interface-panel);
+  --up-modal-btn-dark-color: var(--interface-hover);
+  --up-modal-btn-dark-text: var(--interface-ink);
+  --up-modal-btn-radius: 2px;
+  --up-modal-border-radius: 2px;
 }
 
 .startveil {
@@ -32,11 +38,10 @@
 }
 .startveil__intro-wordmark {
   display: block;
-  background: currentColor;
-  -webkit-mask: url('/assets/brand/inscape-wordmark.svg') center / contain no-repeat;
-  mask: url('/assets/brand/inscape-wordmark.svg') center / contain no-repeat;
+  width: 100%;
+  aspect-ratio: 480 / 154;
+  --inscape-wordmark-accent: var(--inscape-accent);
 }
-.startveil__intro-wordmark { width: 100%; aspect-ratio: 8 / 1; }
 .startveil__intro small { color: var(--menu-muted); font: var(--window-type-label); letter-spacing: .14em; }
 
 .startveil { transition: opacity var(--startveil-reveal-duration, 200ms) ease-out; }
@@ -56,7 +61,7 @@
   display: grid; justify-items: center; gap: 20px;
   text-align: center;
 }
-.profile-sign-in__title { width: min(68vw, 300px); margin: 0 0 4px; font-size: inherit; }
+.profile-sign-in__title { width: min(60vw, 220px); margin: 0 0 4px; font-size: inherit; }
 .profile-sign-in__name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.5; }
 .profile-sign-in button {

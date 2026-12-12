@@ -10,6 +10,7 @@ import VisitorEntryFocus from './VisitorEntryFocus.jsx';
 import '../artwork/focus/focusMenuSurface.css';
 import '../studio/editor/editor.css';
 import './visitorGridWorld.css';
+import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 
 const ImageWindows = lazy(() => import('../studio/image/ImageWindows.jsx'));
 const ShapeWindows = lazy(() => import('../studio/shape/ShapeWindows.jsx'));
@@ -44,7 +45,7 @@ function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, rende
         {!renderHeader && onReturn && <button onClick={onReturn} type="button">RETURN</button>}
         {onExit && <button onClick={onExit} type="button">EXIT</button>}
       </div>}
-    </nav>{!renderHeader && <strong aria-label="INSCAPE" className="visitor-grid-world__brand"><span aria-hidden="true" /></strong>}</footer>
+    </nav>{!renderHeader && <strong aria-label="Inscape" className="visitor-grid-world__brand"><InscapeWordmark /></strong>}</footer>
     <SpaceCanvasContent>
     {document.companions?.length > 0 && <Suspense fallback={null}>
       <KeeperWindows records={document.companions} profileAddress={document.profile.address}
