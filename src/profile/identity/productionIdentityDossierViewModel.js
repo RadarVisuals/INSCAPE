@@ -1,6 +1,6 @@
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
 import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
-import { PROFILE_IDENTITY_STATUS } from './domain/profileIdentity.js';
+import { PROFILE_IDENTITY_STATUS, shortProfileAddress } from './domain/profileIdentity.js';
 import { resolveIdentityCard } from './domain/identityCard.js';
 import { isValidBrand } from './domain/profileBrand.js';
 
@@ -52,7 +52,7 @@ export function createProductionIdentityDossierViewModel({
   const alias = cleanOverlayText(presentation.alias, 80);
   const cachedName = cleanOverlayText(cachedIdentity?.name, 80) || null;
   const officialName = metadataResolved ? identity?.name || cachedName : cachedName;
-  const displayName = alias || officialName || 'UNNAMED PROFILE';
+  const displayName = alias || officialName || shortProfileAddress(address);
   const nameProvenance = alias ? presentationScope === 'published' ? 'INSCAPE_PUBLISHED_ALIAS' : 'INSCAPE_DRAFT_ALIAS'
     : metadataResolved && identity?.name ? 'LSP3_NAME' : cachedName ? 'PUBLISHED_IDENTITY_CACHE' : 'FALLBACK';
 
@@ -127,7 +127,7 @@ export function createProductionIdentityDossierViewModel({
     brand: isValidBrand(presentation.brand) ? presentation.brand : null,
     cardConfigured: Object.hasOwn(presentation, 'card'),
     officialProfile: Object.freeze({
-      name: officialName || 'UNNAMED PROFILE',
+      name: officialName || shortProfileAddress(address),
       description: bioMode === 'hidden' ? null : officialDescription,
       tags: Object.freeze(officialTags),
       avatarUrl: metadataResolved ? officialProfileImage?.url || identity?.avatarUrl || cachedAvatarUrl : cachedAvatarUrl,
