@@ -9,7 +9,21 @@
 .publication-rack__status-copy > p, .publication-rack [role=alert] { color: var(--tactile-ink); }
 .publication-rack .publication-rack__publish { width: 100%; text-align: center; }
 .publication-rack__hash { overflow-wrap: anywhere; }
-.publication-rack fieldset { min-inline-size: 0; }
+.publication-rack fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.publication-rack legend { padding: 0; color: var(--tactile-muted); }
+.publication-rack input[type=checkbox] { accent-color: var(--inscape-accent); }
+/* Select all changed scapes: a quiet text action inside the list. */
+.publication-rack fieldset > button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tactile-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .publication-rack :is(label, [role=alert], [role=status]) { overflow-wrap: anywhere; }
 .publication-work { display: grid; gap: 4px; margin-block: 10px; }
 .publication-shared { display: block; margin-block: 10px; }
