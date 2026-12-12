@@ -34,7 +34,6 @@
 .composition-bento-check { display: flex; align-items: center; gap: 6px; min-height: 28px; color: var(--tactile-muted); white-space: nowrap; }
 .composition-bento-check input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--tactile-accent); }
 .composition-bento-format { display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; width: 100%; min-width: 0; }
-.composition-bento-format svg { flex: none; transform: rotate(180deg); }
 .composition-bento-error { position: fixed; z-index: 90; bottom: calc(var(--workflow-dock-height, 0px) + var(--space-toolbar-offset, 0px) + var(--space-toolbar-clearance, 60px) + 8px); left: 24px; max-width: min(480px, calc(100vw - 48px)); padding: 12px; border: 1px solid var(--workflow-border); background: var(--workflow-panel); color: var(--workflow-ink); font: var(--workflow-type-control); }
 
 

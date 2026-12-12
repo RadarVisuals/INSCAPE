@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 
-const SMALL_SCREEN = '(max-width: 899px)';
+// Phones and small tablets; a desktop window zoomed to 200 % keeps the editor.
+const SMALL_SCREEN = '(max-width: 899px) and (pointer: coarse), (max-width: 599px)';
 
 export function useSmallScreen() {
   const [small, setSmall] = useState(() => globalThis.matchMedia?.(SMALL_SCREEN).matches === true);

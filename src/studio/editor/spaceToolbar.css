@@ -10,11 +10,13 @@
   position: fixed;
   /* Above tool windows and Library's panel-presence layer (90). */
   z-index: 91;
-  left: 50%;
+  /* Centred between the side panels, so it never runs under the Inspector. */
+  --toolbar-room: calc(100dvw - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px));
+  left: calc(var(--space-left-dock-width, 0px) + var(--toolbar-room) / 2);
   bottom: calc(var(--workflow-dock-height, 42px) + var(--space-toolbar-offset, 0px) + 8px);
   width: max-content;
-  min-width: min(232px, calc(100dvw - 16px));
-  max-width: calc(100dvw - 16px);
+  min-width: min(232px, calc(var(--toolbar-room) - 16px));
+  max-width: calc(var(--toolbar-room) - 16px);
   transform: translateX(-50%);
   font: var(--workflow-type-control);
   --toolbar-popup-border: 1px;
