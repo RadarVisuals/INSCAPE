@@ -270,7 +270,7 @@
   .visitor-header .visitor-tab-line { top: -1px; bottom: auto; left: 28%; right: 28%; }
   .visitor-tools > :is(.workspace-theme-button, .visitor-connect) { display: none; }
   .visitor-more { display: block; }
-  .visitor-more > button { display: grid; place-items: center; width: 40px; height: 40px; }
+  .visitor-more > button { display: grid; place-items: center; width: 44px; height: 44px; }
 }
 /* A scape with the profile card replaces the plain card as the landing. */
 /* The landing fits the screen whole, centred, at the scape's own proportions. */

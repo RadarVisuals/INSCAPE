@@ -58,7 +58,15 @@
 .strip-qr { justify-items: center; text-align: center; }
 .strip-qr img { width: min(100%,200px); height: auto; border-radius: 4px; }
 .strip-drawer input { box-sizing: border-box; width: 100%; padding: 7px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--spread-line,var(--interface-line)); border-radius: 5px; }
-@media(max-width:700px) { .visitor-header .strip-trigger { gap: 3px; padding: 1px 3px; } .visitor-header .strip-account { padding: 0; } }
+@media(max-width:700px) {
+  .visitor-header .strip-trigger { position: relative; gap: 3px; padding: 1px 3px; }
+  .visitor-header .strip-account { padding: 0; }
+  /* A thumb needs a larger target than the chip shows. */
+  .visitor-header .strip-trigger::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+}
 @media(max-width:480px) { .strip-name,.strip-account > svg { display:none; } }
 
 @media(max-width:480px) { .visitor-header .profile-strip:not([data-account]) .strip-trigger { padding:0; border:0; box-shadow:none; background:transparent; } .strip-trigger > svg,.profile-strip:not([data-account]) .strip-trigger::before { display:none; } }

@@ -96,7 +96,11 @@
 /* Play leads the points and stays small beside them. */
 .visitor-work-controls .composition-camera-tour svg { width: 13px; height: 13px; }
 .composition-overview .visitor-work-controls .composition-camera-tour { margin-right: 4px; }
-.composition-overview .visitor-work-controls .composition-fit-artwork { min-width: 52px; border-radius: 13px; font-size: 13px; }
+.composition-overview .visitor-work-controls .composition-fit-artwork {
+  min-width: 52px; border-radius: 13px; font-size: 13px;
+}
+/* The zoom figure is text, so it stays readable at rest. */
+.composition-overview .visitor-work-controls .composition-explorer-zoom .composition-fit-artwork { color: var(--spread-body); }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
@@ -137,7 +141,8 @@
 .visitor-work-card {
   position: absolute; z-index: 4; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; gap: 22px;
   padding: clamp(20px, 2.4vw, 34px); border-radius: 0; outline: none; color: var(--spread-body); font-family: 'Visitor Google Sans', Arial, sans-serif;
-  background: color-mix(in srgb, var(--interface-environment) 62%, transparent);
+  /* Opaque enough that muted text stays readable over a light work. */
+  background: color-mix(in srgb, var(--interface-environment) 88%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2);
   box-shadow: 0 24px 60px rgb(0 0 0 / .28);
   animation: visitor-work-card-in .35s ease both;
@@ -176,6 +181,7 @@
    pointer moves. */
 @media (hover: hover) {
   .composition-overview[data-published-gallery] .visitor-work-controls > * { opacity: .45; transition: opacity .4s ease; }
+  .composition-overview[data-published-gallery] .visitor-work-controls > .visitor-work-controls-tools { opacity: .75; }
   .composition-overview[data-published-gallery] .gallery-step { opacity: 0; transition: opacity .4s ease; }
   .composition-overview[data-published-gallery] .composition-explorer-stage:is([data-pointer-active], :focus-within) :is(.visitor-work-controls > *, .gallery-step),
   .composition-overview[data-published-gallery] .visitor-work-controls:hover > *,
@@ -195,7 +201,9 @@
   .composition-overview[data-published-gallery] .composition-explorer-zoom,
   .visitor-work-controls-position { display: none; }
   .visitor-work-controls-tools { display: none; }
-  .composition-overview[data-published-gallery] .composition-camera-points button { width: 40px; --overview-button-min-height: 44px; }
+  .composition-overview[data-published-gallery] .composition-explorer-stage { --work-controls-height: 44px; }
+  .composition-overview[data-published-gallery] .composition-camera-points button { width: 44px; min-height: 44px; }
+  .composition-overview .visitor-work-card button.visitor-work-card-close { width: 44px; height: 44px; margin: -10px -10px 0 0; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }
