@@ -17,6 +17,7 @@ import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
 import CellCaption from './CellCaption.jsx';
+import PageTexture from './PageTexture.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -221,6 +222,8 @@ export default function CompositionDocumentCanvas({
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}
+      {/* The scape's grain over its page; the Profile page lays it over the whole screen instead. */}
+      <PageTexture texture={composition.texture} zIndex={order.length + 4} />
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}
         cell={reading.cell} surface={record(reading.cell.id)} onClose={() => setReading(null)} />}
     </section>
