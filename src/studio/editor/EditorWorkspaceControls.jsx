@@ -48,9 +48,15 @@ export function EditorSelectMenu({ flat = false, compact = false, aboveToolbar =
   useEffect(() => { if (!open) return undefined; const dismiss = (event) => { if (!triggerRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) close(); }; addEventListener('pointerdown', dismiss, true); return () => removeEventListener('pointerdown', dismiss, true); }, [open, close]);
   useEffect(() => {
     if (!open) return undefined;
-    const dismiss = event => { if (!menuRef.current?.contains(event.target)) close(); };
-    addEventListener('resize', dismiss); document.addEventListener('scroll', dismiss, true);
-    return () => { removeEventListener('resize', dismiss); document.removeEventListener('scroll', dismiss, true); };
+    // A resize comes from the window, which is no node: it always closes.
+    const dismiss = () => close();
+    const dismissOutside = event => { if (!menuRef.current?.contains(event.target)) close(); };
+    addEventListener('resize', dismiss);
+    document.addEventListener('scroll', dismissOutside, true);
+    return () => {
+      removeEventListener('resize', dismiss);
+      document.removeEventListener('scroll', dismissOutside, true);
+    };
   }, [open, close]);
   const triggerLabel = compact
     ? value === defaultValue && triggerPrefix ? triggerPrefix : selectedLabel

@@ -66,9 +66,10 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
 }
 
 // The maker's other places: apps, works and collections, each with a link and
-// an optional picture.
+// an optional picture. With none yet, only the maker sees how to add them.
 export function ElsewhereContent({ model, links = true }) {
   const items = model.brand?.elsewhere || [];
+  if (!items.length && links) return null;
   return <section className="visitor-elsewhere" aria-label="Elsewhere">
     <h2>Elsewhere</h2>
     {items.length ? <ul>{items.map((item, index) => {

@@ -287,6 +287,8 @@
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
+/* The landing lays the page texture over the whole screen, so the page itself carries none. */
+.visitor-landing .composition-document-canvas > .page-texture { display: none; }
 .visitor-landing .composition-document-viewport {
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }

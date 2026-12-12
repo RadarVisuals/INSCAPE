@@ -280,7 +280,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
         {!crop && <>
         {information}
         <label className="image-module__publication"><input type="checkbox" checked={record.visibility === 'PUBLIC'} onChange={event => save({ ...record, visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' }, record, 'settings')} />Include Image in publication</label>
-        {ownerCell && <div className="space-inspector-actions"><button className="workflow-tactile-control" type="button" onClick={() => cells.leaveCell(true)}><ChevronLeft />Back to cell</button></div>}
+        {ownerCell && <div className="space-inspector-actions"><button className="workflow-tactile-control" type="button" onClick={() => cells.leaveCell(true, ownerCell.id)}><ChevronLeft />Back to cell</button></div>}
         </>}
       </>}
     {failure?.surface === 'settings' && <p role="alert" className="image-module__error">{error}</p>}

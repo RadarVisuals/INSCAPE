@@ -337,7 +337,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
           <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
-            ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)}
+            shape={shape} page={context.paintedAppearance?.backgroundColor || composition.backgroundColor}
             font={composition.font} size={Math.max(11, 14 * view.scale * factor)}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor,
               borderRadius: (cell.radius || 0) * view.scale * factor }} />
@@ -429,7 +429,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
-              value={selected.href} inputMode="url" placeholder="https://your-site.com or mailto:"
+              value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>

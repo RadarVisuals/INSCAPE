@@ -4,7 +4,14 @@
 .space-side-dock-toggle { position: absolute; top: 6px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--editor-muted); cursor: pointer; pointer-events: auto; }
 .space-side-dock[data-dock-side='left'] .space-side-dock-toggle { left: calc(100% + 6px); }
 .space-side-dock[data-dock-side='right'] .space-side-dock-toggle { right: calc(100% + 6px); }
-.space-side-dock-toggle span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* A dark ring keeps the dot visible when the page under it is light. */
+.space-side-dock-toggle span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .4);
+}
 .space-side-dock-toggle:hover { color: var(--editor-accent); background: var(--editor-field); }
 .space-side-dock-toggle:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .space-tool-panel[data-side-docked] { border: 0; border-radius: 0; }

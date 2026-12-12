@@ -121,7 +121,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
         <p>Your public images, text and shapes, scape layout, Keeper content and profile details.</p>
         <h3>What stays private</h3>
         <p>Private layers, Library organisation, Layers tools, Activity, selections and local preferences stay private.</p>
-        <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your INSCAPE profile presents them.</small>
+        <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your Inscape profile presents them.</small>
       </section>
     </>}
   </PublicationDelivery>;

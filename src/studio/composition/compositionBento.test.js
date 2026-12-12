@@ -896,6 +896,8 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.equal(linked.cells[0].href, 'https://shop.example');
   assert.equal(setCompositionCellHref(draft, id, 'mailto:me@example.com').cells[0].href, 'mailto:me@example.com');
   assert.throws(() => setCompositionCellHref(draft, id, 'javascript:alert(1)'), /https/);
+  assert.equal(setCompositionCellHref(draft, id, 'maravelde.com/contact').cells[0].href, 'https://maravelde.com/contact');
+  assert.equal(setCompositionCellHref(draft, id, 'me@example.com').cells[0].href, 'mailto:me@example.com');
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
 

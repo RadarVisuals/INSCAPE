@@ -713,7 +713,7 @@ test('the Profile page is one landing scape, a bento that starts with the profil
   assert.equal(store.createLanding(), 'composition:landing');
   assert.equal(store.createLanding(), 'composition:landing', 'a second request keeps the one landing');
   const landing = store.readComposition('composition:landing');
-  assert.equal(landing.name, 'Landing');
+  assert.equal(landing.name, 'Profile page');
   assert.equal(landing.draft.cells.filter(cell => cell.tile === 'profile').length, 1);
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.listCompositions().map(item => item.id).filter(id => id === 'composition:landing'), ['composition:landing']);
