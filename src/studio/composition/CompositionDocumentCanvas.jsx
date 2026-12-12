@@ -4,7 +4,7 @@ import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
-import { textAppearance, textWindowStyle, ARTICLE_FONTS } from '../text/domain/article.js';
+import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
@@ -16,6 +16,7 @@ import CompositionTextPreview from './CompositionTextPreview.jsx';
 import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
+import CellCaption from './CellCaption.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -77,7 +78,6 @@ export default function CompositionDocumentCanvas({
   const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
-  const pageFont = ARTICLE_FONTS.find(font => font.id === composition.font)?.family;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
@@ -202,8 +202,8 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
-            {cell.captions?.[active] && <p className="composition-cell-caption"
-              style={{ zIndex: order.length + 3, fontSize: Math.max(11, 14 * paintScale), fontFamily: pageFont }}>{cell.captions[active]}</p>}
+            <CellCaption text={cell.captions?.[active]} ink={profileTileInk(record(cell.id), composition.backgroundColor)}
+              font={composition.font} size={Math.max(11, 14 * paintScale)} style={{ inset: 0, zIndex: order.length + 3 }} />
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"

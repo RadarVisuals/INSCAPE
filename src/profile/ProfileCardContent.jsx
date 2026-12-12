@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import { Link2, UserRound } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
+import { useTransparentInset } from './brandImageTrim.js';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
@@ -23,7 +24,11 @@ const brandCandidates = media => [{ kind: 'URL', url: media.url, width: media.wi
 
 // A logo, wordmark or other picture the maker chose, sized to where it shows.
 export function BrandImage({ media, alt = '', className }) {
-  return <span className={className}><ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} /></span>;
+  const inset = useTransparentInset(media.url);
+  const style = inset ? { '--brand-trim': `inset(${inset})` } : undefined;
+  return <span className={className} style={style}>
+    <ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} />
+  </span>;
 }
 
 // Portrait, name, role, statement, tags, facts and links: the one profile card.

@@ -200,7 +200,14 @@
 .visitor-profile-card .visitor-role { padding-top: .98cqw; font-size: clamp(17px, 2.157cqw, 22px); line-height: 1.36; font-weight: 400; }
 .visitor-profile-card .visitor-logo { display: block; width: clamp(28px, 4cqw, 44px); aspect-ratio: 1; margin-bottom: 1.6cqw; }
 .visitor-profile-card .visitor-wordmark { display: block; height: clamp(40px, 5.6cqw, 60px); }
-.visitor-profile-card :is(.visitor-logo, .visitor-wordmark) img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
+.visitor-profile-card :is(.visitor-logo, .visitor-wordmark) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+  object-view-box: var(--brand-trim, none);
+}
 .visitor-profile-card .visitor-wordmark img { width: auto; max-width: 100%; }
 .visitor-profile-card .visitor-title { padding-top: .5cqw; font-size: clamp(15px, 1.765cqw, 18px); line-height: 1.4; color: var(--spread-role); }
 .visitor-profile-card .visitor-aliases { margin-top: 1.6cqw; font-size: clamp(12px, 1.275cqw, 13px); color: var(--spread-muted); }

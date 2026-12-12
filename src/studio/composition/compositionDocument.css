@@ -70,5 +70,3 @@
 .composition-document-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
 .composition-cell-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
-.composition-cell-caption { position: absolute; left: 0; bottom: 0; margin: 0; padding: .7em 1em; max-width: 100%; box-sizing: border-box;
-  color: #fff; line-height: 1.3; letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0, 0, 0, .55); pointer-events: none; overflow-wrap: anywhere; }

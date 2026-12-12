@@ -1,0 +1,19 @@
+.composition-cell-caption-frame {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.composition-cell-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  margin: 0;
+  padding: .7em 1em;
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 1.3;
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}
+/* Light ink can land on a bright part of a work, so it keeps a soft shadow. */
+.composition-cell-caption[data-ink="light"] { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
