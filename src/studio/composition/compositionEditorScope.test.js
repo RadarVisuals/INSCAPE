@@ -68,7 +68,7 @@ test('duplicate a marquee or a group containing a cell in one history step', () 
   setCell(scope, a, { members: [art], slides: [[art]], swipeDirection: 'up' });
   const group = { id: 'composition:copy-test', name: 'Pair', children: [a, b], stackPosition: { left: 20, top: 30 } };
   const beforeGroup = scope.getComposition();
-  const copy = ids => scope.duplicateLayers(ids, { x: 60, y: 70 }, undefined, scope.getGeneration());
+  const copy = ids => scope.duplicateLayers(ids, { x: 60, y: 400 }, undefined, scope.getGeneration());
   const plain = copy([a, b]);
   assert.ok(plain.every(id => typeof id === 'string' && ![a, b].includes(id)));
   assert.ok(scope.getComposition().artworkLayers.every(layer => typeof layer === 'string'));
@@ -81,14 +81,30 @@ test('duplicate a marquee or a group containing a cell in one history step', () 
   assert.deepEqual(clone.slides, [clone.members]); assert.notEqual(clone.members[0], art);
   assert.equal(clone.swipeDirection, 'up');
   assert.deepEqual(after.artworkLayers.find(layer => layer.children?.includes(cellCopy)).children, [cellCopy, shapeCopy]);
-  assert.deepEqual(after.artworkLayers.find(layer => layer.children?.includes(cellCopy)).stackPosition, { left: 80, top: 100 });
+  assert.deepEqual(after.artworkLayers.find(layer => layer.children?.includes(cellCopy)).stackPosition, { left: 80, top: 430 });
   for (const [id, newId] of [[a, cellCopy], [b, shapeCopy], [art, clone.members[0]]]) {
     const frame = compositionModuleWindow(before, id);
     assert.deepEqual(compositionModuleWindow(after, id), frame);
-    assert.deepEqual(compositionModuleWindow(after, newId), { ...frame, left: frame.left + 60, top: frame.top + 70 });
+    assert.deepEqual(compositionModuleWindow(after, newId), { ...frame, left: frame.left + 60, top: frame.top + 400 });
   }
   assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
   assert.ok(scope.redo()); assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage }).getDraft(), after);
+  scope.release();
+});
+
+test('a copied cell never lands on another cell, and the profile tile is never copied', () => {
+  const { scope } = fixture(), a = rectangle(scope), b = rectangle(scope, 600);
+  scope.turnShapeIntoCell(a);
+  scope.turnShapeIntoCell(b);
+  const before = scope.getComposition();
+  const copy = (ids, delta) => scope.duplicateLayers(ids, delta, undefined, scope.getGeneration());
+  assert.throws(() => copy([a], { x: 60, y: 70 }), /cannot land on another cell/);
+  assert.throws(() => copy([a], { x: 500, y: 0 }), /cannot land on another cell/);
+  assert.deepEqual(scope.getComposition(), before);
+  setCell(scope, b, { tile: 'profile' });
+  const withTile = scope.getComposition();
+  assert.throws(() => copy([b], { x: 0, y: 400 }), /profile tile is one per page/);
+  assert.deepEqual(scope.getComposition(), withTile);
   scope.release();
 });
 
