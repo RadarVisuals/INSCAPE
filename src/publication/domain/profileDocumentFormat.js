@@ -214,7 +214,7 @@ function encodeComposition(entry, assets) {
 }
 function decodeComposition(scape, assets) {
   object(scape, 'composition');
-  if (!requires(scape, ['id', 'name', 'introduction', 'thumbnailCrop', 'canvas', 'layers'])) fail('Missing field in a composition.');
+  if (!requires(scape, ['id', 'name', 'introduction', 'thumbnailCrop', 'canvas', 'layers'])) fail('Missing field in a scape.');
   const content = { canvas: { texts: [], imageModules: [], shapes: [] }, texts: [], imageModules: [], shapes: [] };
   decodeCanvas(scape.canvas, content);
   const cells = [], links = [];

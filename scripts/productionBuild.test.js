@@ -164,8 +164,8 @@ test('approved aggregate headroom preserves all other production budget boundari
     initialCss: { raw: 51_807, gzip: 10_301 },
     ownerCss: { raw: 143_870, gzip: 21_140 },
     coreJavaScript: { raw: 3_000_000, gzip: 1_000_000 },
-    publicAssets: { raw: 17_960_000 },
-    largestPublicAsset: { raw: 2_700_000 },
+    publicAssets: { raw: 1_450_000 },
+    largestPublicAsset: { raw: 420_000 },
   });
 
   const totals = Object.fromEntries(Object.entries(PRODUCTION_BUDGETS).map(([name, limits]) =>
@@ -267,17 +267,17 @@ test('output validation rejects roots, profiles and unrelated directories', () =
 test('authoring pruning touches only the active verified output directory', async () => {
   const base = resolve(tmpdir(), `underneath-prune-${process.pid}`); const active = resolve(base, 'active'); const normal = resolve(base, 'dist');
   try {
-    await mkdir(resolve(active, 'assets/patterns'), { recursive: true }); await mkdir(resolve(normal, 'assets/patterns'), { recursive: true });
-    await writeFile(resolve(active, 'assets/patterns/stale.txt'), 'active'); await writeFile(resolve(normal, 'assets/patterns/sentinel.txt'), 'normal');
-    await mkdir(resolve(active, 'recovery/images'), { recursive: true });
-    await mkdir(resolve(base, 'public/recovery/images'), { recursive: true });
-    await writeFile(resolve(active, 'recovery/images/5.webp'), 'copied recovery');
-    await writeFile(resolve(base, 'public/recovery/images/5.webp'), 'original recovery');
+    await mkdir(resolve(active, 'assets/stage'), { recursive: true }); await mkdir(resolve(normal, 'assets/stage'), { recursive: true });
+    await writeFile(resolve(active, 'assets/stage/stale.txt'), 'active'); await writeFile(resolve(normal, 'assets/stage/sentinel.txt'), 'normal');
+    await mkdir(resolve(active, 'assets/actors'), { recursive: true });
+    await mkdir(resolve(base, 'public/assets/actors'), { recursive: true });
+    await writeFile(resolve(active, 'assets/actors/full.webp'), 'copied fixture');
+    await writeFile(resolve(base, 'public/assets/actors/full.webp'), 'original fixture');
     assertSafeOutputDirectory(process.cwd(), active); await pruneProductionAuthoringAssets(active);
-    await assert.rejects(() => readFile(resolve(active, 'assets/patterns/stale.txt')));
-    assert.equal(await readFile(resolve(normal, 'assets/patterns/sentinel.txt'), 'utf8'), 'normal');
-    await assert.rejects(() => readFile(resolve(active, 'recovery/images/5.webp')));
-    assert.equal(await readFile(resolve(base, 'public/recovery/images/5.webp'), 'utf8'), 'original recovery');
+    await assert.rejects(() => readFile(resolve(active, 'assets/stage/stale.txt')));
+    assert.equal(await readFile(resolve(normal, 'assets/stage/sentinel.txt'), 'utf8'), 'normal');
+    await assert.rejects(() => readFile(resolve(active, 'assets/actors/full.webp')));
+    assert.equal(await readFile(resolve(base, 'public/assets/actors/full.webp'), 'utf8'), 'original fixture');
   } finally { await removeTree(base); }
 });
 
@@ -333,8 +333,8 @@ test('the two historical public lock paths cannot survive artifact hygiene', asy
   } finally { await removeTree(root); }
 });
 
-test('production pruning excludes development-only prototype assets', () => {
-  for (const path of ['assets/PFP', 'assets/prototype', 'assets/ratio']) assert.ok(UNUSED_PUBLIC_PATHS.includes(path), path);
+test('production pruning excludes development fixture images', () => {
+  for (const path of ['assets/actors', 'assets/stage']) assert.ok(UNUSED_PUBLIC_PATHS.includes(path), path);
 });
 
 test('manifest classification recognizes the sole System Workflow production owner entry', async () => {
@@ -346,14 +346,9 @@ test('manifest classification recognizes the sole System Workflow production own
   } finally { await removeTree(root); }
 });
 
-test('production pruning excludes unused font sources without removing active bundled fonts', () => {
-  for (const path of ['assets/brand/fonts', 'assets/fonts/Sora/static',
-    'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Medium.ttf']) {
-    assert.ok(UNUSED_PUBLIC_PATHS.includes(path), path);
-  }
-  for (const path of ['assets/fonts/Inter/InterVariable.woff2',
-    'assets/fonts/Sora/Sora-VariableFont_wght.ttf',
-    'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf']) {
+test('production pruning keeps active bundled fonts', () => {
+  for (const path of ['assets/fonts/Sora/Sora-VariableFont_wght.woff2',
+    'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2']) {
     assert.ok(!UNUSED_PUBLIC_PATHS.includes(path), path);
   }
 });
@@ -375,23 +370,24 @@ test('production font assets include approved article fonts while interface font
   try {
     await mkdir(resolve(root, 'assets/fonts/Sora'), { recursive: true });
     await mkdir(resolve(root, 'assets/fonts/IBM_Plex_Sans_Condensed'), { recursive: true });
-    for (const [directory, file] of [['Inter', 'InterVariable.woff2'], ['Cormorant', 'Cormorant.ttf'], ['Literata', 'Literata.ttf'], ['IBM_Plex_Mono', 'IBMPlexMono-Regular.ttf']]) {
+    for (const [directory, file] of [['Cormorant', 'Cormorant.woff2'], ['Literata', 'Literata.woff2'], ['IBM_Plex_Mono', 'IBMPlexMono-Regular.woff2']]) {
       await mkdir(resolve(root, 'assets/fonts', directory), { recursive: true });
       await writeFile(resolve(root, 'assets/fonts', directory, file), 'fixture');
       await writeFile(resolve(root, 'assets/fonts', directory, 'OFL.txt'), 'fixture');
     }
-    await writeFile(resolve(root, 'assets/fonts/Inter/SOURCE.txt'), 'fixture');
-    const toolbarFace = '@font-face{font-family:"Inter Variable";src:url("/assets/fonts/Inter/InterVariable.woff2")}';
-    await writeFile(resolve(root, 'assets/index.css'), toolbarFace + '@font-face{font-family:"Inscape Sora";src:url("/assets/fonts/Sora/Sora-VariableFont_wght.ttf")}@font-face{font-family:"Inscape IBM Plex Sans Condensed";src:url("/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf")}');
-    for (const file of ['assets/fonts/Sora/OFL.txt', 'assets/fonts/Sora/Sora-VariableFont_wght.ttf',
-      'assets/fonts/IBM_Plex_Sans_Condensed/OFL.txt', 'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf']) {
+    const soraFace = '@font-face{font-family:"Inscape Sora";src:url("/assets/fonts/Sora/Sora-VariableFont_wght.woff2")}';
+    const plexFace = '@font-face{font-family:"Inscape IBM Plex Sans Condensed";'
+      + 'src:url("/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2")}';
+    await writeFile(resolve(root, 'assets/index.css'), soraFace + plexFace);
+    for (const file of ['assets/fonts/Sora/OFL.txt', 'assets/fonts/Sora/Sora-VariableFont_wght.woff2',
+      'assets/fonts/IBM_Plex_Sans_Condensed/OFL.txt', 'assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2']) {
       await writeFile(resolve(root, file), 'fixture');
     }
     assert.equal(await assertProductionFontContract(root), true);
     const cssPath = resolve(root, 'assets/index.css');
     const bundledCss = await readFile(cssPath, 'utf8');
-    await writeFile(cssPath, bundledCss.replace(toolbarFace, ''));
-    await assert.rejects(() => assertProductionFontContract(root), /missing Inter Variable/);
+    await writeFile(cssPath, bundledCss.replace(soraFace, ''));
+    await assert.rejects(() => assertProductionFontContract(root), /missing Inscape Sora/);
     await writeFile(cssPath, bundledCss);
     await writeFile(resolve(root, 'assets/legacy.css'), '.legacy{font-family:Geist,system-ui}');
     await assert.rejects(() => assertProductionFontContract(root), /legacy font/);
@@ -401,7 +397,7 @@ test('production font assets include approved article fonts while interface font
 test('an alternate-outDir production build writes reports there and strips diagnostics', async () => {
   const project = process.cwd(); const alternate = resolve(tmpdir(), `underneath-phase1c2h-build-${process.pid}`);
   try {
-    await mkdir(resolve(alternate, 'assets/patterns'), { recursive: true });
+    await mkdir(resolve(alternate, 'assets/stage'), { recursive: true });
     await writeFile(resolve(alternate, 'owner-runtime-graph.json'), 'stale');
     await writeFile(resolve(alternate, 'bundle-report.json'), 'stale');
     const { build } = await import('vite');
@@ -414,7 +410,7 @@ test('an alternate-outDir production build writes reports there and strips diagn
     assert.equal(report.ownerRuntimeGraph.leaks.length, 0); assert.ok(report.initialJavaScript.length);
     assert.match(netlifyHeaders, /Content-Security-Policy: default-src 'self'/u);
     assert.match(netlifyHeaders, /frame-ancestors 'self' https:\/\/universaleverything\.io/u);
-    await assert.rejects(() => readFile(resolve(alternate, 'assets/patterns')));
+    await assert.rejects(() => readFile(resolve(alternate, 'assets/stage')));
     const javascriptNames = (await readdir(resolve(alternate, 'assets'))).filter((name) => name.endsWith('.js'));
     for (const name of javascriptNames) {
       const javascript = await readFile(resolve(alternate, 'assets', name), 'utf8');

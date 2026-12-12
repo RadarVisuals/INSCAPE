@@ -79,8 +79,8 @@
   gap: 6px;
   padding: 0 11px;
   border-bottom-color: var(--menu-line);
-  font: 450 11px/1 "Inscape Sora", sans-serif;
-  font-variation-settings: "wght" 450;
+  font: 400 11px/1 "Inscape Sora", sans-serif;
+  font-variation-settings: "wght" 400;
   letter-spacing: .025em;
   text-transform: none;
 }

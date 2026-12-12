@@ -10,7 +10,7 @@ export default function ModuleSurfaceControls({ value, onChange, frame, onFrameC
   const change = patch => onChange({ ...edges, ...patch });
   return <fieldset className="module-surface-controls" disabled={disabled}>
     <legend>Edges and texture</legend>
-    <label>Corners<select aria-label="Module corners" value={edges.corners.every(v => v === 0) ? 'square' : edges.corners.every(v => v === edges.corners[0]) ? 'rounded' : 'custom'}
+    <label>Corners<select aria-label="Element corners" value={edges.corners.every(v => v === 0) ? 'square' : edges.corners.every(v => v === edges.corners[0]) ? 'rounded' : 'custom'}
       onChange={e => change({ corners: e.target.value === 'square' ? [0, 0, 0, 0] : e.target.value === 'rounded' ? [8, 8, 8, 8] : [8, 0, 0, 8] })}>
       <option value="square">Square</option><option value="rounded">Rounded</option><option value="custom">Individual corners</option>
     </select></label>

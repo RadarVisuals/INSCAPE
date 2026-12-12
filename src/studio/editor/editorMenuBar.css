@@ -1,4 +1,4 @@
-.editor-menu-shell { position: fixed; inset: 0 0 auto; z-index: 100; color: var(--tactile-ink); font: 450 11px/1.4 var(--font-interface); }
+.editor-menu-shell { position: fixed; inset: 0 0 auto; z-index: 100; color: var(--tactile-ink); font: 400 11px/1.4 var(--font-interface); }
 .editor-menu-bar {
   grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: var(--editor-panel); color: var(--editor-ink);
   border-bottom: 1px solid var(--editor-line); padding-block-start: 1px;

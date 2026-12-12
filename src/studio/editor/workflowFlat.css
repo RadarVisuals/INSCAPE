@@ -46,10 +46,10 @@
   --workflow-menu-marker: none;
 }
 [data-workflow-palette='editor'] .workflow-tactile-control:where([data-primary]) {
-  --tactile-raised: var(--editor-accent);
-  --tactile-hover: color-mix(in srgb, var(--editor-accent) 86%, var(--editor-ink));
-  --tactile-ink: var(--editor-on-accent);
-  --tactile-selected: var(--editor-accent);
+  --tactile-raised: var(--inscape-accent);
+  --tactile-hover: color-mix(in srgb, var(--inscape-accent) 86%, var(--editor-ink));
+  --tactile-ink: var(--inscape-on-accent);
+  --tactile-selected: var(--inscape-accent);
 }
 @media (forced-colors: active) {
   [data-workflow-material='tactile'][data-workflow-finish='flat'] {

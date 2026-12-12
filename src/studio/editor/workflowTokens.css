@@ -28,7 +28,7 @@
   --workflow-motion-out: 140ms;
   --workflow-ease: cubic-bezier(.2, .72, .2, 1);
   --workflow-type-control: 400 11px/1.2 "Inscape Sora", sans-serif;
-  --workflow-type-sidebar: 450 11px/1.1 "Inscape Sora", sans-serif;
+  --workflow-type-sidebar: 400 11px/1.1 "Inscape Sora", sans-serif;
   --workflow-type-browser-rail: 400 10px/1 "Inscape IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --workflow-type-panel-body: 400 11px/1.5 "Inscape IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --workflow-type-micro: 400 10px/1.35 "Inscape IBM Plex Sans Condensed", "Arial Narrow", sans-serif;

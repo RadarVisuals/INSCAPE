@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Inscape Sora";
-  src: url("/assets/fonts/Sora/Sora-VariableFont_wght.ttf") format("truetype");
+  src: url("/assets/fonts/Sora/Sora-VariableFont_wght.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 800;
   font-display: swap;
@@ -8,23 +8,14 @@
 
 @font-face {
   font-family: "Inscape IBM Plex Sans Condensed";
-  src: url("/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.ttf") format("truetype");
+  src: url("/assets/fonts/IBM_Plex_Sans_Condensed/IBMPlexSansCondensed-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Inter Variable";
-  src: url("/assets/fonts/Inter/InterVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
-  --font-creation-toolbar: "Inter Variable", Arial, sans-serif;
   --font-interface: "Inscape Sora", sans-serif;
   --font-body: "Inscape Sora", sans-serif;
   --font-technical: "Inscape IBM Plex Sans Condensed", sans-serif;
@@ -47,7 +38,7 @@
   --editor-muted: color-mix(in srgb, var(--editor-ink) 76%, var(--editor-panel));
   --editor-field: color-mix(in srgb, var(--editor-ink) 11%, var(--editor-panel));
   --editor-menu-face: color-mix(in srgb, var(--editor-ink) 8%, var(--editor-panel));
-  --editor-menu-heading: color-mix(in srgb, #468edc 50%, var(--editor-ink));
+  --editor-menu-heading: color-mix(in srgb, var(--inscape-accent) 50%, var(--editor-ink));
   --editor-menu-edge: color-mix(in srgb, var(--editor-ink) 56%, var(--editor-panel));
   --editor-menu-shadow: 0 2px 5px rgb(0 0 0 / .22), 0 8px 18px rgb(0 0 0 / .24);
   --editor-header-control: var(--editor-field);

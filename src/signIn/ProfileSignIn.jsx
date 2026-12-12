@@ -2,8 +2,10 @@ import './startveil.css';
 
 const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 
-export default function ProfileSignIn({ onConnect }) {
-  return <main className="profile-sign-in" aria-label="Sign in to Inscape">
+// Inside the startveil the sign-in sits in another landmark, so it cannot be <main>.
+export default function ProfileSignIn({ onConnect, nested = false }) {
+  const Landmark = nested ? 'section' : 'main';
+  return <Landmark className="profile-sign-in" aria-label="Connect profile">
     <div className="profile-sign-in__content">
       <h1 className="profile-sign-in__title">
         <span aria-hidden="true" className="startveil__intro-wordmark" />
@@ -15,5 +17,5 @@ export default function ProfileSignIn({ onConnect }) {
         No Universal Profile yet?
       </a>
     </div>
-  </main>;
+  </Landmark>;
 }

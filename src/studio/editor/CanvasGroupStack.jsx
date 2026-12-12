@@ -72,7 +72,7 @@ export default function CanvasGroupStack({ group, previews, scene, locked, dropT
       {previews.length ? previews.map(({ id, url }) => <span key={id} className="canvas-group-stack__print">
         <img src={url} alt="" draggable={false} decoding="async" loading="lazy" />
       </span>)
-        : !group.memberIds.length && onPosition ? <span>Drop modules here</span> : <Layers aria-hidden="true" />}
+        : !group.memberIds.length && onPosition ? <span>Drop elements here</span> : <Layers aria-hidden="true" />}
     </button>
   </section>;
 }

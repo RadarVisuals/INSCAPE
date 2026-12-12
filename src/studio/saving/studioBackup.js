@@ -44,7 +44,7 @@ export function parseLegacyStudioBackup(source, profile) {
 }
 
 export function summarizeStudioBackup(draft) {
-  if (isCompositionCollection(draft) && draft.activeId === null) return 'No local compositions.';
+  if (isCompositionCollection(draft) && draft.activeId === null) return 'No local scapes.';
   if (isCompositionCollection(draft)) return `${draft.compositions.length} Compositions: ${draft.compositions.map(item => item.name).join(', ')}. Active: ${
     draft.compositions.find(item => item.id === draft.activeId).name}. ${summarizeStudioBackup(projectCompositionDraft(draft))}`;
   return [
@@ -267,7 +267,7 @@ export async function previewWorkspaceRestore(source, address, mode = 'replace')
   const blocked = legacy && mode === 'replace' && local.textRecovery
     ? 'Resolve pending text before replacing scapes from a legacy file, or choose Merge.' : null;
   if (workspace.compositions?.compositions?.length > MAX_COMPOSITIONS)
-    throw Error('This restore needs ' + workspace.compositions.compositions.length + ' local compositions. Studio can hold ' + MAX_COMPOSITIONS + '. Your workspace has not been changed.');
+    throw Error('This restore needs ' + workspace.compositions.compositions.length + ' local scapes. Studio can hold ' + MAX_COMPOSITIONS + '. Your workspace has not been changed.');
   const rows = encoded(workspace);
   for (const key of recordKinds) if (equivalent(workspace[key], local[key]) && base.rows[key] !== null && local[key] !== null) rows[key] = base.rows[key];
   if (local.compositions && !isCompositionCollection(local.compositions) && isCompositionCollection(workspace.compositions)) {

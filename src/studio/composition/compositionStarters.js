@@ -19,9 +19,9 @@ export const COMPOSITION_STARTERS = Object.freeze([
     cells: [
       [0, 0, 8, 8, 'image', 'Main work', '#d9d4cb'],
       [8, 0, 4, 3, 'card', 'Profile card'],
-      [8, 3, 4, 3, 'empty', 'Space'],
+      [8, 3, 4, 3, 'empty', 'Empty cell 1'],
       [8, 6, 2, 2, 'image', 'Detail', '#d9d4cb'],
-      [10, 6, 2, 2, 'empty', 'Space'],
+      [10, 6, 2, 2, 'empty', 'Empty cell 2'],
     ],
   },
   {
@@ -31,7 +31,7 @@ export const COMPOSITION_STARTERS = Object.freeze([
     cells: [
       [0, 0, 12, 5, 'image', 'Main work', '#d6d2c9'],
       [0, 5, 5, 3, 'card', 'Profile card'],
-      [5, 5, 3, 3, 'empty', 'Space'],
+      [5, 5, 3, 3, 'empty', 'Empty cell'],
       [8, 5, 4, 3, 'image', 'Second work', '#d6d2c9'],
     ],
   },

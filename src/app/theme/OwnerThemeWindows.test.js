@@ -7,8 +7,8 @@ const menuStyles = readFileSync(new URL('../../artwork/focus/focusMenuSurface.cs
 const tokenStyles = readFileSync(new URL('./inscapeTokens.css', import.meta.url), 'utf8');
 
 test('central typography exposes only the approved interface and technical faces', () => {
-  assert.match(tokenStyles, /font-family:\s*"Inscape Sora";[\s\S]*Sora-VariableFont_wght\.ttf/);
-  assert.match(tokenStyles, /font-family:\s*"Inscape IBM Plex Sans Condensed";[\s\S]*IBMPlexSansCondensed-Regular\.ttf/);
+  assert.match(tokenStyles, /font-family:\s*"Inscape Sora";[\s\S]*Sora-VariableFont_wght\.woff2/);
+  assert.match(tokenStyles, /font-family:\s*"Inscape IBM Plex Sans Condensed";[\s\S]*IBMPlexSansCondensed-Regular\.woff2/);
   assert.match(tokenStyles, /--font-interface:\s*"Inscape Sora", sans-serif/);
   assert.match(tokenStyles, /--font-body:\s*"Inscape Sora", sans-serif/);
   assert.match(tokenStyles, /--font-technical:\s*"Inscape IBM Plex Sans Condensed", sans-serif/);

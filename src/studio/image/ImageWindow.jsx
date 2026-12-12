@@ -169,7 +169,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
       {...pointer('resize', edge)} onKeyDown={event => key(event, 'resize', edge)} />);
   return <section ref={node} className="image-module__window" aria-label={`Image — ${title}`} data-space-view-id={id}
     data-space-selectable={movable && !suspended || undefined} tabIndex={0} aria-keyshortcuts="Shift+Enter I"
-    aria-description="Click artwork to select it. Press F to focus it and F again to return. Double-click or press Enter on the artwork also zooms to its module. Press I to inspect. Drag to move. Arrow keys move the window; Shift+Enter toggles selection."
+    aria-description="Click artwork to select it. Press F to focus it and F again to return. Double-click or press Enter on the artwork also zooms to its element. Press I to inspect. Drag to move. Arrow keys move the window; Shift+Enter toggles selection."
     {...pointer('move')} onKeyDown={event => key(event, 'move')}
     onClickCapture={event => { if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; event.preventDefault(); event.stopPropagation(); } }}
     data-moving={gesture.current?.dragged || undefined}

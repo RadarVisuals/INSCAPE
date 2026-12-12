@@ -99,7 +99,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
       ? 'Saved on this device' : workspaceState?.status === 'saving' ? 'Saving workspace' : 'Workspace storage needs attention'}
       {workspaceState?.lastExportedAt && ' · Last exported ' + new Date(workspaceState.lastExportedAt).toLocaleString()}
       {workspaceState?.lastExportedRevision !== workspaceState?.authoredRevision && (workspaceState?.lastExportedAt ? ' · Changes since last export' : ' · No export yet')}</p>}
-    {native ? <p>Includes your local workspace and the verified public Gallery and Profile. Artwork uses media references. Keep this file private.</p> : <p>A private file of {collection ? 'all your local compositions and shared Keeper settings' : 'your complete saved composition'}, including private modules and artwork references. Media files, wallet credentials, Library caches and interface preferences are not included. Keep this file private.</p>}
+    {native ? <p>Includes your local workspace and the verified public Gallery and Profile. Artwork uses media references. Keep this file private.</p> : <p>A private file of {collection ? 'all your local scapes and shared Keeper settings' : 'your complete saved scape'}, including private elements and artwork references. Media files, wallet credentials, Library caches and interface preferences are not included. Keep this file private.</p>}
     {native && ['memory', 'unsaved'].includes(workspaceState?.status) ? <WorkspaceRecoveryButton key={profile} profile={profile} disabled={disabled} /> : store.getRecordState().status !== 'corrupt' && <button className="workflow-tactile-control" type="button" disabled={disabled} onClick={download}>{native ? 'Download workspace backup' : collection ? 'Download all scapes' : 'Download Studio backup'}</button>}
     <label>Open Studio backup<input type="file" accept=".json,application/json" aria-label="Open Studio backup" disabled={disabled || (!native && recoveryPending)}
       onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) void read(file); }} /></label>
@@ -131,7 +131,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     {pending && !pending.plan && <div className="studio-backup__preview">
       <strong>{collection || pending.backup.version === 2 ? 'Replace all of this profile’s local scapes?' : 'Replace this profile’s local scape?'}</strong>
       <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {summarizeStudioBackup(pending.backup.draft)}</p>
-      <p>This replaces public and private modules, content and saved scape layout. It clears local undo history. Download your current backup first if you want to keep it. It does not change your published profile.</p>
+      <p>This replaces public and private elements, content and saved scape layout. It clears local undo history. Download your current backup first if you want to keep it. It does not change your published profile.</p>
       <button className="workflow-tactile-control" type="button" disabled={disabled || recoveryPending} onClick={restore}>Replace with backup</button>
       <button className="workflow-tactile-control" type="button" onClick={() => { request.current++; setPending(null); setMessage(''); }}>Cancel restore</button>
     </div>}

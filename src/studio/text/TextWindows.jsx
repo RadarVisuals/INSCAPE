@@ -143,7 +143,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       publication={<label className="text-visibility"><input type="checkbox" checked={working.visibility === 'PUBLIC'} onChange={e => change({ ...edit.getSnapshot().value, visibility: e.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>} />;
   useSpaceToolSource(record.id, { actions: { disabled: !store || editBlocked || failed,
     duplicate: { disabled: !canDuplicate,
-      reason: !canDuplicate ? 'At most sixteen Text modules are supported.' : undefined,
+      reason: !canDuplicate ? 'At most sixteen Text elements are supported.' : undefined,
       run: () => { const id = duplicateTextModule(store, profileAddress, edit.getSnapshot().value, spaceView.getPresentation()); spaceView.setSelection([id]); } } },
     text: hostTools => textControls(hostTools),
     color: colorTools(colourTarget) });
