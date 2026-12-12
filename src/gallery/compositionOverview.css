@@ -1,16 +1,16 @@
 /* Gallery uses the same frame for browsing drafts and published compositions. */
 .composition-overview-browse { display: contents; }
-:is(.composition-overview, .canvas-gallery-section) { --overview-ease: cubic-bezier(.16,1,.3,1); --overview-panel-duration: 700ms; --overview-radius: calc(var(--control-shell-radius) + var(--space-1)); --overview-glass: var(--interface-panel); --overview-glass-ink: var(--interface-ink); --overview-glass-edge: transparent; --overview-glass-filter: blur(10px); --overview-glass-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
+.composition-overview { --overview-ease: cubic-bezier(.16,1,.3,1); --overview-panel-duration: 700ms; --overview-radius: calc(var(--control-shell-radius) + var(--space-1)); --overview-glass: var(--interface-panel); --overview-glass-ink: var(--interface-ink); --overview-glass-edge: transparent; --overview-glass-filter: blur(10px); --overview-glass-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
 .composition-overview { position: fixed; inset: 0; z-index: 1; pointer-events: auto; overflow: auto; padding: var(--space-3) var(--space-3) 80px; background: var(--interface-environment); color: var(--tactile-ink); font: 14px/1.6 var(--font-interface); }
 .owner-works { z-index: 80; transition: opacity 200ms ease; }
 .composition-overview[data-visitor-header] { top: var(--spread-height); bottom: var(--spread-tab-bar, 0px); background: transparent; }
 .owner-canvas-journey { position: fixed; z-index: 78; overflow: hidden; pointer-events: none; background: var(--interface-environment); }
-:is(.composition-overview, .canvas-gallery-section) *, :is(.composition-overview, .canvas-gallery-section) *::before, :is(.composition-overview, .canvas-gallery-section) *::after { box-sizing: border-box; }
-:is(.composition-overview, .canvas-gallery-section) :is(button, input, textarea, select) { font: inherit; color: inherit; }
-:is(.composition-overview, .canvas-gallery-section) button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--overview-button-min-height, var(--control-target-touch)); padding: var(--overview-button-padding, 10px 16px); border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-:is(.composition-overview, .canvas-gallery-section) button:where(:not(.composition-overview-card-open)):hover:not(:disabled) { background: var(--tactile-hover); }
-:is(.composition-overview, .canvas-gallery-section) button:disabled { opacity: .5; cursor: default; }
-:is(.composition-overview, .canvas-gallery-section) :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--tactile-ink); outline-offset: -3px; }
+.composition-overview *, .composition-overview *::before, .composition-overview *::after { box-sizing: border-box; }
+.composition-overview :is(button, input, textarea, select) { font: inherit; color: inherit; }
+.composition-overview button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--overview-button-min-height, var(--control-target-touch)); padding: var(--overview-button-padding, 10px 16px); border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.composition-overview button:where(:not(.composition-overview-card-open)):hover:not(:disabled) { background: var(--tactile-hover); }
+.composition-overview button:disabled { opacity: .5; cursor: default; }
+.composition-overview :is(button, input, textarea, select):focus-visible { outline: 2px solid var(--tactile-ink); outline-offset: -3px; }
 .composition-overview-preview { position: relative; width: 100%; height: 100%; overflow: hidden; }
 /* Composite adjacent, device-aligned artwork together during fractional camera transforms. */
 .composition-overview-canvas { will-change: transform; position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
