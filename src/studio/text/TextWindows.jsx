@@ -128,7 +128,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       onPreview={value => setColourPreview(value ? { source: working, article: value } : null)} />
   </Suspense>;
   const textControls = (hostTools = {}) => <TextToolsContent {...hostTools} sharedColour={sharedColour} frameLayout targetId={record.id} available={presentation.open && !suspended} article={article} onChange={changeArticle}
-      onBackToCell={cell ? () => cells.leaveCell(true) : undefined}
+      onBackToCell={cell ? () => cells.leaveCell(true, cell.id) : undefined}
       onEditText={cell && !editingCell && !view.presented ? () => {
         if (editBlocked || failed || !presentation.open) return;
         if (cell && !editingCell) cells.enterCell(cell.id);

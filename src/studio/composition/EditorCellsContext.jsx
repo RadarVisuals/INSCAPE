@@ -75,9 +75,12 @@ export function EditorCellsProvider({ store, selection, children }) {
   const enterCell = useCallback(id => {
     if (store?.setEditingCell?.(id)) setSelection([]);
   }, [store, setSelection]);
-  const leaveCell = useCallback((select = true) => {
+  // A work picked straight from the page, not from inside its cell, names
+  // the cell to go back to.
+  const leaveCell = useCallback((select = true, ownerId = null) => {
     store?.setEditingCell?.(null);
-    if (select && editingCellId) selectArtwork(editingCellId);
+    const cellId = editingCellId || ownerId;
+    if (select && cellId) selectArtwork(cellId);
   }, [store, selectArtwork, editingCellId]);
   // The scape's own settings show in the Inspector when nothing is selected.
   const openSettings = useCallback(() => {
