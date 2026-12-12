@@ -337,7 +337,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
           <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
-            ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)}
+            shape={shape} page={context.paintedAppearance?.backgroundColor || composition.backgroundColor}
             font={composition.font} size={Math.max(11, 14 * view.scale * factor)}
             style={{ left, top, width: frame.width * factor, height: frame.height * factor,
               borderRadius: (cell.radius || 0) * view.scale * factor }} />

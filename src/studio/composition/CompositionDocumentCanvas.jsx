@@ -202,8 +202,9 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
-            <CellCaption text={cell.captions?.[active]} ink={profileTileInk(record(cell.id), composition.backgroundColor)}
-              font={composition.font} size={Math.max(11, 14 * paintScale)} style={{ inset: 0, zIndex: order.length + 3 }} />
+            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={composition.backgroundColor}
+              font={composition.font} size={Math.max(11, 14 * paintScale)}
+              style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
