@@ -376,3 +376,20 @@
 @media (max-width: 760px) {
   .studio-profile-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A status line under the rooms, with its action as a quiet link. */
+.studio-overview > .visitor-notice {
+  margin: 20px 0 0;
+  text-align: left;
+  color: var(--studio-muted);
+}
+.studio-overview > .visitor-notice button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--studio-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
