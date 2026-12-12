@@ -287,6 +287,10 @@ export function SpaceSession({
   const previewing = Boolean(preview);
   const canvasSuspended = previewing;
   const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved locally');
+  // Saving is only news once something changed in this session.
+  const generation = useSyncExternalStore(sharedStore.subscribe, sharedStore.getGeneration);
+  const [openedGeneration] = useState(generation);
+  const savedLabel = generation === openedGeneration ? '' : committedLabel;
   const recordStatus = sharedStore.getRecordState().status;
   const commitFailure = useSyncExternalStore(sharedStore.subscribe, sharedStore.getLastCommitFailure);
   const saveState =
@@ -300,7 +304,7 @@ export function SpaceSession({
       : layoutPersistence.pending
         ? 'Saving layout'
         : recordStatus === 'valid'
-          ? committedLabel
+          ? savedLabel
           : 'No saved draft';
   const toolbarHidden = previewing || instrumentsObscured || !creationBarVisible;
   return (
