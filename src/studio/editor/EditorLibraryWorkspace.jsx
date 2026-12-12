@@ -159,12 +159,12 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         return { preview: () => surfacePreview(moduleTarget, 'module', moduleTarget.label),
           isCurrent: () => moduleAssetTargetRef?.current === active.moduleTarget
             && active.moduleTarget?.has?.(moduleTarget) !== false && moduleTarget.node?.isConnected,
-          place: () => moduleTarget.placeAsset(asset, point), rejection: 'This module could not accept the artwork.' };
+          place: () => moduleTarget.placeAsset(asset, point), rejection: 'This element could not accept the artwork.' };
       }
       // The native Composition scope can explicitly accept a cell's surface as
       // its canvas. Other modules still reject drops outside registered targets.
       if (hit?.closest('[data-space-module]') && !spaceTarget) return { preview: () => null, isCurrent: () => true,
-        place: () => false, rejection: 'This module cannot accept artwork here.' };
+        place: () => false, rejection: 'This element cannot accept artwork here.' };
       const shortcut = shortcutTargetRef?.current?.targetAt?.(point) || shortcutTargetRef?.current;
       if (shortcut?.node?.contains(hit)) {
         return { preview: () => surfacePreview(shortcut, 'shortcut'),

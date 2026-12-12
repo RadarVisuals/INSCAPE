@@ -144,7 +144,7 @@ export function assertArticle(article) {
     }
     if (a.titleGap !== undefined && !validArticleSpacing(a.titleGap)) throw new Error('Unsupported title spacing.');
     if (a.titleAlignment !== undefined && !['left', 'center', 'right'].includes(a.titleAlignment)) throw new Error('Unsupported title alignment.');
-    if (a.titleColor !== undefined && !/^#[\da-f]{6}$/iu.test(a.titleColor)) throw new Error('Unsupported title colour.');
+    if (a.titleColor !== undefined && !/^#[\da-f]{6}$/iu.test(a.titleColor)) throw new Error('Unsupported title color.');
     if (a.edges !== undefined && !validModuleEdges(a.edges)) throw new Error('Unsupported Text edges.');
     if (a.compact !== undefined && typeof a.compact !== 'boolean') throw new Error('Unsupported Text spacing.');
     if (a.verticalAlign !== undefined && !['top', 'center', 'bottom'].includes(a.verticalAlign)) throw new Error('Unsupported Text vertical alignment.');

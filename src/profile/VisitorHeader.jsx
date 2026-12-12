@@ -48,7 +48,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
       <HeaderThemeButton />
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
-      {accountMenu || (onConnect && <button className="visitor-connect" type="button" onClick={onConnect}>Sign in</button>)}
+      {accountMenu || (onConnect && <button className="visitor-connect" type="button" onClick={onConnect}>Connect profile</button>)}
       <VisitorMenu onSettings={!account?.address && onPanel ? trigger => onPanel('settings', trigger) : null}
         onConnect={!account?.address ? onConnect : null} />
     </div>
@@ -88,7 +88,7 @@ function VisitorMenu({ onSettings, onConnect }) {
       <button type="button" role="menuitem" onClick={choose(() => changeInterfaceMode(dark ? 'light' : 'dark'))}>
         {dark ? 'Light mode' : 'Dark mode'}</button>
       {onSettings && <button type="button" role="menuitem" onClick={choose(() => onSettings(button.current))}>Settings</button>}
-      {onConnect && <button type="button" role="menuitem" onClick={choose(onConnect)}>Sign in</button>}
+      {onConnect && <button type="button" role="menuitem" onClick={choose(onConnect)}>Connect profile</button>}
     </div>}
   </div>;
 }

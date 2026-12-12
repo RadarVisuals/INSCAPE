@@ -23,9 +23,9 @@ export function TextToolsContent({ targetId, sharedColour = false, frameLayout =
             onChange={event => changeAppearance({ verticalAlign: event.target.value })}>
             <option value="top">Top</option><option value="center">Center</option><option value="bottom">Bottom</option>
           </select></label>}
-          {!sharedColour && <><label>Background<select aria-label="Text background" disabled={disabled} value={appearance.background === null ? 'none' : 'colour'} onChange={e => changeAppearance({ background: e.target.value === 'none' ? null : '#101111' })}><option value="none">None</option><option value="colour">Colour</option></select></label>
+          {!sharedColour && <><label>Background<select aria-label="Text background" disabled={disabled} value={appearance.background === null ? 'none' : 'colour'} onChange={e => changeAppearance({ background: e.target.value === 'none' ? null : '#101111' })}><option value="none">None</option><option value="colour">Color</option></select></label>
           {appearance.background !== null && <>
-            <label>Background colour<input aria-label="Text background colour" type="color" disabled={disabled} value={appearance.background} onChange={e => changeAppearance({ background: e.target.value })} /></label>
+            <label>Background color<input aria-label="Text background color" type="color" disabled={disabled} value={appearance.background} onChange={e => changeAppearance({ background: e.target.value })} /></label>
             <label className="text-settings-wide">Opacity <output>{Math.round(appearance.opacity * 100)}%</output><input aria-label="Text background opacity" type="range" min={0} max={1} step={.01} disabled={disabled} value={appearance.opacity} onChange={e => changeAppearance({ opacity: Number(e.target.value) })} /></label>
           </>}
           </>}

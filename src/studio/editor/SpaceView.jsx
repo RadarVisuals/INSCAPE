@@ -456,7 +456,7 @@ export function SpaceViewControls({
                 style={travellingBounds || bounds}
                 role="group"
                 tabIndex={0}
-                aria-label={`${selected.length} selected modules`}
+                aria-label={`${selected.length} selected elements`}
                 aria-description={
                   cells
                     ? 'Drag to move. Ctrl-drag to duplicate the selection. Escape cancels the drag.'
@@ -494,7 +494,7 @@ export function SpaceViewControls({
                     key={corner}
                     className={`space-selection__handle is-${corner}`}
                     type="button"
-                    aria-label={`Scale selected modules from ${corner}`}
+                    aria-label={`Scale selected elements from ${corner}`}
                     onPointerDown={event => beginResize(event, corner)}
                     onKeyDown={event => resizeByKey(event, corner)}
                   />
@@ -526,7 +526,7 @@ export function SpaceViewControls({
                   disabled={locked}
                   aria-pressed={navigation.hand}
                   aria-label="Hand tool"
-                  title="Drag to explore with momentum. Double-click Image artwork to focus its module; module positions stay fixed."
+                  title="Drag to explore with momentum. Double-click Image artwork to focus its element; element positions stay fixed."
                   onClick={navigation.toggleHand}
                 >
                   <Hand />
@@ -546,9 +546,9 @@ export function SpaceViewControls({
                 className="workflow-tactile-control"
                 type="button"
                 disabled={locked || !focusSelected.length}
-                aria-label="Focus selected modules"
+                aria-label="Focus selected elements"
                 aria-keyshortcuts="F"
-                title="Center the selected modules (F); press F again to return"
+                title="Center the selected elements (F); press F again to return"
                 onClick={focusSelection}
               >
                 <Scan />

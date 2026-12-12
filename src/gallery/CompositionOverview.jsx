@@ -121,8 +121,8 @@ export default function CompositionOverview({
         <div className="composition-overview-content">
           <header className="composition-overview-heading"><h1>Gallery</h1>
             <div>
-              <p>Published compositions.</p>
-              <span>{items.length} {items.length === 1 ? 'composition' : 'compositions'}</span>
+              <p>Published scapes.</p>
+              <span>{items.length} {items.length === 1 ? 'scape' : 'scapes'}</span>
             </div>
           </header>
         </div>

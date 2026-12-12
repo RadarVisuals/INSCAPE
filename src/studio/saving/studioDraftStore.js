@@ -213,7 +213,7 @@ export function createStudioDraftStore({
     // is never a writable operation candidate or a second cached document.
     getSnapshot() {
       if (!currentDraft) {
-        if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
+        if (compositionId() === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local scapes.');
         const unavailable = /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.UNAVAILABLE;
         throw storeError(
           unavailable ? 'STUDIO_STORAGE_UNAVAILABLE' : 'STUDIO_DRAFT_CORRUPT',
@@ -387,7 +387,7 @@ export function createStudioDraftStore({
     getCompositionScope() {
       if (scopedSession?.activation === activation) return /** @type {CompositionScope} */ (scopedSession.api);
       const id = compositionId();
-      if (id === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local compositions.');
+      if (id === null) throw storeError('STUDIO_NO_COMPOSITION', 'There are no local scapes.');
       /** @type {ScopedSession} */ const session = { activation, snapshot: currentDraft, generation, profile: activeProfileAddress, id };
       const current = () => session.activation === activation;
       const writable = () => current() && api.hasWriteAccess();

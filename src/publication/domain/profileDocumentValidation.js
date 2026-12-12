@@ -146,13 +146,13 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   if (Object.hasOwn(input, 'articles') && !validArticleEntries(input.articles)) fail('articles', 'invalid_articles', 'Invalid published article');
   if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions, true)) fail('companions', 'invalid_keepers', 'Invalid published Keeper');
   if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_companion', 'The canvas refers to an unavailable Keeper');
-  if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true)) fail('texts', 'invalid_texts', 'Invalid published Text module');
+  if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true)) fail('texts', 'invalid_texts', 'Invalid published Text element');
   if (Object.hasOwn(input, 'shapes') && !validShapes(input.shapes, true)) fail('shapes', 'invalid_shapes', 'Invalid published Shape');
   if (Array.isArray(input.canvas?.shapes) && input.canvas.shapes.some(item => !Array.isArray(input.shapes) || !input.shapes.some(shape => shape?.id === item?.id))) fail('canvas.shapes', 'unknown_shape', 'Window refers to an unavailable Shape');
   if (Object.hasOwn(input, 'imageModules') && !validImageModules(input.imageModules, true, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
-    isCellMember: id => Array.isArray(input.cells) && input.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })) fail('imageModules', 'invalid_images', 'Invalid published Image module');
-  if (Array.isArray(input.canvas?.imageModules) && input.canvas.imageModules.some(item => !Array.isArray(input.imageModules) || !input.imageModules.some(image => image?.id === item?.id))) fail('canvas.imageModules', 'unknown_image', 'Window refers to an unavailable Image module');
-  if (Array.isArray(input.canvas?.texts) && input.canvas.texts.some(item => !Array.isArray(input.texts) || !input.texts.some(text => text?.id === item?.id))) fail('canvas.texts', 'unknown_text', 'Window refers to an unavailable Text module');
+    isCellMember: id => Array.isArray(input.cells) && input.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })) fail('imageModules', 'invalid_images', 'Invalid published Image element');
+  if (Array.isArray(input.canvas?.imageModules) && input.canvas.imageModules.some(item => !Array.isArray(input.imageModules) || !input.imageModules.some(image => image?.id === item?.id))) fail('canvas.imageModules', 'unknown_image', 'Window refers to an unavailable Image element');
+  if (Array.isArray(input.canvas?.texts) && input.canvas.texts.some(item => !Array.isArray(input.texts) || !input.texts.some(text => text?.id === item?.id))) fail('canvas.texts', 'unknown_text', 'Window refers to an unavailable Text element');
   if (Object.hasOwn(input, 'cameraPoints') && !validCameraPoints(input.cameraPoints, input, true)) fail('cameraPoints', 'invalid_space_index', 'Invalid published camera points');
   if (Object.hasOwn(input, 'artworkLayers') && !validArtworkLayers(input.artworkLayers, input, true)) fail('artworkLayers', 'invalid_artwork_layers', 'Invalid public artwork order');
   if (Object.hasOwn(input, 'canvasGroups') && !validPublishedCanvasGroups(input.canvasGroups, input)) fail('canvasGroups', 'invalid_space_groups', 'Invalid public Groups or unavailable members');

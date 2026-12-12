@@ -38,10 +38,10 @@ export function editCanvasGroups(store, profileAddress, action) {
     });
     label = action.position === null ? 'Unstack group' : original.position ? 'Move stack' : 'Stack group';
   } else if (action.type === 'ungroup') {
-    groups = groups.filter(group => group !== original); label = 'Ungroup modules';
+    groups = groups.filter(group => group !== original); label = 'Ungroup elements';
   } else throw new Error('Unknown group action.');
   if (groups.some(group => !validCanvasGroupName(group.name))) throw new Error('Choose a group name between 1 and 48 characters.');
-  if (!validCanvasGroups(groups, draft)) throw new Error('Each available module can belong to one group. Remove it from its current group first.');
+  if (!validCanvasGroups(groups, draft)) throw new Error('Each available element can belong to one group. Remove it from its current group first.');
   if (JSON.stringify(groups) === JSON.stringify(draft.canvasGroups || [])) return id;
   if (!store.commitCompletedOperation({ ...draft, canvasGroups: groups }, { expectedGeneration: generation, historyLabel: label }))
     throw new Error('The group could not be saved. Your saved work is unchanged; try again.');

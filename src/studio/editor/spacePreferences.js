@@ -58,7 +58,7 @@ function decodeSpacePreferences(serialized) {
 export function createSpacePreferencesStore({ profile, storage, canSave }) {
   const record = createLocalPreferencesStore({
     key: spacePreferencesStorageKey(profile), storage, canSave, delay: 0,
-    label: 'Space', initializeMissing: true,
+    label: 'canvas', initializeMissing: true,
     initial: normalizeSpacePreferences(null),
     decode: serialized => decodeSpacePreferences(serialized),
   });

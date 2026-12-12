@@ -40,7 +40,7 @@ export default function EditorSettings({ profileAddress: profile, onClose,
         onChange={(checked) => updateSignalSetting(key, checked, profile)} />)}</div>
       {signalProfile === profile && signalPersistenceError && <p role="alert">{signalPersistenceError}</p>}
     </section>}
-    {spacePreferences && <section className="studio__settings-section studio__settings-theme"><header><strong>Space</strong><span>Local to this device</span></header>
+    {spacePreferences && <section className="studio__settings-section studio__settings-theme"><header><strong>Canvas</strong><span>Local to this device</span></header>
       <CheckControl checked={spacePreferences.shortcutSnap} label="Snap to guides"
         onChange={(shortcutSnap) => onSpacePreferencesChange({ shortcutSnap })} />
       <p>Hold Alt while dragging to temporarily skip snapping.</p>
@@ -50,15 +50,15 @@ export default function EditorSettings({ profileAddress: profile, onClose,
       <label><span>Guide spacing</span><input key={spacePreferences.gridSpacing} aria-label="Guide spacing" type="number" min="8" max="512" step="any" defaultValue={spacePreferences.gridSpacing}
         onBlur={event => { const gridSpacing = event.target.valueAsNumber; if (Number.isFinite(gridSpacing) && gridSpacing >= 8 && gridSpacing <= 512) onSpacePreferencesChange({ gridSpacing }); else event.target.value = spacePreferences.gridSpacing; }}
         onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} /></label>
-      <CheckControl checked={spacePreferences.edgeSnap} label="Module edge snapping" onChange={edgeSnap => onSpacePreferencesChange({ edgeSnap })} />
-      <label><span>Space between modules (px)</span><input aria-label="Space between modules" aria-describedby="space-gap-description" type="number" min={0} max={128} value={gap} onChange={event => { const moduleGap = event.target.valueAsNumber; if (Number.isFinite(moduleGap) && moduleGap >= 0 && moduleGap <= 128) onSpacePreferencesChange({ moduleGap }); }} /></label>
-      <svg className="space-gap-preview" viewBox="0 0 320 64" role="img" aria-label={`${gap} pixel spacing between modules`}>
+      <CheckControl checked={spacePreferences.edgeSnap} label="Element edge snapping" onChange={edgeSnap => onSpacePreferencesChange({ edgeSnap })} />
+      <label><span>Space between elements (px)</span><input aria-label="Space between elements" aria-describedby="space-gap-description" type="number" min={0} max={128} value={gap} onChange={event => { const moduleGap = event.target.valueAsNumber; if (Number.isFinite(moduleGap) && moduleGap >= 0 && moduleGap <= 128) onSpacePreferencesChange({ moduleGap }); }} /></label>
+      <svg className="space-gap-preview" viewBox="0 0 320 64" role="img" aria-label={`${gap} pixel spacing between elements`}>
         <rect x={160 - gap / 2 - 64} y="5" width="64" height="30" />
         <rect x={160 + gap / 2} y="5" width="64" height="30" />
         <path d={`M${160 - gap / 2},40v8m0,-4h${gap}m0,-4v8`} />
         <text x="160" y="61">{gap === 0 ? 'Flush join' : `${gap} px`}</text>
       </svg>
-      <p>Local grid patches take priority. Outside patches, nearby module edges can align; a zero gap joins them flush.</p>
+      <p>Local grid patches take priority. Outside patches, nearby element edges can align; a zero gap joins them flush.</p>
       <p id="space-gap-description">Guides show the active edge, grid line or spacing. Pull away to release a snap.</p>
       </>}
     </section>}

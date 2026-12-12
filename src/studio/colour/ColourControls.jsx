@@ -223,7 +223,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
     <div className="ds-colour-panel" data-variant={variant === 'inspector' ? 'inspector' : undefined}>
       {variant === 'inspector' ? <>
         <div className="ds-colour-field" {...pointerEvents} data-pointer-focus={pointerFocus || undefined}
-          role="group" aria-label="Colour saturation and value" aria-roledescription="two-dimensional colour selector" aria-describedby={instructions}
+          role="group" aria-label="Color saturation and value" aria-roledescription="two-dimensional color selector" aria-describedby={instructions}
           aria-disabled={item.locked} tabIndex={item.locked ? -1 : 0} style={{ '--colour-hue': hsvHex(hsv.h, 1, 1) }}
           onPointerDown={event => start(event, 'field')} onKeyDown={event => {
             if (item.locked || !['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -237,7 +237,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
           <span className="ds-colour-field-marker" aria-hidden="true" style={{ '--colour-x': `${hsv.s * 100}%`, '--colour-y': `${(1 - hsv.v) * 100}%` }} />
         </div>
         <div className="ds-colour-hue-strip" {...pointerEvents} data-pointer-focus={pointerFocus || undefined}
-          role="slider" aria-label="Colour hue" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.floor(hsv.h)} aria-valuetext={`${Math.round(hsv.h)} degrees`}
+          role="slider" aria-label="Color hue" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.floor(hsv.h)} aria-valuetext={`${Math.round(hsv.h)} degrees`}
           aria-disabled={item.locked} tabIndex={item.locked ? -1 : 0} onPointerDown={event => start(event, 'hue-strip')} onKeyDown={hueKeyDown}>
           <span aria-hidden="true" style={{ '--colour-x': `${Math.min(hsv.h / 359, 1) * 100}%` }} />
         </div>
@@ -293,7 +293,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
             role="slider"
             tabIndex={item.locked ? -1 : 0}
             aria-disabled={item.locked}
-            aria-label="Colour hue"
+            aria-label="Color hue"
             aria-valuemin={0}
             aria-valuemax={359}
             aria-valuenow={Math.floor(hsv.h)}
@@ -306,8 +306,8 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
             points={trianglePoints}
             fill="transparent"
             role="group"
-            aria-label="Colour triangle"
-            aria-roledescription="two-dimensional colour selector"
+            aria-label="Color triangle"
+            aria-roledescription="two-dimensional color selector"
             aria-describedby={instructions}
             aria-disabled={item.locked}
             tabIndex={item.locked ? -1 : 0}
@@ -372,7 +372,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
       </div>
       </>}
       <span id={instructions} className="ds-colour-instructions">
-        {variant === 'inspector' ? 'Drag or use Left and Right to change saturation; Up and Down change brightness.' : 'Drag or use arrow keys to move between white, colour and black.'} Shift moves faster. Home
+        {variant === 'inspector' ? 'Drag or use Left and Right to change saturation; Up and Down change brightness.' : 'Drag or use arrow keys to move between white, color and black.'} Shift moves faster. Home
         selects white; End selects black. Current colour {item.color.toUpperCase()}. Saturation {Math.round(hsv.s * 100)}%, brightness {Math.round(hsv.v * 100)}%.
       </span>
       {showOpacity && <ColourOpacity key={scopeKey} value={item.opacity} color={item.color} disabled={item.locked}

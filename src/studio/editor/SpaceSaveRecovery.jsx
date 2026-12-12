@@ -15,7 +15,7 @@ export default function SpaceSaveRecovery({
   const recoveries = [
     [layoutPersistence.error, layoutPersistence.retry, 'Save current layout'],
     [editorError, editorPreferences.retry, 'Save current editor preferences'],
-    [spaceError, spacePreferences.retry, 'Save current Space preferences'],
+    [spaceError, spacePreferences.retry, 'Save current canvas preferences'],
   ].filter(([message]) => message);
   const { toolViewportBottom } = useSpaceView();
   // Use the host's measured free viewport, without changing artwork geometry.
