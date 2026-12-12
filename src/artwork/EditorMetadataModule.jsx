@@ -12,11 +12,12 @@ export function MetadataCreator({ creator }) {
   const identity = useProfileIdentity(address);
   const resolved = identity?.status === 'RESOLVED' && identity.isUniversalProfile;
   const name = resolved && identity.name || creator?.name || compact(address) || 'Unknown creator';
-  const href = address ? resolved ? `https://universaleverything.io/${address}`
-    : `https://explorer.lukso.network/address/${address}` : null;
+  // A creator opens on Inscape, where their own published work lives.
+  const href = address ? `/?view=${address}` : null;
   const body = <><i>{resolved ? <ProfileAvatar candidates={identity.profileImageCandidates} url={identity.avatarUrl} fallback={<UserRound />} /> : <UserRound />}</i>
     <span><strong>{name}</strong>{address && <small>{compact(address)}</small>}</span>{href && <ExternalLink />}</>;
-  return href ? <a aria-label={`Open creator ${name}`} href={href} rel="noreferrer" target="_blank">{body}</a> : <div>{body}</div>;
+  if (!href) return <div>{body}</div>;
+  return <a aria-label={`Open creator ${name}`} href={href} rel="noopener" target="_blank">{body}</a>;
 }
 // Read-only presentation shared by the dock, detached Info and Visitor host.
 export function EditorMetadataContent({ dossier }) {
