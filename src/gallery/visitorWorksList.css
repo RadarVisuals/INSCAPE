@@ -83,12 +83,19 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 0 14px;
   color: var(--spread-heading); font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
+.visitor-work-controls-information { grid-column: 1; justify-self: start; display: flex; }
 .visitor-work-controls-points { grid-column: 2; justify-self: center; }
 .visitor-work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 10px; }
 .composition-overview .visitor-work-controls button {
   min-height: 26px; min-width: 26px; padding: 3px; border: 0; border-radius: 50%; background: none;
 }
-.composition-overview .visitor-work-controls button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.composition-overview .visitor-work-controls button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+/* A tap leaves no hover mark behind. */
+@media (hover: none) {
+  .composition-overview .visitor-work-controls button:hover:not(:disabled) { background: none; }
+}
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) { gap: 2px; }
 /* One size and line for every control: the icons and the point rings are all
    drawn the same way. */
@@ -102,7 +109,9 @@
 /* The zoom figure is text, so it stays readable at rest. */
 .composition-overview .visitor-work-controls .composition-explorer-zoom .composition-fit-artwork { color: var(--spread-body); }
 .visitor-work-controls-position { color: var(--spread-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button { color: var(--spread-muted); }
+.composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button,
+.composition-overview .visitor-work-controls .visitor-work-information { color: var(--spread-muted); }
+.composition-overview .visitor-work-controls .visitor-work-information[aria-expanded='true'] { color: var(--spread-heading); }
 .composition-overview .visitor-work-controls :is(.composition-camera-points, .composition-explorer-zoom) button[aria-pressed='true'] { color: var(--spread-heading); }
 
 /* While setting camera points the bottom of the frame is a workspace. */
@@ -175,6 +184,8 @@
   width: 44px; height: 64px; padding: 0; border: 0; background: none; color: var(--spread-heading);
   filter: drop-shadow(0 1px 6px rgb(0 0 0 / .5));
 }
+/* The arrows stay bare: no grey box over the work on hover. */
+.composition-overview button.gallery-step:hover:not(:disabled) { background: none; }
 .gallery-step[data-direction='previous'] { left: 8px; }
 .gallery-step[data-direction='next'] { right: 8px; }
 /* With a mouse, the controls in the frame rest quietly and wake when the
@@ -202,12 +213,15 @@
   .visitor-work-controls-position { display: none; }
   .visitor-work-controls-tools { display: none; }
   .composition-overview[data-published-gallery] .composition-explorer-stage { --work-controls-height: 44px; }
-  .composition-overview[data-published-gallery] .composition-camera-points button { width: 44px; min-height: 44px; }
+  .composition-overview[data-published-gallery] :is(.composition-camera-points button, .visitor-work-information) {
+    width: 44px; min-height: 44px;
+  }
   .composition-overview .visitor-work-card button.visitor-work-card-close { width: 44px; height: 44px; margin: -10px -10px 0 0; }
   .composition-overview[data-published-gallery] .composition-explorer-viewport[data-alone] {
     position: fixed; inset: 0; z-index: 95; height: auto; background: var(--interface-environment);
   }
-  [data-gallery-alone] .visitor-header { visibility: hidden; }
+  [data-gallery-alone] .visitor-header,
+  [data-gallery-alone] .visitor-work-controls { visibility: hidden; }
 }
 /* Sideways, the published work fills the whole screen (useCanvasViewport). */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
