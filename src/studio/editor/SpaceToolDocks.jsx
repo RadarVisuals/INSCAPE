@@ -107,7 +107,7 @@ export default function SpaceToolDocks({
               onKeyDown={event => keyboard(event, visible, tab)}>
               {tab === 'Inspector' ? <SpaceInspectorTitle /> : tab}
             </button>)}
-          </div>, () => close(active), `Close ${active}`)}
+          </div>, () => close(active), active ? `Close ${active}` : `Close ${title}`)}
           <div className="space-dock-slot">
             {group.tabs.map(tab => <div key={tab} className="space-docked-content" role="tabpanel"
               id={`${prefix}-panel-${tab}`} aria-labelledby={`${prefix}-tab-${tab}`}
