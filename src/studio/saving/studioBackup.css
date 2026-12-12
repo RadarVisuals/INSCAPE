@@ -5,3 +5,9 @@
 .studio-backup button, .studio-backup input::file-selector-button { appearance: none; border: 1px solid var(--workflow-border-strong, var(--menu-line-strong)); background: var(--workflow-panel, var(--menu-panel)); color: inherit; font: inherit; cursor: pointer; white-space: normal; min-height: 32px; padding: 6px 10px; text-align: left; }
 .studio-backup button:focus-visible, .studio-backup input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .studio-backup button:disabled { opacity: .5; cursor: default; }
+.studio-backup input[type="file"]::file-selector-button {
+  height: 28px; margin-right: 10px; padding: 0 12px; cursor: pointer;
+  border: 1px solid var(--workflow-border-strong, currentColor); border-radius: var(--editor-control-radius, 6px);
+  color: inherit; background: var(--workflow-hover, transparent); font: inherit;
+}
+.studio-backup input[type="file"]:focus-visible { outline: 2px solid var(--workflow-ink, currentColor); outline-offset: 2px; }
