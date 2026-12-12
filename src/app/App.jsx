@@ -1,5 +1,6 @@
 // src/app/App.jsx
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { focusQuietly } from './focus/quietFocus.js';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
@@ -114,7 +115,7 @@ function App() {
       .find((target) => !target.closest('[inert]') && target.getClientRects().length && !target.disabled);
     // Focus moves for keyboard and screen-reader users, without drawing a ring
     // around the brand on every load.
-    (focusTarget || node).focus({ preventScroll: true, focusVisible: false });
+    focusQuietly(focusTarget || node);
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
 
   const ownerDestinations = connectedProfileAddress ? {

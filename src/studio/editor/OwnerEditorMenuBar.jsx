@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { focusQuietly } from '../../app/focus/quietFocus.js';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
@@ -44,7 +45,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
-  useLayoutEffect(() => { if (focusOnMount) trigger.current?.focus({ preventScroll: true }); }, [focusOnMount]);
+  useLayoutEffect(() => { if (focusOnMount) focusQuietly(trigger.current); }, [focusOnMount]);
   useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
   useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
   const formTrigger = useRef(null);

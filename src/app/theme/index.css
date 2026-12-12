@@ -107,3 +107,6 @@ html, body {
   .application-world,
   .application-interface { transition-duration: 160ms; }
 }
+
+/* Focus placed on load stays quiet until the first key press (see quietFocus.js). */
+[data-quiet-focus]:focus-visible { outline: none !important; box-shadow: none !important; }
