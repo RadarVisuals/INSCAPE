@@ -314,12 +314,6 @@
   .studio-overview .studio-scape-thumbnail { transition: none; }
 }
 
-/* Width and height side by side under the canvas size choice. */
-.studio-scape-tag {
-  flex: none; padding: 2px 8px; border: 1px solid var(--inscape-accent); border-radius: 999px;
-  color: var(--inscape-accent); font-size: 11px; white-space: nowrap;
-}
-
 /* The Profile page exactly as visitors get it, before anything is published. */
 .studio-visitor-preview.visitor-publication {
   --spread-height: 52px; --spread-tab-bar: 0px; z-index: 120; display: flex; flex-direction: column; overflow: hidden; }
