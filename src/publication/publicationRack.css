@@ -24,7 +24,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.publication-rack :is(label, [role=alert], [role=status]) { overflow-wrap: anywhere; }
+.publication-rack :is(label, small, [role=alert], [role=status]) { overflow-wrap: anywhere; }
 .publication-work { display: grid; gap: 4px; margin-block: 10px; }
 .publication-shared { display: block; margin-block: 10px; }
 .publication-rack summary { padding: 8px 0; cursor: pointer; }

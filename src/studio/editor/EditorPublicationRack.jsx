@@ -108,7 +108,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             <label><input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
               onChange={event => setChosenIds(event.target.checked ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />{' '}
               {item.name} · {item.first ? 'First publication' : item.changed ? 'Update' : 'Published'}</label>
-            {item.error && <small>{item.error}</small>}
+            {/* A selected scape's problem shows once, in the message below. */}
+            {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
           </div>)}
           <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
           <label className="publication-shared"><input type="checkbox" checked={publishShared} disabled={sharedRequired}

@@ -46,7 +46,7 @@ function createAssetRegistry() {
       const facts = assetFacts(asset);
       const known = byId.get(facts.id);
       if (!known) byId.set(facts.id, facts);
-      else if (JSON.stringify(known) !== JSON.stringify(facts)) fail(`The work ${facts.id} is described in two different ways. Refresh your Library and publish again.`);
+      else if (JSON.stringify(known) !== JSON.stringify(facts)) fail(`"${facts.name || 'A work'}" is described in two different ways in this scape.`);
       return { id: facts.id, media: clone(asset.media) };
     },
     list: () => [...byId.values()],
