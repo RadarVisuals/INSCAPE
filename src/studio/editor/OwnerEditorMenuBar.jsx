@@ -14,7 +14,7 @@ import './editorMenuBar.css';
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
-export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions,
+export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish,
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
   const cells = useEditorCells();
@@ -112,7 +112,10 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}
         <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
       </div>
-      <EditorHeaderActions key={activeId} onScapes={onManageCompositions && (() => perform(onManageCompositions))} {...{ saveState, publicationState, dirty, onPreview, blocked }} />
+      <EditorHeaderActions key={activeId}
+        onScapes={onManageCompositions && (() => perform(onManageCompositions))}
+        onPublish={onPublish && (() => perform(onPublish))}
+        {...{ saveState, publicationState, dirty, onPreview, blocked }} />
     </header>
     {(form || error) && <div className="editor-menu-feedback">
       {form === 'delete' && <section role="alertdialog" aria-label="Delete this draft" aria-describedby="delete-canvas-question" className="editor-menu-form"

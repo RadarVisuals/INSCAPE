@@ -14,6 +14,15 @@
 .editor-header-actions button { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; padding: 0 6px; border-radius: var(--editor-control-radius); }
 .editor-header-actions svg { width: 15px; height: 15px; flex: none; stroke-width: 1.6; }
 .editor-header-actions button:disabled { opacity: .42; cursor: default; }
+.editor-header-actions .studio-header-tools { display: flex; }
+.editor-header-actions :is(.editor-scapes-button, .editor-publish-button) {
+  gap: 6px; padding: 0 10px; color: inherit; font: 500 12px/1 var(--font-interface); cursor: pointer;
+  background: transparent; border: 1px solid var(--editor-line);
+}
+.editor-header-actions :is(.editor-scapes-button, .editor-publish-button):not(:disabled):hover { background: var(--editor-field); }
+.editor-header-actions :is(.editor-scapes-button, .editor-publish-button):focus-visible {
+  outline: 2px solid var(--editor-accent); outline-offset: 1px;
+}
 .editor-save-status { display: grid; justify-items: end; padding-inline: 4px; color: var(--editor-ink); font-size: 11px; line-height: 1.15; }
 .editor-save-status span:first-child { display: inline-flex; align-items: center; gap: 3px; }
 .editor-save-status span + span { color: var(--editor-muted); font-size: 10px; }

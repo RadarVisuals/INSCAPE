@@ -71,9 +71,10 @@ export default function useApplicationNavigation(authority) {
     const next = { kind: 'profile', address: current.current.address, canvas: true };
     navigate(next, { replace: true, worksParent: window.history.state?.inscapeWorksParent });
   }, [navigate]);
-  const manageCompositions = useCallback(address => {
+  const manageCompositions = useCallback((address, { reviewPublication = false } = {}) => {
     const normalized = normalizeProfileAddress(address);
-    if (normalized) navigate({ kind: 'profile', address: normalized, canvas: true });
+    if (!normalized) return;
+    navigate({ kind: 'profile', address: normalized, canvas: true, ...(reviewPublication && { reviewPublication: true }) });
   }, [navigate]);
   const openCuration = useCallback(address => {
     const normalized = normalizeProfileAddress(address);

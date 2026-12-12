@@ -136,6 +136,9 @@ function App() {
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
             onOpenGallery={() => navigation.openCanvas(viewedProfileAddress)}
             onManageCompositions={() => navigation.manageCompositions(viewedProfileAddress)}
+            onPublishScapes={ownViewedProfile
+              ? () => navigation.manageCompositions(viewedProfileAddress, { reviewPublication: true })
+              : undefined}
             initialPublicationReview={navigation.route.reviewPublication === true && navigation.route.address === publicationAddress}
             onPublicationReviewOpened={navigation.consumePublicationReview}
             initialNew={destination.newComposition === true}

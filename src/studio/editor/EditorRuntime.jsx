@@ -67,6 +67,7 @@ export function SpaceSession({
   ownerDestinations,
   returnLabel = 'Gallery',
   onOpenCompositionOverview,
+  onPublishScapes,
   profileAddress,
   publishedResolution,
   reviewStorage,
@@ -198,6 +199,7 @@ export function SpaceSession({
     setNotice,
   });
   const showCompositionOverview = afterSave(onOpenCompositionOverview);
+  const publishScapes = afterSave(onPublishScapes);
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
       saveBeforeDeparture();
@@ -398,6 +400,7 @@ export function SpaceSession({
                         }
                         onReturnToWorks={afterSave(onReturnToWorks) || showCompositionOverview}
                         onManageCompositions={showCompositionOverview}
+                        onPublish={publishScapes}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
                         saveState={saveState}
