@@ -27,6 +27,8 @@ export function StudioHeaderTools({ onStudio, studioMenu, children }) {
   </div>;
 }
 
+const VERSION = typeof __INSCAPE_VERSION__ !== 'undefined' ? String(__INSCAPE_VERSION__) : 'development';
+
 export function WorkspaceBrand({ trigger, current, destinations, groups, editorActions = [], onPanel, onSearch, blocked,
   onOpen, onError }) {
   const [menu, setMenu] = useState(null);
@@ -67,6 +69,8 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
     ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }) })
       .map(([id, label], index) => ({ id, label, section: index === 0 ? 'More' : undefined,
         disabled: !onPanel, run: source => onPanel(id, source) })),
+    // Which code this is, so a maker can tell an old checkout from the current one.
+    { id: 'version', label: VERSION, section: 'Version', disabled: true },
   ];
   return <><button type="button" ref={trigger} className="workspace-brand" aria-label="Inscape menu" title="Inscape menu"
     aria-haspopup="menu" aria-expanded={Boolean(menu)} data-studio-panel-trigger

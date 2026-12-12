@@ -37,3 +37,10 @@ test('release identity is injected from bounded deployment commit sources', () =
   assert.match(vite, /__INSCAPE_RELEASE_COMMIT__/u);
   assert.doesNotMatch(vite, /exec(?:File|Sync)?\(/u);
 });
+
+test('the version label names the branch and short commit', async () => {
+  const { resolveVersionLabel } = await import('../../../vite.config.js');
+  assert.equal(resolveVersionLabel({ BRANCH: 'main', COMMIT_REF: 'a773a679a3f9d66a873095e5ebdef6b5e00bb907' }), 'main · a773a67');
+  assert.equal(resolveVersionLabel({}, () => ({ branch: 'main', commit: 'b200030a8ab8ac9c7ce868eee49a4da53bb4a1f5' })), 'main · b200030');
+  assert.equal(resolveVersionLabel({}, () => { throw new Error('no checkout'); }), 'development');
+});
