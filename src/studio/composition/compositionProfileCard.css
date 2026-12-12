@@ -28,7 +28,9 @@
   font-family: var(--card-heading-font, inherit);
   font-size: calc(clamp(16px, 11cqmin, 76px) * var(--name-scale, 1)); line-height: 1.12; letter-spacing: -.0323em; font-weight: 400;
 }
+/* The tile's own ink, not the visitor page's theme colour for the role. */
 .composition-profile-card .visitor-role {
+  color: var(--ink);
   padding-top: 3.2cqmin; font-size: calc(clamp(12px, 4.8cqmin, 26px) * var(--text-scale, 1)); line-height: 1.3; font-weight: 500;
 }
 /* The maker's marks: a small logo above the name, a wordmark in its place. */
