@@ -4,7 +4,10 @@ import { PROFILE_TILE_SIZE, PICTURE_ZOOM, profileTileLayout, profilePicture } fr
 const LOGO_PLACES = [
   { value: 'above', label: 'Above the name' },
   { value: 'beside', label: 'Beside the name' },
-  { value: 'corner', label: 'Tile corner' },
+  { value: 'top-left', label: 'Top left corner' },
+  { value: 'corner', label: 'Top right corner' },
+  { value: 'bottom-left', label: 'Bottom left corner' },
+  { value: 'bottom-right', label: 'Bottom right corner' },
   { value: 'hidden', label: 'Hidden' },
 ];
 const VERTICAL = [

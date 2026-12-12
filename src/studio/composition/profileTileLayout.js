@@ -19,7 +19,8 @@ export function isValidProfilePicture(value) {
 }
 export const profilePicture = cell => cell?.picture || DEFAULT_PROFILE_PICTURE;
 
-export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'hidden'];
+// 'corner' is the top right corner; the other corners name themselves.
+export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'top-left', 'bottom-left', 'bottom-right', 'hidden'];
 export const PROFILE_TILE_SIZE = Object.freeze({ min: 50, max: 200 });
 
 export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
