@@ -49,14 +49,32 @@ export function resizeSpaceWindow(frame, edge, delta, minimum, bounds, snap) {
     if (!delta[axis]) continue;
     const reverse = edge.includes(before);
     if (!reverse && !edge.includes(after)) continue;
+    const direction = reverse ? -1 : 1;
     const anchor = frame[start] + (reverse ? frame[key] : 0);
     const moving = frame[start] + (reverse ? 0 : frame[key]) + delta[axis];
-    const snapped = snap?.(axis, reverse ? start : end, moving) ?? moving;
+    const side = reverse ? start : end;
+    const sizeAt = value => (value - anchor) * direction;
+    let snapped = snap?.(axis, side, moving) ?? moving;
+    if (snap && sizeAt(snapped) < minimum[key]) {
+      snapped = snapOutside(value => snap(axis, side, value), anchor, direction, minimum[key]) ?? snapped;
+    }
     const available = Math.max(1, reverse ? anchor - bounds[start] : bounds[end] - anchor);
-    next[key] = Math.min(available, Math.max(Math.min(minimum[key], available), reverse ? anchor - snapped : snapped - anchor));
+    const smallest = Math.min(minimum[key], available);
+    next[key] = Math.min(available, Math.max(smallest, sizeAt(snapped)));
     next[start] = reverse ? anchor - next[key] : anchor;
   }
   return next;
+}
+
+// Below the minimum size the nearest grid line is too close to the anchor.
+// Find the first line beyond the minimum, so the edge still lands on the grid.
+// Probing with growing distances works for any grid spacing and zoom.
+function snapOutside(snap, anchor, direction, minimum) {
+  for (let reach = 0; reach <= 4096; reach = reach ? reach * 2 : 1) {
+    const value = snap(anchor + direction * (minimum + reach));
+    if (value !== null && value !== undefined && (value - anchor) * direction >= minimum) return value;
+  }
+  return null;
 }
 
 export function clampEditorWindowPosition(position, size, viewport, margin = 8) {

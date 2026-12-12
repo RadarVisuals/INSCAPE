@@ -38,13 +38,15 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const screen = imageWindowGeometry(currentPosition, { width, height }, camera, offset);
   const placement = useSpacePlacement(node, placementModule, camera.scale, true, screen);
   const latest = useRef(null);
-  latest.current = { placement, areaBounds };
+  latest.current = { placement, areaBounds, currentPosition };
   // A single selected Image delegates its corner geometry back to Image. The
   // Space still owns selection preview and the shared atomic commit.
   const registeredResizeTarget = useMemo(() => resizeTarget && { ...resizeTarget,
     resizeCorner: (frame, edge, delta, bypass) => {
       const next = resizeImageGeometry(frame, frame, edge, delta,
-        (axis, side, value) => latest.current.placement.edge(axis, side, value, frame, bypass), latest.current.areaBounds, resizeTarget);
+        // Snap against the frame on screen now, as the Image's own resize does.
+        (axis, side, value) => latest.current.placement.edge(axis, side, value, latest.current.currentPosition, bypass),
+        latest.current.areaBounds, resizeTarget);
       return { ...next.position, ...next.size };
     },
   }, [resizeTarget]);
@@ -121,15 +123,19 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const key = (event, kind, edge) => {
     if (gesture.current || suspended || kind === 'move' && !movable || event.target !== event.currentTarget || !event.key.startsWith('Arrow')) return;
     event.preventDefault(); event.stopPropagation();
-    const step = event.shiftKey ? 10 : 1;
-    const dx = event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0;
-    const dy = event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0;
+    // With the grid on, a small nudge would snap straight back to the same
+    // line. Step one grid cell instead, as Text and Shape windows do.
+    const gridStep = placementModule && !event.altKey ? placement.step() : 0;
+    const step = gridStep || (event.shiftKey ? 10 : 1) / camera.scale;
+    const resizeStep = gridStep || (event.shiftKey ? 10 : 1);
+    const direction = (forward, backward) => event.key === forward ? 1 : event.key === backward ? -1 : 0;
+    const x = direction('ArrowRight', 'ArrowLeft'), y = direction('ArrowDown', 'ArrowUp');
     placement.begin(event);
     if (kind === 'move') {
       const commitMove = onBeginMove();
-      commitMove(placedPosition({ left: position.left + dx / camera.scale, top: position.top + dy / camera.scale }, event.altKey));
+      commitMove(placedPosition({ left: position.left + x * step, top: position.top + y * step }, event.altKey));
     } else {
-      const next = resizeTo({ position, size }, edge, { x: dx, y: dy }, event.altKey);
+      const next = resizeTo({ position, size }, edge, { x: x * resizeStep, y: y * resizeStep }, event.altKey);
       onResize(next.size, next.position);
     }
     placement.finish();
