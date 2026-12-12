@@ -45,13 +45,12 @@ export default function CanvasArea({ hostRef }) {
       const radius = Math.min((colors.current?.frameRadius || 0) * scale, frameWidth / 2, frameHeight / 2);
       const framePath = context => context.roundRect(left, top, frameWidth, frameHeight, radius);
       ctx.setTransform(density, 0, 0, density, 0, 0); ctx.clearRect(0, 0, width, height);
+      // A scape's page colour fills inside and outside the frame alike. One fill
+      // avoids the faint seam two anti-aliased fills leave along the edge.
+      ctx.fillStyle = colors.current?.backgroundColor || palette.current.surface;
       ctx.beginPath(); ctx.rect(0, 0, width, height);
-      framePath(ctx);
-      ctx.fillStyle = colors.current?.backgroundColor || palette.current.surface; ctx.fill('evenodd');
-      if (colors.current) {
-        ctx.fillStyle = colors.current.backgroundColor || palette.current.surface;
-        ctx.beginPath(); framePath(ctx); ctx.fill();
-      }
+      if (!colors.current) framePath(ctx);
+      ctx.fill('evenodd');
       if (frameVisible.current && !colors.current) {
         ctx.strokeStyle = palette.current.edge; ctx.lineWidth = 1 / density;
         ctx.strokeRect(left, top, currentArea.current.width * scale, currentArea.current.height * scale);
