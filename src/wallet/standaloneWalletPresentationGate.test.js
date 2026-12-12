@@ -7,7 +7,8 @@ const appSource = readFileSync(new URL('../app/App.jsx', import.meta.url), 'utf8
 const walletSource = readFileSync(new URL('../app/useStandaloneWallet.js', import.meta.url), 'utf8');
 
 test('standalone sign-in reports an explicit modal close signal', () => {
-  assert.match(sessionSource, /onClose: \(\) => onSignInClose\?\.\(\)/);
+  assert.match(sessionSource, /onClose: \(\) => \{\n\s*cancelAbandonedSignIn\(connector\.wagmiConfig\)/);
+  assert.match(sessionSource, /onClose: \(\) => \{[^}]*onSignInClose\?\.\(\);/);
   assert.doesNotMatch(sessionSource, /onConnect: .*onSignInClose/);
 });
 

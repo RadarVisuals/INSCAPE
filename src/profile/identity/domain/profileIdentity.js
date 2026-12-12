@@ -80,6 +80,11 @@ function normalizeLinks(links, options) {
   return normalized;
 }
 
+// A profile without a name is shown by its address, shortened with an ellipsis.
+export function shortProfileAddress(address) {
+  return `${address.slice(0, 6)}\u2026${address.slice(-4)}`;
+}
+
 export function createProfileIdentity(address, overrides = {}) {
   const normalizedAddress = normalizeProfileAddress(address);
   if (!normalizedAddress) throw new TypeError('A valid address is required');

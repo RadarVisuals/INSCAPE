@@ -3,6 +3,14 @@ import { createPortal } from 'react-dom';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { ArtworkPreparation } from '../artwork/ArtworkPreparation.jsx';
 
+// Without a chosen thumbnail crop a card shows the whole scape at its own
+// proportions; a wide scape is never cut to a square.
+function cardStyle(item) {
+  const { width, height } = item.model.area;
+  if (item.thumbnailCrop || !(width > 0 && height > 0)) return undefined;
+  return { '--card-aspect': width / height };
+}
+
 // A Gallery card only shows its scape: View, and About when there is text.
 export default function CompositionOverviewCard({ item, selected, visible, onOpen, revealed, onReveal }) {
   const host = useRef(null);
@@ -28,7 +36,7 @@ export default function CompositionOverviewCard({ item, selected, visible, onOpe
     onOpen(item.id, event.currentTarget);
   };
   return <article className="composition-overview-card" ref={host} data-revealed={revealed || undefined} data-card-id={item.id}
-    onPointerLeave={hideInformation}
+    style={cardStyle(item)} onPointerLeave={hideInformation}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setInformation(false); }}>
     {visible && <ArtworkPreparation.Provider value={preparationStatus}>
       <CompositionOverviewPreview model={item.model} name={item.name} thumbnail crop={item.thumbnailCrop} />
@@ -46,5 +54,6 @@ export default function CompositionOverviewCard({ item, selected, visible, onOpe
       {information && item.introduction && <div className="composition-overview-card-information"><p>{item.introduction}</p></div>}
     </div>
     <div className="composition-overview-artwork-recovery" ref={setRecoveryHost} />
+    <p className="composition-overview-card-caption" aria-hidden="true">{item.name}</p>
   </article>;
 }

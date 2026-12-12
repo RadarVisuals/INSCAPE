@@ -146,7 +146,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         const room = fill ? 0 : Math.max(40, Math.min(next.width, next.height) * .09);
         const across = (next.width - 2 * room) / area.width, upright = (next.height - 2 * room) / area.height;
         const scale = fill ? Math.max(next.width / area.width, next.height / area.height) : Math.min(across, upright);
-        commit(cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale));
+        const home = cameraPointCamera(area, { ...next, left: 0, top: 0 }, scale, 0, scale);
+        // A panorama is read from its beginning: it opens at the left edge.
+        commit(fill ? { ...home, offset: { ...home.offset, x: -area.left * scale } } : home);
         return;
       }
       const region = fitTarget.current === 'all' ? latest.current.area : latest.current.destinations.find(item => item.id === fitTarget.current)?.view;
