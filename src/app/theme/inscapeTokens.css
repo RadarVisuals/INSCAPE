@@ -38,7 +38,7 @@
   --editor-muted: color-mix(in srgb, var(--editor-ink) 76%, var(--editor-panel));
   --editor-field: color-mix(in srgb, var(--editor-ink) 11%, var(--editor-panel));
   --editor-menu-face: color-mix(in srgb, var(--editor-ink) 8%, var(--editor-panel));
-  --editor-menu-heading: color-mix(in srgb, #468edc 50%, var(--editor-ink));
+  --editor-menu-heading: color-mix(in srgb, var(--inscape-accent) 50%, var(--editor-ink));
   --editor-menu-edge: color-mix(in srgb, var(--editor-ink) 56%, var(--editor-panel));
   --editor-menu-shadow: 0 2px 5px rgb(0 0 0 / .22), 0 8px 18px rgb(0 0 0 / .24);
   --editor-header-control: var(--editor-field);

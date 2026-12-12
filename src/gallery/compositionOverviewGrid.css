@@ -98,7 +98,7 @@
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
 .composition-overview[data-visitor-header] .composition-overview-card-title {
-  font-weight: 480;
+  font-weight: 500;
 }
 
 .composition-overview[data-visitor-header] [data-card-size="1"] .composition-overview-card-reveal {

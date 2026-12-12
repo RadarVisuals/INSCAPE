@@ -30,7 +30,7 @@
   color: var(--spread-heading); background: #242424;
   background-image: linear-gradient(var(--field-tint), var(--field-tint)), var(--spread-field);
   background-position: center; background-size: cover; background-repeat: no-repeat; background-attachment: fixed;
-  font: 425 16px/1.5 'Visitor Google Sans', Arial, sans-serif;
+  font: 400 16px/1.5 'Visitor Google Sans', Arial, sans-serif;
 }
 [data-interface-theme='light'] .visitor-publication {
   --spread-heading: #292927; --spread-body: #292927; --spread-role: #393935;
@@ -87,7 +87,7 @@
 .visitor-header {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px;
   border: 0; background: transparent; color: var(--spread-active, var(--color-text-primary));
-  font: 450 13px/1.3 var(--font-interface);
+  font: 400 13px/1.3 var(--font-interface);
 }
 .visitor-navigation { display: flex; align-items: center; gap: clamp(16px, 3vw, 64px); min-width: 0; }
 .visitor-navigation .visitor-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -123,7 +123,7 @@
 .visitor-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .visitor-signature, .visitor-breadcrumb, .visitor-tools { display: flex; align-items: center; min-width: 0; }
 .visitor-signature { gap: 28px; }
-.visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 450; }
+.visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 400; }
 .visitor-breadcrumb > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .visitor-avatar, .visitor-account-avatar { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; overflow: hidden; background: var(--spread-panel, var(--interface-panel)); }
 .visitor-avatar img, .visitor-account-avatar img, .visitor-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -164,7 +164,7 @@
 .visitor-copy h1, .visitor-copy p { margin: 0; }
 .visitor-role { letter-spacing: -.016em; color: var(--spread-role); }
 .visitor-statement p { white-space: pre-line; }
-.visitor-statement p + p { margin-top: .727em; color: var(--spread-secondary); font-weight: 405; }
+.visitor-statement p + p { margin-top: .727em; color: var(--spread-secondary); font-weight: 400; }
 .visitor-tags { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35em .7em; padding: 0; margin: 0; list-style: none; color: var(--spread-muted); font-size: clamp(14px,1vw,19px); line-height: 1.56; }
 .visitor-contacts { margin-top: min(4.1875vw,80px); display: flex; gap: 1.1em 1.8em; flex-wrap: wrap; font-size: clamp(13px,.875vw,17px); line-height: 1.7; }
 .visitor-contacts a { color: var(--spread-contact); text-decoration: none; }
@@ -196,8 +196,8 @@
 .visitor-profile-card .visitor-portrait { align-self: end; border-radius: 7px 0 0 7px; }
 .visitor-profile-card .visitor-copy { padding: 2cqw 0; color: var(--card-heading); }
 .visitor-profile-card .visitor-copy header { min-height: 0; }
-.visitor-profile-card .visitor-copy h1 { margin: 0; font-size: clamp(42px, 6.078cqw, 62px); line-height: 1.194; letter-spacing: -.0323em; font-weight: 435; }
-.visitor-profile-card .visitor-role { padding-top: .98cqw; font-size: clamp(17px, 2.157cqw, 22px); line-height: 1.36; font-weight: 430; }
+.visitor-profile-card .visitor-copy h1 { margin: 0; font-size: clamp(42px, 6.078cqw, 62px); line-height: 1.194; letter-spacing: -.0323em; font-weight: 400; }
+.visitor-profile-card .visitor-role { padding-top: .98cqw; font-size: clamp(17px, 2.157cqw, 22px); line-height: 1.36; font-weight: 400; }
 .visitor-profile-card .visitor-logo { display: block; width: clamp(28px, 4cqw, 44px); aspect-ratio: 1; margin-bottom: 1.6cqw; }
 .visitor-profile-card .visitor-wordmark { display: block; height: clamp(40px, 5.6cqw, 60px); }
 .visitor-profile-card :is(.visitor-logo, .visitor-wordmark) img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: left center; }
@@ -207,7 +207,7 @@
 .visitor-profile-card .visitor-aliases a { color: inherit; }
 .visitor-profile-card .visitor-statement {
   min-height: 0; max-width: 52.55cqw; padding: 0; font-size: clamp(16px, 1.863cqw, 19px);
-  line-height: 1.474; letter-spacing: normal; font-weight: 405; color: inherit;
+  line-height: 1.474; letter-spacing: normal; font-weight: 400; color: inherit;
 }
 .visitor-profile-card .visitor-statement::before {
   display: block; content: ''; width: 5.1cqw; height: 1px; background: currentColor; opacity: .55; margin: 2.16cqw 0 2.55cqw;

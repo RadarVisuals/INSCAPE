@@ -35,7 +35,7 @@
 @media (prefers-reduced-motion: reduce) { .strip-drawer:popover-open { animation: none; } }
 .strip-drawer header { display: flex; align-items: center; gap: 8px; }
 .strip-drawer header { justify-content: space-between; padding-inline: 4px; }
-.strip-drawer header strong { font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.strip-drawer header strong { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .strip-drawer :is(button,a) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; font: inherit; color: inherit; }
 .strip-drawer :is(button:enabled,a,summary):is(:hover,:focus-visible) {
   background: var(--tactile-selected); color: var(--tactile-selected-ink); text-decoration: none;
