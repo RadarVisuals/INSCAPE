@@ -1,5 +1,10 @@
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
-import { editCellSlides } from './cellSlides.js';
+import { editCellSlides, assignSlide, setCellCaption, slideCount, slideOf } from './cellSlides.js';
+import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, pruneCellMembers } from './compositionEditorDocument.js';
+import { projectCompositionCellMembers } from './editorCellGeometry.js';
+import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
+import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
+import { backgroundsBehindContents } from './compositionLayerOrder.js';
 
 // Ready-made starts for a maker's page. Each cell sits on a 12 × 8 grid as
 // [column, row, columns wide, rows high, role, name, colour]. Roles:
@@ -74,23 +79,127 @@ export function starterLayout(starter) {
 export function applyCompositionStarter(value, id) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
-  let next = placeCompositionLayout(value, starterLayout(starter), starter);
-  const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index]]));
-  next = { ...next, ...starter.page, showFrame: false,
-    cells: next.cells.map(cell => {
-      const { tile: _tile, ...rest } = cell;
-      return { ...rest, radius: starter.radius, ...(roles.get(cell.id)[4] === 'card' && { tile: 'profile' }) };
-    }),
-    shapes: next.shapes.map(shape => {
-      const role = roles.get(shape.id);
-      if (!role) return shape;
-      const [, , , , kind, name, color] = role;
-      const painted = kind === 'card' || kind === 'empty' ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
-      return { ...shape, name, ...painted };
-    }) };
-  const [first, ...others] = next.cells.filter(cell => roles.get(cell.id)[4] === 'swipe');
-  if (first && !first.slides) next = { ...next, cells: next.cells.map(cell => cell === first
-    ? { ...cell, slides: Array.from({ length: SWIPE_PAGES - 1 }, () => []) } : cell) };
+  const { emptied, works } = takeWorks(value);
+  let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
+  const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
+  next = styleStarterCells(next, starter, roles);
+  next = linkSwipeCells(next, roles);
+  return worksInFront(value, placeWorks(next, works, roles));
+}
+
+// New cells join the layer order behind the works they hold.
+function worksInFront(previous, value) {
+  const next = reconcileArtworkLayers(previous, value);
+  if (!Array.isArray(next.artworkLayers)) return next;
+  return { ...next, artworkLayers: backgroundsBehindContents(next.artworkLayers, next.cells) };
+}
+
+function styleStarterCells(value, starter, roles) {
+  const names = new Map(value.cells.map((cell, index) => [cell.id, starter.cells[index]]));
+  const cells = value.cells.map(cell => {
+    const { tile: _tile, ...rest } = cell;
+    const card = roles.get(cell.id) === 'card';
+    return { ...rest, radius: starter.radius, ...(card && { tile: 'profile' }) };
+  });
+  const shapes = value.shapes.map(shape => {
+    const role = names.get(shape.id);
+    if (!role) return shape;
+    const [, , , , kind, name, color] = role;
+    const hidden = kind === 'card' || kind === 'empty';
+    const painted = hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
+    return { ...shape, name, ...painted };
+  });
+  return { ...value, ...starter.page, showFrame: false, cells, shapes };
+}
+
+function linkSwipeCells(value, roles) {
+  const [first, ...others] = value.cells.filter(cell => roles.get(cell.id) === 'swipe');
+  if (!first) return value;
+  const pages = Array.from({ length: SWIPE_PAGES - 1 }, () => []);
+  let next = { ...value, cells: value.cells.map(cell => cell === first ? { ...cell, slides: pages } : cell) };
   for (const other of others) next = editCellSlides(next, other.id, 'link', first.id);
   return next;
+}
+
+// Works already on the page move along with a new template: every page of a
+// cell, and every loose image, becomes one work for a work cell.
+function takeWorks(value) {
+  const contained = new Set(value.cells.flatMap(cell => cell.members));
+  const locked = new Set(value.canvas.lockedLayerIds || []);
+  const fromCells = value.cells.flatMap(cell => cellWorks(value, cell));
+  const loose = value.imageModules
+    .filter(image => !contained.has(image.id) && !locked.has(image.id))
+    .map(image => ({ members: [image.id], frames: { [image.id]: compositionModuleWindow(value, image.id) } }))
+    .filter(work => work.frames[work.members[0]]);
+  const cells = value.cells.map(emptyCell);
+  return { emptied: { ...value, cells }, works: [...fromCells, ...loose] };
+}
+
+function cellWorks(value, cell) {
+  const from = compositionModuleWindow(value, cell.id);
+  const pages = Array.from({ length: slideCount(cell) }, (_, page) => page);
+  return pages.map(page => {
+    const members = cell.members.filter(id => slideOf(cell, id) === page);
+    const inPage = list => (list || []).filter(id => members.includes(id));
+    const frames = Object.fromEntries(members.map(id => [id, compositionModuleWindow(value, id)]));
+    const anchors = (cell.memberAnchors || []).filter(anchor => anchor.members.every(id => members.includes(id)));
+    return { members, frames, from, anchors, fitText: inPage(cell.fitText),
+      lockedMembers: inPage(cell.lockedMembers), caption: cell.captions?.[page] || '' };
+  }).filter(work => work.members.length);
+}
+
+function emptyCell(cell) {
+  const { slides: _slides, captions: _captions, swipeLink: _link, swipeDirection: _direction, ...rest } = pruneCellMembers(cell, new Set());
+  return rest;
+}
+
+// Fill the first page of every work cell, then their other pages, and only
+// then add pages to the first work cell. The profile card never takes a work.
+function placeWorks(value, works, roles) {
+  const targets = value.cells.filter(cell => ['image', 'swipe'].includes(roles.get(cell.id)));
+  if (works.length && !targets.length) throw new Error('This template has no place for your works.');
+  const slots = targets.flatMap((cell, order) => Array.from({ length: slideCount(cell) }, (_, page) => ({ id: cell.id, page, order })))
+    .sort((a, b) => a.page - b.page || a.order - b.order);
+  let next = value;
+  works.forEach((work, index) => {
+    let slot = slots[index];
+    if (!slot) {
+      next = editCellSlides(next, targets[0].id, 'add');
+      slot = { id: targets[0].id, page: slideCount(next.cells.find(cell => cell.id === targets[0].id)) - 1 };
+    }
+    next = placeWork(next, slot, work);
+  });
+  return next;
+}
+
+function placeWork(value, { id, page }, work) {
+  const join = (list, more) => more?.length ? { [list]: [...(cell[list] || []), ...more] } : {};
+  const cell = value.cells.find(item => item.id === id);
+  const joined = { ...cell, members: [...cell.members, ...work.members],
+    ...join('memberAnchors', work.anchors), ...join('fitText', work.fitText), ...join('lockedMembers', work.lockedMembers) };
+  let next = { ...value, cells: value.cells.map(item => item === cell ? assignSlide(joined, work.members, page) : item) };
+  const frames = workFrames(compositionModuleWindow(next, id), work);
+  for (const member of work.members) next = withCompositionModuleWindow(next, member, frames[member]);
+  return work.caption ? setCellCaption(next, id, page, work.caption) : next;
+}
+
+// A work from a cell keeps its place within the cell; a loose work, or one
+// that would become too small, fits whole in the middle of its new cell.
+function workFrames(frame, work) {
+  if (work.from) {
+    const cell = { fitText: work.fitText, memberAnchors: work.anchors };
+    const projected = projectCompositionCellMembers(work.from, frame, work.frames, cell, { moveContents: true });
+    if (Object.entries(projected).every(([id, content]) => !compositionModuleSizeReason(id, content))) return projected;
+  }
+  return fitInside(frame, work.frames);
+}
+
+function fitInside(frame, frames) {
+  const bounds = spaceSelectionBounds(Object.values(frames));
+  const scale = Math.min(frame.width / bounds.width, frame.height / bounds.height);
+  const left = frame.left + (frame.width - bounds.width * scale) / 2;
+  const top = frame.top + (frame.height - bounds.height * scale) / 2;
+  return Object.fromEntries(Object.entries(frames).map(([id, item]) => [id, {
+    left: left + (item.left - bounds.left) * scale, top: top + (item.top - bounds.top) * scale,
+    width: item.width * scale, height: item.height * scale }]));
 }
