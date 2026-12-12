@@ -183,7 +183,7 @@ function App() {
       >
       <StartupDestinationContext.Provider key={`${destination.kind}:${viewedProfileAddress || ''}`} value={onDestinationReady}>
       <StartupDestinationBoundary>
-        {authorityLifecycleStatus === 'complete' && initializationError && <AlphaSupportPanel compact
+        {authorityLifecycleStatus === 'complete' && initializationError && destination.kind !== 'public' && <AlphaSupportPanel compact
           code={ALPHA_SUPPORT_CODES.AUTHORITY_INITIALIZATION_FAILED} phase="OWNER_AUTHORITY"
           providerCategory="UP_PROVIDER" profileAddress={viewedProfileAddress} routeClass="AUTHORITY_ENTRY"
            />}
