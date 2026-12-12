@@ -49,16 +49,34 @@ function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) 
   </>;
 }
 // One short line per tile: its link, or the caption under the current slide.
+// Clicking away keeps what was typed; Escape leaves the line as it was.
 function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave }) {
-  const save = (event, text) => { if (onSave(text)) event.currentTarget.closest('[popover]')?.hidePopover(); };
+  const typed = useRef(null);
+  const save = (event, text) => {
+    typed.current = null;
+    if (onSave(text)) event.currentTarget.closest('[popover]')?.hidePopover();
+  };
+  const keepTyped = () => {
+    const text = typed.current;
+    typed.current = null;
+    if (text !== null && text !== (value || '')) onSave(text);
+  };
+  // Selecting another cell removes the popover without closing it first.
+  const latest = useRef(keepTyped);
+  latest.current = keepTyped;
+  useEffect(() => () => latest.current(), []);
   return <EditorToolbarPopover label={label} disabled={disabled} className={value ? 'is-active' : ''}
-    trigger={<Icon aria-hidden="true" />}>
-    <form className="composition-bento-link-form" onSubmit={event => {
-      event.preventDefault(); save(event, new FormData(event.currentTarget).get('text'));
-    }}>
+    trigger={<Icon aria-hidden="true" />} onClose={keepTyped}>
+    <form className="composition-bento-link-form"
+      onKeyDown={event => { if (event.key === 'Escape') typed.current = null; }}
+      onSubmit={event => {
+        event.preventDefault();
+        save(event, new FormData(event.currentTarget).get('text'));
+      }}>
       <strong>{title}</strong>
       <input aria-label={title} name="text" type="text" inputMode={inputMode} maxLength={maxLength}
-        defaultValue={value || ''} placeholder={placeholder} autoFocus />
+        defaultValue={value || ''} placeholder={placeholder} autoFocus
+        onChange={event => { typed.current = event.currentTarget.value; }} />
       <div className="composition-bento-link-actions">
         {value && <button type="button" className="workflow-tactile-control" onClick={event => save(event, '')}>Remove</button>}
         <button type="submit" className="workflow-tactile-control">Save</button>
