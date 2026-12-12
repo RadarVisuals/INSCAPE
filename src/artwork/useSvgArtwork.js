@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { isSafeOnchainSvgDataUri } from '../library/data/onchainDataUri.js';
 
 // Detection belongs here for both ordinary rendering and transitions that must
 // wait for the right renderer (extensionless IPFS URLs can contain SVGs).
@@ -6,8 +7,18 @@ export function useArtworkMediaType(src, fileType) {
   const [detected, setDetected] = useState(null);
   let path = '';
   try { path = new URL(src, globalThis.location?.href).pathname; } catch { /* Unresolved source. */ }
-  const knownSvg = /^image\/svg\+xml(?:;|$)/i.test(fileType || '') || /\.svg$/i.test(path) || /^data:image\/svg\+xml[;,]/i.test(src || '');
-  const knownRaster = /\.(png|jpe?g|gif|webp|avif)$/i.test(path) || /^image\/(png|jpeg|gif|webp|avif)$/i.test(fileType || '');
+  // A safe on-chain SVG has no script, events or external references, so it
+  // cannot do anything a live document adds. It paints as an ordinary image:
+  // pixel-grid works such as Burnt Pix (4,096 shapes) then pan without jank.
+  const staticSvg = useMemo(() => isSafeOnchainSvgDataUri(src), [src]);
+  const knownSvg = !staticSvg && (
+    /^image\/svg\+xml(?:;|$)/i.test(fileType || '')
+    || /\.svg$/i.test(path)
+    || /^data:image\/svg\+xml[;,]/i.test(src || '')
+  );
+  const knownRaster = staticSvg
+    || /\.(png|jpe?g|gif|webp|avif)$/i.test(path)
+    || /^image\/(png|jpeg|gif|webp|avif)$/i.test(fileType || '');
   useEffect(() => {
     if (!src || knownSvg || knownRaster) return undefined;
     let active = true;
