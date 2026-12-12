@@ -67,3 +67,10 @@
 .gallery-layout-flight { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 /* In the published Gallery a work flies between tile and viewer without a ground of its own. */
 .composition-overview[data-published-gallery] .gallery-layout-flight { --thumbnail-background: transparent; --interface-environment: transparent; }
+
+/* An artwork that cannot load leaves a quiet patch in the Gallery: no frame
+   and no word, the work around it stays the subject. */
+.composition-overview[data-published-gallery] .navigator-media-missing {
+  border: 0; background: color-mix(in srgb, var(--spread-muted) 12%, transparent);
+}
+.composition-overview[data-published-gallery] .navigator-media-missing > span { display: none; }
