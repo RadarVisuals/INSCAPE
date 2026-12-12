@@ -29,12 +29,18 @@ import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
-import { profileTileInk } from './profileTileInk.js';
+import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
+// Grid and cell controls sit on the page colour, not on the editor panels, so
+// they take their ink from the page: dark ink on a light page and the reverse.
+const pageInk = page => {
+  const ink = profileTileInk(null, page);
+  return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
+};
 const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geometry.
 // A cell with pages steps through them; adding and linking pages lives in the Inspector.
 function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) {
@@ -362,7 +368,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
-      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
+      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(context.paintedAppearance?.backgroundColor || composition.backgroundColor) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
