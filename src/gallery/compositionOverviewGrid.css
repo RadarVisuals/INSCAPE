@@ -91,6 +91,26 @@
   background: none;
 }
 .composition-overview[data-visitor-header] .composition-overview-card-open { border: 0; }
+.composition-overview-card-caption { display: none; }
+/* A visitor's card: the whole scape at its own proportions, its title beneath. */
+.composition-overview[data-visitor-header] .composition-overview-card {
+  --caption-space: 30px;
+  aspect-ratio: auto; align-self: start; overflow: visible; border-radius: 0;
+  display: flex; flex-direction: column;
+}
+.composition-overview[data-visitor-header] .composition-overview-card .composition-overview-preview {
+  flex: none; height: auto; aspect-ratio: var(--card-aspect, 1);
+  overflow: hidden; border-radius: 7px;
+}
+.composition-overview[data-visitor-header] .composition-overview-card-caption {
+  display: block; margin: 9px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--spread-body); font: 425 14px/21px 'Visitor Google Sans', Arial, sans-serif;
+}
+.composition-overview[data-visitor-header] .composition-overview-card-open::before,
+.composition-overview[data-visitor-header] .composition-overview-card-reveal {
+  bottom: var(--caption-space); border-radius: 7px;
+}
+.composition-overview[data-visitor-header] .composition-overview-card-reveal .composition-overview-card-title { display: none; }
 .composition-overview[data-visitor-header] .composition-overview-card-open::before {
   background: rgb(0 0 0 / 60%);
 }
