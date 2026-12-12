@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { ownerRuntimeIsolationPlugin } from './scripts/ownerRuntimeIsolation.js';
@@ -14,10 +15,33 @@ export function resolveReleaseCommit(environment = process.env) {
   return /^[0-9a-f]{7,40}$/iu.test(candidate) ? candidate.toLowerCase() : 'development';
 }
 
+// The local checkout, read from .git without running git: branch and commit.
+function readCheckout(root = process.cwd()) {
+  const read = path => readFileSync(`${root}/.git/${path}`, 'utf8').trim();
+  const head = read('HEAD');
+  if (!head.startsWith('ref: ')) return { commit: head };
+  const ref = head.slice(5), branch = ref.replace(/^refs\/heads\//u, '');
+  try { return { branch, commit: read(ref) }; }
+  catch { return { branch, commit: read('packed-refs').split('\n').find(line => line.endsWith(' ' + ref))?.split(' ')[0] }; }
+}
+
+// The version a maker sees in the Inscape menu: branch and short commit, from
+// the deploy, or from the local checkout while developing.
+export function resolveVersionLabel(environment = process.env, checkout = readCheckout) {
+  const commit = resolveReleaseCommit(environment);
+  let branch = environment.BRANCH || environment.GITHUB_REF_NAME || '', short = commit === 'development' ? '' : commit.slice(0, 7);
+  if (!branch || !short) {
+    try { const local = checkout(); branch ||= local.branch || ''; short ||= (local.commit || '').slice(0, 7); }
+    catch { /* No checkout here: the label says what is known. */ }
+  }
+  return [branch, short].filter(part => /^[\w./-]{1,64}$/u.test(part)).join(' · ') || 'development';
+}
+
 export default defineConfig(({ mode }) => {
   const productionEnvironment = loadEnv(mode, process.cwd(), 'VITE_');
   return {
-    define: { __INSCAPE_RELEASE_COMMIT__: JSON.stringify(resolveReleaseCommit({ ...process.env, ...productionEnvironment })) },
+    define: { __INSCAPE_RELEASE_COMMIT__: JSON.stringify(resolveReleaseCommit({ ...process.env, ...productionEnvironment })),
+      __INSCAPE_VERSION__: JSON.stringify(resolveVersionLabel({ ...process.env, ...productionEnvironment })) },
     plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), diagnosticsEnvironmentPlugin(),
       react(),
       narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), excludeUnsupportedWalletConnectorsPlugin(),

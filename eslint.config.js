@@ -12,6 +12,7 @@ export default [{ ignores: ['src/**/*.test.js'] }, {
       // Injected by productionBuild.js and vite.config.js respectively.
       __DEVELOPMENT_DIAGNOSTICS__: 'readonly',
       __INSCAPE_RELEASE_COMMIT__: 'readonly',
+      __INSCAPE_VERSION__: 'readonly',
     },
     parserOptions: { ecmaFeatures: { jsx: true } },
   },
