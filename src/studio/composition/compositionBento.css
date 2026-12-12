@@ -73,15 +73,15 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--editor-ink);
+  color: var(--page-ink, var(--editor-ink));
   font: var(--workflow-type-control);
-  opacity: .45;
+  opacity: .5;
   cursor: default;
   pointer-events: auto;
 }
 .composition-bento-frame-name:is(:hover, :focus-visible, [data-selected]) { opacity: 1; }
-.composition-bento-frame-name[data-selected] { color: var(--editor-accent); }
-.composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--editor-accent); pointer-events: none; }
+.composition-bento-frame-name[data-selected] { color: var(--page-ink, var(--editor-ink)); }
+.composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--page-ink, var(--editor-accent)); pointer-events: none; }
 /* The page colour fills the workspace, so the size sits on a small panel label. */
 .composition-bento-dimensions {
   position: absolute;
@@ -89,15 +89,15 @@
   bottom: calc(100% + 6px);
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--editor-panel);
-  color: var(--editor-ink);
+  background: var(--page-ink, var(--editor-panel));
+  color: var(--page-ground, var(--editor-ink));
   font: var(--workflow-type-control);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
 }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle) { position: absolute; top: 0; left: 0; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; pointer-events: auto; touch-action: none; transform: translate(-50%, -50%); }
-:is(.composition-bento-frame-handle, .composition-bento-cell-handle)::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--editor-accent); border-radius: 3px; background: var(--editor-panel); }
+:is(.composition-bento-frame-handle, .composition-bento-cell-handle)::after { content: ''; position: absolute; inset: 8px; border: 1px solid var(--page-ink, var(--editor-accent)); border-radius: 3px; background: var(--page-ground, var(--editor-panel)); }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=n], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=s] { left: 50%; cursor: ns-resize; }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=e], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=w] { top: 50%; cursor: ew-resize; }
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge*=e] { left: 100%; }
