@@ -25,7 +25,7 @@ Set them in Netlify → Site configuration → Environment variables.
 | `VITE_LUKSO_INDEXER_URL` | Optional: your own LUKSO indexer |
 | `VITE_IPFS_GATEWAY_URL` | Gateway for artwork |
 | `VITE_IPFS_GATEWAY_FALLBACK_URLS` | Fallback gateways, comma-separated |
-| `VITE_PUBLICATION_SERVICE_ORIGIN` | Optional: which hosted upload service `localhost` uses (the deploy preview by default) |
+| `VITE_PUBLICATION_SERVICE_ORIGIN` | Optional: which hosted upload service `localhost` uses (the live site by default; it must run the same code as `localhost`) |
 
 **Limits** (optional, these are the defaults):
 
