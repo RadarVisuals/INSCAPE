@@ -1,6 +1,7 @@
-// Localhost uploads go through the preview of the opkuis pull request (#9),
-// which runs the same server functions as this code.
-export const DEVELOPMENT_PUBLICATION_SERVICE = 'https://deploy-preview-9--enterinscape.netlify.app';
+// Localhost uploads go through the live site, which Netlify builds from main
+// and so checks documents with the same rules as this code. An old deploy
+// preview would reject fields added after it was built.
+export const DEVELOPMENT_PUBLICATION_SERVICE = 'https://enterinscape.netlify.app';
 
 export function localPublicationServiceOrigin(value = DEVELOPMENT_PUBLICATION_SERVICE) {
   const service = new URL(value);
