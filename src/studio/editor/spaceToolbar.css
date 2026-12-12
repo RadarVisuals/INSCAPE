@@ -44,7 +44,7 @@
   min-height: var(--toolbar-height);
   width: 100%;
   max-width: 100%;
-  font-family: var(--font-creation-toolbar);
+  font-family: var(--font-interface);
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
