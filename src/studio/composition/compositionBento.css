@@ -67,6 +67,20 @@
 .composition-bento-color { flex: 1; justify-content: flex-start; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
 .composition-bento-color > span:last-child { margin-left: auto; }
 
+.composition-bento-frame-name {
+  position: absolute;
+  transform: translateY(calc(-100% - 6px));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--editor-ink);
+  font: var(--workflow-type-control);
+  opacity: .45;
+  cursor: default;
+  pointer-events: auto;
+}
+.composition-bento-frame-name:is(:hover, :focus-visible, [data-selected]) { opacity: 1; }
+.composition-bento-frame-name[data-selected] { color: var(--editor-accent); }
 .composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--editor-accent); pointer-events: none; }
 /* The page colour fills the workspace, so the size sits on a small panel label. */
 .composition-bento-dimensions {

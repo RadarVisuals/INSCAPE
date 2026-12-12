@@ -117,6 +117,18 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Cell whose swiping is being linked: the next cell clicked joins it.
   const snapHost = useRef(null), [snapGuides, setSnapGuides] = useState([]);
   const selectedId = view.selection.length === 1 ? view.selection[0] : null;
+  // Like a frame in Figma: the Grid shows its edge, size and handles only once
+  // its name is clicked. Selecting artwork, clicking elsewhere or Esc lets go.
+  const [frameSelected, setFrameSelected] = useState(false);
+  const hasSelection = view.selection.length > 0;
+  useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
+  useEffect(() => {
+    if (!frameSelected) return undefined;
+    const away = event => { if (!event.target.closest?.('.composition-bento-frame-handles, .composition-bento-frame-name')) setFrameSelected(false); };
+    const escape = event => { if (event.key === 'Escape') setFrameSelected(false); };
+    window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', escape);
+    return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', escape); };
+  }, [frameSelected]);
   const [neighbourMotion] = useState(createCompositionNeighbourMotion);
   useLayoutEffect(() => { neighbourMotion.paint(); }, [neighbourMotion, view.transforms]);
   useEffect(() => () => neighbourMotion.dispose(), [neighbourMotion]);
@@ -395,7 +407,11 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             }} />)}
         </div>;
       })}
-      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
+      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <button type="button" className="composition-bento-frame-name"
+        data-selected={frameSelected || undefined} aria-pressed={frameSelected} title="Select the Grid to resize it"
+        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
+        onPointerDown={event => event.stopPropagation()} onClick={() => { view.clearSelection(); setFrameSelected(true); }}>Grid</button>}
+      {frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
         <span className="composition-bento-dimensions" aria-label="Grid dimensions">{Math.round(area.width)} &times; {Math.round(area.height)} px</span>
         {['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button" className="composition-bento-frame-handle" data-edge={edge}
           aria-label={'Resize canvas ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
