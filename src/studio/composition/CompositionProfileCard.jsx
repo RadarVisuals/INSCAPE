@@ -4,6 +4,7 @@ import { createProductionIdentityDossierViewModel } from '../../profile/identity
 import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.js';
+import { DARK_INK } from './profileTileInk.js';
 import './compositionProfileCard.css';
 
 // The profile picture, the profile text or the maker's other places as one
@@ -11,7 +12,7 @@ import './compositionProfileCard.css';
 // It shows the Profile page card's content. A published page hands over
 // the model it already built; the Studio builds it from the live profile and
 // the draft's identity settings.
-export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, tile = 'profile', layout, picture }) {
+export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, tile = 'profile', layout, picture, overPicture = false }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -21,10 +22,13 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const arranged = profileTileStyle(layout);
-  const style = { '--tile-ink': ink, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
+  // Over a picture, a soft glow in the opposite of the ink keeps the text readable.
+  const halo = ink === DARK_INK ? 'rgb(255 255 255 / .7)' : 'rgb(0 0 0 / .75)';
+  const style = { '--tile-ink': ink, '--tile-halo': halo, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
   return <div className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
+    data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />

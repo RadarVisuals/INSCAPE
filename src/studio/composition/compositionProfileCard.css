@@ -72,7 +72,20 @@
   display: flex; flex-wrap: wrap; gap: 1cqmin 1.4cqmin; margin: 4cqmin 0 0; padding: 0; list-style: none;
   font-size: clamp(10px, 2.6cqmin, 13px); line-height: 1.4;
 }
-.composition-profile-card .visitor-tags li { padding: .2em .75em; border-radius: 999px; border: 1px solid var(--rule); color: var(--soft); }
+.composition-profile-card .visitor-tags li {
+  padding: .2em .75em;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  color: var(--soft);
+}
+/* A picture behind the tile: the text gets a soft glow in the opposite of
+   its ink, and the tags a faint ground, so they stay readable. */
+.composition-profile-card[data-over-picture] .visitor-copy {
+  text-shadow: 0 0 2px var(--tile-halo), 0 1px 4px var(--tile-halo), 0 0 14px var(--tile-halo), 0 0 28px var(--tile-halo);
+}
+.composition-profile-card[data-over-picture] .visitor-tags li {
+  background: color-mix(in srgb, var(--tile-halo) 55%, transparent);
+}
 .composition-profile-card .visitor-profile-facts { display: grid; gap: 1.4cqmin; margin: 3cqmin 0 0; font-size: clamp(10px, 2.8cqmin, 14px); }
 .composition-profile-card .visitor-profile-facts dt { color: var(--soft); font-size: .85em; }
 .composition-profile-card .visitor-profile-facts dd { margin: 0; white-space: pre-line; }

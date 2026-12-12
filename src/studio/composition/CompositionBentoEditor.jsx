@@ -331,7 +331,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                 identityPresentation={composition.identityPresentation} font={composition.font}
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
-                tile={cell.tile} layout={cell.profileLayout} picture={cell.picture} /></Suspense>
+                tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
+                overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
             </div>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
