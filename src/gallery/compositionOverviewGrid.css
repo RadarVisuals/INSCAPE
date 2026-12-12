@@ -12,15 +12,15 @@
 .composition-overview-artwork-recovery { position: absolute; inset: auto 8px 8px; display: grid; gap: 4px; pointer-events: none; }
 .composition-overview-artwork-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 4px; font: var(--workflow-type-technical); color: var(--workflow-ink); background: var(--workflow-panel); text-align: center; }
 .composition-overview-artwork-status button { pointer-events: auto; }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: inherit; }
+.composition-overview .composition-overview-card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: inherit; }
 .composition-overview-card-open::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 30%); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 .composition-overview-card-reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--overview-glass-ink); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 220ms ease, transform 400ms var(--overview-ease), filter 400ms var(--overview-ease); }
 .composition-overview-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: clamp(18px, 1.5vw, 28px); line-height: 1.35; text-shadow: 0 1px 12px rgb(0 0 0 / 25%); }
 .composition-overview-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-actions button, :is(.composition-overview, .canvas-gallery-section) .composition-overview-card-information button { min-height: 36px; padding: 6px 8px; font-size: 11px; }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-reveal button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-reveal button:focus-visible, :is(.composition-overview, .canvas-gallery-section) .composition-overview-card-open:focus-visible { outline-color: var(--overview-glass-ink); }
-:is(.composition-overview, .canvas-gallery-section) .composition-overview-card-view { display: none; }
+.composition-overview .composition-overview-card-actions button, .composition-overview .composition-overview-card-information button { min-height: 36px; padding: 6px 8px; font-size: 11px; }
+.composition-overview .composition-overview-card-reveal button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
+.composition-overview .composition-overview-card-reveal button:focus-visible, .composition-overview .composition-overview-card-open:focus-visible { outline-color: var(--overview-glass-ink); }
+.composition-overview .composition-overview-card-view { display: none; }
 .composition-overview-card-information { max-width: 36ch; max-height: 40%; overflow: auto; }
 .composition-overview-card-information p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
 .composition-overview-card:is([data-revealed], :has(:focus-visible)) .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
@@ -32,29 +32,29 @@
   .composition-overview-card:hover .composition-overview-card-open::before { opacity: 1; }
 }
 @media (pointer: coarse) {
-  :is(.composition-overview, .canvas-gallery-section) .composition-overview-card-view { display: inline-flex; }
-  :is(.composition-overview, .canvas-gallery-section) .composition-overview-card-reveal button { min-height: 44px; min-width: 44px; }
+  .composition-overview .composition-overview-card-view { display: inline-flex; }
+  .composition-overview .composition-overview-card-reveal button { min-height: 44px; min-width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .composition-overview-card-reveal, .composition-overview-card-open::before { transition: none; } }
 @media (max-width: 1600px) {
-  :is(.composition-overview-gallery, .canvas-gallery-section) { --gallery-columns: 3; }
+  .composition-overview-gallery { --gallery-columns: 3; }
 }
 @media (max-width: 1000px) {
-  :is(.composition-overview-gallery, .canvas-gallery-section) { --gallery-columns: 2; }
+  .composition-overview-gallery { --gallery-columns: 2; }
 }
 @media (max-width: 800px) {
   .composition-overview-grid-host { inset: 8px; }
   .composition-overview-cycle { gap: var(--space-2); padding-bottom: var(--space-2); }
 }
 @media (max-width: 520px) {
-  :is(.composition-overview-gallery, .canvas-gallery-section) { --gallery-columns: 1; }
+  .composition-overview-gallery { --gallery-columns: 1; }
 }
 
-:is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 5; --gallery-height: 40dvh; }
-:is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="3"] { --gallery-columns: 2; --gallery-height: 78dvh; }
-@media (max-width: 1600px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 4; } }
-@media (max-width: 1000px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 3; } :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="3"] { --gallery-columns: 1; } }
-@media (max-width: 520px) { :is(.composition-overview-gallery, .canvas-gallery-section)[data-card-size="1"] { --gallery-columns: 2; } }
+.composition-overview-gallery[data-card-size="1"] { --gallery-columns: 5; --gallery-height: 40dvh; }
+.composition-overview-gallery[data-card-size="3"] { --gallery-columns: 2; --gallery-height: 78dvh; }
+@media (max-width: 1600px) { .composition-overview-gallery[data-card-size="1"] { --gallery-columns: 4; } }
+@media (max-width: 1000px) { .composition-overview-gallery[data-card-size="1"] { --gallery-columns: 3; } .composition-overview-gallery[data-card-size="3"] { --gallery-columns: 1; } }
+@media (max-width: 520px) { .composition-overview-gallery[data-card-size="1"] { --gallery-columns: 2; } }
 
 /* The published tiles share the surfaces and type of the Works index. */
 .composition-overview[data-visitor-header] .composition-overview-grid-host {
@@ -70,16 +70,8 @@
   --tile-gap: clamp(8px, 1vw, 16px);
   grid-template-columns: repeat(auto-fit, min(100%, var(--tile-size)));
   grid-auto-rows: auto; justify-content: center;
-  gap: var(--tile-gap); padding-bottom: var(--tile-gap);
-}
-.composition-overview-gallery[data-horizontal] > .composition-overview-cycle:only-of-type { margin-inline: auto; }
-.composition-overview-gallery[data-horizontal] { display: flex; container-type: size; overflow-y: hidden; }
-.composition-overview[data-visitor-header] [data-horizontal] .composition-overview-cycle {
-  flex: none; box-sizing: border-box; height: 100%; grid-auto-flow: column;
-  --side: min(var(--tile-size), 100cqh, 100cqw);
-  grid-template-columns: none; grid-auto-columns: var(--side);
-  grid-template-rows: repeat(auto-fit, var(--side)); align-content: center;
-  padding: 0 var(--tile-gap) 0 0;
+  /* More air between rows than between works, so each title stays with its work. */
+  gap: calc(var(--tile-gap) * 2.5) var(--tile-gap); padding-bottom: var(--tile-gap);
 }
 .composition-overview[data-visitor-header] .composition-overview-card {
   aspect-ratio: 1;
@@ -92,10 +84,15 @@
 }
 .composition-overview[data-visitor-header] .composition-overview-card-open { border: 0; }
 .composition-overview-card-caption { display: none; }
-/* A visitor's card: the whole scape at its own proportions, its title beneath. */
+/* A visitor's card: the whole scape at its own proportions, its title beneath.
+   Works in a row stand on one line, so their titles do too, and an upright
+   work is never more than a quarter taller than a square one. */
 .composition-overview[data-visitor-header] .composition-overview-card {
   --caption-space: 30px;
-  aspect-ratio: auto; align-self: start; overflow: visible; border-radius: 0;
+  --tallest-work: calc(var(--tile-size) * 1.25);
+  width: min(100%, calc(var(--tallest-work) * var(--card-aspect, 1)));
+  aspect-ratio: auto; align-self: end; justify-self: start;
+  overflow: visible; border-radius: 0;
   display: flex; flex-direction: column;
 }
 .composition-overview[data-visitor-header] .composition-overview-card .composition-overview-preview {
