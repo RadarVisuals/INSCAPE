@@ -186,11 +186,7 @@ export function useCellSwipe(owner, canvas) {
         g.speed = dt > 80 ? sample : g.speed * .35 + sample * .65;
         g.lastDelta = delta; g.time = event.timeStamp;
       }
-      // One swipe turns one page. A drag that runs past the cell stops at the
-      // next page; otherwise it would show pages further on and glide back.
-      const start = Math.round(g.origin);
-      const position = clamp(g.origin - delta / g.extent, start - 1, start + 1);
-      paintDrag(g, position);
+      paintDrag(g, g.origin - delta / g.extent);
     },
     onPointerUp(event) {
       const g = gesture.current;
@@ -201,9 +197,9 @@ export function useCellSwipe(owner, canvas) {
       const speed = clamp(g.speed / g.extent, -.012, .012) * clamp(1 - Math.max(0, age - 32) / 80, 0, 1);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const coast = reduced ? clamp(speed * 500, -.5, .5) : speed * 500;
-      // One swipe turns one page, however hard the flick.
-      const start = Math.round(g.origin);
-      const target = clamp(Math.round(g.position + coast), start - 1, start + 1);
+      // A hard flick carries on through several pages and always lands on
+      // the page nearest to where its momentum runs out.
+      const target = Math.round(g.position + coast);
       settle(g, target, speed);
     },
     onLostPointerCapture(event) { if (event.target === event.currentTarget && gesture.current?.pointer === event.pointerId) settle(gesture.current, gesture.current.active); },
