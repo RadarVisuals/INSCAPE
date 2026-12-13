@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { libraryPreviewCandidates, libraryPreviewUrl, libraryFileFormat } from './libraryImagePreview.js';
+import {
+  firstLivePreview,
+  forgetFailedPreviews,
+  libraryFileFormat,
+  libraryPreviewCandidates,
+  libraryPreviewUrl,
+  rememberFailedPreview,
+} from './libraryImagePreview.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 import { imageHeaderDimensions, readImageHeaderDimensions } from './imageHeaderDimensions.js';
 
@@ -38,4 +45,30 @@ test('headers yield native dimensions; cancelling the reader avoids downloading 
   assert.deepEqual(imageHeaderDimensions(new TextEncoder().encode('<svg width="720" height="800" viewBox="0 0 720 800">')), { width: 720, height: 800 });
   assert.deepEqual(imageHeaderDimensions(new TextEncoder().encode('<svg width="100%" height="100%" viewBox="0 0 960 540">')), { width: 960, height: 540 });
   assert.equal(imageHeaderDimensions(new Uint8Array([0,1,2])), null);
+});
+
+test('thumbnails never ask rate-limited public gateways; their paths use the LUKSO gateway', () => {
+  const cid = 'bafybeih6feccail34eyaqq6lpa45h66iquxcrrdxp7sxpnu3prrc2xfo4a';
+  const candidates = libraryPreviewCandidates({
+    originalImageUrl: `https://api.universalprofile.cloud/ipfs/${cid}`,
+    variants: [
+      { url: `https://ipfs.io/ipfs/${cid}`, width: 600 },
+      { url: `https://dweb.link/ipfs/${cid}`, width: 600 },
+    ],
+  }, 128);
+  assert.deepEqual(candidates, [
+    `https://api.universalprofile.cloud/image/${cid}?width=128`,
+    `https://api.universalprofile.cloud/ipfs/${cid}`,
+  ]);
+});
+
+test('a source that failed once is skipped by every later tile until Retry', () => {
+  const candidates = ['https://a.example/1.png', 'https://b.example/1.png', 'https://c.example/1.png'];
+  rememberFailedPreview(candidates[0]);
+  rememberFailedPreview(candidates[1]);
+  assert.equal(firstLivePreview(candidates), 2);
+  rememberFailedPreview(candidates[2]);
+  assert.equal(firstLivePreview(candidates), 3);
+  forgetFailedPreviews();
+  assert.equal(firstLivePreview(candidates), 0);
 });

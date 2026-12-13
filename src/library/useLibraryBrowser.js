@@ -6,6 +6,7 @@ import { useLibraryStore } from './state/useLibraryStore.js';
 import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
+import { forgetFailedPreviews } from './data/libraryImagePreview.js';
 
 export function createLibraryCategoryCommands(profileAddress, getStore = useLibraryStore.getState, records) {
   const profile = normalizeProfileAddress(profileAddress);
@@ -178,6 +179,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     },
     onOpenCollection: openCollection,
     onRetry: () => {
+      forgetFailedPreviews();
       setMetadataError(null); metadata.retry();
       if (category) { resolvedReferences.current.clear(); return setRetryVersion(value => value + 1); }
       if (!metadataError) return retryLibraryForProfile(profile);

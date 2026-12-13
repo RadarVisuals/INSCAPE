@@ -1,27 +1,13 @@
-import { libraryPreviewCandidates } from '../data/libraryImagePreview.js';
+import { canonicalLibraryImageUrl, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
 import { normalizeProfileAddress } from '../config.js';
 import { creatorRelationshipForProfile } from '../creations/domain/creatorRelationship.js';
 import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 
 function deepFreeze(value, seen = new WeakSet()) {
   if (!value || typeof value !== 'object' || seen.has(value)) return value;
   seen.add(value);
   Reflect.ownKeys(value).forEach((key) => deepFreeze(value[key], seen));
   return Object.freeze(value);
-}
-
-function resolveBrowserPreviewUrl(value) {
-  const resolved = resolvePublishedAssetUrl(value);
-  if (!resolved) return null;
-  try {
-    const url = new URL(resolved);
-    if (!['ipfs.io', 'dweb.link'].includes(url.hostname.toLowerCase())
-      || !url.pathname.startsWith('/ipfs/')) return resolved;
-    return resolvePublishedAssetUrl(`ipfs://${url.pathname.slice('/ipfs/'.length)}`) || resolved;
-  } catch {
-    return resolved;
-  }
 }
 
 export function adaptLibraryBrowserAsset(asset, profileAddress, acceptCreated = false) {
@@ -37,11 +23,16 @@ export function adaptLibraryBrowserAsset(asset, profileAddress, acceptCreated = 
 }
 
 export function projectLibraryDisplayAsset(asset, identity) {
-  const previewCandidates = libraryPreviewCandidates({ ...asset.imageGroups?.[0], thumbnailUrl: asset.thumbnailUrl,
-    originalImageUrl: asset.originalImageUrl, imageUrl: asset.imageUrl, fileType: asset.mediaFileType }).map(resolveBrowserPreviewUrl).filter((url, index, all) => all.indexOf(url) === index);
+  const previewCandidates = libraryPreviewCandidates({
+    ...asset.imageGroups?.[0],
+    thumbnailUrl: asset.thumbnailUrl,
+    originalImageUrl: asset.originalImageUrl,
+    imageUrl: asset.imageUrl,
+    fileType: asset.mediaFileType,
+  });
   const previewSource = previewCandidates[0] || null;
   const resolvedSource = [asset.originalImageUrl, asset.imageUrl, asset.thumbnailUrl]
-    .map(resolveBrowserPreviewUrl)
+    .map(canonicalLibraryImageUrl)
     .find(Boolean) || null;
   const source = asset.collectionPreviewTokenId ? null : resolvedSource;
   const width = Number.isSafeInteger(asset.imageWidth) && asset.imageWidth > 0 ? asset.imageWidth : null;

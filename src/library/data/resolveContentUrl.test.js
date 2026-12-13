@@ -100,8 +100,6 @@ test('retains the original IPFS URL after a derived indexer source', () => {
   assert.deepEqual(groups[0].variants.map(({ url }) => url), [
     'https://indexer.example/image/stale',
     'https://gateway.example/ipfs/bafycreatorwork',
-    'https://ipfs.io/ipfs/bafycreatorwork',
-    'https://dweb.link/ipfs/bafycreatorwork',
   ]);
 });
 

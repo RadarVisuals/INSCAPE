@@ -26,14 +26,62 @@ export function libraryPreviewUrl(source, width = 256, fileType) {
   } catch { return resolved; }
 }
 
+// Public gateways rate-limit (429) and block (CORP) browser image requests.
+// Their IPFS paths are served from the configured gateway instead.
+const PUBLIC_IPFS_GATEWAYS = ['ipfs.io', 'dweb.link'];
+export function canonicalLibraryImageUrl(value) {
+  const resolved = resolvePublishedAssetUrl(value);
+  if (!resolved) return null;
+  try {
+    const url = new URL(resolved);
+    const publicGateway = PUBLIC_IPFS_GATEWAYS.includes(url.hostname.toLowerCase());
+    if (!publicGateway || !url.pathname.startsWith('/ipfs/')) return resolved;
+    return resolvePublishedAssetUrl(`ipfs://${url.pathname.slice('/ipfs/'.length)}`) || resolved;
+  } catch {
+    return resolved;
+  }
+}
+
 export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
   const target = Math.min(1024, Math.ceil(size * Math.min(3, Math.max(1, dpr))));
   const width = [128, 180, 256, 320, 512, 640, 1024].find(value => value >= target) || 1024;
   const variants = (group?.variants || []).filter(v => v.url && v.width > 0).slice().sort((a, b) => a.width - b.width);
   const chosen = variants.find(v => v.width >= width) || variants.at(-1);
-  const source = chosen?.url || group?.thumbnailUrl || group?.originalImageUrl || group?.imageUrl || group?.variants?.[0]?.url;
-  return [...new Set([libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType), source,
-    group?.thumbnailUrl, group?.imageUrl, group?.originalImageUrl, ...(group?.variants || []).map(v => v.url)].map(resolvePublishedAssetUrl).filter(Boolean))];
+  const source = canonicalLibraryImageUrl(
+    chosen?.url || group?.thumbnailUrl || group?.originalImageUrl || group?.imageUrl || group?.variants?.[0]?.url
+  );
+  const candidates = [
+    libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType),
+    source,
+    group?.thumbnailUrl,
+    group?.imageUrl,
+    group?.originalImageUrl,
+    ...(group?.variants || []).map(v => v.url),
+  ].map(canonicalLibraryImageUrl).filter(Boolean);
+  return [...new Set(candidates)];
+}
+
+// A resized preview that is slow usually stays slow; the original is often
+// fast. Other sources get longer, but a dead tile must not wait minutes.
+export function libraryPreviewTimeout(source) {
+  return isResizedLibraryPreview(source) ? 3000 : 12000;
+}
+
+// Sources that failed once this session are skipped by every tile, so
+// scrolling back or reopening Library does not wait for them again.
+const failedPreviews = new Set();
+export function rememberFailedPreview(source) {
+  if (!source) return;
+  failedPreviews.add(source);
+  if (failedPreviews.size > 2000) failedPreviews.delete(failedPreviews.values().next().value);
+}
+export function firstLivePreview(candidates, from = 0) {
+  let index = from;
+  while (index < candidates.length && failedPreviews.has(candidates[index])) index += 1;
+  return index;
+}
+export function forgetFailedPreviews() {
+  failedPreviews.clear();
 }
 
 // Disposable decoded previews bridge Library and canvas. They never enter a

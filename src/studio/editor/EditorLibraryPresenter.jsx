@@ -9,7 +9,15 @@ import { clearEditorDocumentSelection } from './editorSelection.js';
 import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { libraryFileFormat, libraryFilename, libraryPreviewUrl, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
+import {
+  firstLivePreview,
+  libraryFileFormat,
+  libraryFilename,
+  libraryPreviewTimeout,
+  libraryPreviewUrl,
+  rememberArtworkPreview,
+  rememberFailedPreview,
+} from '../../library/data/libraryImagePreview.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
@@ -18,8 +26,15 @@ const assetId = (asset) => asset?.stableAssetId || asset?.id;
 function LazyLibraryArtwork({ asset, id, workspace }) {
   const candidates = [...new Set([asset.previewSrc, ...(asset.previewCandidates || [])].filter(Boolean))];
   const signature = candidates.join('\n');
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  useEffect(() => setCandidateIndex(0), [signature]);
+  const [candidateIndex, setCandidateIndex] = useState(() => firstLivePreview(candidates));
+  const markUnavailable = useRef(workspace.markAssetUnavailable);
+  markUnavailable.current = workspace.markAssetUnavailable;
+  useEffect(() => {
+    const live = signature ? firstLivePreview(signature.split('\n')) : 0;
+    setCandidateIndex(live);
+    // Every source already failed earlier this session: say so at once.
+    if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
+  }, [signature, id]);
   const source = candidates[candidateIndex] || null;
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
@@ -27,9 +42,12 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
   if (!source) return <span>Media unavailable</span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
-    decoding="async" draggable="false" loading="lazy" onError={() => {
-      if (candidateIndex + 1 < candidates.length) setCandidateIndex(candidateIndex + 1);
-      else { setCandidateIndex(candidates.length); workspace.markAssetUnavailable(id); }
+    decoding="async" draggable="false" deferUntilVisible loadTimeoutMs={libraryPreviewTimeout(source)}
+    onError={() => {
+      rememberFailedPreview(source);
+      const next = firstLivePreview(candidates, candidateIndex + 1);
+      setCandidateIndex(next);
+      if (next >= candidates.length) workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
