@@ -186,7 +186,11 @@ export function useCellSwipe(owner, canvas) {
         g.speed = dt > 80 ? sample : g.speed * .35 + sample * .65;
         g.lastDelta = delta; g.time = event.timeStamp;
       }
-      paintDrag(g, g.origin - delta / g.extent);
+      // One swipe turns one page. A drag that runs past the cell stops at the
+      // next page; otherwise it would show pages further on and glide back.
+      const start = Math.round(g.origin);
+      const position = clamp(g.origin - delta / g.extent, start - 1, start + 1);
+      paintDrag(g, position);
     },
     onPointerUp(event) {
       const g = gesture.current;
