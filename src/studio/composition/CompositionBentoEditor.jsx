@@ -181,6 +181,20 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     return () => { cancel(); cancelPreview(); imageRequest.current = null; unsubscribe(); unguard(); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility); };
   }, [store, cancelPreview, gestures, cancel]);
   useEffect(() => { if (disabled) { cancel(); cancelPreview(); imageRequest.current = null; setImageCell(null); } }, [disabled, cancelPreview, cancel]);
+  // The cells that changed place glide from where they were to where they land.
+  const slideNeighbours = (origin, next, cellId) => {
+    const neighbourIds = origin.cells.filter(cell => {
+      if (cell.id === cellId) return false;
+      const before = live.current.view.transforms[cell.id]?.frame || compositionModuleWindow(origin, cell.id);
+      const after = compositionModuleWindow(next, cell.id);
+      return before.left !== after.left || before.top !== after.top;
+    }).flatMap(cell => [cell.id, ...cell.members]);
+    const neighbourSet = new Set(neighbourIds);
+    const surfaces = snapHost.current?.querySelectorAll('[data-editor-cell-surface]') || [];
+    const overlays = [...surfaces].filter(node => neighbourSet.has(node.dataset.editorCellSurface));
+    const nodes = [...neighbourIds.map(id => view.entries.get(id)), ...overlays];
+    neighbourMotion.capture(nodes, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  };
   const start = (event, cellId, edge) => {
     if (event.button !== 0 || disabled || camera.locked || gestures.isActive() || preview.current) return;
     event.preventDefault(); event.stopPropagation();
@@ -219,16 +233,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             }
             if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }
             const { next, guides } = proposal;
-            const neighbourIds = origin.cells.filter(cell => {
-              if (cell.id === cellId || cluster.includes(cell.id)) return false;
-              const before = live.current.view.transforms[cell.id]?.frame || compositionModuleWindow(origin, cell.id);
-              const after = compositionModuleWindow(next, cell.id);
-              return before.left !== after.left || before.top !== after.top;
-            }).flatMap(cell => [cell.id, ...cell.members]);
-            const neighbourSet = new Set(neighbourIds);
-            const overlays = [...(snapHost.current?.querySelectorAll('[data-editor-cell-surface]') || [])]
-              .filter(node => neighbourSet.has(node.dataset.editorCellSurface));
-            neighbourMotion.capture([...neighbourIds.map(id => view.entries.get(id)), ...overlays], matchMedia('(prefers-reduced-motion: reduce)').matches);
+            // Only a swap slides the other cell over. While resizing, every
+            // cell follows the pointer at once: a lagging neighbour would
+            // slide under or over the cell being resized.
+            if (proposal.action === 'swapCells') slideNeighbours(origin, next, cellId);
             if (drawing) setDrawingFrame({ frame: compositionModuleWindow(next, cellId), radius: next.cells.find(c => c.id === cellId).radius });
             const screenRect = r => r && ({ ...r, left: r.left + offset.x, top: r.top + offset.y });
             setSnapGuides(guides.map(m => ({ ...m, rect: screenRect(m.rect), target: screenRect(m.target),
