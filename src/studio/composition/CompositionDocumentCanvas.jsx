@@ -21,6 +21,12 @@ import PageTexture from './PageTexture.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
+// A visitor's page may shrink as a whole, but its text never below three
+// quarters of its size: 16 px body text stays at least 12 px on screen.
+// The floor is in CSS pixels, so it grows when the visitor zooms in.
+const TEXT_SCALE_FLOOR = 0.75;
+const scaledRect = (rect, factor) => ({ ...rect, left: rect.left * factor, top: rect.top * factor,
+  width: rect.width * factor, height: rect.height * factor });
 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
@@ -79,6 +85,11 @@ export default function CompositionDocumentCanvas({
   const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
+  const textScale = fitted ? Math.max(paintScale, TEXT_SCALE_FLOOR) : paintScale;
+  // Text lays out in a box this much smaller than its authored one, so that
+  // painted at textScale it still fills its place on the page.
+  const textFit = paintScale / textScale;
+  const profileScale = fitted ? 1 : paintScale;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
@@ -129,19 +140,20 @@ export default function CompositionDocumentCanvas({
       && rect.top + rect.height <= parent.top + parent.height - corner;
     const local = parent ? { ...rect, left: rect.left - parent.left, top: rect.top - parent.top } : rect;
     const localText = text && paintScale !== 1;
-    const contentRect = localText ? sourceRect : rect;
+    const contentRect = localText ? scaledRect(sourceRect, textFit) : rect;
     const worldCell = worldCells.get(cell?.id);
+    const textCell = worldCell && { ...worldCell, frame: scaledRect(worldCell.frame, textFit) };
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
-      ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0) : editorCellClip(parent, rect, corner)
+      ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0, textFit) : editorCellClip(parent, rect, corner)
       : undefined;
     return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
-        ...(localText && { width: sourceRect.width, height: sourceRect.height, transformOrigin: '0 0', transform: `scale(${paintScale})` }),
+        ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
-          id={id} item={record(id)} cell={paintScale === 1 ? cell : worldCells.get(cell?.id)} rect={contentRect}
+          id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           composition={composition} reportOverflow={reportOverflow} /></div>;
   };
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
@@ -183,15 +195,17 @@ export default function CompositionDocumentCanvas({
               <div className="composition-document-cell-surface" style={surfaceStyle}><LayerContent paintScale={paintScale}
                 id={cell.id} item={record(cell.id)} cell={paintScale === 1 ? cell : worldCells.get(cell.id)} rect={frame} background composition={composition} /></div>
               {visible(0) && link && <div inert={active !== 0 ? '' : undefined} className="composition-document-cell-content" style={{
-                ...(paintScale !== 1 && { width: frame.width / paintScale, height: frame.height / paintScale,
-                  right: 'auto', bottom: 'auto', borderRadius: worldCells.get(cell.id).radius || 0,
-                  transformOrigin: '0 0', transform: `scale(${paintScale})` }), padding: cell.contentLayout?.padding ?? 24,
+                ...(textScale !== 1 && { width: frame.width / textScale, height: frame.height / textScale,
+                  right: 'auto', bottom: 'auto', borderRadius: (worldCells.get(cell.id).radius || 0) * textFit,
+                  transformOrigin: '0 0', transform: `scale(${textScale})` }), padding: cell.contentLayout?.padding ?? 24,
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
               {cell.tile && <div className="composition-document-cell-profile">
-                {/* A scaled page lays the tile out at its authored size, as the editor does. */}
-                <div className="composition-document-profile-scale" style={{ width: frame.width / paintScale, height: frame.height / paintScale, transform: `scale(${paintScale})` }}>
+                {/* A scaled page lays the tile out at its authored size, as the
+                    editor does; a visitor's page at its real size, so the tile's
+                    own minimum text sizes hold and it shows less instead. */}
+                <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale, height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
@@ -213,7 +227,7 @@ export default function CompositionDocumentCanvas({
               aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
               style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
-                ...(paintScale !== 1 && { right: 16 * paintScale, bottom: 16 * paintScale, transformOrigin: 'bottom right', transform: `scale(${paintScale})` }) }}
+                ...(textScale !== 1 && { right: 16 * textScale, bottom: 16 * textScale, transformOrigin: 'bottom right', transform: `scale(${textScale})` }) }}
               onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell: paintScale === 1 ? cell : worldCells.get(cell.id), ids, source: event.currentTarget }); }}>
               <span className="composition-read-dots" aria-hidden="true"><span /><span /><span /></span>
             </button>}
