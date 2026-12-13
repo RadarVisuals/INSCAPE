@@ -93,7 +93,7 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
             onPointerDown={onPointerDown} workspace={workspace} onContext={onContext} />
         </div>);
       const opensCollection = asset.isCollection && asset.collectionRole !== 'cover';
-      const relationships = asset.collectionRole === 'cover'
+      const relationships = asset.groupCount ? [`${asset.groupCount} TOKENS`] : asset.collectionRole === 'cover'
         ? [asset.collectionPreviewTokenId ? 'COLLECTION Â· TOKEN PREVIEW' : 'COLLECTION COVER']
         : [asset.owned ? 'OWNED' : null, asset.collectionPreviewTokenId ? 'TOKEN PREVIEW' : null,
           asset.creatorRelationship === 'collection' ? 'FROM CREATED COLLECTION' : asset.created ? 'CREATED' : null,
@@ -577,7 +577,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
         {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
         {data.collectionContext && <div className="library-browser-notice" role="status">
-          Created / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
+          {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
         {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
         {!data.collectionContext && data.error && data.onRetry

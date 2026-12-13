@@ -7,6 +7,7 @@ import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
 import { forgetFailedPreviews } from './data/libraryImagePreview.js';
+import { groupOwnedCollections, ownedCollectionTokens } from './browser/ownedCollectionGroups.js';
 
 export function createLibraryCategoryCommands(profileAddress, getStore = useLibraryStore.getState, records) {
   const profile = normalizeProfileAddress(profileAddress);
@@ -45,6 +46,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true }));
   const [useCollectionTokensStore] = useState(() => createCollectionTokensStore());
   const [activeCollection, setActiveCollection] = useState(null);
+  const [ownedCollection, setOwnedCollection] = useState(null);
   const [browse, setBrowse] = useState(null);
   const [categoryLimit, setCategoryLimit] = useState(48);
   const [categoryRead, setCategoryRead] = useState({ key: '', loading: false, error: null });
@@ -68,7 +70,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
       useLibraryStore.getState().setProfileAddress(profile);
       useRelatedCreationsStore.getState().setProfileAddress(profile);
     }
-    setActiveCollection(null); setMetadataError(null);
+    setActiveCollection(null); setOwnedCollection(null); setMetadataError(null);
     resolvedReferences.current.clear();
     useCollectionTokensStore.getState().clear();
     return () => metadata.cancel();
@@ -150,6 +152,10 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   }, [profile]);
   useEffect(() => { setCategoryLimit(48); }, [browse?.id, profile]);
   const openCollection = record => {
+    if (record?.ownedCollection) {
+      setOwnedCollection({ contractAddress: record.contractAddress, name: record.name });
+      return true;
+    }
     if (!canOpenCreatorCollection(profile, record)) return false;
     metadata.cancel(); setActiveCollection(record);
     void useCollectionTokensStore.getState().load(profile, record);
@@ -162,9 +168,13 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     : (browse?.relationship !== 'created' && owned.hasMore) || (browse?.relationship !== 'owned' && created.hasMore);
   const loading = activeCollection ? collection.status === 'loading' : category ? categoryRead.key !== categoryKey || categoryRead.loading
     : owned.status === 'loading' || created.status === 'loading';
+  const browseAssets = useMemo(() => {
+    if (ownedCollection) return ownedCollectionTokens(union.assets, ownedCollection.contractAddress);
+    return category ? union.assets : groupOwnedCollections(union.assets);
+  }, [union.assets, ownedCollection, category]);
   const data = {
     ...adapted, workspaceReady: profileReady, assets: activeCollection ? collectionUnion.assets.map(asset => ({ ...asset,
-      collectionRole: asset.stableAssetId === activeCollection.id ? 'cover' : 'token' })) : union.assets,
+      collectionRole: asset.stableAssetId === activeCollection.id ? 'cover' : 'token' })) : browseAssets,
     status: activeCollection ? collection.status : category ? loading ? 'loading' : categoryRead.error ? 'error' : 'ready' : owned.status,
     error: (activeCollection ? collection.error : category ? categoryRead.error : adapted.assetError) || metadataError,
     progress: activeCollection ? collection.progress : adapted.assetProgress,
@@ -189,6 +199,11 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     createdProgress: created.progress, createdRetained: Boolean(created.assets.length),
     onRetryCreated: created.retry,
     persistenceError: profileReady ? owned.persistenceError : null,
+    ...(ownedCollection && !activeCollection ? {
+      collectionContext: { name: ownedCollection.name, relationship: 'Owned', total: browseAssets.length,
+        resolved: browseAssets.length },
+      onCloseCollection: () => setOwnedCollection(null),
+    } : {}),
     ...(activeCollection ? { categories: [], categoryOrganization: { rootCategoryIds: [], sections: [] },
       collectionContext: { address: activeCollection.contractAddress, name: activeCollection.name, ...collection.progress },
       onCloseCollection: () => { metadata.cancel(); collection.cancel(); setActiveCollection(null); },
