@@ -13,6 +13,7 @@ import { setCompositionBentoSettings,
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
+import { addCompositionBentoStrip, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
 import { fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
 import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells, compositionModuleLimits,
   COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
@@ -237,6 +238,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: drawCompositionBentoCell, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
         swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
+        addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
         fitText: (value, cellId, id, enabled) => {
           const next = setCompositionTextFit(value, cellId, id, enabled);
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
@@ -251,6 +253,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
       const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
+        addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
