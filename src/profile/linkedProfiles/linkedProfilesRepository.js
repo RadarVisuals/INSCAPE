@@ -1,13 +1,16 @@
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from 'viem';
 import { LUKSO_RPC_URL, normalizeProfileAddress } from '../../library/config.js';
 import { confirmedLinks, linkStatuses } from './linkedProfiles.js';
-import { decodeLinkedProfiles, LINKED_PROFILES_KEY } from './linkedProfilesKey.js';
+import {
+  decodeLinkedProfileElements, decodeLinkedProfilesLength, LINKED_PROFILES_ARRAY_KEY, LINKED_PROFILES_LIMIT,
+  linkedProfileElementKey, linkedProfileMapKey,
+} from './linkedProfilesKey.js';
 
-const storageAbi = parseAbi(['function getData(bytes32 key) view returns (bytes)']);
+const storageAbi = parseAbi(['function getDataBatch(bytes32[] keys) view returns (bytes[])']);
 const READ_TIMEOUT_MS = 12_000;
 
-async function readValue(address, { rpcUrl, fetchImpl, signal }) {
-  const data = encodeFunctionData({ abi: storageAbi, functionName: 'getData', args: [LINKED_PROFILES_KEY] });
+async function readValues(address, keys, { rpcUrl, fetchImpl, signal }) {
+  const data = encodeFunctionData({ abi: storageAbi, functionName: 'getDataBatch', args: [keys] });
   const timeout = AbortSignal.timeout(READ_TIMEOUT_MS);
   const response = await fetchImpl(rpcUrl, {
     method: 'POST',
@@ -17,28 +20,40 @@ async function readValue(address, { rpcUrl, fetchImpl, signal }) {
   });
   if (!response.ok) throw new Error(`LUKSO RPC responded ${response.status}`);
   const payload = await response.json();
-  // A contract without this key, or no contract at all, lists nobody.
-  if (payload.error || payload.result === '0x') return '0x';
-  return decodeFunctionResult({ abi: storageAbi, functionName: 'getData', data: payload.result });
+  // A contract without these keys, or no contract at all, lists nobody.
+  if (payload.error || payload.result === '0x') return keys.map(() => '0x');
+  return decodeFunctionResult({ abi: storageAbi, functionName: 'getDataBatch', data: payload.result });
 }
 
 export function createLinkedProfilesRepository({ rpcUrl = LUKSO_RPC_URL, fetchImpl = globalThis.fetch } = {}) {
-  const readList = async (address, options = {}) => {
+  const read = (address, keys, options = {}) => readValues(address, keys, { rpcUrl, fetchImpl, signal: options.signal });
+
+  // The profiles this profile lists, in order, from its LSP2 Array.
+  const readList = async (address, options) => {
     const normalized = normalizeProfileAddress(address);
     if (!normalized) throw new TypeError('A valid address is required');
-    const value = await readValue(normalized, { rpcUrl, fetchImpl, signal: options.signal });
-    return decodeLinkedProfiles(value, normalized);
+    const [lengthValue] = await read(normalized, [LINKED_PROFILES_ARRAY_KEY], options);
+    const length = Math.min(decodeLinkedProfilesLength(lengthValue), LINKED_PROFILES_LIMIT);
+    if (!length) return [];
+    const keys = Array.from({ length }, (_, index) => linkedProfileElementKey(index));
+    return decodeLinkedProfileElements(await read(normalized, keys, options), normalized);
   };
 
-  // Reads this profile's list and the list of every profile it names or that
-  // might have invited it, so each link can be checked from both sides.
+  // Whether `other` lists `own`: one read of its Map entry for `own`.
+  const lists = async (other, own, options) => {
+    const [value] = await read(other, [linkedProfileMapKey(own)], options);
+    return value !== '0x';
+  };
+
+  // This profile's list, and for every profile it names or that might have
+  // invited it, whether that profile names it back.
   const readLists = async (address, candidates, options) => {
     const own = normalizeProfileAddress(address);
     const ownList = await readList(own, options);
     const others = [...new Set([...ownList, ...candidates.map(normalizeProfileAddress).filter(Boolean)])]
       .filter(other => other !== own);
-    const lists = await Promise.all(others.map(other => readList(other, options).catch(() => [])));
-    return new Map([[own, ownList], ...others.map((other, index) => [other, lists[index]])]);
+    const answers = await Promise.all(others.map(other => lists(other, own, options).catch(() => false)));
+    return new Map([[own, ownList], ...others.map((other, index) => [other, answers[index] ? [own] : []])]);
   };
 
   return {

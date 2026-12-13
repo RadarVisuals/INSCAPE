@@ -1,9 +1,9 @@
 import { normalizeProfileAddress } from '../../library/config.js';
-import { encodeLinkedProfiles, LINKED_PROFILES_KEY } from './linkedProfilesKey.js';
+import { linkedProfilesChanges } from './linkedProfilesKey.js';
 
-const SET_DATA_ABI = [{
-  type: 'function', name: 'setData', stateMutability: 'payable',
-  inputs: [{ name: 'dataKey', type: 'bytes32' }, { name: 'dataValue', type: 'bytes' }],
+const SET_DATA_BATCH_ABI = [{
+  type: 'function', name: 'setDataBatch', stateMutability: 'payable',
+  inputs: [{ name: 'dataKeys', type: 'bytes32[]' }, { name: 'dataValues', type: 'bytes[]' }],
   outputs: [],
 }];
 
@@ -19,12 +19,15 @@ export async function writeLinkedProfiles({ wallet, repository, profileAddress, 
   if (!wallet.isHostProfileOwner || normalizeProfileAddress(wallet.hostProfileAddress) !== address) {
     throw new Error('Sign in with this profile to change its links.');
   }
+  // Start from what the chain holds now, so emptied keys are cleared too.
+  const previous = await repository.readList(address);
+  const { keys, values } = linkedProfilesChanges(previous, addresses);
   onStatus('AWAITING_WALLET');
   const hash = await walletClient.writeContract({
     address,
-    abi: SET_DATA_ABI,
-    functionName: 'setData',
-    args: [LINKED_PROFILES_KEY, encodeLinkedProfiles(addresses)],
+    abi: SET_DATA_BATCH_ABI,
+    functionName: 'setDataBatch',
+    args: [keys, values],
     account: walletClient.account,
   });
   onStatus('CONFIRMING');
