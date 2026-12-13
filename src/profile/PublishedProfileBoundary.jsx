@@ -5,6 +5,7 @@ import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
+import { LinkedProfilesProvider } from './linkedProfiles/LinkedProfiles.jsx';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
 import './publishedProfileStatus.css';
 import '../studio/editor/workflowTactile.css';
@@ -121,7 +122,9 @@ export default function PublishedProfileBoundary({
     state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
-  return <><PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
+  return <><LinkedProfilesProvider address={address} onVisit={onVisitProfile}>
+    <PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
+  </LinkedProfilesProvider>
     {resolution.status === PUBLISHED_PROFILE_STATUS.STALE && <div className="published-profile-stale" role="status" aria-busy={resolution.busy}>Showing the last verified document while {resolution.busy ? 'checking the network.' : 'the network is unavailable.'} <RetryButton state={resolution} onRetry={onRetry} /></div>}
   </>;
 }

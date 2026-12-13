@@ -1,5 +1,6 @@
 import { ScapeCard } from './StudioScapes.jsx';
 import StudioProfileDetails from './StudioProfileDetails.jsx';
+import StudioLinkedProfiles from './StudioLinkedProfiles.jsx';
 
 // The Profile room: the Profile page visitors see first, apart from the scapes.
 export default function StudioProfileRoom({ landing, actions, canCreate, details }) {
@@ -23,7 +24,10 @@ export default function StudioProfileRoom({ landing, actions, canCreate, details
           <ul className="studio-scapes-grid">
             <ScapeCard scape={landing} actions={actions} selecting={false} selected={false} onToggle={() => {}} />
           </ul>
-          {landing.draft && <StudioProfileDetails {...details} />}
+          {landing.draft && <div className="studio-profile-panels">
+            <StudioProfileDetails {...details} />
+            {details.profileAddress && <StudioLinkedProfiles profileAddress={details.profileAddress} />}
+          </div>}
         </div>
       ) : (
         <div className="studio-scapes-empty">

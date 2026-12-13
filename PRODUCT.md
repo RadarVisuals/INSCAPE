@@ -37,6 +37,9 @@ Use these words everywhere, in the buttons and in the code:
 
 **Profile** — an artist's first page: a clean profile card based on the
 LSP3 data of the Universal Profile. Shows identity only, no scapes.
+A maker with several profiles (personas) can link them in Studio, Profile:
+each profile confirms the link with its own transaction, so nobody can
+claim someone else's profile.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
