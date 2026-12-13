@@ -108,3 +108,18 @@ test('a small image never stops a line: it shrinks to its minimum and the cell g
   assert.equal(placed.width, 32);
   scope.release();
 });
+
+test('shrinking the Grid keeps a thin cell at its size while the others shrink on', () => {
+  const { scope, edit } = fixture(1, 2), value = scope.getComposition();
+  const [top, bottom] = value.cells.map(cell => cell.id), frame = compositionModuleWindow(value, top);
+  edit('resizeCell', top, 's', 0, 24 - frame.height);
+  const thin = compositionModuleWindow(scope.getComposition(), top);
+  assert.equal(thin.height, 24);
+  const before = scope.getComposition(), height = before.canvas.area.height;
+  edit('resizeFrame', 's', 0, -Math.round(height * .6));
+  const after = scope.getComposition();
+  assert.equal(compositionModuleWindow(after, top).height, 24);
+  assert.ok(compositionModuleWindow(after, bottom).height < compositionModuleWindow(before, bottom).height * .5);
+  closed(after);
+  scope.release();
+});
