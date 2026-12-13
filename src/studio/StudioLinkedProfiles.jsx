@@ -37,9 +37,9 @@ function LinkedProfileRow({ link, busy, onConfirm, onRemove }) {
 }
 
 const REVIEW_TEXT = {
-  link: 'Link this profile to',
-  confirm: 'Confirm the link with',
-  unlink: 'Unlink this profile from',
+  link: name => `Link ${name}. Then sign in as ${name} and confirm.`,
+  confirm: name => `Confirm the link with ${name}.`,
+  unlink: name => `Unlink ${name}. ${name} does not need to agree.`,
 };
 
 // The wallet only shows data keys and codes, so say first in words what the
@@ -48,9 +48,11 @@ function ChangeReview({ change, onContinue, onCancel }) {
   const identity = useProfileIdentity(change.address);
   const name = identity?.name || shortProfileAddress(change.address);
   return <div className="studio-linked-review" role="group" aria-label="Check before signing">
-    <p><strong>{REVIEW_TEXT[change.kind]} {name}.</strong></p>
-    <p className="studio-brand-note">Your Universal Profile window will show this as data keys and long codes:
-      that is the list of linked profiles. In it, <code>{change.address}</code> is {name}. One transaction, nothing else changes.</p>
+    <p><strong>{REVIEW_TEXT[change.kind](name)}</strong></p>
+    <p className="studio-brand-note">
+      Your wallet shows this as codes. In there, <code>{change.address}</code> is {name}.
+      One transaction, nothing else changes.
+    </p>
     <div className="studio-linked-review-actions">
       <button type="button" className="studio-accent-button" onClick={onContinue}>Continue to wallet</button>
       <button type="button" className="studio-quiet-button" onClick={onCancel}>Cancel</button>
@@ -121,8 +123,10 @@ export default function StudioLinkedProfiles({ profileAddress }) {
 
   return <section className="studio-brand studio-linked" aria-labelledby="studio-linked-heading">
     <h3 id="studio-linked-heading">Your other profiles</h3>
-    <p className="studio-brand-note">Link the other Universal Profiles you make work with. A link shows only once both
-      profiles have confirmed it, each with one transaction. Links are public on the blockchain.</p>
+    <p>Want to show your other profile(s) from this one? Link them.</p>
+    <p className="studio-brand-note">
+      Each profile confirms once. Either one can unlink on its own. Links are public on the blockchain.
+    </p>
     {links === null && !error && <p className="studio-brand-note" role="status">Reading your links…</p>}
     {links?.length > 0 && <ul className="studio-linked-list">{links.map(item =>
       <LinkedProfileRow key={item.address} link={item} busy={busy || Boolean(review)} onConfirm={link} onRemove={unlink} />)}</ul>}
