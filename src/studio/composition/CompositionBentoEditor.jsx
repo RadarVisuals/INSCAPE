@@ -278,7 +278,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             view.setTransforms({ ...previous, ...Object.fromEntries(origin.cells.map(cell => [cell.id,
               { scale: 1, x: 0, y: 0, frame: compositionModuleWindow(next, cell.id), cellMoveContents: true }])) });
             setError('');
-          } catch (failure) { setError(failure.message); gestures.cancel(); }
+          } catch {
+            // A step that does not fit leaves the last one that did on screen;
+            // the gesture stays live so the pointer can come back.
+          }
         },
         commit: () => {
           view.setTransforms(previous);

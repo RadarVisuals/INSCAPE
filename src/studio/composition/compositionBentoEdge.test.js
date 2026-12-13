@@ -95,7 +95,7 @@ test('widening a column does not shrink a small placed image in the neighbour be
   scope.release();
 });
 
-test('a line dragged further than a loose small image allows stops where it still fits', () => {
+test('a small image never stops a line: it shrinks to its minimum and the cell goes on', () => {
   const { scope, edit } = fixture(2, 1), value = scope.getComposition();
   const [left, right] = value.cells.map(cell => cell.id), frame = compositionModuleWindow(value, right);
   const image = addImageModule(scope, profile, { cellId: right, artwork: createCompositionExample().imageModules[0].artwork,
@@ -103,7 +103,8 @@ test('a line dragged further than a loose small image allows stops where it stil
   const before = compositionModuleWindow(scope.getComposition(), left);
   edit('resizeCell', left, 'e', frame.width - 100, 0);
   const after = scope.getComposition(), placed = compositionModuleWindow(after, image);
-  assert.ok(compositionModuleWindow(after, left).width > before.width);
-  assert.ok(placed.width >= 32 && placed.width < 33);
+  assert.equal(compositionModuleWindow(after, left).width, before.width + frame.width - 100);
+  assert.equal(compositionModuleWindow(after, right).width, 100);
+  assert.equal(placed.width, 32);
   scope.release();
 });

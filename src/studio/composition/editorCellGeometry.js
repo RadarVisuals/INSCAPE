@@ -1,7 +1,27 @@
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
-// The smallest Image a cell may hold.
-export const MIN_CELL_IMAGE_SIZE = Object.freeze({ width: 32, height: MIN_COMPOSITION_CELL_SIZE.height });
+// The sizes a work inside a cell may have. Works shrink and grow along with
+// their cell but stop at these sizes, so they never stop the cell itself from
+// being resized.
+export const CELL_IMAGE_LIMITS = Object.freeze({ minimumWidth: 32, minimumHeight: MIN_COMPOSITION_CELL_SIZE.height,
+  maximumWidth: 4096, maximumHeight: 4096 });
+export const CELL_TEXT_WINDOW_LIMITS = Object.freeze({ minimumWidth: 1, minimumHeight: 1,
+  maximumWidth: 16384, maximumHeight: 16384 });
+export const SHAPE_WINDOW_LIMITS = Object.freeze({ minimumWidth: 8, minimumHeight: 8,
+  maximumWidth: 7992, maximumHeight: 7992 });
+export const cellMemberLimits = id => id.startsWith('image:') ? CELL_IMAGE_LIMITS
+  : id.startsWith('text:') ? CELL_TEXT_WINDOW_LIMITS : SHAPE_WINDOW_LIMITS;
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+// Keep the work's centre where the cell put it.
+function withinMemberLimits(id, frame) {
+  const limits = cellMemberLimits(id);
+  const width = clamp(frame.width, limits.minimumWidth, limits.maximumWidth);
+  const height = clamp(frame.height, limits.minimumHeight, limits.maximumHeight);
+  if (width === frame.width && height === frame.height) return frame;
+  return { ...frame, width, height,
+    left: frame.left + (frame.width - width) / 2, top: frame.top + (frame.height - height) / 2 };
+}
 
 export function projectCompositionMember(before, after, member, fitText = false) {
   const sx = after.width / before.width, sy = after.height / before.height;
@@ -40,14 +60,6 @@ export function positionCompositionMembers(frame, frames, anchor, preferredScale
     top: targetY + (frames[id].top - top) * sy, width: frames[id].width * sx, height: frames[id].height * sy }]));
 }
 
-// Placed contents shrink along with their cell, but a placed Image stops at the
-// smallest size a cell may hold, so a neighbour can still grow into the cell.
-function smallestImageScale(frames, members) {
-  const images = members.filter(id => id.startsWith('image:') && frames[id]);
-  return Math.max(0, ...images.map(id => Math.max(MIN_CELL_IMAGE_SIZE.width / frames[id].width,
-    MIN_CELL_IMAGE_SIZE.height / frames[id].height)));
-}
-
 // A divider crops stationary Text; a structural edit carries its local offset.
 // The command supplies that intent to both preview and commit. A change of
 // height alone cannot tell us whether a cell was moved or its edge was cropped.
@@ -60,12 +72,9 @@ export function projectCompositionCellMembers(before, after, frames, cell,
         Object.assign(projected, { top: frame.top + (moveContents ? after.top - before.top : 0), height: frame.height });
       return [id, projected];
     }));
-  for (const anchor of cell.memberAnchors || []) {
-    const scale = Math.min(1, Math.max(anchorScale, smallestImageScale(frames, anchor.members)));
-    Object.assign(result, positionCompositionMembers(after, frames, anchor, scale,
-      { reflowText: !responsive, textScaleX: after.width / before.width }));
-  }
-  return result;
+  for (const anchor of cell.memberAnchors || []) Object.assign(result, positionCompositionMembers(after, frames, anchor, anchorScale,
+    { reflowText: !responsive, textScaleX: after.width / before.width }));
+  return Object.fromEntries(Object.entries(result).map(([id, frame]) => [id, withinMemberLimits(id, frame)]));
 }
 
 // Cells reuse native Editor windows. These are temporary interaction/paint

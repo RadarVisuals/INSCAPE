@@ -28,23 +28,11 @@ export function compositionModuleSizeReason(id, frame, inCell = true) {
     ? `${name} needs a frame between ${limits.minimumWidth} \u00d7 ${limits.minimumHeight} and ${limits.maximumWidth} \u00d7 ${limits.maximumHeight} px. Enlarge the cell or resize its contents first.` : null;
 }
 
-// Bound the cell by the proportional size of every native member. Empty cells
-// retain their smaller minimum; native Text/Image validators remain authoritative.
-export function compositionCellSizeLimits(value, id) {
-  const frame = compositionModuleWindow(value, id);
-  const limits = { ...SHAPE_WINDOW_LIMITS, minimumWidth: MIN_COMPOSITION_CELL_SIZE.width, minimumHeight: MIN_COMPOSITION_CELL_SIZE.height };
-  const cell = value.cells.find(cell => cell.id === id);
-  for (const member of cell?.members || []) {
-    if (compositionMemberAnchor(cell, [member]) || cell.fitText?.includes(member)) continue;
-    const content = compositionModuleWindow(value, member), native = compositionModuleLimits(member);
-    if (!content) continue;
-    for (const [axis, minimum, maximum] of [['width', 'minimumWidth', 'maximumWidth'], ['height', 'minimumHeight', 'maximumHeight']]) {
-      if (axis === 'height' && member.startsWith('text:')) continue;
-      limits[minimum] = Math.max(limits[minimum], native[minimum] * frame[axis] / content[axis]);
-      limits[maximum] = Math.min(limits[maximum], native[maximum] * frame[axis] / content[axis]);
-    }
-  }
-  return limits;
+// A cell's own size limits. Its works shrink and grow along with it and stop
+// at their own limits, so they never decide how small or large the cell gets.
+export function compositionCellSizeLimits() {
+  return { ...SHAPE_WINDOW_LIMITS,
+    minimumWidth: MIN_COMPOSITION_CELL_SIZE.width, minimumHeight: MIN_COMPOSITION_CELL_SIZE.height };
 }
 export function compositionCellResizeReason(value, id, nextFrame) {
   const frame = compositionModuleWindow(value, id), cell = value.cells.find(cell => cell.id === id);
