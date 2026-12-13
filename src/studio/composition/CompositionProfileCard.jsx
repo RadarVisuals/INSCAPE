@@ -2,6 +2,7 @@ import { useContext, useMemo } from 'react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
+import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.js';
 import { DARK_INK } from './profileTileInk.js';
@@ -32,6 +33,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
-        : <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} portrait={false} />}
+        : <PersonaSwipe address={interactive ? address : null}>
+          <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} portrait={false} />
+        </PersonaSwipe>}
   </div>;
 }
