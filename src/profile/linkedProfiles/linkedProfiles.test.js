@@ -1,33 +1,47 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ERC725, encodeKeyName } from '@erc725/erc725.js';
+import { decodeFunctionData, encodeFunctionResult, parseAbi } from 'viem';
 import { addLinkedProfile, confirmedLinks, LINK_STATUS, linkStatuses, removeLinkedProfile } from './linkedProfiles.js';
 import {
-  decodeLinkedProfiles, encodeLinkedProfiles, LINKED_PROFILES_KEY, LINKED_PROFILES_KEY_NAME,
-  LINKED_PROFILES_KEY_SCHEMA, LINKED_PROFILES_LIMIT,
+  decodeLinkedProfileElements, LINKED_PROFILES_ARRAY_KEY, LINKED_PROFILES_LIMIT, LINKED_PROFILES_SCHEMA,
+  linkedProfileElementKey, linkedProfileMapKey, linkedProfilesChanges,
 } from './linkedProfilesKey.js';
 import { createLinkedProfilesRepository } from './linkedProfilesRepository.js';
 import { writeLinkedProfiles } from './linkedProfilesWriter.js';
 import { invitationsFor, rememberInvitation } from './linkedProfileInvitations.js';
 
+const BATCH_ABI = parseAbi(['function getDataBatch(bytes32[] keys) view returns (bytes[])']);
 const NOMAD = '0x1111111111111111111111111111111111111111';
 const HUMAN = '0x2222222222222222222222222222222222222222';
 const MUSIC = '0x3333333333333333333333333333333333333333';
 const STRANGER = '0x4444444444444444444444444444444444444444';
 
-test('the linked profiles key matches the LSP2 encoder and erc725.js reads its value', () => {
-  assert.equal(encodeKeyName(LINKED_PROFILES_KEY_NAME), LINKED_PROFILES_KEY);
-  const erc725 = new ERC725([LINKED_PROFILES_KEY_SCHEMA]);
-  const [decoded] = erc725.decodeData([{ keyName: LINKED_PROFILES_KEY_NAME, value: encodeLinkedProfiles([HUMAN, MUSIC]) }]);
-  assert.deepEqual(decoded.value.map(address => address.toLowerCase()), [HUMAN, MUSIC]);
+test('the linked profiles keys follow LSP2 as erc725.js encodes them', () => {
+  const erc725 = new ERC725(LINKED_PROFILES_SCHEMA);
+  const encoded = erc725.encodeData([{ keyName: 'LinkedProfiles[]', value: [HUMAN, MUSIC] }]);
+  assert.equal(encodeKeyName('LinkedProfiles[]'), LINKED_PROFILES_ARRAY_KEY);
+  assert.equal(encoded.keys[0], LINKED_PROFILES_ARRAY_KEY);
+  assert.equal(encoded.keys[2], linkedProfileElementKey(1));
+  assert.equal(encodeKeyName('LinkedProfilesMap:<address>', [HUMAN]), linkedProfileMapKey(HUMAN));
+  const { keys, values } = linkedProfilesChanges([], [HUMAN, MUSIC]);
+  assert.equal(values[0], encoded.values[0]);
+  assert.equal(values[1].toLowerCase(), encoded.values[1].toLowerCase());
+  const [map] = erc725.decodeData([{ keyName: 'LinkedProfilesMap:<address>', dynamicKeyParts: [MUSIC], value: values[4] }]);
+  assert.deepEqual(map.value, ['0x24871b3d', 1n]);
+  assert.equal(keys.length, 5);
+});
+
+test('replacing the list clears the elements and Map entries that are gone', () => {
+  const { keys, values } = linkedProfilesChanges([HUMAN, MUSIC], [MUSIC]);
+  const cleared = keys.filter((_, index) => values[index] === '0x');
+  assert.deepEqual(cleared, [linkedProfileElementKey(1), linkedProfileMapKey(HUMAN)]);
 });
 
 test('decoding drops the own address, doubles and anything past the limit', () => {
   const many = Array.from({ length: LINKED_PROFILES_LIMIT + 3 }, (_, index) => `0x${String(index + 10).padStart(40, '0')}`);
-  assert.deepEqual(decodeLinkedProfiles(encodeLinkedProfiles([NOMAD, HUMAN, HUMAN]), NOMAD), [HUMAN]);
-  assert.equal(decodeLinkedProfiles(encodeLinkedProfiles(many), NOMAD).length, LINKED_PROFILES_LIMIT);
-  assert.deepEqual(decodeLinkedProfiles('0x', NOMAD), []);
-  assert.deepEqual(decodeLinkedProfiles('0x1234', NOMAD), []);
+  assert.deepEqual(decodeLinkedProfileElements([NOMAD, HUMAN, HUMAN, '0x1234'], NOMAD), [HUMAN]);
+  assert.equal(decodeLinkedProfileElements(many, NOMAD).length, LINKED_PROFILES_LIMIT);
 });
 
 test('a link only counts when both profiles list each other', () => {
@@ -50,36 +64,52 @@ test('adding refuses the own profile, doubles and bad addresses', () => {
   assert.deepEqual(removeLinkedProfile([HUMAN, MUSIC], HUMAN), [MUSIC]);
 });
 
-function chain(lists) {
+// A pretend LUKSO node holding each profile's data keys.
+function chain(store) {
   return async (_url, { body }) => {
-    const { params: [{ to }] } = JSON.parse(body);
-    const value = lists[to] ? encodeLinkedProfiles(lists[to]) : '0x';
-    // getData returns ABI-encoded bytes.
-    const length = (value.length - 2) / 2;
-    const padded = value.slice(2).padEnd(Math.ceil(length / 32) * 64, '0');
-    const result = `0x${(32).toString(16).padStart(64, '0')}${length.toString(16).padStart(64, '0')}${padded}`;
+    const { params: [{ to, data }] } = JSON.parse(body);
+    const { args: [keys] } = decodeFunctionData({ abi: BATCH_ABI, data });
+    const values = keys.map(key => store[to]?.[key.toLowerCase()] || '0x');
+    const result = encodeFunctionResult({ abi: BATCH_ABI, functionName: 'getDataBatch', result: values });
     return { ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, result }) };
   };
 }
 
+function holding(lists) {
+  const store = {};
+  for (const [address, list] of Object.entries(lists)) write(store, address, [], list);
+  return store;
+}
+
+function write(store, address, previous, next) {
+  const { keys, values } = linkedProfilesChanges(previous, next);
+  store[address] ||= {};
+  keys.forEach((key, index) => { store[address][key.toLowerCase()] = values[index]; });
+}
+
 test('the repository checks every link on both profiles', async () => {
-  const repository = createLinkedProfilesRepository({ fetchImpl: chain({ [NOMAD]: [HUMAN, MUSIC], [HUMAN]: [NOMAD] }) });
+  const repository = createLinkedProfilesRepository({ fetchImpl: chain(holding({ [NOMAD]: [HUMAN, MUSIC], [HUMAN]: [NOMAD] })) });
   assert.deepEqual(await repository.resolveConfirmed(NOMAD), [HUMAN]);
   assert.deepEqual(await repository.resolve(MUSIC, { candidates: [NOMAD] }), [{ address: NOMAD, status: LINK_STATUS.INVITED }]);
 });
 
 test('writing reports success only once the chain shows the new list', async () => {
-  const lists = { [NOMAD]: [] };
-  const repository = createLinkedProfilesRepository({ fetchImpl: chain(lists) });
+  const store = holding({ [NOMAD]: [] });
+  const repository = createLinkedProfilesRepository({ fetchImpl: chain(store) });
   const calls = [];
   const wallet = {
     isHostProfileOwner: true, hostProfileAddress: NOMAD,
-    walletClient: { account: NOMAD, writeContract: async call => { calls.push(call); lists[NOMAD] = [HUMAN]; return '0xhash'; } },
+    walletClient: { account: NOMAD, writeContract: async call => {
+      calls.push(call);
+      call.args[0].forEach((key, index) => { store[NOMAD][key.toLowerCase()] = call.args[1][index]; });
+      return '0xhash';
+    } },
     publicClient: { waitForTransactionReceipt: async () => ({ status: 'success' }) },
   };
   const result = await writeLinkedProfiles({ wallet, repository, profileAddress: NOMAD, addresses: [HUMAN] });
   assert.deepEqual(result.addresses, [HUMAN]);
-  assert.equal(calls[0].args[0], LINKED_PROFILES_KEY);
+  assert.equal(calls[0].functionName, 'setDataBatch');
+  assert.equal(calls[0].args[0][0], LINKED_PROFILES_ARRAY_KEY);
 
   wallet.publicClient.waitForTransactionReceipt = async () => ({ status: 'reverted' });
   await assert.rejects(writeLinkedProfiles({ wallet, repository, profileAddress: NOMAD, addresses: [MUSIC] }), /did not go through/);

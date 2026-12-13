@@ -36,6 +36,28 @@ function LinkedProfileRow({ link, busy, onConfirm, onRemove }) {
   </li>;
 }
 
+const REVIEW_TEXT = {
+  link: 'Link this profile to',
+  confirm: 'Confirm the link with',
+  unlink: 'Unlink this profile from',
+};
+
+// The wallet only shows data keys and codes, so say first in words what the
+// transaction does and which address in it is which profile.
+function ChangeReview({ change, onContinue, onCancel }) {
+  const identity = useProfileIdentity(change.address);
+  const name = identity?.name || shortProfileAddress(change.address);
+  return <div className="studio-linked-review" role="group" aria-label="Check before signing">
+    <p><strong>{REVIEW_TEXT[change.kind]} {name}.</strong></p>
+    <p className="studio-brand-note">Your Universal Profile window will show this as data keys and long codes:
+      that is the list of linked profiles. In it, <code>{change.address}</code> is {name}. One transaction, nothing else changes.</p>
+    <div className="studio-linked-review-actions">
+      <button type="button" className="studio-accent-button" onClick={onContinue}>Continue to wallet</button>
+      <button type="button" className="studio-quiet-button" onClick={onCancel}>Cancel</button>
+    </div>
+  </div>;
+}
+
 // The owner's other Universal Profiles. A link is one transaction on each
 // profile: this profile names the other, then the other confirms.
 export default function StudioLinkedProfiles({ profileAddress }) {
@@ -44,6 +66,7 @@ export default function StudioLinkedProfiles({ profileAddress }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState(null);
 
   const load = useCallback(async signal => {
     const candidates = invitationsFor(profileAddress);
@@ -62,8 +85,8 @@ export default function StudioLinkedProfiles({ profileAddress }) {
 
   const ownList = (links || []).filter(link => link.status !== LINK_STATUS.INVITED).map(link => link.address);
 
-  const save = async (addresses, done, added = null) => {
-    setBusy(true); setError(''); setStatus('');
+  const save = async ({ addresses, done, added = null }) => {
+    setReview(null); setBusy(true); setError(''); setStatus('');
     try {
       await writeLinkedProfiles({
         wallet: useWalletStore.getState(),
@@ -88,10 +111,13 @@ export default function StudioLinkedProfiles({ profileAddress }) {
     catch (failure) { setError(failure.message); return; }
     const added = next[next.length - 1];
     const confirming = links?.some(item => item.address === added && item.status === LINK_STATUS.INVITED);
-    save(next, confirming ? 'Linked. Both profiles now confirm each other.'
-      : 'Done. Now sign in with that profile and confirm the link there.', added);
+    setError('');
+    setReview({ kind: confirming ? 'confirm' : 'link', address: added, addresses: next, added,
+      done: confirming ? 'Linked. Both profiles now confirm each other.'
+        : 'Done. Now sign in with that profile and confirm the link there.' });
   };
-  const unlink = address => save(removeLinkedProfile(ownList, address), 'Unlinked.');
+  const unlink = address => setReview({ kind: 'unlink', address,
+    addresses: removeLinkedProfile(ownList, address), done: 'Unlinked.' });
 
   return <section className="studio-brand studio-linked" aria-labelledby="studio-linked-heading">
     <h3 id="studio-linked-heading">Your other profiles</h3>
@@ -99,13 +125,14 @@ export default function StudioLinkedProfiles({ profileAddress }) {
       profiles have confirmed it, each with one transaction. Links are public on the blockchain.</p>
     {links === null && !error && <p className="studio-brand-note" role="status">Reading your links…</p>}
     {links?.length > 0 && <ul className="studio-linked-list">{links.map(item =>
-      <LinkedProfileRow key={item.address} link={item} busy={busy} onConfirm={link} onRemove={unlink} />)}</ul>}
+      <LinkedProfileRow key={item.address} link={item} busy={busy || Boolean(review)} onConfirm={link} onRemove={unlink} />)}</ul>}
     <form className="studio-linked-add" onSubmit={event => { event.preventDefault(); link(typed); }}>
       <label className="studio-brand-field"><span>Profile address</span>
-        <input value={typed} placeholder="0x…" spellCheck={false} autoComplete="off" disabled={busy}
+        <input value={typed} placeholder="0x…" spellCheck={false} autoComplete="off" disabled={busy || Boolean(review)}
           onChange={event => setTyped(event.target.value.trim())} /></label>
-      <button type="submit" className="studio-quiet-button" disabled={busy || !typed || links === null}>Link</button>
+      <button type="submit" className="studio-quiet-button" disabled={busy || Boolean(review) || !typed || links === null}>Link</button>
     </form>
+    {review && <ChangeReview change={review} onContinue={() => save(review)} onCancel={() => setReview(null)} />}
     {status && <p className="studio-brand-note" role="status">{status}</p>}
     {error && <p className="studio-brand-error" role="alert">{error}</p>}
   </section>;

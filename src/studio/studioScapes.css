@@ -403,3 +403,10 @@
 .studio-linked-name small { color: var(--studio-muted); font-size: 12px; }
 .studio-linked-row[data-status="WAITING"] .studio-linked-name strong { color: var(--studio-muted); }
 .studio-linked-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.studio-linked-review {
+  display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--studio-line); border-radius: 8px;
+}
+.studio-linked-review p { margin: 0; }
+.studio-linked-review strong { font-weight: 500; }
+.studio-linked-review code { overflow-wrap: anywhere; font-size: 12px; }
+.studio-linked-review-actions { display: flex; gap: 8px; }

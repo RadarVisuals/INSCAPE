@@ -104,11 +104,33 @@ its data). `src/publication/domain/profileDocumentFormat.js` translates in
 both directions. A file is only accepted if it is exactly what Inscape itself
 writes. Other types or versions are not read: publish again from Studio.
 
-## Linked profiles (`INSCAPELinkedProfiles`)
+## Linked profiles (`LinkedProfiles[]`)
 
-A Singleton key with valueType `address[]`: the other Universal Profiles
-this profile says belong to the same person. LUKSO has no standard for this
-yet; it follows the two-sided idea of LSP4 creators plus LSP12 issued assets.
+The other Universal Profiles this profile says belong to the same person.
+LUKSO has no standard for this yet. The keys are named without a prefix so
+any app can use them, and stored the way LSP12 stores issued assets: an LSP2
+Array plus a Map for a direct check of one address.
+
+```json
+[
+  {
+    "name": "LinkedProfiles[]",
+    "key": "0xd462dd4a84e0b00c60c03dd8550c7fddd07e1ce8f8a037194ee5d45ddd257ded",
+    "keyType": "Array",
+    "valueType": "address",
+    "valueContent": "Address"
+  },
+  {
+    "name": "LinkedProfilesMap:<address>",
+    "key": "0x8f0921cca2973ba17f3d0000<address>",
+    "keyType": "Mapping",
+    "valueType": "(bytes4,uint128)",
+    "valueContent": "(Bytes4,Number)"
+  }
+]
+```
+
+The Map value is the LSP0 interface id plus the profile's index in the Array.
 A link only counts when both profiles list each other, because only a
 profile's own controllers can write its keys. One side alone proves nothing
 and is never shown to visitors. Code: `src/profile/linkedProfiles/`.
