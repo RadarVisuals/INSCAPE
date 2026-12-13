@@ -104,6 +104,15 @@ its data). `src/publication/domain/profileDocumentFormat.js` translates in
 both directions. A file is only accepted if it is exactly what Inscape itself
 writes. Other types or versions are not read: publish again from Studio.
 
+## Linked profiles (`INSCAPELinkedProfiles`)
+
+A Singleton key with valueType `address[]`: the other Universal Profiles
+this profile says belong to the same person. LUKSO has no standard for this
+yet; it follows the two-sided idea of LSP4 creators plus LSP12 issued assets.
+A link only counts when both profiles list each other, because only a
+profile's own controllers can write its keys. One side alone proves nothing
+and is never shown to visitors. Code: `src/profile/linkedProfiles/`.
+
 ## Verification
 
 For a LUKSO change: look up the LSPs involved in the official docs, update
