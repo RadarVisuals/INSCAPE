@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { compositionBentoSettings } from './compositionBento.js';
+import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
+import { furthestFitting, succeeds } from './furthestFitting.js';
 import { visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
@@ -74,7 +75,9 @@ function RangeField({ label, numberLabel, value, max, commit = false, preview, o
         const next = Number(event.target.value);
         if (!commit || !active.current) { onChange(next); return; }
         if (getVersion?.() !== active.current.version) { finish(true); return; }
-        active.current.value = next; setDraft(next); preview?.(next);
+        const shown = preview?.(next) ?? next;
+        active.current.value = shown;
+        setDraft(shown);
       }}
       onPointerUp={() => finish(false)} onPointerCancel={() => finish(true)} onLostPointerCapture={() => finish(true)} onBlur={() => finish(true)}
       onKeyDown={event => {
@@ -134,7 +137,13 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
       return;
     }
     if (key === 'frameRadius') { previewAppearance({ frameRadius: value }); return; }
-    try { previewSettings({ [key]: value }); } catch (failure) { cancelPreview(); setError(failure.message); }
+    // When the works in the cells cannot get any smaller (or larger), the
+    // slider stops at the last value that fits instead of snapping back.
+    const fits = succeeds(candidate => setCompositionBentoSettings(composition, { [key]: candidate }));
+    const fitting = Number.isFinite(settings[key]) ? furthestFitting(settings[key], value, fits) : value;
+    if (fitting !== value) setError(`Stops at ${fitting} px, so every work still fits its cell.`);
+    try { previewSettings({ [key]: fitting }); } catch (failure) { cancelPreview(); setError(failure.message); }
+    return fitting;
   };
   return <>
       <fieldset disabled={blocked}><legend>Size</legend>

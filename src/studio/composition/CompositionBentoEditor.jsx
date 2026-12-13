@@ -17,6 +17,7 @@ import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBen
 import { compositionCellResizableSides } from './compositionCellSizing.js';
 import { createCompositionCellGesture } from './compositionCellGesture.js';
 import { BENTO_EDGES } from './compositionBentoEdge.js';
+import { furthestFitting, succeeds } from './furthestFitting.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
 import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.js';
 import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
@@ -257,7 +258,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             else {
               moved ||= Math.hypot(delta.x, delta.y) > 4;
               if (!moved) return;
-              const args = [edge, delta.x / scale, delta.y / scale];
+              // The Grid stops growing or shrinking where every work still fits.
+              const argsAt = percent => [edge, delta.x / scale * percent / 100, delta.y / scale * percent / 100];
+              const fits = succeeds(percent => resizeCompositionBentoFrame(origin, ...argsAt(percent)));
+              const args = argsAt(furthestFitting(0, 100, fits));
               proposal = { action: 'resizeFrame', args, next: resizeCompositionBentoFrame(origin, ...args), guides: [] };
             }
             if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }

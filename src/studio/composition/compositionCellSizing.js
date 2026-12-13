@@ -1,5 +1,6 @@
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoDividers, resizeCompositionBento } from './compositionBento.js';
+import { furthestFitting, succeeds } from './furthestFitting.js';
 
 // A closed grid resizes a cell only by moving a line it shares with its
 // neighbours: one side grows exactly as much as the other shrinks.
@@ -54,13 +55,7 @@ export function resizeCompositionCell(value, id, edge, dx, dy) {
 // Contents can need more room than the cells' own limits know about. Then the
 // line stops where everything still fits, instead of the whole drag failing.
 function moveLineAsFarAsFits(value, divider, target) {
-  try { return resizeCompositionBento(value, divider.id, target); } catch (failure) {
-    let fits = divider.position, fails = Math.round(target);
-    while (Math.abs(fails - fits) > 1) {
-      const middle = Math.round((fits + fails) / 2);
-      try { resizeCompositionBento(value, divider.id, middle); fits = middle; } catch { fails = middle; }
-    }
-    if (fits === divider.position) throw failure;
-    return resizeCompositionBento(value, divider.id, fits);
-  }
+  const move = position => resizeCompositionBento(value, divider.id, position);
+  const position = furthestFitting(divider.position, Math.round(target), succeeds(move));
+  return position === divider.position ? move(Math.round(target)) : move(position);
 }

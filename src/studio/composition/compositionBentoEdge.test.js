@@ -94,3 +94,16 @@ test('widening a column does not shrink a small placed image in the neighbour be
   assert.ok(placed.width >= 32 && placed.height >= 24);
   scope.release();
 });
+
+test('a line dragged further than a loose small image allows stops where it still fits', () => {
+  const { scope, edit } = fixture(2, 1), value = scope.getComposition();
+  const [left, right] = value.cells.map(cell => cell.id), frame = compositionModuleWindow(value, right);
+  const image = addImageModule(scope, profile, { cellId: right, artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left: frame.left + 20, top: frame.top + 20 }, size: { width: 40, height: 30 } });
+  const before = compositionModuleWindow(scope.getComposition(), left);
+  edit('resizeCell', left, 'e', frame.width - 100, 0);
+  const after = scope.getComposition(), placed = compositionModuleWindow(after, image);
+  assert.ok(compositionModuleWindow(after, left).width > before.width);
+  assert.ok(placed.width >= 32 && placed.width < 33);
+  scope.release();
+});
