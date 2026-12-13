@@ -21,6 +21,12 @@ test('thumbnail size follows displayed size and density without mutating origina
   assert.equal(asset.selectedMedia.url, original);
   assert.equal(asset.imageWidth, 2000);
 });
+test('Library tiles ask the resize service for a still GIF preview, then the original', () => {
+  const gif = original.replace('.webp', '.gif');
+  const [preview, fallback] = libraryPreviewCandidates({ originalImageUrl: gif }, 128);
+  assert.equal(new URL(preview).searchParams.get('width'), '128');
+  assert.equal(fallback, gif);
+});
 test('animated/vector and unrelated HTTP sources retain their original representation', () => {
   for (const source of [original.replace('.webp', '.svg'), original.replace('.webp', '.gif'), 'https://example.org/art.png'])
     assert.equal(libraryPreviewUrl(source, 256), source);

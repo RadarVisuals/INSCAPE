@@ -9,10 +9,12 @@ export function libraryFileFormat(url, fileType) {
 }
 
 // Only public IPFS resources use the UP image service. Original URLs remain
-// untouched; SVG/GIF retain their animation instead of acquiring a raster proxy.
-export function libraryPreviewUrl(source, width = 256, fileType) {
+// untouched; SVG (and GIF, unless keepAnimation is false) keep their original
+// instead of acquiring a raster proxy.
+export function libraryPreviewUrl(source, width = 256, fileType, keepAnimation = true) {
   const resolved = resolvePublishedAssetUrl(source);
-  if (!resolved || ['SVG', 'GIF'].includes(libraryFileFormat(source, fileType))) return resolved;
+  const format = libraryFileFormat(source, fileType);
+  if (!resolved || format === 'SVG' || keepAnimation && format === 'GIF') return resolved;
   try {
     const url = new URL(resolved);
     if (!['api.universalprofile.cloud', 'ipfs.io', 'dweb.link'].includes(url.hostname)) return resolved;
@@ -51,7 +53,9 @@ export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
     chosen?.url || group?.thumbnailUrl || group?.originalImageUrl || group?.imageUrl || group?.variants?.[0]?.url
   );
   const candidates = [
-    libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType),
+    // Library tiles show a still preview: a grid of full animated GIFs keeps
+    // the browser redrawing (and the fan running) all the time.
+    libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType, false),
     source,
     group?.thumbnailUrl,
     group?.imageUrl,

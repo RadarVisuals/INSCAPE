@@ -72,9 +72,10 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     }
   }, [sharedPreviewRecords, sourceAssets, previewSnapshot]);
   // The snapshot identity changes when this workspace records a decoded preview.
-  const assets = useMemo(() => sourceAssets.filter((asset) => data.curatedPicker || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset)
-    && (!browserAssetPreviewUnavailable(previewSnapshot.records.get(browserAssetId(asset)), asset)
-      || asset.imageGroups?.length > 1)).map((asset) => {
+  // A tile whose image failed stays in place as an empty tile: removing it
+  // would shift the whole grid every time an image gives up.
+  const assets = useMemo(() => sourceAssets.filter((asset) => data.curatedPicker
+    || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset)).map((asset) => {
     const cachedPreview = previewSnapshot.records.get(browserAssetId(asset));
     const preview = cachedPreview?.signature === browserPreviewCandidates(asset).join('\n') ? cachedPreview : null;
     const fallback = browserPreviewCandidates(asset)[0] || null;
