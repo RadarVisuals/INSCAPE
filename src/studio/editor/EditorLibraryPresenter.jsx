@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, Images, Layers3 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, Layers3 } from 'lucide-react';
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BROWSER_ASSET_SIZE, BROWSER_VIEW_KINDS, categoryMembershipState } from '../../library/browser/browserWorkspaceModel.js';
@@ -39,7 +39,9 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
-  if (!source) return <span>Media unavailable</span>;
+  if (!source) return <span className="library-browser-asset__missing" title="This image is no longer online">
+    <ImageOff aria-hidden="true" size={20} strokeWidth={1.5} /><small>Image offline</small>
+  </span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
     decoding="async" draggable="false" deferUntilVisible loadTimeoutMs={libraryPreviewTimeout(source)}
