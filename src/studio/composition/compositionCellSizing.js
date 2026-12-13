@@ -47,7 +47,20 @@ export function resizeCompositionCell(value, id, edge, dx, dy) {
     const d = compositionCellDivider(next, id, side);
     if (!d) throw new Error('This side of the cell is the outer edge. Resize the whole Grid instead.');
     const delta = side === 'e' || side === 'w' ? dx : dy;
-    if (Math.round(delta)) next = resizeCompositionBento(next, d.id, d.position + delta);
+    if (Math.round(delta)) next = moveLineAsFarAsFits(next, d, d.position + delta);
   }
   return next;
+}
+// Contents can need more room than the cells' own limits know about. Then the
+// line stops where everything still fits, instead of the whole drag failing.
+function moveLineAsFarAsFits(value, divider, target) {
+  try { return resizeCompositionBento(value, divider.id, target); } catch (failure) {
+    let fits = divider.position, fails = Math.round(target);
+    while (Math.abs(fails - fits) > 1) {
+      const middle = Math.round((fits + fails) / 2);
+      try { resizeCompositionBento(value, divider.id, middle); fits = middle; } catch { fails = middle; }
+    }
+    if (fits === divider.position) throw failure;
+    return resizeCompositionBento(value, divider.id, fits);
+  }
 }

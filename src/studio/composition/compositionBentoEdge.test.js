@@ -6,6 +6,8 @@ import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoSettings } from './compositionBento.js';
 import { compositionBentoEdgeAt } from './compositionBentoEdge.js';
+import { addImageModule } from '../image/imageModuleSession.js';
+import { createCompositionExample } from './compositionExample.js';
 
 const profile = '0x' + '9'.repeat(40);
 function fixture(columns, rows) {
@@ -75,5 +77,20 @@ test('a cell that already is the strip on that edge is not moved, and the edge i
   assert.equal(compositionBentoEdgeAt(value, { x: area.left - 10, y: middle }), 'left');
   assert.equal(compositionBentoEdgeAt(value, { x: area.left + area.width + 10, y: middle }), 'right');
   assert.equal(compositionBentoEdgeAt(value, { x: area.left + 10, y: middle }), null);
+  scope.release();
+});
+
+test('widening a column does not shrink a small placed image in the neighbour below its minimum', () => {
+  const { scope, edit } = fixture(2, 1), value = scope.getComposition();
+  const [left, right] = value.cells.map(cell => cell.id), frame = compositionModuleWindow(value, right);
+  const image = addImageModule(scope, profile, { cellId: right, artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left: frame.left + 20, top: frame.top + 20 }, size: { width: 34, height: 26 } });
+  edit('anchorMembers', right, [image], { alignX: 'center', alignY: 'center', paddingX: 0, paddingY: 0 });
+  const before = compositionModuleWindow(scope.getComposition(), left);
+  edit('resizeCell', left, 'e', 300, 0);
+  const after = scope.getComposition();
+  assert.equal(compositionModuleWindow(after, left).width, before.width + 300);
+  const placed = compositionModuleWindow(after, image);
+  assert.ok(placed.width >= 32 && placed.height >= 24);
   scope.release();
 });

@@ -117,6 +117,31 @@ export default function CompositionBentoEditor(props) {
   const context = useEditorCells();
   return context ? <BentoEditor key={context.store.getProfileAddress()} context={context} {...props} /> : null;
 }
+// The Grid size, typed in place. Enter or leaving the field applies it; the
+// cells scale along, just like dragging the Grid edge. Escape restores it.
+function BentoSizeField({ width, height, disabled, onCommit }) {
+  const [draft, setDraft] = useState(null);
+  const shown = draft || { width: String(width), height: String(height) };
+  const commit = () => {
+    if (!draft) return;
+    const size = { width: Number(draft.width), height: Number(draft.height) };
+    setDraft(null);
+    if (size.width !== width || size.height !== height) onCommit(size);
+  };
+  const keyDown = event => {
+    event.stopPropagation();
+    if (event.key === 'Enter') commit();
+    if (event.key === 'Escape') setDraft(null);
+  };
+  const field = (key, label) => <input className="composition-bento-dimension-input" type="text"
+    inputMode="numeric" aria-label={label} size={Math.max(1, shown[key].length)} value={shown[key]} disabled={disabled}
+    onChange={event => setDraft({ ...shown, [key]: event.target.value.replace(/\D/g, '') })}
+    onKeyDown={keyDown} onBlur={commit} onPointerDown={event => event.stopPropagation()} />;
+  return <span className="composition-bento-dimensions" aria-label="Grid dimensions">
+    {field('width', 'Grid width (px)')} &times; {field('height', 'Grid height (px)')} px
+  </span>;
+}
+
 function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpacing, disabled, navigation, flushLayout, library, libraryPreferences }) {
   const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
   const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
@@ -437,7 +462,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
         onPointerDown={event => event.stopPropagation()} onClick={() => { view.clearSelection(); setFrameSelected(true); }}>Grid</button>}
       {frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
-        <span className="composition-bento-dimensions" aria-label="Grid dimensions">{Math.round(area.width)} &times; {Math.round(area.height)} px</span>
+        <BentoSizeField width={Math.round(area.width)} height={Math.round(area.height)} disabled={blocked}
+          onCommit={size => attempt(() => run('settings', [size]))} />
         {['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button" className="composition-bento-frame-handle" data-edge={edge}
           aria-label={'Resize canvas ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
           title="Drag to resize Grid" onPointerDown={event => start(event, null, edge)}

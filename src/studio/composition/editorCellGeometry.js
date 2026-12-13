@@ -1,5 +1,7 @@
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
+// The smallest Image a cell may hold.
+export const MIN_CELL_IMAGE_SIZE = Object.freeze({ width: 32, height: MIN_COMPOSITION_CELL_SIZE.height });
 
 export function projectCompositionMember(before, after, member, fitText = false) {
   const sx = after.width / before.width, sy = after.height / before.height;
@@ -38,6 +40,14 @@ export function positionCompositionMembers(frame, frames, anchor, preferredScale
     top: targetY + (frames[id].top - top) * sy, width: frames[id].width * sx, height: frames[id].height * sy }]));
 }
 
+// Placed contents shrink along with their cell, but a placed Image stops at the
+// smallest size a cell may hold, so a neighbour can still grow into the cell.
+function smallestImageScale(frames, members) {
+  const images = members.filter(id => id.startsWith('image:') && frames[id]);
+  return Math.max(0, ...images.map(id => Math.max(MIN_CELL_IMAGE_SIZE.width / frames[id].width,
+    MIN_CELL_IMAGE_SIZE.height / frames[id].height)));
+}
+
 // A divider crops stationary Text; a structural edit carries its local offset.
 // The command supplies that intent to both preview and commit. A change of
 // height alone cannot tell us whether a cell was moved or its edge was cropped.
@@ -50,8 +60,11 @@ export function projectCompositionCellMembers(before, after, frames, cell,
         Object.assign(projected, { top: frame.top + (moveContents ? after.top - before.top : 0), height: frame.height });
       return [id, projected];
     }));
-  for (const anchor of cell.memberAnchors || []) Object.assign(result, positionCompositionMembers(after, frames, anchor, anchorScale,
-    { reflowText: !responsive, textScaleX: after.width / before.width }));
+  for (const anchor of cell.memberAnchors || []) {
+    const scale = Math.min(1, Math.max(anchorScale, smallestImageScale(frames, anchor.members)));
+    Object.assign(result, positionCompositionMembers(after, frames, anchor, scale,
+      { reflowText: !responsive, textScaleX: after.width / before.width }));
+  }
   return result;
 }
 
