@@ -11,7 +11,8 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
-import StudioRooms, { rememberStudioRoom, studioOverviewRoom } from './StudioRooms.jsx';
+import StudioRooms from './StudioRooms.jsx';
+import { rememberStudioRoom, studioOverviewRoom } from './studioOverviewRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 
 

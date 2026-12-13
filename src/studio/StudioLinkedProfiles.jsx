@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { UserRound, X } from 'lucide-react';
 import { useWalletStore } from '../wallet/useWalletStore.js';
 import { useProfileIdentity } from '../profile/identity/index.js';
@@ -8,6 +8,8 @@ import { addLinkedProfile, LINK_STATUS, removeLinkedProfile } from '../profile/l
 import { linkedProfilesRepository } from '../profile/linkedProfiles/linkedProfilesRepository.js';
 import { writeLinkedProfiles } from '../profile/linkedProfiles/linkedProfilesWriter.js';
 import { invitationsFor, rememberInvitation } from '../profile/linkedProfiles/linkedProfileInvitations.js';
+import { normalizeProfileAddress } from '../library/config.js';
+import { ProfileSwitch, rememberLinkToConfirm, takeLinkToConfirm } from '../app/profileSwitch.js';
 
 const STATUS_TEXT = {
   [LINK_STATUS.LINKED]: 'Linked from both sides.',
@@ -20,7 +22,7 @@ const WALLET_TEXT = {
   CONFIRMING: 'Waiting for the transaction to be confirmed…',
 };
 
-function LinkedProfileRow({ link, busy, onConfirm, onRemove }) {
+function LinkedProfileRow({ link, busy, onConfirm, onRemove, onSwitch }) {
   const identity = useProfileIdentity(link.address);
   const name = identity?.name || shortProfileAddress(link.address);
   return <li className="studio-linked-row" data-status={link.status}>
@@ -29,6 +31,8 @@ function LinkedProfileRow({ link, busy, onConfirm, onRemove }) {
         fallback={<UserRound aria-hidden="true" />} />
     </span>
     <span className="studio-linked-name"><strong>{name}</strong><small>{STATUS_TEXT[link.status]}</small></span>
+    {link.status === LINK_STATUS.WAITING && onSwitch && <button type="button" className="studio-quiet-button" disabled={busy}
+      onClick={() => onSwitch(link.address)}>Sign in as {name}</button>}
     {link.status === LINK_STATUS.INVITED
       ? <button type="button" className="studio-quiet-button" disabled={busy} onClick={() => onConfirm(link.address)}>Confirm</button>
       : <button type="button" className="studio-brand-remove" disabled={busy} onClick={() => onRemove(link.address)}
@@ -61,6 +65,17 @@ function ChangeReview({ change, onContinue, onCancel }) {
   </div>;
 }
 
+// Adding an address to this profile's own list: a new link, or the
+// confirmation of one the other profile already made.
+function linkChange(links, profileAddress, address) {
+  const own = links.filter(link => link.status !== LINK_STATUS.INVITED).map(link => link.address);
+  const next = addLinkedProfile(own, profileAddress, address);
+  const added = next[next.length - 1];
+  const confirming = links.some(item => item.address === added && item.status === LINK_STATUS.INVITED);
+  return { kind: confirming ? 'confirm' : 'link', address: added, addresses: next, added,
+    done: name => confirming ? `Linked with ${name}.` : `Done. Now sign in as ${name} and confirm.` };
+}
+
 // The owner's other Universal Profiles. A link is one transaction on each
 // profile: this profile names the other, then the other confirms.
 export default function StudioLinkedProfiles({ profileAddress }) {
@@ -70,11 +85,17 @@ export default function StudioLinkedProfiles({ profileAddress }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState(null);
+  const switchProfile = useContext(ProfileSwitch);
 
   const load = useCallback(async signal => {
     const candidates = invitationsFor(profileAddress);
     const next = await linkedProfilesRepository.resolve(profileAddress, { candidates, signal });
     setLinks(next);
+    // Signed in as this profile right after linking it: ask it straight away.
+    const from = takeLinkToConfirm(profileAddress, normalizeProfileAddress);
+    if (from && next.some(item => item.address === from && item.status === LINK_STATUS.INVITED)) {
+      setReview(linkChange(next, profileAddress, from));
+    }
     return next;
   }, [profileAddress]);
 
@@ -109,15 +130,14 @@ export default function StudioLinkedProfiles({ profileAddress }) {
   };
 
   const link = address => {
-    let next;
-    try { next = addLinkedProfile(ownList, profileAddress, address); }
-    catch (failure) { setError(failure.message); return; }
-    const added = next[next.length - 1];
-    const confirming = links?.some(item => item.address === added && item.status === LINK_STATUS.INVITED);
-    setError('');
-    setReview({ kind: confirming ? 'confirm' : 'link', address: added, addresses: next, added,
-      done: name => confirming ? `Linked with ${name}.` : `Done. Now sign in as ${name} and confirm.` });
+    try { setReview(linkChange(links || [], profileAddress, address)); setError(''); }
+    catch (failure) { setError(failure.message); }
   };
+  const switchTo = switchProfile && (address => {
+    rememberLinkToConfirm(profileAddress, address);
+    switchProfile(address);
+  });
+  const waiting = links?.some(item => item.status === LINK_STATUS.WAITING);
   const unlink = address => setReview({ kind: 'unlink', address,
     addresses: removeLinkedProfile(ownList, address), done: name => `Unlinked ${name}.` });
 
@@ -128,7 +148,10 @@ export default function StudioLinkedProfiles({ profileAddress }) {
       Links are public on the blockchain.</p>
     {links === null && !error && <p className="studio-brand-note" role="status">Reading your links…</p>}
     {links?.length > 0 && <ul className="studio-linked-list">{links.map(item =>
-      <LinkedProfileRow key={item.address} link={item} busy={busy || Boolean(review)} onConfirm={link} onRemove={unlink} />)}</ul>}
+      <LinkedProfileRow key={item.address} link={item} busy={busy || Boolean(review)} onConfirm={link} onRemove={unlink}
+        onSwitch={switchTo} />)}</ul>}
+    {waiting && switchTo && <p className="studio-brand-note">Signing in as the other profile works with your browser
+      extension, or with the code for the Universal Profile app on your phone. Inscape then asks it to confirm.</p>}
     <form className="studio-linked-add" onSubmit={event => { event.preventDefault(); link(typed); }}>
       <label className="studio-brand-field"><span>Profile address</span>
         <input value={typed} placeholder="0x…" spellCheck={false} autoComplete="off" disabled={busy || Boolean(review)}
