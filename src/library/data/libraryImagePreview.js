@@ -71,13 +71,39 @@ export function libraryPreviewTimeout(source) {
   return isResizedLibraryPreview(source) ? 3000 : 12000;
 }
 
-// Sources that failed once this session are skipped by every tile, so
-// scrolling back or reopening Library does not wait for them again.
-const failedPreviews = new Set();
+// Sources that failed are skipped by every tile, also after a reload, so
+// scrolling back, reopening Library or restarting the Studio never waits on
+// them again. A day later they get one new chance; Retry clears them at once.
+const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews';
+const FAILED_PREVIEW_DAYS = 1;
+const MAX_FAILED_PREVIEWS = 2000;
+
+function previewStorage() {
+  try { return globalThis.window?.localStorage || null; } catch { return null; }
+}
+
+function readFailedPreviews() {
+  const oldest = Date.now() - FAILED_PREVIEW_DAYS * 24 * 60 * 60 * 1000;
+  try {
+    const saved = JSON.parse(previewStorage()?.getItem(FAILED_PREVIEWS_KEY) || '[]');
+    return new Map(saved.filter(([url, time]) => typeof url === 'string' && time > oldest));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveFailedPreviews() {
+  try {
+    previewStorage()?.setItem(FAILED_PREVIEWS_KEY, JSON.stringify([...failedPreviews]));
+  } catch { /* Memory still works for this page. */ }
+}
+
+const failedPreviews = readFailedPreviews();
 export function rememberFailedPreview(source) {
   if (!source) return;
-  failedPreviews.add(source);
-  if (failedPreviews.size > 2000) failedPreviews.delete(failedPreviews.values().next().value);
+  failedPreviews.set(source, Date.now());
+  if (failedPreviews.size > MAX_FAILED_PREVIEWS) failedPreviews.delete(failedPreviews.keys().next().value);
+  saveFailedPreviews();
 }
 export function firstLivePreview(candidates, from = 0) {
   let index = from;
@@ -86,6 +112,7 @@ export function firstLivePreview(candidates, from = 0) {
 }
 export function forgetFailedPreviews() {
   failedPreviews.clear();
+  saveFailedPreviews();
 }
 
 // Disposable decoded previews bridge Library and canvas. They never enter a
