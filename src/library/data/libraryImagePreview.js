@@ -44,6 +44,12 @@ export function canonicalLibraryImageUrl(value) {
   }
 }
 
+function ipfsOriginal(url) {
+  if (!url.startsWith(UP_IMAGE_SERVICE_URL) || isResizedLibraryPreview(url)) return url;
+  const path = url.slice(UP_IMAGE_SERVICE_URL.length).split(/[?#]/)[0];
+  return resolvePublishedAssetUrl(`ipfs://${path}`) || url;
+}
+
 export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
   const target = Math.min(1024, Math.ceil(size * Math.min(3, Math.max(1, dpr))));
   const width = [128, 180, 256, 320, 512, 640, 1024].find(value => value >= target) || 1024;
@@ -62,13 +68,16 @@ export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
     group?.originalImageUrl,
     ...(group?.variants || []).map(v => v.url),
   ].map(canonicalLibraryImageUrl).filter(Boolean);
-  return [...new Set(candidates)];
+  // The indexer's full-size /image/ URL is the same file as the /ipfs
+  // original; asking for both only doubles the wait when it is gone.
+  const fallbacks = candidates.map((url, index) => index === 0 ? url : ipfsOriginal(url));
+  return [...new Set(fallbacks)];
 }
 
 // A resized preview that is slow usually stays slow; the original is often
 // fast. Other sources get longer, but a dead tile must not wait minutes.
 export function libraryPreviewTimeout(source) {
-  return isResizedLibraryPreview(source) ? 3000 : 12000;
+  return isResizedLibraryPreview(source) ? 3000 : 8000;
 }
 
 // Sources that failed are skipped by every tile, also after a reload, so
