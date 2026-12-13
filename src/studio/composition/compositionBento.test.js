@@ -272,19 +272,17 @@ test('unequal-width merge fits native contents, preserves privacy and saves alig
   assert.deepEqual(reopened.getComposition(), after); reopened.release();
 });
 
-test('alignment rejects content size limits and incompatible visibility before changing the layout', () => {
+test('contents at their minimum never block alignment; incompatible visibility does', () => {
   const { root, scope, ids, edit } = staggeredCells(), below = ids[2];
   const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(below, candidate, opts) };
   const text = addTextModule(target, profile, { cellId: below, frame: { ...compositionModuleWindow(scope.getComposition(), below), width: 80, height: 100 } });
-  // New cell Text fits its contents. This boundary case needs a manually sized
-  // frame at the native minimum, whose proportional contraction is invalid.
+  // A manually sized frame at the native minimum stays at that minimum while
+  // its cell contracts, instead of refusing the alignment.
   edit('fitText', below, text, false);
   let minimum = root.getDraft();
   minimum = withCompositionModuleWindow(minimum, text, { ...compositionModuleWindow(minimum, text), width: 1 });
   assert.ok(root.commitCompletedOperation(minimum, { expectedGeneration: root.getGeneration() }));
-  const before = structuredClone(scope.getComposition());
-  assert.match(compositionCellMerge(before, ids[0], 'below').reason, /size limits/u);
-  assert.throws(() => edit('merge', ids[0], 'below'), /size limits/u); assert.deepEqual(scope.getComposition(), before);
+  assert.equal(compositionCellMerge(scope.getComposition(), ids[0], 'below').reason, undefined);
   const draft = root.getDraft(); draft.shapes.find(item => item.id === below).visibility = 'PRIVATE';
   assert.ok(root.commitCompletedOperation(draft, { expectedGeneration: root.getGeneration() }));
   assert.match(compositionCellMerge(scope.getComposition(), ids[0], 'below').reason, /publication visibility/u);

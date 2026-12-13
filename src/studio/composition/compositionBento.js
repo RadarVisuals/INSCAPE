@@ -73,20 +73,60 @@ const room = (area, padding, gap) => ({ left: area.left + padding, top: area.top
 
 // Fit the grid into a new frame, margin and gap. Every cell keeps its share of
 // the room and shared edges stay shared, so the grid never opens or overlaps.
+// A cell already at its smallest size stays there while the others shrink on.
 export function scaleCompositionBento(value, area, padding, gap) {
   const old = compositionBentoSettings(value), from = room(canvasArea(value.canvas), old.padding, old.gap);
   if (!validCanvasArea(area)) throw new Error('This size extends beyond the canvas editing limits.');
   const to = room(area, padding, gap);
   if (to.width - gap <= 0 || to.height - gap <= 0) throw new Error('The outer margin leaves no room for the cells.');
-  const x = value => Math.round(to.left + (value - from.left) * to.width / from.width);
-  const y = value => Math.round(to.top + (value - from.top) * to.height / from.height);
-  const frames = compositionCellFrames(value).map(r => {
+  const cells = compositionCellFrames(value);
+  const x = edgeMap(cells, from, to, 'left', 'width', MIN_COMPOSITION_CELL_SIZE.width, old.gap, gap);
+  const y = edgeMap(cells, from, to, 'top', 'height', MIN_COMPOSITION_CELL_SIZE.height, old.gap, gap);
+  const frames = cells.map(r => {
     const left = x(r.left), top = y(r.top);
     return { id: r.id, left, top, width: x(r.left + r.width + old.gap) - left - gap,
       height: y(r.top + r.height + old.gap) - top - gap };
   });
   if (frames.some(r => r.width <= 0 || r.height <= 0)) throw new Error('There is not enough room for every cell.');
   return applyCompositionBentoFrames({ ...value, bento: { gap, padding }, canvas: { ...value.canvas, area } }, frames);
+}
+
+// Map old edge positions on one axis to new ones. The cell edges cut the room
+// into slices; every slice scales by the same factor, except that no slice
+// gets thinner than its share of the smallest cell size. A cell already
+// smaller than that keeps its own size as its floor.
+function edgeMap(cells, from, to, position, length, minimum, oldGap, gap) {
+  const start = from[position], end = start + from[length];
+  const edges = [...new Set([start, end, ...cells.flatMap(r => [r[position], r[position] + r[length] + oldGap])])]
+    .filter(edge => edge >= start && edge <= end).sort((a, b) => a - b);
+  const slices = edges.slice(1).map((edge, index) => ({ from: edges[index], to: edge, floor: 0 }));
+  for (const cell of cells) {
+    const cellStart = cell[position], cellEnd = cell[position] + cell[length] + oldGap;
+    const span = cellEnd - cellStart, floor = Math.min(cell[length], minimum) + gap;
+    for (const slice of slices) {
+      if (slice.from < cellStart || slice.to > cellEnd) continue;
+      slice.floor = Math.max(slice.floor, floor * (slice.to - slice.from) / span);
+    }
+  }
+  const target = to[length], linear = target / from[length];
+  const sizeAt = factor => slices.reduce((sum, slice) => sum + Math.max(factor * (slice.to - slice.from), slice.floor), 0);
+  if (slices.every(slice => linear * (slice.to - slice.from) >= slice.floor))
+    return value => Math.round(to[position] + (value - start) * linear);
+  if (sizeAt(0) > target) throw new Error('There is not enough room for every cell.');
+  let factor = 0, high = linear;
+  for (let step = 0; step < 50; step++) {
+    const middle = (factor + high) / 2;
+    if (sizeAt(middle) > target) high = middle; else factor = middle;
+  }
+  // New position of each slice edge; positions between edges stay linear.
+  const mapped = [to[position]];
+  for (const slice of slices) mapped.push(mapped.at(-1) + Math.max(factor * (slice.to - slice.from), slice.floor));
+  mapped[mapped.length - 1] = to[position] + target;
+  return value => {
+    const index = edges.indexOf(value);
+    const exact = index >= 0 ? mapped[index] : to[position] + (value - start) * factor;
+    return Math.round(exact);
+  };
 }
 export function setCompositionBentoSettings(value, settings) {
   const old = compositionBentoSettings(value), next = { ...old, ...settings }, area = canvasArea(value.canvas);

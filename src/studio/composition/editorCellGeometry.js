@@ -1,5 +1,27 @@
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
+// The sizes a work inside a cell may have. Works shrink and grow along with
+// their cell but stop at these sizes, so they never stop the cell itself from
+// being resized.
+export const CELL_IMAGE_LIMITS = Object.freeze({ minimumWidth: 32, minimumHeight: MIN_COMPOSITION_CELL_SIZE.height,
+  maximumWidth: 4096, maximumHeight: 4096 });
+export const CELL_TEXT_WINDOW_LIMITS = Object.freeze({ minimumWidth: 1, minimumHeight: 1,
+  maximumWidth: 16384, maximumHeight: 16384 });
+export const SHAPE_WINDOW_LIMITS = Object.freeze({ minimumWidth: 8, minimumHeight: 8,
+  maximumWidth: 7992, maximumHeight: 7992 });
+export const cellMemberLimits = id => id.startsWith('image:') ? CELL_IMAGE_LIMITS
+  : id.startsWith('text:') ? CELL_TEXT_WINDOW_LIMITS : SHAPE_WINDOW_LIMITS;
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+// Keep the work's centre where the cell put it.
+function withinMemberLimits(id, frame) {
+  const limits = cellMemberLimits(id);
+  const width = clamp(frame.width, limits.minimumWidth, limits.maximumWidth);
+  const height = clamp(frame.height, limits.minimumHeight, limits.maximumHeight);
+  if (width === frame.width && height === frame.height) return frame;
+  return { ...frame, width, height,
+    left: frame.left + (frame.width - width) / 2, top: frame.top + (frame.height - height) / 2 };
+}
 
 export function projectCompositionMember(before, after, member, fitText = false) {
   const sx = after.width / before.width, sy = after.height / before.height;
@@ -52,7 +74,7 @@ export function projectCompositionCellMembers(before, after, frames, cell,
     }));
   for (const anchor of cell.memberAnchors || []) Object.assign(result, positionCompositionMembers(after, frames, anchor, anchorScale,
     { reflowText: !responsive, textScaleX: after.width / before.width }));
-  return result;
+  return Object.fromEntries(Object.entries(result).map(([id, frame]) => [id, withinMemberLimits(id, frame)]));
 }
 
 // Cells reuse native Editor windows. These are temporary interaction/paint
