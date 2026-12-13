@@ -23,7 +23,12 @@
 }
 .composition-profile-card .visitor-portrait > svg { width: 30%; height: auto; stroke-width: 1; }
 .composition-profile-card .visitor-copy {
-  min-width: 0; max-width: max(calc(130 * var(--u)), 64cqw); max-height: 100%; padding: calc(8 * var(--u)); overflow: hidden; overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: max(calc(130 * var(--u)), 64cqw, min(100%, 36em));
+  max-height: 100%;
+  padding: calc(8 * var(--u));
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
@@ -174,27 +179,38 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* A low, wide tile sets the name on the left and the rest beside it, and
-   sizes its text by more than its height alone. */
+/* A low, wide tile sets the name in a column of its own and the rest
+   beside it, both hanging from the same top line. Its text grows with the
+   tile's width as well as its height. */
 .composition-profile-card[data-flow='row'] { --u: min(.6cqw, 1.8cqh); }
 .composition-profile-card[data-flow='row'] .visitor-copy {
   display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  align-items: center;
-  column-gap: calc(7 * var(--u));
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
+  grid-template-rows: repeat(4, auto) 1fr;
+  align-items: start;
+  column-gap: calc(8 * var(--u));
   width: 100%;
   max-width: none;
-  padding: calc(7 * var(--u)) calc(8 * var(--u));
 }
-.composition-profile-card[data-flow='row'] .visitor-copy header {
-  grid-row: 1 / span 6;
-  max-width: 42cqw;
-  padding-right: calc(7 * var(--u));
-  border-right: 1px solid var(--rule);
-}
+.composition-profile-card[data-flow='row'] .visitor-copy header { grid-row: 1 / -1; }
+/* A name in its own column breaks between words, never inside one. */
+.composition-profile-card[data-flow='row'] h2 { overflow-wrap: normal; }
 .composition-profile-card[data-flow='row'] .visitor-copy > :not(header) { grid-column: 2; }
 .composition-profile-card[data-flow='row'] .visitor-copy > header + * { margin-top: 0; }
 .composition-profile-card[data-flow='row'] .visitor-statement::before { display: none; }
+/* Beside the name, the logo and wordmark keep to the name's size. */
+.composition-profile-card[data-flow='row'] .visitor-name {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+}
+.composition-profile-card[data-flow='row'] .visitor-logo {
+  width: calc(12 * var(--u) * var(--logo-scale, 1));
+  margin: 0;
+}
+.composition-profile-card[data-flow='row'] .visitor-wordmark {
+  height: calc(11 * var(--u) * var(--name-scale, 1));
+}
 /* The picture tile is the portrait alone: it fills the cell, or sits in it as a circle. */
 .composition-profile-card[data-tile='picture'] { display: grid; place-items: center; }
 .composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; aspect-ratio: auto; }

@@ -5,16 +5,21 @@ import { useLayoutEffect } from 'react';
 // gives up a line only when that line truly has no room.
 export const PROFILE_FIT_LEVELS = 11;
 
-// A low, wide tile sets the name beside the rest of the text, unless
-// stacking keeps more of it.
+// A wide tile sets the name beside the rest of the text, unless stacking
+// keeps more of it. A tile a little wider than square stacks, unless side
+// by side keeps more.
 const WIDE = 2;
+const LANDSCAPE = 1.3;
+const arrangements = aspect => {
+  if (aspect >= WIDE) return ['row', 'stack'];
+  return aspect >= LANDSCAPE ? ['stack', 'row'] : ['stack'];
+};
 
 // The arrangement and level that keep the most text in view. `fits(layout, level)` lays the tile out
 // that way and says whether everything shown stays inside it.
 export function chooseProfileFit(fits, aspect) {
-  const layouts = aspect >= WIDE ? ['row', 'stack'] : ['stack'];
   let best = null;
-  for (const layout of layouts) {
+  for (const layout of arrangements(aspect)) {
     const limit = best ? best.level : PROFILE_FIT_LEVELS;
     for (let level = 0; level < limit; level += 1) {
       if (fits(layout, level)) {

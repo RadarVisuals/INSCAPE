@@ -17,6 +17,11 @@ test('a low, wide tile goes side by side unless stacking keeps more text', () =>
   assert.deepEqual(chooseProfileFit(room({ stack: 8, row: 2 }), 1), { layout: 'stack', level: 8 });
 });
 
+test('a tile a little wider than square stacks unless side by side keeps more', () => {
+  assert.deepEqual(chooseProfileFit(room({ stack: 2, row: 2 }), 1.6), { layout: 'stack', level: 2 });
+  assert.deepEqual(chooseProfileFit(room({ stack: 5, row: 2 }), 1.6), { layout: 'row', level: 2 });
+});
+
 test('a tile too small for anything keeps the name alone', () => {
   const none = () => false;
   assert.deepEqual(chooseProfileFit(none, 3), { layout: 'stack', level: PROFILE_FIT_LEVELS - 1 });
