@@ -258,10 +258,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             else {
               moved ||= Math.hypot(delta.x, delta.y) > 4;
               if (!moved) return;
-              // The Grid stops growing or shrinking where every work still fits.
-              const argsAt = percent => [edge, delta.x / scale * percent / 100, delta.y / scale * percent / 100];
-              const fits = succeeds(percent => resizeCompositionBentoFrame(origin, ...argsAt(percent)));
-              const args = argsAt(furthestFitting(0, 100, fits));
+              // The Grid stops growing or shrinking where every cell still fits,
+              // to the pixel, so the edge holds still past that point.
+              const reach = Math.max(1, Math.ceil(Math.max(Math.abs(delta.x), Math.abs(delta.y)) / scale));
+              const argsAt = pixels => [edge, delta.x / scale * pixels / reach, delta.y / scale * pixels / reach];
+              const fits = succeeds(pixels => resizeCompositionBentoFrame(origin, ...argsAt(pixels)));
+              const args = argsAt(furthestFitting(0, reach, fits));
               proposal = { action: 'resizeFrame', args, next: resizeCompositionBentoFrame(origin, ...args), guides: [] };
             }
             if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }
