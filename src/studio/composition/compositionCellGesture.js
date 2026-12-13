@@ -3,6 +3,7 @@ import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoSettings } from './compositionBento.js';
 import { compositionCellDivider, resizeCompositionCell } from './compositionCellSizing.js';
 import { compositionCellAt, swapCompositionBentoCells } from './compositionBentoGrid.js';
+import { compositionBentoEdgeAt, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
 
 // Gesture-local state only. The initial document owns Undo; release commits
 // the last proposal once.
@@ -23,6 +24,8 @@ export function createCompositionCellGesture(origin, id, edge, scale, gridStep =
       // The pointer, not the cell's centre, decides where the cell lands.
       const from = grab || { x: frame.left + frame.width / 2, y: frame.top + frame.height / 2 };
       const point = { x: from.x + delta.x / scale, y: from.y + delta.y / scale };
+      const edgeTarget = compositionBentoEdgeAt(origin, point);
+      if (edgeTarget) return edgeProposal(origin, id, edgeTarget);
       const target = compositionCellAt(origin, point);
       if (!target || target === id) return null;
       return { action: 'swapCells', args: [id, target], next: swapCompositionBentoCells(origin, id, target), guides: [] };
@@ -38,4 +41,13 @@ export function createCompositionCellGesture(origin, id, edge, scale, gridStep =
     const args = [id, sides.join(''), move.x, move.y];
     return { action: 'resizeCell', args, next: resizeCompositionCell(origin, ...args), guides: [] };
   };
+}
+
+// Dropped beside the Grid, the cell becomes a whole column or row on that edge.
+// A move the Grid cannot make simply shows no proposal.
+function edgeProposal(origin, id, edge) {
+  let next;
+  try { next = moveCompositionBentoCellToEdge(origin, id, edge); } catch { return null; }
+  if (!next) return null;
+  return { action: 'moveCellToEdge', args: [id, edge], next, guides: [] };
 }

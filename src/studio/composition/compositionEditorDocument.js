@@ -301,34 +301,48 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
   return next;
 }
 
-// A closed grid has no holes: the neighbours along one whole side of a deleted
-// cell grow into its place. Merges already cover the space, so they are left alone.
+// A closed grid has no holes: the neighbours along one whole side of a hole
+// grow into it. Returns their grown frames, or null when no side fits exactly.
+export function fillCompositionHole(frames, hole, gap) {
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  for (const side of ['right', 'left', 'below', 'above']) {
+    const across = side === 'right' || side === 'left';
+    const trailing = side === 'right' || side === 'below';
+    const [start, size, crossStart, crossSize] = across
+      ? ['top', 'height', 'left', 'width']
+      : ['left', 'width', 'top', 'height'];
+    const touching = frames
+      .filter(frame => trailing
+        ? near(frame[crossStart], hole[crossStart] + hole[crossSize] + gap)
+        : near(frame[crossStart] + frame[crossSize] + gap, hole[crossStart]))
+      .filter(frame => frame[start] >= hole[start] - 1
+        && frame[start] + frame[size] <= hole[start] + hole[size] + 1)
+      .sort((a, b) => a[start] - b[start]);
+    const follows = (frame, index) => !index
+      || near(touching[index - 1][start] + touching[index - 1][size] + gap, frame[start]);
+    const spans = touching.length
+      && near(touching[0][start], hole[start])
+      && near(touching.at(-1)[start] + touching.at(-1)[size], hole[start] + hole[size])
+      && touching.every(follows);
+    if (!spans) continue;
+    return touching.map(frame => trailing
+      ? { ...frame, [crossStart]: hole[crossStart], [crossSize]: frame[crossSize] + hole[crossSize] + gap }
+      : { ...frame, [crossSize]: frame[crossSize] + hole[crossSize] + gap });
+  }
+  return null;
+}
+
+// Merges already cover the space of the cells they remove, so they are left alone.
 function closeDeletedCells(previous, next) {
-  const gap = previous.bento.gap, near = (a, b) => Math.abs(a - b) <= 1;
+  const gap = previous.bento.gap;
   const frames = () => next.cells.map(cell => ({ id: cell.id, ...compositionModuleWindow(next, cell.id) }));
-  const overlaps = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const overlaps = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
+    && a.top < b.top + b.height && b.top < a.top + a.height;
   for (const gone of previous.cells.filter(cell => !next.cells.some(item => item.id === cell.id))) {
     const hole = compositionModuleWindow(previous, gone.id);
     if (!hole || frames().some(frame => overlaps(frame, hole))) continue;
-    for (const side of ['right', 'left', 'below', 'above']) {
-      const across = side === 'right' || side === 'left';
-      const [start, size, crossStart, crossSize] = across ? ['top', 'height', 'left', 'width'] : ['left', 'width', 'top', 'height'];
-      const touching = frames().filter(frame => side === 'right' || side === 'below'
-        ? near(frame[crossStart], hole[crossStart] + hole[crossSize] + gap)
-        : near(frame[crossStart] + frame[crossSize] + gap, hole[crossStart]))
-        .filter(frame => frame[start] >= hole[start] - 1 && frame[start] + frame[size] <= hole[start] + hole[size] + 1)
-        .sort((a, b) => a[start] - b[start]);
-      const spans = touching.length && near(touching[0][start], hole[start])
-        && near(touching.at(-1)[start] + touching.at(-1)[size], hole[start] + hole[size])
-        && touching.every((frame, index) => !index || near(touching[index - 1][start] + touching[index - 1][size] + gap, frame[start]));
-      if (!spans) continue;
-      for (const { id, ...frame } of touching) {
-        const grown = side === 'right' || side === 'below'
-          ? { ...frame, [crossStart]: hole[crossStart], [crossSize]: frame[crossSize] + hole[crossSize] + gap }
-          : { ...frame, [crossSize]: frame[crossSize] + hole[crossSize] + gap };
-        next = withCompositionModuleWindow(next, id, grown);
-      }
-      break;
+    for (const { id, ...frame } of fillCompositionHole(frames(), hole, gap) || []) {
+      next = withCompositionModuleWindow(next, id, frame);
     }
   }
   return next;

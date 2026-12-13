@@ -106,6 +106,32 @@
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=nw], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=se] { cursor: nwse-resize; }
 
 .composition-bento-cell-handle { z-index: 1; }
+
+/* Add a whole column or row on an outer edge of the selected Grid. */
+.composition-bento-add-strips { position: absolute; pointer-events: none; }
+.composition-bento-add-strip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--page-ink, var(--editor-accent));
+  border-radius: 50%;
+  background: var(--page-ground, var(--editor-panel));
+  color: var(--page-ink, var(--editor-ink));
+  opacity: .6;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+.composition-bento-add-strip:is(:hover, :focus-visible) { opacity: 1; }
+.composition-bento-add-strip:disabled { opacity: .25; cursor: default; }
+.composition-bento-add-strip > svg { width: 14px; height: 14px; }
+.composition-bento-add-strip[data-edge=left] { left: 0; top: 50%; }
+.composition-bento-add-strip[data-edge=right] { left: 100%; top: 50%; }
+.composition-bento-add-strip[data-edge=top] { left: 50%; top: 0; }
+.composition-bento-add-strip[data-edge=bottom] { left: 50%; top: 100%; }
 .composition-bento-profile-card { position: absolute; overflow: hidden; }
 .composition-bento-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-bento-cell[data-swipe-linked] { border: 1px dashed var(--editor-accent); }

@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStudioDraftStore } from '../saving/studioDraftStore.js';
+import { createCompositionEditorScope } from './compositionEditorScope.js';
+import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
+import { compositionModuleWindow } from './compositionEditorDocument.js';
+import { compositionBentoSettings } from './compositionBento.js';
+import { compositionBentoEdgeAt } from './compositionBentoEdge.js';
+
+const profile = '0x' + '9'.repeat(40);
+function fixture(columns, rows) {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value),
+    removeItem: key => data.delete(key) };
+  const scope = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
+  scope.generateCellLayout({ ...COMPOSITION_LAYOUT_DEFAULTS, columns, rows }, 7, scope.getGeneration());
+  return { scope, edit: (action, ...args) => scope.editBento(action, args, scope.getGeneration()) };
+}
+const frames = value => Object.fromEntries(value.cells.map(cell => [cell.id, compositionModuleWindow(value, cell.id)]));
+// Every cell plus its trailing gap fills the room inside the margin exactly.
+function closed(value) {
+  const { width, height, gap, padding } = compositionBentoSettings(value);
+  const total = Object.values(frames(value)).reduce((sum, r) => sum + (r.width + gap) * (r.height + gap), 0);
+  assert.equal(total, (width - padding * 2 + gap) * (height - padding * 2 + gap));
+}
+
+test('adding a column grows the Grid and leaves every existing cell as it was, in one Undo', () => {
+  const { scope, edit } = fixture(2, 2), before = structuredClone(scope.getComposition());
+  const { gap, padding } = compositionBentoSettings(before);
+  edit('addStrip', 'left', 'shape:new');
+  const after = scope.getComposition(), added = compositionModuleWindow(after, 'shape:new');
+  for (const [id, frame] of Object.entries(frames(before))) assert.deepEqual(compositionModuleWindow(after, id), frame);
+  assert.equal(after.canvas.area.width, before.canvas.area.width + added.width + gap);
+  assert.equal(added.left, after.canvas.area.left + padding);
+  assert.equal(added.height, before.canvas.area.height - 2 * padding);
+  closed(after);
+  edit('addStrip', 'bottom', 'shape:row'); closed(scope.getComposition());
+  assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
+  scope.release();
+});
+
+test('moving a full-height column to the other edge keeps the Grid size and shifts the rest', () => {
+  const { scope, edit } = fixture(3, 1), before = scope.getComposition();
+  const [first, second, third] = before.cells.map(cell => cell.id), old = frames(before);
+  edit('moveCellToEdge', third, 'left');
+  const after = scope.getComposition(), moved = frames(after);
+  assert.deepEqual(after.canvas.area, before.canvas.area);
+  assert.equal(moved[third].left, old[first].left);
+  assert.equal(moved[third].width, old[third].width);
+  assert.ok(moved[first].left > old[first].left && moved[second].left > old[second].left);
+  assert.equal(moved[first].width, old[first].width);
+  closed(after);
+  scope.release();
+});
+
+test('moving a smaller cell to an edge lets its neighbours fill its place and grows the Grid', () => {
+  const { scope, edit } = fixture(2, 2), before = scope.getComposition();
+  const id = before.cells[0].id, old = compositionModuleWindow(before, id);
+  edit('moveCellToEdge', id, 'right');
+  const after = scope.getComposition(), moved = compositionModuleWindow(after, id);
+  const { padding } = compositionBentoSettings(after);
+  assert.equal(moved.width, old.width);
+  assert.equal(moved.height, after.canvas.area.height - 2 * padding);
+  assert.ok(after.canvas.area.width > before.canvas.area.width);
+  closed(after);
+  scope.release();
+});
+
+test('a cell that already is the strip on that edge is not moved, and the edge is read beside the Grid', () => {
+  const { scope, edit } = fixture(3, 1), value = scope.getComposition(), area = value.canvas.area;
+  const before = structuredClone(value);
+  assert.throws(() => edit('moveCellToEdge', value.cells[0].id, 'left'));
+  assert.deepEqual(scope.getComposition(), before);
+  const middle = area.top + area.height / 2;
+  assert.equal(compositionBentoEdgeAt(value, { x: area.left - 10, y: middle }), 'left');
+  assert.equal(compositionBentoEdgeAt(value, { x: area.left + area.width + 10, y: middle }), 'right');
+  assert.equal(compositionBentoEdgeAt(value, { x: area.left + 10, y: middle }), null);
+  scope.release();
+});
