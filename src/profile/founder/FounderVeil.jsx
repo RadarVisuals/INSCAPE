@@ -354,6 +354,9 @@ function startSmoke(canvas, host) {
   let swap = 1, look = 0, lookTarget = 0, hasPicture = false;
   let styleFrom = 0, styleTo = 0, styleMix = 1;
   let levels = [1, 1], levelTarget = levels;
+  // Dark until the founder's picture and colours are known, then it rises
+  // straight into them: never first in silver, or in another look.
+  let ready = false, presence = 0;
   const toUnit = colour => colour.map(channel => channel / 255);
   let colours = [toUnit(NO_PICTURE.palette.accent), toUnit(NO_PICTURE.palette.second)];
   let colourTarget = colours, pictureColours = colours, ownColours = null;
@@ -411,8 +414,9 @@ function startSmoke(canvas, host) {
     colours = colours.map((colour, index) => colour.map((channel, at) =>
       channel + (colourTarget[index][at] - channel) * step * 3));
     levels = levels.map((level, index) => level + (levelTarget[index] - level) * .15);
-    gl.uniform1f(uniform('strength'), levels[0]);
-    gl.uniform1f(uniform('edge'), levels[1]);
+    presence += ((ready ? 1 : 0) - presence) * .05;
+    gl.uniform1f(uniform('strength'), levels[0] * presence);
+    gl.uniform1f(uniform('edge'), levels[1] * presence);
     gl.uniform1f(uniform('swap'), swap);
     gl.uniform1f(uniform('styleFrom'), styleFrom);
     gl.uniform1f(uniform('styleTo'), styleTo);
@@ -451,6 +455,8 @@ function startSmoke(canvas, host) {
         swap = hasPicture ? 0 : 1;
         hasPicture = true;
       }
+      if (!ready) colours = colourTarget;
+      ready = true;
       wake();
     },
     // A made look by its number, or the picture: null.
@@ -461,17 +467,20 @@ function startSmoke(canvas, host) {
         styleTo = style;
         styleMix = 0;
       }
+      // Before the veil shows, settings take hold at once.
+      if (!ready) { look = lookTarget; styleFrom = styleTo; styleMix = 1; }
       wake();
     },
     // The maker's own two colours, or the picture's: null.
     setColours(own) {
       ownColours = own && own.map(toUnit);
       colourTarget = ownColours || pictureColours;
+      if (!ready) colours = colourTarget;
       wake();
     },
-    setLevels(value) { levelTarget = value; wake(); },
+    setLevels(value) { levelTarget = value; if (!ready) levels = value; wake(); },
     // Tempo, scale and twist, each 1 as it was made.
-    setFeel(value) { feelTarget = value; wake(); },
+    setFeel(value) { feelTarget = value; if (!ready) feel = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
       seen.disconnect();
@@ -503,7 +512,8 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   const canvas = useRef(null);
   const smoke = useRef(null);
   const [fallback, setFallback] = useState(false);
-  const [palette, setPalette] = useState(NO_PICTURE.palette);
+  // The picture's colours, once read: until then the foil keeps its silver.
+  const [palette, setPalette] = useState(null);
   const url = founderPicture(model, identity);
   useEffect(() => {
     const card = host.current.closest('.composition-profile-card') || host.current;
@@ -530,9 +540,10 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   useEffect(() => { smoke.current?.setColours(custom ? [accent, second].map(fromHex) : null); },
     [custom, accent, second]);
   // The founder mark's foil takes the same colours.
-  const [foil, glint] = custom ? [accent, second].map(fromHex) : [palette.accent, palette.second];
-  const foilColours = `rgb(${foil.join(' ')})|rgb(${glint.join(' ')})`;
+  const foilPair = custom ? [accent, second].map(fromHex) : palette && [palette.accent, palette.second];
+  const foilColours = foilPair ? foilPair.map(colour => `rgb(${colour.join(' ')})`).join('|') : '';
   useEffect(() => {
+    if (!foilColours) return;
     const card = host.current.closest('.composition-profile-card') || host.current;
     const [first, other] = foilColours.split('|');
     card.style.setProperty('--founder-accent', first);
