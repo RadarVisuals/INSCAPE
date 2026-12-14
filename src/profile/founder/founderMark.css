@@ -1,0 +1,41 @@
+/* Inscape's founder mark in foil. At rest it is a faint print in the card's
+   ink; a band of iridescent light crosses it as the pointer moves, so it
+   gleams from one side and goes dull from the other. */
+@property --foil-x { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
+@property --foil-y { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+.inscape-founder {
+  --foil-ink: var(--ink, currentColor);
+  --foil-print: color-mix(in srgb, var(--foil-ink) 42%, transparent);
+  --foil-light: linear-gradient(112deg,
+    transparent 22%,
+    rgb(255 120 200 / .95) 34%, rgb(255 214 120) 40%, rgb(150 255 200) 46%,
+    rgb(255 255 255) 50%,
+    rgb(120 210 255) 54%, rgb(190 140 255) 60%, rgb(255 120 200 / .95) 66%,
+    transparent 78%);
+  display: flex; align-items: center; gap: .55em;
+  margin: 0; height: 1.35em;
+  font-size: 1em; line-height: 1;
+  transition: --foil-x 420ms cubic-bezier(.2, .8, .2, 1), --foil-y 420ms cubic-bezier(.2, .8, .2, 1);
+}
+.inscape-founder > * {
+  flex: none;
+  /* The light band over the print, placed by where the light comes from. */
+  background: var(--foil-light), linear-gradient(var(--foil-print), var(--foil-print));
+  background-size: 320% 320%, 100% 100%;
+  background-position: calc(100% - var(--foil-x)) var(--foil-y), 0 0;
+  background-repeat: no-repeat;
+}
+.inscape-founder-label {
+  font-size: .82em; font-weight: 600; letter-spacing: .22em; text-transform: uppercase;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+}
+.inscape-founder-seal, .inscape-founder-wordmark {
+  height: 100%;
+  -webkit-mask: var(--foil-shape) center / contain no-repeat; mask: var(--foil-shape) center / contain no-repeat;
+}
+/* The seal is drawn light on dark: its light parts are the foil. */
+.inscape-founder-seal { --foil-shape: url('/assets/brand/inscape-logo-outer-white-ring.svg'); aspect-ratio: 1; -webkit-mask-mode: luminance; mask-mode: luminance; }
+.inscape-founder-wordmark { --foil-shape: url('/assets/brand/inscape-wordmark-new.svg'); aspect-ratio: 480 / 154; height: 78%; }
+@media (prefers-reduced-motion: reduce) {
+  .inscape-founder { transition: none; }
+}

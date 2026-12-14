@@ -2,6 +2,8 @@ import { createContext } from 'react';
 import { Link2, UserRound } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
 import { useTransparentInset } from './brandImageTrim.js';
+import FounderMark from './founder/FounderMark.jsx';
+import { inscapeDesignation } from './identity/productionIdentityDossierViewModel.js';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
@@ -39,6 +41,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
   const role = brand?.role || authoredProfile.title;
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
+  const designation = model.designation || inscapeDesignation(model.address);
   return <div className="visitor-profile-body">
     {portrait && <ProfileCardPortrait key={model.address} identity={identity} model={model} />}
     <section className="visitor-copy">
@@ -47,6 +50,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
           {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
           <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
         </div>
+        {designation && <FounderMark key={model.address} title={designation.title} />}
         {role && <p className="visitor-role">{role}</p>}
         {brand?.title && <p className="visitor-title">{brand.title}</p>}
       </header>

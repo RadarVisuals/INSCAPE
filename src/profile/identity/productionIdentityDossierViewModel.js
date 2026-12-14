@@ -9,7 +9,14 @@ const cleanOverlayText = (value, maximum) => typeof value === 'string' && !/[\u0
 const resolved = (fact) => fact?.status === PROFILE_CONTRACT_FACT_STATUS.RESOLVED;
 const freezeEntries = (entries) => Object.freeze(entries.map((entry) => Object.freeze(entry)));
 // Product designation, independent of editable names, titles, tags and published card content.
-const INSCAPE_FOUNDER_PROFILE = '0x001048331cd14cef40dd5da644a738e7324fe691';
+const INSCAPE_FOUNDER_PROFILES = new Set([
+  '0x001048331cd14cef40dd5da644a738e7324fe691',
+]);
+const FOUNDER = Object.freeze({ label: 'Founder', title: 'INSCAPE founder' });
+
+// Inscape's own designation for a profile address, or null. Only Inscape
+// sets it: nothing a maker writes or uploads can.
+export const inscapeDesignation = address => INSCAPE_FOUNDER_PROFILES.has(normalizeProfileAddress(address)) ? FOUNDER : null;
 
 function selectUrlCandidate(candidates, minimumWidth = 0) {
   const urls = (Array.isArray(candidates) ? candidates : [])
@@ -120,9 +127,8 @@ export function createProductionIdentityDossierViewModel({
   return Object.freeze({
     key: address,
     address,
-    designation: address === INSCAPE_FOUNDER_PROFILE && resolved(contractFacts?.chain)
-      && contractFacts.chain.value === LUKSO_CHAIN_ID
-      ? Object.freeze({ label: 'Founder', title: 'INSCAPE founder' }) : null,
+    designation: resolved(contractFacts?.chain) && contractFacts.chain.value === LUKSO_CHAIN_ID
+      ? inscapeDesignation(address) : null,
     card: resolveIdentityCard(presentation),
     brand: isValidBrand(presentation.brand) ? presentation.brand : null,
     cardConfigured: Object.hasOwn(presentation, 'card'),

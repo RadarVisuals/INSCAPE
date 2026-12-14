@@ -77,6 +77,12 @@
 }
 .composition-profile-card .visitor-wordmark img { width: auto; max-width: 100%; }
 .composition-profile-card .visitor-title { padding-top: calc(1.6 * var(--u) + var(--air) * .25); font-size: calc(clamp(11px, calc(4 * var(--u)), 21px) * var(--text-scale, 1)); line-height: 1.4; color: var(--soft); }
+/* Inscape's founder mark, right under the name. */
+.composition-profile-card .inscape-founder {
+  margin-top: calc(3 * var(--u) + var(--air) * .4);
+  font-size: calc(clamp(10px, calc(3.4 * var(--u)), 17px) * var(--text-scale, 1));
+}
+.composition-profile-card[data-align-x='center'] .inscape-founder { justify-content: center; }
 /* A small label over its own content: Also known as, and the card's facts. */
 .composition-profile-card :is(.visitor-aliases-label, .visitor-profile-facts dt) {
   display: block; margin-bottom: .35em;
@@ -196,7 +202,7 @@
 .composition-profile-card[data-fit~='4'] .visitor-title,
 .composition-profile-card[data-fit~='7'] .visitor-tags,
 .composition-profile-card[data-fit~='9'] .visitor-statement,
-.composition-profile-card[data-fit~='10'] :is(.visitor-role, .visitor-logo) { display: none; }
+.composition-profile-card[data-fit~='10'] :is(.visitor-role, .visitor-logo, .inscape-founder) { display: none; }
 .composition-profile-card[data-fit~='5'] .visitor-statement p { -webkit-line-clamp: 3; }
 .composition-profile-card[data-fit~='6'] .visitor-statement p { -webkit-line-clamp: 2; }
 .composition-profile-card[data-fit~='8'] .visitor-statement p { -webkit-line-clamp: 1; }
