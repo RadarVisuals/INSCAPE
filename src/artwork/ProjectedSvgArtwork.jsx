@@ -180,6 +180,10 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const native = sourceViewport?.src === src ? sourceViewport.viewport : null;
   const viewport = native && Math.max(native.width, native.height) > Math.max(fallbackViewport.width, fallbackViewport.height) ? native : fallbackViewport;
   const firstPaint = useSvgFirstPaint(src, preparing && readySource !== src, viewport);
+  // Only an artwork that showed nothing while it loaded fades in: one with a
+  // first frame on screen would blink out before fading back.
+  const shownEarly = useRef(false);
+  shownEarly.current ||= Boolean(firstPaint);
   viewportRef.current = viewport;
   const transform = projectionMatrix(rect, viewport);
   mediaTransform.current = transform;
@@ -194,7 +198,8 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const svgWidth = lift ? lift.width : width;
   const svgHeight = lift ? lift.height : height;
   useLayoutEffect(schedulePixelScale, [schedulePixelScale, transform, svgWidth, svgHeight, viewport.width, viewport.height]);
-  const content = retained && <ArtworkSvgDocument key={src} src={src} title={title} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
+  const content = retained && <ArtworkSvgDocument key={src} src={src} title={title}
+          className={shownEarly.current ? '' : 'artwork-svg-arrives'} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
           onViewport={viewport => setSourceViewport({ src, viewport })} onReady={controls => {
           documentControls.current = controls; loaded.current = true; setReadySource(src); schedulePixelScale();
           prepareInspection(); liftReady.current?.(); onReady?.();

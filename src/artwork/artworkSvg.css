@@ -12,6 +12,6 @@
 .artwork-svg-first-paint + .artwork-svg-document:not([data-svg-paint="ready"]) { visibility: hidden; }
 /* A large artwork that arrives after its page fades in instead of popping. */
 @media (prefers-reduced-motion: no-preference) {
-  .artwork-svg-document[data-svg-paint="ready"] { animation: artwork-arrive 700ms ease-out both; }
+  .artwork-svg-arrives[data-svg-paint="ready"] { animation: artwork-arrive 700ms ease-out both; }
 }
 @keyframes artwork-arrive { from { opacity: 0; } }
