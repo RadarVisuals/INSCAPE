@@ -54,3 +54,9 @@
 .image-module__window:is([data-svg-inspection], [data-suspended]) > :is(.image-module__bounds, .image-module__resize, .image-module__inspect, .image-module__close) { visibility: hidden; }
 .image-lift-return, .studio > .image-lift-return { position: fixed; right: 16px; top: 16px; z-index: 202; padding: 10px; border: 1px solid currentColor; color: #e7e3d9; background: #171717; font: 400 11px/1.4 "Inscape Sora", sans-serif; cursor: pointer; }
 @media (hover: none) { .image-module__inspect, .image-module__close { opacity: 1; pointer-events: auto; } }
+
+/* A picture that arrives after its page fades in instead of popping. */
+@media (prefers-reduced-motion: no-preference) {
+  .image-module__artwork[data-media-arrived] image { animation: image-arrive 600ms ease-out both; }
+}
+@keyframes image-arrive { from { opacity: 0; } }

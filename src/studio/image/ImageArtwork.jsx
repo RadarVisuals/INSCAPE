@@ -47,6 +47,9 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
+  // Only a picture that had to wait for its source, with no preview shown
+  // meanwhile, fades in; one already decoded in this page shows at once.
+  const [waited] = useState(() => !decodedSources.has(src));
   const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
@@ -77,7 +80,8 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
-  return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
+  return <><svg className="image-module__artwork" data-media-state={status}
+    data-media-arrived={waited && !preview && status === 'ready' || undefined} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
     <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
