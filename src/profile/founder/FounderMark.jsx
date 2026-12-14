@@ -3,10 +3,10 @@ import './founderMark.css';
 
 // Where the light rests when nobody moves: off to the side, so the foil
 // shows only as a faint print until the card is moved under it.
-const REST = { x: -.4, y: .5 };
+const REST = { x: -1.5, y: .5 };
 
 // Inscape's founder mark: a seal, the word Founder and the Inscape wordmark
-// in foil. The foil catches the light as the pointer moves over the card,
+// on a foil-edged plate, with a foil edge round the whole card. The foil catches the light as the pointer moves over the card,
 // or as a phone tilts, and goes dark again from the other side. A picture
 // on the card stays still, so it cannot pass for this.
 export default function FounderMark({ title = 'INSCAPE founder' }) {
@@ -14,13 +14,16 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
   useEffect(() => {
     const mark = ref.current;
     if (!mark) return undefined;
-    const card = mark.closest('.composition-profile-card, .visitor-profile-card, .visitor-copy') || mark.parentElement;
+    // The light is set on the card, so the card's foil edge catches it too.
+    const whole = mark.closest('.composition-profile-card, .visitor-profile-card');
+    const card = whole || mark.closest('.visitor-copy') || mark.parentElement;
+    const lit = whole || mark;
     let frame = 0;
     let light = REST;
     const paint = () => {
       frame = 0;
-      mark.style.setProperty('--foil-x', `${(light.x * 100).toFixed(1)}%`);
-      mark.style.setProperty('--foil-y', `${(light.y * 100).toFixed(1)}%`);
+      lit.style.setProperty('--foil-x', `${(light.x * 100).toFixed(1)}%`);
+      lit.style.setProperty('--foil-y', `${(light.y * 100).toFixed(1)}%`);
     };
     const shine = next => {
       light = next;
@@ -44,6 +47,8 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
     window.addEventListener('deviceorientation', tilt, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      lit.style.removeProperty('--foil-x');
+      lit.style.removeProperty('--foil-y');
       window.removeEventListener('pointermove', move);
       window.removeEventListener('deviceorientation', tilt);
     };
