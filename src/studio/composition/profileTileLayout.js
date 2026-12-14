@@ -1,7 +1,6 @@
 import { hasAllowedKeys, hasExactKeys as exact } from '../../app/recordValidation.js';
 
-// How the profile tile arranges the maker's details: where the logo sits,
-// how large the logo, name and small lines are, which lines show, and where
+// How the profile tile arranges the maker's details: how large the logo, name and small lines are, which lines show, and where
 // the text block sits in the tile. Sizes are percentages of the tile's own.
 // What a profile tile shows: the picture, the text or Elsewhere.
 export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
@@ -19,7 +18,8 @@ export function isValidProfilePicture(value) {
 }
 export const profilePicture = cell => cell?.picture || DEFAULT_PROFILE_PICTURE;
 
-// 'corner' is the top right corner; the other corners name themselves.
+// The logo always sits beside the name now. Pages saved before that still
+// carry one of these places, which is no longer used.
 export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'top-left', 'bottom-left', 'bottom-right', 'hidden'];
 export const PROFILE_TILE_SIZE = Object.freeze({ min: 50, max: 200 });
 
@@ -76,7 +76,6 @@ export function profileTileStyle(layout = DEFAULT_PROFILE_TILE_LAYOUT) {
       '--text-scale': layout.textSize / 100,
     },
     data: {
-      'data-logo': layout.logo,
       'data-align-y': layout.alignY,
       'data-align-x': layout.alignX,
       'data-hide-role': layout.role ? undefined : '',

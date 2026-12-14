@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PROFILE_TILE_LAYOUT, isValidProfileTileLayout } from './profileTileLayout.js';
 
-test('the profile tile logo can sit in any corner, and nowhere unknown', () => {
+test('a page saved with the logo in a corner still opens, and nowhere unknown', () => {
   for (const logo of ['corner', 'top-left', 'bottom-left', 'bottom-right']) {
     assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, logo }), true);
   }

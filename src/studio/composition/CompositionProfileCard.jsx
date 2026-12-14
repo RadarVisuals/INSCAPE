@@ -1,7 +1,9 @@
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Link2, X } from 'lucide-react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
+import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack }
+  from '../../profile/ProfileCardContent.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
@@ -12,6 +14,35 @@ import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.j
 import { DARK_INK } from './profileTileInk.js';
 import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
+
+const TURN = { duration: 230, fill: 'forwards' };
+
+// Turns the card over like a real card: it swings half way to its edge, its
+// other side is put in place, and it swings back flat.
+function useCardTurn(card) {
+  const [turned, setTurned] = useState(false);
+  const turning = useRef(false);
+  const turn = () => {
+    const node = card.current;
+    if (turning.current || !node) return;
+    if (!node.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setTurned(value => !value);
+      return;
+    }
+    turning.current = true;
+    const away = node.animate([{ transform: 'perspective(1400px) rotateY(0)' },
+      { transform: 'perspective(1400px) rotateY(90deg)' }], { ...TURN, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+    away.finished.then(() => {
+      setTurned(value => !value);
+      const back = node.animate([{ transform: 'perspective(1400px) rotateY(-90deg)' },
+        { transform: 'perspective(1400px) rotateY(0)' }],
+      { ...TURN, duration: 300, easing: 'cubic-bezier(.1, .5, .3, 1)' });
+      away.cancel();
+      return back.finished.then(() => back.cancel());
+    }).catch(() => {}).finally(() => { turning.current = false; });
+  };
+  return [turned, turn, setTurned];
+}
 
 // The profile picture, the profile text or the maker's other places as one
 // bento tile, in the tile's own shape and the page's ink.
@@ -34,7 +65,11 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const model = other?.model || own;
   const cardIdentity = other?.identity || identity;
   const tileRef = useRef(null);
-  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)}`);
+  const back = tile === 'profile' && model ? cardBack(model) : null;
+  const [turned, turn, setTurned] = useCardTurn(tileRef);
+  // Another persona's card starts on its front.
+  useEffect(() => setTurned(false), [model?.address, setTurned]);
+  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const arranged = profileTileStyle(layout);
@@ -44,8 +79,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
   const founder = Boolean(model.designation || inscapeDesignation(model.address));
-  const card = <ProfileCardContent key={model.address} model={model} identity={cardIdentity} Heading="h2"
-    links={interactive} portrait={false} flip />;
+  const card = turned && back ? <ProfileCardBack back={back} links={interactive} />
+    : <ProfileCardContent key={model.address} model={model} identity={cardIdentity} Heading="h2"
+      links={interactive} portrait={false} flip={Boolean(back)} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
@@ -61,5 +97,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
           onShow={index => setShownPersona(linked.personas[index])} onVisit={linked.visit}>
           {card}
         </PersonaSwipe> : card}
+    {back && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={turn}
+      aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>
+      {turned ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+    </button>}
   </div>;
 }

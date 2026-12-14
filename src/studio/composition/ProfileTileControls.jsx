@@ -1,15 +1,6 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { PROFILE_TILE_SIZE, PICTURE_ZOOM, profileTileLayout, profilePicture } from './profileTileLayout.js';
 
-const LOGO_PLACES = [
-  { value: 'above', label: 'Above the name' },
-  { value: 'beside', label: 'Beside the name' },
-  { value: 'top-left', label: 'Top left corner' },
-  { value: 'corner', label: 'Top right corner' },
-  { value: 'bottom-left', label: 'Bottom left corner' },
-  { value: 'bottom-right', label: 'Bottom right corner' },
-  { value: 'hidden', label: 'Hidden' },
-];
 const VERTICAL = [
   { value: 'top', label: 'Top' },
   { value: 'center', label: 'Middle' },
@@ -35,7 +26,7 @@ const LINES = [
   { key: 'aliases', label: 'Also known as' },
 ];
 
-// Where the logo and text sit on the profile tile, how large they are, and
+// Where the text sits on the profile tile, how large they are, and
 // which small lines show, and for a founder what moves under the card. A
 // slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
@@ -55,8 +46,7 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
       onBlur={() => store.endHistoryGroup()}
       onChange={event => set({ [key]: Number(event.target.value) })} /></div>;
   return <div className="profile-tile-controls">
-    {select('Logo', 'logo', LOGO_PLACES)}
-    {layout.logo !== 'hidden' && slider('Logo size', 'logoSize')}
+    {slider('Logo size', 'logoSize')}
     {slider('Name size', 'nameSize')}
     {slider('Text size', 'textSize')}
     {LINES.map(line => <label key={line.key} className="space-inspector-check">

@@ -1,5 +1,5 @@
-import { createContext, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Link2, UserRound, X } from 'lucide-react';
+import { createContext } from 'react';
+import { ArrowUpRight, Link2, UserRound } from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
 import { useTransparentInset } from './brandImageTrim.js';
 import FounderMark from './founder/FounderMark.jsx';
@@ -48,41 +48,24 @@ export function cardBack(model) {
   return aliases.length || contacts.length || elsewhere.length ? { aliases, contacts, elsewhere } : null;
 }
 
-// The back of the card, a page that folds down from under the name like a
-// flip chart, over the rest of the front.
-function CardBack({ back, links, open, onClose, copy }) {
-  const page = useRef(null);
-  const [place, setPlace] = useState(null);
-  // It covers what lies under the header, wherever the card's layout put it.
-  useLayoutEffect(() => {
-    if (!open || !copy.current) return;
-    const card = copy.current.getBoundingClientRect();
-    const parts = [...copy.current.children].filter(part => part.tagName !== 'HEADER' && part !== page.current
-      && part.offsetHeight);
-    if (!parts.length) return;
-    const boxes = parts.map(part => part.getBoundingClientRect());
-    const zoom = card.width / Math.max(1, copy.current.offsetWidth);
-    const top = Math.min(...boxes.map(box => box.top));
-    const left = Math.min(...boxes.map(box => box.left));
-    setPlace({ top: (top - card.top) / zoom, left: (left - card.left) / zoom });
-  }, [open, copy]);
-  const item = (url, body) => links && url ? <a href={url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>;
-  return <div ref={page} className="visitor-card-back" data-open={open || undefined} inert={open ? undefined : ''}
-    style={place ? { '--back-top': `${place.top}px`, '--back-left': `${place.left}px` } : undefined}>
-    <div className="visitor-card-back-page">
-      {back.aliases.length > 0 && <section><h3>Also known as</h3><p><Aliases aliases={back.aliases} links={links} /></p></section>}
-      {back.contacts.length > 0 && <section><h3>Links</h3><ul>{back.contacts.map(link =>
-        <li key={link.id}>{item(link.url, <><Link2 aria-hidden="true" />{link.label}</>)}</li>)}</ul></section>}
-      {back.elsewhere.length > 0 && <section><h3>Elsewhere</h3><ul>{back.elsewhere.map((spot, index) =>
-        <li key={index}>{item(spot.url, <>{spot.image ? <BrandImage media={spot.image} className="visitor-card-back-image" />
-          : <ArrowUpRight aria-hidden="true" />}{spot.name}</>)}</li>)}</ul></section>}
-      <button type="button" className="visitor-card-turn" onClick={onClose}><X aria-hidden="true" />Close</button>
-    </div>
-  </div>;
+// The back of the card: who else the maker is and where else to find them.
+export function ProfileCardBack({ back, links }) {
+  const item = (url, body) => links && url
+    ? <a href={url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>;
+  return <section className="visitor-card-back" aria-label="Also known as and links">
+    {back.aliases.length > 0 && <div><h3>Also known as</h3>
+      <p><Aliases aliases={back.aliases} links={links} /></p></div>}
+    {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
+      <li key={link.id}>{item(link.url, <><Link2 aria-hidden="true" />{link.label}</>)}</li>)}</ul></div>}
+    {back.elsewhere.length > 0 && <div><h3>Elsewhere</h3><ul>{back.elsewhere.map((spot, index) =>
+      <li key={index}>{item(spot.url, <>{spot.image
+        ? <BrandImage media={spot.image} className="visitor-card-back-image" />
+        : <ArrowUpRight aria-hidden="true" />}{spot.name}</>)}</li>)}</ul></div>}
+  </section>;
 }
 
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
-// With `flip`, the maker's aliases and links go on the back of the card.
+// With `flip`, the maker's aliases and links are left for the back of the card.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
   flip = false }) {
   const { officialProfile, authoredProfile, profile } = model;
@@ -93,11 +76,9 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
   const designation = model.designation || inscapeDesignation(model.address);
   const back = flip ? cardBack(model) : null;
-  const [open, setOpen] = useState(false);
-  const copy = useRef(null);
-  return <div className="visitor-profile-body" data-card-back={back ? '' : undefined}>
+  return <div className="visitor-profile-body">
     {portrait && <ProfileCardPortrait key={model.address} identity={identity} model={model} />}
-    <section ref={copy} className="visitor-copy" data-turned={open || undefined}>
+    <section className="visitor-copy">
       <header>
         <div className="visitor-name">
           {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
@@ -119,10 +100,6 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
       {/* Who else the maker is: a footnote under the rest. */}
       {!back && brand?.aliases.length > 0 && <p className="visitor-aliases">
         <span className="visitor-aliases-label">Also known as </span><Aliases aliases={brand.aliases} links={links} /></p>}
-      {back && <button type="button" className="visitor-card-turn" disabled={!links} aria-expanded={open}
-        onClick={() => setOpen(true)}>{back.aliases.length ? 'Also known as, links' : 'Links'}
-        <ArrowUpRight aria-hidden="true" /></button>}
-      {back && <CardBack back={back} links={links} open={open} onClose={() => setOpen(false)} copy={copy} />}
     </section>
   </div>;
 }
