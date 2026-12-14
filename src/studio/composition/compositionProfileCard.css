@@ -82,8 +82,6 @@
   margin-top: calc(3 * var(--u) + var(--air) * .4);
   font-size: calc(clamp(10px, calc(3.4 * var(--u)), 17px) * var(--text-scale, 1));
 }
-/* The founder's card follows the cell's rounded corners with its foil edge. */
-.composition-profile-card:has(.inscape-founder) { border-radius: inherit; }
 .composition-profile-card[data-align-x='center'] .inscape-founder { justify-content: center; }
 /* A small label over its own content: Also known as, and the card's facts. */
 .composition-profile-card :is(.visitor-aliases-label, .visitor-profile-facts dt) {
