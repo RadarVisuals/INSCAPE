@@ -1,4 +1,6 @@
 import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
+import NftDetailsCard from './NftDetailsCard.jsx';
+import { shownWork } from './nftDetails.js';
 import { slideCount, slideIndex, slideKey, slideOf, swipeOffset } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -126,6 +128,14 @@ export default function CompositionDocumentCanvas({
   const records = useMemo(() => new Map([...composition.imageModules, ...composition.texts, ...composition.shapes]
     .map(item => [item.id, item])), [composition]);
   const record = id => records.get(id);
+  // The work a details cell describes: what its source cell shows now, or
+  // is swiping to.
+  const describedWork = cell => {
+    const source = composition.cells.find(item => item.id === cell.details);
+    if (!source) return null;
+    const page = range?.key === slideKey(source) ? wrapSlide(range.nearest, slideCount(source)) : slideIndex(source, positions);
+    return shownWork(composition, source, page);
+  };
   const paintLayer = (id, cell, slide = null, inactive = false) => {
     const original = layout.windows[id], sourceRect = world.windows[id];
     if (!original) return null;
@@ -214,6 +224,11 @@ export default function CompositionDocumentCanvas({
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
                     tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                     overPicture={ids.some(id => id.startsWith('image:'))} /></Suspense></div></div>}
+              {cell.details && <div className="composition-document-cell-profile">
+                <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale,
+                  height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
+                  <NftDetailsCard asset={describedWork(cell)} font={composition.font}
+                    ink={profileTileInk(record(cell.id), composition.backgroundColor)} /></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

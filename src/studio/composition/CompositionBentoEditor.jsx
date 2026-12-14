@@ -32,6 +32,8 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
+import NftDetailsCard from './NftDetailsCard.jsx';
+import { describedWork } from './nftDetails.js';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
@@ -99,7 +101,7 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
 }
 // An empty work cell, or an empty page of one, says how to fill it.
 function CellWorkHint({ composition, cell, positions }) {
-  if (cell.tile || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
+  if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
   const page = cell.slides ? `Page ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
@@ -404,6 +406,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
                 tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                 overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
+            </div>
+          </div>}
+          {cell.details && <div className="composition-bento-profile-card" style={{ left, top,
+            width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+            <div className="composition-bento-profile-scale" style={{ width: r.width, height: r.height, transform: `scale(${view.scale * factor})` }}>
+              <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions)} font={composition.font}
+                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
             </div>
           </div>}
           <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}

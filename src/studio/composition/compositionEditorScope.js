@@ -10,6 +10,7 @@ import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
+import { setCompositionCellDetails } from './nftDetails.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -244,7 +245,9 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture, cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref, cellCaption: setCellCaption,
+        cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture,
+        cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref,
+        cellDetails: setCompositionCellDetails, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));

@@ -1,0 +1,53 @@
+@import '../../profile/visitorFonts.css';
+@import '../text/fonts.css';
+
+/* A work's details as a bento tile: like the profile text, no frame or
+   colour of its own; the cell paints the ground, the page gives the ink. */
+.nft-details {
+  --ink: var(--tile-ink, #ecebe6); --soft: color-mix(in srgb, var(--ink) 66%, transparent);
+  --rule: color-mix(in srgb, var(--ink) 18%, transparent);
+  --u: min(1.15cqw, 1.6cqh, calc((1cqw + 1cqh) / 2));
+  container-type: size; position: absolute; inset: 0; overflow: hidden;
+  color: var(--ink); font: 400 16px/1.5 'Visitor Google Sans', Arial, sans-serif;
+}
+.nft-details *, .nft-details *::before { box-sizing: border-box; }
+.nft-details-body {
+  display: flex; flex-direction: column; gap: calc(4 * var(--u));
+  height: 100%; padding: calc(7 * var(--u)); overflow-y: auto; overflow-wrap: anywhere;
+  scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+  animation: nft-details-in .6s ease both;
+}
+@keyframes nft-details-in { from { opacity: 0; transform: translateY(6px); } }
+.nft-details :is(h2, p, dl, dd) { margin: 0; }
+.nft-details-collection {
+  margin-bottom: calc(1.4 * var(--u)) !important;
+  font-size: clamp(9px, calc(2.5 * var(--u)), 13px); font-weight: 500;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--soft);
+}
+.nft-details h2 {
+  font-family: var(--card-heading-font, inherit);
+  font-size: clamp(18px, calc(7.5 * var(--u)), 52px); line-height: 1.08; letter-spacing: -.02em; font-weight: 400;
+}
+.nft-details-description {
+  font-size: clamp(11px, calc(3.4 * var(--u)), 17px); line-height: 1.55; color: var(--soft);
+  white-space: pre-line;
+}
+.nft-details-traits {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(110px, calc(30 * var(--u)))), 1fr));
+  gap: calc(1.6 * var(--u)); padding-top: calc(4 * var(--u)); border-top: 1px solid var(--rule);
+}
+.nft-details-traits > div {
+  min-width: 0; padding: calc(1.8 * var(--u)) calc(2.4 * var(--u));
+  border: 1px solid var(--rule); border-radius: calc(1.8 * var(--u));
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.nft-details-traits dt {
+  font-size: clamp(8px, calc(2.1 * var(--u)), 11px); font-weight: 500;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--soft);
+}
+.nft-details-traits dd { font-size: clamp(11px, calc(3 * var(--u)), 15px); line-height: 1.35; }
+.nft-details-empty {
+  display: grid; place-items: center; height: 100%;
+  font-size: clamp(11px, calc(3 * var(--u)), 15px); color: var(--soft);
+}
+@media (prefers-reduced-motion: reduce) { .nft-details-body { animation: none; } }
