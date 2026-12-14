@@ -38,7 +38,7 @@ export function picturePalette(pixels) {
   }
   const total = bins.reduce((sum, bin) => sum + bin.weight, 0);
   const ranked = bins.map((bin, at) => ({ ...bin, at })).sort((a, b) => b.weight - a.weight);
-  if (total < pixels.length / 4 * .01) return { accent: SILVER, second: SILVER };
+  if (!total || total < pixels.length / 4 * .01) return { accent: SILVER, second: SILVER };
   const average = bin => lift(bin.sum.map(channel => channel / bin.weight));
   const first = ranked[0];
   const apart = bin => Math.min(Math.abs(bin.at - first.at), HUES - Math.abs(bin.at - first.at)) >= 2;
