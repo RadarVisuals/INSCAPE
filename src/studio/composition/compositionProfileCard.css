@@ -10,7 +10,7 @@
   /* The unit the text and spacing grow with: led by the tile's width, but
      a tall tile grows it a little too, so the text grows steadily while the
      tile is resized instead of waiting for the narrow side to catch up. */
-  --u: min(1.15cqw, 1.6cqh, calc((1cqw + 1cqh) / 2));
+  --u: calc(min(1.15cqw, 1.6cqh, calc((1cqw + 1cqh) / 2)) * var(--fit-scale, 1));
   /* Extra room between the card's parts, from the tile's height: a tall
      tile spreads its parts apart instead of leaving the room empty. */
   --air: clamp(0px, 2.4cqh, 28px);
@@ -148,8 +148,8 @@
 .composition-profile-card:is([data-logo='corner'], [data-logo$='-right']) .visitor-logo { right: calc(5 * var(--u)); }
 .composition-profile-card[data-logo$='-left'] .visitor-logo { left: calc(5 * var(--u)); }
 /* The text keeps clear of a logo in a corner, on the logo's side. */
-.composition-profile-card:is([data-logo='corner'], [data-logo^='top-']):not([data-fit~='10']) .visitor-copy { padding-top: max(calc(8 * var(--u)), var(--logo-room)); }
-.composition-profile-card[data-logo^='bottom-']:not([data-fit~='10']) .visitor-copy { padding-bottom: max(calc(8 * var(--u)), var(--logo-room)); }
+.composition-profile-card:is([data-logo='corner'], [data-logo^='top-']):not([data-fit~='12']) .visitor-copy { padding-top: max(calc(8 * var(--u)), var(--logo-room)); }
+.composition-profile-card[data-logo^='bottom-']:not([data-fit~='12']) .visitor-copy { padding-bottom: max(calc(8 * var(--u)), var(--logo-room)); }
 .composition-profile-card[data-logo='hidden'] .visitor-logo,
 .composition-profile-card[data-hide-role] .visitor-role,
 .composition-profile-card[data-hide-title] .visitor-title,
@@ -196,19 +196,22 @@
 }
 /* A tile short of room first gives up the extra air between its parts. */
 .composition-profile-card[data-fit~='1'] { --air: 0px; }
+/* Then the whole card sets a little smaller, twice, before any part goes. */
+.composition-profile-card[data-fit~='2'] { --fit-scale: .88; }
+.composition-profile-card[data-fit~='3'] { --fit-scale: .76; }
 /* Smaller cells show less rather than shrink text past reading size. The
    tile measures itself (profileTileFit.js) and lets go of one detail per
    level, least missed first, only as far as it must. */
-.composition-profile-card[data-fit~='2'] :is(.visitor-profile-facts, .visitor-contacts),
-.composition-profile-card[data-fit~='3'] .visitor-aliases,
-.composition-profile-card[data-fit~='4'] .visitor-title,
-.composition-profile-card[data-fit~='7'] .visitor-tags,
-.composition-profile-card[data-fit~='9'] .visitor-statement,
-.composition-profile-card[data-fit~='10'] :is(.visitor-role, .visitor-logo, .inscape-founder) { display: none; }
-.composition-profile-card[data-fit~='5'] .visitor-statement p { -webkit-line-clamp: 3; }
-.composition-profile-card[data-fit~='6'] .visitor-statement p { -webkit-line-clamp: 2; }
-.composition-profile-card[data-fit~='8'] .visitor-statement p { -webkit-line-clamp: 1; }
-.composition-profile-card[data-fit~='11'] h2 {
+.composition-profile-card[data-fit~='4'] :is(.visitor-profile-facts, .visitor-contacts),
+.composition-profile-card[data-fit~='5'] .visitor-aliases,
+.composition-profile-card[data-fit~='6'] .visitor-title,
+.composition-profile-card[data-fit~='9'] .visitor-tags,
+.composition-profile-card[data-fit~='11'] .visitor-statement,
+.composition-profile-card[data-fit~='12'] :is(.visitor-role, .visitor-logo, .inscape-founder) { display: none; }
+.composition-profile-card[data-fit~='7'] .visitor-statement p { -webkit-line-clamp: 3; }
+.composition-profile-card[data-fit~='8'] .visitor-statement p { -webkit-line-clamp: 2; }
+.composition-profile-card[data-fit~='10'] .visitor-statement p { -webkit-line-clamp: 1; }
+.composition-profile-card[data-fit~='13'] h2 {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -217,7 +220,7 @@
 /* A low, wide tile sets the name in a column of its own and the rest
    beside it, both hanging from the same top line. Its text grows with the
    tile's width as well as its height. */
-.composition-profile-card[data-flow='row'] { --u: min(.6cqw, 1.8cqh); --air: 0px; }
+.composition-profile-card[data-flow='row'] { --u: calc(min(.6cqw, 1.8cqh) * var(--fit-scale, 1)); --air: 0px; }
 .composition-profile-card[data-flow='row'] .visitor-copy {
   display: grid;
   grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);

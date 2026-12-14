@@ -1,10 +1,11 @@
 import { useLayoutEffect } from 'react';
 
 // How much of the profile text a tile shows. Level 0 is everything, spread
-// over the tile's height; level 1 closes up that extra spacing; each level
-// after it lets go of one more detail, least missed first, so a tile gives
-// up a line only when that line truly has no room.
-export const PROFILE_FIT_LEVELS = 12;
+// over the tile's height; level 1 closes up that extra spacing; levels 2
+// and 3 set the whole card a little smaller; each level after that lets go
+// of one more detail, least missed first, so a tile gives up a line only
+// when that line truly has no room.
+export const PROFILE_FIT_LEVELS = 14;
 
 // A wide tile sets the name beside the rest of the text, unless stacking
 // keeps more of it. A tile a little wider than square stacks, unless side
