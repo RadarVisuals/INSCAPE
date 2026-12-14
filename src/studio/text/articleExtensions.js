@@ -5,7 +5,7 @@ import { Code } from '@tiptap/extension-code';
 import { Document } from '@tiptap/extension-document';
 import { Dropcursor } from '@tiptap/extensions/drop-cursor';
 import { Gapcursor } from '@tiptap/extensions/gap-cursor';
-import { HardBreak } from '@tiptap/extension-hard-break';
+import { ArticleHardBreak } from './articleBreakMarks.js';
 import { Heading } from '@tiptap/extension-heading';
 import { UndoRedo } from '@tiptap/extensions/undo-redo';
 import { HorizontalRule } from '@tiptap/extension-horizontal-rule';
@@ -24,7 +24,7 @@ import { TrailingNode } from '@tiptap/extensions/trailing-node';
 // while importing only the extensions used by the article editor.
 export const articleExtensions = [
   Bold, Blockquote, BulletList, Code, Document, Dropcursor, Gapcursor,
-  HardBreak, Heading.configure({ levels: [1, 2, 3] }), UndoRedo, HorizontalRule, Italic,
+  ArticleHardBreak, Heading.configure({ levels: [1, 2, 3] }), UndoRedo, HorizontalRule, Italic,
   ListItem, ListKeymap,
   ArticleLink,
   OrderedList, Paragraph, Strike, Text, Underline, TrailingNode,

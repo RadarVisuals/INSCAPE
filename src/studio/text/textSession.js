@@ -1,5 +1,5 @@
 import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
-import { createArticle, MAX_TEXT_MODULES } from './domain/article.js';
+import { createArticle, MAX_TEXT_MODULES, withoutStrayMarks } from './domain/article.js';
 import { createDefaultCanvasLayout, createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, MIN_COMPOSITION_CELL_SIZE } from '../../publication/domain/canvasLayout.js';
 import { clampSpacePosition } from '../editor/spaceGeometry.js';
 
@@ -87,7 +87,8 @@ export function saveTextModuleResult(store, profile, expected, next, options) {
 }
 // The host supplies the canonical collection; conflict detection, recovery and
 // accepted saves remain the same for every article editor.
-export function saveTextRecordResult(store, profile, expected, next, { retry = false, replace = false } = {}, collection) {
+export function saveTextRecordResult(store, profile, expected, raw, { retry = false, replace = false } = {}, collection) {
+  const next = raw?.article ? { ...raw, article: withoutStrayMarks(raw.article) } : raw;
   let reason;
   const failed = textSaveFailure;
   if (store.getProfileAddress() !== profile) return failed('profile');
