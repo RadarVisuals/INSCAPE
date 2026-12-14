@@ -226,11 +226,19 @@
   grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
   grid-template-rows: repeat(4, auto) 1fr;
   align-items: start;
-  column-gap: calc(8 * var(--u));
+  column-gap: max(14px, calc(7 * var(--u)));
   width: 100%;
   max-width: none;
 }
 .composition-profile-card[data-flow='row'] .visitor-copy header { grid-row: 1 / -1; }
+/* A thin line keeps the name and its badge apart from the text beside them. */
+.composition-profile-card[data-flow='row'] .visitor-copy header {
+  align-self: stretch; padding-right: max(14px, calc(7 * var(--u))); border-right: 1px solid var(--rule);
+}
+.composition-profile-card[data-flow='row'] .inscape-founder {
+  margin-top: calc(3.5 * var(--u));
+  font-size: calc(clamp(10px, calc(3.6 * var(--u)), 20px) * var(--text-scale, 1));
+}
 .composition-profile-card[data-flow='row'] .visitor-copy > :not(header) { grid-column: 2; }
 .composition-profile-card[data-flow='row'] .visitor-copy > header + * { margin-top: 0; }
 .composition-profile-card[data-flow='row'] .visitor-statement::before { display: none; }
