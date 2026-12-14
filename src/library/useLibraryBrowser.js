@@ -43,6 +43,8 @@ export function retryLibraryForProfile(profileAddress, getStore = useLibraryStor
   return state.unresolvedAssetIds?.length ? state.repair() : state.load({ forceLive: true });
 }
 
+const BACKGROUND_PAGE_LIMIT = 1000;
+
 export default function useLibraryBrowser(profileAddress, inventoryEnabled = true, referencedAssetIds = [], referencesOnly = false) {
   const profile = normalizeProfileAddress(profileAddress);
   const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true,
@@ -179,6 +181,13 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     if (ownedCollection) return ownedCollectionTokens(union.assets, ownedCollection.contractAddress);
     return category ? union.assets : groupOwnedCollections(union.assets);
   }, [union.assets, ownedCollection, category]);
+  // The rest of the inventory loads by itself, in scroll pauses, so reaching
+  // the bottom of the grid never has to wait for the next page.
+  const loadNextPage = useRef(null);
+  useEffect(() => {
+    if (!inventoryEnabled || !hasMore || loading || category || browseAssets.length >= BACKGROUND_PAGE_LIMIT) return undefined;
+    return afterScrollPause(() => loadNextPage.current?.(), 0);
+  }, [inventoryEnabled, hasMore, loading, category, browseAssets.length]);
   const data = {
     ...adapted, workspaceReady: profileReady, assets: activeCollection ? collectionUnion.assets.map(asset => ({ ...asset,
       collectionRole: asset.stableAssetId === activeCollection.id ? 'cover' : 'token' })) : browseAssets,
@@ -187,7 +196,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     progress: activeCollection ? collection.progress : adapted.assetProgress,
     hasMore, loadingMore: loading, inventoryComplete: !hasMore && !loading,
     onMetadataDemand, onBrowse,
-    onLoadMore: () => {
+    onLoadMore: loadNextPage.current = () => {
       if (loading) return;
       if (activeCollection) return useCollectionTokensStore.getState().loadMore();
       if (category) return setCategoryLimit(limit => limit + 48);

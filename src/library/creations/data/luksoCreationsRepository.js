@@ -1,4 +1,4 @@
-import { LIBRARY_PAGE_SIZE, LUKSO_INDEXER_URL, normalizeProfileAddress } from '../../config.js';
+import { INDEXER_PAGE_SIZE, LUKSO_INDEXER_URL, normalizeProfileAddress } from '../../config.js';
 import { deduplicateCreations, normalizeCollectionToken, normalizeCreatorAttribution } from '../domain/normalizeCreation.js';
 import { parseCanonicalAssetId } from '../../../publication/domain/assetReference.js';
 
@@ -110,7 +110,7 @@ async function requestReferencedCreations({ contracts, endpoint, fetchImpl, prof
 }
 
 export function createLuksoCreationsRepository({
-  endpoint = LUKSO_INDEXER_URL, fetchImpl = globalThis.fetch, pageSize = LIBRARY_PAGE_SIZE,
+  endpoint = LUKSO_INDEXER_URL, fetchImpl = globalThis.fetch, pageSize = INDEXER_PAGE_SIZE,
   collectionMetadataResolver,
 } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch is required');

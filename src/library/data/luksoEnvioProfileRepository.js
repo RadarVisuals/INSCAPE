@@ -1,4 +1,4 @@
-import { LUKSO_CHAIN_ID, LUKSO_INDEXER_URL, IPFS_GATEWAY_URL, LIBRARY_PAGE_SIZE, normalizeProfileAddress } from '../config.js';
+import { LUKSO_CHAIN_ID, LUKSO_INDEXER_URL, IPFS_GATEWAY_URL, INDEXER_PAGE_SIZE, normalizeProfileAddress } from '../config.js';
 import { normalizeProfileAsset } from '../domain/normalizeProfileAsset.js';
 import { metadataImages, metadataFiles } from './metadataImages.js';
 import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
@@ -88,7 +88,7 @@ export function normalizeEnvioHolding(row, ownerAddress, options) {
 }
 
 export function createLuksoEnvioProfileRepository({ endpoint = LUKSO_INDEXER_URL, fetchImpl = globalThis.fetch,
-  ipfsGateway = IPFS_GATEWAY_URL, pageSize = LIBRARY_PAGE_SIZE } = {}) {
+  ipfsGateway = IPFS_GATEWAY_URL, pageSize = INDEXER_PAGE_SIZE } = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch is required');
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new TypeError('Invalid inventory page size');
   return {

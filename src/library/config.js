@@ -47,6 +47,9 @@ export const PROFILE_DOCUMENT_IPFS_GATEWAY_FALLBACK_URLS = normalizePublicHttpsE
   import.meta.env?.VITE_PROFILE_DOCUMENT_IPFS_GATEWAY_FALLBACK_URLS
 );
 export const LIBRARY_PAGE_SIZE = 24;
+// The indexer answers 100 rows about as fast as 24; fewer pages means fewer
+// moments where new works land in the grid.
+export const INDEXER_PAGE_SIZE = 100;
 
 export function normalizeProfileAddress(value) {
   const candidate = String(value || '').trim();
