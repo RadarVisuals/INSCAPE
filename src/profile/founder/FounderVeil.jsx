@@ -63,7 +63,8 @@ void main() {
   vec2 pulled = rotate(p, t * .02);
   pulled.x *= .62 + .1 * sin(t * .05);
   pulled = rotate(pulled, -t * .02);
-  vec2 uv = pulled / aspect + .5 + (r - .5) * .55 + (q - .5) * .2 + lean * .015;
+  // Seen close up, so the picture spreads over the whole card.
+  vec2 uv = pulled / aspect * .55 + .5 + (r - .5) * .55 + (q - .5) * .2 + lean * .015;
   // Three samples a little apart, for a smoke that is soft through and through.
   vec2 drift = (q - .5) * .08;
   vec3 colour = texture2D(picture, uv).rgb;
@@ -130,21 +131,19 @@ function visibleShape(canvas) {
 }
 
 // The picture, cropped to a square around its upper middle and drawn small.
-// A picture close to square fills it; a tall or wide one, such as a logo,
-// is shown whole, so none of it is lost.
+// The picture fills the square, as large as it goes: a logo shown whole
+// would sit as a small patch in the middle of the smoke.
 function smallPicture(image) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SOURCE_PIXELS;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const width = image.naturalWidth || SOURCE_PIXELS;
   const height = image.naturalHeight || SOURCE_PIXELS;
-  const shape = width / height;
-  const fill = shape > .8 && shape < 1.25;
-  const scale = (fill ? Math.max : Math.min)(SOURCE_PIXELS / width, SOURCE_PIXELS / height);
+  const scale = Math.max(SOURCE_PIXELS / width, SOURCE_PIXELS / height);
   const drawnWidth = width * scale;
   const drawnHeight = height * scale;
   const left = (SOURCE_PIXELS - drawnWidth) / 2;
-  const top = fill ? Math.min(0, (SOURCE_PIXELS - drawnHeight) * .32) : (SOURCE_PIXELS - drawnHeight) / 2;
+  const top = Math.min(0, (SOURCE_PIXELS - drawnHeight) * .32);
   // A see-through picture lies on black, so its edges blur cleanly.
   context.fillStyle = '#000';
   context.fillRect(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
