@@ -23,8 +23,9 @@ function useNearScreen(imageRef, enabled) {
 
 // Correct a gateway's XML media type only for the inert thumbnail. Callers
 // retain the original source URL for placement, metadata and persistence.
-// With loadTimeoutMs, a source that has not loaded in time counts as failed,
-// so the caller can move on instead of showing an empty tile for minutes.
+// With loadTimeoutMs, a source that has not loaded in time is reported as
+// onError({ timedOut: true }), so the caller can try another source without
+// treating a slow source as gone.
 export default function LibraryArtworkImage({
   src,
   fileType,
@@ -48,7 +49,7 @@ export default function LibraryArtworkImage({
     const timer = setTimeout(() => {
       if (settledRef.current) return;
       settledRef.current = true;
-      errorRef.current?.();
+      errorRef.current?.({ timedOut: true });
     }, loadTimeoutMs);
     return () => clearTimeout(timer);
   }, [near, src, loadTimeoutMs, recovering]);

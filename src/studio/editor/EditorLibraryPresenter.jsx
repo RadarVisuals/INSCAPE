@@ -16,7 +16,9 @@ import {
   libraryPreviewTimeout,
   libraryPreviewUrl,
   rememberArtworkPreview,
+  previewLoaded,
   rememberFailedPreview,
+  rememberLoadedPreview,
 } from '../../library/data/libraryImagePreview.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
@@ -39,20 +41,22 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
-  if (!source) return <span className="library-browser-asset__missing" title="This image is no longer online">
+  if (!source) return <span className="library-browser-asset__missing" title={`${asset.title || id}: this image is no longer online`}>
     <ImageOff aria-hidden="true" size={20} strokeWidth={1.5} /><small>Image offline</small>
+    {asset.title && <strong>{asset.title}</strong>}
   </span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
-    decoding="async" draggable="false" deferUntilVisible loadTimeoutMs={libraryPreviewTimeout(source)}
-    onError={() => {
-      rememberFailedPreview(source);
+    decoding="async" draggable="false" deferUntilVisible={!previewLoaded(source)} loadTimeoutMs={libraryPreviewTimeout(source)}
+    onError={(reason) => {
+      if (!reason?.timedOut) rememberFailedPreview(source);
       const next = firstLivePreview(candidates, candidateIndex + 1);
       setCandidateIndex(next);
       if (next >= candidates.length) workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
+      rememberLoadedPreview(source);
       workspace.markAssetReady(id, source, width, height);
       rememberArtworkPreview(asset.src, source, width, height);
     }} src={source} />;

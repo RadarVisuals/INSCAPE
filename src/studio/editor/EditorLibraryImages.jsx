@@ -11,7 +11,9 @@ import {
   libraryPreviewCandidates,
   libraryPreviewTimeout,
   rememberArtworkPreview,
+  previewLoaded,
   rememberFailedPreview,
+  rememberLoadedPreview,
 } from '../../library/data/libraryImagePreview.js';
 
 export function libraryImageChoices(asset) {
@@ -73,9 +75,10 @@ function ImageChoicePreview({ asset, choice, number, onActivate, onPointerDown, 
       {src ? <LibraryArtworkImage key={src} fileType={choice.fileType} alt="" draggable="false" src={src} onLoad={(event) => {
         const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
         setDimensions({ width, height });
+        rememberLoadedPreview(src);
         rememberArtworkPreview(original, src, width, height);
-      }} deferUntilVisible loadTimeoutMs={libraryPreviewTimeout(src)} onError={() => {
-        rememberFailedPreview(src);
+      }} deferUntilVisible={!previewLoaded(src)} loadTimeoutMs={libraryPreviewTimeout(src)} onError={(reason) => {
+        if (!reason?.timedOut) rememberFailedPreview(src);
         setDimensions(null);
         setCandidate((value) => firstLivePreview(candidates, value + 1));
       }} /> : <span>{workspace?.curationRole === 'destination' || workspace?.curatedPicker ? [asset.title || id, filename].filter(Boolean).join(' / ') : 'Image unavailable'}</span>}

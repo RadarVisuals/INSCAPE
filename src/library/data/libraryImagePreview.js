@@ -75,15 +75,22 @@ export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
 }
 
 // A resized preview that is slow usually stays slow; the original is often
-// fast. Other sources get longer, but a dead tile must not wait minutes.
+// fast. Other sources only get a limit so a hanging request ends.
 export function libraryPreviewTimeout(source) {
-  return isResizedLibraryPreview(source) ? 3000 : 8000;
+  return isResizedLibraryPreview(source) ? 6000 : 30000;
 }
 
-// Sources that failed are skipped by every tile, also after a reload, so
+// Sources that loaded once show at once when their tile comes back into view.
+const loadedPreviews = new Set();
+export function rememberLoadedPreview(source) {
+  if (source) loadedPreviews.add(source);
+}
+export const previewLoaded = source => loadedPreviews.has(source);
+
+// Sources that failed (an error, not a time-out) are skipped by every tile, also after a reload, so
 // scrolling back, reopening Library or restarting the Studio never waits on
 // them again. A day later they get one new chance; Retry clears them at once.
-const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews';
+const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews-v2';
 const FAILED_PREVIEW_DAYS = 1;
 const MAX_FAILED_PREVIEWS = 2000;
 
