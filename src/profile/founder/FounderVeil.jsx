@@ -58,7 +58,12 @@ void main() {
   p = rotate(p, .12 * sin(t * .025) + twist);
   vec2 q = vec2(fbm(p * .9 + vec2(0., t * .035)), fbm(p * .9 + vec2(5.2, 1.3) - t * .03));
   vec2 r = vec2(fbm(p * .9 + 2.2 * q + vec2(1.7, 9.2) + t * .045), fbm(p * .9 + 2.2 * q + vec2(8.3, 2.8) - t * .04));
-  vec2 uv = p / aspect + .5 + (r - .5) * .34 + lean * .015;
+  // Pulled apart: stretched along a slowly turning axis, and torn wider
+  // where the flow runs strongest.
+  vec2 pulled = rotate(p, t * .02);
+  pulled.x *= .62 + .1 * sin(t * .05);
+  pulled = rotate(pulled, -t * .02);
+  vec2 uv = pulled / aspect + .5 + (r - .5) * .55 + (q - .5) * .2 + lean * .015;
   // Three samples a little apart, for a smoke that is soft through and through.
   vec2 drift = (q - .5) * .08;
   vec3 colour = texture2D(picture, uv).rgb;
