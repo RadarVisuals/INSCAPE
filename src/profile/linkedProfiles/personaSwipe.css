@@ -1,4 +1,4 @@
-/* A profile tile that swipes to the maker's other personas. */
+/* A profile tile that swipes between the maker's personas, in place. */
 .persona-swipe { position: absolute; inset: 0; touch-action: pan-y; outline: none; }
 .persona-swipe:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, currentColor); }
 .persona-swipe-card {
@@ -6,7 +6,18 @@
   translate: var(--persona-shift, 0) 0; opacity: var(--persona-fade, 1);
   transition: translate 220ms cubic-bezier(.2, .8, .2, 1), opacity 220ms ease;
 }
-.persona-swipe[data-dragging] .persona-swipe-card { transition: none; }
+.persona-swipe[data-dragging] .persona-swipe-card,
+.persona-swipe[data-entering] .persona-swipe-card { transition: none; }
+/* On another persona's card: the way to that persona's own page. */
+.persona-swipe-visit {
+  position: absolute; top: max(8px, 3cqmin); right: max(8px, 3cqmin);
+  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink, currentColor) 35%, transparent); border-radius: 999px;
+  background: none; color: var(--ink, currentColor); cursor: pointer; opacity: .75;
+  transition: opacity 160ms ease, border-color 160ms ease;
+}
+.persona-swipe-visit:hover { opacity: 1; border-color: var(--ink, currentColor); }
+.persona-swipe-visit:focus-visible { outline: 1px solid var(--ink, currentColor); outline-offset: 2px; opacity: 1; }
 .persona-swipe-dots {
   position: absolute; left: 0; right: 0; bottom: max(10px, 4cqmin);
   display: flex; justify-content: center; gap: 2px; pointer-events: none;

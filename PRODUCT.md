@@ -39,7 +39,9 @@ Use these words everywhere, in the buttons and in the code:
 LSP3 data of the Universal Profile. Shows identity only, no scapes.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
-claim someone else's profile.
+claim someone else's profile. On a visitor's page, the profile card then
+swipes (or the dots below it switch) to the card of the other persona,
+in place; a small arrow on that card goes to that persona's page.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.

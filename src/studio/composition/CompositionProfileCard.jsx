@@ -1,8 +1,10 @@
-import { useContext, useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
+import { useLinkedPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
+import { useLinkedPersonaCard } from '../../profile/linkedProfiles/useLinkedPersonaCard.js';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.js';
 import { DARK_INK } from './profileTileInk.js';
@@ -20,7 +22,15 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const built = useMemo(() => createProductionIdentityDossierViewModel({
     identity, identityPresentation, contractFacts: { address: { value: address } },
   }), [identity, identityPresentation, address]);
-  const model = provided || built;
+  const own = provided || built;
+  // On a published page, the profile tile can show the card of the maker's
+  // other personas in place.
+  const linked = useLinkedPersonas(interactive && tile === 'profile' ? address : null);
+  const [shownPersona, setShownPersona] = useState(null);
+  const shown = linked ? Math.max(0, linked.personas.indexOf(shownPersona)) : 0;
+  const other = useLinkedPersonaCard(shown > 0 ? shownPersona : null);
+  const model = other?.model || own;
+  const cardIdentity = other?.identity || identity;
   const tileRef = useRef(null);
   useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)}`);
   if (!model) return null;
@@ -31,13 +41,15 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
+  const card = <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
-        : <PersonaSwipe address={interactive ? address : null}>
-          <ProfileCardContent model={model} identity={identity} Heading="h2" links={interactive} portrait={false} />
-        </PersonaSwipe>}
+        : linked ? <PersonaSwipe personas={linked.personas} shown={shown}
+          onShow={index => setShownPersona(linked.personas[index])} onVisit={linked.visit}>
+          {card}
+        </PersonaSwipe> : card}
   </div>;
 }
