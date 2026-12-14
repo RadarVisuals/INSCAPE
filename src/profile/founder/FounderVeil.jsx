@@ -44,18 +44,20 @@ float fbm(vec2 p) {
 }
 vec2 rotate(vec2 p, float angle) { float c = cos(angle), s = sin(angle); return mat2(c, -s, s, c) * p; }
 // Distance to a rounded box's edge: negative inside.
-float roundedBox(vec2 p, vec2 half, float corner) {
-  vec2 q = abs(p) - half + corner;
+float roundedBox(vec2 p, vec2 extent, float corner) {
+  vec2 q = abs(p) - extent + corner;
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - corner;
 }
 void main() {
   vec2 p = (place - .5) * aspect;
   float t = time;
-  // The whole picture turns slowly, more toward its middle, like a vortex.
-  p = rotate(p, .35 * sin(t * .07) + .5 * (1. - smoothstep(0., .9, length(p))) * sin(t * .11 + 1.3));
-  vec2 q = vec2(fbm(p * 1.6 + vec2(0., t * .05)), fbm(p * 1.6 + vec2(5.2, 1.3) - t * .045));
-  vec2 r = vec2(fbm(p * 1.6 + 3.2 * q + vec2(1.7, 9.2) + t * .08), fbm(p * 1.6 + 3.2 * q + vec2(8.3, 2.8) - t * .07));
-  vec2 uv = p / aspect + .5 + (r - .5) * .42 + lean * .04;
+  // The middle turns like a vortex, the outside lags behind, so the
+  // picture twists into itself instead of spinning as a whole.
+  float twist = (1. - smoothstep(0., .9, length(p))) * (.9 * sin(t * .23 + 1.3) + .5 * sin(t * .11));
+  p = rotate(p, .25 * sin(t * .09) + twist);
+  vec2 q = vec2(fbm(p * 1.8 + vec2(0., t * .13)), fbm(p * 1.8 + vec2(5.2, 1.3) - t * .11));
+  vec2 r = vec2(fbm(p * 1.8 + 3.6 * q + vec2(1.7, 9.2) + t * .19), fbm(p * 1.8 + 3.6 * q + vec2(8.3, 2.8) - t * .16));
+  vec2 uv = p / aspect + .5 + (r - .5) * .62 + lean * .04;
   // Three samples a little apart, for a smoke that is soft through and through.
   vec2 drift = (q - .5) * .05;
   vec3 colour = texture2D(picture, uv).rgb;
@@ -80,12 +82,12 @@ void main() {
   // The two colours travel slowly round the rim.
   float turn = atan(outward.y, outward.x) + t * .15 + (r.y - .5) * 2.;
   vec3 rim = mix(accent, second, .5 + .5 * sin(turn));
-  colour *= .85;
+  colour *= 1.1;
   colour = mix(colour, colour * 1.35 + rim * .08, glow * .6);
   colour += rim * glow * .16 * lit;
   colour = mix(colour, rim * 1.1 + .12, line * lit);
   colour += (hash(place * 913. + t) - .5) / 128.;
-  gl_FragColor = vec4(colour, .6 + .4 * max(glow * .5 * lit, line * lit));
+  gl_FragColor = vec4(colour, .75 + .25 * max(glow * .5 * lit, line * lit));
 }`;
 
 function compile(gl, type, source) {
@@ -122,19 +124,48 @@ function visibleShape(canvas) {
 }
 
 // The picture, cropped to a square around its upper middle and drawn small.
+// A picture close to square fills it; a tall or wide one, such as a logo,
+// is shown whole, so none of it is lost.
 function smallPicture(image) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SOURCE_PIXELS;
-  const context = canvas.getContext('2d');
-  const side = Math.min(image.naturalWidth, image.naturalHeight);
-  const x = (image.naturalWidth - side) / 2;
-  const y = Math.max(0, (image.naturalHeight - side) * .32);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const width = image.naturalWidth || SOURCE_PIXELS;
+  const height = image.naturalHeight || SOURCE_PIXELS;
+  const shape = width / height;
+  const fill = shape > .8 && shape < 1.25;
+  const scale = (fill ? Math.max : Math.min)(SOURCE_PIXELS / width, SOURCE_PIXELS / height);
+  const drawnWidth = width * scale;
+  const drawnHeight = height * scale;
+  const left = (SOURCE_PIXELS - drawnWidth) / 2;
+  const top = fill ? Math.min(0, (SOURCE_PIXELS - drawnHeight) * .32) : (SOURCE_PIXELS - drawnHeight) / 2;
   // A see-through picture lies on black, so its edges blur cleanly.
   context.fillStyle = '#000';
   context.fillRect(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
-  context.filter = 'blur(2.5px) saturate(1.15)';
-  context.drawImage(image, x, y, side, side, -4, -4, SOURCE_PIXELS + 8, SOURCE_PIXELS + 8);
+  context.filter = 'blur(1.5px) saturate(1.15)';
+  context.drawImage(image, left, top, drawnWidth, drawnHeight);
+  context.filter = 'none';
+  brighten(context);
   return canvas;
+}
+
+// Stretches a dark picture, such as a thin logo on black, until its
+// brightest parts are nearly white, so the smoke is seen.
+function brighten(context) {
+  const picture = context.getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
+  const pixels = picture.data;
+  const levels = [];
+  for (let index = 0; index < pixels.length; index += 4) {
+    levels.push(Math.max(pixels[index], pixels[index + 1], pixels[index + 2]));
+  }
+  levels.sort((a, b) => a - b);
+  const bright = levels[Math.floor(levels.length * .985)] || 1;
+  const gain = Math.min(4, 235 / bright);
+  if (gain <= 1.05) return;
+  for (let index = 0; index < pixels.length; index += 4) {
+    for (let channel = 0; channel < 3; channel += 1) pixels[index + channel] = pixels[index + channel] * gain;
+  }
+  context.putImageData(picture, 0, 0);
 }
 
 // The small picture and its colours. Reading the colours fails for a
@@ -268,7 +299,10 @@ export default function FounderVeil({ model, identity }) {
       card.style.setProperty('--founder-accent', `rgb(${picture.palette.accent.join(' ')})`);
       card.style.setProperty('--founder-second', `rgb(${picture.palette.second.join(' ')})`);
       stop = startSmoke(canvas.current, picture, card);
-    }).catch(() => { if (!gone) setFallback(true); });
+    }).catch(error => {
+      console.warn('Founder smoke falls back to a plain blur:', error);
+      if (!gone) setFallback(true);
+    });
     return () => {
       gone = true;
       stop?.();
