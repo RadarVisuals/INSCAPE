@@ -5,8 +5,8 @@ import './founderMark.css';
 // shows only as a faint print until the card is moved under it.
 const REST = { x: -1.5, y: .5 };
 
-// Inscape's founder mark: a seal, the word Founder and the Inscape wordmark
-// in silver foil, with a foil edge round the whole card. The foil catches
+// Inscape's founder mark: the Inscape seal and the word Founder in silver
+// foil, with a foil edge round the whole card. The foil catches
 // the light as the pointer moves over the card, or as a phone tilts, and
 // goes dull again from the other side. A picture on the card stays still,
 // so it cannot pass for this.
@@ -65,6 +65,5 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
   return <p ref={ref} className="inscape-founder" title={`${title} · verified by Inscape`}>
     <span className="inscape-founder-seal" aria-hidden="true" />
     <span className="inscape-founder-label">Founder</span>
-    <span className="inscape-founder-wordmark" role="img" aria-label="Inscape" />
   </p>;
 }

@@ -7,8 +7,10 @@
 .composition-profile-card {
   --ink: var(--tile-ink, #ecebe6); --soft: color-mix(in srgb, var(--ink) 68%, transparent);
   --rule: color-mix(in srgb, var(--ink) 22%, transparent);
-  /* The unit the text and spacing grow with. */
-  --u: 1cqmin;
+  /* The unit the text and spacing grow with: led by the tile's width, but
+     a tall tile grows it a little too, so the text grows steadily while the
+     tile is resized instead of waiting for the narrow side to catch up. */
+  --u: min(1.15cqw, 1.6cqh, calc((1cqw + 1cqh) / 2));
   /* Extra room between the card's parts, from the tile's height: a tall
      tile spreads its parts apart instead of leaving the room empty. */
   --air: clamp(0px, 2.4cqh, 28px);
@@ -79,8 +81,8 @@
 .composition-profile-card .visitor-title { padding-top: calc(1.6 * var(--u) + var(--air) * .25); font-size: calc(clamp(11px, calc(4 * var(--u)), 21px) * var(--text-scale, 1)); line-height: 1.4; color: var(--soft); }
 /* Inscape's founder mark, right under the name. */
 .composition-profile-card .inscape-founder {
-  margin-top: calc(3 * var(--u) + var(--air) * .4);
-  font-size: calc(clamp(10px, calc(3.4 * var(--u)), 17px) * var(--text-scale, 1));
+  margin-top: calc(5.5 * var(--u) + var(--air) * .6);
+  font-size: calc(clamp(12px, calc(4.4 * var(--u)), 22px) * var(--text-scale, 1));
 }
 .composition-profile-card[data-align-x='center'] .inscape-founder { justify-content: center; }
 /* A small label over its own content: Also known as, and the card's facts. */

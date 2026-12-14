@@ -43,17 +43,13 @@
   font-size: .86em; font-weight: 600; letter-spacing: .24em; text-transform: uppercase;
   color: transparent; -webkit-background-clip: text; background-clip: text;
 }
-.inscape-founder-seal, .inscape-founder-wordmark {
+.inscape-founder-seal {
   -webkit-mask: var(--foil-shape) center / contain no-repeat; mask: var(--foil-shape) center / contain no-repeat;
 }
 /* The seal is drawn light on dark: its light parts are the foil. */
 .inscape-founder-seal {
   --foil-shape: url('/assets/brand/inscape-logo-outer-white-ring.svg');
   height: 100%; aspect-ratio: 1; -webkit-mask-mode: luminance; mask-mode: luminance;
-}
-.inscape-founder-wordmark {
-  --foil-shape: url('/assets/brand/inscape-wordmark-new.svg');
-  height: 1.05em; aspect-ratio: 480 / 154;
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder), .inscape-founder { transition: none; }
