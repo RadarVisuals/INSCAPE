@@ -29,6 +29,8 @@
     color-mix(in srgb, var(--foil-ink) 40%, transparent));
   display: inline-flex; align-items: center; gap: .6em;
   margin: 0; height: 1.9em;
+  /* One unbroken mark: a column beside it makes room for all of it. */
+  white-space: nowrap; overflow-wrap: normal;
   font-size: 1em; line-height: 1;
 }
 .inscape-founder > * {
