@@ -5,6 +5,7 @@ import { normalizeProfileAddress } from './config.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
+import { afterScrollPause } from './browser/scrollIdle.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
 import { forgetFailedPreviews } from './data/libraryImagePreview.js';
 import { groupOwnedCollections, ownedCollectionTokens } from './browser/ownedCollectionGroups.js';
@@ -61,9 +62,12 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   const recordsRef = useRef([]);
   const resolvedReferences = useRef(new Set());
   const [metadata] = useState(() => createLibraryMetadataDemand({ onError: setMetadataError, onBatch(updates) {
-    useLibraryStore.getState().updateMetadata(updates);
-    useRelatedCreationsStore.getState().updateMetadata(updates);
-    useCollectionTokensStore.getState().updateMetadata(updates);
+    // Applying metadata redraws the grid, so it waits for a pause in scrolling.
+    afterScrollPause(() => {
+      useLibraryStore.getState().updateMetadata(updates);
+      useRelatedCreationsStore.getState().updateMetadata(updates);
+      useCollectionTokensStore.getState().updateMetadata(updates);
+    }, 0);
   } }));
   useEffect(() => {
     if (profile) {

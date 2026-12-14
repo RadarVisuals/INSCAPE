@@ -19,6 +19,7 @@ import {
   rememberFailedPreview,
   rememberLoadedPreview,
 } from '../../library/data/libraryImagePreview.js';
+import { afterScrollPause } from '../../library/browser/scrollIdle.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
@@ -344,7 +345,12 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     visibleRef.current = new Set();
     if (!open || !demand || !resultsRef.current) return undefined;
     const selected = selectedKey ? selectedKey.split(',') : [];
-    const publish = () => demand([...new Set([...selected, ...visibleRef.current])]);
+    // Fresh metadata redraws the grid; ask for it once scrolling pauses.
+    let pending = null;
+    const publish = () => {
+      pending?.();
+      pending = afterScrollPause(() => { pending = null; demand([...new Set([...selected, ...visibleRef.current])]); }, 0);
+    };
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const id = entry.target.dataset.libraryAssetId;
@@ -365,7 +371,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     });
     mutations.observe(root, {childList:true, subtree:true});
     publish();
-    return () => { mutations.disconnect(); observer.disconnect(); demand([]); };
+    return () => { pending?.(); mutations.disconnect(); observer.disconnect(); demand([]); };
   }, [open, demand, selectedKey, assetKey]);
   const selectBuiltIn = (view) => { setRelationshipView('all'); workspace.selectView(view); closeFolders(); };
   const beginTreeDrag = (event, payload) => {

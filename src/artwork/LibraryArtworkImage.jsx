@@ -37,6 +37,7 @@ export default function LibraryArtworkImage({
 }) {
   const [recovering, setRecovering] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [painted, setPainted] = useState(null);
   const errorRef = useRef(onError);
   errorRef.current = onError;
   const imageRef = useRef(null);
@@ -69,9 +70,12 @@ export default function LibraryArtworkImage({
 
   const shown = preview?.source === src ? preview.url : src;
   const imageProps = deferUntilVisible ? { ...props, loading: undefined } : props;
+  // data-loaded lets a grid fade each image in, instead of tiles popping.
   return <img {...imageProps} ref={imageRef} src={near ? shown : undefined}
+    data-loaded={painted === shown || undefined}
     onLoad={event => {
       settledRef.current = true;
+      setPainted(event.currentTarget.getAttribute('src'));
       onLoad?.(event);
     }}
     onError={event => {

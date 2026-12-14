@@ -12,10 +12,10 @@ import {
 } from './browserWorkspaceModel.js';
 import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browserAssetSupportsPreview,
   browserPreviewCandidates } from './browserRenderableAssets.js';
+import { afterScrollPause } from './scrollIdle.js';
 import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
-const PREVIEW_FLUSH_MS = 250;
 const clampSidebarWidth = (value) => Math.min(320, Math.max(48, Number(value) || 174));
 
 const noSubscription = () => () => {};
@@ -110,17 +110,18 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   }), [sourceAssets, previewSnapshot, data?.curationRole, data.curatedPicker, showOffline, offlineIds]);
   const unavailableCount = sourceAssets.filter((asset) => !browserAssetHasPreviewCandidate(asset)
     || browserAssetPreviewUnavailable(previewSnapshot.records.get(browserAssetId(asset)), asset)).length;
-  // Images finish loading one by one while the person scrolls. Re-rendering the
-  // whole grid for each of them makes scrolling stutter, so they land together.
+  // Images finish loading one by one while the person scrolls. Each tile
+  // already shows its own image, so the grid records them together, and only
+  // once scrolling has paused: re-rendering every tile mid-scroll stutters.
   const previewFlush = useRef(null);
   const publishPreviews = useCallback(() => {
     if (previewFlush.current) return;
-    previewFlush.current = setTimeout(() => {
+    previewFlush.current = afterScrollPause(() => {
       previewFlush.current = null;
       setPreviewSnapshot(value => ({ records: value.records }));
-    }, PREVIEW_FLUSH_MS);
+    });
   }, []);
-  useEffect(() => () => clearTimeout(previewFlush.current), []);
+  useEffect(() => () => previewFlush.current?.(), []);
   const markAssetReady = useCallback((id, source, width, height) => {
     const asset = sourceAssets.find((candidate) => browserAssetId(candidate) === id);
     if (!asset || !source || !Number(width) || !Number(height) || !browserPreviewCandidates(asset).includes(source)) return;
