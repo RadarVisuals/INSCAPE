@@ -52,7 +52,8 @@ export function cardBack(model, personas = []) {
 
 // A link's own mark where it is a known place, else a plain link.
 const PLACES = [
-  [/(^|\.)(x|twitter)\.com$/u, XMark], [/(^|\.)instagram\.com$/u, Instagram], [/(^|\.)youtube\.com$|^youtu\.be$/u, Youtube],
+  [/(^|\.)(x|twitter)\.com$/u, XMark], [/(^|\.)instagram\.com$/u, Instagram],
+  [/(^|\.)youtube\.com$|^youtu\.be$/u, Youtube],
   [/(^|\.)github\.com$/u, Github], [/(^|\.)linkedin\.com$/u, Linkedin], [/(^|\.)facebook\.com$/u, Facebook],
   [/(^|\.)twitch\.tv$/u, Twitch], [/(^|\.)dribbble\.com$/u, Dribbble], [/(^|\.)(soundcloud|spotify|bandcamp)\.com$/u, Music],
 ];
