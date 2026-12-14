@@ -48,7 +48,10 @@
   --foil-shape: url('/assets/brand/inscape-logo-outer-white-ring.svg');
   height: 100%; aspect-ratio: 1; -webkit-mask-mode: luminance; mask-mode: luminance;
 }
-.inscape-founder-wordmark { --foil-shape: url('/assets/brand/inscape-wordmark-new.svg'); height: 1.05em; aspect-ratio: 480 / 154; }
+.inscape-founder-wordmark {
+  --foil-shape: url('/assets/brand/inscape-wordmark-new.svg');
+  height: 1.05em; aspect-ratio: 480 / 154;
+}
 /* The founder's whole card is laminated: where the light falls, a soft
    glare with hologram lines slides over it... */
 :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder)::before {
@@ -56,14 +59,20 @@
   background:
     radial-gradient(circle at var(--foil-x) var(--foil-y), rgb(255 255 255 / .09), transparent 38%),
     var(--foil-grain), var(--foil-light);
-  background-size: 100% 100%, 100% 100%, 260% 260%; background-position: 0 0, 0 0, var(--foil-place); background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%, 260% 260%;
+  background-position: 0 0, 0 0, var(--foil-place);
+  background-repeat: no-repeat;
   background-blend-mode: normal, overlay, normal;
   mix-blend-mode: screen; opacity: .09;
 }
 /* ...and its edge is a line of silver that flares where the light catches it. */
 :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder)::after {
   content: ''; position: absolute; inset: 0; padding: 1.5px; border-radius: inherit; pointer-events: none; z-index: 2;
-  background: var(--foil-light), linear-gradient(color-mix(in srgb, var(--foil-ink) 16%, transparent), color-mix(in srgb, var(--foil-ink) 16%, transparent));
+  background:
+    var(--foil-light),
+    linear-gradient(
+      color-mix(in srgb, var(--foil-ink) 16%, transparent),
+      color-mix(in srgb, var(--foil-ink) 16%, transparent));
   background-size: 200% 200%, 100% 100%; background-position: var(--foil-place), 0 0; background-repeat: no-repeat;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
@@ -71,28 +80,31 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder), .inscape-founder { transition: none; }
 }
-/* Under the founder's card: their picture, blurred out of recognition,
-   slowly warping and leaning away from the pointer. Drawn at half size and
-   scaled up, since nothing sharp is left of it anyway. */
+/* Under the founder's card: their picture in its own colours, blurred out of
+   recognition and curling like smoke (FounderVeil.jsx draws it). */
 .founder-veil {
   position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;
-  animation: founder-veil-drift 34s ease-in-out infinite alternate;
+  opacity: var(--veil-strength, .62);
 }
-.founder-veil-filter { position: absolute; }
-.founder-veil-picture {
-  position: absolute; left: -15%; top: -15%; width: 65%; height: 65%;
-  transform-origin: 0 0;
-  transform: scale(2) translate(calc(var(--veil-x, 0) * -8px), calc(var(--veil-y, 0) * -8px));
-  transition: transform 1.2s cubic-bezier(.2, .8, .2, 1);
-  opacity: var(--veil-strength, .55);
+.founder-veil-smoke { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Darker toward the text's side and the edges, so the text stays easy to read. */
+.founder-veil::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 70% 40%, transparent 30%, rgb(0 0 0 / .45));
 }
-.founder-veil-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
 .founder-veil ~ * { position: relative; z-index: 1; }
-@keyframes founder-veil-drift {
-  from { transform: scale(1) rotate(0deg); }
-  to { transform: scale(1.08) rotate(-2.5deg); }
+/* Without WebGL or where the picture may not be read: the same picture,
+   blurred, turning slowly. */
+.founder-veil-picture {
+  position: absolute; inset: -25%;
+  background: center 32% / cover no-repeat;
+  filter: blur(28px) saturate(1.2);
+  animation: founder-veil-turn 40s linear infinite;
+}
+@keyframes founder-veil-turn {
+  from { transform: rotate(0deg) scale(1.1); }
+  to { transform: rotate(360deg) scale(1.1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .founder-veil { animation: none; }
-  .founder-veil-picture { transition: none; }
+  .founder-veil-picture { animation: none; }
 }

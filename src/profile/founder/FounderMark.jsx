@@ -6,9 +6,10 @@ import './founderMark.css';
 const REST = { x: -1.5, y: .5 };
 
 // Inscape's founder mark: a seal, the word Founder and the Inscape wordmark
-// on a foil-edged plate, with a foil edge round the whole card. The foil catches the light as the pointer moves over the card,
-// or as a phone tilts, and goes dark again from the other side. A picture
-// on the card stays still, so it cannot pass for this.
+// in silver foil, with a foil edge round the whole card. The foil catches
+// the light as the pointer moves over the card, or as a phone tilts, and
+// goes dull again from the other side. A picture on the card stays still,
+// so it cannot pass for this.
 export default function FounderMark({ title = 'INSCAPE founder' }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -44,7 +45,9 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
     };
     const tilt = event => {
       if (event.gamma == null || event.beta == null) return;
-      shine({ x: .5 + Math.max(-1, Math.min(1, event.gamma / 35)) * .7, y: .5 + Math.max(-1, Math.min(1, (event.beta - 45) / 35)) * .5 });
+      const across = Math.max(-1, Math.min(1, event.gamma / 35));
+      const along = Math.max(-1, Math.min(1, (event.beta - 45) / 35));
+      shine({ x: .5 + across * .7, y: .5 + along * .5 });
     };
     paint();
     window.addEventListener('pointermove', move, { passive: true });
