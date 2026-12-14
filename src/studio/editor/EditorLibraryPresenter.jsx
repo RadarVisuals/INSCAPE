@@ -38,7 +38,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
     if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
   }, [signature, id]);
   const source = candidates[candidateIndex] || null;
-  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
+  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
   if (!source) return <span className="library-browser-asset__missing" title={`${asset.title || id}: this image is no longer online`}>

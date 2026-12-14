@@ -13,9 +13,29 @@ import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
+import { projectLibraryDisplayAsset } from './browser/libraryBrowserAdapter.js';
 import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
+
+function snapshotHasImage(snapshot) {
+  if (!snapshot) return false;
+  if (snapshot.originalImageUrl || snapshot.imageUrl || snapshot.thumbnailUrl) return true;
+  return (snapshot.imageGroups || []).some(group => group.originalImageUrl || group.imageUrl
+    || group.variants?.length);
+}
+
+// A curated work whose snapshot holds no image shows the live record's image.
+function withLivePreview(asset, records) {
+  if (asset.previewCandidates?.length) return asset;
+  const live = records.get(asset.stableAssetId);
+  const identity = parseCanonicalAssetId(asset.stableAssetId);
+  if (!live || !identity) return asset;
+  const shown = projectLibraryDisplayAsset(live, identity);
+  if (!shown.previewCandidates.length) return asset;
+  return { ...asset, previewCandidates: shown.previewCandidates, previewSrc: shown.previewSrc,
+    mediaType: asset.mediaType || shown.mediaType, missingSnapshot: false };
+}
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
   const title = role === 'source' ? 'On your profile' : 'In your library';
@@ -54,7 +74,9 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
   const ids = useMemo(() => workspace ? curatedAssetIds(workspace) : [], [workspace]);
   const images = useMemo(() => new Map(ids.map(id => [id, curatedImages(workspace, id)])), [workspace, ids]);
   const persistenceError = useLibraryStore(state => state.profileAddress === profileAddress.toLowerCase() ? state.persistenceError : null);
-  const missing = useMemo(() => ids.filter(id => !Object.hasOwn(workspace?.curatedSnapshots || {}, id) && parseCanonicalAssetId(id)), [ids, workspace]);
+  // Snapshots never store on-chain SVG data (Burnt Pix), so those are read live too.
+  const missing = useMemo(() => ids.filter(id => parseCanonicalAssetId(id)
+    && !snapshotHasImage(workspace?.curatedSnapshots?.[id])), [ids, workspace]);
   const library = useProfileLibrary({ profileAddress, libraryOpen: true, referencedAssetIds: missing });
   const [criteria, setCriteria] = useState({});
   const mode = useLibraryStore(state => state.sourceMode);
@@ -90,7 +112,9 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     ...(search && { assets: search.assets || [], status: search.loading ? 'loading' : 'ready',
       loadingMore: search.loading, hasMore: search.more, onLoadMore: search.loadMore }),
     curationRole: 'source', curatedImages: images, onCurationAction: (items, folder, url) => change('add', items, folder, url) };
-  const assets = useMemo(() => workspace ? curatedDisplayAssets(workspace, ids) : [], [workspace, ids]);
+  const assets = useMemo(() => workspace
+    ? curatedDisplayAssets(workspace, ids).map(asset => withLivePreview(asset, records)) : [],
+  [workspace, ids, records]);
   const destination = { ownerContext: profileAddress, favorites: workspace?.favorites || [],
     assets, categories: workspace?.folders || [], categoryOrganization: workspace?.categoryOrganization,
     status: workspace ? 'ready' : 'loading', persistenceError,
