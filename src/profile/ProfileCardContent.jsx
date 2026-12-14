@@ -49,7 +49,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
         </div>
         {role && <p className="visitor-role">{role}</p>}
         {brand?.title && <p className="visitor-title">{brand.title}</p>}
-        {brand?.aliases.length > 0 && <p className="visitor-aliases">Also known as {brand.aliases.map((alias, index) => <span key={index}>
+        {brand?.aliases.length > 0 && <p className="visitor-aliases"><span className="visitor-aliases-label">Also known as </span>{brand.aliases.map((alias, index) => <span key={index}>
           {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{alias.name}</a> : alias.name}</span>)}</p>}
       </header>
       {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
