@@ -218,6 +218,9 @@ void main() {
   colour = mix(colour, colour * 1.35 + rim * .06, glow * .6 * min(edge, 1.));
   colour += rim * glow * .16 * lit * edge;
   colour = mix(colour, rim * 1.15, line * lit * min(edge, 1.));
+  // Very bright light rolls off softly instead of flattening into a band.
+  vec3 over = max(colour - .75, 0.);
+  colour = min(colour, .75) + .25 * (1. - exp(-over * 4.));
   colour += (hash(place * 913. + t) - .5) / 128.;
   gl_FragColor = vec4(colour, 1.);
 }`;
