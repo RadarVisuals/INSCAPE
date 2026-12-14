@@ -44,7 +44,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
   const founder = Boolean(model.designation || inscapeDesignation(model.address));
-  const card = <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />;
+  const card = <ProfileCardContent key={model.address} model={model} identity={cardIdentity} Heading="h2"
+    links={interactive} portrait={false} flip />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
