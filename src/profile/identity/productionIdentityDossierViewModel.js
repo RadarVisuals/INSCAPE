@@ -11,6 +11,8 @@ const freezeEntries = (entries) => Object.freeze(entries.map((entry) => Object.f
 // Product designation, independent of editable names, titles, tags and published card content.
 const INSCAPE_FOUNDER_PROFILES = new Set([
   '0x001048331cd14cef40dd5da644a738e7324fe691',
+  '0x84841412e9f66e360c6da5f9dba11b8e88d87ea8',
+  '0xf3c189819fd5b042f692983bfbfd57ab607ee709',
 ]);
 const FOUNDER = Object.freeze({ label: 'Founder', title: 'INSCAPE founder' });
 
