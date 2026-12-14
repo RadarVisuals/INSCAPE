@@ -3,14 +3,14 @@ import { cloneElement, memo, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/mediaRectangle.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
-// Sources decoded once in this page. A copy of an artwork (a tile flying to the
-// viewer) then paints at once instead of starting empty.
-const decodedSources = new Set();
+// Sources decoded once in this page, with their real pixel size. A copy of an
+// artwork (a tile flying to the viewer) then paints at once instead of starting empty.
+const decodedSources = new Map();
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
@@ -23,7 +23,6 @@ export default memo(function ImageArtwork(props) {
 });
 
 function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
-  const media = artwork.asset.media;
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
@@ -43,10 +42,14 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
       if (status === 'failed') image.removeAttribute('src');
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => { decodedSources.add(src); finish('ready'); }).catch(() => finish('failed'));
+    image.decode().then(() => {
+      decodedSources.set(src, { width: image.naturalWidth, height: image.naturalHeight });
+      finish('ready');
+    }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
+  const media = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
   const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)

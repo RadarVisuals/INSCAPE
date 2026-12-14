@@ -13,29 +13,9 @@ import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
-import { projectLibraryDisplayAsset } from './browser/libraryBrowserAdapter.js';
-import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets } from './curationStore.js';
+import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets, snapshotHasImage, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
-
-function snapshotHasImage(snapshot) {
-  if (!snapshot) return false;
-  if (snapshot.originalImageUrl || snapshot.imageUrl || snapshot.thumbnailUrl) return true;
-  return (snapshot.imageGroups || []).some(group => group.originalImageUrl || group.imageUrl
-    || group.variants?.length);
-}
-
-// A curated work whose snapshot holds no image shows the live record's image.
-function withLivePreview(asset, records) {
-  if (asset.previewCandidates?.length) return asset;
-  const live = records.get(asset.stableAssetId);
-  const identity = parseCanonicalAssetId(asset.stableAssetId);
-  if (!live || !identity) return asset;
-  const shown = projectLibraryDisplayAsset(live, identity);
-  if (!shown.previewCandidates.length) return asset;
-  return { ...asset, previewCandidates: shown.previewCandidates, previewSrc: shown.previewSrc,
-    mediaType: asset.mediaType || shown.mediaType, missingSnapshot: false };
-}
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
   const title = role === 'source' ? 'On your profile' : 'In your library';

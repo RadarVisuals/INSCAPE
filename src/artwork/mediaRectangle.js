@@ -21,3 +21,13 @@ export function alignContainedMediaRectangle(frame, image, alignment) {
     left: image.width <= frame.width ? frame.left + (frame.width - image.width) * ({ left: 0, right: 1 }[alignment?.alignX] ?? .5) : image.left,
     top: image.height <= frame.height ? frame.top + (frame.height - image.height) * ({ top: 0, bottom: 1 }[alignment?.alignY] ?? .5) : image.top };
 }
+
+// Some NFT metadata declares a size that doesn't match the file (or ignores a
+// photo's rotation). The decoded file decides the shape, so it is never stretched.
+export function mediaWithDecodedShape(media, decoded) {
+  if (!decoded?.width || !decoded?.height || !(media?.width > 0) || !(media?.height > 0)) return media;
+  const declared = media.width / media.height;
+  const actual = decoded.width / decoded.height;
+  if (Math.abs(declared - actual) / actual < 0.02) return media;
+  return { ...media, height: Math.round(media.width / actual) };
+}

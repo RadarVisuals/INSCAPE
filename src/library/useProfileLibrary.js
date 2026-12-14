@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLibraryStore } from './state/useLibraryStore.js';
-import { curatedAssetIds, curatedDisplayAssets, curatedImages } from './curationStore.js';
+import {
+  curatedAssetIds,
+  curatedDisplayAssets,
+  curatedImages,
+  snapshotHasImage,
+  withLivePreview,
+} from './curationStore.js';
 import useLibraryBrowser from './useLibraryBrowser.js';
 import useEditorDevelopmentAuthorities from '../studio/editor/useEditorDevelopmentAuthorities.js';
 import {
@@ -47,11 +53,18 @@ export default function useProfileLibrary({
       images: new Map(ids.map(id => [id, curatedImages(workspace, id)])),
     };
   }, [workspace]);
-  const references = useMemo(() => useCurated
-    ? referencedAssetIds.filter(id => workspace && !workspace.curatedSnapshots?.[id])
-    : referencedAssetIds, [useCurated, referencedAssetIds, workspace]);
+  // Curated works without a stored image (on-chain SVG such as Burnt Pix) are read live.
+  const references = useMemo(() => {
+    if (!useCurated) return referencedAssetIds;
+    if (!workspace) return EMPTY_REFERENCES;
+    const withoutImage = id => !snapshotHasImage(workspace.curatedSnapshots?.[id]);
+    return [...new Set([...referencedAssetIds, ...curatedAssetIds(workspace)])].filter(withoutImage);
+  }, [useCurated, referencedAssetIds, workspace]);
   const browser = useLibraryBrowser(profileAddress, !useCurated && libraryOpen && browserEnabled, references, useCurated);
-  const assets = fixtureAssets || (useCurated ? curated?.assets || EMPTY_REFERENCES : browser.data.assets);
+  const liveRecords = useMemo(() => new Map(browser.records.map(record => [record.id, record])), [browser.records]);
+  const curatedAssets = useMemo(() => curated?.assets.map(asset => withLivePreview(asset, liveRecords)),
+    [curated, liveRecords]);
+  const assets = fixtureAssets || (useCurated ? curatedAssets || EMPTY_REFERENCES : browser.data.assets);
   const records = useMemo(() => {
     if (fixtureAssets) return fixtureAssets;
     if (!useCurated) return browser.records;
