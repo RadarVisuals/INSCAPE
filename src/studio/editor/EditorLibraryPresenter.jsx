@@ -38,8 +38,11 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
     if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
   }, [signature, id]);
   // Fresh token metadata can arrive after the tile has painted. A tile that
-  // already shows its work keeps that image instead of loading it again.
-  const [shown, setShown] = useState(null);
+  // already shows its work keeps that image instead of loading it again, until
+  // the tile size or the chosen image changes.
+  const intent = `${workspace.assetSize}|${asset.selectedMedia?.url || ''}`;
+  const [painted, setPainted] = useState(null);
+  const shown = painted?.intent === intent ? painted.source : null;
   const source = shown || candidates[candidateIndex] || null;
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
@@ -52,7 +55,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
     decoding="async" draggable="false" deferUntilVisible={!previewLoaded(source)} loadTimeoutMs={libraryPreviewTimeout(source)}
     onError={(reason) => {
-      if (shown) { setShown(null); return; }
+      if (shown) { setPainted(null); return; }
       if (!reason?.timedOut) rememberFailedPreview(source);
       const next = firstLivePreview(candidates, candidateIndex + 1);
       setCandidateIndex(next);
@@ -61,7 +64,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
       rememberLoadedPreview(source);
-      setShown(source);
+      setPainted({ source, intent });
       workspace.markAssetReady(id, source, width, height);
       rememberArtworkPreview(asset.src, source, width, height);
     }} src={source} />;
@@ -103,7 +106,7 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         </div>);
       const opensCollection = asset.isCollection && asset.collectionRole !== 'cover';
       const relationships = asset.groupCount ? [`${asset.groupCount} TOKENS`] : asset.collectionRole === 'cover'
-        ? [asset.collectionPreviewTokenId ? 'COLLECTION Â· TOKEN PREVIEW' : 'COLLECTION COVER']
+        ? [asset.collectionPreviewTokenId ? 'COLLECTION · TOKEN PREVIEW' : 'COLLECTION COVER']
         : [asset.owned ? 'OWNED' : null, asset.collectionPreviewTokenId ? 'TOKEN PREVIEW' : null,
           asset.creatorRelationship === 'collection' ? 'FROM CREATED COLLECTION' : asset.created ? 'CREATED' : null,
           asset.created && asset.isOwnedByViewedProfile === false ? 'NOT OWNED' : null].filter(Boolean);
@@ -590,7 +593,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
         {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
         {data.collectionContext && <div className="library-browser-notice" role="status">
-          {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
+          {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} · {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
         {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
         {!data.collectionContext && data.error && data.onRetry

@@ -73,8 +73,6 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     }
   }, [sharedPreviewRecords, sourceAssets, previewSnapshot]);
   // The snapshot identity changes when this workspace records a decoded preview.
-  // A tile whose image failed stays in place as an empty tile: removing it
-  // would shift the whole grid every time an image gives up.
   // A profile's own inventory hides works whose images are known to be gone,
   // so a wallet full of dead NFTs does not open as a wall of empty tiles. The
   // decision is made once per work, so tiles never vanish while scrolling.
@@ -94,6 +92,8 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     }
     return ids;
   }, [sourceAssets, hidesOffline]);
+  // A tile whose image fails during the visit stays in place as an offline
+  // tile: removing it would shift the whole grid every time an image gives up.
   const assets = useMemo(() => sourceAssets.filter((asset) => (data.curatedPicker
     || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset))
     && (showOffline || !offlineIds.has(browserAssetId(asset)))).map((asset) => {
