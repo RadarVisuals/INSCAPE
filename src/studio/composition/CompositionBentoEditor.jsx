@@ -415,7 +415,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             {/* Laid out at the tile's own size and scaled to the zoom, so zooming
                 never changes what the tile shows. */}
             <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
-              transform: `scale(${view.scale * factor})` }}>
+              transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
               <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                 identityPresentation={composition.identityPresentation} font={composition.font}
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}

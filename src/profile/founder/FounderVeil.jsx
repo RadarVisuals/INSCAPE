@@ -247,6 +247,12 @@ function screenBox(element) {
 // by the grid with its own. Read from the page, so it follows both settings.
 // Outside a bento, the nearest box around the card that rounds its corners.
 function visibleShape(canvas) {
+  // The editor draws the card over its cell, in a box a pixel larger so no
+  // edge shows: the cell's own place and corner are given on it.
+  const frame = canvas.closest('[data-veil-radius]');
+  if (frame) {
+    return { cell: { rect: frame.getBoundingClientRect(), radius: Number(frame.dataset.veilRadius) }, grid: null };
+  }
   const cell = canvas.closest('.composition-document-cell');
   const grid = canvas.closest('.composition-document-canvas');
   if (cell) {
