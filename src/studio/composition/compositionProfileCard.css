@@ -252,9 +252,9 @@
 }
 
 /* The card turns over (CompositionProfileCard.jsx): a small link mark in
-   its top right corner shows the back, with the maker's aliases and links. */
+   its bottom right corner shows the back, with the maker's aliases and links. */
 .composition-profile-card .profile-card-turn {
-  position: absolute; z-index: 3; top: calc(4 * var(--u)); right: calc(4 * var(--u));
+  position: absolute; z-index: 3; bottom: max(8px, calc(4 * var(--u))); right: max(8px, calc(4 * var(--u)));
   display: grid; place-items: center; width: max(24px, calc(7 * var(--u))); aspect-ratio: 1; padding: 0;
   border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--ink) 50%, transparent);
   cursor: pointer; pointer-events: auto; transition: color 160ms ease, background-color 160ms ease;

@@ -8,6 +8,7 @@ import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
+import { LinkedProfilesProvider } from '../profile/linkedProfiles/LinkedProfiles.jsx';
 import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
@@ -201,7 +202,11 @@ function App() {
               <WritingRoom key={destination.address} profileAddress={destination.address} articleId={destination.articleId || null}
                 onOpenArticle={id => navigation.openStudioWriting(destination.address, id)}
                 destinations={ownerDestinations} account={connectedProfile} onDisconnect={disconnectStandalone} />
-            </Suspense> : localOwnerRoute ? ownerWorkspace : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
+            </Suspense> : localOwnerRoute
+              // The Studio's previews show the maker's linked profiles too.
+              ? <LinkedProfilesProvider address={destination.address} onVisit={navigation.visitProfile}>
+                {ownerWorkspace}</LinkedProfilesProvider>
+              : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
             <PublishedProfileBoundary address={viewedProfileAddress} resolution={publishedResolution}
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}
             onDisconnect={disconnectStandalone}
