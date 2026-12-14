@@ -187,8 +187,11 @@ export default function CompositionDocumentCanvas({
         // would add an unnecessary transformed ancestor to live SVG documents
         // and create a stacking context for otherwise independent cell layers.
         const link = composition.links?.find(item => item.id === cell.content);
+        // Neighbouring slides overlap by one pixel: two soft edges side by
+        // side would let a thin line of the page through between them.
+        const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
         return <div key={cell.id} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
-            style={moving ? { ...frame, '--slide-x': slideX * frame.width + 'px', '--slide-y': slideY * frame.height + 'px', '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 } : frame}
+            style={moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 } : frame}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
