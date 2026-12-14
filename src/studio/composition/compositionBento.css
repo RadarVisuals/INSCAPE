@@ -81,6 +81,9 @@
 }
 .composition-bento-frame-name:is(:hover, :focus-visible, [data-selected]) { opacity: 1; }
 .composition-bento-frame-name[data-selected] { color: var(--page-ink, var(--editor-ink)); }
+/* Shows where the Grid ends while it is not selected; selecting it brings the handles. */
+.composition-bento-frame-outline { position: absolute; box-sizing: border-box; border: 1px dashed color-mix(in srgb, var(--page-ink, var(--editor-ink)) 14%, transparent); pointer-events: none; transition: border-color .15s; }
+.composition-bento-frame-name:is(:hover, :focus-visible) + .composition-bento-frame-outline { border-color: color-mix(in srgb, var(--page-ink, var(--editor-ink)) 45%, transparent); }
 .composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--page-ink, var(--editor-accent)); pointer-events: none; }
 /* The page colour fills the workspace, so the size sits on a small panel label. */
 .composition-bento-dimensions {

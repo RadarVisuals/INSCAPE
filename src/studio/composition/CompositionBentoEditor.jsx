@@ -470,6 +470,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         data-selected={frameSelected || undefined} aria-pressed={frameSelected} title="Select the Grid to resize it"
         style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
         onPointerDown={event => event.stopPropagation()} onClick={() => { view.clearSelection(); setFrameSelected(true); }}>Grid</button>}
+      {!frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing
+        && <div className="composition-bento-frame-outline" aria-hidden="true" style={project(area, BENTO_RESIZE_OUTSET)} />}
       {frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
         <BentoSizeField width={Math.round(area.width)} height={Math.round(area.height)} disabled={blocked}
           onCommit={size => attempt(() => run('settings', [size]))} />
