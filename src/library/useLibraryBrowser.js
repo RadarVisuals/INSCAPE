@@ -6,6 +6,7 @@ import { useLibraryStore } from './state/useLibraryStore.js';
 import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
 import { afterScrollPause } from './browser/scrollIdle.js';
+import { loadCreationsCache, saveCreationsCache } from './storage/libraryAssetCache.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
 import { forgetFailedPreviews } from './data/libraryImagePreview.js';
 import { groupOwnedCollections, ownedCollectionTokens } from './browser/ownedCollectionGroups.js';
@@ -44,7 +45,9 @@ export function retryLibraryForProfile(profileAddress, getStore = useLibraryStor
 
 export default function useLibraryBrowser(profileAddress, inventoryEnabled = true, referencedAssetIds = [], referencesOnly = false) {
   const profile = normalizeProfileAddress(profileAddress);
-  const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true }));
+  const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true,
+    cache: { load: profile => loadCreationsCache(globalThis.localStorage, profile),
+      save: (profile, assets) => saveCreationsCache(globalThis.localStorage, profile, assets) } }));
   const [useCollectionTokensStore] = useState(() => createCollectionTokensStore());
   const [activeCollection, setActiveCollection] = useState(null);
   const [ownedCollection, setOwnedCollection] = useState(null);

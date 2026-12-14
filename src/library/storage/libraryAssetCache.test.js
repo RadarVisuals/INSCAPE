@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { libraryAssetCacheKey, loadLibraryAssetCache, saveLibraryAssetCache } from './libraryAssetCache.js';
+import { libraryAssetCacheKey, loadCreationsCache, loadLibraryAssetCache, saveCreationsCache,
+  saveLibraryAssetCache } from './libraryAssetCache.js';
 
 const profile = '0xf3c189819fd5b042f692983bfbfd57ab607ee709';
 const contractAddress = '0x1111111111111111111111111111111111111111';
@@ -38,4 +39,12 @@ test('pre-provenance v1 records are ignored so focus metadata is resolved live',
     updatedAt: Date.now(), assets: [{ ...asset, fieldProvenance: undefined }] }));
   assert.match(libraryAssetCacheKey(profile), /^inscape\.library-assets\.v2:/u);
   assert.deepEqual(loadLibraryAssetCache(storage, profile), []);
+});
+
+test('created works are cached apart from holdings and need no holder', () => {
+  const storage = memoryStorage();
+  const { ownerAddress: _owner, ...created } = asset;
+  assert.equal(saveCreationsCache(storage, profile, [created], 100), true);
+  assert.deepEqual(loadCreationsCache(storage, profile, 200), [created]);
+  assert.deepEqual(loadLibraryAssetCache(storage, profile, 200), []);
 });
