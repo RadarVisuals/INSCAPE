@@ -6,7 +6,7 @@ import { picturePalette } from './founderPalette.js';
 // The picture is drawn this small (a power of two, so WebGL may mirror it
 // at its edges) before it is smoothed out: a blur by enlargement, soft
 // without the cost of blurring every frame.
-const SOURCE_PIXELS = 64;
+const SOURCE_PIXELS = 32;
 
 const VERTEX = `attribute vec2 corner;
 varying vec2 place;
@@ -39,7 +39,7 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
   float sum = 0., weight = .5;
   mat2 turn = mat2(.8, .6, -.6, .8);
-  for (int octave = 0; octave < 5; octave++) { sum += weight * noise(p); p = turn * p * 2.02; weight *= .5; }
+  for (int octave = 0; octave < 3; octave++) { sum += weight * noise(p); p = turn * p * 2.02; weight *= .5; }
   return sum;
 }
 vec2 rotate(vec2 p, float angle) { float c = cos(angle), s = sin(angle); return mat2(c, -s, s, c) * p; }
@@ -51,21 +51,22 @@ float roundedBox(vec2 p, vec2 extent, float corner) {
 void main() {
   vec2 p = (place - .5) * aspect;
   float t = time;
-  // The middle turns like a vortex, the outside lags behind, so the
-  // picture twists into itself instead of spinning as a whole.
-  float twist = (1. - smoothstep(0., .9, length(p))) * (.9 * sin(t * .23 + 1.3) + .5 * sin(t * .11));
-  p = rotate(p, .25 * sin(t * .09) + twist);
-  vec2 q = vec2(fbm(p * 1.8 + vec2(0., t * .13)), fbm(p * 1.8 + vec2(5.2, 1.3) - t * .11));
-  vec2 r = vec2(fbm(p * 1.8 + 3.6 * q + vec2(1.7, 9.2) + t * .19), fbm(p * 1.8 + 3.6 * q + vec2(8.3, 2.8) - t * .16));
-  vec2 uv = p / aspect + .5 + (r - .5) * .62 + lean * .04;
+  // The middle turns a little against the outside, so the picture slowly
+  // folds into itself instead of spinning as a whole. Only large, soft
+  // shapes and slow time: smoke drifting, never boiling.
+  float twist = (1. - smoothstep(0., 1., length(p))) * (.45 * sin(t * .06 + 1.3) + .25 * sin(t * .037));
+  p = rotate(p, .12 * sin(t * .025) + twist);
+  vec2 q = vec2(fbm(p * .9 + vec2(0., t * .035)), fbm(p * .9 + vec2(5.2, 1.3) - t * .03));
+  vec2 r = vec2(fbm(p * .9 + 2.2 * q + vec2(1.7, 9.2) + t * .045), fbm(p * .9 + 2.2 * q + vec2(8.3, 2.8) - t * .04));
+  vec2 uv = p / aspect + .5 + (r - .5) * .34 + lean * .015;
   // Three samples a little apart, for a smoke that is soft through and through.
-  vec2 drift = (q - .5) * .05;
+  vec2 drift = (q - .5) * .08;
   vec3 colour = texture2D(picture, uv).rgb;
   colour += texture2D(picture, uv + drift).rgb;
   colour += texture2D(picture, uv - drift).rgb;
   colour /= 3.;
   // Fold the brightness the way smoke thickens and thins.
-  colour *= .72 + .45 * smoothstep(.25, .85, r.x);
+  colour *= .85 + .2 * smoothstep(.3, .8, r.x);
 
   // The rim: how deep inside the card's visible shape this point is. That
   // shape is the cell, with its own rounded corners, cut by the grid's.
@@ -82,12 +83,12 @@ void main() {
   // The two colours travel slowly round the rim.
   float turn = atan(outward.y, outward.x) + t * .15 + (r.y - .5) * 2.;
   vec3 rim = mix(accent, second, .5 + .5 * sin(turn));
-  colour *= 1.1;
+  colour *= .8;
   colour = mix(colour, colour * 1.35 + rim * .08, glow * .6);
   colour += rim * glow * .16 * lit;
   colour = mix(colour, rim * 1.1 + .12, line * lit);
   colour += (hash(place * 913. + t) - .5) / 128.;
-  gl_FragColor = vec4(colour, .75 + .25 * max(glow * .5 * lit, line * lit));
+  gl_FragColor = vec4(colour, .62 + .38 * max(glow * .4 * lit, line * lit));
 }`;
 
 function compile(gl, type, source) {
@@ -142,7 +143,7 @@ function smallPicture(image) {
   // A see-through picture lies on black, so its edges blur cleanly.
   context.fillStyle = '#000';
   context.fillRect(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
-  context.filter = 'blur(1.5px) saturate(1.15)';
+  context.filter = 'blur(1.2px) saturate(1.1)';
   context.drawImage(image, left, top, drawnWidth, drawnHeight);
   context.filter = 'none';
   brighten(context);
@@ -160,7 +161,7 @@ function brighten(context) {
   }
   levels.sort((a, b) => a - b);
   const bright = levels[Math.floor(levels.length * .985)] || 1;
-  const gain = Math.min(4, 235 / bright);
+  const gain = Math.min(1.8, 200 / bright);
   if (gain <= 1.05) return;
   for (let index = 0; index < pixels.length; index += 4) {
     for (let channel = 0; channel < 3; channel += 1) pixels[index + channel] = pixels[index + channel] * gain;
@@ -257,7 +258,8 @@ function startSmoke(canvas, picture, host) {
     gl.uniform1f(density, unit);
     const leaning = name => Number(host.style.getPropertyValue(name)) || 0;
     const target = [leaning('--veil-x'), leaning('--veil-y')];
-    smoothLean = smoothLean.map((value, index) => value + (target[index] - value) * .04);
+    // Follows the pointer very slowly, so moving onto the card never jolts it.
+    smoothLean = smoothLean.map((value, index) => value + (target[index] - value) * .012);
     gl.uniform2f(lean, -smoothLean[0], smoothLean[1]);
     gl.uniform1f(time, (now - begun) / 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
