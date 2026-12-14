@@ -18,6 +18,14 @@ function hsv([r, g, b]) {
   return { hue: hue / 6, saturation, value };
 }
 
+function rgb({ hue, saturation, value }) {
+  const channel = shift => {
+    const k = (shift + hue * 6) % 6;
+    return Math.round(255 * value * (1 - saturation * Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return [channel(5), channel(3), channel(1)];
+}
+
 // Brightens a colour until its strongest channel reaches 225.
 function lift(colour) {
   const strongest = Math.max(...colour, 1);
@@ -44,7 +52,10 @@ export function picturePalette(pixels) {
   const apart = bin => Math.min(Math.abs(bin.at - first.at), HUES - Math.abs(bin.at - first.at)) >= 2;
   const other = ranked.find(bin => bin.weight > first.weight * .15 && apart(bin));
   const accent = average(first);
-  // Without a second hue, a lighter shade of the first.
-  const second = other ? average(other) : accent.map(channel => Math.round(channel + (255 - channel) * .55));
+  // Without a second hue, a neighbouring hue of the first, as deep: a
+  // lighter shade would wash a dark, saturated picture out toward white.
+  const own = hsv(accent);
+  const neighbour = { ...own, hue: (own.hue + .06) % 1, saturation: Math.min(1, own.saturation * 1.1) };
+  const second = other ? average(other) : rgb(neighbour);
   return { accent, second };
 }

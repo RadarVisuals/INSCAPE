@@ -100,6 +100,17 @@ vec3 pictureLook(vec2 p, float t) {
   vec2 uv = pulled / aspect * .55 + .5 + (r - .5) * .55 + (q - .5) * .2;
   vec2 drift = (q - .5) * .08;
   vec3 colour = (pictureAt(uv) + pictureAt(uv + drift) + pictureAt(uv - drift)) / 3.;
+  // Blurring mixes a picture's colours toward grey; win them back.
+  float light = dot(colour, vec3(.3, .59, .11));
+  colour = max(mix(vec3(light), colour, 1.6), 0.);
+  // Grey and white in the picture take the picture's own colours instead,
+  // deep in the shadows and brighter in the light, never white: a dark
+  // purple picture stays purple. Parts with a colour of their own keep it.
+  float most = max(colour.r, max(colour.g, colour.b));
+  float least = min(colour.r, min(colour.g, colour.b));
+  float grey = 1. - smoothstep(.12, .45, (most - least) / max(most, .001));
+  vec3 toned = mix(accent * light * 1.5, second * .9, smoothstep(.45, 1., light) * .45);
+  colour = mix(colour, toned, grey);
   return colour * (.85 + .2 * smoothstep(.3, .8, r.x)) * .7;
 }
 void main() {
@@ -134,10 +145,10 @@ void main() {
   float reach = exp(-inside / 40.) * (.5 + .5 * lit);
   float smoke = smoothstep(.02, .3, dot(colour, vec3(.3, .5, .2)));
   // All of the rim's light as strong as the maker set it.
-  colour += (rim * .85 + .15) * reach * smoke * .4 * edge;
+  colour += rim * reach * smoke * .45 * edge;
   colour = mix(colour, colour * 1.35 + rim * .06, glow * .6 * min(edge, 1.));
   colour += rim * glow * .16 * lit * edge;
-  colour = mix(colour, rim * 1.1 + .12, line * lit * min(edge, 1.));
+  colour = mix(colour, rim * 1.15, line * lit * min(edge, 1.));
   colour += (hash(place * 913. + t) - .5) / 128.;
   gl_FragColor = vec4(colour, 1.);
 }`;
