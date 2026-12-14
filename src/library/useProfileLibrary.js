@@ -69,7 +69,10 @@ export default function useProfileLibrary({
     if (fixtureAssets) return fixtureAssets;
     if (!useCurated) return browser.records;
     const missing = new Set(references);
-    return [...browser.records.filter(record => missing.has(record.id)), ...assets.flatMap(a => a.assetRecord || [])];
+    // A live-read curated work is both a reference and an asset record; keep it once.
+    const byId = new Map(browser.records.filter(record => missing.has(record.id)).map(record => [record.id, record]));
+    for (const record of assets.flatMap(a => a.assetRecord || [])) byId.set(record.id, record);
+    return [...byId.values()];
   }, [fixtureAssets, useCurated, browser.records, references, assets]);
   const refineAsset = useCallback(
     asset => editorDecodedAsset(asset, decodedDimensions.get(asset?.stableAssetId || asset?.id)),
