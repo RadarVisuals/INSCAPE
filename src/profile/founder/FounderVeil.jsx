@@ -136,9 +136,10 @@ void main() {
   // Brighter on the side the pointer leans toward; even all round at rest.
   vec2 outward = normalize(pixel - middle + .0001);
   float lit = .5 + .5 * clamp(dot(outward, -lean) * length(lean) + .25, 0., 1.);
-  // The two colours travel slowly round the rim.
+  // The rim glows in the picture's main colour, with only a breath of the
+  // second travelling slowly round it.
   float turn = atan(outward.y, outward.x) + t * .15 + (r.y - .5) * 2.;
-  vec3 rim = mix(accent, second, .5 + .5 * sin(turn));
+  vec3 rim = mix(accent, second, .12 + .12 * sin(turn));
   // The rim is a strip of light shining inward: the smoke near it catches
   // the light and glows in the rim's colour, more where it is thicker,
   // fading toward the middle. Empty water stays dark.
