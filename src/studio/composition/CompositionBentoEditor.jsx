@@ -63,6 +63,14 @@ function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) 
     {button(showingPageHolds(cell, positions) ? 'Remove this page and its works' : 'Remove this page', Trash2, () => onRemove(index))}
   </>;
 }
+// The smallest box on whole screen pixels that holds this one.
+function coverPixels(left, top, width, height) {
+  const density = globalThis.devicePixelRatio || 1;
+  const start = [left, top].map(value => Math.floor(value * density) / density);
+  const end = [left + width, top + height].map(value => Math.ceil(value * density) / density);
+  return { left: start[0], top: start[1], width: end[0] - start[0], height: end[1] - start[1] };
+}
+
 // One short line per tile: its link, or the caption under the current slide.
 // Clicking away keeps what was typed; Escape leaves the line as it was.
 function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave }) {
@@ -395,9 +403,11 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         const shape = composition.shapes.find(item => item.id === cell.id);
         const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
         const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
+        // A card over the cell covers every screen pixel the cell touches, so
+        // no sliver of the cell's own fill shows beside it.
+        const cover = coverPixels(left, top, frame.width * factor, frame.height * factor);
         return <Fragment key={cell.id}>
-          {cell.tile && <div className="composition-bento-profile-card" style={{ left, top,
-            width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+          {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             {/* Laid out at the tile's own size and scaled to the zoom, so zooming
                 never changes what the tile shows. */}
             <div className="composition-bento-profile-scale" style={{ width: r.width, height: r.height, transform: `scale(${view.scale * factor})` }}>
@@ -408,8 +418,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
             </div>
           </div>}
-          {cell.details && <div className="composition-bento-profile-card" style={{ left, top,
-            width: frame.width * factor, height: frame.height * factor, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+          {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             <div className="composition-bento-profile-scale" style={{ width: r.width, height: r.height, transform: `scale(${view.scale * factor})` }}>
               <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions)} font={composition.font}
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />

@@ -289,7 +289,10 @@
 .visitor-landing[tabindex='-1']:focus { outline: none; }
 /* The landing lays the page texture over the whole screen, so the page itself carries none. */
 .visitor-landing .composition-document-canvas > .page-texture { display: none; }
+/* The page's own layers stay together under that texture, so the grain
+   lies over everything, a moving card background included. */
 .visitor-landing .composition-document-viewport {
+  isolation: isolate;
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
