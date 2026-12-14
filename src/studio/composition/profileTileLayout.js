@@ -38,13 +38,17 @@ export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
 // Under a founder's card: ink and ripples, or their picture turned to
 // smoke. Left out, ink.
 export const FOUNDER_LOOKS = ['ink', 'picture'];
+// How strongly the founder's smoke and its rim light show, 0 to 100.
+export const FOUNDER_LEVELS = ['founderStrength', 'founderEdge'];
+const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 const size = value => Number.isInteger(value) && value >= PROFILE_TILE_SIZE.min && value <= PROFILE_TILE_SIZE.max;
 
 export function isValidProfileTileLayout(value) {
-  return hasAllowedKeys(value, KEYS, ['founderLook'])
+  return hasAllowedKeys(value, KEYS, ['founderLook', ...FOUNDER_LEVELS])
     && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
+    && FOUNDER_LEVELS.every(key => !Object.hasOwn(value, key) || level(value[key]))
     && PROFILE_TILE_LOGO_PLACES.includes(value.logo)
     && size(value.logoSize)
     && size(value.nameSize)

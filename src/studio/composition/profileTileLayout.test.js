@@ -16,3 +16,10 @@ test('a founder card may choose ink or its picture, and nothing else', () => {
   assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'rainbow' }), false);
   assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, extra: true }), false);
 });
+
+test('a founder card sets its smoke and rim light from 0 to 100', () => {
+  const layout = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderStrength: 0, founderEdge: 100 };
+  assert.equal(isValidProfileTileLayout(layout), true);
+  assert.equal(isValidProfileTileLayout({ ...layout, founderStrength: 101 }), false);
+  assert.equal(isValidProfileTileLayout({ ...layout, founderEdge: 2.5 }), false);
+});

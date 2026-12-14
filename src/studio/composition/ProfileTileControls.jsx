@@ -33,14 +33,15 @@ const LINES = [
 // which small lines show, and for a founder what moves under the card. A
 // slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
-  const layout = { founderLook: 'ink', ...profileTileLayout(cell) };
+  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, ...profileTileLayout(cell) };
   const set = change => onChange(change);
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
       value={layout[key]} options={options} disabled={disabled} onChange={value => set({ [key]: value })} /></div>;
-  const slider = (label, key) => <div className="space-inspector-row"><span>{label}</span>
+  const slider = (label, key, min = PROFILE_TILE_SIZE.min, max = PROFILE_TILE_SIZE.max) =>
+    <div className="space-inspector-row"><span>{label}</span>
     <input type="range" aria-label={`Profile tile ${label.toLowerCase()}`} disabled={disabled}
-      min={PROFILE_TILE_SIZE.min} max={PROFILE_TILE_SIZE.max} step={5} value={layout[key]}
+      min={min} max={max} step={5} value={layout[key]}
       onPointerDown={() => store.beginHistoryGroup()}
       onPointerUp={() => store.endHistoryGroup()}
       onBlur={() => store.endHistoryGroup()}
@@ -55,7 +56,11 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
     {select('Text', 'alignY', VERTICAL)}
     {select('Align', 'alignX', HORIZONTAL)}
-    {founder && select('Founder background', 'founderLook', FOUNDER_LOOKS)}
+    {founder && <>
+      {select('Founder background', 'founderLook', FOUNDER_LOOKS)}
+      {slider('Background strength', 'founderStrength', 0, 100)}
+      {slider('Edge light', 'founderEdge', 0, 100)}
+    </>}
   </div>;
 }
 

@@ -27,6 +27,8 @@ uniform sampler2D before;
 uniform sampler2D after;
 uniform float swap;
 uniform float look;
+uniform float strength;
+uniform float edge;
 uniform float time;
 uniform vec2 aspect;
 uniform vec2 lean;
@@ -107,6 +109,9 @@ void main() {
   vec3 colour = vec3(0.);
   if (look < .999) colour = inkLook(p, t, r);
   if (look > .001) colour = mix(colour, pictureLook(p, t), look);
+  // How much the smoke shows over the dark water, as the maker set it.
+  vec3 water = vec3(.035, .036, .04);
+  colour = water + max(colour - water, 0.) * strength;
 
   // The rim: how deep inside the card's visible shape this point is. That
   // shape is the cell, with its own rounded corners, cut by the grid's.
@@ -128,10 +133,11 @@ void main() {
   // fading toward the middle. Empty water stays dark.
   float reach = exp(-inside / 40.) * (.5 + .5 * lit);
   float smoke = smoothstep(.02, .3, dot(colour, vec3(.3, .5, .2)));
-  colour += (rim * .85 + .15) * reach * smoke * .4;
-  colour = mix(colour, colour * 1.35 + rim * .06, glow * .6);
-  colour += rim * glow * .16 * lit;
-  colour = mix(colour, rim * 1.1 + .12, line * lit);
+  // All of the rim's light as strong as the maker set it.
+  colour += (rim * .85 + .15) * reach * smoke * .4 * edge;
+  colour = mix(colour, colour * 1.35 + rim * .06, glow * .6 * min(edge, 1.));
+  colour += rim * glow * .16 * lit * edge;
+  colour = mix(colour, rim * 1.1 + .12, line * lit * min(edge, 1.));
   colour += (hash(place * 913. + t) - .5) / 128.;
   gl_FragColor = vec4(colour, 1.);
 }`;
@@ -263,6 +269,7 @@ function startSmoke(canvas, host) {
   });
   let afterUnit = 1;
   let swap = 1, look = 0, lookTarget = 0, hasPicture = false;
+  let levels = [1, 1], levelTarget = levels;
   const toUnit = colour => colour.map(channel => channel / 255);
   let colours = [toUnit(NO_PICTURE.palette.accent), toUnit(NO_PICTURE.palette.second)];
   let colourTarget = colours;
@@ -315,6 +322,9 @@ function startSmoke(canvas, host) {
     look += Math.sign(lookTarget - look) * Math.min(Math.abs(lookTarget - look), step);
     colours = colours.map((colour, index) => colour.map((channel, at) =>
       channel + (colourTarget[index][at] - channel) * step * 3));
+    levels = levels.map((level, index) => level + (levelTarget[index] - level) * .15);
+    gl.uniform1f(uniform('strength'), levels[0]);
+    gl.uniform1f(uniform('edge'), levels[1]);
     gl.uniform1f(uniform('swap'), swap);
     gl.uniform1f(uniform('look'), hasPicture ? look : 0);
     gl.uniform3fv(uniform('accent'), colours[0]);
@@ -347,6 +357,7 @@ function startSmoke(canvas, host) {
       wake();
     },
     setLook(value) { lookTarget = value; wake(); },
+    setLevels(value) { levelTarget = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
       seen.disconnect();
@@ -366,7 +377,8 @@ function founderPicture(model, identity) {
 // card swipes between the founder's personas, flowing from one to the next,
 // and leans a little with the pointer. It moves, so no picture a maker puts
 // behind a card can pass for it.
-export default function FounderVeil({ model, identity, look = 'ink' }) {
+// strength and edge run from 0 to 100; 50 is the calm default.
+export default function FounderVeil({ model, identity, look = 'ink', strength = 50, edge = 50 }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const smoke = useRef(null);
@@ -388,6 +400,9 @@ export default function FounderVeil({ model, identity, look = 'ink' }) {
     };
   }, []);
   useEffect(() => { smoke.current?.setLook(look === 'picture' ? 1 : 0); }, [look]);
+  // 50 shows the veil at a calm .6 of its full strength; 100 at 1.6 times.
+  useEffect(() => { smoke.current?.setLevels([strength, edge].map(level => .6 * (level / 50) ** 1.4)); },
+    [strength, edge]);
   useEffect(() => {
     let gone = false;
     const card = host.current.closest('.composition-profile-card') || host.current;
