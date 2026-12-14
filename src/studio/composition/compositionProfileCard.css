@@ -254,8 +254,10 @@
 /* The card turns over (CompositionProfileCard.jsx): a small link mark in
    its bottom right corner shows the back, with the maker's aliases and links. */
 .composition-profile-card .profile-card-turn {
-  position: absolute; z-index: 3; bottom: max(8px, calc(4 * var(--u))); right: max(8px, calc(4 * var(--u)));
-  display: grid; place-items: center; width: max(24px, calc(7 * var(--u))); aspect-ratio: 1; padding: 0;
+  /* Placed by the tile alone, never by its text, so it stays put from one
+     persona to the next: level with the swipe dots, under the visit arrow. */
+  position: absolute; z-index: 3; bottom: calc(max(10px, 4cqmin) - 4px); right: max(8px, 3cqmin);
+  display: grid; place-items: center; width: 30px; aspect-ratio: 1; padding: 0;
   border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--ink) 50%, transparent);
   cursor: pointer; pointer-events: auto; transition: color 160ms ease, background-color 160ms ease;
 }
@@ -263,7 +265,7 @@
 .composition-profile-card .profile-card-turn:not(:disabled):hover {
   color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
-.composition-profile-card .profile-card-turn svg { width: 55%; height: 55%; }
+.composition-profile-card .profile-card-turn svg { width: 16px; height: 16px; }
 .composition-profile-card .visitor-card-back {
   position: relative; display: flex; flex-direction: column; justify-content: center; gap: calc(5 * var(--u));
   height: 100%; padding: calc(8 * var(--u)); overflow: auto; scrollbar-width: none;
