@@ -36,8 +36,13 @@
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
-  font-size: calc(clamp(16px, calc(11 * var(--u)), 76px) * var(--name-scale, 1)); line-height: 1.12; letter-spacing: -.0323em; font-weight: 400;
+  font-size: calc(clamp(16px, calc(11 * var(--u)), 76px) * var(--name-scale, 1) * var(--name-fit, 1)); line-height: 1.12; letter-spacing: -.0323em; font-weight: 400;
+  /* A name breaks between its words, never inside one: the tile sets it
+     smaller until its longest word fits (profileTileFit.js), and only a
+     word too long even then may break. */
+  min-width: 0; overflow-wrap: normal;
 }
+.composition-profile-card[data-name-break] h2 { overflow-wrap: anywhere; }
 /* The tile's own ink, not the visitor page's theme colour for the role. */
 .composition-profile-card .visitor-role {
   color: var(--ink);
@@ -80,8 +85,8 @@
   color: color-mix(in srgb, var(--ink) 45%, transparent);
 }
 .composition-profile-card .visitor-aliases {
-  margin: calc(4.5 * var(--u) + var(--air)) 0 0;
-  font-size: calc(clamp(10px, calc(3.2 * var(--u)), 16px) * var(--text-scale, 1)); line-height: 1.45; color: var(--soft);
+  padding-top: calc(5 * var(--u) + var(--air));
+  font-size: calc(clamp(10px, calc(2.9 * var(--u)), 14px) * var(--text-scale, 1)); line-height: 1.45; color: var(--soft);
 }
 .composition-profile-card .visitor-aliases a { color: inherit; pointer-events: auto; }
 .composition-profile-card .visitor-aliases a:hover { color: var(--ink); }
@@ -215,8 +220,6 @@
   max-width: none;
 }
 .composition-profile-card[data-flow='row'] .visitor-copy header { grid-row: 1 / -1; }
-/* A name in its own column breaks between words, never inside one. */
-.composition-profile-card[data-flow='row'] h2 { overflow-wrap: normal; }
 .composition-profile-card[data-flow='row'] .visitor-copy > :not(header) { grid-column: 2; }
 .composition-profile-card[data-flow='row'] .visitor-copy > header + * { margin-top: 0; }
 .composition-profile-card[data-flow='row'] .visitor-statement::before { display: none; }

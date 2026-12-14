@@ -49,8 +49,6 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
         </div>
         {role && <p className="visitor-role">{role}</p>}
         {brand?.title && <p className="visitor-title">{brand.title}</p>}
-        {brand?.aliases.length > 0 && <p className="visitor-aliases"><span className="visitor-aliases-label">Also known as </span>{brand.aliases.map((alias, index) => <span key={index}>
-          {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{alias.name}</a> : alias.name}</span>)}</p>}
       </header>
       {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
       {profile.tags.length > 0 && <ul className="visitor-tags" aria-label="Disciplines">
@@ -61,6 +59,9 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
       {contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
         <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{link.label}</a>)}
       </nav>}
+      {/* Who else the maker is: a footnote under the rest. */}
+      {brand?.aliases.length > 0 && <p className="visitor-aliases"><span className="visitor-aliases-label">Also known as </span>{brand.aliases.map((alias, index) => <span key={index}>
+        {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{alias.name}</a> : alias.name}</span>)}</p>}
     </section>
   </div>;
 }

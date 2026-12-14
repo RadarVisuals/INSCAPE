@@ -34,6 +34,25 @@ export function chooseProfileFit(fits, aspect) {
 
 const overflows = copy => copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1;
 
+// The smallest the name is set to keep its longest word whole.
+const NAME_FIT_MIN = .45;
+
+// Sets the name just small enough that no word of it has to break. A word
+// too long even at the smallest size may break after all.
+function fitName(tile) {
+  const name = tile.querySelector('.visitor-copy h2');
+  tile.style.removeProperty('--name-fit');
+  delete tile.dataset.nameBreak;
+  if (!name || name.querySelector('.visitor-wordmark') || !name.clientWidth) return;
+  const over = () => name.scrollWidth / name.clientWidth;
+  let fit = 1;
+  for (let tries = 0; tries < 4 && over() > 1.01 && fit > NAME_FIT_MIN; tries += 1) {
+    fit = Math.max(NAME_FIT_MIN, fit / over() * .98);
+    tile.style.setProperty('--name-fit', fit.toFixed(3));
+  }
+  if (over() > 1.01) tile.dataset.nameBreak = '';
+}
+
 // Keeps the tile's data-flow and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
@@ -47,6 +66,7 @@ export function useProfileFit(ref, model, settings) {
       const fits = (layout, level) => {
         tile.dataset.flow = layout;
         tile.dataset.fit = Array.from({ length: level }, (_, index) => index + 1).join(' ');
+        fitName(tile);
         return !overflows(copy);
       };
       const chosen = chooseProfileFit(fits, tile.clientWidth / Math.max(1, tile.clientHeight));
