@@ -149,6 +149,18 @@
   ::view-transition-old(visitor-header) { display: none; }
 }
 @keyframes visitor-page-leave { from { opacity: 1; } to { opacity: 0; } }
+/* From one profile to another, a linked persona say: the old page settles
+   back and fades while the new one rises gently into its place. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(profile-swap)::view-transition-old(root) {
+    animation: profile-swap-out 380ms cubic-bezier(.4, 0, .2, 1) both;
+  }
+  :root:active-view-transition-type(profile-swap)::view-transition-new(root) {
+    animation: profile-swap-in 520ms cubic-bezier(.2, .7, .2, 1) 80ms both;
+  }
+}
+@keyframes profile-swap-out { to { opacity: 0; transform: scale(.985); filter: blur(6px); } }
+@keyframes profile-swap-in { from { opacity: 0; transform: scale(1.012); filter: blur(4px); } }
 .visitor-tools { grid-column: 3; justify-self: end; gap: 12px; }
 .visitor-popover { position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; min-width: 168px; padding: 5px; border: 1px solid var(--spread-line, var(--interface-line)); border-radius: 8px; background: var(--spread-panel, var(--interface-panel)); box-shadow: 0 8px 22px #0002; }
 .visitor-tools .visitor-popover { left: auto; right: 0; }
