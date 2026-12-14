@@ -23,3 +23,12 @@ test('a founder card sets its smoke and rim light from 0 to 100', () => {
   assert.equal(isValidProfileTileLayout({ ...layout, founderStrength: 101 }), false);
   assert.equal(isValidProfileTileLayout({ ...layout, founderEdge: 2.5 }), false);
 });
+
+test('a founder can choose plasma or lava, and their own two colours', () => {
+  const own = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'plasma', founderColours: 'custom',
+    founderAccent: '#7a2cff', founderSecond: '#2A0A4A' };
+  assert.equal(isValidProfileTileLayout(own), true);
+  assert.equal(isValidProfileTileLayout({ ...own, founderLook: 'lava' }), true);
+  assert.equal(isValidProfileTileLayout({ ...own, founderColours: 'rainbow' }), false);
+  assert.equal(isValidProfileTileLayout({ ...own, founderAccent: 'purple' }), false);
+});

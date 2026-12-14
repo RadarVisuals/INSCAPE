@@ -51,7 +51,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {/* Outside the swipe, so only the card's content swipes and the veil
         flows from one persona's colours to the next. */}
     {founder && tile === 'profile' && <FounderVeil model={model} identity={cardIdentity} look={layout?.founderLook}
-      strength={layout?.founderStrength} edge={layout?.founderEdge} />}
+      strength={layout?.founderStrength} edge={layout?.founderEdge} colours={layout?.founderColours}
+      accent={layout?.founderAccent} second={layout?.founderSecond} />}
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
         : linked ? <PersonaSwipe personas={linked.personas} shown={shown}

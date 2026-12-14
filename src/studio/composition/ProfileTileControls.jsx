@@ -21,7 +21,13 @@ const HORIZONTAL = [
 ];
 const FOUNDER_LOOKS = [
   { value: 'ink', label: 'Ink' },
+  { value: 'plasma', label: 'Plasma' },
+  { value: 'lava', label: 'Lava' },
   { value: 'picture', label: 'Picture' },
+];
+const FOUNDER_COLOURS = [
+  { value: 'picture', label: 'From picture' },
+  { value: 'custom', label: 'Own' },
 ];
 const LINES = [
   { key: 'role', label: 'Role' },
@@ -33,7 +39,8 @@ const LINES = [
 // which small lines show, and for a founder what moves under the card. A
 // slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
-  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, ...profileTileLayout(cell) };
+  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, founderColours: 'picture',
+    founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...profileTileLayout(cell) };
   const set = change => onChange(change);
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
@@ -58,6 +65,14 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
     {select('Align', 'alignX', HORIZONTAL)}
     {founder && <>
       {select('Founder background', 'founderLook', FOUNDER_LOOKS)}
+      {select('Colours', 'founderColours', FOUNDER_COLOURS)}
+      {layout.founderColours === 'custom' && <div className="space-inspector-row"><span>Own colours</span>
+        <div className="space-inspector-fields">
+          {[['founderAccent', 'Main colour'], ['founderSecond', 'Second colour']].map(([key, label]) =>
+            <input key={key} type="color" aria-label={label} title={label} value={layout[key]} disabled={disabled}
+              onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
+              onChange={event => set({ [key]: event.target.value })} />)}
+        </div></div>}
       {slider('Background strength', 'founderStrength', 0, 100)}
       {slider('Edge light', 'founderEdge', 0, 100)}
     </>}

@@ -14,11 +14,13 @@ const VERTEX = `attribute vec2 corner;
 varying vec2 place;
 void main() { place = corner * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
 
-// Two looks, which flow into each other. Ink: thin wisps of smoke in the
+// Looks that flow into each other. Ink: thin wisps of smoke in the
 // founder's two colours drift in dark water, and slow ripples from a few
-// wandering points bend them and catch the light. Picture: the founder's
-// own picture, blurred out of recognition, slowly pulled apart and folded
-// like smoke. Toward the card's rounded edge the colours leak into a rim,
+// wandering points bend them and catch the light. Plasma: a glowing core
+// throws flickering bolts out to the glass, and they reach for the pointer.
+// Lava: soft blobs of wax rise, merge and sink. Picture: the founder's own
+// picture, blurred out of recognition, slowly pulled apart and folded like
+// smoke. Toward the card's rounded edge the colours leak into a rim,
 // brightest on the side the pointer is on. A whisper of grain keeps soft
 // gradients from banding.
 const FRAGMENT = `precision highp float;
@@ -27,6 +29,9 @@ uniform sampler2D before;
 uniform sampler2D after;
 uniform float swap;
 uniform float look;
+uniform float styleFrom;
+uniform float styleTo;
+uniform float styleMix;
 uniform float strength;
 uniform float edge;
 uniform float time;
@@ -86,6 +91,60 @@ vec3 inkLook(vec2 p, float t, out vec2 r) {
 
   return colour;
 }
+vec3 plasmaLook(vec2 p, float t, out vec2 r) {
+  float reach = length(p), angle = atan(p.y, p.x);
+  // The pointer's side of the card: the first bolts bend toward it.
+  vec2 toward = -lean;
+  float pull = clamp(length(toward) * .8, 0., 1.);
+  vec2 aim = toward / max(length(toward), .001);
+  float bolts = 0.;
+  for (int index = 0; index < 6; index++) {
+    float i = float(index);
+    float home = i * 1.047 + .5 * sin(t * .19 + i * 1.7) + t * .04;
+    vec2 way = mix(vec2(cos(home), sin(home)), aim, pull * (i < 2. ? .9 : .2));
+    // Each bolt wanders and crackles along its length.
+    float bend = (noise(vec2(reach * 4. - t * 1.1, i * 3.1)) - .5) * 1.3 * reach
+      + (noise(vec2(reach * 13. - t * 2.7, i * 7.3)) - .5) * .35 * reach;
+    float off = abs(mod(angle - atan(way.y, way.x) - bend + 3.1416, 6.2832) - 3.1416) * max(reach, .05);
+    float flicker = .55 + .45 * noise(vec2(t * 1.7 + i * 4., reach * 1.5));
+    bolts += exp(-off * 70.) * smoothstep(.05, .18, reach) * flicker;
+  }
+  float core = exp(-reach * 7.);
+  float halo = exp(-reach * 2.2);
+  vec3 light = mix(accent, second, .35) * 1.3;
+  vec3 colour = vec3(.03, .028, .04) + accent * halo * .07;
+  colour += light * bolts * .75 + mix(light, second, .5) * core * .9;
+  // A faint haze in the glass around the bolts.
+  colour += accent * fbm(p * 2.5 + t * .05) * .05;
+  r = vec2(.5 + .5 * core, .5 + bolts * .3);
+  return colour;
+}
+vec3 lavaLook(vec2 p, float t, out vec2 r) {
+  float field = 0.;
+  for (int index = 0; index < 7; index++) {
+    float i = float(index);
+    vec2 middle = vec2(sin(i * 2.3 + t * .06) * .3 * aspect.x,
+      sin(t * (.05 + i * .011) + i * 1.9) * .55 * aspect.y);
+    float blob = .08 + .05 * fract(i * .618);
+    vec2 away = p - middle;
+    field += blob * blob / (dot(away, away) + .0001);
+  }
+  field *= .92 + .16 * noise(p * 3. + t * .08);
+  float wax = smoothstep(.9, 1.15, field);
+  float skin = smoothstep(.9, 1.05, field) - smoothstep(1.05, 1.7, field);
+  float height = clamp(p.y / aspect.y + .5, 0., 1.);
+  vec3 tint = mix(accent, second, height);
+  // The lamp is warmest at its foot.
+  vec3 colour = vec3(.03, .028, .035) + accent * .06 * (1. - height);
+  colour += tint * wax * (.4 + .25 * smoothstep(1., 3., field)) + tint * skin * .3;
+  r = vec2(height, .5 + wax * .3);
+  return colour;
+}
+vec3 madeLook(float style, vec2 p, float t, out vec2 r) {
+  if (style < .5) return inkLook(p, t, r);
+  if (style < 1.5) return plasmaLook(p, t, r);
+  return lavaLook(p, t, r);
+}
 vec3 pictureAt(vec2 uv) { return mix(texture2D(before, uv).rgb, texture2D(after, uv).rgb, swap); }
 vec3 pictureLook(vec2 p, float t) {
   // The middle turns a little against the outside, so the picture slowly
@@ -118,7 +177,13 @@ void main() {
   vec2 p = (place - .5) * aspect + lean * .02;
   vec2 r = vec2(.5);
   vec3 colour = vec3(0.);
-  if (look < .999) colour = inkLook(p, t, r);
+  if (look < .999) {
+    colour = madeLook(styleTo, p, t, r);
+    if (styleMix < .999) {
+      vec2 earlier;
+      colour = mix(madeLook(styleFrom, p, t, earlier), colour, styleMix);
+    }
+  }
   if (look > .001) colour = mix(colour, pictureLook(p, t), look);
   // How much the smoke shows over the dark water, as the maker set it.
   vec3 water = vec3(.035, .036, .04);
@@ -281,10 +346,11 @@ function startSmoke(canvas, host) {
   });
   let afterUnit = 1;
   let swap = 1, look = 0, lookTarget = 0, hasPicture = false;
+  let styleFrom = 0, styleTo = 0, styleMix = 1;
   let levels = [1, 1], levelTarget = levels;
   const toUnit = colour => colour.map(channel => channel / 255);
   let colours = [toUnit(NO_PICTURE.palette.accent), toUnit(NO_PICTURE.palette.second)];
-  let colourTarget = colours;
+  let colourTarget = colours, pictureColours = colours, ownColours = null;
 
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let frame = 0, visible = true, smoothLean = [0, 0];
@@ -332,12 +398,16 @@ function startSmoke(canvas, host) {
     const step = Math.min(1, 1 / (BLEND_SECONDS * 60));
     swap = Math.min(1, swap + step);
     look += Math.sign(lookTarget - look) * Math.min(Math.abs(lookTarget - look), step);
+    styleMix = Math.min(1, styleMix + step);
     colours = colours.map((colour, index) => colour.map((channel, at) =>
       channel + (colourTarget[index][at] - channel) * step * 3));
     levels = levels.map((level, index) => level + (levelTarget[index] - level) * .15);
     gl.uniform1f(uniform('strength'), levels[0]);
     gl.uniform1f(uniform('edge'), levels[1]);
     gl.uniform1f(uniform('swap'), swap);
+    gl.uniform1f(uniform('styleFrom'), styleFrom);
+    gl.uniform1f(uniform('styleTo'), styleTo);
+    gl.uniform1f(uniform('styleMix'), styleMix);
     gl.uniform1f(uniform('look'), hasPicture ? look : 0);
     gl.uniform3fv(uniform('accent'), colours[0]);
     gl.uniform3fv(uniform('second'), colours[1]);
@@ -356,7 +426,8 @@ function startSmoke(canvas, host) {
   frame = requestAnimationFrame(draw);
   return {
     show(picture) {
-      colourTarget = [toUnit(picture.palette.accent), toUnit(picture.palette.second)];
+      pictureColours = [toUnit(picture.palette.accent), toUnit(picture.palette.second)];
+      colourTarget = ownColours || pictureColours;
       if (picture.canvas) {
         // The picture shown until now becomes the one before.
         afterUnit = 1 - afterUnit;
@@ -368,7 +439,22 @@ function startSmoke(canvas, host) {
       }
       wake();
     },
-    setLook(value) { lookTarget = value; wake(); },
+    // A made look by its number, or the picture: null.
+    setLook(style) {
+      lookTarget = style === null ? 1 : 0;
+      if (style !== null && style !== styleTo) {
+        styleFrom = styleTo;
+        styleTo = style;
+        styleMix = 0;
+      }
+      wake();
+    },
+    // The maker's own two colours, or the picture's: null.
+    setColours(own) {
+      ownColours = own && own.map(toUnit);
+      colourTarget = ownColours || pictureColours;
+      wake();
+    },
     setLevels(value) { levelTarget = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
@@ -376,6 +462,10 @@ function startSmoke(canvas, host) {
     },
   };
 }
+
+// The looks drawn from code, by their number in the shader.
+const MADE_LOOKS = ['ink', 'plasma', 'lava'];
+const fromHex = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) || 0);
 
 // The founder's Inscape profile picture, or else their profile's own.
 function founderPicture(model, identity) {
@@ -389,12 +479,15 @@ function founderPicture(model, identity) {
 // card swipes between the founder's personas, flowing from one to the next,
 // and leans a little with the pointer. It moves, so no picture a maker puts
 // behind a card can pass for it.
-// strength and edge run from 0 to 100; 50 is the calm default.
-export default function FounderVeil({ model, identity, look = 'ink', strength = 50, edge = 50 }) {
+// strength and edge run from 0 to 100; 50 is the calm default. With
+// colours 'custom', the maker's own two colours replace the picture's.
+export default function FounderVeil({ model, identity, look = 'ink', strength = 50, edge = 50,
+  colours = 'picture', accent = '#7a2cff', second = '#2a0a4a' }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const smoke = useRef(null);
   const [fallback, setFallback] = useState(false);
+  const [palette, setPalette] = useState(NO_PICTURE.palette);
   const url = founderPicture(model, identity);
   useEffect(() => {
     const card = host.current.closest('.composition-profile-card') || host.current;
@@ -411,19 +504,29 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
       card.style.removeProperty('--founder-second');
     };
   }, []);
-  useEffect(() => { smoke.current?.setLook(look === 'picture' ? 1 : 0); }, [look]);
+  useEffect(() => { smoke.current?.setLook(look === 'picture' ? null : Math.max(0, MADE_LOOKS.indexOf(look))); },
+    [look]);
+  const custom = colours === 'custom';
+  useEffect(() => { smoke.current?.setColours(custom ? [accent, second].map(fromHex) : null); },
+    [custom, accent, second]);
+  // The founder mark's foil takes the same colours.
+  const [foil, glint] = custom ? [accent, second].map(fromHex) : [palette.accent, palette.second];
+  const foilColours = `rgb(${foil.join(' ')})|rgb(${glint.join(' ')})`;
+  useEffect(() => {
+    const card = host.current.closest('.composition-profile-card') || host.current;
+    const [first, other] = foilColours.split('|');
+    card.style.setProperty('--founder-accent', first);
+    card.style.setProperty('--founder-second', other);
+  }, [foilColours]);
   // 50 shows the veil at a calm .6 of its full strength; 100 at 1.6 times.
   useEffect(() => { smoke.current?.setLevels([strength, edge].map(level => .6 * (level / 50) ** 1.4)); },
     [strength, edge]);
   useEffect(() => {
     let gone = false;
-    const card = host.current.closest('.composition-profile-card') || host.current;
     const shown = url ? loadImage(url).then(readPicture).catch(() => NO_PICTURE) : Promise.resolve(NO_PICTURE);
     shown.then(picture => {
       if (gone) return;
-      // The founder mark's foil takes the picture's colours too.
-      card.style.setProperty('--founder-accent', `rgb(${picture.palette.accent.join(' ')})`);
-      card.style.setProperty('--founder-second', `rgb(${picture.palette.second.join(' ')})`);
+      setPalette(picture.palette);
       smoke.current?.show(picture);
     });
     return () => { gone = true; };
