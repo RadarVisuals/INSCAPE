@@ -46,6 +46,14 @@ export function compositionPublicationChanges(candidates, previous) {
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }
+// Whether the profile details or the shared Keeper differ from the published
+// ones: the name, picture, aliases and the rest of the card, and the Keeper.
+export function sharedProfileChanged(candidates, previous) {
+  const current = candidates.find(item => item.document)?.document;
+  if (!current || !previous) return Boolean(current);
+  const shared = document => canonical([document.identityPresentation, document.companions ?? null]);
+  return shared(current) !== shared(previous);
+}
 // `articles`: the complete list of Writing articles to publish; leave it out to keep the published ones.
 // Published scapes keep the facts of an NFT (name, description, collection,
 // creators, attributes) from the day they were published, so two scapes can

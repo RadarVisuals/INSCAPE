@@ -11,7 +11,7 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import '../../publication/publicationRack.css';
@@ -53,10 +53,10 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const [chosenIds, setChosenIds] = useState(null);
   const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? [store?.getCompositionId()]),
     [chosenIds, replacementAvailable, initialSelectedIds, store]);
-  const [includeShared, setIncludeShared] = useState(false);
+  const [includeShared, setIncludeShared] = useState(null);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
-  const publishShared = sharedRequired || includeShared;
+
   const noSavedReplacement = replacementAvailable && store?.getRecordState().status === 'absent';
   const recordState = useMemo(() => {
     if (noSavedReplacement) return { error: 'This device has no saved scapes for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
@@ -78,6 +78,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
+  // Changed profile details are included unless the maker unticks them.
+  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
+  const publishShared = sharedRequired || (includeShared ?? sharedChanged);
   const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
@@ -113,7 +116,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
           </div>)}
           <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
           <label className="publication-shared"><input type="checkbox" checked={publishShared} disabled={sharedRequired}
-            onChange={event => setIncludeShared(event.target.checked)} />{' '}Profile details and shared Keeper{sharedRequired ? ' (required)' : ''}</label>
+            onChange={event => setIncludeShared(event.target.checked)} />{' '}Profile details and shared Keeper
+            {' · '}{sharedRequired ? 'Required' : sharedChanged ? 'Update' : 'Published'}</label>
         </fieldset>
         <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No scapes'}{publishShared ? ' · profile details included' : ''}</p>
       </section>}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from './compositionPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
 import { createArticle } from '../../studio/text/domain/article.js';
@@ -366,4 +366,13 @@ test('an NFT published earlier with older facts takes the Library facts in every
   const later = buildCompositionPublication({ candidates: candidates([record('After')]), selectedIds: [collection.compositions[1].id],
     includeShared: false, previousDocument: first, assetRecords: [record('After')], exportedAt: new Date('2026-10-27T12:00:00Z') });
   assert.equal(later.identityPresentation.avatar.asset.description, 'After');
+});
+
+test('profile details count as changed only when the card or Keeper differs', () => {
+  const published = { identityPresentation: { alias: 'a', brand: { role: 'Old' } }, companions: [] };
+  const same = [{ document: { ...published, exportedAt: 'later' } }];
+  const edited = [{ document: { ...published, identityPresentation: { alias: 'a', brand: { role: 'New' } } } }];
+  assert.equal(sharedProfileChanged(same, published), false);
+  assert.equal(sharedProfileChanged(edited, published), true);
+  assert.equal(sharedProfileChanged(edited, null), true);
 });
