@@ -372,7 +372,7 @@ function startSmoke(canvas, host) {
 
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let frame = 0, visible = true, smoothLean = [0, 0];
-  let drawn = 0, own = null, shape = null;
+  let drawn = 0, own = null, shape = null, wasTurning = false;
   // The veil's own clock, which runs at the maker's tempo: a new tempo
   // changes the speed from here on, without a jump.
   let clock = Math.random() * 60, last = performance.now();
@@ -396,7 +396,14 @@ function startSmoke(canvas, host) {
     gl.uniform2f(size, width, height);
     // The card's visible shape, measured again now and then: the card may
     // move or change size, and its corners follow the Scape settings.
-    if (drawn % 20 === 0) { own = canvas.getBoundingClientRect(); shape = visibleShape(canvas); }
+    // While the card turns over its boxes on screen are foreshortened: the
+    // shape measured before stays, and is measured afresh once it lies flat.
+    const turning = host.hasAttribute('data-turning');
+    if (!own || !turning && (drawn % 20 === 0 || wasTurning)) {
+      own = canvas.getBoundingClientRect();
+      shape = visibleShape(canvas);
+    }
+    wasTurning = turning;
     drawn += 1;
     const unit = width / Math.max(1, own.width);
     // A box in canvas pixels, counted from the bottom left.

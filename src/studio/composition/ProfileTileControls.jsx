@@ -23,7 +23,6 @@ const FOUNDER_COLOURS = [
 const LINES = [
   { key: 'role', label: 'Role' },
   { key: 'title', label: 'Title' },
-  { key: 'aliases', label: 'Also known as' },
 ];
 
 // Where the text sits on the profile tile, how large they are, and

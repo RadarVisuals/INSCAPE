@@ -1,6 +1,9 @@
 import { createContext } from 'react';
-import { ArrowUpRight, Link2, UserRound } from 'lucide-react';
+import { ArrowUpRight, Dribbble, Facebook, Github, Instagram, Link2, Linkedin, Music, Twitch, UserRound, Youtube }
+  from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
+import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
+import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useTransparentInset } from './brandImageTrim.js';
 import FounderMark from './founder/FounderMark.jsx';
 import { inscapeDesignation } from './identity/productionIdentityDossierViewModel.js';
@@ -39,24 +42,50 @@ function Aliases({ aliases, links }) {
   </span>);
 }
 
-// What the back of a card holds: who else the maker is and where else to
-// find them. Null when there is nothing to put there.
-export function cardBack(model) {
-  const aliases = model.brand?.aliases || [];
+// What the back of a card holds: the maker's other, linked profiles and
+// where else to find them. Null when there is nothing to put there.
+export function cardBack(model, personas = []) {
   const contacts = model.links.filter(link => link.kind === 'AUTHORED');
   const elsewhere = model.brand?.elsewhere || [];
-  return aliases.length || contacts.length || elsewhere.length ? { aliases, contacts, elsewhere } : null;
+  return personas.length || contacts.length || elsewhere.length ? { personas, contacts, elsewhere } : null;
 }
 
-// The back of the card: who else the maker is and where else to find them.
+// A link's own mark where it is a known place, else a plain link.
+const PLACES = [
+  [/(^|\.)(x|twitter)\.com$/u, XMark], [/(^|\.)instagram\.com$/u, Instagram], [/(^|\.)youtube\.com$|^youtu\.be$/u, Youtube],
+  [/(^|\.)github\.com$/u, Github], [/(^|\.)linkedin\.com$/u, Linkedin], [/(^|\.)facebook\.com$/u, Facebook],
+  [/(^|\.)twitch\.tv$/u, Twitch], [/(^|\.)dribbble\.com$/u, Dribbble], [/(^|\.)(soundcloud|spotify|bandcamp)\.com$/u, Music],
+];
+function LinkMark({ url }) {
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\./u, ''); } catch { /* not a full address */ }
+  const Mark = PLACES.find(([pattern]) => pattern.test(host))?.[1] || Link2;
+  return <Mark aria-hidden="true" />;
+}
+function XMark(props) {
+  return <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+    <path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.3l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" />
+  </svg>;
+}
+
+function PersonaRow({ address, onShow, links }) {
+  const identity = useProfileIdentity(address);
+  const name = identity?.name || shortProfileAddress(address);
+  return <li><button type="button" disabled={!links} onClick={onShow}>
+    <span className="visitor-card-back-image"><ProfileAvatar candidates={identity?.profileImageCandidates}
+      url={identity?.avatarUrl} alt="" fallback={<UserRound aria-hidden="true" />} /></span>{name}</button></li>;
+}
+
+// The back of the card: the maker's other profiles, each shown on this card
+// with a tap, and their links and other places.
 export function ProfileCardBack({ back, links }) {
   const item = (url, body) => links && url
     ? <a href={url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>;
   return <section className="visitor-card-back" aria-label="Also known as and links">
-    {back.aliases.length > 0 && <div><h3>Also known as</h3>
-      <p><Aliases aliases={back.aliases} links={links} /></p></div>}
+    {back.personas.length > 0 && <div><h3>Also known as</h3><ul>{back.personas.map(persona =>
+      <PersonaRow key={persona.address} {...persona} links={links} />)}</ul></div>}
     {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
-      <li key={link.id}>{item(link.url, <><Link2 aria-hidden="true" />{link.label}</>)}</li>)}</ul></div>}
+      <li key={link.id}>{item(link.url, <><LinkMark url={link.url} />{link.label}</>)}</li>)}</ul></div>}
     {back.elsewhere.length > 0 && <div><h3>Elsewhere</h3><ul>{back.elsewhere.map((spot, index) =>
       <li key={index}>{item(spot.url, <>{spot.image
         ? <BrandImage media={spot.image} className="visitor-card-back-image" />
@@ -65,7 +94,8 @@ export function ProfileCardBack({ back, links }) {
 }
 
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
-// With `flip`, the maker's aliases and links are left for the back of the card.
+// With `flip`, the card's back holds the maker's links, and Also known as
+// is left out: the back lists the maker's linked profiles instead.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
   flip = false }) {
   const { officialProfile, authoredProfile, profile } = model;
@@ -75,7 +105,6 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
   const designation = model.designation || inscapeDesignation(model.address);
-  const back = flip ? cardBack(model) : null;
   return <div className="visitor-profile-body">
     {portrait && <ProfileCardPortrait key={model.address} identity={identity} model={model} />}
     <section className="visitor-copy">
@@ -94,11 +123,11 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
       {model.card?.fields?.length > 0 && <dl className="visitor-profile-facts">{model.card.fields.map(field =>
         <div key={field.id}><dt>{field.label}</dt><dd>{field.type === 'list' ? field.value.join(' · ') : field.value}</dd></div>)}
       </dl>}
-      {!back && contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
+      {!flip && contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
         <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{link.label}</a>)}
       </nav>}
       {/* Who else the maker is: a footnote under the rest. */}
-      {!back && brand?.aliases.length > 0 && <p className="visitor-aliases">
+      {!flip && brand?.aliases.length > 0 && <p className="visitor-aliases">
         <span className="visitor-aliases-label">Also known as </span><Aliases aliases={brand.aliases} links={links} /></p>}
     </section>
   </div>;

@@ -15,31 +15,41 @@ import { DARK_INK } from './profileTileInk.js';
 import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
 
-const TURN = { duration: 230, fill: 'forwards' };
+const TURN = { duration: 240, fill: 'forwards' };
 
-// Turns the card over like a real card: it swings half way to its edge, its
-// other side is put in place, and it swings back flat.
+// Turns the card over like a real card, always the same way round: it
+// swings to its edge, its other side is put in place, and it swings on to
+// lie flat. The whole cell turns, so nothing of the card is cut off, and the
+// card is marked as turning so its background keeps its shape meanwhile.
 function useCardTurn(card) {
   const [turned, setTurned] = useState(false);
   const turning = useRef(false);
-  const turn = () => {
+  // `atEdge` changes what the card shows at the moment its side is changed.
+  const turn = (atEdge = null) => {
     const node = card.current;
     if (turning.current || !node) return;
-    if (!node.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setTurned(value => !value);
+    const cell = node.closest('.composition-document-cell') || node;
+    const flip = () => { setTurned(value => !value); atEdge?.(); };
+    if (!cell.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      flip();
       return;
     }
     turning.current = true;
-    const away = node.animate([{ transform: 'perspective(1400px) rotateY(0)' },
-      { transform: 'perspective(1400px) rotateY(90deg)' }], { ...TURN, easing: 'cubic-bezier(.5, 0, .9, .6)' });
+    node.dataset.turning = '';
+    cell.style.zIndex = '60';
+    const swing = (from, to, timing) => cell.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` },
+      { transform: `perspective(1600px) rotateY(${to}deg)` }], { ...TURN, ...timing });
+    const away = swing(0, 90, { easing: 'cubic-bezier(.5, 0, .9, .6)' });
     away.finished.then(() => {
-      setTurned(value => !value);
-      const back = node.animate([{ transform: 'perspective(1400px) rotateY(-90deg)' },
-        { transform: 'perspective(1400px) rotateY(0)' }],
-      { ...TURN, duration: 300, easing: 'cubic-bezier(.1, .5, .3, 1)' });
+      flip();
+      const on = swing(-90, 0, { duration: 320, easing: 'cubic-bezier(.1, .5, .3, 1)' });
       away.cancel();
-      return back.finished.then(() => back.cancel());
-    }).catch(() => {}).finally(() => { turning.current = false; });
+      return on.finished.then(() => on.cancel());
+    }).catch(() => {}).finally(() => {
+      turning.current = false;
+      delete node.dataset.turning;
+      cell.style.removeProperty('z-index');
+    });
   };
   return [turned, turn, setTurned];
 }
@@ -65,8 +75,12 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const model = other?.model || own;
   const cardIdentity = other?.identity || identity;
   const tileRef = useRef(null);
-  const back = tile === 'profile' && model ? cardBack(model) : null;
   const [turned, turn, setTurned] = useCardTurn(tileRef);
+  // A linked profile on the back: the card turns over to its front.
+  const others = linked ? linked.personas.filter((_, index) => index !== shown).map(address => ({
+    address, onShow: () => turn(() => setShownPersona(address)),
+  })) : [];
+  const back = tile === 'profile' && model ? cardBack(model, others) : null;
   // Another persona's card starts on its front.
   useEffect(() => setTurned(false), [model?.address, setTurned]);
   useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
@@ -97,7 +111,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
           onShow={index => setShownPersona(linked.personas[index])} onVisit={linked.visit}>
           {card}
         </PersonaSwipe> : card}
-    {back && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={turn}
+    {back && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={() => turn()}
       aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>
       {turned ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}
     </button>}
