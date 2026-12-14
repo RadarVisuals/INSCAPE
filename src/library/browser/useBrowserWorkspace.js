@@ -1,4 +1,4 @@
-import { libraryPreviewCandidates } from '../data/libraryImagePreview.js';
+import { firstLivePreview, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { defaultBrowserPreferences, libraryOpeningPreferences } from './browserPreferences.js';
 import {
@@ -15,6 +15,7 @@ import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browse
 import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
+const PREVIEW_FLUSH_MS = 250;
 const clampSidebarWidth = (value) => Math.min(320, Math.max(48, Number(value) || 174));
 
 const noSubscription = () => () => {};
@@ -74,8 +75,28 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   // The snapshot identity changes when this workspace records a decoded preview.
   // A tile whose image failed stays in place as an empty tile: removing it
   // would shift the whole grid every time an image gives up.
-  const assets = useMemo(() => sourceAssets.filter((asset) => data.curatedPicker
-    || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset)).map((asset) => {
+  // A profile's own inventory hides works whose images are known to be gone,
+  // so a wallet full of dead NFTs does not open as a wall of empty tiles. The
+  // decision is made once per work, so tiles never vanish while scrolling.
+  const hidesOffline = !data.curatedPicker && data?.curationRole !== 'destination';
+  const offlineDecisions = useRef(new Map());
+  const [showOffline, setShowOffline] = useState(false);
+  const offlineIds = useMemo(() => {
+    const ids = new Set();
+    if (!hidesOffline) return ids;
+    for (const asset of sourceAssets) {
+      const id = browserAssetId(asset);
+      if (!offlineDecisions.current.has(id)) {
+        const candidates = browserPreviewCandidates(asset);
+        offlineDecisions.current.set(id, candidates.length > 0 && firstLivePreview(candidates) >= candidates.length);
+      }
+      if (offlineDecisions.current.get(id)) ids.add(id);
+    }
+    return ids;
+  }, [sourceAssets, hidesOffline]);
+  const assets = useMemo(() => sourceAssets.filter((asset) => (data.curatedPicker
+    || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset))
+    && (showOffline || !offlineIds.has(browserAssetId(asset)))).map((asset) => {
     const cachedPreview = previewSnapshot.records.get(browserAssetId(asset));
     const preview = cachedPreview?.signature === browserPreviewCandidates(asset).join('\n') ? cachedPreview : null;
     const fallback = browserPreviewCandidates(asset)[0] || null;
@@ -86,9 +107,20 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
       decodedImageWidth: preview.width,
       previewSrc: preview.source,
     } : { ...asset, previewSrc: preview?.status === 'unavailable' ? null : fallback };
-  }), [sourceAssets, previewSnapshot, data?.curationRole, data.curatedPicker]);
+  }), [sourceAssets, previewSnapshot, data?.curationRole, data.curatedPicker, showOffline, offlineIds]);
   const unavailableCount = sourceAssets.filter((asset) => !browserAssetHasPreviewCandidate(asset)
     || browserAssetPreviewUnavailable(previewSnapshot.records.get(browserAssetId(asset)), asset)).length;
+  // Images finish loading one by one while the person scrolls. Re-rendering the
+  // whole grid for each of them makes scrolling stutter, so they land together.
+  const previewFlush = useRef(null);
+  const publishPreviews = useCallback(() => {
+    if (previewFlush.current) return;
+    previewFlush.current = setTimeout(() => {
+      previewFlush.current = null;
+      setPreviewSnapshot(value => ({ records: value.records }));
+    }, PREVIEW_FLUSH_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(previewFlush.current), []);
   const markAssetReady = useCallback((id, source, width, height) => {
     const asset = sourceAssets.find((candidate) => browserAssetId(candidate) === id);
     if (!asset || !source || !Number(width) || !Number(height) || !browserPreviewCandidates(asset).includes(source)) return;
@@ -96,15 +128,15 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     if (current?.status === 'ready' && current.signature === browserPreviewCandidates(asset).join('\n') && current.source === source && current.width === width && current.height === height) return;
     previewSnapshot.records.set(id, { assetRef: asset, signature: browserPreviewCandidates(asset).join('\n'),
       source, width, height, status: 'ready' });
-    setPreviewSnapshot(value => ({ records: value.records }));
-  }, [sourceAssets, previewSnapshot]);
+    publishPreviews();
+  }, [sourceAssets, previewSnapshot, publishPreviews]);
   const markAssetUnavailable = useCallback((id) => {
     const asset = sourceAssets.find((candidate) => browserAssetId(candidate) === id);
     if (!asset) return;
     previewSnapshot.records.set(id, { assetRef: asset,
       signature: browserPreviewCandidates(asset).join('\n'), status: 'unavailable' });
-    setPreviewSnapshot(value => ({ records: value.records }));
-  }, [sourceAssets, previewSnapshot]);
+    publishPreviews();
+  }, [sourceAssets, previewSnapshot, publishPreviews]);
   const renderableIds = useMemo(() => new Set(assets.filter((asset) => (data.curatedPicker && asset.placeable && asset.width && asset.height) || asset.previewSrc
     && browserAssetSupportsPreview(asset)).map(browserAssetId)), [assets, data.curatedPicker]);
   const isAssetRenderable = useCallback((id) => renderableIds.has(id), [renderableIds]);
@@ -195,7 +227,8 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     sort, setSort, view, selectView, selectCategoriesDestination, lastCategoryId,
     selectedAsset, selectedAssets, selectedAssetIds, selectAsset, selectForContext, clearSelection, selectAllVisible,
     selectedCategory, dialog, setDialog, filteredAssets, viewAssetCount: scopedAssets.length,
-    hasActiveFilters, clearFilters, unavailableCount, markAssetReady, markAssetUnavailable,
+    hasActiveFilters, clearFilters, unavailableCount, markAssetReady,
+    offlineCount: offlineIds.size, showOffline, setShowOffline, markAssetUnavailable,
     isAssetRenderable, areAssetsRenderable,
     renderableAssets: assets,
     renderableAssetIds: [...renderableIds],

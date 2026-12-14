@@ -10,18 +10,26 @@ export default function SourceCardGrid({ cells, renderCell, ...props }) {
   useLayoutEffect(() => {
     const node = grid.current,
       root = node.closest('.library-browser-results');
-    function measure() {
+    // Reading layout is costly, so the grid's shape is read only when it
+    // resizes; scrolling then needs nothing but scrollTop.
+    let shape = null;
+    function readShape() {
       const cell = node.firstElementChild;
-      if (!cell || !root) return;
+      if (!cell || !root) { shape = null; return; }
       const style = getComputedStyle(node);
       const columns = Math.max(1, style.gridTemplateColumns.split(' ').length);
       const gap = parseFloat(style.rowGap) || 0;
       const pitch = (parseFloat(style.gridAutoRows) || cell.getBoundingClientRect().height) + gap;
-      if (pitch <= gap) return;
-      const offset = root.getBoundingClientRect().top - node.getBoundingClientRect().top;
+      const top = node.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+      shape = pitch > gap ? { columns, pitch, top, height: root.clientHeight } : null;
+    }
+    function place() {
+      if (!shape) return;
+      const { columns, pitch, top, height } = shape;
+      const offset = root.scrollTop - top;
       const rows = Math.ceil(count / columns);
       const first = Math.min(rows - 1, Math.max(0, Math.floor(offset / pitch) - 2));
-      const last = Math.min(rows, Math.max(first + 1, Math.ceil((offset + root.clientHeight) / pitch) + 2));
+      const last = Math.min(rows, Math.max(first + 1, Math.ceil((offset + height) / pitch) + 2));
       const next = {
         start: first * columns,
         end: last * columns,
@@ -30,14 +38,15 @@ export default function SourceCardGrid({ cells, renderCell, ...props }) {
       };
       setWindow(old => (Object.keys(next).every(k => old[k] === next[k]) ? old : next));
     }
+    function measure() { readShape(); place(); }
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(root);
     resize.observe(node);
-    root.addEventListener('scroll', measure, { passive: true });
+    root.addEventListener('scroll', place, { passive: true });
     return () => {
       resize.disconnect();
-      root.removeEventListener('scroll', measure);
+      root.removeEventListener('scroll', place);
     };
   }, [count, labels, tileSize]);
   const valid = window.start < count;

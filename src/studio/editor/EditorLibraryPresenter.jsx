@@ -569,6 +569,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
         {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
+        {workspace.offlineCount > 0 && <p className="library-browser-notice" role="status">
+          {workspace.offlineCount} offline {workspace.offlineCount === 1 ? 'work' : 'works'} {workspace.showOffline ? 'shown' : 'hidden'}
+          <button type="button" onClick={() => workspace.setShowOffline(!workspace.showOffline)}>{workspace.showOffline ? 'Hide' : 'Show'}</button>
+        </p>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
