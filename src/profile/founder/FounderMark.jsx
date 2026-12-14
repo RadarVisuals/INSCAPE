@@ -24,6 +24,10 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
       frame = 0;
       lit.style.setProperty('--foil-x', `${(light.x * 100).toFixed(1)}%`);
       lit.style.setProperty('--foil-y', `${(light.y * 100).toFixed(1)}%`);
+      // How far the pointer is from the card's middle, -1 to 1 each way.
+      const off = value => Math.max(-1, Math.min(1, (value - .5) * 2)).toFixed(3);
+      lit.style.setProperty('--veil-x', light === REST ? 0 : off(light.x));
+      lit.style.setProperty('--veil-y', light === REST ? 0 : off(light.y));
     };
     const shine = next => {
       light = next;
@@ -49,6 +53,8 @@ export default function FounderMark({ title = 'INSCAPE founder' }) {
       cancelAnimationFrame(frame);
       lit.style.removeProperty('--foil-x');
       lit.style.removeProperty('--foil-y');
+      lit.style.removeProperty('--veil-x');
+      lit.style.removeProperty('--veil-y');
       window.removeEventListener('pointermove', move);
       window.removeEventListener('deviceorientation', tilt);
     };

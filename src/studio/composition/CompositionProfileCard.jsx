@@ -3,6 +3,8 @@ import { useProfileIdentity } from '../../profile/identity/state/useProfileIdent
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import ProfileCardContent, { ElsewhereContent, ProfileCardModel, ProfileCardPortrait } from '../../profile/ProfileCardContent.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
+import FounderVeil from '../../profile/founder/FounderVeil.jsx';
+import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import { useLinkedPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { useLinkedPersonaCard } from '../../profile/linkedProfiles/useLinkedPersonaCard.js';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
@@ -41,7 +43,11 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
-  const card = <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />;
+  const founder = Boolean(model.designation || inscapeDesignation(model.address));
+  const card = <>
+    {founder && <FounderVeil key={model.address} model={model} identity={cardIdentity} />}
+    <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />
+  </>;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
