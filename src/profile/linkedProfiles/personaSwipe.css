@@ -1,5 +1,8 @@
 /* A profile tile that swipes between the maker's personas, in place. */
-.persona-swipe { position: absolute; inset: 0; touch-action: pan-y; outline: none; }
+.persona-swipe { position: absolute; inset: 0; touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
+/* A swipe with the mouse must not select the card's text or lift its images. */
+.persona-swipe :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
+.persona-swipe img { -webkit-user-drag: none; }
 .persona-swipe:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, currentColor); }
 .persona-swipe-card {
   position: absolute; inset: 0;

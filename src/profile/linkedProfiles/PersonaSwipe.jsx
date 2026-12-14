@@ -107,7 +107,8 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     aria-label="Swipe for the maker's other profiles"
     onPointerDown={onPointerDown} onPointerMove={onPointerMove}
     onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
-    onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
+    onClickCapture={onClickCapture} onKeyDown={onKeyDown}
+    onDragStart={event => event.preventDefault()}>
     <div className="persona-swipe-card">{children}</div>
     {other && <VisitPersona key={other} address={other} onVisit={onVisit} />}
     <nav className="persona-swipe-dots" aria-label="This maker's profiles">
