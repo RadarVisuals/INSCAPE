@@ -376,8 +376,9 @@ function startSmoke(canvas, host) {
     // Drawn at the screen's pixels, up to one and a half per CSS pixel, so
     // the rim stays a crisp line.
     const scale = Math.min(1.5, window.devicePixelRatio || 1);
-    const width = Math.max(1, Math.round(host.clientWidth * scale));
-    const height = Math.max(1, Math.round(host.clientHeight * scale));
+    // Sized by the canvas itself: in the editor it reaches past the card.
+    const width = Math.max(1, Math.round(canvas.clientWidth * scale));
+    const height = Math.max(1, Math.round(canvas.clientHeight * scale));
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
