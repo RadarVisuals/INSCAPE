@@ -26,6 +26,8 @@ uniform vec2 lean;
 uniform vec2 size;
 uniform vec4 frame;
 uniform float radius;
+uniform vec4 outer;
+uniform float outerRadius;
 uniform float density;
 uniform vec3 accent;
 uniform vec3 second;
@@ -63,10 +65,13 @@ void main() {
   // Fold the brightness the way smoke thickens and thins.
   colour *= .72 + .45 * smoothstep(.25, .85, r.x);
 
-  // The rim: how deep inside the card's visible rounded shape this point is.
+  // The rim: how deep inside the card's visible shape this point is. That
+  // shape is the cell, with its own rounded corners, cut by the grid's.
   vec2 pixel = place * size;
   vec2 middle = (frame.xy + frame.zw) * .5;
-  float inside = max(-roundedBox(pixel - middle, (frame.zw - frame.xy) * .5, radius), 0.) / density;
+  float cell = roundedBox(pixel - middle, (frame.zw - frame.xy) * .5, radius);
+  float grid = roundedBox(pixel - (outer.xy + outer.zw) * .5, (outer.zw - outer.xy) * .5, outerRadius);
+  float inside = max(-max(cell, grid), 0.) / density;
   float glow = exp(-inside / 22.);
   float line = 1. - smoothstep(1., 2.2, inside);
   // Brighter on the side the pointer leans toward; even all round at rest.
@@ -91,15 +96,29 @@ function compile(gl, type, source) {
   return shader;
 }
 
-// The visible shape of the card: the nearest box around it that rounds its
-// corners, where the bento cell clips it, measured against the canvas.
+const cornerOf = element => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+
+// A box on screen and its corner radius, both in screen pixels, also where
+// the editor zooms the page.
+function screenBox(element) {
+  const rect = element.getBoundingClientRect();
+  const zoom = element.offsetWidth ? rect.width / element.offsetWidth : 1;
+  return { rect, radius: cornerOf(element) * zoom };
+}
+
+// The visible shape of the card: the bento cell with its corner radius, cut
+// by the grid with its own. Read from the page, so it follows both settings.
+// Outside a bento, the nearest box around the card that rounds its corners.
 function visibleShape(canvas) {
-  let box = canvas.parentElement;
-  for (let step = 0; box && step < 6; step += 1, box = box.parentElement) {
-    if (parseFloat(getComputedStyle(box).borderTopLeftRadius) > 0) break;
+  const cell = canvas.closest('.composition-document-cell');
+  const grid = canvas.closest('.composition-document-canvas');
+  if (cell) {
+    return { cell: screenBox(cell), grid: grid ? screenBox(grid) : null };
   }
-  const shape = box || canvas.parentElement;
-  return { rect: shape.getBoundingClientRect(), radius: parseFloat(getComputedStyle(shape).borderTopLeftRadius) || 0 };
+  let box = canvas.parentElement;
+  for (let step = 0; box && step < 6 && !cornerOf(box); step += 1) box = box.parentElement;
+  const shape = box && cornerOf(box) ? box : canvas.parentElement;
+  return { cell: screenBox(shape), grid: null };
 }
 
 // The picture, cropped to a square around its upper middle and drawn small.
@@ -163,8 +182,7 @@ function startSmoke(canvas, picture, host) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   const uniform = name => gl.getUniformLocation(program, name);
-  const [time, aspect, lean, size, frameBox, radius, density] =
-    ['time', 'aspect', 'lean', 'size', 'frame', 'radius', 'density'].map(uniform);
+  const [time, aspect, lean, size, density] = ['time', 'aspect', 'lean', 'size', 'density'].map(uniform);
   const toUnit = colour => colour.map(channel => channel / 255);
   gl.uniform3fv(uniform('accent'), toUnit(picture.palette.accent));
   gl.uniform3fv(uniform('second'), toUnit(picture.palette.second));
@@ -189,15 +207,22 @@ function startSmoke(canvas, picture, host) {
     const ratio = width / height;
     gl.uniform2f(aspect, Math.max(1, ratio), Math.max(1, 1 / ratio));
     gl.uniform2f(size, width, height);
-    // The rounded shape in canvas pixels, counted from the bottom left,
-    // measured again now and then: the card may move or change size.
+    // The card's visible shape, measured again now and then: the card may
+    // move or change size, and its corners follow the Scape settings.
     if (drawn % 20 === 0) { own = canvas.getBoundingClientRect(); shape = visibleShape(canvas); }
     drawn += 1;
     const unit = width / Math.max(1, own.width);
-    gl.uniform4f(frameBox,
-      (shape.rect.left - own.left) * unit, (own.bottom - shape.rect.bottom) * unit,
-      (shape.rect.right - own.left) * unit, (own.bottom - shape.rect.top) * unit);
-    gl.uniform1f(radius, shape.radius * unit);
+    // A box in canvas pixels, counted from the bottom left.
+    const place = (box, corner, { rect, radius }) => {
+      gl.uniform4f(uniform(box),
+        (rect.left - own.left) * unit, (own.bottom - rect.bottom) * unit,
+        (rect.right - own.left) * unit, (own.bottom - rect.top) * unit);
+      gl.uniform1f(uniform(corner), radius * unit);
+    };
+    place('frame', 'radius', shape.cell);
+    // Without a grid, a box far around the card that cuts nothing.
+    const around = { left: -1e5, top: -1e5, right: 1e5, bottom: 1e5 };
+    place('outer', 'outerRadius', shape.grid || { rect: around, radius: 0 });
     gl.uniform1f(density, unit);
     const leaning = name => Number(host.style.getPropertyValue(name)) || 0;
     const target = [leaning('--veil-x'), leaning('--veil-y')];
