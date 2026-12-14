@@ -12,6 +12,7 @@ import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
+import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -64,6 +65,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
+      founder={Boolean(inscapeDesignation(view.profileAddress))}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>

@@ -8,3 +8,11 @@ test('the profile tile logo can sit in any corner, and nowhere unknown', () => {
   }
   assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'middle' }), false);
 });
+
+test('a founder card may choose ink or its picture, and nothing else', () => {
+  assert.equal(isValidProfileTileLayout(DEFAULT_PROFILE_TILE_LAYOUT), true);
+  assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'ink' }), true);
+  assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'picture' }), true);
+  assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'rainbow' }), false);
+  assert.equal(isValidProfileTileLayout({ ...DEFAULT_PROFILE_TILE_LAYOUT, extra: true }), false);
+});

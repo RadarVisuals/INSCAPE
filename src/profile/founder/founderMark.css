@@ -58,13 +58,14 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder), .inscape-founder { transition: none; }
 }
-/* Under the founder's card: their picture in its own colours, blurred out of
-   recognition and curling like smoke (FounderVeil.jsx draws it). */
+/* Under the founder's card: ink and ripples or their picture turned to
+   smoke, in its colours (FounderVeil.jsx draws it). */
 .founder-veil {
   position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;
 }
 .founder-veil-smoke { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.founder-veil ~ * { position: relative; z-index: 1; }
+.founder-veil ~ * { z-index: 1; }
+.founder-veil ~ :not(.persona-swipe) { position: relative; }
 /* Without WebGL or where the picture may not be read: the same picture,
    blurred, turning slowly. */
 .founder-veil-picture {

@@ -19,6 +19,10 @@ const HORIZONTAL = [
   { value: 'left', label: 'Left' },
   { value: 'center', label: 'Centred' },
 ];
+const FOUNDER_LOOKS = [
+  { value: 'ink', label: 'Ink' },
+  { value: 'picture', label: 'Picture' },
+];
 const LINES = [
   { key: 'role', label: 'Role' },
   { key: 'title', label: 'Title' },
@@ -26,9 +30,10 @@ const LINES = [
 ];
 
 // Where the logo and text sit on the profile tile, how large they are, and
-// which small lines show. A slider drag is one undo step.
-export default function ProfileTileControls({ cell, store, disabled, onChange }) {
-  const layout = profileTileLayout(cell);
+// which small lines show, and for a founder what moves under the card. A
+// slider drag is one undo step.
+export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
+  const layout = { founderLook: 'ink', ...profileTileLayout(cell) };
   const set = change => onChange(change);
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
@@ -50,6 +55,7 @@ export default function ProfileTileControls({ cell, store, disabled, onChange })
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
     {select('Text', 'alignY', VERTICAL)}
     {select('Align', 'alignX', HORIZONTAL)}
+    {founder && select('Founder background', 'founderLook', FOUNDER_LOOKS)}
   </div>;
 }
 

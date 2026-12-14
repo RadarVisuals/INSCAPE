@@ -3,20 +3,30 @@ import { avatarSource } from '../identity/domain/avatarSource.js';
 import { inscapeAvatarUrl } from '../ProfileCardContent.jsx';
 import { picturePalette } from './founderPalette.js';
 
-// The founder's picture is read this small, only for its colours.
+// The founder's picture is drawn this small (a power of two, so WebGL may
+// mirror it at its edges): a blur by enlargement, soft without the cost of
+// blurring every frame.
 const SOURCE_PIXELS = 32;
+// How long one look, picture or set of colours takes to flow into the next.
+const BLEND_SECONDS = 1.6;
 
 const VERTEX = `attribute vec2 corner;
 varying vec2 place;
 void main() { place = corner * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
 
-// Ink in dark water: thin wisps of smoke in the founder's two colours drift
-// and curl, and slow ripples spread through them from a few wandering
-// points, bending the wisps and catching the light on their crests. Toward
-// the card's rounded edge the colours leak into a rim, brightest on the side
-// the pointer is on. A whisper of grain keeps soft gradients from banding.
+// Two looks, which flow into each other. Ink: thin wisps of smoke in the
+// founder's two colours drift in dark water, and slow ripples from a few
+// wandering points bend them and catch the light. Picture: the founder's
+// own picture, blurred out of recognition, slowly pulled apart and folded
+// like smoke. Toward the card's rounded edge the colours leak into a rim,
+// brightest on the side the pointer is on. A whisper of grain keeps soft
+// gradients from banding.
 const FRAGMENT = `precision highp float;
 varying vec2 place;
+uniform sampler2D before;
+uniform sampler2D after;
+uniform float swap;
+uniform float look;
 uniform float time;
 uniform vec2 aspect;
 uniform vec2 lean;
@@ -44,6 +54,7 @@ float roundedBox(vec2 p, vec2 extent, float corner) {
   vec2 q = abs(p) - extent + corner;
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - corner;
 }
+vec2 rotate(vec2 p, float angle) { float c = cos(angle), s = sin(angle); return mat2(c, -s, s, c) * p; }
 // Rings spreading slowly from a point that wanders: their height and slope.
 vec3 ripple(vec2 p, vec2 source, float t, float phase) {
   vec2 away = p - source;
@@ -51,9 +62,7 @@ vec3 ripple(vec2 p, vec2 source, float t, float phase) {
   float wave = sin(distance * 15. - t * .9 + phase) * exp(-distance * 1.6);
   return vec3(wave, away / max(distance, .001) * wave);
 }
-void main() {
-  vec2 p = (place - .5) * aspect + lean * .02;
-  float t = time;
+vec3 inkLook(vec2 p, float t, out vec2 r) {
   // Three sources, each on its own slow path.
   vec3 rings = ripple(p, .5 * vec2(sin(t * .05), cos(t * .041)), t, 0.)
     + ripple(p, .55 * vec2(cos(t * .033 + 2.), sin(t * .047 + 1.)), t, 2.1)
@@ -61,7 +70,7 @@ void main() {
   // The ripples bend the smoke.
   vec2 bent = p + rings.yz * .035;
   vec2 q = vec2(fbm(bent * 1.3 + vec2(0., t * .03)), fbm(bent * 1.3 + vec2(5.2, 1.3) - t * .025));
-  vec2 r = vec2(fbm(bent * 1.3 + 3. * q + vec2(1.7, 9.2) + t * .04),
+  r = vec2(fbm(bent * 1.3 + 3. * q + vec2(1.7, 9.2) + t * .04),
     fbm(bent * 1.3 + 3. * q + vec2(8.3, 2.8) - t * .035));
   float smoke = fbm(bent * 1.3 + 3.5 * r);
   // Thin wisps where the smoke field crosses its middle, soft body around.
@@ -72,6 +81,32 @@ void main() {
   colour += ink * (body * .1 + wisp * .2);
   // The light catches the ripples' crests where there is smoke to catch it.
   colour += mix(ink, vec3(1.), .5) * max(rings.x, 0.) * (.03 + .14 * wisp);
+
+  return colour;
+}
+vec3 pictureAt(vec2 uv) { return mix(texture2D(before, uv).rgb, texture2D(after, uv).rgb, swap); }
+vec3 pictureLook(vec2 p, float t) {
+  // The middle turns a little against the outside, so the picture slowly
+  // folds into itself, and it is pulled apart along a turning axis.
+  float twist = (1. - smoothstep(0., 1., length(p))) * (.45 * sin(t * .06 + 1.3) + .25 * sin(t * .037));
+  p = rotate(p, .12 * sin(t * .025) + twist);
+  vec2 q = vec2(fbm(p * .9 + vec2(0., t * .035)), fbm(p * .9 + vec2(5.2, 1.3) - t * .03));
+  vec2 r = vec2(fbm(p * .9 + 2.2 * q + vec2(1.7, 9.2) + t * .045), fbm(p * .9 + 2.2 * q + vec2(8.3, 2.8) - t * .04));
+  vec2 pulled = rotate(p, t * .02);
+  pulled.x *= .62 + .1 * sin(t * .05);
+  pulled = rotate(pulled, -t * .02);
+  vec2 uv = pulled / aspect * .55 + .5 + (r - .5) * .55 + (q - .5) * .2;
+  vec2 drift = (q - .5) * .08;
+  vec3 colour = (pictureAt(uv) + pictureAt(uv + drift) + pictureAt(uv - drift)) / 3.;
+  return colour * (.85 + .2 * smoothstep(.3, .8, r.x)) * .7;
+}
+void main() {
+  float t = time;
+  vec2 p = (place - .5) * aspect + lean * .02;
+  vec2 r = vec2(.5);
+  vec3 colour = vec3(0.);
+  if (look < .999) colour = inkLook(p, t, r);
+  if (look > .001) colour = mix(colour, pictureLook(p, t), look);
 
   // The rim: how deep inside the card's visible shape this point is. That
   // shape is the cell, with its own rounded corners, cut by the grid's.
@@ -128,15 +163,53 @@ function visibleShape(canvas) {
   return { cell: screenBox(shape), grid: null };
 }
 
-// The picture's colours, read from a small copy of it. Fails for a picture
-// from another site without permission.
-function pictureColours(image) {
+// The picture, filling a small square as large as it goes, softened, a dark
+// one brightened so its smoke is seen.
+function smallPicture(image) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SOURCE_PIXELS;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  context.drawImage(image, 0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
-  return picturePalette(context.getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS).data);
+  const width = image.naturalWidth || SOURCE_PIXELS;
+  const height = image.naturalHeight || SOURCE_PIXELS;
+  const scale = Math.max(SOURCE_PIXELS / width, SOURCE_PIXELS / height);
+  const drawnWidth = width * scale;
+  const drawnHeight = height * scale;
+  // A see-through picture lies on black, so its edges blur cleanly.
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
+  context.filter = 'blur(1.2px) saturate(1.1)';
+  context.drawImage(image, (SOURCE_PIXELS - drawnWidth) / 2, Math.min(0, (SOURCE_PIXELS - drawnHeight) * .32),
+    drawnWidth, drawnHeight);
+  context.filter = 'none';
+  brighten(context);
+  return canvas;
 }
+
+function brighten(context) {
+  const picture = context.getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
+  const pixels = picture.data;
+  const levels = [];
+  for (let index = 0; index < pixels.length; index += 4) {
+    levels.push(Math.max(pixels[index], pixels[index + 1], pixels[index + 2]));
+  }
+  levels.sort((a, b) => a - b);
+  const gain = Math.min(1.8, 200 / (levels[Math.floor(levels.length * .985)] || 1));
+  if (gain <= 1.05) return;
+  for (let index = 0; index < pixels.length; index += 4) {
+    for (let channel = 0; channel < 3; channel += 1) pixels[index + channel] *= gain;
+  }
+  context.putImageData(picture, 0, 0);
+}
+
+// The small picture and its colours. Reading fails for a picture from
+// another site without permission: then no picture, and silver.
+function readPicture(image) {
+  const canvas = smallPicture(image);
+  const pixels = canvas.getContext('2d').getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS).data;
+  return { canvas, palette: picturePalette(pixels) };
+}
+
+const NO_PICTURE = { canvas: null, palette: picturePalette([]) };
 
 function loadImage(url) {
   return new Promise((resolve, reject) => {
@@ -149,10 +222,11 @@ function loadImage(url) {
   });
 }
 
-// Draws the smoke into canvas until stopped. Throws where WebGL cannot be
-// used, so the caller can fall back.
-function startSmoke(canvas, palette, host) {
-  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+// Draws the veil into canvas until stopped, and lets the shown picture and
+// look change while it runs: each flows into the next. Throws where WebGL
+// cannot be used, so the caller can fall back.
+function startSmoke(canvas, host) {
+  const gl = canvas.getContext('webgl', { antialias: false });
   if (!gl) throw new Error('webgl');
   const program = gl.createProgram();
   gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX));
@@ -167,9 +241,25 @@ function startSmoke(canvas, palette, host) {
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
   const uniform = name => gl.getUniformLocation(program, name);
   const [time, aspect, lean, size, density] = ['time', 'aspect', 'lean', 'size', 'density'].map(uniform);
+
+  // Two pictures: the one shown before and the one flowing in after it.
+  const black = new Uint8Array([0, 0, 0]);
+  const textures = [0, 1].map(unit => {
+    const texture = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, black);
+    return texture;
+  });
+  let afterUnit = 1;
+  let swap = 1, look = 0, lookTarget = 0, hasPicture = false;
   const toUnit = colour => colour.map(channel => channel / 255);
-  gl.uniform3fv(uniform('accent'), toUnit(palette.accent));
-  gl.uniform3fv(uniform('second'), toUnit(palette.second));
+  let colours = [toUnit(NO_PICTURE.palette.accent), toUnit(NO_PICTURE.palette.second)];
+  let colourTarget = colours;
 
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let frame = 0, visible = true, smoothLean = [0, 0];
@@ -213,6 +303,18 @@ function startSmoke(canvas, palette, host) {
     // Follows the pointer very slowly, so moving onto the card never jolts it.
     smoothLean = smoothLean.map((value, index) => value + (target[index] - value) * .012);
     gl.uniform2f(lean, -smoothLean[0], smoothLean[1]);
+    // Everything that changes flows toward its new state.
+    const step = Math.min(1, 1 / (BLEND_SECONDS * 60));
+    swap = Math.min(1, swap + step);
+    look += Math.sign(lookTarget - look) * Math.min(Math.abs(lookTarget - look), step);
+    colours = colours.map((colour, index) => colour.map((channel, at) =>
+      channel + (colourTarget[index][at] - channel) * step * 3));
+    gl.uniform1f(uniform('swap'), swap);
+    gl.uniform1f(uniform('look'), hasPicture ? look : 0);
+    gl.uniform3fv(uniform('accent'), colours[0]);
+    gl.uniform3fv(uniform('second'), colours[1]);
+    gl.uniform1i(uniform('before'), 1 - afterUnit);
+    gl.uniform1i(uniform('after'), afterUnit);
     gl.uniform1f(time, (now - begun) / 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!still && visible) frame = requestAnimationFrame(draw);
@@ -222,50 +324,79 @@ function startSmoke(canvas, palette, host) {
     if (visible && !frame) frame = requestAnimationFrame(draw);
   });
   seen.observe(host);
+  const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
   frame = requestAnimationFrame(draw);
-  return () => {
-    cancelAnimationFrame(frame);
-    seen.disconnect();
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return {
+    show(picture) {
+      colourTarget = [toUnit(picture.palette.accent), toUnit(picture.palette.second)];
+      if (picture.canvas) {
+        // The picture shown until now becomes the one before.
+        afterUnit = 1 - afterUnit;
+        gl.activeTexture(gl.TEXTURE0 + afterUnit);
+        gl.bindTexture(gl.TEXTURE_2D, textures[afterUnit]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture.canvas);
+        swap = hasPicture ? 0 : 1;
+        hasPicture = true;
+      }
+      wake();
+    },
+    setLook(value) { lookTarget = value; wake(); },
+    stop() {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+    },
   };
 }
 
-// Under the founder's card: smoke and ripples in the colours of their
-// Inscape profile picture. It leans a little with the pointer. It moves, so
-// no picture a maker puts behind a card can pass for it.
-export default function FounderVeil({ model, identity }) {
-  const host = useRef(null);
-  const canvas = useRef(null);
-  const [fallback, setFallback] = useState(false);
+// The founder's Inscape profile picture, or else their profile's own.
+function founderPicture(model, identity) {
   const resolved = identity?.status === 'RESOLVED' ? identity.avatarUrl : null;
   const original = inscapeAvatarUrl(model) || resolved || model.officialProfile.avatarUrl;
-  const url = original ? avatarSource([], original, 256) : null;
+  return original ? avatarSource([], original, 256) : null;
+}
+
+// Under the founder's card, in the colours of their Inscape profile picture:
+// ink and ripples, or the picture itself turned to smoke. It stays while the
+// card swipes between the founder's personas, flowing from one to the next,
+// and leans a little with the pointer. It moves, so no picture a maker puts
+// behind a card can pass for it.
+export default function FounderVeil({ model, identity, look = 'ink' }) {
+  const host = useRef(null);
+  const canvas = useRef(null);
+  const smoke = useRef(null);
+  const [fallback, setFallback] = useState(false);
+  const url = founderPicture(model, identity);
   useEffect(() => {
-    if (!url || !canvas.current) return undefined;
-    let stop = null, gone = false;
-    setFallback(false);
     const card = host.current.closest('.composition-profile-card') || host.current;
-    // Without the picture's colours, silver.
-    loadImage(url).then(pictureColours).catch(() => picturePalette([])).then(palette => {
-      if (gone) return;
-      // The founder mark's foil takes the picture's colours too.
-      card.style.setProperty('--founder-accent', `rgb(${palette.accent.join(' ')})`);
-      card.style.setProperty('--founder-second', `rgb(${palette.second.join(' ')})`);
-      stop = startSmoke(canvas.current, palette, card);
-    }).catch(error => {
+    try {
+      smoke.current = startSmoke(canvas.current, card);
+    } catch (error) {
       console.warn('Founder smoke falls back to a plain blur:', error);
-      if (!gone) setFallback(true);
-    });
+      setFallback(true);
+    }
     return () => {
-      gone = true;
-      stop?.();
+      smoke.current?.stop();
+      smoke.current = null;
       card.style.removeProperty('--founder-accent');
       card.style.removeProperty('--founder-second');
     };
+  }, []);
+  useEffect(() => { smoke.current?.setLook(look === 'picture' ? 1 : 0); }, [look]);
+  useEffect(() => {
+    let gone = false;
+    const card = host.current.closest('.composition-profile-card') || host.current;
+    const shown = url ? loadImage(url).then(readPicture).catch(() => NO_PICTURE) : Promise.resolve(NO_PICTURE);
+    shown.then(picture => {
+      if (gone) return;
+      // The founder mark's foil takes the picture's colours too.
+      card.style.setProperty('--founder-accent', `rgb(${picture.palette.accent.join(' ')})`);
+      card.style.setProperty('--founder-second', `rgb(${picture.palette.second.join(' ')})`);
+      smoke.current?.show(picture);
+    });
+    return () => { gone = true; };
   }, [url]);
-  if (!url) return null;
   return <div ref={host} className="founder-veil" aria-hidden="true" data-fallback={fallback || undefined}>
-    {fallback ? <div className="founder-veil-picture" style={{ backgroundImage: `url("${url}")` }} />
+    {fallback ? url && <div className="founder-veil-picture" style={{ backgroundImage: `url("${url}")` }} />
       : <canvas ref={canvas} className="founder-veil-smoke" />}
   </div>;
 }

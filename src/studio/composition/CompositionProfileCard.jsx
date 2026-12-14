@@ -44,13 +44,13 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
   const founder = Boolean(model.designation || inscapeDesignation(model.address));
-  const card = <>
-    {founder && <FounderVeil key={model.address} model={model} identity={cardIdentity} />}
-    <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />
-  </>;
+  const card = <ProfileCardContent model={model} identity={cardIdentity} Heading="h2" links={interactive} portrait={false} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
+    {/* Outside the swipe, so only the card's content swipes and the veil
+        flows from one persona's colours to the next. */}
+    {founder && tile === 'profile' && <FounderVeil model={model} identity={cardIdentity} look={layout?.founderLook} />}
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
         : linked ? <PersonaSwipe personas={linked.personas} shown={shown}
