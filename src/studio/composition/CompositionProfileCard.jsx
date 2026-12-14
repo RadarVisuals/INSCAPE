@@ -24,6 +24,15 @@ const TURN = { duration: 240, fill: 'forwards' };
 function useCardTurn(card) {
   const [turned, setTurned] = useState(false);
   const turning = useRef(false);
+  // The cell keeps its own layer before, during and after a turn: text drawn
+  // in a layer of its own sits on whole pixels, and would otherwise shift a
+  // little as the turn begins and ends.
+  useEffect(() => {
+    const cell = card.current?.closest('.composition-document-cell');
+    if (!cell) return undefined;
+    cell.style.willChange = 'transform';
+    return () => cell.style.removeProperty('will-change');
+  }, [card]);
   // `atEdge` changes what the card shows at the moment its side is changed.
   const turn = (atEdge = null) => {
     const node = card.current;
