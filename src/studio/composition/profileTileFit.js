@@ -54,6 +54,18 @@ function fitName(tile) {
   if (over() > 1.01) tile.dataset.nameBreak = '';
 }
 
+const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+// Whether the text, set without the room a corner logo keeps for itself,
+// still stays clear of the logo: short last lines often leave it free.
+function clearOfLogo(tile) {
+  const logo = tile.querySelector('.visitor-logo');
+  if (!logo?.offsetWidth) return true;
+  const mark = logo.getBoundingClientRect();
+  const lines = tile.querySelectorAll('.visitor-copy :is(h2, p, li, dd, dt, a, span):not(:has(*))');
+  return ![...lines].some(line => [...line.getClientRects()].some(rect => meets(rect, mark)));
+}
+
 // Keeps the tile's data-flow and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
@@ -67,8 +79,11 @@ export function useProfileFit(ref, model, settings) {
       const fits = (layout, level) => {
         tile.dataset.flow = layout;
         tile.dataset.fit = Array.from({ length: level }, (_, index) => index + 1).join(' ');
+        delete tile.dataset.logoTight;
         fitName(tile);
-        return !overflows(copy);
+        if (!overflows(copy)) return true;
+        tile.dataset.logoTight = '';
+        return !overflows(copy) && clearOfLogo(tile);
       };
       const chosen = chooseProfileFit(fits, tile.clientWidth / Math.max(1, tile.clientHeight));
       fits(chosen.layout, chosen.level);

@@ -151,6 +151,11 @@
 /* The text keeps clear of a logo in a corner, on the logo's side. */
 .composition-profile-card:is([data-logo='corner'], [data-logo^='top-']):not([data-fit~='12']) .visitor-copy { padding-top: max(calc(8 * var(--u)), var(--logo-room)); }
 .composition-profile-card[data-logo^='bottom-']:not([data-fit~='12']) .visitor-copy { padding-bottom: max(calc(8 * var(--u)), var(--logo-room)); }
+/* Unless the text only fits without that room and still misses the logo
+   (profileTileFit.js). */
+.composition-profile-card[data-logo][data-logo-tight]:not([data-fit~='12']) .visitor-copy {
+  padding-block: calc(8 * var(--u));
+}
 .composition-profile-card[data-logo='hidden'] .visitor-logo,
 .composition-profile-card[data-hide-role] .visitor-role,
 .composition-profile-card[data-hide-title] .visitor-title,
