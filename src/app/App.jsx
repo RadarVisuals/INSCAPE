@@ -132,7 +132,9 @@ function App() {
     desktopContextMenuRef.current = handler;
   }, []);
 
-  const ownerWorkspace = localOwnerRoute ? <OwnerRuntimeBoundary
+  // The Studio's previews show the maker's linked profiles too.
+  const ownerWorkspace = localOwnerRoute ? <LinkedProfilesProvider address={viewedProfileAddress}
+    onVisit={navigation.visitProfile}><OwnerRuntimeBoundary
             requestedWorkId={destination.worksEditorId}
             departureGuard={navigation.departureGuard}
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
@@ -165,7 +167,7 @@ function App() {
             onRetryPublication={retryPublishedProfile}
             publishedResolution={publishedResolution}
             onPublicationConfirmed={onPublicationConfirmed}
-          /> : null;
+          /></LinkedProfilesProvider> : null;
 
   return (
     <PageTransition.Provider value={navigation.transition}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
@@ -202,11 +204,7 @@ function App() {
               <WritingRoom key={destination.address} profileAddress={destination.address} articleId={destination.articleId || null}
                 onOpenArticle={id => navigation.openStudioWriting(destination.address, id)}
                 destinations={ownerDestinations} account={connectedProfile} onDisconnect={disconnectStandalone} />
-            </Suspense> : localOwnerRoute
-              // The Studio's previews show the maker's linked profiles too.
-              ? <LinkedProfilesProvider address={destination.address} onVisit={navigation.visitProfile}>
-                {ownerWorkspace}</LinkedProfilesProvider>
-              : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
+            </Suspense> : localOwnerRoute ? ownerWorkspace : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
             <PublishedProfileBoundary address={viewedProfileAddress} resolution={publishedResolution}
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}
             onDisconnect={disconnectStandalone}
