@@ -1,8 +1,7 @@
 import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, Layers3 } from 'lucide-react';
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BROWSER_ASSET_SIZE, BROWSER_VIEW_KINDS, categoryMembershipState } from '../../library/browser/browserWorkspaceModel.js';
-import SourceCardGrid from '../../library/SourceCardGrid.jsx';
 import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { clearEditorDocumentSelection } from './editorSelection.js';
@@ -37,7 +36,10 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
     // Every source already failed earlier this session: say so at once.
     if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
   }, [signature, id]);
-  const source = candidates[candidateIndex] || null;
+  // Fresh token metadata can arrive after the tile has painted. A tile that
+  // already shows its work keeps that image instead of loading it again.
+  const [shown, setShown] = useState(null);
+  const source = shown || candidates[candidateIndex] || null;
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
@@ -49,6 +51,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
     decoding="async" draggable="false" deferUntilVisible={!previewLoaded(source)} loadTimeoutMs={libraryPreviewTimeout(source)}
     onError={(reason) => {
+      if (shown) { setShown(null); return; }
       if (!reason?.timedOut) rememberFailedPreview(source);
       const next = firstLivePreview(candidates, candidateIndex + 1);
       setCandidateIndex(next);
@@ -57,6 +60,7 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
       rememberLoadedPreview(source);
+      setShown(source);
       workspace.markAssetReady(id, source, width, height);
       rememberArtworkPreview(asset.src, source, width, height);
     }} src={source} />;
@@ -144,11 +148,6 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         </div>) : []), ...(expanded ? files.map(file => <a className="library-file-card" key={file.url}
           href={resolvePublishedAssetUrl(file.url)} target="_blank" rel="noopener noreferrer" title="Open attachment">
           <span>{libraryFileFormat(file.url, file.fileType)}</span><strong>{libraryFilename(file.url)}</strong></a>) : [])];
-  }
-  if (workspace.curationRole === 'source' && assets.length > 60) {
-    // Expanded image/file cells share the same virtual row sequence as their parent.
-    const cells = assets.flatMap(asset => expandedImageIds.has(assetId(asset)) ? renderAsset(asset) : [asset]);
-    return <SourceCardGrid {...gridProps} cells={cells} renderCell={cell => isValidElement(cell) ? cell : renderAsset(cell)[0]} />;
   }
   return <div {...gridProps}>{assets.flatMap(renderAsset)}</div>;
 }
