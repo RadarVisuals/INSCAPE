@@ -311,6 +311,9 @@ function readPicture(image) {
 }
 
 const NO_PICTURE = { canvas: null, palette: picturePalette([]) };
+// Pictures already read in this page, so a card shown again (from the
+// studio to the preview, say) starts in its colours at once.
+const readPictures = new Map();
 
 function loadImage(url) {
   return new Promise((resolve, reject) => {
@@ -421,7 +424,7 @@ function startSmoke(canvas, host) {
     colours = colours.map((colour, index) => colour.map((channel, at) =>
       channel + (colourTarget[index][at] - channel) * step * 3));
     levels = levels.map((level, index) => level + (levelTarget[index] - level) * .15);
-    presence += ((ready ? 1 : 0) - presence) * .05;
+    presence = still ? Number(ready) : presence + (Number(ready) - presence) * .05;
     gl.uniform1f(uniform('strength'), levels[0] * presence);
     gl.uniform1f(uniform('edge'), levels[1] * presence);
     gl.uniform1f(uniform('swap'), swap);
@@ -450,7 +453,8 @@ function startSmoke(canvas, host) {
   const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
   frame = requestAnimationFrame(draw);
   return {
-    show(picture) {
+    // At once: a picture already known, shown without its fade.
+    show(picture, atOnce = false) {
       pictureColours = [toUnit(picture.palette.accent), toUnit(picture.palette.second)];
       colourTarget = ownColours || pictureColours;
       if (picture.canvas) {
@@ -463,6 +467,7 @@ function startSmoke(canvas, host) {
         hasPicture = true;
       }
       if (!ready) colours = colourTarget;
+      if (atOnce) { swap = 1; presence = 1; }
       ready = true;
       wake();
     },
@@ -519,9 +524,9 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   const canvas = useRef(null);
   const smoke = useRef(null);
   const [fallback, setFallback] = useState(false);
-  // The picture's colours, once read: until then the foil keeps its silver.
-  const [palette, setPalette] = useState(null);
   const url = founderPicture(model, identity);
+  // The picture's colours, once read: until then the foil keeps its silver.
+  const [palette, setPalette] = useState(() => readPictures.get(url)?.palette || null);
   useEffect(() => {
     const card = host.current.closest('.composition-profile-card') || host.current;
     try {
@@ -561,8 +566,15 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
     [strength, edge]);
   useEffect(() => {
     let gone = false;
+    const known = readPictures.get(url);
+    if (known) {
+      setPalette(known.palette);
+      smoke.current?.show(known, true);
+      return undefined;
+    }
     const shown = url ? loadImage(url).then(readPicture).catch(() => NO_PICTURE) : Promise.resolve(NO_PICTURE);
     shown.then(picture => {
+      if (url && picture !== NO_PICTURE) readPictures.set(url, picture);
       if (gone) return;
       setPalette(picture.palette);
       smoke.current?.show(picture);
