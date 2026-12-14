@@ -123,6 +123,12 @@ void main() {
   // The two colours travel slowly round the rim.
   float turn = atan(outward.y, outward.x) + t * .15 + (r.y - .5) * 2.;
   vec3 rim = mix(accent, second, .5 + .5 * sin(turn));
+  // The rim is a strip of light shining inward: the smoke near it catches
+  // the light and glows in the rim's colour, more where it is thicker,
+  // fading toward the middle. Empty water stays dark.
+  float reach = exp(-inside / 40.) * (.5 + .5 * lit);
+  float smoke = smoothstep(.02, .3, dot(colour, vec3(.3, .5, .2)));
+  colour += (rim * .85 + .15) * reach * smoke * .4;
   colour = mix(colour, colour * 1.35 + rim * .06, glow * .6);
   colour += rim * glow * .16 * lit;
   colour = mix(colour, rim * 1.1 + .12, line * lit);
