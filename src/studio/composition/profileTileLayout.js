@@ -43,7 +43,8 @@ export const FOUNDER_COLOURS = ['picture', 'custom'];
 const FOUNDER_HUES = ['founderAccent', 'founderSecond'];
 const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
 // How strongly the founder's smoke and its rim light show, 0 to 100.
-export const FOUNDER_LEVELS = ['founderStrength', 'founderEdge'];
+// And how it moves: its tempo, the size of its motion and how much it twists.
+export const FOUNDER_LEVELS = ['founderStrength', 'founderEdge', 'founderTempo', 'founderScale', 'founderTwist'];
 const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);

@@ -35,6 +35,9 @@ uniform float styleMix;
 uniform float strength;
 uniform float edge;
 uniform float time;
+// The maker's own feel: how large the motion is, and how much it twists.
+uniform float scale;
+uniform float twist;
 uniform vec2 aspect;
 uniform vec2 lean;
 uniform vec2 size;
@@ -77,9 +80,9 @@ vec3 inkLook(vec2 p, float t, out vec2 r) {
   // The ripples bend the smoke.
   vec2 bent = p + rings.yz * .035;
   vec2 q = vec2(fbm(bent * 1.3 + vec2(0., t * .03)), fbm(bent * 1.3 + vec2(5.2, 1.3) - t * .025));
-  r = vec2(fbm(bent * 1.3 + 3. * q + vec2(1.7, 9.2) + t * .04),
-    fbm(bent * 1.3 + 3. * q + vec2(8.3, 2.8) - t * .035));
-  float smoke = fbm(bent * 1.3 + 3.5 * r);
+  r = vec2(fbm(bent * 1.3 + 3. * twist * q + vec2(1.7, 9.2) + t * .04),
+    fbm(bent * 1.3 + 3. * twist * q + vec2(8.3, 2.8) - t * .035));
+  float smoke = fbm(bent * 1.3 + 3.5 * twist * r);
   // Thin wisps where the smoke field crosses its middle, soft body around.
   float wisp = pow(1. - abs(smoke * 2. - 1.), 6.);
   float body = smoothstep(.35, .85, smoke);
@@ -103,7 +106,7 @@ vec3 plasmaLook(vec2 p, float t, out vec2 r) {
     float home = i * 1.047 + .5 * sin(t * .19 + i * 1.7) + t * .04;
     vec2 way = mix(vec2(cos(home), sin(home)), aim, pull * (i < 2. ? .9 : .2));
     // Each bolt wanders and crackles along its length.
-    float bend = (noise(vec2(reach * 4. - t * 1.1, i * 3.1)) - .5) * 1.3 * reach
+    float bend = (noise(vec2(reach * 4. - t * 1.1, i * 3.1)) - .5) * 1.3 * twist * reach
       + (noise(vec2(reach * 13. - t * 2.7, i * 7.3)) - .5) * .35 * reach;
     float off = abs(mod(angle - atan(way.y, way.x) - bend + 3.1416, 6.2832) - 3.1416) * max(reach, .05);
     float flicker = .55 + .45 * noise(vec2(t * 1.7 + i * 4., reach * 1.5));
@@ -129,7 +132,7 @@ vec3 lavaLook(vec2 p, float t, out vec2 r) {
     vec2 away = p - middle;
     field += blob * blob / (dot(away, away) + .0001);
   }
-  field *= .92 + .16 * noise(p * 3. + t * .08);
+  field *= 1. + .16 * twist * (noise(p * 3. + t * .08) - .5);
   float wax = smoothstep(.9, 1.15, field);
   float skin = smoothstep(.9, 1.05, field) - smoothstep(1.05, 1.7, field);
   float height = clamp(p.y / aspect.y + .5, 0., 1.);
@@ -149,8 +152,8 @@ vec3 pictureAt(vec2 uv) { return mix(texture2D(before, uv).rgb, texture2D(after,
 vec3 pictureLook(vec2 p, float t) {
   // The middle turns a little against the outside, so the picture slowly
   // folds into itself, and it is pulled apart along a turning axis.
-  float twist = (1. - smoothstep(0., 1., length(p))) * (.45 * sin(t * .06 + 1.3) + .25 * sin(t * .037));
-  p = rotate(p, .12 * sin(t * .025) + twist);
+  float fold = (1. - smoothstep(0., 1., length(p))) * (.45 * sin(t * .06 + 1.3) + .25 * sin(t * .037));
+  p = rotate(p, .12 * sin(t * .025) + fold);
   vec2 q = vec2(fbm(p * .9 + vec2(0., t * .035)), fbm(p * .9 + vec2(5.2, 1.3) - t * .03));
   vec2 r = vec2(fbm(p * .9 + 2.2 * q + vec2(1.7, 9.2) + t * .045), fbm(p * .9 + 2.2 * q + vec2(8.3, 2.8) - t * .04));
   vec2 pulled = rotate(p, t * .02);
@@ -174,7 +177,7 @@ vec3 pictureLook(vec2 p, float t) {
 }
 void main() {
   float t = time;
-  vec2 p = (place - .5) * aspect + lean * .02;
+  vec2 p = ((place - .5) * aspect + lean * .02) / scale;
   vec2 r = vec2(.5);
   vec3 colour = vec3(0.);
   if (look < .999) {
@@ -355,7 +358,10 @@ function startSmoke(canvas, host) {
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let frame = 0, visible = true, smoothLean = [0, 0];
   let drawn = 0, own = null, shape = null;
-  const begun = performance.now() - Math.random() * 60000;
+  // The veil's own clock, which runs at the maker's tempo: a new tempo
+  // changes the speed from here on, without a jump.
+  let clock = Math.random() * 60, last = performance.now();
+  let feel = [1, 1, 1], feelTarget = feel;
   const draw = now => {
     frame = 0;
     // Drawn at the screen's pixels, up to one and a half per CSS pixel, so
@@ -413,7 +419,12 @@ function startSmoke(canvas, host) {
     gl.uniform3fv(uniform('second'), colours[1]);
     gl.uniform1i(uniform('before'), 1 - afterUnit);
     gl.uniform1i(uniform('after'), afterUnit);
-    gl.uniform1f(time, (now - begun) / 1000);
+    feel = feel.map((value, index) => value + (feelTarget[index] - value) * .15);
+    clock += Math.min(.1, (now - last) / 1000) * feel[0];
+    last = now;
+    gl.uniform1f(time, clock);
+    gl.uniform1f(uniform('scale'), feel[1]);
+    gl.uniform1f(uniform('twist'), feel[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!still && visible) frame = requestAnimationFrame(draw);
   };
@@ -456,6 +467,8 @@ function startSmoke(canvas, host) {
       wake();
     },
     setLevels(value) { levelTarget = value; wake(); },
+    // Tempo, scale and twist, each 1 as it was made.
+    setFeel(value) { feelTarget = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
       seen.disconnect();
@@ -482,7 +495,7 @@ function founderPicture(model, identity) {
 // strength and edge run from 0 to 100; 50 is the calm default. With
 // colours 'custom', the maker's own two colours replace the picture's.
 export default function FounderVeil({ model, identity, look = 'ink', strength = 50, edge = 50,
-  colours = 'picture', accent = '#7a2cff', second = '#2a0a4a' }) {
+  colours = 'picture', accent = '#7a2cff', second = '#2a0a4a', tempo = 50, scale = 50, twist = 50 }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const smoke = useRef(null);
@@ -506,6 +519,10 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   }, []);
   useEffect(() => { smoke.current?.setLook(look === 'picture' ? null : Math.max(0, MADE_LOOKS.indexOf(look))); },
     [look]);
+  // Tempo from still to almost three times as fast, scale from half to
+  // twice the size, twist from smooth to twice as wild; 50 as made.
+  useEffect(() => { smoke.current?.setFeel([(tempo / 50) ** 1.5, 2 ** ((scale - 50) / 50), twist / 50]); },
+    [tempo, scale, twist]);
   const custom = colours === 'custom';
   useEffect(() => { smoke.current?.setColours(custom ? [accent, second].map(fromHex) : null); },
     [custom, accent, second]);

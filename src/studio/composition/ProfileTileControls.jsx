@@ -39,7 +39,8 @@ const LINES = [
 // which small lines show, and for a founder what moves under the card. A
 // slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
-  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, founderColours: 'picture',
+  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, founderTempo: 50, founderScale: 50,
+    founderTwist: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...profileTileLayout(cell) };
   const set = change => onChange(change);
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
@@ -75,6 +76,9 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
         </div></div>}
       {slider('Background strength', 'founderStrength', 0, 100)}
       {slider('Edge light', 'founderEdge', 0, 100)}
+      {slider('Tempo', 'founderTempo', 0, 100)}
+      {slider('Scale', 'founderScale', 0, 100)}
+      {slider('Turbulence', 'founderTwist', 0, 100)}
     </>}
   </div>;
 }
