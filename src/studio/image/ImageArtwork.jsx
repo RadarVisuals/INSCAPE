@@ -10,7 +10,15 @@ import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
 // Sources decoded once in this page. A copy of an artwork (a tile flying to the
 // viewer) then paints at once instead of starting empty.
+// Kept small: the latest sources only, and never a long inline picture.
 const decodedSources = new Set();
+const DECODED_LIMIT = 200, DECODED_SOURCE_LENGTH = 2048;
+function rememberDecoded(src) {
+  if (src.length > DECODED_SOURCE_LENGTH) return;
+  decodedSources.delete(src);
+  decodedSources.add(src);
+  if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.values().next().value);
+}
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
@@ -43,7 +51,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
       if (status === 'failed') image.removeAttribute('src');
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => { decodedSources.add(src); finish('ready'); }).catch(() => finish('failed'));
+    image.decode().then(() => { rememberDecoded(src); finish('ready'); }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
