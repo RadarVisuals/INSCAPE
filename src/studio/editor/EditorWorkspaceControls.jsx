@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
 export function EditorSelectMenu({ flat = false, compact = false, aboveToolbar = false, defaultValue, label, onChange, onPreview, options, triggerPrefix, value, palette, disabled = false, className = 'studio__rail-select' }) {
@@ -116,21 +116,4 @@ export function EditorFilterMenu({ flat = false, onChange, options, value, palet
   return <><button aria-expanded={open} aria-haspopup="dialog" aria-label={`Filters: ${selected}`} className="studio__rail-select" data-active={active || undefined} onBlur={leave} onClick={() => open ? close() : show()} onKeyDown={keyDown} ref={triggerRef} type="button"><span>{active ? selected : 'Filters'}</span><ChevronDown className="editor-select-chevron" size={12} aria-hidden="true" /></button>
     {open && position && createPortal(<div aria-label="Filters" className="studio__filter-popover" data-workflow-menu={flat || undefined} data-workflow-material={flat ? "tactile" : undefined} data-workflow-finish={flat ? "flat" : undefined} data-workflow-palette={palette} data-menu-surface data-studio-overlay onBlur={leave} onKeyDown={keyDown} ref={menuRef} role="dialog" style={position}><div className="studio__filter-options" role="radiogroup">{options.map((option) => <button aria-checked={option.value === value} key={option.value} onClick={() => onChange(option.value)} role="radio" type="button"><span>{option.label}</span></button>)}</div></div>, document.body)}
   </>;
-}
-
-export default function EditorWorkspaceRail({ onClose, workspace, section, palette }) {
-  const collections = [{ label: 'All', value: 'all' }, ...workspace.collections.map((collection) => ({ label: collection, value: collection }))];
-  const sorts = [{ label: 'A–Z', value: 'title-asc' }, { label: 'Z–A', value: 'title-desc' }, { label: 'Collection', value: 'collection' }];
-  return <div className="studio__workspace-rail-controls" data-rail-section={section}>
-    {section !== 'display' && <>
-      <label className="studio__workspace-search"><Search size={13} /><input aria-label="Search" onChange={(event) => workspace.setQuery(event.target.value)} placeholder={palette === 'editor' ? 'Search assets' : 'Search'} type="search" value={workspace.query} /></label>
-      <EditorFilterMenu flat palette={palette} onChange={workspace.setCollection} options={collections} value={workspace.collection} />
-      <EditorSelectMenu flat compact palette={palette} label="Sort assets" onChange={workspace.setSort} options={sorts} value={workspace.sort} />
-    </>}
-    {section !== 'browse' && <>
-      <label className="studio__workspace-labels"><input checked={!workspace.hideLabels} onChange={(event) => workspace.setHideLabels(!event.target.checked)} type="checkbox" /><span>Labels</span></label>
-      <label className="studio__workspace-size"><span>Size</span><input aria-label="Card size" max={workspace.assetSizeBounds.MAXIMUM} min={workspace.assetSizeBounds.MINIMUM} onChange={(event) => workspace.setAssetSize(Number(event.target.value))} type="range" value={workspace.assetSize} /></label>
-    </>}
-    {onClose && <button aria-label="Close workspace" className="studio__workspace-close" onClick={onClose} title="Close workspace" type="button"><X size={13} /></button>}
-  </div>;
 }

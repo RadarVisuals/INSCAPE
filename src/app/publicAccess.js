@@ -12,17 +12,3 @@ export function resolveOwnerAuthoringEnabled({
   return ownershipVerified === true && Boolean(verified && workspace && viewed)
     && verified === workspace && viewed === workspace;
 }
-
-export function selectPublicProfileRoute(ownerAuthoringEnabled) {
-  return ownerAuthoringEnabled === true ? 'LOCAL_OWNER' : 'PUBLISHED_VISITOR';
-}
-
-export function selectLiveCanvasContent(workspace, ownerAuthoringEnabled) {
-  const objects = Array.isArray(workspace?.canvas?.objects) ? workspace.canvas.objects : [];
-  return { objects: ownerAuthoringEnabled ? objects : objects.filter((object) => object.visitorVisible === true) };
-}
-
-export function runOwnerAuthoringMutation(ownerAuthoringEnabled, mutation) {
-  if (!ownerAuthoringEnabled || typeof mutation !== 'function') return undefined;
-  return mutation();
-}

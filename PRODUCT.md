@@ -35,8 +35,10 @@ Use these words everywhere, in the buttons and in the code:
 
 ## Parts
 
-**Profile** — an artist's first page: a clean profile card based on the
-LSP3 data of the Universal Profile. Shows identity only, no scapes.
+**Profile** — an artist's first page. The maker builds it in Studio as
+their own Profile page: a scape that starts as a grid with the profile
+tile, a card based on the LSP3 data of the Universal Profile. Until a
+Profile page is published, visitors see that profile card on its own.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. On a visitor's page, the profile card then
