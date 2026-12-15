@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { ERC725 } from '@erc725/erc725.js';
-import { resetWalletStoreForTests, useWalletStore } from './useWalletStore.js';
+import { resetWalletStoreForTests, setWalletProfileReaderForTests, useWalletStore } from './useWalletStore.js';
 import { createWalletProviderLifecycle } from './walletProviderLifecycle.js';
 
 const PROFILE_A = '0x1111111111111111111111111111111111111111';
 const PROFILE_B = '0x2222222222222222222222222222222222222222';
 const CONTROLLER_A = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-const originalFetchData = ERC725.prototype.fetchData;
-const originalGetPermissions = ERC725.prototype.getPermissions;
+const originalGetData = ERC725.prototype.getData;
+const permissions = superSetData => ({ value: ERC725.encodePermissions({ SUPER_SETDATA: superSetData }) });
 
 function deferred() {
   let resolve;
@@ -50,9 +50,8 @@ async function settle() {
 }
 
 afterEach(() => {
-  ERC725.prototype.fetchData = originalFetchData;
-  if (originalGetPermissions) ERC725.prototype.getPermissions = originalGetPermissions;
-  else delete ERC725.prototype.getPermissions;
+  setWalletProfileReaderForTests(null);
+  ERC725.prototype.getData = originalGetData;
   resetWalletStoreForTests();
 });
 
@@ -94,7 +93,7 @@ test('Strict Mode scheduled cleanup and immediate reacquire reuse one factory-cr
 });
 
 test('initialization is idempotent, disposal owns all listeners, and remount installs one fresh set', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture();
   const first = useWalletStore.getState().initWallet({ provider });
   const duplicate = useWalletStore.getState().initWallet({ provider });
@@ -114,7 +113,7 @@ test('initialization is idempotent, disposal owns all listeners, and remount ins
 });
 
 test('connector transitions revoke owner authority immediately but remain visibly pending', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture();
   await useWalletStore.getState().initWallet({ provider });
   assert.equal(useWalletStore.getState().isHostProfileOwner, true);
@@ -129,7 +128,7 @@ test('connector transitions revoke owner authority immediately but remain visibl
 });
 
 test('standalone context is accepted only through its explicit resolver and never queries iframe context', async () => {
-  ERC725.prototype.fetchData = async () => profileResult('Standalone profile');
+  setWalletProfileReaderForTests(async () => profileResult('Standalone profile'));
   const provider = providerFixture({ accounts: [PROFILE_A], contextAccounts: [PROFILE_B] });
   const resolverCalls = [];
   const resolved = await useWalletStore.getState().initWallet({
@@ -188,7 +187,7 @@ test('disconnected, provider-failure, and no-active disposal paths settle signed
 
 test('authority completion does not wait for optional profile metadata', async () => {
   const metadata = deferred();
-  ERC725.prototype.fetchData = () => metadata.promise;
+  setWalletProfileReaderForTests(() => metadata.promise);
   const provider = providerFixture();
 
   const initialized = await useWalletStore.getState().initWallet({ provider });
@@ -202,7 +201,7 @@ test('authority completion does not wait for optional profile metadata', async (
 });
 
 test('provider replacement and disposal make captured old callbacks generation-inert', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const oldProvider = providerFixture(); const nextProvider = providerFixture({ accounts: [PROFILE_B], contextAccounts: [PROFILE_B] });
   await useWalletStore.getState().initWallet({ provider: oldProvider });
   const late = ['accountsChanged', 'chainChanged', 'contextAccountsChanged'].map((event) => oldProvider.listeners(event)[0]);
@@ -215,7 +214,7 @@ test('provider replacement and disposal make captured old callbacks generation-i
 });
 
 test('off is used when removeListener is unavailable', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture({ removable: 'off' });
   await useWalletStore.getState().initWallet({ provider });
   const report = useWalletStore.getState().disposeWallet();
@@ -226,7 +225,7 @@ test('off is used when removeListener is unavailable', async () => {
 });
 
 test('unsupported chain fails closed immediately and mainnet recovery re-queries without accountsChanged', async () => {
-  ERC725.prototype.fetchData = async () => profileResult('Recovered');
+  setWalletProfileReaderForTests(async () => profileResult('Recovered'));
   const provider = providerFixture(); await useWalletStore.getState().initWallet({ provider });
   provider.chainId = '0x1'; provider.emit('chainChanged', '0x1');
   assert.equal(useWalletStore.getState().walletClient, null); assert.equal(useWalletStore.getState().isHostProfileOwner, false);
@@ -242,7 +241,7 @@ test('unsupported chain fails closed immediately and mainnet recovery re-queries
 });
 
 test('logout, login, and iframe context replacement rebuild clients and authority from queried state', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture(); await useWalletStore.getState().initWallet({ provider });
   provider.accounts = []; provider.emit('accountsChanged', []); await settle();
   assert.equal(useWalletStore.getState().isWalletConnected, false); assert.equal(useWalletStore.getState().walletClient, null);
@@ -255,7 +254,7 @@ test('logout, login, and iframe context replacement rebuild clients and authorit
 });
 
 test('only the latest rapid recovery generation can commit', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture(); await useWalletStore.getState().initWallet({ provider });
   const rounds = [];
   provider.request = ({ method }) => {
@@ -274,21 +273,21 @@ test('only the latest rapid recovery generation can commit', async () => {
 });
 
 test('disposal during pending verification prevents a late ownership grant', async () => {
-  const permission = deferred(); ERC725.prototype.getPermissions = () => permission.promise;
-  ERC725.prototype.fetchData = async () => profileResult();
+  const permission = deferred(); ERC725.prototype.getData = () => permission.promise;
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture({ accounts: [CONTROLLER_A], contextAccounts: [PROFILE_A] });
   const initialization = useWalletStore.getState().initWallet({ provider }); await settle();
-  useWalletStore.getState().disposeWallet(); permission.resolve({ SUPER_SETDATA: true }); await initialization;
+  useWalletStore.getState().disposeWallet(); permission.resolve(permissions(true)); await initialization;
   assert.equal(useWalletStore.getState().provider, null); assert.equal(useWalletStore.getState().isHostProfileOwner, false);
   assert.equal(useWalletStore.getState().authorityLifecycleStatus, 'complete');
 });
 
 test('late A permission cannot settle the active B recovery generation', async () => {
   const permissionA = deferred(); const permissionB = deferred();
-  ERC725.prototype.getPermissions = function (controller) {
+  ERC725.prototype.getData = function ({ dynamicKeyParts: controller }) {
     return controller.toLowerCase() === CONTROLLER_A ? permissionA.promise : permissionB.promise;
   };
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture({ accounts: [CONTROLLER_A], contextAccounts: [PROFILE_A] });
   const initializationA = useWalletStore.getState().initWallet({ provider });
   await settle();
@@ -298,12 +297,12 @@ test('late A permission cannot settle the active B recovery generation', async (
   provider.contextAccounts = [PROFILE_B];
   provider.emit('accountsChanged', provider.accounts);
   await settle();
-  permissionA.resolve({ SUPER_SETDATA: true });
+  permissionA.resolve(permissions(true));
   await settle();
   assert.equal(useWalletStore.getState().authorityLifecycleStatus, 'pending');
   assert.equal(useWalletStore.getState().isHostProfileOwner, false);
 
-  permissionB.resolve({ SUPER_SETDATA: false });
+  permissionB.resolve(permissions(false));
   await initializationA;
   await settle();
   assert.equal(useWalletStore.getState().authorityLifecycleStatus, 'complete');
@@ -312,7 +311,7 @@ test('late A permission cannot settle the active B recovery generation', async (
 });
 
 test('a provider without removal remains generation-safe, reports its limitation, and reuses attachments', async () => {
-  ERC725.prototype.fetchData = async () => profileResult();
+  setWalletProfileReaderForTests(async () => profileResult());
   const provider = providerFixture({ removable: null }); await useWalletStore.getState().initWallet({ provider });
   const callback = provider.listeners('accountsChanged')[0]; const report = useWalletStore.getState().disposeWallet();
   assert.equal(report.listenersRemoved, false); assert.match(report.limitation, /no off\/removeListener/);
@@ -324,7 +323,7 @@ test('a provider without removal remains generation-safe, reports its limitation
 });
 
 test('handshake timeout stays closed and later authoritative events recover without a prompt', async () => {
-  ERC725.prototype.fetchData = async () => profileResult('Late profile');
+  setWalletProfileReaderForTests(async () => profileResult('Late profile'));
   const provider = providerFixture(); const pending = deferred(); provider.request = () => pending.promise;
   assert.equal(await useWalletStore.getState().initWallet({ provider, handshakeTimeoutMs: 5 }), false);
   assert.equal(useWalletStore.getState().walletClient, null);

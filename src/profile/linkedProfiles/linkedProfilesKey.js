@@ -51,6 +51,12 @@ export function encodeLinkedProfileMapValue(index) {
   return `${LSP0_ERC165_INTERFACE_ID}${strip(uint128(index))}`;
 }
 
+// Only a value written as a link counts as one, not any leftover bytes.
+export function isLinkedProfileMapValue(value) {
+  return typeof value === 'string' && value.length === 42
+    && value.slice(0, 10).toLowerCase() === LSP0_ERC165_INTERFACE_ID.toLowerCase() && /^0x[0-9a-f]{40}$/iu.test(value);
+}
+
 export function decodeLinkedProfilesLength(value) {
   if (!value || value === '0x') return 0;
   if (!/^0x[0-9a-f]{32}$/iu.test(value)) return 0;

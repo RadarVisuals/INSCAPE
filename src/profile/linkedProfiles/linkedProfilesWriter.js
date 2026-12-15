@@ -12,15 +12,20 @@ const sameList = (left, right) => left.length === right.length
 
 // Writes the full list to the signed-in profile with one transaction, and only
 // reports success once the chain shows exactly that list.
-export async function writeLinkedProfiles({ wallet, repository, profileAddress, addresses, onStatus = () => {} }) {
+export async function writeLinkedProfiles({ getWallet, repository, profileAddress, addresses, onStatus = () => {} }) {
   const address = normalizeProfileAddress(profileAddress);
+  const signedIn = wallet => Boolean(address && wallet.walletClient && wallet.publicClient && wallet.isHostProfileOwner
+    && normalizeProfileAddress(wallet.hostProfileAddress) === address);
+  const wallet = getWallet();
+  if (!signedIn(wallet)) throw new Error('Sign in with this profile to change its links.');
   const { walletClient, publicClient } = wallet;
-  if (!address || !walletClient || !publicClient) throw new Error('Sign in with this profile to change its links.');
-  if (!wallet.isHostProfileOwner || normalizeProfileAddress(wallet.hostProfileAddress) !== address) {
-    throw new Error('Sign in with this profile to change its links.');
-  }
   // Start from what the chain holds now, so emptied keys are cleared too.
   const previous = await repository.readList(address);
+  // The wallet may have changed while the list was read.
+  const now = getWallet();
+  if (!signedIn(now) || now.walletClient !== walletClient || now.publicClient !== publicClient) {
+    throw new Error('Your wallet changed while the links were read. Nothing was sent. Try again.');
+  }
   const { keys, values } = linkedProfilesChanges(previous, addresses);
   onStatus('AWAITING_WALLET');
   const hash = await walletClient.writeContract({
