@@ -5,6 +5,7 @@ import { compositionContent, compositionDetails, publishedCompositions, sharedPr
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
 import { withCurrentAssetFacts } from './currentAssetFacts.js';
+import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
 export { canReplaceInvalidPublication };
@@ -21,6 +22,24 @@ export function resolvePublicationBaseline(resolution, profileAddress, { replace
     throw new Error('Confirm replacement of the invalid publication before preparing changes.');
   }
   throw new Error('Wait for the latest publication to be verified before preparing changes.');
+}
+
+// A publication replaces the whole Gallery document, so it must build on the
+// publication that is live at the moment of sending: another device or tab may
+// have published since this one prepared its changes. `latest` is a fresh read.
+export function assertPublicationBaselineCurrent(latest, baseline, profileAddress) {
+  if (latest?.busy) throw new Error('The latest publication could not be verified. Try again.');
+  const changed = 'Gallery changed since this publication was prepared, perhaps on another device.'
+    + ' Prepare the publication again.';
+  if (latest?.status === 'RESOLVED') {
+    if (!baseline || canonicalSerializeProfileDocument(latest.document) !== canonicalSerializeProfileDocument(baseline))
+      throw new Error(changed);
+    return;
+  }
+  if (baseline) throw new Error(latest?.status === 'UNAVAILABLE' || latest?.status === 'INVALID'
+    ? changed : 'The latest publication could not be verified. Try again.');
+  if (latest?.status !== 'UNAVAILABLE' && !canReplaceInvalidPublication(latest, profileAddress))
+    throw new Error('The latest publication could not be verified. Try again.');
 }
 
 const canonical = value => JSON.stringify(value, function (key, item) {

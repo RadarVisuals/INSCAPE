@@ -11,9 +11,11 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+  assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
+import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
 import '../../publication/publicationRack.css';
 
 export default function EditorPublicationRack({ galleryRemoval, ...props }) {
@@ -41,7 +43,8 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, initialSelectedIds, ...delivery }) {
+  preparationError, store, initialSelectedIds,
+  readLatest = address => publishedProfileResolutionStore.repository.resolve(address), ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
   const replaceInvalid = replacementAvailable && replacementConsent === publishedResolution;
@@ -95,7 +98,18 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
   }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
-  return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot} selectedIds={store ? selectedChanges : undefined}>
+  // Read the live publication again just before the wallet step, beside the
+  // shared resolution: refreshing that one would mark the verified snapshot
+  // stale. Only a mismatch refreshes it, so Publish offers a new preparation.
+  const verifyBaseline = useCallback(async () => {
+    try { assertPublicationBaselineCurrent(await readLatest(profileAddress), previous, profileAddress); }
+    catch (error) {
+      publishedProfileResolutionStore.resolve(profileAddress).catch(() => {});
+      throw error;
+    }
+  }, [readLatest, profileAddress, previous]);
+  return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
+    verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
       {store && replacementAvailable && <section className="publication-rack__summary">
         <h3>Replace invalid publication</h3>
@@ -133,7 +147,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 }
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState(galleryRemoval ? 'Prepare this change before making it public.' : 'Ready to publish your current public presentation.');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -263,12 +277,10 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     publishing.current = true;
     setSupportIssue(null);
     try {
-      if (galleryRemoval) {
-        setOperationPhase('BASELINE');
-        setMessage('Checking the latest Gallery publication.');
-        await galleryRemoval.verifyBaseline();
-        if (!mounted.current) return;
-      }
+      setOperationPhase('BASELINE');
+      setMessage('Checking the latest Gallery publication.');
+      await (galleryRemoval ? galleryRemoval.verifyBaseline() : verifyBaseline?.());
+      if (!mounted.current) return;
       setOperationPhase('WALLET');
       setMessage('Confirm the publication request in your wallet.');
       const confirmed = await publication.publish();
@@ -291,7 +303,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     } finally {
       publishing.current = false;
     }
-  }, [galleryRemoval, onPublished, publication, selectedIds]);
+  }, [galleryRemoval, onPublished, publication, selectedIds, verifyBaseline]);
 
   const verifiedReady = Boolean(publication.verified) && !publication.transactionHash;
   const rejectedSnapshot = !stale && supportIssue?.code === 'INVALID_PROFILE_DOCUMENT';
