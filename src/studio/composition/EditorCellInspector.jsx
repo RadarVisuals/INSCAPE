@@ -64,7 +64,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails()
-          : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
+          : event.target.value === 'strips' ? run('showStrips', [cell.id])
             : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
         <option value="strips">Works as strips</option>

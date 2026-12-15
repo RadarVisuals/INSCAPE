@@ -539,8 +539,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
             <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
               disabled={blocked || previewing || Boolean(selected.slides)}
-              title={selected.slides ? 'A cell with pages cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it'}
-              onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'cellStrips', [selected.id, selected.strips ? null : true]))}>
+              title={selected.slides ? 'A cell with pages cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; the nearest empty cell shows the details of the one a visitor clicks'}
+              onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'showStrips', selected.strips ? [selected.id, null] : [selected.id]))}>
               <Columns4 aria-hidden="true" />Strips</button>
             <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
