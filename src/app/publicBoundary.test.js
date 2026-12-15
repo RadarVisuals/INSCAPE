@@ -103,7 +103,7 @@ test('selected owner and Visitor omit the retired upper-world topology', () => {
 
 test('profile destinations mount the owner boundary only for an authorized space', () => {
   const appSource = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
-  assert.match(appSource, /localOwnerRoute \? <OwnerRuntimeBoundary/);
+  assert.match(appSource, /localOwnerRoute \? (<LinkedProfilesProvider[^>]*>)?<OwnerRuntimeBoundary/);
   assert.match(appSource, /localOwnerRoute \? ownerWorkspace : <Suspense[^]*?<PublishedProfileBoundary/);
   assert.match(appSource, /ownerAuthoringEnabled = destination\.kind === 'studio'/);
   assert.doesNotMatch(appSource, /viewingConnectedWorkspace \? <OwnerRuntimeBoundary/);

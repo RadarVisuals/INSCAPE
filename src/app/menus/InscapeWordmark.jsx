@@ -1,7 +1,8 @@
-// The Inscape wordmark, drawn from the one brand file so every screen shows
-// the same mark. Its letters take the text colour, its corner the accent.
-export default function InscapeWordmark({ className }) {
-  return <svg className={className} viewBox="0 0 480 154" aria-hidden="true">
-    <use href="/assets/brand/inscape-wordmark-new.svg#inscape-wordmark" />
-  </svg>;
+import './inscapeWordmark.css';
+
+// The Inscape wordmark: the word as live text in the interface font (Sora).
+export default function InscapeWordmark({ className, label = 'Inscape' }) {
+  const classes = className ? 'inscape-wordmark ' + className : 'inscape-wordmark';
+  return <span className={classes} role={label ? 'img' : undefined}
+    aria-label={label || undefined} aria-hidden={label ? undefined : 'true'}>Inscape</span>;
 }

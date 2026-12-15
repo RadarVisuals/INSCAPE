@@ -89,7 +89,7 @@ export default function StudioLinkedProfiles({ profileAddress }) {
     setReview(null); setBusy(true); setError(''); setStatus('');
     try {
       await writeLinkedProfiles({
-        wallet: useWalletStore.getState(),
+        getWallet: useWalletStore.getState,
         repository: linkedProfilesRepository,
         profileAddress,
         addresses,

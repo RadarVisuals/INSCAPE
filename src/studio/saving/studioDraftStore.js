@@ -17,7 +17,7 @@ import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistor
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import {
   FIRST_COMPOSITION_ID, LANDING_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
-  projectCompositionDraft, replaceCompositionDraft, appendComposition, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
+  projectCompositionDraft, replaceCompositionDraft, appendComposition, adoptSharedProfile, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
 } from './domain/compositionCollection.js';
 
 /** @typedef {import('../../types/studio.js').WorkflowDraft} WorkflowDraft */
@@ -336,6 +336,10 @@ export function createStudioDraftStore({
       if (!id) return false;
       if (id === compositionId()) return true;
       let collection = withCurrentLayout(canvas);
+      // Without saved Studio work this device has no profile details or Keeper
+      // of its own: the recovered publication supplies them.
+      if (recovered.length && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT)
+        collection = adoptSharedProfile(collection, recovered[0].draft);
       for (const item of recovered) {
         if (item.draft.profileAddress !== activeProfileAddress) return reject('invalid');
         collection = appendComposition(collection, item.id, item.name, item.draft,

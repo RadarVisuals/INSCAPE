@@ -11,7 +11,7 @@ export function isSpaceHandSurface(target, host) {
   const button = target.closest?.('button');
   if (button && !button.matches('.image-module__canvas, [data-space-selectable], .space-selection__handle')) return false;
   if (target.closest?.('.studio__detached-window-titlebar, .studio__detached-window-resize')) return true;
-  if (target.closest?.('[data-shared-display-tools], [data-context-tools], [data-shared-text-tools], [data-studio-panel]')) return false;
+  if (target.closest?.('[data-shared-display-tools], [data-shared-text-tools], [data-studio-panel]')) return false;
   return isSpaceBackground(target, host) || Boolean(target.closest?.('[data-space-view-id], [data-space-module], .space-selection, [data-space-pan-surface]'));
 }
 

@@ -249,3 +249,33 @@ test('chunked oversize input is cancelled at the byte limit before parsing or cr
   }));
   assert.equal(response.status, 413); assert.equal(cancelled, true); assert.equal(state.calls(), 0);
 });
+
+test('only invited profiles may upload when an invitation list is set', async () => {
+  const invited = { ...uploadTestPolicy(), allowedProfiles: new Set([PROFILE]) };
+  const state = setup({ getPolicy: () => invited });
+  assert.equal((await send(state.handler)).status, 201);
+  // Another profile is turned away before its signature is checked or quota is used.
+  const doc = document(1, OTHER), challenge = uploadTestChallenge(doc);
+  const before = state.signatureChecks();
+  const refused = await state.handler(uploadRequest(doc, challenge, await sign(challenge)));
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).error.code, 'UPLOAD_PROFILE_NOT_ADMITTED');
+  assert.equal(state.signatureChecks(), before);
+  assert.throws(() => uploadTestChallenge(doc, { policy: invited }), error => error.code === 'UPLOAD_PROFILE_NOT_ADMITTED');
+  const listed = readUploadPolicy({ INSCAPE_UPLOAD_AUTH_SECRET: '2'.repeat(64), INSCAPE_UPLOAD_PROFILES: ` ${PROFILE.toUpperCase().replace('0X', '0x')} ,` });
+  assert.deepEqual([...listed.allowedProfiles], [PROFILE]);
+  assert.equal(readUploadPolicy({ INSCAPE_UPLOAD_AUTH_SECRET: '2'.repeat(64) }).allowedProfiles, null);
+  assert.throws(() => readUploadPolicy({ INSCAPE_UPLOAD_AUTH_SECRET: '2'.repeat(64), INSCAPE_UPLOAD_PROFILES: 'nobody' }),
+    error => error.code === 'UPLOAD_NOT_CONFIGURED');
+  assert.equal(state.calls(), 1);
+});
+
+test('a signed upload whose document names another profile is refused after authorization', async () => {
+  const state = setup();
+  // A permit signed by PROFILE for the exact bytes of OTHER's document.
+  const doc = document(1, OTHER), challenge = uploadTestChallenge(doc, { profile: PROFILE });
+  const response = await state.handler(uploadRequest(doc, challenge, await sign(challenge)));
+  assert.equal(response.status, 401);
+  assert.equal(state.signatureChecks(), 1);
+  assert.equal(state.calls(), 0);
+});

@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createPublicClient, hashMessage, http } from 'viem';
 import { lukso } from 'viem/chains';
-import { ERC165_ABI, LUKSO_CHAIN_ID, LUKSO_RPC_URL, LSP0_ERC165_INTERFACE_ID } from '../../src/library/config.js';
+import { ERC165_ABI, LUKSO_CHAIN_ID, LUKSO_RPC_URL, LSP0_ERC165_INTERFACE_ID, normalizeProfileAddress } from '../../src/library/config.js';
 import { PROFILE_PUBLICATION_FORMAT } from '../../src/publication/domain/constants.js';
 import { assertUploadPermit, uploadAuthorizationMessage, UPLOAD_AUTH_LIFETIME_MS } from '../../src/publication/domain/uploadAuthorization.js';
 
@@ -20,15 +20,26 @@ export function readUploadPolicy(env = process.env) {
     if (!Number.isSafeInteger(value) || value < 1 || value > max) throw new UploadServiceError('UPLOAD_NOT_CONFIGURED', 'The upload limits need to be configured.');
     return value;
   };
-  return { secret,
+  // Who may upload: the profiles in INSCAPE_UPLOAD_PROFILES, separated by
+  // commas. Unset, every Universal Profile may.
+  const listed = String(env.INSCAPE_UPLOAD_PROFILES || '').split(',').map(value => value.trim()).filter(Boolean);
+  if (listed.some(value => !normalizeProfileAddress(value)))
+    throw new UploadServiceError('UPLOAD_NOT_CONFIGURED', 'The upload profiles need to be configured.');
+  return { secret, allowedProfiles: listed.length ? new Set(listed.map(normalizeProfileAddress)) : null,
     hourlyPerProfile: limit('INSCAPE_UPLOAD_HOURLY_PER_PROFILE', 12, 100),
     monthlyUploads: limit('INSCAPE_UPLOAD_MONTHLY_LIMIT', 1000, 10_000),
     monthlyBytes: limit('INSCAPE_UPLOAD_MONTHLY_BYTES', 128 * 1024 * 1024, 512 * 1024 * 1024) };
 }
 
+export function assertUploadProfileAllowed(profile, policy) {
+  if (policy.allowedProfiles && !policy.allowedProfiles.has(normalizeProfileAddress(profile)))
+    throw new UploadServiceError('UPLOAD_PROFILE_NOT_ADMITTED', 'Publishing is open to invited profiles during the alpha.', 403);
+}
+
 const mac = (text, secret) => createHmac('sha256', Buffer.from(secret, 'hex')).update(text).digest();
 export function createUploadChallenge({ profile, hash, bytes, origin, policy, now = Date.now(), nonce = randomBytes(16).toString('hex') }) {
   // No permit survives the monthly quota boundary, including a replay.
+  assertUploadProfileAllowed(profile, policy);
   const date = new Date(now);
   const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
   const permit = assertUploadPermit({ version: 1, profile, hash, bytes, origin, issuedAt: now,

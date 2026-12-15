@@ -75,8 +75,12 @@
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
 }
 
-.visitor-light-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; }
-.visitor-light-field[data-ready] { visibility: visible; }
+.visitor-light-field {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; opacity: 0;
+}
+/* A light that arrives after the profile opened fades in behind it. */
+.visitor-light-field[data-ready] { visibility: visible; opacity: 1; transition: opacity .8s ease; }
+@media (prefers-reduced-motion: reduce) { .visitor-light-field[data-ready] { transition: none; } }
 :root:where(:not([data-palette]), [data-palette='charcoal']) .visitor-publication:has(> .visitor-light-field:not([data-ready]))::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url('/assets/visitor/output-dither.png') repeat;
@@ -149,6 +153,18 @@
   ::view-transition-old(visitor-header) { display: none; }
 }
 @keyframes visitor-page-leave { from { opacity: 1; } to { opacity: 0; } }
+/* From one profile to another, a linked persona say: the old page settles
+   back and fades while the new one rises gently into its place. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(profile-swap)::view-transition-old(root) {
+    animation: profile-swap-out 380ms cubic-bezier(.4, 0, .2, 1) both;
+  }
+  :root:active-view-transition-type(profile-swap)::view-transition-new(root) {
+    animation: profile-swap-in 520ms cubic-bezier(.2, .7, .2, 1) 80ms both;
+  }
+}
+@keyframes profile-swap-out { to { opacity: 0; transform: scale(.985); filter: blur(6px); } }
+@keyframes profile-swap-in { from { opacity: 0; transform: scale(1.012); filter: blur(4px); } }
 .visitor-tools { grid-column: 3; justify-self: end; gap: 12px; }
 .visitor-popover { position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; min-width: 168px; padding: 5px; border: 1px solid var(--spread-line, var(--interface-line)); border-radius: 8px; background: var(--spread-panel, var(--interface-panel)); box-shadow: 0 8px 22px #0002; }
 .visitor-tools .visitor-popover { left: auto; right: 0; }
@@ -289,7 +305,10 @@
 .visitor-landing[tabindex='-1']:focus { outline: none; }
 /* The landing lays the page texture over the whole screen, so the page itself carries none. */
 .visitor-landing .composition-document-canvas > .page-texture { display: none; }
+/* The page's own layers stay together under that texture, so the grain
+   lies over everything, a moving card background included. */
 .visitor-landing .composition-document-viewport {
+  isolation: isolate;
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }

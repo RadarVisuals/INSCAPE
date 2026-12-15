@@ -147,6 +147,9 @@
 .composition-bento-add-strip[data-edge=bottom] { left: 50%; top: 100%; }
 .composition-bento-profile-card { position: absolute; overflow: hidden; }
 .composition-bento-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* A founder's moving background reaches the card's spare pixel all round. */
+.composition-bento-profile-card .composition-profile-card:has(> .founder-veil) { overflow: visible; }
+.composition-bento-profile-card .founder-veil { inset: -6px; }
 .composition-bento-cell[data-swipe-linked] { border: 1px dashed var(--editor-accent); }
 .composition-bento-slide-count { padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .composition-bento-cell[data-empty-space]:not([data-selected]) { border: 1px dashed color-mix(in srgb, var(--workflow-ink) 30%, transparent); }

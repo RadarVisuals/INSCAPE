@@ -7,8 +7,13 @@
 .composition-profile-card {
   --ink: var(--tile-ink, #ecebe6); --soft: color-mix(in srgb, var(--ink) 68%, transparent);
   --rule: color-mix(in srgb, var(--ink) 22%, transparent);
-  /* The unit the text and spacing grow with. */
-  --u: 1cqmin;
+  /* The unit the text and spacing grow with: led by the tile's width, but
+     a tall tile grows it a little too, so the text grows steadily while the
+     tile is resized instead of waiting for the narrow side to catch up. */
+  --u: calc(min(1.15cqw, 1.6cqh, calc((1cqw + 1cqh) / 2)) * var(--fit-scale, 1));
+  /* Extra room between the card's parts, from the tile's height: a tall
+     tile spreads its parts apart instead of leaving the room empty. */
+  --air: clamp(0px, 2.4cqh, 28px);
   container-type: size; position: absolute; inset: 0; overflow: hidden;
   color: var(--ink); font: 400 16px/1.5 'Visitor Google Sans', Arial, sans-serif;
 }
@@ -33,22 +38,32 @@
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
-  font-size: calc(clamp(16px, calc(11 * var(--u)), 76px) * var(--name-scale, 1)); line-height: 1.12; letter-spacing: -.0323em; font-weight: 400;
+  font-size: calc(clamp(16px, calc(11 * var(--u)), 76px) * var(--name-scale, 1) * var(--name-fit, 1)); line-height: 1.12; letter-spacing: -.0323em; font-weight: 400;
+  /* A name breaks between its words, never inside one: the tile sets it
+     smaller until its longest word fits (profileTileFit.js), and only a
+     word too long even then may break. */
+  min-width: 0; overflow-wrap: normal;
 }
+.composition-profile-card[data-name-break] h2 { overflow-wrap: anywhere; }
 /* The tile's own ink, not the visitor page's theme colour for the role. */
 .composition-profile-card .visitor-role {
   color: var(--ink);
-  padding-top: calc(3.2 * var(--u)); font-size: calc(clamp(12px, calc(4.8 * var(--u)), 26px) * var(--text-scale, 1)); line-height: 1.3; font-weight: 500;
+  padding-top: calc(3.6 * var(--u) + var(--air) * .6); font-size: calc(clamp(12px, calc(4.8 * var(--u)), 26px) * var(--text-scale, 1)); line-height: 1.3; font-weight: 500;
 }
 /* The maker's marks: a small logo above the name, a wordmark in its place.
    They follow the tile's width as long as its height allows, so a low, wide
    strip keeps them almost at full size instead of shrinking them with the text. */
+/* The logo sits beside the name, as tall as a line of it. */
+.composition-profile-card {
+  --logo-size: calc(clamp(18px, calc(12 * var(--u)), 84px) * var(--name-scale, 1) * var(--name-fit, 1)
+    * var(--logo-scale, 1));
+}
+.composition-profile-card .visitor-name { display: flex; align-items: center; gap: calc(3 * var(--u)); }
 .composition-profile-card .visitor-logo {
   display: block;
   flex: none;
-  width: calc(clamp(22px, min(11cqw, 50cqh), 80px) * var(--logo-scale, 1));
+  width: var(--logo-size);
   aspect-ratio: 1;
-  margin-bottom: calc(4 * var(--u));
 }
 .composition-profile-card .visitor-wordmark {
   display: block;
@@ -63,20 +78,37 @@
   object-view-box: var(--brand-trim, none);
 }
 .composition-profile-card .visitor-wordmark img { width: auto; max-width: 100%; }
-.composition-profile-card .visitor-title { padding-top: calc(1.2 * var(--u)); font-size: calc(clamp(11px, calc(4 * var(--u)), 21px) * var(--text-scale, 1)); line-height: 1.4; color: var(--soft); }
-.composition-profile-card .visitor-aliases { margin: calc(2.4 * var(--u)) 0 0; font-size: calc(clamp(10px, calc(3.4 * var(--u)), 17px) * var(--text-scale, 1)); color: var(--soft); }
+.composition-profile-card .visitor-title { padding-top: calc(1.6 * var(--u) + var(--air) * .25); font-size: calc(clamp(11px, calc(4 * var(--u)), 21px) * var(--text-scale, 1)); line-height: 1.4; color: var(--soft); }
+/* Inscape's founder mark, right under the name. */
+/* Under .visitor-copy, so the copy's own reset of p margins never wins. */
+.composition-profile-card .visitor-copy .inscape-founder {
+  margin-top: calc(5.5 * var(--u) + var(--air) * .6);
+  font-size: calc(clamp(12px, calc(4.4 * var(--u)), 22px) * var(--text-scale, 1));
+}
+.composition-profile-card[data-align-x='center'] .inscape-founder { justify-content: center; }
+/* A small label over its own content: Also known as, and the card's facts. */
+.composition-profile-card :is(.visitor-aliases-label, .visitor-profile-facts dt) {
+  display: block; margin-bottom: .35em;
+  font-size: clamp(9px, calc(2.3 * var(--u)), 12px); line-height: 1.3; font-weight: 500;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.composition-profile-card .visitor-aliases {
+  padding-top: calc(5 * var(--u) + var(--air));
+  font-size: calc(clamp(10px, calc(2.9 * var(--u)), 14px) * var(--text-scale, 1)); line-height: 1.45; color: var(--soft);
+}
 .composition-profile-card .visitor-aliases a { color: inherit; pointer-events: auto; }
 .composition-profile-card .visitor-aliases a:hover { color: var(--ink); }
 .composition-profile-card .visitor-statement { font-size: calc(clamp(11px, calc(4 * var(--u)), 21px) * var(--text-scale, 1)); line-height: 1.5; font-weight: 400; }
 .composition-profile-card .visitor-statement::before {
-  display: block; content: ''; width: calc(10 * var(--u)); height: 1px; background: currentColor; opacity: .4; margin: calc(5 * var(--u)) 0 calc(4.5 * var(--u));
+  display: block; content: ''; width: calc(10 * var(--u)); height: 1px; background: currentColor; opacity: .4; margin: calc(5 * var(--u) + var(--air)) 0 calc(4.5 * var(--u) + var(--air) * .4);
 }
 .composition-profile-card .visitor-statement p {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; white-space: pre-line;
 }
 .composition-profile-card .visitor-statement p + p { display: none; }
 .composition-profile-card .visitor-tags {
-  display: flex; flex-wrap: wrap; gap: calc(1 * var(--u)) calc(1.4 * var(--u)); margin: calc(4 * var(--u)) 0 0; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: calc(1 * var(--u)) calc(1.4 * var(--u)); margin: calc(4 * var(--u) + var(--air) * .5) 0 0; padding: 0; list-style: none;
   font-size: clamp(10px, calc(2.6 * var(--u)), 13px); line-height: 1.4;
 }
 .composition-profile-card .visitor-tags li {
@@ -93,11 +125,10 @@
 .composition-profile-card[data-over-picture] .visitor-tags li {
   background: color-mix(in srgb, var(--tile-halo) 55%, transparent);
 }
-.composition-profile-card .visitor-profile-facts { display: grid; gap: calc(1.4 * var(--u)); margin: calc(3 * var(--u)) 0 0; font-size: clamp(10px, calc(2.8 * var(--u)), 14px); }
-.composition-profile-card .visitor-profile-facts dt { color: var(--soft); font-size: .85em; }
+.composition-profile-card .visitor-profile-facts { display: grid; gap: calc(3 * var(--u) + var(--air) * .5); margin: calc(5 * var(--u) + var(--air)) 0 0; font-size: clamp(10px, calc(3.2 * var(--u)), 16px); line-height: 1.4; }
 .composition-profile-card .visitor-profile-facts dd { margin: 0; white-space: pre-line; }
 .composition-profile-card .visitor-contacts {
-  display: flex; flex-wrap: wrap; gap: calc(1 * var(--u)) calc(3 * var(--u)); margin-top: calc(4 * var(--u)); padding-top: calc(2.4 * var(--u));
+  display: flex; flex-wrap: wrap; gap: calc(1 * var(--u)) calc(3 * var(--u)); margin-top: calc(4 * var(--u) + var(--air)); padding-top: calc(2.4 * var(--u));
   border-top: 1px solid var(--rule); font-size: clamp(10px, calc(2.6 * var(--u)), 13px);
 }
 .composition-profile-card .visitor-contacts a {
@@ -106,18 +137,6 @@
 .composition-profile-card .visitor-contacts a:hover { color: var(--ink); text-decoration: underline; }
 .composition-profile-card .visitor-contacts svg { flex: none; width: 1em; height: 1em; }
 /* The maker's own arrangement (set per tile in the editor). */
-.composition-profile-card[data-logo='beside'] .visitor-name { display: flex; align-items: center; gap: calc(3 * var(--u)); }
-.composition-profile-card[data-logo='beside'] .visitor-logo { margin: 0; }
-.composition-profile-card:is([data-logo='corner'], [data-logo$='-left'], [data-logo$='-right']) .visitor-logo {
-  position: absolute;
-  margin: 0;
-  z-index: 1;
-}
-.composition-profile-card:is([data-logo='corner'], [data-logo^='top-']) .visitor-logo { top: calc(5 * var(--u)); }
-.composition-profile-card[data-logo^='bottom-'] .visitor-logo { bottom: calc(5 * var(--u)); }
-.composition-profile-card:is([data-logo='corner'], [data-logo$='-right']) .visitor-logo { right: calc(5 * var(--u)); }
-.composition-profile-card[data-logo$='-left'] .visitor-logo { left: calc(5 * var(--u)); }
-.composition-profile-card[data-logo='hidden'] .visitor-logo,
 .composition-profile-card[data-hide-role] .visitor-role,
 .composition-profile-card[data-hide-title] .visitor-title,
 .composition-profile-card[data-hide-aliases] .visitor-aliases { display: none; }
@@ -125,7 +144,7 @@
 .composition-profile-card[data-align-y='bottom'] .visitor-copy { align-self: flex-end; }
 .composition-profile-card[data-align-x='center'] .visitor-copy { flex: 1; text-align: center; }
 .composition-profile-card[data-align-x='center'] .visitor-name { justify-content: center; }
-.composition-profile-card[data-align-x='center'] :is(.visitor-logo, .visitor-wordmark) { margin-inline: auto; }
+.composition-profile-card[data-align-x='center'] .visitor-wordmark { margin-inline: auto; }
 .composition-profile-card[data-align-x='center'] .visitor-statement::before { margin-inline: auto; }
 .composition-profile-card[data-align-x='center'] :is(.visitor-logo, .visitor-wordmark) img { object-position: center; }
 .composition-profile-card[data-align-x='center'] :is(.visitor-tags, .visitor-contacts) { justify-content: center; }
@@ -161,19 +180,24 @@
   .composition-profile-card[data-align-y='center'] .visitor-copy { margin-block: auto; }
   .composition-profile-card[data-align-y='bottom'] .visitor-copy { margin-top: auto; }
 }
+/* A tile short of room first gives up the extra air between its parts. */
+.composition-profile-card[data-fit~='1'] { --air: 0px; }
+/* Then the whole card sets a little smaller, twice, before any part goes. */
+.composition-profile-card[data-fit~='2'] { --fit-scale: .88; }
+.composition-profile-card[data-fit~='3'] { --fit-scale: .76; }
 /* Smaller cells show less rather than shrink text past reading size. The
    tile measures itself (profileTileFit.js) and lets go of one detail per
    level, least missed first, only as far as it must. */
-.composition-profile-card[data-fit~='1'] :is(.visitor-profile-facts, .visitor-contacts),
-.composition-profile-card[data-fit~='2'] .visitor-aliases,
-.composition-profile-card[data-fit~='3'] .visitor-title,
-.composition-profile-card[data-fit~='6'] .visitor-tags,
-.composition-profile-card[data-fit~='8'] .visitor-statement,
-.composition-profile-card[data-fit~='9'] :is(.visitor-role, .visitor-logo) { display: none; }
-.composition-profile-card[data-fit~='4'] .visitor-statement p { -webkit-line-clamp: 3; }
-.composition-profile-card[data-fit~='5'] .visitor-statement p { -webkit-line-clamp: 2; }
-.composition-profile-card[data-fit~='7'] .visitor-statement p { -webkit-line-clamp: 1; }
-.composition-profile-card[data-fit~='10'] h2 {
+.composition-profile-card[data-fit~='4'] :is(.visitor-profile-facts, .visitor-contacts),
+.composition-profile-card[data-fit~='5'] .visitor-aliases,
+.composition-profile-card[data-fit~='6'] .visitor-title,
+.composition-profile-card[data-fit~='9'] .visitor-tags,
+.composition-profile-card[data-fit~='11'] .visitor-statement,
+.composition-profile-card[data-fit~='12'] :is(.visitor-role, .visitor-logo, .inscape-founder) { display: none; }
+.composition-profile-card[data-fit~='7'] .visitor-statement p { -webkit-line-clamp: 3; }
+.composition-profile-card[data-fit~='8'] .visitor-statement p { -webkit-line-clamp: 2; }
+.composition-profile-card[data-fit~='10'] .visitor-statement p { -webkit-line-clamp: 1; }
+.composition-profile-card[data-fit~='13'] h2 {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -182,19 +206,25 @@
 /* A low, wide tile sets the name in a column of its own and the rest
    beside it, both hanging from the same top line. Its text grows with the
    tile's width as well as its height. */
-.composition-profile-card[data-flow='row'] { --u: min(.6cqw, 1.8cqh); }
+.composition-profile-card[data-flow='row'] { --u: calc(min(.6cqw, 1.8cqh) * var(--fit-scale, 1)); --air: 0px; }
 .composition-profile-card[data-flow='row'] .visitor-copy {
   display: grid;
   grid-template-columns: minmax(min-content, 1fr) minmax(0, 2fr);
   grid-template-rows: repeat(4, auto) 1fr;
   align-items: start;
-  column-gap: calc(8 * var(--u));
+  column-gap: max(14px, calc(7 * var(--u)));
   width: 100%;
   max-width: none;
 }
 .composition-profile-card[data-flow='row'] .visitor-copy header { grid-row: 1 / -1; }
-/* A name in its own column breaks between words, never inside one. */
-.composition-profile-card[data-flow='row'] h2 { overflow-wrap: normal; }
+/* A thin line keeps the name and its badge apart from the text beside them. */
+.composition-profile-card[data-flow='row'] .visitor-copy header {
+  align-self: stretch; padding-right: max(14px, calc(7 * var(--u))); border-right: 1px solid var(--rule);
+}
+.composition-profile-card[data-flow='row'] .visitor-copy .inscape-founder {
+  margin-top: calc(3.5 * var(--u));
+  font-size: calc(clamp(10px, calc(3.6 * var(--u)), 20px) * var(--text-scale, 1));
+}
 .composition-profile-card[data-flow='row'] .visitor-copy > :not(header) { grid-column: 2; }
 .composition-profile-card[data-flow='row'] .visitor-copy > header + * { margin-top: 0; }
 .composition-profile-card[data-flow='row'] .visitor-statement::before { display: none; }
@@ -204,10 +234,8 @@
   align-items: center;
   gap: calc(3 * var(--u));
 }
-.composition-profile-card[data-flow='row'] .visitor-logo {
-  width: calc(12 * var(--u) * var(--logo-scale, 1));
-  margin: 0;
-}
+.composition-profile-card[data-flow='row'] { --logo-size: calc(12 * var(--u) * var(--logo-scale, 1)); }
+.composition-profile-card[data-flow='row'] .visitor-logo { margin: 0; }
 .composition-profile-card[data-flow='row'] .visitor-wordmark {
   height: calc(11 * var(--u) * var(--name-scale, 1));
 }
@@ -222,3 +250,50 @@
 .composition-profile-card[data-shape='round'] .visitor-portrait {
   position: relative; inset: auto; width: min(100cqw, 100cqh); aspect-ratio: 1; border-radius: 50%;
 }
+
+/* The card turns over (CompositionProfileCard.jsx): a small link mark in
+   its bottom right corner shows the back, with the maker's aliases and links. */
+.composition-profile-card .profile-card-turn {
+  /* Placed by the tile alone, never by its text, so it stays put from one
+     persona to the next: level with the swipe dots, under the visit arrow. */
+  position: absolute; z-index: 3; bottom: calc(max(10px, 4cqmin) - 4px); right: max(8px, 3cqmin);
+  display: grid; place-items: center; width: 30px; aspect-ratio: 1; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--ink) 50%, transparent);
+  cursor: pointer; pointer-events: auto; transition: color 160ms ease, background-color 160ms ease;
+}
+.composition-profile-card .profile-card-turn:disabled { cursor: default; }
+.composition-profile-card .profile-card-turn:not(:disabled):hover {
+  color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.composition-profile-card .profile-card-turn svg { width: 16px; height: 16px; }
+.composition-profile-card .visitor-card-back {
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: calc(5 * var(--u));
+  height: 100%; padding: calc(8 * var(--u)); overflow: auto; scrollbar-width: none;
+}
+.composition-profile-card .visitor-card-back h3 {
+  margin: 0 0 .5em; font-size: clamp(9px, calc(2.3 * var(--u)), 12px); line-height: 1.3; font-weight: 500;
+  letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.composition-profile-card .visitor-card-back :is(p, ul) {
+  margin: 0; padding: 0; list-style: none;
+  font-size: calc(clamp(11px, calc(3.6 * var(--u)), 18px) * var(--text-scale, 1)); line-height: 1.5;
+}
+.composition-profile-card .visitor-card-back li + li { margin-top: .35em; }
+.composition-profile-card .visitor-card-back :is(li > *, p a) {
+  display: inline-flex; align-items: center; gap: .55em; color: var(--ink); text-decoration: none; pointer-events: auto;
+}
+.composition-profile-card .visitor-card-back a:hover { text-decoration: underline; }
+.composition-profile-card .visitor-card-back li svg { flex: none; width: 1em; height: 1em; opacity: .6; }
+.composition-profile-card .visitor-card-back-image {
+  position: relative; flex: none; width: 1.4em; height: 1.4em; border-radius: .3em; overflow: hidden;
+}
+.composition-profile-card .visitor-card-back-image img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.composition-profile-card .visitor-card-back li > button {
+  padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+}
+.composition-profile-card .visitor-card-back li > button:disabled { cursor: default; }
+.composition-profile-card .visitor-card-back li > button:not(:disabled):hover { text-decoration: underline; }
+.composition-profile-card .visitor-card-back li > button .visitor-card-back-image { border-radius: 50%; }
+.composition-profile-card .visitor-card-back-image > svg { width: 70%; height: 70%; margin: 15%; opacity: .6; }

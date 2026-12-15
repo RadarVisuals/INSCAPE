@@ -1,0 +1,82 @@
+/* Inscape's founder mark in foil. At rest it is a faint metallic
+   print in the card's ink; a band of light, with the fine lines of a
+   hologram in it, crosses it as the pointer moves, so it gleams from one
+   side and goes dull from the other. */
+@property --foil-x { syntax: '<percentage>'; inherits: true; initial-value: -150%; }
+@property --foil-y { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+:is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder),
+.inscape-founder {
+  --foil-ink: var(--ink, currentColor);
+  /* The light takes the two colours of the founder's own picture
+     (FounderVeil.jsx); silver until they are known. */
+  --foil-light: linear-gradient(112deg,
+    transparent 24%,
+    color-mix(in srgb, var(--founder-accent, rgb(160 168 180)) 60%, transparent) 36%,
+    var(--founder-accent, rgb(222 228 238)) 44%,
+    rgb(255 255 255) 50%,
+    var(--founder-second, rgb(236 228 214)) 56%,
+    color-mix(in srgb, var(--founder-second, rgb(160 150 138)) 60%, transparent) 64%,
+    transparent 76%);
+  /* The fine lines of a hologram, seen only where the light falls. */
+  --foil-grain: repeating-linear-gradient(64deg, rgb(255 255 255 / 0) 0 2px, rgb(255 255 255 / .22) 2px 3px);
+  --foil-place: calc(100% - var(--foil-x)) 50%;
+  transition: --foil-x 420ms cubic-bezier(.2, .8, .2, 1), --foil-y 420ms cubic-bezier(.2, .8, .2, 1);
+}
+.inscape-founder {
+  --foil-print: linear-gradient(100deg,
+    color-mix(in srgb, var(--foil-ink) 40%, transparent),
+    color-mix(in srgb, var(--foil-ink) 72%, transparent) 50%,
+    color-mix(in srgb, var(--foil-ink) 40%, transparent));
+  display: inline-flex; align-items: center; gap: .6em;
+  margin: 0; height: 1.9em;
+  /* One unbroken mark: a column beside it makes room for all of it. */
+  white-space: nowrap; overflow-wrap: normal;
+  font-size: 1em; line-height: 1;
+}
+.inscape-founder > * {
+  flex: none;
+  background: var(--foil-grain), var(--foil-light), var(--foil-print);
+  background-size: 100% 100%, 320% 320%, 100% 100%;
+  background-position: 0 0, var(--foil-place), 0 0;
+  background-repeat: no-repeat;
+  background-blend-mode: overlay, normal, normal;
+}
+.inscape-founder-label {
+  font-size: .86em; font-weight: 600; letter-spacing: .24em; text-transform: uppercase;
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+}
+.inscape-founder-seal {
+  -webkit-mask: var(--foil-shape) center / contain no-repeat; mask: var(--foil-shape) center / contain no-repeat;
+}
+/* The seal is drawn light on dark: its light parts are the foil. */
+.inscape-founder-seal {
+  --foil-shape: url('/assets/brand/inscape-logo-outer-white-ring.svg');
+  height: 100%; aspect-ratio: 1; -webkit-mask-mode: luminance; mask-mode: luminance;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.composition-profile-card, .visitor-profile-card):has(.inscape-founder), .inscape-founder { transition: none; }
+}
+/* Under the founder's card: ink and ripples or their picture turned to
+   smoke, in its colours (FounderVeil.jsx draws it). */
+.founder-veil {
+  position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;
+}
+.founder-veil-smoke { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.founder-veil ~ * { z-index: 1; }
+.founder-veil ~ :not(.persona-swipe) { position: relative; }
+/* Without WebGL or where the picture may not be read: the same picture,
+   blurred, turning slowly. */
+.founder-veil-picture {
+  opacity: .6;
+  position: absolute; inset: -25%;
+  background: center 32% / cover no-repeat;
+  filter: blur(28px) saturate(1.2);
+  animation: founder-veil-turn 40s linear infinite;
+}
+@keyframes founder-veil-turn {
+  from { transform: rotate(0deg) scale(1.1); }
+  to { transform: rotate(360deg) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .founder-veil-picture { animation: none; }
+}

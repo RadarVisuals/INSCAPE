@@ -129,6 +129,10 @@ export function createProfileDocumentPublisher({ getContext, fetchImpl = globalT
       }
       return { transactionHash: record.transactionHash, receipt: record.receipt, result: record.result };
     } catch (error) {
+      // A transaction that reverted on-chain is over: a new attempt asks the
+      // wallet again instead of rechecking it. A cancelled or replaced one is
+      // kept, because what replaced it is not known here.
+      if (error?.code === 'RECEIPT_REVERTED') submitted.delete(record.verified.identity);
       if (error && typeof error === 'object') {
         try { error.transactionHash = record.transactionHash; } catch { /* Non-extensible provider error. */ }
       }

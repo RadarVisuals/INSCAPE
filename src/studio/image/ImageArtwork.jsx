@@ -10,7 +10,15 @@ import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
 // Sources decoded once in this page, with their real pixel size. A copy of an
 // artwork (a tile flying to the viewer) then paints at once instead of starting empty.
+// Kept small: the latest sources only, and never a long inline picture.
 const decodedSources = new Map();
+const DECODED_LIMIT = 200, DECODED_SOURCE_LENGTH = 2048;
+function rememberDecoded(src, size) {
+  if (src.length > DECODED_SOURCE_LENGTH) return;
+  decodedSources.delete(src);
+  decodedSources.set(src, size);
+  if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
+}
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
@@ -43,13 +51,16 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
     image.decode().then(() => {
-      decodedSources.set(src, { width: image.naturalWidth, height: image.naturalHeight });
+      rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
       finish('ready');
     }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
   const media = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
+  // Only a picture that had to wait for its source, with no preview shown
+  // meanwhile, fades in; one already decoded in this page shows at once.
+  const [waited] = useState(() => !decodedSources.has(src));
   const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
@@ -80,7 +91,9 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
-  return <><svg className="image-module__artwork" data-media-state={status} viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
+  return <><svg className="image-module__artwork" data-media-state={status}
+    data-media-arrived={waited && !preview && status === 'ready' || undefined}
+    viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
     <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>

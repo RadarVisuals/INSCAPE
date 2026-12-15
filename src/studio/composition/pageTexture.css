@@ -1,7 +1,9 @@
 .page-texture { position: absolute; inset: 0; z-index: 5; pointer-events: none; background-image: url('/assets/noise-samples/grain-mono.png'); background-repeat: repeat; }
-.page-texture[data-kind=film] { background-size: 160px; }
+/* Film grain: one grain to a screen pixel, never smoothed, so it stays sharp. */
+.page-texture[data-kind=film] { background-size: calc(128 * var(--device-pixel, 1px)); image-rendering: pixelated; }
 .page-texture[data-kind=concrete] {
   background-image: url('/assets/noise-samples/grain-mono.png'), url('/assets/noise-samples/grain-mono.png');
   background-size: 200px, 1400px; filter: contrast(1.4);
 }
-.page-texture-editor { position: fixed; z-index: 69; }
+/* In the editor, above the cells and the cards drawn over them (69), below the editor's own frames. */
+.page-texture-editor { position: fixed; z-index: 70; }

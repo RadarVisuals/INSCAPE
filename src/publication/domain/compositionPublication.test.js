@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from './compositionPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+  assertPublicationBaselineCurrent } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
 import { createArticle } from '../../studio/text/domain/article.js';
@@ -366,4 +367,57 @@ test('an NFT published earlier with older facts takes the Library facts in every
   const later = buildCompositionPublication({ candidates: candidates([record('After')]), selectedIds: [collection.compositions[1].id],
     includeShared: false, previousDocument: first, assetRecords: [record('After')], exportedAt: new Date('2026-10-27T12:00:00Z') });
   assert.equal(later.identityPresentation.avatar.asset.description, 'After');
+});
+
+test('profile details count as changed only when the card or Keeper differs', () => {
+  const published = { identityPresentation: { alias: 'a', brand: { role: 'Old' } }, companions: [] };
+  const same = [{ document: { ...published, exportedAt: 'later' } }];
+  const edited = [{ document: { ...published, identityPresentation: { alias: 'a', brand: { role: 'New' } } } }];
+  assert.equal(sharedProfileChanged(same, published), false);
+  assert.equal(sharedProfileChanged(edited, published), true);
+  assert.equal(sharedProfileChanged(edited, null), true);
+});
+
+test('a publication sends only while the live Gallery is the one it was prepared on', () => {
+  const record = fixture();
+  const [first, second] = record.compositions;
+  const opened = publish(record, [first.id]);
+  // Another device publishes a second scape after this one opened Studio.
+  const newer = publish(record, [second.id], opened, false);
+  const live = document => ({ status: 'RESOLVED', address, document, busy: false });
+  assert.doesNotThrow(() => assertPublicationBaselineCurrent(live(structuredClone(opened)), opened, address));
+  assert.throws(() => assertPublicationBaselineCurrent(live(newer), opened, address), /Gallery changed/);
+  // A first publication must not replace one that appeared meanwhile.
+  assert.throws(() => assertPublicationBaselineCurrent(live(opened), null, address), /Gallery changed/);
+  assert.doesNotThrow(() => assertPublicationBaselineCurrent({ status: 'UNAVAILABLE', address, busy: false }, null, address));
+  assert.throws(() => assertPublicationBaselineCurrent({ status: 'UNAVAILABLE', address, busy: false }, opened, address),
+    /Gallery changed/);
+  // An unreadable Gallery stops the send instead of guessing.
+  for (const latest of [{ status: 'ERROR', address, busy: false }, { status: 'STALE', address, document: opened, busy: true }])
+    assert.throws(() => assertPublicationBaselineCurrent(latest, opened, address), /could not be verified/);
+  const invalid = { status: 'INVALID', errorCode: 'INVALID_DOCUMENT', address, busy: false };
+  assert.doesNotThrow(() => assertPublicationBaselineCurrent(invalid, null, address));
+});
+
+test('a published scape opened on a device without Studio work brings its profile details along', () => {
+  const record = fixture();
+  record.shared.identityPresentation.alias = 'Night shift';
+  const [work] = record.compositions;
+  const resolution = { status: 'RESOLVED', document: publish(record, [work.id]) };
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const fresh = createStudioDraftStore({ profileAddress: address, storage, startEmpty: true });
+  assert.equal(fresh.getRecordState().status, 'absent');
+  assert.equal(openStudioSpace(fresh, work.id, resolution), true);
+  const saved = createStudioDraftStore({ profileAddress: address, storage }).getBackupSnapshot();
+  assert.equal(saved.shared.identityPresentation.alias, 'Night shift');
+  // Saved local profile details stay as they are.
+  const local = createStudioDraftStore({ profileAddress: address, storage });
+  const draft = local.getDraft();
+  assert.ok(local.commitCompletedOperation({ ...draft, identityPresentation: { ...draft.identityPresentation, alias: 'Day' } },
+    { expectedGeneration: local.getGeneration() }));
+  const second = record.compositions[1];
+  const newer = { status: 'RESOLVED', document: publish(record, [work.id, second.id]) };
+  assert.equal(openStudioSpace(local, second.id, newer), true);
+  assert.equal(local.getBackupSnapshot().shared.identityPresentation.alias, 'Day');
 });

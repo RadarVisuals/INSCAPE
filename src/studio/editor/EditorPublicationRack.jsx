@@ -11,9 +11,11 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline } from '../../publication/domain/compositionPublication.js';
+import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+  assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
+import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
 import '../../publication/publicationRack.css';
 
 export default function EditorPublicationRack({ galleryRemoval, ...props }) {
@@ -41,7 +43,8 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, initialSelectedIds, ...delivery }) {
+  preparationError, store, initialSelectedIds,
+  readLatest = address => publishedProfileResolutionStore.repository.resolve(address), ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
   const replaceInvalid = replacementAvailable && replacementConsent === publishedResolution;
@@ -53,10 +56,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const [chosenIds, setChosenIds] = useState(null);
   const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? [store?.getCompositionId()]),
     [chosenIds, replacementAvailable, initialSelectedIds, store]);
-  const [includeShared, setIncludeShared] = useState(false);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
-  const publishShared = sharedRequired || includeShared;
+
   const noSavedReplacement = replacementAvailable && store?.getRecordState().status === 'absent';
   const recordState = useMemo(() => {
     if (noSavedReplacement) return { error: 'This device has no saved scapes for this profile. Open Studio on the device with your drafts, or restore a Studio backup here.' };
@@ -78,6 +80,11 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
+  // Profile details and the shared Keeper go along with every publication
+  // as soon as they differ from the published ones: they belong to every
+  // scape, so there is nothing to choose.
+  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
+  const publishShared = sharedRequired || sharedChanged;
   const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
@@ -91,7 +98,18 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
   }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
-  return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot} selectedIds={store ? selectedChanges : undefined}>
+  // Read the live publication again just before the wallet step, beside the
+  // shared resolution: refreshing that one would mark the verified snapshot
+  // stale. Only a mismatch refreshes it, so Publish offers a new preparation.
+  const verifyBaseline = useCallback(async () => {
+    try { assertPublicationBaselineCurrent(await readLatest(profileAddress), previous, profileAddress); }
+    catch (error) {
+      publishedProfileResolutionStore.resolve(profileAddress).catch(() => {});
+      throw error;
+    }
+  }, [readLatest, profileAddress, previous]);
+  return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
+    verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
       {store && replacementAvailable && <section className="publication-rack__summary">
         <h3>Replace invalid publication</h3>
@@ -112,8 +130,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
           </div>)}
           <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
-          <label className="publication-shared"><input type="checkbox" checked={publishShared} disabled={sharedRequired}
-            onChange={event => setIncludeShared(event.target.checked)} />{' '}Profile details and shared Keeper{sharedRequired ? ' (required)' : ''}</label>
+          <p className="publication-shared">Profile details and shared Keeper
+            {' · '}{publishShared ? 'Update, included' : 'Published'}</p>
         </fieldset>
         <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No scapes'}{publishShared ? ' · profile details included' : ''}</p>
       </section>}
@@ -129,7 +147,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 }
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState(galleryRemoval ? 'Prepare this change before making it public.' : 'Ready to publish your current public presentation.');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -185,6 +203,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     .includes(publication.status);
   const busy = ['PREPARING', 'CHECKING_ACCESS', 'AUTHORIZING', 'UPLOADING', 'VERIFYING_CID', 'BASELINE', 'WALLET'].includes(operationPhase) || publicationBusy;
   const recovery = usePublicationRecovery(profileAddress, publication.status, busy);
+  const [forgetting, setForgetting] = useState(false);
 
   const prepareSnapshot = useCallback(() => {
     try {
@@ -259,12 +278,10 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     publishing.current = true;
     setSupportIssue(null);
     try {
-      if (galleryRemoval) {
-        setOperationPhase('BASELINE');
-        setMessage('Checking the latest Gallery publication.');
-        await galleryRemoval.verifyBaseline();
-        if (!mounted.current) return;
-      }
+      setOperationPhase('BASELINE');
+      setMessage('Checking the latest Gallery publication.');
+      await (galleryRemoval ? galleryRemoval.verifyBaseline() : verifyBaseline?.());
+      if (!mounted.current) return;
       setOperationPhase('WALLET');
       setMessage('Confirm the publication request in your wallet.');
       const confirmed = await publication.publish();
@@ -287,7 +304,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     } finally {
       publishing.current = false;
     }
-  }, [galleryRemoval, onPublished, publication, selectedIds]);
+  }, [galleryRemoval, onPublished, publication, selectedIds, verifyBaseline]);
 
   const verifiedReady = Boolean(publication.verified) && !publication.transactionHash;
   const rejectedSnapshot = !stale && supportIssue?.code === 'INVALID_PROFILE_DOCUMENT';
@@ -346,7 +363,15 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
               { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
           }}>ACKNOWLEDGE RESULT</button>
           : <button type="button" className="camera-point-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
+        {recovery.status === 'UNKNOWN' && (forgetting
+          ? <button type="button" className="camera-point-action" onClick={() => {
+            setForgetting(false);
+            if (recovery.acknowledge()) publication.reset();
+          }}>YES, I CHECKED MY WALLET</button>
+          : <button type="button" className="camera-point-action" onClick={() => setForgetting(true)}>SET ASIDE</button>)}
       </div>
+      {recovery.status === 'UNKNOWN' && forgetting && <small>Set this attempt aside only after checking your wallet
+        activity. If the transaction did go through, your Gallery shows it once it is confirmed.</small>}
     </section>}
     <section className="publication-rack__status-copy">
       {statusMessage && <p role="status">{statusMessage}</p>}

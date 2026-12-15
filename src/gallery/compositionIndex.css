@@ -9,8 +9,11 @@
 .composition-explorer-viewport { height: clamp(400px, calc(100dvh - 242px), 1100px); position: relative; overflow: hidden; border-radius: 14px; background: var(--tactile-face); cursor: grab; outline-offset: 3px; touch-action: none; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; user-select: none; }
 .composition-explorer-viewport > .composition-overview-preview { width: 100%; height: 100%; margin: 0; pointer-events: none; }
-/* The whole viewer is one surface to drag; nothing inside a scape takes the press. */
+/* The whole viewer is one surface to drag; nothing inside a scape takes the
+   press, except the scape's own controls: a link, Open canvas, Read full text. */
 .composition-explorer-viewport > .composition-overview-preview * { pointer-events: none !important; }
+.composition-explorer-viewport > .composition-overview-preview [data-native-interactive]
+  :is(a[href], button, summary, input, select, textarea, [role="button"]) { pointer-events: auto !important; }
 .composition-camera-points {
   display: flex; min-width: 0; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
 }

@@ -2,6 +2,7 @@ import { createContext, startTransition, useCallback, useEffect, useLayoutEffect
 import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
 
 export const PageTransition = createContext(null);
+const PROFILE_WAIT = 2500;
 
 const isStudio = page => page.kind === 'studio' && !page.canvas && !page.newComposition;
 
@@ -11,7 +12,8 @@ function supportsTypedSnapshots() {
 }
 
 // Moving between two pages of the same profile dissolves the old page into the
-// new one with a browser snapshot. The new page says when it is laid out by
+// new one with a browser snapshot; so does going from one profile's public
+// page to another's, such as a linked persona. The new page says when it is laid out by
 // calling `chrome.current.ready()`; until then the snapshot stays on screen.
 export function usePageTransition(authority) {
   const account = useRef(authority);
@@ -36,8 +38,10 @@ export function usePageTransition(authority) {
     const managerChange = from.kind === 'studio' && to.kind === 'studio'
       && Boolean(from.canvas) !== Boolean(to.canvas);
     const pageChanges = from.kind !== to.kind || publicTabChange || managerChange;
-    const handoff = supportsTypedSnapshots() && from.address && from.address === to.address
-      && pageChanges && ![from.kind, to.kind].includes('pending');
+    const profileChange = from.kind === 'public' && from.address && to.address && from.address !== to.address
+      && next.kind === 'profile' && !next.editor;
+    const handoff = supportsTypedSnapshots() && (profileChange || from.address && from.address === to.address
+      && pageChanges && ![from.kind, to.kind].includes('pending'));
     if (!handoff) {
       // Keep the mounted public page and its background while the next tab loads.
       if (from.kind === 'public' && to.kind === 'public' && from.address === to.address) startTransition(commit);
@@ -47,11 +51,14 @@ export function usePageTransition(authority) {
     let ready;
     const mounted = new Promise(resolve => { ready = resolve; });
     const ticket = { ready, route: next, authority: account.current };
+    // Another profile may take a while to load: the old page waits for it a
+    // moment, never longer.
+    if (profileChange) setTimeout(ready, PROFILE_WAIT);
     const resumeStudio = from.kind === 'public' && !from.target && isStudio(to) && !to.worksEditorId
       && !next.reviewPublication;
     const returnToProfile = isStudio(from) && to.kind === 'public'
       && publicSection(to) === 'Profile' && !to.target;
-    const types = [resumeStudio || returnToProfile ? 'studio-page' : 'destination-handoff'];
+    const types = [profileChange ? 'profile-swap' : resumeStudio || returnToProfile ? 'studio-page' : 'destination-handoff'];
     if (publicTabChange && !from.target && !to.target) types.push('public-tabs');
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;

@@ -190,6 +190,19 @@ export function assertArticle(article) {
   if (deeplyFrozenData(article)) validatedImmutableArticles.add(article);
   return article;
 }
+// The editor can keep the formatting of the text around it on a line break
+// (bold or a colour through Shift+Enter). Only text carries formatting in an
+// article, so those marks are dropped before a save instead of failing it.
+export function withoutStrayMarks(article) {
+  const stray = node => node.type !== 'text' && node.marks !== undefined || node.content?.some?.(stray);
+  if (!article?.content || !stray(article.content)) return article;
+  const clean = node => {
+    if (node.type === 'text') return node;
+    const { marks, ...rest } = node;
+    return Array.isArray(rest.content) ? { ...rest, content: rest.content.map(clean) } : rest;
+  };
+  return { ...article, content: clean(article.content) };
+}
 export function createArticle(title = '') {
   return { documentType: ARTICLE_TYPE, version: 1, title, font: 'sora', content: { type: 'doc', content: [{ type: 'paragraph' }] }, appearance: defaultTextAppearance() };
 }

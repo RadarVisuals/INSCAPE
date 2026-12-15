@@ -5,6 +5,7 @@ import { compositionContent, compositionDetails, publishedCompositions, sharedPr
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
 import { withCurrentAssetFacts } from './currentAssetFacts.js';
+import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
 export { canReplaceInvalidPublication };
@@ -21,6 +22,24 @@ export function resolvePublicationBaseline(resolution, profileAddress, { replace
     throw new Error('Confirm replacement of the invalid publication before preparing changes.');
   }
   throw new Error('Wait for the latest publication to be verified before preparing changes.');
+}
+
+// A publication replaces the whole Gallery document, so it must build on the
+// publication that is live at the moment of sending: another device or tab may
+// have published since this one prepared its changes. `latest` is a fresh read.
+export function assertPublicationBaselineCurrent(latest, baseline, profileAddress) {
+  if (latest?.busy) throw new Error('The latest publication could not be verified. Try again.');
+  const changed = 'Gallery changed since this publication was prepared, perhaps on another device.'
+    + ' Prepare the publication again.';
+  if (latest?.status === 'RESOLVED') {
+    if (!baseline || canonicalSerializeProfileDocument(latest.document) !== canonicalSerializeProfileDocument(baseline))
+      throw new Error(changed);
+    return;
+  }
+  if (baseline) throw new Error(latest?.status === 'UNAVAILABLE' || latest?.status === 'INVALID'
+    ? changed : 'The latest publication could not be verified. Try again.');
+  if (latest?.status !== 'UNAVAILABLE' && !canReplaceInvalidPublication(latest, profileAddress))
+    throw new Error('The latest publication could not be verified. Try again.');
 }
 
 const canonical = value => JSON.stringify(value, function (key, item) {
@@ -45,6 +64,14 @@ export function compositionPublicationChanges(candidates, previous) {
     return { id: entry.id, name: entry.name, error, first: !before,
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
+}
+// Whether the profile details or the shared Keeper differ from the published
+// ones: the name, picture, aliases and the rest of the card, and the Keeper.
+export function sharedProfileChanged(candidates, previous) {
+  const current = candidates.find(item => item.document)?.document;
+  if (!current || !previous) return Boolean(current);
+  const shared = document => canonical([document.identityPresentation, document.companions ?? null]);
+  return shared(current) !== shared(previous);
 }
 // `articles`: the complete list of Writing articles to publish; leave it out to keep the published ones.
 // Published scapes keep the facts of an NFT (name, description, collection,

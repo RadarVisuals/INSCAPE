@@ -1,6 +1,8 @@
 /* Gallery uses the same frame for browsing drafts and published compositions. */
 .composition-overview-browse { display: contents; }
-.composition-overview { --overview-ease: cubic-bezier(.16,1,.3,1); --overview-panel-duration: 700ms; --overview-radius: calc(var(--control-shell-radius) + var(--space-1)); --overview-glass: var(--interface-panel); --overview-glass-ink: var(--interface-ink); --overview-glass-edge: transparent; --overview-glass-filter: blur(10px); --overview-glass-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
+/* A linked work opens in a dialog beside the overview, not inside it: it
+   needs the same frame of its own. */
+.composition-overview, .canvas-presentation { --overview-ease: cubic-bezier(.16,1,.3,1); --overview-panel-duration: 700ms; --overview-radius: calc(var(--control-shell-radius) + var(--space-1)); --overview-glass: var(--interface-panel); --overview-glass-ink: var(--interface-ink); --overview-glass-edge: transparent; --overview-glass-filter: blur(10px); --overview-glass-shadow: 0 10px 30px rgb(0 0 0 / 10%); }
 .composition-overview { position: fixed; inset: 0; z-index: 1; pointer-events: auto; overflow: auto; padding: var(--space-3) var(--space-3) 80px; background: var(--interface-environment); color: var(--tactile-ink); font: 14px/1.6 var(--font-interface); }
 .owner-works { z-index: 80; transition: opacity 200ms ease; }
 .composition-overview[data-visitor-header] { top: var(--spread-height); bottom: var(--spread-tab-bar, 0px); background: transparent; }

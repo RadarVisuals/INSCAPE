@@ -2,11 +2,11 @@
 .canvas-presentation::backdrop { background: transparent; }
 .canvas-presentation-backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--tactile-face) 55%, transparent); backdrop-filter: blur(10px); pointer-events: none; }
 /* A steady surround keeps the underlying tile silhouettes out of published work. */
-.composition-overview[data-visitor-header] .canvas-presentation-backdrop {
+:is(.composition-overview[data-visitor-header], .visitor-publication) .canvas-presentation-backdrop {
   background: color-mix(in srgb, var(--card-material) 65%, var(--tactile-face));
   backdrop-filter: none;
 }
-.composition-overview[data-visitor-header] .canvas-presentation-backdrop::after {
+:is(.composition-overview[data-visitor-header], .visitor-publication) .canvas-presentation-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -24,7 +24,13 @@
 .canvas-presentation-heading { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .canvas-presentation-heading > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; padding: 8px 12px; color: var(--tactile-muted); border-radius: var(--control-shell-radius); background: var(--tactile-face); }
 .canvas-presentation-heading > div { display: flex; flex: none; pointer-events: auto; border-radius: var(--control-shell-radius); background: var(--tactile-face); }
-.composition-overview .canvas-presentation button { min-height: 36px; padding: 8px; gap: 8px; font-size: 11px; }
+.canvas-presentation *, .canvas-presentation *::before, .canvas-presentation *::after { box-sizing: border-box; }
+dialog.canvas-presentation button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px; gap: 8px;
+  border: 1px solid transparent; border-radius: var(--control-radius); background: transparent; color: inherit;
+  font: inherit; font-size: 11px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+dialog.canvas-presentation button:disabled { opacity: .5; cursor: default; }
 .canvas-presentation button > svg { flex: none; }
 .canvas-presentation-stage { position: absolute; inset: 0; overflow: hidden; background: var(--tactile-well); }
 .canvas-presentation .composition-overview-preview { height: 100%; margin: 0; }
@@ -36,7 +42,7 @@
 .canvas-presentation-reveal { display: flex; }
 .canvas-presentation button:is([aria-expanded="true"], [aria-pressed="true"], [aria-current]) { background: var(--tactile-hover); }
 .canvas-presentation-views { display: flex; max-width: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px; border-radius: var(--control-shell-radius); background: var(--tactile-face); }
-.composition-overview .canvas-presentation-views button { flex: none; min-width: 32px; min-height: 28px; padding: 4px 8px; font: 11px/1.4 var(--font-technical); }
+dialog.canvas-presentation .canvas-presentation-views button { flex: none; min-width: 32px; min-height: 28px; padding: 4px 8px; font: 11px/1.4 var(--font-technical); }
 .canvas-presentation-popover { opacity: 0; visibility: hidden; pointer-events: none; translate: 0 12px; clip-path: inset(100% 0 0 round 6px); transition: clip-path var(--overview-panel-duration) var(--overview-ease), translate var(--overview-panel-duration) var(--overview-ease), opacity 250ms ease, visibility 700ms; position: absolute; z-index: 2; left: 50%; bottom: calc(100% - 1px); transform: translateX(-50%); width: min(380px, 72vw); max-height: min(480px, calc(var(--presentation-height) - 172px)); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 1px solid var(--tactile-edge); border-radius: var(--control-shell-radius); background: var(--tactile-face); text-align: left; }
 .canvas-presentation-popover h2 { font-size: 20px; }
 .canvas-presentation-popover p { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
@@ -52,13 +58,13 @@
 .canvas-presentation-index header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
 .canvas-presentation-index h2 { font-size: 20px; }
 .canvas-presentation-index nav { display: grid; gap: 8px; }
-.composition-overview .canvas-presentation-index nav button { min-height: 44px; justify-content: start; text-align: left; overflow-wrap: anywhere; }
+dialog.canvas-presentation .canvas-presentation-index nav button { min-height: 44px; justify-content: start; text-align: left; overflow-wrap: anywhere; }
 .canvas-presentation-index small { flex: none; font: 11px/1.4 var(--font-technical); color: var(--tactile-muted); }
 .canvas-presentation-index p { font-size: 12px; color: var(--tactile-muted); }
 .canvas-presentation :is(.canvas-presentation-heading > span, .canvas-presentation-heading > div, .canvas-presentation-views, .canvas-presentation-popover, .canvas-presentation-index) { background: var(--overview-glass); border: 1px solid var(--overview-glass-edge); box-shadow: var(--overview-glass-shadow); -webkit-backdrop-filter: var(--overview-glass-filter); backdrop-filter: var(--overview-glass-filter); }
 /* Keep the popover outside an ancestor backdrop root so its glass blurs the artwork. */
 .canvas-presentation-tools::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--overview-glass); box-shadow: var(--overview-glass-shadow); -webkit-backdrop-filter: var(--overview-glass-filter); backdrop-filter: var(--overview-glass-filter); pointer-events: none; }
-.composition-overview .canvas-presentation button:is(:hover, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) { background: color-mix(in srgb, var(--tactile-ink) 14%, transparent); }
+dialog.canvas-presentation button:is(:hover, [aria-expanded="true"], [aria-pressed="true"], [aria-current]) { background: color-mix(in srgb, var(--tactile-ink) 14%, transparent); }
 @media (max-width: 800px) {
   .canvas-presentation-surface { --presentation-height: max(min(320px, 92dvh), min(92dvh, calc((100vw - 24px) / var(--canvas-ratio)))); width: calc(100% - 24px); }
   .canvas-presentation-heading { top: 8px; left: 8px; right: 8px; }
@@ -67,7 +73,7 @@
   .canvas-presentation-source select { font-size: 16px; }
 }
 @media (pointer: coarse) {
-  .composition-overview .canvas-presentation button { min-height: 44px; min-width: 44px; }
+  dialog.canvas-presentation button { min-height: 44px; min-width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .canvas-presentation .composition-overview-canvas, .canvas-presentation-chrome { transition: none; } }
 @media (forced-colors: active) { .canvas-presentation-highlight { outline-color: Highlight; } .canvas-presentation button[aria-pressed="true"] { border-color: Highlight; } }

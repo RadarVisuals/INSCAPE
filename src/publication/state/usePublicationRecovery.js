@@ -36,8 +36,10 @@ export function usePublicationRecovery(profileAddress, publicationStatus, busy) 
   const check = useCallback(() => setAttempt(value => value + 1), []);
   const snapshot = state?.context === context ? state : null;
   const value = snapshot?.value;
+  // A result that stays unknown can be set aside once the owner has checked
+  // their wallet; without that, publishing would stay paused for good.
   const acknowledge = useCallback(() => {
-    if (!snapshot?.record || !['PUBLISHED', 'FAILED'].includes(value?.status)) return null;
+    if (!snapshot?.record || !['PUBLISHED', 'FAILED', 'UNKNOWN'].includes(value?.status)) return null;
     try {
       publicationJournal.remove(snapshot.record);
       check();

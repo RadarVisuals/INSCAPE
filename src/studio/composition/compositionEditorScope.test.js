@@ -92,6 +92,20 @@ test('duplicate a marquee or a group containing a cell in one history step', () 
   scope.release();
 });
 
+test('copied details follow the copied work, and keep following a work left behind', () => {
+  const { scope } = fixture(), work = rectangle(scope), info = rectangle(scope, 600);
+  for (const id of [work, info]) scope.turnShapeIntoCell(id);
+  setCell(scope, info, { details: work });
+  const copy = (ids, y) => scope.duplicateLayers(ids, { x: 0, y }, undefined, scope.getGeneration());
+  const [workCopy, infoCopy] = copy([work, info], 400);
+  const cells = () => scope.getComposition().cells;
+  assert.equal(cells().find(cell => cell.id === infoCopy).details, workCopy);
+  assert.equal(cells().find(cell => cell.id === info).details, work);
+  const [alone] = copy([info], 800);
+  assert.equal(cells().find(cell => cell.id === alone).details, work);
+  scope.release();
+});
+
 test('a copied cell never lands on another cell, and the profile tile is never copied', () => {
   const { scope } = fixture(), a = rectangle(scope), b = rectangle(scope, 600);
   scope.turnShapeIntoCell(a);

@@ -1,7 +1,6 @@
-import { hasExactKeys as exact } from '../../app/recordValidation.js';
+import { hasAllowedKeys, hasExactKeys as exact } from '../../app/recordValidation.js';
 
-// How the profile tile arranges the maker's details: where the logo sits,
-// how large the logo, name and small lines are, which lines show, and where
+// How the profile tile arranges the maker's details: how large the logo, name and small lines are, which lines show, and where
 // the text block sits in the tile. Sizes are percentages of the tile's own.
 // What a profile tile shows: the picture, the text or Elsewhere.
 export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
@@ -19,7 +18,8 @@ export function isValidProfilePicture(value) {
 }
 export const profilePicture = cell => cell?.picture || DEFAULT_PROFILE_PICTURE;
 
-// 'corner' is the top right corner; the other corners name themselves.
+// The logo always sits beside the name now. Pages saved before that still
+// carry one of these places, which is no longer used.
 export const PROFILE_TILE_LOGO_PLACES = ['above', 'beside', 'corner', 'top-left', 'bottom-left', 'bottom-right', 'hidden'];
 export const PROFILE_TILE_SIZE = Object.freeze({ min: 50, max: 200 });
 
@@ -35,11 +35,27 @@ export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
   alignX: 'left',
 });
 
+// Under a founder's card: ink and ripples, a plasma globe, a lava lamp, or
+// their picture turned to smoke. Left out, ink.
+export const FOUNDER_LOOKS = ['ink', 'plasma', 'lava', 'picture'];
+// Its colours: the picture's, or the founder's own two. Left out, the picture's.
+export const FOUNDER_COLOURS = ['picture', 'custom'];
+const FOUNDER_HUES = ['founderAccent', 'founderSecond'];
+const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
+// How strongly the founder's smoke and its rim light show, 0 to 100.
+// And how it moves: its tempo, the size of its motion and how much it twists.
+export const FOUNDER_LEVELS = ['founderStrength', 'founderEdge', 'founderTempo', 'founderScale', 'founderTwist'];
+const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
+
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 const size = value => Number.isInteger(value) && value >= PROFILE_TILE_SIZE.min && value <= PROFILE_TILE_SIZE.max;
 
 export function isValidProfileTileLayout(value) {
-  return exact(value, KEYS)
+  return hasAllowedKeys(value, KEYS, ['founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES])
+    && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
+    && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
+    && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))
+    && FOUNDER_LEVELS.every(key => !Object.hasOwn(value, key) || level(value[key]))
     && PROFILE_TILE_LOGO_PLACES.includes(value.logo)
     && size(value.logoSize)
     && size(value.nameSize)
@@ -60,7 +76,6 @@ export function profileTileStyle(layout = DEFAULT_PROFILE_TILE_LAYOUT) {
       '--text-scale': layout.textSize / 100,
     },
     data: {
-      'data-logo': layout.logo,
       'data-align-y': layout.alignY,
       'data-align-x': layout.alignX,
       'data-hide-role': layout.role ? undefined : '',

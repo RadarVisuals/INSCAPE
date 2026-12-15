@@ -12,6 +12,8 @@ import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
+import { detailsSources } from './nftDetails.js';
+import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -34,6 +36,11 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       disabled={blocked || !control} title={control ? 'Moves the line this cell shares with its neighbour' : 'This side is the outer edge of the Grid'}
       onChange={value => run('cellSize', [cell.id, { [key]: value, ...(ratio ? axis === 'x' ? { height: Math.round(value / ratio) } : { width: Math.round(value * ratio) } : {}) }])} />;
   };
+  // A details cell describes the work in another cell; it starts with the first one.
+  const sources = detailsSources(composition, cell.id);
+  const cellName = id => composition.shapes.find(item => item.id === id)?.name || 'Cell';
+  const showDetails = () => sources.length ? run('cellDetails', [cell.id, sources[0].id])
+    : setError('Put a work in another cell first; this cell then shows its details.');
   const selectMember = id => { if (cell.slides) context.store.showSlide(cell.id, slideOf(cell, id)); context.store.setEditingCell(cell.id); view.selectLayers([id], false, null); };
   const members = <div className="space-inspector-members">{layerIds(view.layers).filter(id => cell.members.includes(id)).reverse().map(id => {
     const member = records.find(item => item.id === id), hidden = view.editorHiddenIds.includes(id), locked = cell.lockedMembers?.includes(id) || false;
@@ -54,16 +61,26 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
-      <select aria-label="Profile tile in this cell" value={cell.tile || ''} disabled={blocked}
-        onChange={event => run('cellTile', [cell.id, event.target.value || null])}>
+      <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : '')} disabled={blocked}
+        onChange={event => event.target.value === 'details' ? showDetails()
+          : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
+        <option value="details">Work details</option>
         <option value="picture">Profile picture</option>
         <option value="profile">Profile text</option>
         <option value="elsewhere">Elsewhere</option>
       </select></div>
+    {cell.details && section('Work details', <div className="space-inspector-row"
+      title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
+      <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}
+        onChange={event => run('cellDetails', [cell.id, event.target.value])}>
+        {!sources.some(item => item.id === cell.details) && <option value={cell.details}>Choose a cell</option>}
+        {sources.map(item => <option key={item.id} value={item.id}>{cellName(item.id)}</option>)}
+      </select></div>, 'Work details', true)}
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
+      founder={Boolean(inscapeDesignation(view.profileAddress))}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
