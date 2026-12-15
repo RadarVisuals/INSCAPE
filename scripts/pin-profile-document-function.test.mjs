@@ -75,14 +75,14 @@ for (const [description, document] of [
   assert.equal(await pinataRequest.init.body.get('file').text(), body);
 });
 
-test('Netlify publication upload rejects cross-origin, noncanonical, and unconfigured requests before Pinata', async () => {
+test('Netlify publication upload rejects cross-origin, unauthorized, and unconfigured requests before Pinata', async () => {
   const body = canonicalSerializeProfileDocument(publication());
   let calls = 0;
   const handler = createPinProfileDocumentHandler({ getPolicy: () => uploadTestPolicy(), getJwt: () => '', fetchImpl: async () => { calls += 1; } });
   const crossOrigin = await handler(requestFor(body, { headers: { origin: 'https://attacker.example' } }));
   assert.equal(crossOrigin.status, 403);
-  const noncanonical = await handler(requestFor(JSON.stringify(publication(), null, 2)));
-  assert.equal(noncanonical.status, 422);
+  const unauthorized = await handler(requestFor(JSON.stringify(publication(), null, 2)));
+  assert.equal(unauthorized.status, 401);
   const unconfigured = await handler(requestFor(body, { headers: {
     'x-inscape-upload-authorization': 'fixture', 'x-inscape-upload-signature': '0xaa',
   } }));
@@ -90,7 +90,7 @@ test('Netlify publication upload rejects cross-origin, noncanonical, and unconfi
   assert.equal(calls, 0);
 });
 
-test('Netlify publication upload rejects UTF-8 BOM-prefixed canonical JSON bytes before credentials or Pinata', async () => {
+test('Netlify publication upload reads no document, credential or Pinata without authorization', async () => {
   const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocument(publication()));
   const bytes = new Uint8Array(canonicalBytes.byteLength + 3);
   bytes.set([0xef, 0xbb, 0xbf]);
@@ -103,13 +103,13 @@ test('Netlify publication upload rejects UTF-8 BOM-prefixed canonical JSON bytes
   });
 
   const response = await handler(requestFor(bytes));
-  assert.equal(response.status, 422);
-  assert.equal((await response.json()).error.code, 'NON_CANONICAL_DOCUMENT');
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error.code, 'UPLOAD_AUTH_REQUIRED');
   assert.equal(credentialReads, 0);
   assert.equal(pinataCalls, 0);
 });
 
-test('Netlify publication upload rejects every v1-v10 shape before credentials or Pinata', async () => {
+test('Netlify publication upload asks for authorization before decoding any v1-v10 shape', async () => {
   let credentialReads = 0;
   let pinataCalls = 0;
   const handler = createPinProfileDocumentHandler({
@@ -118,8 +118,8 @@ test('Netlify publication upload rejects every v1-v10 shape before credentials o
   });
   for (let version = 1; version <= 10; version += 1) {
     const response = await handler(requestFor(JSON.stringify({ ...publication(), version })));
-    assert.equal(response.status, 422);
-    assert.equal((await response.json()).error.code, 'INVALID_PROFILE_DOCUMENT');
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).error.code, 'UPLOAD_AUTH_REQUIRED');
   }
   assert.equal(credentialReads, 0);
   assert.equal(pinataCalls, 0);

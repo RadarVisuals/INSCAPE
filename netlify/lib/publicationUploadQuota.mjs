@@ -5,7 +5,8 @@ import { isValidCid } from '../../src/publication/domain/cidValidation.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../../src/publication/domain/constants.js';
 
 export function publicationQuotaStore(signal) {
-  return getStore({ name: 'inscape-publication-uploads', consistency: 'strong',
+  let uncertain = 0;
+  const store = getStore({ name: 'inscape-publication-uploads', consistency: 'strong',
     fetch: async (url, init = {}) => {
       // The SDK's automatic backoff ignores AbortSignal and may outlive a
       // Function. Accounting failures stop here; only CAS conflicts retry above.
@@ -16,8 +17,12 @@ export function publicationQuotaStore(signal) {
         if (response.status !== 429 && response.status < 500) return response;
         await response.body?.cancel();
       } catch { /* An uncertain conditional write is never treated as absent. */ }
+      uncertain += 1;
       return new Response(null, { status: 408 });
     } });
+  // The SDK reports any conditional write that is not a 412 as modified, this
+  // stand-in 408 included. The ledger asks here whether a write really landed.
+  return Object.assign(store, { uncertainResponses: () => uncertain });
 }
 
 function assertLedger(ledger, month) {
@@ -47,7 +52,10 @@ export function createUploadQuota({ store, now = Date.now } = {}) {
         const ledger = current ? assertLedger(current.data, month) : { version: 1, month, entries: [] };
         const result = mutate(ledger);
         if (!result.changed) return result.value;
+        const uncertain = store.uncertainResponses?.() ?? 0;
         const written = await store.setJSON(key, ledger, current ? { onlyIfMatch: current.etag } : { onlyIfNew: true });
+        // Only a write that is known to have landed reserves anything.
+        if ((store.uncertainResponses?.() ?? 0) !== uncertain) break;
         if (written.modified) return result.value;
       }
     } catch (error) {
