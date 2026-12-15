@@ -32,8 +32,7 @@
 .visitor-grid-world__brand > svg {
   display: block;
   width: 100%;
-  aspect-ratio: 480 / 154;
-  --inscape-wordmark-accent: var(--inscape-accent);
+  aspect-ratio: 769 / 201.8;
 }
 
 @media (max-width: 640px) {
