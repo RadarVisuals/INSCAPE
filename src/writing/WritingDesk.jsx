@@ -16,6 +16,10 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
   const [editor, setEditor] = useState(null);
   const [, refresh] = useState(0);
   const [error, setError] = useState('');
+  // Text the page holds but could not save. It stays on the page, and in the
+  // message, until it saves; leaving without it takes a second press.
+  const [unsavedBody, setUnsavedBody] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const saveLabel = useWorkspaceSaveLabel(profileAddress, 'Saved in this browser');
   const title = useRef(null);
 
@@ -27,12 +31,21 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
         return changeArticle(writing, entry.id, change(current));
       });
       setError('');
+      return true;
     } catch (cause) {
       setError(cause.message.includes('192 KiB') ? 'This article is too long to save. Split it into two articles.' : cause.message);
+      return false;
     }
   }, [update, entry.id]);
 
-  const saveContent = useCallback(content => save(current => ({ article: { ...current.article, content } })), [save]);
+  const saveContent = useCallback(content => {
+    const saved = save(current => ({ article: { ...current.article, content } }));
+    setUnsavedBody(!saved);
+    if (saved) setLeaving(false);
+  }, [save]);
+  const unsavedMessage = leaving ? 'The newest text is not saved. Press Writing again to leave without it.'
+    : 'This article is too long to save. Split it into two articles.';
+  const message = unsavedBody ? unsavedMessage : error;
 
   // Buttons show the formatting under the cursor, so follow the selection.
   useEffect(() => {
@@ -58,11 +71,14 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
 
   return <div className="writing-desk">
     <header className="writing-desk-bar">
-      <button type="button" className="writing-back" onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />Writing</button>
+      <button type="button" className="writing-back" onClick={() => {
+        if (unsavedBody && !leaving) setLeaving(true);
+        else onClose();
+      }}><ArrowLeft size={16} aria-hidden="true" />Writing</button>
       <div className="writing-formats" role="toolbar" aria-label="Formatting">
         {formatting?.map(button => <FormattingButton key={button.label} {...button} />)}
       </div>
-      <p className="writing-save" role={error ? 'alert' : 'status'}>{error || saveLabel}</p>
+      <p className="writing-save" role={message ? 'alert' : 'status'}>{message || saveLabel}</p>
     </header>
     <article className="writing-leaf" aria-label="Article">
       <time className="writing-date" dateTime={entry.createdAt}>{dateFormat.format(new Date(entry.createdAt))}</time>
@@ -89,7 +105,8 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
           event.preventDefault();
           editor?.commands.focus('start');
         }} />
-      <WritingEditor key={entry.id} content={entry.article.content} onChange={saveContent} onEditor={setEditor} />
+      <WritingEditor key={entry.id} content={entry.article.content} onChange={saveContent} onEditor={setEditor}
+        holdText={unsavedBody} />
     </article>
   </div>;
 }

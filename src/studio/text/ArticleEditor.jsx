@@ -5,6 +5,7 @@ import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { EditorContent, useEditor, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react';
 import { Node } from '@tiptap/core';
 import { pastePlainText } from './plainTextPaste.js';
+import { replaceEditorText } from './replaceEditorText.js';
 import { articleExtensions } from './articleExtensions.js';
 import { FontFamily } from '@tiptap/extension-text-style/font-family';
 import { Color } from '@tiptap/extension-text-style/color';
@@ -50,7 +51,7 @@ export default function ArticleEditor({ article, onChange, onEditor, disabled, c
   // default update event would otherwise save (and clear recovery) on reopening.
   useEffect(() => { if (editor && !editor.isDestroyed) editor.setEditable(!disabled, false); }, [editor, disabled]);
   useEffect(() => {
-    if (editor && !editor.isDestroyed && !editor.state.doc.eq(editor.schema.nodeFromJSON(article.content))) editor.commands.setContent(article.content, { emitUpdate: false });
+    if (editor && !editor.isDestroyed) replaceEditorText(editor, article.content);
   }, [editor, article.content]);
   const previewFont = useCallback(family => previewArticleFont(editor, family), [editor]);
   const previewFamily = activeArticleFontPreview(editor);
