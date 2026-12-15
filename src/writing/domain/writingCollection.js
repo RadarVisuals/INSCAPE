@@ -63,16 +63,21 @@ export function createWritingArticle(now = new Date().toISOString(), id = newArt
   };
 }
 
+// `writing` was read through assertValidWriting, so a change checks only the
+// article it touches: checking all of them on every keystroke made typing slow.
 export function addArticle(writing, entry) {
   if (writing.articles.length >= MAX_ARTICLES) throw new Error(`Writing can hold ${MAX_ARTICLES} articles.`);
-  return assertValidWriting({ ...writing, articles: [entry, ...writing.articles] });
+  if (writing.articles.some(item => item.id === entry?.id)) throw new Error('Invalid article in Writing.');
+  assertArticleEntries([entry]);
+  return { ...writing, articles: [entry, ...writing.articles] };
 }
 
 export function changeArticle(writing, id, change, now = new Date().toISOString()) {
   const current = writing.articles.find(entry => entry.id === id);
   if (!current) throw new Error('This article no longer exists.');
   const next = { ...current, ...change, id, createdAt: current.createdAt, updatedAt: now };
-  return assertValidWriting({ ...writing, articles: writing.articles.map(entry => entry.id === id ? next : entry) });
+  assertArticleEntries([next]);
+  return { ...writing, articles: writing.articles.map(entry => entry.id === id ? next : entry) };
 }
 
 export function removeArticle(writing, id) {

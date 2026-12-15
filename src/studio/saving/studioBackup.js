@@ -6,7 +6,7 @@ import { textRecoveries, textWindowRecovery } from '../text/textEditRecovery.js'
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
-import { assertArticle, validTextModules } from '../text/domain/article.js';
+import { validTextModules } from '../text/domain/article.js';
 import { compositionLinkProblems } from '../../publication/domain/compositionLinks.js';
 import { curatedSnapshot } from '../../library/curatedSnapshots.js';
 import { validateWorkspaceRows } from './workspace/validateWorkspaceRows.js';
@@ -130,8 +130,10 @@ function validatePortable(workspace, profile) {
       const key = JSON.stringify([scope.moduleId, scope.gridId, scope.id]);
       if (seen.has(key) || expected.id !== scope.id) throw Error('Invalid pending article reference.');
       seen.add(key);
-      if (scope.gridId && scope.moduleId) assertArticle(value);
-      else if (!validTextModules([expected]) || !validTextModules([value]) || value.id !== scope.id)
+      // Pending text is kept because saving it failed, often for being too large
+      // or not yet valid. The backup carries it as it is; saving it again checks it.
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid pending article.');
+      if (!(scope.gridId && scope.moduleId) && (!validTextModules([expected]) || value.id !== scope.id))
         throw Error('Invalid pending article.');
     }
   }

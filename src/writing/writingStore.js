@@ -35,8 +35,11 @@ function snapshot(profile) {
   return value;
 }
 
+// What is saved here was checked when it was made; it need not be read back.
 export function saveWriting(profile, writing) {
-  storage().setItem(writingStorageKey(profile), JSON.stringify(writing));
+  const raw = JSON.stringify(writing);
+  storage().setItem(writingStorageKey(profile), raw);
+  cache.set(profile, { raw, value: { writing, error: null } });
   notify();
 }
 

@@ -135,3 +135,18 @@ test('a workspace backup carries Writing and refuses articles that belong to ano
   older.schemaVersion = 5;
   assert.throws(() => parseStudioBackup(JSON.stringify(older), profile), /schema version: 5/u);
 });
+
+test('a backup carries pending text that could not be saved, as it is', async () => {
+  const { createCompositionCollection } = await import('./domain/compositionCollection.js');
+  const compositions = createCompositionCollection(createEmptyStudioDraft(profile, { generateId: () => 'home' }));
+  const id = compositions.compositions[0].id;
+  // Saving failed because the text was not acceptable yet: here a title far over the limit.
+  const rejected = { documentType: 'inscape.article', version: 1, title: 'x'.repeat(5000), font: 'inscape',
+    content: { type: 'doc', content: [] } };
+  const textRecovery = [[profile + '/' + id, [{ scope: { profile, id: 'article:one', moduleId: 'text:one', gridId: 'grid:one' },
+    expected: { id: 'article:one' }, value: rejected, failure: { message: 'Too large' } }]]];
+  const envelope = JSON.stringify({ kind: 'inscape.backup', schemaVersion: 1, chainId: 42, profileAddress: profile,
+    exportedAt: '2026-12-02T10:00:00.000Z', workspaceRevision: 3, publication: { status: 'local-only' },
+    workspace: { library: null, compositions, textRecovery, writing: null } });
+  assert.deepEqual(parseStudioBackup(envelope, profile).workspace.textRecovery[0][1][0].value, rejected);
+});
