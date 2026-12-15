@@ -285,7 +285,11 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       </>}
     {failure?.surface === 'settings' && <p role="alert" className="image-module__error">{error}</p>}
   </section> });
+  // A strips cell paints its works as strips; their own windows show only
+  // while the cell's contents are being edited.
+  const stripped = Boolean(ownerCell?.strips && cells.editingCellId !== ownerCell.id);
   return <div className="image-module" data-space-module="image" data-image-module={record.id}
+    style={stripped ? { visibility: 'hidden' } : undefined}
     onPointerDownCapture={event => {
       // Finish native focus before activation mounts the companion tools.
       // Otherwise the nested focus event flushes their pending React layout

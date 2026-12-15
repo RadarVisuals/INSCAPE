@@ -1,0 +1,35 @@
+/* A cell's works as thin strips. The strips share the cell; an open one
+   grows and the others give way, so the row never changes width. */
+.composition-strips {
+  position: absolute; inset: 0; display: flex; gap: 3px;
+  overflow: hidden; border-radius: inherit;
+}
+.composition-strips > .composition-strip {
+  position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+  color: inherit; font: inherit; cursor: default; overflow: hidden;
+  transition: flex-grow .55s cubic-bezier(.22, .8, .24, 1);
+}
+/* Stays clear of page-wide button hover styles (the gallery overview has one). */
+.composition-strips > .composition-strip.composition-strip:is(:hover, :active, :focus) {
+  background: transparent; box-shadow: none; transform: none;
+}
+.composition-strips[data-interactive] .composition-strip { cursor: pointer; appearance: none; }
+.composition-strip img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; display: block;
+  opacity: 0; transition: opacity .4s ease, filter .4s ease;
+  -webkit-user-drag: none; user-select: none;
+}
+.composition-strip img[data-loaded] { opacity: 1; }
+/* While one strip is open, the others step back a little. */
+.composition-strips:has(> [data-open]) > .composition-strip:not([data-open]) img { filter: brightness(.62) saturate(.8); }
+/* The picked strip carries a thin line, the work its details cell shows. */
+.composition-strip[data-picked]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: currentColor; opacity: .9;
+}
+.composition-strip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .composition-strip, .composition-strip img { transition: none; }
+}

@@ -182,7 +182,7 @@ export function setCompositionCellClip(value, id, clipContent) {
 // A cell can show one profile tile: the profile picture, the profile text or
 // Elsewhere. Each tile shows in one cell at most. Its settings stay with it.
 // A cell shows a profile tile or a work's details (nftDetails.js), not both.
-const TILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'details'];
+const TILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'details', 'strips'];
 const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter(([key]) => !keys.includes(key)));
 
 export function setCompositionCellTile(value, id, tile) {

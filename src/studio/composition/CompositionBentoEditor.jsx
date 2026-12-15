@@ -33,7 +33,8 @@ import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
-import { describedWork } from './nftDetails.js';
+import { describedWork, stripWorks } from './nftDetails.js';
+import CompositionStrips from './CompositionStrips.jsx';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
@@ -421,6 +422,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
                 tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                 overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
+            </div>
+          </div>}
+          {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+            <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
+              transform: `scale(${view.scale * factor})` }}>
+              <CompositionStrips works={stripWorks(composition, cell)} width={r.width} height={r.height} />
             </div>
           </div>}
           {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>

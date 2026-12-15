@@ -36,10 +36,11 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       disabled={blocked || !control} title={control ? 'Moves the line this cell shares with its neighbour' : 'This side is the outer edge of the Grid'}
       onChange={value => run('cellSize', [cell.id, { [key]: value, ...(ratio ? axis === 'x' ? { height: Math.round(value / ratio) } : { width: Math.round(value * ratio) } : {}) }])} />;
   };
-  // A details cell describes the work in another cell; it starts with the first one.
+  // A details cell describes the work in another cell; it starts with a
+  // strips cell if there is one, made to be read beside one, else the first.
   const sources = detailsSources(composition, cell.id);
   const cellName = id => composition.shapes.find(item => item.id === id)?.name || 'Cell';
-  const showDetails = () => sources.length ? run('cellDetails', [cell.id, sources[0].id])
+  const showDetails = () => sources.length ? run('cellDetails', [cell.id, (sources.find(item => item.strips) || sources[0]).id])
     : setError('Put a work in another cell first; this cell then shows its details.');
   const selectMember = id => { if (cell.slides) context.store.showSlide(cell.id, slideOf(cell, id)); context.store.setEditingCell(cell.id); view.selectLayers([id], false, null); };
   const members = <div className="space-inspector-members">{layerIds(view.layers).filter(id => cell.members.includes(id)).reverse().map(id => {
@@ -61,10 +62,12 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
-      <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : '')} disabled={blocked}
+      <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails()
-          : run('cellTile', [cell.id, event.target.value || null])}>
+          : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
+            : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
+        <option value="strips">Works as strips</option>
         <option value="details">Work details</option>
         <option value="picture">Profile picture</option>
         <option value="profile">Profile text</option>
@@ -77,6 +80,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         {!sources.some(item => item.id === cell.details) && <option value={cell.details}>Choose a cell</option>}
         {sources.map(item => <option key={item.id} value={item.id}>{cellName(item.id)}</option>)}
       </select></div>, 'Work details', true)}
+    {cell.strips && <p className="space-inspector-muted">Every work in this cell shows as a thin strip. Visitors point at one to open it,
+      and click it to show its details in a Work details cell.</p>}
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
@@ -108,7 +113,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
   const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Page {i + 1}</option>);
   const contentsTab = <>
-    {section('Pages', <fieldset disabled={blocked} className="cell-slide-settings">
+    {!cell.strips && section('Pages', <fieldset disabled={blocked} className="cell-slide-settings">
       {cell.slides && <label>Editing <select aria-label="Editing page" value={slideIndex(cell, context.slidePositions)}
         onChange={event => context.store.showSlide(cell.id, Number(event.target.value))}>{choices}</select></label>}
       <div className="cell-slide-actions">
