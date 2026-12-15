@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus } from 'lucide-react';
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus } from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -536,6 +536,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                   const id = 'shape:' + crypto.randomUUID();
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
+            {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
+            <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
+              disabled={blocked || previewing || Boolean(selected.slides)}
+              title={selected.slides ? 'A cell with pages cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it'}
+              onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'cellStrips', [selected.id, selected.strips ? null : true]))}>
+              <Columns4 aria-hidden="true" />Strips</button>
             <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
               onRemove={index => perform(() => context.removePage(selected.id, index))} />
