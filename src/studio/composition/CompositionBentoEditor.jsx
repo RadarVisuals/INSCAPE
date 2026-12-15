@@ -110,14 +110,21 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
   </EditorToolbarPopover>;
 }
 // An empty work cell, or an empty page of one, says how to fill it.
-function CellWorkHint({ composition, cell, positions }) {
+// "+ Add a work" opens the Library for this cell, like the toolbar's image button.
+function CellWorkHint({ composition, cell, positions, onAddWork }) {
   if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
   const page = cell.slides ? `Page ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
   const link = !cell.slides && isStarterLinkTile(name);
-  return <span className="composition-bento-page-hint" aria-hidden="true">
+  const frame = compositionModuleWindow(composition, cell.id);
+  const fits = frame && !compositionModuleSizeReason('image:new', frame);
+  if (link || !onAddWork || !fits) return <span className="composition-bento-page-hint" aria-hidden="true">
     <span>{page}{link ? '+ Add a link' : '+ Add a work'}</span>
+  </span>;
+  return <span className="composition-bento-page-hint">
+    <button type="button" onClick={() => onAddWork(cell.id)}
+      onPointerDown={event => event.stopPropagation()}>{page}+ Add a work</button>
   </span>;
 }
 function CellFillAction({ id }) {
@@ -365,6 +372,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     setImageCell(cellId);
   });
   useEffect(() => context.registerContentActions({ addText, addImage: openImage }));
+  const addWork = cellId => {
+    view.setSelection([cellId]);
+    openImage(cellId);
+  };
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
   // Native geometry and previews use the same frames. Empty shape presentation is
@@ -475,7 +486,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions} />
+          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
+            onAddWork={blocked || previewing ? undefined : addWork} />
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}

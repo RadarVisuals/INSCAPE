@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
-export const EDITOR_PANEL_IDS = Object.freeze(['activity', 'backup', 'settings']);
+export const EDITOR_PANEL_IDS = Object.freeze(['activity', 'backup', 'settings', 'help']);
 
 const reducedMotionPreferred = () =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -61,7 +61,8 @@ export default function useEditorPanels({ blocked = false } = {}) {
   const activity = useEditorPanelPresence(activePanel === 'activity');
   const backup = useEditorPanelPresence(activePanel === 'backup');
   const settings = useEditorPanelPresence(activePanel === 'settings');
-  const presence = useMemo(() => ({ activity, backup, settings }), [activity, backup, settings]);
+  const help = useEditorPanelPresence(activePanel === 'help');
+  const presence = useMemo(() => ({ activity, backup, settings, help }), [activity, backup, settings, help]);
 
   const closePanel = useCallback(
     ({ panelId = null, returnFocus = true } = {}) => {

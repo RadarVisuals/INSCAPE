@@ -2,13 +2,14 @@ import { useState, useRef, useEffect } from 'react';
 import CompositionStartTemplate from '../ui/CompositionStartTemplate.jsx';
 import { MAX_COMPOSITION_INTRODUCTION } from './saving/domain/compositionCollection.js';
 
-export default function CompositionDetailsForm({ selected, onSave, onCancel, creating }) {
+export default function CompositionDetailsForm({ selected, onSave, onCancel, creating, defaultName = '' }) {
   const [start, setStart] = useState('empty');
-  const [name, setName] = useState(creating ? '' : selected.name);
+  const [name, setName] = useState(creating ? defaultName : selected.name);
   const [introduction, setIntroduction] = useState(creating ? '' : selected.introduction);
   const [error, setError] = useState('');
   const input = useRef(null);
-  useEffect(() => { input.current?.focus(); }, []);
+  // The suggested name is selected, so typing replaces it.
+  useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
   return <form className="composition-overview-form" onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); onCancel(); }
   }} onSubmit={event => {

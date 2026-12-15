@@ -51,6 +51,22 @@ function LibraryNavigationButton({ active, categoryId, count, draggable = false,
   </button>;
 }
 
+// An empty Library or profile says plainly why, and where works come from.
+function emptyLibraryLabel(data, workspace, shown) {
+  const settled = data.status === 'ready' && !data.error && !data.persistenceError;
+  if (!settled || shown.length || workspace.hasActiveFilters) return null;
+  if (data.curatedPicker && !data.assets?.length) return <>
+    Your Library is empty. Only works in your Library can be used in Studio.
+    {data.onOpenCuration && <button type="button" className="library-empty-action" onClick={data.onOpenCuration}>
+      Choose works from your profile</button>}
+  </>;
+  if (data.curationRole === 'destination' && !data.curatedCount)
+    return 'Drag works from “On your profile” to here. Only what is here can be used in Studio.';
+  const wholeProfile = data.inventoryComplete && !data.collectionContext && !data.remoteSearch;
+  if (data.curationRole === 'source' && wholeProfile && !data.assets?.length) return 'Your profile holds no assets yet.';
+  return null;
+}
+
 function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
@@ -407,6 +423,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       : workspace.hasActiveFilters && workspace.viewAssetCount
         ? `${workspace.viewAssetCount} assets are in this view / none match the active search or filters`
         : data.hasMore ? 'No matches in loaded assets' : 'No assets in this view';
+  const resultsEmptyLabel = emptyLibraryLabel(data, workspace, related) || emptyLabel;
   const folderHome = workspace.view.kind === BROWSER_VIEW_KINDS.FOLDERS;
   const visibleFolders = folderHome ? categories.filter(folder => !folder.parentId)
     : workspace.selectedCategory ? categories.filter(folder => folder.parentId === workspace.selectedCategory.id) : [];
@@ -544,7 +561,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
-        {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
+        {data.curatedPicker && data.onOpenCuration && data.assets?.length > 0
+          && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
@@ -585,7 +603,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           {(organization.sections || []).map(section => <section className="studio__library-section" key={section.id}>{sectionHeader(section)}
             {!collapsedSections.has(section.id) && folderTiles(visibleFolders.filter(folder => section.categoryIds.includes(folder.id)))}</section>)}
           {!categories.length && <p className="library-browser-status">Create a folder, then drag artwork into it from All Assets.</p>}
-        </> : <>{visibleFolders.length > 0 && folderTiles(visibleFolders)}<LibraryResults assets={related} emptyLabel={data.curationRole === 'destination' && !workspace.hasActiveFilters && !data.curatedCount && !related.length && data.status !== 'loading' && !data.persistenceError && !data.error ? 'Drop works here' : emptyLabel} onActivate={onAssetActivate} onImageActivate={onImageActivate}
+        </> : <>{visibleFolders.length > 0 && folderTiles(visibleFolders)}
+          <LibraryResults assets={related} emptyLabel={resultsEmptyLabel}
+          onActivate={onAssetActivate} onImageActivate={onImageActivate}
           expandedImageIds={expandedImageIds} onToggleImages={toggleImages}
           onContext={openAssetContext} onPointerDown={beginOrganizationDrag}
           workspace={workspace} /></>}

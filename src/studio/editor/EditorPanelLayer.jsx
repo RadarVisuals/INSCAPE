@@ -1,6 +1,7 @@
 import { cloneElement, lazy, Suspense } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
 import EditorSettings from './EditorSettings.jsx';
+import HelpWindow from '../../app/support/HelpWindow.jsx';
 
 const EditorActivity = lazy(() => import('./EditorActivity.jsx'));
 
@@ -29,6 +30,7 @@ export default function EditorPanelLayer({
   onSpacePreferencesChange,
   backupControls,
   canvasGuides = true,
+  profileAddress,
 }) {
   const show = id => panels.presence[id];
   return (
@@ -68,6 +70,11 @@ export default function EditorPanelLayer({
             phase={show('settings').phase}
             spacePreferences={spacePreferences}
           />
+        </PanelPresence>
+      )}
+      {show('help').present && (
+        <PanelPresence id="help" panels={panels}>
+          <HelpWindow onClose={onClose} phase={show('help').phase} profileAddress={profileAddress} />
         </PanelPresence>
       )}
     </>

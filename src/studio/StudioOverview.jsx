@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
-import { LANDING_ID, MAX_COMPOSITIONS } from './saving/domain/compositionCollection.js';
+import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from './saving/domain/compositionCollection.js';
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
@@ -11,8 +11,10 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
-import StudioRooms, { rememberStudioRoom, studioOverviewRoom } from './StudioRooms.jsx';
+import StudioRooms from './StudioRooms.jsx';
+import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
+import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
 
 
 const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.jsx'));
@@ -55,6 +57,8 @@ export default function StudioOverview({
   reviewCategories,
 }) {
   useStartupDestinationReady();
+  // On a phone the maker can look around, but making scapes needs a larger screen.
+  const small = useSmallScreen();
   useEffect(() => {
     if (initialNew) onNewOpened?.();
   }, [initialNew, onNewOpened]);
@@ -65,8 +69,8 @@ export default function StudioOverview({
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
   // Coming back from the editor opens the room the work was opened from.
-  const [room, setRoom] = useState(studioOverviewRoom);
-  const showRoom = next => { rememberStudioRoom(next); setRoom(next); };
+  const [chosenRoom, setChosenRoom] = useState(studioOverviewRoom);
+  const showRoom = next => { rememberStudioRoom(next); setChosenRoom(next); };
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');
@@ -82,6 +86,9 @@ export default function StudioOverview({
     !resolution?.busy &&
     ((resolution?.status === 'RESOLVED' && Boolean(document)) ||
       (resolution?.status === 'UNAVAILABLE' && resolution.address === profileAddress));
+  const profilePagePublished = document ? publicEntries.some(entry => entry.id === LANDING_ID)
+    : resolution?.status === 'UNAVAILABLE' ? false : undefined;
+  const room = defaultStudioRoom(chosenRoom, profilePagePublished);
   const authorized =
     account?.address?.toLowerCase() === profileAddress &&
     getWalletPublicationContext &&
@@ -98,6 +105,7 @@ export default function StudioOverview({
     }),
     [store, generation]
   );
+  const canCreate = !small && localSnapshot.entries.length < MAX_COMPOSITIONS;
 
   // Every scape once: local drafts first, then scapes that only exist in the Gallery.
   const scapes = useMemo(() => {
@@ -191,6 +199,8 @@ export default function StudioOverview({
         <h1 className="studio-visually-hidden">Studio</h1>
         <StudioRooms current={room} onScapes={() => showRoom('scapes')} onProfile={() => showRoom('profile')}
           onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
+        {small && <p role="status" className="visitor-notice">
+          Studio works on a larger screen. Open it on a computer to make and edit scapes.</p>}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && (
@@ -208,7 +218,7 @@ export default function StudioOverview({
         <CompositionSources snapshot={localSnapshot}>
           {room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
-              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
+              canCreate={canCreate}
               details={{
                 store,
                 profileAddress,
@@ -221,7 +231,7 @@ export default function StudioOverview({
             <StudioScapes
               scapes={scapes.filter(scape => !scape.landing)}
               actions={actions}
-              canCreate={localSnapshot.entries.length < MAX_COMPOSITIONS}
+              canCreate={canCreate}
               onNew={() => setDialog({ kind: 'new' })}
               onReview={review}
             />
@@ -233,6 +243,7 @@ export default function StudioOverview({
         <Dialog onClose={closeDialog}>
           <CompositionDetailsForm
             creating
+            defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
             onCancel={closeDialog}
             onSave={({ name, start }) => {
               const id = store.createComposition(name, { start });

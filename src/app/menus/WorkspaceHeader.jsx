@@ -66,7 +66,8 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
       checkable: true, selected: label === current, disabled: !destinations[label] || blocked, run: destinations[label] })),
     ...Object.keys(groups || {}).map((label, index) => ({ id: label, label, section: index === 0 ? 'Editor' : undefined })),
     ...editorActions,
-    ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }) })
+    ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }),
+      help: 'Help & feedback' })
       .map(([id, label], index) => ({ id, label, section: index === 0 ? 'More' : undefined,
         disabled: !onPanel, run: source => onPanel(id, source) })),
     // Which code this is, so a maker can tell an old checkout from the current one.

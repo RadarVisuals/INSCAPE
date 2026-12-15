@@ -16,6 +16,7 @@ export default function AlphaSupportPanel({
   transactionHash,
   error,
   developmentDetails,
+  guidance,
   compact = false,
 }) {
   const [copyState, setCopyState] = useState('idle');
@@ -24,7 +25,7 @@ export default function AlphaSupportPanel({
   });
   const report = formatAlphaSupportEvidence(evidence)
     + (import.meta.env.DEV && developmentDetails ? '\n\nLOCAL DEVELOPMENT ERROR\n' + developmentDetails : '');
-  const recovery = alphaRecoveryGuidance(evidence.code, evidence.transactionHash);
+  const recovery = guidance || alphaRecoveryGuidance(evidence.code, evidence.transactionHash);
   const showCompactRecovery = compact && evidence.code !== ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST;
 
   const copy = async () => {
@@ -37,15 +38,16 @@ export default function AlphaSupportPanel({
   };
 
   return <section className="alpha-support" data-compact={compact || undefined} aria-label="Alpha support">
-    <strong>{compact ? 'ALPHA SUPPORT' : `ALPHA SUPPORT / ${evidence.code}`}</strong>
+    <strong>Alpha support{!compact && <small>{evidence.code}</small>}</strong>
     {(!compact || showCompactRecovery) && <p>{recovery}</p>}
     {!compact && <p>Send the copied details through the private channel where you received your Alpha invitation.</p>}
-    <button type="button" onClick={copy}>{compact ? 'COPY DETAILS' : 'COPY SUPPORT DETAILS'}</button>
-    {copyState === 'copied' && <span role="status">COPIED</span>}
-    {copyState === 'failed' && <span role="alert">COPY FAILED - select the details below</span>}
+    <button type="button" onClick={copy}>{compact ? 'Copy details' : 'Copy support details'}</button>
+    {copyState === 'copied' && <span role="status">Copied</span>}
+    {copyState === 'failed' && <span role="alert">Copying failed. Select the details below instead.</span>}
     <details>
-      <summary>{compact ? 'REVIEW' : 'REVIEW DETAILS'}</summary><pre>{report}</pre>
+      <summary>{compact ? 'Review' : 'Review details'}</summary><pre>{report}</pre>
     </details>
-    {!compact && <small>Invite-only experiment. Desktop authoring only. IPFS publication is public and permanent. Review screenshots for private information before sharing.</small>}
+    {!compact && <small>Invite-only experiment. Desktop authoring only. IPFS publication is public and permanent.
+      Check screenshots for private information before sharing.</small>}
   </section>;
 }

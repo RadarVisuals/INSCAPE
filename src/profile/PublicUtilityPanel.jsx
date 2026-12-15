@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef } from 'react';
 import EditorActivity from '../studio/editor/EditorActivity.jsx';
 import EditorSettings from '../studio/editor/EditorSettings.jsx';
 import useEditorActivity from '../studio/editor/useEditorActivity.js';
+import HelpWindow from '../app/support/HelpWindow.jsx';
 import './publicUtilityPanel.css';
 
-const titles = { activity: 'Activity', settings: 'Settings' };
+const titles = { activity: 'Activity', settings: 'Settings', help: 'Help & feedback' };
 
 export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
   const dialog = useRef(null);
@@ -20,5 +21,6 @@ export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     {panel === 'activity' && <EditorActivity activity={activity} onClose={onClose} />}
     {panel === 'settings' && <EditorSettings onClose={onClose} />}
+    {panel === 'help' && <HelpWindow onClose={onClose} profileAddress={profileAddress} />}
   </dialog>;
 }
