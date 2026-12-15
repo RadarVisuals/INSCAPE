@@ -634,8 +634,5 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       label={contextMenu.kind === 'category' ? 'Category commands' : contextMenu.kind === 'section' ? 'Section commands' : 'NFT category membership'}
        onClose={() => closeContextMenu()} onCommand={handleContextCommand}
       returnFocus={contextMenu.trigger} studioOverlay />, document.body)}
-    {categoryDrag && createPortal(<div aria-hidden="true" className="studio__library-drag-ghost"
-      data-valid={categoryDrag.categoryId ? true : undefined}
-      style={{ left: categoryDrag.point.x, top: categoryDrag.point.y }}>{categoryDrag.assetIds.length} assets</div>, document.body)}
   </div>;
 }
