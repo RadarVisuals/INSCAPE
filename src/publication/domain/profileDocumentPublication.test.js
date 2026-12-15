@@ -244,6 +244,9 @@ test('the provider-backed wallet receives one setData request and failures submi
   const reverted = await verifiedFixture({ receiptStatus: 'reverted' });
   await assert.rejects(() => reverted.publisher.publish(reverted.verified), /reverted/);
   assert.equal(reverted.calls(), 1); assert.equal(reverted.simulations(), 0); assert.equal(reverted.readBacks(), 0);
+  // A reverted transaction is over: trying again asks the wallet again instead of rechecking it.
+  await assert.rejects(() => reverted.publisher.publish(reverted.verified), /reverted/);
+  assert.equal(reverted.calls(), 2);
 });
 
 test('a successful receipt still requires matching resolver read-back', async () => {

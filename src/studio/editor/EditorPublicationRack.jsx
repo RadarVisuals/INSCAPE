@@ -203,6 +203,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     .includes(publication.status);
   const busy = ['PREPARING', 'CHECKING_ACCESS', 'AUTHORIZING', 'UPLOADING', 'VERIFYING_CID', 'BASELINE', 'WALLET'].includes(operationPhase) || publicationBusy;
   const recovery = usePublicationRecovery(profileAddress, publication.status, busy);
+  const [forgetting, setForgetting] = useState(false);
 
   const prepareSnapshot = useCallback(() => {
     try {
@@ -362,7 +363,15 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
               { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
           }}>ACKNOWLEDGE RESULT</button>
           : <button type="button" className="camera-point-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
+        {recovery.status === 'UNKNOWN' && (forgetting
+          ? <button type="button" className="camera-point-action" onClick={() => {
+            setForgetting(false);
+            if (recovery.acknowledge()) publication.reset();
+          }}>YES, I CHECKED MY WALLET</button>
+          : <button type="button" className="camera-point-action" onClick={() => setForgetting(true)}>SET ASIDE</button>)}
       </div>
+      {recovery.status === 'UNKNOWN' && forgetting && <small>Set this attempt aside only after checking your wallet
+        activity. If the transaction did go through, your Gallery shows it once it is confirmed.</small>}
     </section>}
     <section className="publication-rack__status-copy">
       {statusMessage && <p role="status">{statusMessage}</p>}

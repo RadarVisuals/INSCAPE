@@ -5,6 +5,8 @@ import { createPublicClient, custom, http, numberToHex, getAddress } from "viem"
 import { lukso } from "viem/chains";
 import { ERC725 } from '@erc725/erc725.js';
 import lsp3ProfileSchema from '@erc725/erc725.js/schemas/LSP3ProfileMetadata.json' with { type: 'json' };
+import { readLsp3Profile } from '../profile/identity/data/readLsp3Profile.js';
+import lsp6Schema from '@erc725/erc725.js/schemas/LSP6KeyManager.json' with { type: 'json' };
 import { selectProfileAvatar } from '../profile/identity/domain/profileIdentity.js';
 import { createWalletProviderLifecycle } from './walletProviderLifecycle.js';
 import { createInscapeWalletClient } from './createInscapeWalletClient.js';
@@ -14,6 +16,8 @@ const DEV_DIAGNOSTICS = typeof __DEVELOPMENT_DIAGNOSTICS__ !== 'undefined' && __
 
 const LUKSO_MAINNET_RPC = "https://rpc.mainnet.lukso.network";
 const IPFS_GATEWAY = "https://api.universalprofile.cloud/ipfs/";
+const readProfileMetadata = erc725 => readLsp3Profile(erc725, { ipfsGateway: IPFS_GATEWAY });
+let profileMetadataReader = readProfileMetadata;
 
 let metadataRequestGeneration = 0;
 let permissionRequestGeneration = 0;
@@ -152,7 +156,7 @@ export const useWalletStore = create((set, get) => ({
         { ipfsGateway: IPFS_GATEWAY }
       );
 
-      const profileData = await erc725.fetchData('LSP3Profile');
+      const profileData = await profileMetadataReader.call(erc725, erc725);
       
       if (profileData && profileData.value && profileData.value.LSP3Profile) {
         const rawProfile = profileData.value.LSP3Profile;
@@ -296,19 +300,12 @@ export const useWalletStore = create((set, get) => ({
       if (DEV_DIAGNOSTICS) developmentLog('[wallet-permissions] host profile verified');
     } else {
       try {
-        const erc725 = new ERC725(
-          lsp3ProfileSchema, 
-          hostProfileAddress, 
-          publicClient.transport.url, 
-          { ipfsGateway: IPFS_GATEWAY }
-        );
-        const permissions = await erc725.getPermissions(exposedAccountAddress);
-        if (typeof permissions === 'string') {
-           const decoded = ERC725.decodePermissions(permissions);
-           isOwner = decoded.SUPER_SETDATA;
-        } else if (typeof permissions === 'object') {
-           isOwner = permissions.SUPER_SETDATA;
-        }
+        // The controller's LSP6 permissions, as the profile stores them.
+        const erc725 = new ERC725(lsp6Schema, hostProfileAddress, publicClient.transport.url);
+        const { value } = await erc725.getData({ keyName: 'AddressPermissions:Permissions:<address>',
+          dynamicKeyParts: exposedAccountAddress });
+        isOwner = typeof value === 'string' && /^0x[0-9a-f]{64}$/iu.test(value)
+          && ERC725.decodePermissions(value).SUPER_SETDATA === true;
         if (DEV_DIAGNOSTICS) developmentLog('[wallet-permissions] contract permissions resolved');
       } catch (e) {
         reportControlledError('wallet-permission-check', e);
@@ -325,6 +322,11 @@ export const useWalletStore = create((set, get) => ({
     }
   }
 }));
+
+// Tests answer the metadata read themselves; `this` is the profile's ERC725 instance.
+export function setWalletProfileReaderForTests(reader) {
+  profileMetadataReader = reader || readProfileMetadata;
+}
 
 export function resetWalletStoreForTests() {
   providerLifecycleManager?.dispose();

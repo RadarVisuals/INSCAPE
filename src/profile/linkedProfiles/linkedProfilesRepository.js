@@ -2,8 +2,8 @@ import { decodeFunctionResult, encodeFunctionData, parseAbi } from 'viem';
 import { LUKSO_RPC_URL, normalizeProfileAddress } from '../../library/config.js';
 import { confirmedLinks, linkStatuses } from './linkedProfiles.js';
 import {
-  decodeLinkedProfileElements, decodeLinkedProfilesLength, LINKED_PROFILES_ARRAY_KEY, LINKED_PROFILES_LIMIT,
-  linkedProfileElementKey, linkedProfileMapKey,
+  decodeLinkedProfileElements, decodeLinkedProfilesLength, isLinkedProfileMapValue, LINKED_PROFILES_ARRAY_KEY,
+  LINKED_PROFILES_LIMIT, linkedProfileElementKey, linkedProfileMapKey,
 } from './linkedProfilesKey.js';
 
 const storageAbi = parseAbi(['function getDataBatch(bytes32[] keys) view returns (bytes[])']);
@@ -20,8 +20,11 @@ async function readValues(address, keys, { rpcUrl, fetchImpl, signal }) {
   });
   if (!response.ok) throw new Error(`LUKSO RPC responded ${response.status}`);
   const payload = await response.json();
-  // A contract without these keys, or no contract at all, lists nobody.
-  if (payload.error || payload.result === '0x') return keys.map(() => '0x');
+  // No contract at all, or one that cannot hold data keys (its call reverts),
+  // lists nobody. Any other error is a failed read, never an empty list:
+  // a change written from it would leave old entries behind.
+  if (payload.result === '0x' || payload.error?.code === 3) return keys.map(() => '0x');
+  if (payload.error || typeof payload.result !== 'string') throw new Error('The LUKSO network could not be read. Try again.');
   return decodeFunctionResult({ abi: storageAbi, functionName: 'getDataBatch', data: payload.result });
 }
 
@@ -42,7 +45,7 @@ export function createLinkedProfilesRepository({ rpcUrl = LUKSO_RPC_URL, fetchIm
   // Whether `other` lists `own`: one read of its Map entry for `own`.
   const lists = async (other, own, options) => {
     const [value] = await read(other, [linkedProfileMapKey(own)], options);
-    return value !== '0x';
+    return isLinkedProfileMapValue(value);
   };
 
   // This profile's list, and for every profile it names or that might have

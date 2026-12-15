@@ -106,15 +106,39 @@ test('writing reports success only once the chain shows the new list', async () 
     } },
     publicClient: { waitForTransactionReceipt: async () => ({ status: 'success' }) },
   };
-  const result = await writeLinkedProfiles({ wallet, repository, profileAddress: NOMAD, addresses: [HUMAN] });
+  const result = await writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, addresses: [HUMAN] });
   assert.deepEqual(result.addresses, [HUMAN]);
   assert.equal(calls[0].functionName, 'setDataBatch');
   assert.equal(calls[0].args[0][0], LINKED_PROFILES_ARRAY_KEY);
 
   wallet.publicClient.waitForTransactionReceipt = async () => ({ status: 'reverted' });
-  await assert.rejects(writeLinkedProfiles({ wallet, repository, profileAddress: NOMAD, addresses: [MUSIC] }), /did not go through/);
-  await assert.rejects(writeLinkedProfiles({ wallet: { ...wallet, hostProfileAddress: HUMAN }, repository,
+  await assert.rejects(writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, addresses: [MUSIC] }),
+    /did not go through/);
+  await assert.rejects(writeLinkedProfiles({ getWallet: () => ({ ...wallet, hostProfileAddress: HUMAN }), repository,
     profileAddress: NOMAD, addresses: [MUSIC] }), /Sign in with this profile/);
+  // A wallet that changes while the list is read sends nothing.
+  const sent = calls.length;
+  let current = wallet;
+  const switching = { readList: async address => { current = { ...wallet, hostProfileAddress: HUMAN }; return repository.readList(address); } };
+  await assert.rejects(writeLinkedProfiles({ getWallet: () => current, repository: switching, profileAddress: NOMAD, addresses: [MUSIC] }),
+    /wallet changed/);
+  assert.equal(calls.length, sent);
+});
+
+test('a failed network read is never taken for an empty list', async () => {
+  const failing = async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: -32603, message: 'busy' } }) });
+  await assert.rejects(createLinkedProfilesRepository({ fetchImpl: failing }).readList(NOMAD), /could not be read/);
+  // A contract that cannot hold data keys reverts: it lists nobody.
+  const reverting = async () => ({ ok: true, json: async () => ({ jsonrpc: '2.0', id: 1, error: { code: 3, message: 'execution reverted' } }) });
+  assert.deepEqual(await createLinkedProfilesRepository({ fetchImpl: reverting }).readList(NOMAD), []);
+});
+
+test('a link back counts only when its Map entry was written as one', async () => {
+  const store = holding({ [NOMAD]: [HUMAN, MUSIC], [HUMAN]: [] });
+  store[HUMAN][linkedProfileMapKey(NOMAD).toLowerCase()] = '0x01';
+  store[MUSIC] = { [linkedProfileMapKey(NOMAD).toLowerCase()]: linkedProfilesChanges([], [NOMAD]).values[2] };
+  const repository = createLinkedProfilesRepository({ fetchImpl: chain(store) });
+  assert.deepEqual(await repository.resolveConfirmed(NOMAD), [MUSIC]);
 });
 
 test('invitations are remembered per receiving profile', () => {

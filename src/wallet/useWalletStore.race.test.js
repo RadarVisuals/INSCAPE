@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { ERC725 } from '@erc725/erc725.js';
-import { getConnectedProfileAddress, resetWalletStoreForTests, useWalletStore } from './useWalletStore.js';
+import { getConnectedProfileAddress, resetWalletStoreForTests, setWalletProfileReaderForTests, useWalletStore } from './useWalletStore.js';
 
 const PROFILE_A = '0x1111111111111111111111111111111111111111';
 const PROFILE_B = '0x2222222222222222222222222222222222222222';
 const CONTROLLER_A = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 const CONTROLLER_B = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
-const originalFetchData = ERC725.prototype.fetchData;
-const originalGetPermissions = ERC725.prototype.getPermissions;
+const originalGetData = ERC725.prototype.getData;
+const permissions = superSetData => ({ value: ERC725.encodePermissions({ SUPER_SETDATA: superSetData }) });
 
 function deferred() {
   let resolve; let reject;
@@ -21,16 +21,15 @@ function profileResult(name) {
 }
 
 afterEach(() => {
-  ERC725.prototype.fetchData = originalFetchData;
-  if (originalGetPermissions) ERC725.prototype.getPermissions = originalGetPermissions;
-  else delete ERC725.prototype.getPermissions;
+  setWalletProfileReaderForTests(null);
+  ERC725.prototype.getData = originalGetData;
   resetWalletStoreForTests();
 });
 
 test('profile A metadata cannot commit after the active host changes to profile B', async () => {
   resetWalletStoreForTests();
   const requests = new Map([[PROFILE_A, deferred()], [PROFILE_B, deferred()]]);
-  ERC725.prototype.fetchData = function () { return requests.get(this.options.address.toLowerCase()).promise; };
+  setWalletProfileReaderForTests(function () { return requests.get(this.options.address.toLowerCase()).promise; });
   const clientA = { transport: { url: 'http://chain-a' } };
   const clientB = { transport: { url: 'http://chain-b' } };
 
@@ -52,10 +51,10 @@ test('profile A metadata cannot commit after the active host changes to profile 
 test('an old permission result cannot grant ownership after controller, profile, and chain change', async () => {
   resetWalletStoreForTests();
   const permissionA = deferred(); const permissionB = deferred();
-  ERC725.prototype.getPermissions = function (controller) {
+  ERC725.prototype.getData = function ({ dynamicKeyParts: controller }) {
     return controller.toLowerCase() === CONTROLLER_A ? permissionA.promise : permissionB.promise;
   };
-  ERC725.prototype.fetchData = async () => { throw new Error('metadata unavailable'); };
+  setWalletProfileReaderForTests(async () => { throw new Error('metadata unavailable'); });
   const clientA = { transport: { url: 'http://chain-a' } };
   const clientB = { transport: { url: 'http://chain-b' } };
 
@@ -66,7 +65,7 @@ test('an old permission result cannot grant ownership after controller, profile,
 
   assert.equal(useWalletStore.getState().isHostProfileOwner, false, 'new context fails closed while unresolved');
   assert.equal(useWalletStore.getState().loggedInUserUPAddress, null);
-  permissionA.resolve({ SUPER_SETDATA: true });
+  permissionA.resolve(permissions(true));
   await oldRequest;
   assert.equal(useWalletStore.getState().isHostProfileOwner, false, 'old grant is ignored');
 
@@ -79,11 +78,11 @@ test('an old permission result cannot grant ownership after controller, profile,
 test('failed metadata resolution clears deduplication and can be retried', async () => {
   resetWalletStoreForTests();
   let attempts = 0;
-  ERC725.prototype.fetchData = async () => {
+  setWalletProfileReaderForTests(async () => {
     attempts += 1;
     if (attempts === 1) throw new Error('temporary failure');
     return profileResult('Retried profile');
-  };
+  });
   useWalletStore.setState({ hostProfileAddress: PROFILE_A, publicClient: { transport: { url: 'http://chain-a' } }, chainId: '0x2a' });
 
   await useWalletStore.getState().fetchProfileMetadata();
@@ -106,8 +105,26 @@ test('wallet metadata keeps the largest official avatar from nested LSP3 image v
   const profile = profileResult('nomad');
   profile.value.LSP3Profile.profileImage = [[{ width: 2000, url: 'https://example.org/full.png' },
     { width: 180, url: 'https://example.org/portrait.png' }]];
-  ERC725.prototype.fetchData = async () => profile;
+  setWalletProfileReaderForTests(async () => profile);
   useWalletStore.setState({ hostProfileAddress: PROFILE_A, publicClient: { transport: { url: 'http://chain-a' } }, chainId: '0x2a' });
   await useWalletStore.getState().fetchProfileMetadata();
   assert.equal(useWalletStore.getState().profileMetadata.avatarUrl, 'https://example.org/full.png');
+});
+
+test('a controller with SUPER_SETDATA on the profile is its owner; others are not', async () => {
+  resetWalletStoreForTests();
+  const asked = [];
+  ERC725.prototype.getData = async function (request) {
+    asked.push(request);
+    return permissions(request.dynamicKeyParts.toLowerCase() === CONTROLLER_A);
+  };
+  setWalletProfileReaderForTests(async () => { throw new Error('metadata unavailable'); });
+  const client = { transport: { url: 'http://chain-a' } };
+  useWalletStore.setState({ accounts: [CONTROLLER_A], contextAccounts: [PROFILE_A], hostProfileAddress: PROFILE_A, publicClient: client, chainId: '0x2a' });
+  await useWalletStore.getState()._checkPermissions();
+  assert.equal(asked[0].keyName, 'AddressPermissions:Permissions:<address>');
+  assert.equal(useWalletStore.getState().isHostProfileOwner, true);
+  useWalletStore.setState({ accounts: [CONTROLLER_B] });
+  await useWalletStore.getState()._checkPermissions();
+  assert.equal(useWalletStore.getState().isHostProfileOwner, false);
 });
