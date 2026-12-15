@@ -18,7 +18,7 @@ const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
   'shape-grid': 'Lines' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
-const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],[data-context-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
+const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
 const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 
 // Adapts Studio commands to the toolbar. It does not own module content,

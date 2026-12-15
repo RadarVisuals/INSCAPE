@@ -244,7 +244,7 @@ export function attachSpaceSelectionInput({
       readView().interactionTool !== 'select' ||
       (!(event.ctrlKey && eventTarget.matches?.('[data-editor-cell-surface]')) &&
         eventTarget.closest?.(
-          '[data-space-selection-tools], [data-space-toolbar], [data-space-layers], [data-context-tools], [data-shared-text-tools], [data-shared-display-tools]'
+          '[data-space-selection-tools], [data-space-toolbar], [data-space-layers], [data-shared-text-tools], [data-shared-display-tools]'
         ))
     )
       return;

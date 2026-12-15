@@ -23,7 +23,7 @@ import {
   SharedDisplayToolsProvider,
   SharedDisplayToolWindows,
 } from './SharedDisplayTools.jsx';
-import { ContextToolbarProvider, ContextToolbar } from './ContextToolbar.jsx';
+import { ContextToolbarProvider } from './ContextToolbar.jsx';
 import { SharedTextToolsProvider } from '../text/SharedTextTools.jsx';
 import SpaceAlignmentGrid from './SpaceAlignmentGrid.jsx';
 import ImageDropTarget from '../image/ImageDropTarget.jsx';
@@ -462,7 +462,6 @@ export function SpaceSession({
 
                     hidden={Boolean(preview) || instrumentsObscured}
                   />
-                  <ContextToolbar hidden={Boolean(preview) || instrumentsObscured} />
                   <SpaceToolDocks
                     controller={toolDocks}
                     returnFocusRefs={{ Library: libraryTrigger }}
