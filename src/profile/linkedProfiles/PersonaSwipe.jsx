@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
 import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
@@ -52,6 +52,25 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   };
   const step = direction => show((shown + direction + personas.length) % personas.length, direction);
 
+  // A gesture whose release this card never saw (the button went up over
+  // another element) must end anyway, or the card would follow the bare
+  // pointer from then on.
+  const drop = () => {
+    if (!start.current) return;
+    start.current = null;
+    setOffset(0);
+  };
+  useEffect(() => {
+    window.addEventListener('pointerup', drop);
+    window.addEventListener('pointercancel', drop);
+    window.addEventListener('blur', drop);
+    return () => {
+      window.removeEventListener('pointerup', drop);
+      window.removeEventListener('pointercancel', drop);
+      window.removeEventListener('blur', drop);
+    };
+  }, []);
+
   const onPointerDown = event => {
     if (event.button !== 0 || moving) return;
     start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null };
@@ -60,11 +79,21 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   const onPointerMove = event => {
     const gesture = start.current;
     if (!gesture || gesture.id !== event.pointerId) return;
+    // The button is no longer held: the gesture is over.
+    if (event.pointerType === 'mouse' && !(event.buttons & 1)) { drop(); return; }
     const dx = event.clientX - gesture.x;
     const dy = event.clientY - gesture.y;
-    if (gesture.horizontal === null && Math.hypot(dx, dy) > 8) {
+    if (gesture.horizontal === null) {
+      if (Math.hypot(dx, dy) <= 8) {
+        // Still undecided, but heading sideways: keep the bento's own cell
+        // swipe from grabbing the pointer before this card can.
+        if (Math.abs(dx) >= Math.abs(dy)) event.stopPropagation();
+        return;
+      }
       gesture.horizontal = Math.abs(dx) > Math.abs(dy);
-      if (gesture.horizontal) event.currentTarget.setPointerCapture(event.pointerId);
+      if (gesture.horizontal) {
+        try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+      }
     }
     if (!gesture.horizontal) return;
     // The bento's own cell swipe must not take this gesture as well.
@@ -74,6 +103,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   };
   const onPointerEnd = event => {
     const gesture = start.current;
+    if (gesture && gesture.id !== event.pointerId) return;
     start.current = null;
     if (!gesture?.horizontal) return;
     event.stopPropagation();
@@ -107,6 +137,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     aria-label="Swipe for the maker's other profiles"
     onPointerDown={onPointerDown} onPointerMove={onPointerMove}
     onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+    onLostPointerCapture={event => { if (start.current?.id === event.pointerId) drop(); }}
     onClickCapture={onClickCapture} onKeyDown={onKeyDown}
     onDragStart={event => event.preventDefault()}>
     <div className="persona-swipe-card">{children}</div>
