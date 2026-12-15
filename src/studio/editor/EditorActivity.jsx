@@ -1,22 +1,32 @@
-import { Check, History, RefreshCw, Search, X } from 'lucide-react';
+import { Check, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditorPanelPresence } from './useEditorPanels.js';
 import { clearEditorDocumentSelection } from './editorSelection.js';
-import './spaceToolPanel.css';
+import StudioWindow from '../StudioWindow.jsx';
 import './activity.css';
 
 const TABS = ['ALL', 'ASSETS', 'LYX', 'SOCIAL'];
 const HISTORY_FILTERS = ['ALL', 'UNREAD', 'ASSETS', 'LYX', 'SOCIAL'];
 const displayFilter = value => value === 'LYX' ? value : `${value.charAt(0)}${value.slice(1).toLowerCase()}`;
+// Activity types arrive as ASSET RECEIVED; show them as a sentence.
+const readable = text => text && text === text.toUpperCase()
+  ? `${text.charAt(0)}${text.slice(1).toLowerCase()}` : text;
+
+function RetryButton({ activity }) {
+  return <button className="studio-window-link" onClick={activity.retry} type="button">Try again</button>;
+}
 
 function ActivityFeedback({ activity, empty }) {
-  return <div className="studio__activity-feedback">
-    {activity.status === 'loading' && <p role="status">{empty ? 'Syncing LUKSO activity…' : 'Refreshing activity…'}</p>}
-    {activity.partialError && <p role="status">Partial on-chain data · {activity.partialError}</p>}
+  const failed = activity.status === 'error';
+  return <div className="studio-activity-feedback">
+    {activity.status === 'loading' && <p role="status">{empty ? 'Loading your activity from LUKSO…' : 'Checking for new activity…'}</p>}
+    {activity.partialError && <p role="status">Some activity could not be loaded. {activity.partialError}</p>}
     {activity.persistenceError && <p role="alert">{activity.persistenceError}
-      {activity.status === 'error' && !activity.error && <button onClick={activity.retry} type="button">Retry</button>}</p>}
-    {activity.status === 'error' && (activity.error || !activity.persistenceError) && <p role="alert">{activity.error || 'Activity unavailable'} <button onClick={activity.retry} type="button">Retry</button></p>}
-    {empty && activity.status !== 'loading' && activity.status !== 'error' && <p role="status">{activity.entries.length ? 'No events match this view.' : 'No activity yet.'}</p>}
+      {failed && !activity.error && <> <RetryButton activity={activity} /></>}</p>}
+    {failed && (activity.error || !activity.persistenceError) && <p role="alert">{activity.error || 'Activity could not be loaded.'}
+      {' '}<RetryButton activity={activity} /></p>}
+    {empty && activity.status !== 'loading' && !failed && <p role="status">
+      {activity.entries.length ? 'Nothing here for this filter.' : 'No activity yet. Assets and LYX you send or receive show up here.'}</p>}
   </div>;
 }
 
@@ -58,44 +68,53 @@ export default function EditorActivity({ activity, onClose, phase }) {
   }), [activity.entries, historyFilter, query]);
   const expanded = historyPresence.present, entries = expanded ? historyEntries : drawerEntries;
   const closing = phase === 'closing' || expanded && historyPresence.phase === 'closing';
-  const Surface = expanded ? 'section' : 'aside';
-  return <Surface aria-hidden={closing || undefined} aria-label={expanded ? 'Full activity history' : 'Activity notifications'}
-    className={`space-tool-panel activity-panel studio__activity-${expanded ? 'history' : 'drawer'} studio__motion-panel`}
-    data-workflow-material="tactile" data-workflow-finish="flat"
-    data-panel-phase={expanded ? historyPresence.phase : undefined} inert={closing ? '' : undefined}
+  const filter = expanded ? historyFilter : tab;
+  const setFilter = expanded ? setHistoryFilter : setTab;
+  return <StudioWindow as={expanded ? 'section' : 'aside'}
+    title={expanded ? 'All activity' : 'Activity'}
+    aria-label={expanded ? 'Full activity history' : 'Activity'}
+    closeLabel={expanded ? 'Back to recent activity' : 'Close activity'}
+    onClose={expanded ? closeHistory : onClose}
+    className="studio-activity" data-expanded={expanded || undefined}
+    aria-hidden={closing || undefined} inert={closing ? '' : undefined}
+    data-panel-phase={expanded ? historyPresence.phase : undefined}
     onTransitionEnd={event => { if (expanded && event.propertyName === 'transform') historyPresence.completeTransition(); }}>
-    <header className="space-tool-panel-header"><h2>{expanded ? 'Activity history' : 'Activity'}</h2>
-      <button className="space-tool-panel-close" aria-label={expanded ? 'Close full activity history' : 'Close activity'}
-        title={expanded ? 'Return to recent activity' : 'Close activity'} onClick={expanded ? closeHistory : onClose} type="button"><X aria-hidden="true" /></button>
-    </header>
-    {expanded && <label className="activity-search"><Search aria-hidden="true" size={14} />
-      <input ref={search} aria-label="Search activity" onChange={event => setQuery(event.target.value)} placeholder="Search activity" type="search" value={query} /></label>}
-    <nav className="activity-filters" aria-label={expanded ? 'Full activity history filters' : 'Activity filters'}>
-      {(expanded ? HISTORY_FILTERS : TABS).map(value => <button aria-pressed={(expanded ? historyFilter : tab) === value}
-        key={value} onClick={() => expanded ? setHistoryFilter(value) : setTab(value)} type="button">{displayFilter(value)}</button>)}
-    </nav>
-    <div className="activity-body">
+    <div className="studio-activity-tools">
+      {expanded && <label className="studio-activity-search"><Search aria-hidden="true" size={15} />
+        <input ref={search} aria-label="Search activity" onChange={event => setQuery(event.target.value)}
+          placeholder="Search activity" type="search" value={query} /></label>}
+      <nav className="studio-window-segments" aria-label={expanded ? 'Full activity history filters' : 'Activity filters'}>
+        {(expanded ? HISTORY_FILTERS : TABS).map(value => <button aria-pressed={filter === value}
+          key={value} onClick={() => setFilter(value)} type="button">{displayFilter(value)}</button>)}
+      </nav>
+    </div>
+    <div className="studio-window-body studio-activity-body">
       <ActivityFeedback activity={activity} empty={!entries.length} />
-      {entries.length > 0 && <ol aria-label={expanded ? 'Activity history entries' : 'Recent activity'}>
+      {entries.length > 0 && <ol className="studio-activity-list" aria-label={expanded ? 'Activity history entries' : 'Recent activity'}>
         {entries.map(entry => <li data-unread={entry.unread || undefined} key={entry.id}>
           <i aria-hidden="true" />
-          <div className="activity-entry-copy"><strong>{entry.label}</strong><span>{entry.detail}</span>
-            <div className="activity-entry-meta"><time>{expanded ? `${entry.date} · ${entry.time}` : entry.time}</time>
-              {expanded && <span>{displayFilter(entry.type)}</span>}</div>
+          <div className="studio-activity-entry">
+            <strong>{readable(entry.label)}</strong>
+            {entry.detail && <span>{entry.detail}</span>}
+            <small><time>{expanded ? `${entry.date}, ${entry.time}` : entry.time}</time>
+              {expanded && ` · ${displayFilter(entry.type)}`}</small>
           </div>
-          <button className="activity-read" aria-label={entry.unread ? `Mark ${entry.label} as read` : `${entry.label}, read`}
-            disabled={!entry.unread} onClick={() => activity.markRead(entry.id)} type="button">
-            {entry.unread ? 'Mark as read' : <><Check aria-hidden="true" size={13} />Read</>}
-          </button>
+          {entry.unread
+            ? <button className="studio-window-link" aria-label={`Mark ${entry.label} as read`}
+              onClick={() => activity.markRead(entry.id)} type="button">Mark read</button>
+            : <Check className="studio-activity-read" aria-label={`${entry.label}, read`} size={15} />}
         </li>)}
       </ol>}
     </div>
-    <footer className="activity-actions">
+    <footer className="studio-window-footer">
       {expanded ? <>
-        <button aria-label="Mark all activity read" disabled={!activity.unreadCount} onClick={() => activity.markRead()} type="button"><Check aria-hidden="true" size={14} />Mark all read</button>
-        <button aria-label={activity.status === 'loading' ? 'Syncing activity' : 'Refresh activity'} disabled={activity.status === 'loading'}
-          onClick={activity.refresh} type="button"><RefreshCw aria-hidden="true" size={14} />{activity.status === 'loading' ? 'Syncing' : 'Refresh'}</button>
-      </> : <button aria-label="Open full activity history" onClick={event => { keyboardHistory.current = event.detail === 0; setHistoryOpen(true); }} ref={historyTrigger} type="button"><History aria-hidden="true" size={14} />View full history</button>}
+        <button className="studio-window-button" aria-label="Mark all activity read" disabled={!activity.unreadCount}
+          onClick={() => activity.markRead()} type="button"><Check aria-hidden="true" />Mark all as read</button>
+        <button className="studio-window-button" aria-label={activity.status === 'loading' ? 'Syncing activity' : 'Refresh activity'}
+          disabled={activity.status === 'loading'} onClick={activity.refresh} type="button">
+          <RefreshCw aria-hidden="true" />{activity.status === 'loading' ? 'Checking…' : 'Refresh'}</button>
+      </> : <button className="studio-window-button" aria-label="Open full activity history" ref={historyTrigger} type="button"
+        onClick={event => { keyboardHistory.current = event.detail === 0; setHistoryOpen(true); }}>See all activity</button>}
     </footer>
-  </Surface>;
+  </StudioWindow>;
 }

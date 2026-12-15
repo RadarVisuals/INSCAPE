@@ -140,15 +140,6 @@
   --editor-accent: var(--palette-accent); --editor-on-accent: var(--palette-canvas);
   --editor-menu-heading: var(--palette-accent);
 }
-.interface-palette { display: inline-flex; align-items: center; gap: 8px; color: inherit; }
-.interface-palette select { color: inherit; background: var(--interface-panel); border: 1px solid var(--interface-line); border-radius: var(--control-radius); padding: 4px 6px; font: inherit; cursor: pointer; }
-.interface-palette select option { background: var(--interface-panel); color: var(--interface-ink); }
-.interface-palette:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: var(--control-radius); }
-
-.interface-theme-toggle { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--interface-line); border-radius: var(--control-radius); background: var(--interface-panel); }
-.interface-theme-toggle button { border: 0; border-radius: 3px; padding: 8px 14px; background: transparent; color: var(--interface-ink); font: 12px var(--font-interface); cursor: pointer; }
-.interface-theme-toggle button[aria-pressed="true"] { background: var(--interface-ink); color: var(--interface-panel); }
-.interface-theme-toggle button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
 
 /* Fade the previous appearance over the complete new frame, including the Gallery light field. */
 :root:active-view-transition-type(interface-theme)::view-transition { pointer-events: none; }

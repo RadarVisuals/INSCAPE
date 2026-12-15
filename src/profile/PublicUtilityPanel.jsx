@@ -19,6 +19,6 @@ export default function PublicUtilityPanel({ panel, profileAddress, onClose }) {
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     {panel === 'activity' && <EditorActivity activity={activity} onClose={onClose} />}
-    {panel === 'settings' && <EditorSettings profileAddress={profileAddress} onClose={onClose} />}
+    {panel === 'settings' && <EditorSettings onClose={onClose} />}
   </dialog>;
 }

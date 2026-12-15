@@ -73,7 +73,6 @@
   --workflow-window-control-active-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 0 0 1px rgb(255 255 255 / 5%), 0 1px 0 rgb(0 0 0 / 40%);
   --workflow-window-control-pressed-fill: color-mix(in srgb, var(--workflow-ink) 12%, var(--workflow-panel));
   --workflow-window-control-pressed-shadow: inset 0 2px 3px rgb(0 0 0 / 28%), inset 0 -1px 0 rgb(255 255 255 / 8%);
-  --workflow-window-chrome-noise-opacity: 3%;
 }
 .studio__detached-window[data-window-chrome="bevel"] {
   --detached-window-gutter: 1px;

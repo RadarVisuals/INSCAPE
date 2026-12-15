@@ -367,7 +367,6 @@ export function SpaceSession({
                       setWorkspaceMenu({ x: 16, y: 16 });
                     }
                   }}
-                  data-chrome-noise={spacePreferences.chromeNoise ? 'on' : 'off'}
                   data-menu-surface
 
                   data-reduced-motion={layout.reducedMotion || undefined}
@@ -504,8 +503,6 @@ export function SpaceSession({
                   />
                   <EditorPanelLayer
                     activity={activity}
-                    profileAddress={profileAddress}
-
                     backupControls={
                       <StudioBackupControls
                         store={sharedStore}

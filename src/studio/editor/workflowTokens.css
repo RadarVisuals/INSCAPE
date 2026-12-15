@@ -12,8 +12,6 @@
   --workflow-window-chrome-shadow-inset: 6px;
   --workflow-window-chrome-shadow-height: 90px;
   --workflow-window-chrome-shadow: 4px 6px 14px rgb(17 19 19 / 14%);
-  --workflow-window-chrome-noise-size: 128px;
-  --workflow-window-chrome-noise-opacity: 30%;
   --workflow-border: var(--menu-line);
   --workflow-border-strong: var(--workflow-border);
   --workflow-muted: var(--menu-muted);

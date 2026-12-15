@@ -1,13 +1,34 @@
-.studio-backup { display: grid; gap: 10px; min-width: 0; color: var(--workflow-ink, var(--menu-ink)); font: 400 11px/1.5 var(--font-interface); }
-.studio-backup.studio-backup p { margin: 0; padding: 0; color: inherit; font: inherit; letter-spacing: normal; overflow-wrap: anywhere; }
-.studio-backup label, .studio-backup__preview { display: grid; gap: 10px; min-width: 0; }
-.studio-backup input[type="file"] { width: 100%; min-width: 0; font: inherit; }
-.studio-backup button, .studio-backup input::file-selector-button { appearance: none; border: 1px solid var(--workflow-border-strong, var(--menu-line-strong)); background: var(--workflow-panel, var(--menu-panel)); color: inherit; font: inherit; cursor: pointer; white-space: normal; min-height: 32px; padding: 6px 10px; text-align: left; }
-.studio-backup button:focus-visible, .studio-backup input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.studio-backup button:disabled { opacity: .5; cursor: default; }
-.studio-backup input[type="file"]::file-selector-button {
-  height: 28px; margin-right: 10px; padding: 0 12px; cursor: pointer;
-  border: 1px solid var(--workflow-border-strong, currentColor); border-radius: var(--editor-control-radius, 6px);
-  color: inherit; background: var(--workflow-hover, transparent); font: inherit;
+/* Backup: download a file, or restore one after seeing what it changes.
+   It also stands alone on recovery pages, outside a Studio window. */
+.studio-backup {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: var(--studio-ink);
+  font: 400 14px/1.5 'Visitor Google Sans', Arial, sans-serif;
+  text-align: left;
 }
-.studio-backup input[type="file"]:focus-visible { outline: 2px solid var(--workflow-ink, currentColor); outline-offset: 2px; }
+.studio-backup :is(p, h3) { margin: 0; }
+.studio-backup p { color: var(--studio-muted); overflow-wrap: anywhere; }
+.studio-backup [role='alert'] { color: var(--inscape-accent); }
+.studio-backup .studio-window-primary { justify-self: start; }
+.studio-backup-state { font-size: 13px; }
+.studio-backup .studio-backup-message { color: var(--studio-ink); }
+
+/* The file input hides inside a pill that reads like a button. */
+.studio-backup-file { position: relative; justify-self: start; overflow: hidden; }
+.studio-backup-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.studio-backup-file[data-disabled] { opacity: .45; }
+.studio-backup-file[data-disabled] input { cursor: default; }
+.studio-backup-file:focus-within { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+
+.studio-backup-review {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--studio-line);
+  border-radius: 10px;
+  background: var(--studio-well);
+}
+.studio-backup-review strong { font-weight: 500; }
+.studio-backup-review summary { cursor: pointer; color: var(--studio-muted); font-size: 13px; text-transform: capitalize; }
