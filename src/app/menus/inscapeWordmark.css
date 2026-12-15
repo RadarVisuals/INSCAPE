@@ -1,10 +1,10 @@
-/* The Inscape wordmark is live text in the system font, so the screen's own
-   text rendering keeps it sharp. Each place sets only its font-size. */
+/* The Inscape wordmark is live text in the interface font (Sora), the same
+   font as the header labels beside it, so it stays sharp. Each place sets only its font-size. */
 .inscape-wordmark {
   display: inline-block;
-  font-family: system-ui, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  font-family: var(--font-interface);
   font-weight: 600;
-  letter-spacing: normal;
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
   color: currentColor;
