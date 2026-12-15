@@ -268,7 +268,11 @@ export function showCompositionCellStrips(value, id) {
   const frame = compositionModuleWindow(next, id);
   const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
   const [x, y] = centre(frame);
-  const empty = next.cells.filter(cell => cell.id !== id && !cell.members.length && !cell.tile && !cell.details
+  // A details cell that follows a cell without strips (set up before) moves
+  // over to these strips; otherwise the nearest empty cell becomes one.
+  const stray = next.cells.filter(cell => cell.details && cell.id !== id
+    && !next.cells.find(item => item.id === cell.details)?.strips);
+  const empty = stray.length ? stray : next.cells.filter(cell => cell.id !== id && !cell.members.length && !cell.tile && !cell.details
     && !cell.strips && !cell.content && !cell.href
     // A starter's link tile waits for a link, not for details.
     && !isStarterLinkTile(next.shapes?.find(shape => shape.id === cell.id)?.name));

@@ -34,7 +34,7 @@ import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { describedWork, stripWorks } from './nftDetails.js';
-import CompositionStrips from './CompositionStrips.jsx';
+import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
@@ -169,6 +169,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Like a frame in Figma: the Grid shows its edge, size and handles only once
   // its name is clicked. Selecting artwork, clicking elsewhere or Esc lets go.
   const [frameSelected, setFrameSelected] = useState(false);
+  // The strip picked in each strips cell, so its details cell follows it here too.
+  const [stripPicks, setStripPicks] = useState({}), stripPress = useRef(null);
   const hasSelection = view.selection.length > 0;
   useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
   useEffect(() => {
@@ -427,13 +429,14 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
               transform: `scale(${view.scale * factor})` }}>
-              <CompositionStrips works={stripWorks(composition, cell)} width={r.width} height={r.height} />
+              <CompositionStrips works={stripWorks(composition, cell)} width={r.width} height={r.height}
+                picked={stripPicks[cell.id] ?? null} />
             </div>
           </div>}
           {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
             <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
               transform: `scale(${view.scale * factor})` }}>
-              <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions)} font={composition.font}
+              <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions, null, stripPicks)} font={composition.font}
                 ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
             </div>
           </div>}
@@ -463,7 +466,16 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           title="Drag onto another cell to swap places, or beside the Grid to make it a whole column or row. Alt+Arrow swaps with the neighbouring cell."
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
           onPointerDown={event => {
-            if (event.target === event.currentTarget) start(event, cell.id);
+            if (event.target !== event.currentTarget) return;
+            stripPress.current = cell.strips ? { id: cell.id, x: event.clientX, y: event.clientY } : null;
+            start(event, cell.id);
+          }}
+          onClick={event => {
+            // A click (not a drag) on a strips cell picks the strip under it.
+            const press = stripPress.current; stripPress.current = null;
+            if (!cell.strips || press?.id !== cell.id || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+            const id = stripAt(event.clientX, event.clientY);
+            if (id) setStripPicks(current => ({ ...current, [cell.id]: id }));
           }}
 
           onDoubleClick={event => { if (event.target !== event.currentTarget || previewing) return;

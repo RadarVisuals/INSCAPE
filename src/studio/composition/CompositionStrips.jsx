@@ -21,19 +21,28 @@ export function stripGrowth(count, width, height) {
 // A cell's works as thin strips side by side. Pointing at one opens it to a
 // larger view; clicking picks it, and a details cell that follows this cell
 // shows the picked work. The picked strip stays open once the pointer leaves.
-// Without onPick (the editor) the strips only show.
+// Without onPick (the editor) the strips only show the picked one open;
+// the editor picks by a click on the cell (see stripAt).
+// The work of the strip painted under a screen point, if any.
+export function stripAt(x, y) {
+  // The editor paints strips under a layer that takes no pointer, so look by box.
+  const inside = element => { const box = element.getBoundingClientRect();
+    return x >= box.left && x < box.right && y >= box.top && y < box.bottom; };
+  return [...document.querySelectorAll('.composition-strip[data-work]')].find(inside)?.dataset.work || null;
+}
+
 export default function CompositionStrips({ works, width, height, picked = null, onPick = null }) {
   const [pointed, setPointed] = useState(null);
   const interactive = Boolean(onPick);
-  const open = interactive ? pointed ?? picked : null;
+  const open = interactive ? pointed ?? picked : picked;
   const grow = stripGrowth(works.length, width, height);
   const Strip = interactive ? 'button' : 'div';
   return <div className="composition-strips" data-interactive={interactive || undefined}
     onPointerLeave={() => setPointed(null)}>
     {works.map(item => {
       const asset = item.artwork.asset, name = asset.name || item.name || 'Artwork';
-      return <Strip key={item.id} className="composition-strip" data-open={open === item.id || undefined}
-        data-picked={interactive && picked === item.id || undefined} style={{ flexGrow: open === item.id ? grow : 1 }}
+      return <Strip key={item.id} className="composition-strip" data-work={item.id} data-open={open === item.id || undefined}
+        data-picked={picked === item.id || undefined} style={{ flexGrow: open === item.id ? grow : 1 }}
         {...(interactive && { type: 'button', 'aria-label': name, 'aria-pressed': picked === item.id,
           onPointerEnter: event => { if (event.pointerType !== 'touch') setPointed(item.id); },
           onFocus: () => setPointed(item.id), onBlur: () => setPointed(null),
