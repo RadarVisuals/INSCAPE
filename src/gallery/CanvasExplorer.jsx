@@ -97,17 +97,20 @@ export default function CanvasExplorer({ selected, model, memory, artist, step, 
 }
 
 // On a phone one tap on the published work shows it alone, on the whole
-// screen; the next tap returns. A drag or pinch is never a tap.
+// screen; the next tap returns. A drag or pinch is never a tap, and neither is
+// a press on one of the work's own links or buttons. Turned sideways, the work
+// starts alone.
+const SIDEWAYS = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 function useTapToShowAlone(host) {
-  const [alone, setAlone] = useState(false);
+  const [alone, setAlone] = useState(() => matchMedia(SIDEWAYS).matches);
   useEffect(() => {
     const node = host.current;
     if (!node) return undefined;
-    const phone = matchMedia('(max-width: 700px)');
+    const phone = matchMedia('(max-width: 700px), ' + SIDEWAYS), sideways = matchMedia(SIDEWAYS);
     const touches = new Map();
     let tap = null;
     const down = event => {
-      if (!node.contains(event.target)) return;
+      if (!node.contains(event.target) || event.target.closest('a[href], button, summary, input, select, textarea')) return;
       touches.set(event.pointerId, true);
       tap = touches.size === 1 && phone.matches ? { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp } : null;
     };
@@ -121,17 +124,20 @@ function useTapToShowAlone(host) {
     const cancel = event => { touches.delete(event.pointerId); tap = null; };
     const escape = event => { if (event.key === 'Escape') setAlone(false); };
     const leave = () => { if (!phone.matches) setAlone(false); };
+    const turn = () => setAlone(sideways.matches);
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', cancel, true);
     window.addEventListener('keydown', escape);
     phone.addEventListener('change', leave);
+    sideways.addEventListener('change', turn);
     return () => {
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up, true);
       window.removeEventListener('pointercancel', cancel, true);
       window.removeEventListener('keydown', escape);
       phone.removeEventListener('change', leave);
+      sideways.removeEventListener('change', turn);
     };
   }, [host]);
   // The header and tabs belong to the page around the Gallery.
@@ -406,7 +412,9 @@ function useGalleryKeys({ step, drawer, close, toggle }) {
     const key = event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
-      if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      // An open work window owns the keyboard; the Gallery behind it waits.
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], dialog')
+        || document.querySelector('dialog:modal')) return;
       if (event.key === 'Escape' && drawer) { event.preventDefault(); close(); return; }
       if (event.key === 'i' || event.key === 'I') { event.preventDefault(); toggle(); return; }
       if (!step || target?.closest?.('.composition-explorer-viewport')) return;
