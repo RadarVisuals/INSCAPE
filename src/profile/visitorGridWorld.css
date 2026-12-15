@@ -29,11 +29,7 @@
 .visitor-grid-world[data-space] .visitor-grid-world__dock button { width: auto; min-width: max-content; flex: 0 0 auto; padding-inline: 12px; font: 500 11px/1 "Inscape Sora", sans-serif; white-space: nowrap; }
 .visitor-grid-world__actions { display: flex; align-items: stretch; }
 .visitor-grid-world__brand { box-sizing: border-box; width: 112px; padding: 0 14px; display: grid; place-items: center; color: var(--menu-ink); }
-.visitor-grid-world__brand > svg {
-  display: block;
-  width: 100%;
-  aspect-ratio: 768.4 / 203.8;
-}
+.visitor-grid-world__brand > .inscape-wordmark { display: block; font-size: 22px; }
 
 @media (max-width: 640px) {
   .visitor-grid-world__dock { grid-template-columns: minmax(0, 1fr); }

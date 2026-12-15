@@ -38,8 +38,7 @@
 }
 .startveil__intro-wordmark {
   display: block;
-  width: 100%;
-  aspect-ratio: 768.4 / 203.8;
+  font-size: clamp(36px, 11vw, 56px);
 }
 .startveil__intro small { color: var(--menu-muted); font: var(--window-type-label); letter-spacing: .14em; }
 
