@@ -61,6 +61,8 @@ export function duplicateCompositionLayers(value, selection, delta, destination,
       ...(cell.lockedMembers && { lockedMembers: copies(cell.lockedMembers) }),
       ...(cell.fitText && { fitText: copies(cell.fitText) }),
       ...(cell.memberAnchors && { memberAnchors: cell.memberAnchors.map(a => ({ ...a, members: copies(a.members) })) }),
+      // Details copied with the cell they follow follow the copy.
+      ...(cell.details && ids.has(cell.details) && { details: copyId(cell.details) }),
       mobile: { ...cell.mobile, ...(cell.mobile.placements && { placements: cell.mobile.placements.map(p => ({ ...p, id: copyId(p.id) })) }) } });
   }
   const layers = value.artworkLayers.flatMap(layer => {

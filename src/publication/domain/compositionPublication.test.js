@@ -398,3 +398,26 @@ test('a publication sends only while the live Gallery is the one it was prepared
   const invalid = { status: 'INVALID', errorCode: 'INVALID_DOCUMENT', address, busy: false };
   assert.doesNotThrow(() => assertPublicationBaselineCurrent(invalid, null, address));
 });
+
+test('a published scape opened on a device without Studio work brings its profile details along', () => {
+  const record = fixture();
+  record.shared.identityPresentation.alias = 'Night shift';
+  const [work] = record.compositions;
+  const resolution = { status: 'RESOLVED', document: publish(record, [work.id]) };
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const fresh = createStudioDraftStore({ profileAddress: address, storage, startEmpty: true });
+  assert.equal(fresh.getRecordState().status, 'absent');
+  assert.equal(openStudioSpace(fresh, work.id, resolution), true);
+  const saved = createStudioDraftStore({ profileAddress: address, storage }).getBackupSnapshot();
+  assert.equal(saved.shared.identityPresentation.alias, 'Night shift');
+  // Saved local profile details stay as they are.
+  const local = createStudioDraftStore({ profileAddress: address, storage });
+  const draft = local.getDraft();
+  assert.ok(local.commitCompletedOperation({ ...draft, identityPresentation: { ...draft.identityPresentation, alias: 'Day' } },
+    { expectedGeneration: local.getGeneration() }));
+  const second = record.compositions[1];
+  const newer = { status: 'RESOLVED', document: publish(record, [work.id, second.id]) };
+  assert.equal(openStudioSpace(local, second.id, newer), true);
+  assert.equal(local.getBackupSnapshot().shared.identityPresentation.alias, 'Day');
+});
