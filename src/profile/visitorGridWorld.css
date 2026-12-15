@@ -32,7 +32,7 @@
 .visitor-grid-world__brand > svg {
   display: block;
   width: 100%;
-  aspect-ratio: 769 / 201.8;
+  aspect-ratio: 768.4 / 203.8;
 }
 
 @media (max-width: 640px) {
