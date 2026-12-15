@@ -126,3 +126,19 @@ test('a file is accepted only when every field Inscape knows reads back exactly'
     assert.throws(() => parseProfileDocumentJson(JSON.stringify(copy)));
   }
 });
+
+test('a small file cannot unfold into a large one while it is read', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  const image = main.layers.find(layer => layer.type === 'image');
+  // One work with too many facts is refused before any use copies them.
+  const heavy = structuredClone(file);
+  heavy.assets[0].attributes = Array.from({ length: 129 }, (_, index) => ({ key: 'k' + index, value: 'v', type: null }));
+  assert.throws(() => decodeProfileDocument(heavy), /Invalid entry in assets/);
+  // Many uses of a work with many facts stop at the copy budget.
+  const many = structuredClone(file);
+  many.assets[0].attributes = Array.from({ length: 128 }, (_, index) => ({ key: 'k' + index, value: 'v', type: null }));
+  const target = many.compositions.find(item => item.id === 'composition:main');
+  target.layers.push(...Array.from({ length: 1000 }, (_, index) => ({ ...structuredClone(image), id: 'image:copy' + index })));
+  assert.throws(() => decodeProfileDocument(many), /describes its works too many times/);
+});

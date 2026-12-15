@@ -52,18 +52,28 @@ function createAssetRegistry() {
     list: () => [...byId.values()],
   };
 }
+// Every use of a work receives its own copy of the work's facts, so a small
+// file could unfold into a very large one. The per-work limits the validator
+// applies later hold here already, and the copies have a budget far above any
+// real Gallery (a thousand uses of works with a hundred facts each).
+const COPIED_FACTS_BUDGET = 100_000;
 function assetResolver(assets) {
   const byId = new Map();
   for (const entry of list(assets, 'assets')) {
-    if (!exactKeys(entry, ['id', 'standard', 'contract', 'tokenId', ...ASSET_FACTS]) || typeof entry.id !== 'string' || byId.has(entry.id)) fail('Invalid entry in assets.');
+    if (!exactKeys(entry, ['id', 'standard', 'contract', 'tokenId', ...ASSET_FACTS]) || typeof entry.id !== 'string' || byId.has(entry.id)
+      || !Array.isArray(entry.creators) || entry.creators.length > 32
+      || !Array.isArray(entry.attributes) || entry.attributes.length > 128) fail('Invalid entry in assets.');
     byId.set(entry.id, entry);
   }
   const used = new Set();
+  let copied = 0;
   return {
     resolve(reference) {
       if (reference === null) return null;
       if (!exactKeys(reference, ['id', 'media']) || !byId.has(reference.id)) fail('An asset reference points to an unknown work.');
       const facts = byId.get(reference.id);
+      copied += 1 + facts.creators.length + facts.attributes.length;
+      if (copied > COPIED_FACTS_BUDGET) fail('This publication describes its works too many times.');
       used.add(reference.id);
       return { stableAssetId: facts.id, network: PROFILE_DOCUMENT_NETWORK.name, chainId: PROFILE_DOCUMENT_NETWORK.chainId,
         tokenStandard: facts.standard, contractAddress: facts.contract, tokenId: facts.tokenId,

@@ -48,3 +48,22 @@ test('the installed Blobs SDK sends site-wide strong reads and conditional write
   await assert.rejects(() => publicationQuotaStore(controller.signal).getWithMetadata('probe', { type: 'json' }));
   assert.equal(calls.length, before + 1, 'expired Function deadline makes no further storage request');
 });
+
+test('a reservation whose write fails is never counted as made', async t => {
+  const priorContext = globalThis.netlifyBlobsContext;
+  globalThis.netlifyBlobsContext = Buffer.from(JSON.stringify({ siteID: 'fixture-site', deployID: 'deploy-one',
+    token: 'fixture-token', edgeURL: 'https://cached.invalid', uncachedEdgeURL: 'https://strong.invalid' })).toString('base64');
+  t.after(() => { if (priorContext === undefined) delete globalThis.netlifyBlobsContext; else globalThis.netlifyBlobsContext = priorContext; });
+  // Reading works; every write fails on the storage side.
+  let writes = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method.toLowerCase() === 'get') return new Response(null, { status: 404 });
+    writes += 1;
+    return new Response(null, { status: 500 });
+  });
+  const quota = createUploadQuota({ store: publicationQuotaStore(), now: () => UPLOAD_TEST_NOW });
+  const permit = { issuedAt: UPLOAD_TEST_NOW, expiresAt: UPLOAD_TEST_NOW + 1000, profile: `0x${'1'.repeat(40)}`,
+    hash: `0x${'a'.repeat(64)}`, nonce: 'b'.repeat(32), bytes: 100 };
+  await assert.rejects(() => quota.reserve(permit, uploadTestPolicy()), { code: 'UPLOAD_QUOTA_UNAVAILABLE' });
+  assert.equal(writes, 1);
+});
