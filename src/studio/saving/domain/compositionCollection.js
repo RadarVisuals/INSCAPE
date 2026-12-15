@@ -80,6 +80,12 @@ export function appendComposition(collection, id, name, draft, details = {}) {
   return { ...collection, activeId: id, compositions: [...collection.compositions, { id, name, content, ...details }] };
 }
 
+// The profile details and the shared Keeper of `draft`, for a device that has
+// none of its own yet.
+export function adoptSharedProfile(collection, draft) {
+  return { ...collection, shared: splitDraft(draft).shared };
+}
+
 export function removeCompositions(collection, ids) {
   const selected = new Set(ids);
   if (!selected.size || selected.size !== ids.length

@@ -192,7 +192,7 @@ function ReconciliationSession(props) {
     );
   return (
     <Suspense fallback={null}>
-      <EditorRuntime {...props} />
+      <EditorRuntime {...props} rootStore={store} />
     </Suspense>
   );
 }
