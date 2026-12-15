@@ -561,8 +561,6 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
-        {data.curatedPicker && data.onOpenCuration && data.assets?.length > 0
-          && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
