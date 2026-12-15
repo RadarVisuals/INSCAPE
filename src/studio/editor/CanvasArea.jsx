@@ -8,6 +8,18 @@ import './canvasArea.css';
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
   edge: getComputedStyle(canvas).color });
 
+// The surround outside a scape's canvas is a shade of its page colour: darker
+// on light colours, lighter on very dark ones, so the edge reads on any colour.
+const surroundTint = (ctx, color) => {
+  ctx.fillStyle = '#000'; ctx.fillStyle = color;
+  const value = ctx.fillStyle, hex = value.startsWith('#') ? value.slice(1) : '';
+  const channels = hex.length === 6 ? [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16))
+    : (value.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  const [r = 0, g = 0, b = 0] = channels;
+  const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return light < 0.12 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.28)';
+};
+
 export default function CanvasArea({ hostRef }) {
   const { mode, palette: paletteId } = useInterfaceTheme();
   const { area, showOutside } = useCanvasArea();
@@ -51,15 +63,25 @@ export default function CanvasArea({ hostRef }) {
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       if (!colors.current) framePath(ctx);
       ctx.fill('evenodd');
+      if (colors.current) {
+        // Studio only: shade the surround so the canvas edge stays visible
+        // even when the scape's page colour fills both sides.
+        const tint = surroundTint(ctx, colors.current.backgroundColor || palette.current.surface);
+        ctx.fillStyle = tint;
+        ctx.beginPath(); ctx.rect(0, 0, width, height); framePath(ctx); ctx.fill('evenodd');
+      }
       if (frameVisible.current && !colors.current) {
         ctx.strokeStyle = palette.current.edge; ctx.lineWidth = 1 / density;
         ctx.strokeRect(left, top, currentArea.current.width * scale, currentArea.current.height * scale);
       }
       if (outline.current) Object.assign(outline.current.style, {
-        display: colors.current && frameVisible.current ? 'block' : 'none',
+        display: colors.current ? 'block' : 'none',
         left: `${left}px`, top: `${top}px`, width: `${frameWidth}px`, height: `${frameHeight}px`,
         borderRadius: `${radius}px`, borderColor: colors.current?.frameColor || palette.current.edge,
       });
+      // With the page's frame line off, a faint dashed edge marks the canvas
+      // in the studio only; the published page shows no line.
+      outline.current?.classList.toggle('canvas-area-frame--guide', Boolean(colors.current) && !frameVisible.current);
       const ghost = shade.current;
       if (ghost) {
         if (!outside.current && !colors.current) { ghost.width = ghost.height = 0; return; }
@@ -78,6 +100,7 @@ export default function CanvasArea({ hostRef }) {
           // keeps its existing editor visibility and interaction.
           if (radius) {
             dim.beginPath(); dim.rect(left, top, frameWidth, frameHeight); framePath(dim); dim.fill('evenodd');
+            dim.fillStyle = surroundTint(dim, colors.current.backgroundColor || palette.current.surface); dim.fill('evenodd');
           }
         }
       }

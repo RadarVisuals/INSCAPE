@@ -45,7 +45,7 @@ function ProfileDocumentSession({ document, onExit, onReturn, entryTarget, rende
         {!renderHeader && onReturn && <button onClick={onReturn} type="button">RETURN</button>}
         {onExit && <button onClick={onExit} type="button">EXIT</button>}
       </div>}
-    </nav>{!renderHeader && <strong aria-label="Inscape" className="visitor-grid-world__brand"><InscapeWordmark /></strong>}</footer>
+    </nav>{!renderHeader && <strong className="visitor-grid-world__brand"><InscapeWordmark /></strong>}</footer>
     <SpaceCanvasContent>
     {document.companions?.length > 0 && <Suspense fallback={null}>
       <KeeperWindows records={document.companions} profileAddress={document.profile.address}
