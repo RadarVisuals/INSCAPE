@@ -10,7 +10,7 @@ const HISTORY_FILTERS = ['ALL', 'UNREAD', 'ASSETS', 'LYX', 'SOCIAL'];
 const displayFilter = value => value === 'LYX' ? value : `${value.charAt(0)}${value.slice(1).toLowerCase()}`;
 // Activity types arrive as ASSET RECEIVED; show them as a sentence.
 const readable = text => text && text === text.toUpperCase()
-  ? `${text.charAt(0)}${text.slice(1).toLowerCase()}` : text;
+  ? `${text.charAt(0)}${text.slice(1).toLowerCase()}`.replace(/\blyx\b/giu, 'LYX') : text;
 
 function RetryButton({ activity }) {
   return <button className="studio-window-link" onClick={activity.retry} type="button">Try again</button>;

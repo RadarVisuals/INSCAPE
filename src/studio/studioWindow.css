@@ -190,7 +190,7 @@
 }
 .studio-window select option { background: var(--interface-panel); color: var(--interface-ink); }
 .studio-window input[type='number'] { width: 88px; }
-.studio-window input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var(--inscape-accent); }
+.studio-window input[type='checkbox']:not(.studio-window-switch) { width: 16px; height: 16px; margin: 0; accent-color: var(--inscape-accent); }
 .studio-window input[type='color'] {
   box-sizing: border-box;
   width: 44px;
