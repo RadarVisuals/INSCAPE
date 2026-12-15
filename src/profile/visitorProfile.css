@@ -75,8 +75,12 @@
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
 }
 
-.visitor-light-field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; }
-.visitor-light-field[data-ready] { visibility: visible; }
+.visitor-light-field {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; opacity: 0;
+}
+/* A light that arrives after the profile opened fades in behind it. */
+.visitor-light-field[data-ready] { visibility: visible; opacity: 1; transition: opacity .8s ease; }
+@media (prefers-reduced-motion: reduce) { .visitor-light-field[data-ready] { transition: none; } }
 :root:where(:not([data-palette]), [data-palette='charcoal']) .visitor-publication:has(> .visitor-light-field:not([data-ready]))::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url('/assets/visitor/output-dither.png') repeat;

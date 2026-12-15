@@ -160,8 +160,10 @@ export default function VisitorLightField({ paused = false, onSettled }) {
       clearTimeout(deadline);
       onSettled?.(true);
     }
-    // A stalled decorative asset must still allow the static background to open.
-    const deadline = setTimeout(settle, 5000);
+    // The profile waits for its light so the two arrive together, but never
+    // long: a slow decorative asset leaves the static background, and the
+    // light joins when it is ready.
+    const deadline = setTimeout(settle, 1000);
     let settings = readFieldSettings(canvas, sample);
     function paint() {
       clearTimeout(timer);

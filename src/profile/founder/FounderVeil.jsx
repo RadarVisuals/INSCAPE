@@ -370,7 +370,8 @@ function startSmoke(canvas, host) {
   let colours = [toUnit(NO_PICTURE.palette.accent), toUnit(NO_PICTURE.palette.second)];
   let colourTarget = colours, pictureColours = colours, ownColours = null;
 
-  const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let still = Boolean(motion?.matches);
   let frame = 0, visible = true, smoothLean = [0, 0];
   let drawn = 0, own = null, shape = null, wasTurning = false;
   // The veil's own clock, which runs at the maker's tempo: a new tempo
@@ -450,14 +451,29 @@ function startSmoke(canvas, host) {
     gl.uniform1f(uniform('scale'), feel[1]);
     gl.uniform1f(uniform('twist'), feel[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!still && visible) frame = requestAnimationFrame(draw);
+    // Draw on only while something moves: a running tempo over a visible veil,
+    // or a change still flowing in. A still veil waits for the next change.
+    const near = (a, b) => Math.abs(a - b) < 1e-3;
+    const nearAll = (values, targets) => values.every((value, index) => near(value, targets[index]));
+    const moving = feel[0] > 0 && Math.max(...levels) * presence > 0;
+    const changing = swap < 1 || look !== lookTarget || styleMix < 1 || !near(presence, Number(ready))
+      || !colours.every((colour, index) => nearAll(colour, colourTarget[index]))
+      || !nearAll(levels, levelTarget) || !nearAll(feel, feelTarget) || !nearAll(smoothLean, target);
+    if (!still && visible && (moving || changing)) frame = requestAnimationFrame(draw);
   };
   const seen = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible && !frame) frame = requestAnimationFrame(draw);
   });
   seen.observe(host);
-  const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
+  const wake = () => { if (!frame && visible) frame = requestAnimationFrame(draw); };
+  // The pointer's lean, a turn of the card and a new size are changes too.
+  const changes = new MutationObserver(wake);
+  changes.observe(host, { attributes: true, attributeFilter: ['style', 'data-turning'] });
+  const resized = new ResizeObserver(wake);
+  resized.observe(canvas);
+  const motionChanged = () => { still = Boolean(motion?.matches); wake(); };
+  motion?.addEventListener?.('change', motionChanged);
   frame = requestAnimationFrame(draw);
   return {
     // At once: a picture already known, shown without its fade.
@@ -502,7 +518,8 @@ function startSmoke(canvas, host) {
     setFeel(value) { feelTarget = value; if (!ready) feel = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
-      seen.disconnect();
+      seen.disconnect(); changes.disconnect(); resized.disconnect();
+      motion?.removeEventListener?.('change', motionChanged);
     },
   };
 }
