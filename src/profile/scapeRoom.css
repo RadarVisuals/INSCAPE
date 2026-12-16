@@ -1,6 +1,7 @@
 /* A bento scape as a room: walls toward a back wall, the page in front. */
 .scape-room-host { position: relative; width: 100%; }
 .scape-room { position: relative; width: 100%; height: var(--landing-room); overflow: hidden; background: #020203; touch-action: pan-x pinch-zoom; }
+.scape-room:focus { outline: none; }
 .scape-room-probe { position: absolute; left: 0; right: 0; top: 0; height: var(--landing-room); pointer-events: none; visibility: hidden; }
 .scape-room-walls { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scape-room-lines { stroke: rgba(255, 255, 255, .16); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -46,8 +47,8 @@
 /* The walls take the colour of the front work. */
 .scape-room-glow {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .4;
-  -webkit-mask-image: radial-gradient(farthest-side at var(--glow-x) var(--glow-y), #000 30%, transparent);
-  mask-image: radial-gradient(farthest-side at var(--glow-x) var(--glow-y), #000 30%, transparent);
+  -webkit-mask-image: radial-gradient(farthest-corner at var(--glow-x) var(--glow-y), #000 45%, transparent 105%);
+  mask-image: radial-gradient(farthest-corner at var(--glow-x) var(--glow-y), #000 45%, transparent 105%);
   transition: background-color var(--room-glow-seconds, .8s) linear;
 }
 /* One work, whole, over the room. */

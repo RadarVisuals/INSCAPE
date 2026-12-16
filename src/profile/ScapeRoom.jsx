@@ -112,6 +112,10 @@ export default function ScapeRoom({ composition }) {
     const rushed = now < busy.current.until, { kind, seconds } = arrival(next);
     busy.current.until = rushed ? 0 : now + seconds * 1000 * 1.6;
     busy.current.nav = now; shown.current = next;
+    // Focus on the page being left (a cell that opens a page) stays in the
+    // room instead of falling out with that page.
+    const room = roomNode.current;
+    if (room?.querySelector('.scape-room-sheet')?.contains(document.activeElement)) room.focus({ preventScroll: true });
     setState(previous => ({ index: next, from: current, kind, seconds, rushed,
       sheet: previous.sheet + (kind === 'morph' && !rushed ? 0 : 1) }));
   }, [pages.length, arrival]);
@@ -134,6 +138,10 @@ export default function ScapeRoom({ composition }) {
   }, [state]);
 
   const paged = Boolean(geometry?.paged) && documents.length > 0;
+  // A page on its way out takes no more clicks, focus or reading.
+  useEffect(() => {
+    roomNode.current?.querySelectorAll('.scape-room-sheet').forEach(node => { node.inert = node.dataset.sheet !== String(state.sheet); });
+  }, [state.sheet]);
   // Once a page has arrived, the pictures of the pages next to it, and of the
   // pages its cells open, decode while the visitor looks: they paint at once
   // when a transition brings them in.
@@ -213,13 +221,13 @@ export default function ScapeRoom({ composition }) {
   </div>;
   const sheet = { kind: state.kind, seconds: state.seconds, rushed: state.rushed };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
-    <div className="scape-room" ref={roomNode} data-morphing={morphing || undefined}
+    <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" aria-label={`Scape of ${pages.length} pages`} data-morphing={morphing || undefined}
       style={{ '--room-glow-seconds': `${state.seconds}s` }}>
       <ScapeRoomWalls frame={geometry.frame} back={geometry.back} room={roomNode} parallax={options.parallax && !reduced} glow={glow} />
       <div className="scape-room-page" style={{ left: geometry.page.left, top: geometry.page.top, width: geometry.page.width, height: geometry.page.height }}>
         <CompositionRoom.Provider value={room}>
           <AnimatePresence initial={false} custom={sheet}>
-            <m.div key={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
+            <m.div key={state.sheet} data-sheet={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
               <NativeComposition composition={documents[index]} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />
               <m.div className="scape-room-sheet-shade" aria-hidden="true" variants={SHEET_SHADE} />
             </m.div>
