@@ -1,0 +1,43 @@
+/* A bento scape as a room: walls toward a back wall, the page in front. */
+.scape-room-host { position: relative; width: 100%; }
+.scape-room { position: relative; width: 100%; height: var(--landing-room); overflow: hidden; background: #020203; touch-action: pan-x pinch-zoom; }
+.scape-room-probe { position: absolute; left: 0; right: 0; top: 0; height: var(--landing-room); pointer-events: none; visibility: hidden; }
+.scape-room-walls { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scape-room-lines { stroke: rgba(255, 255, 255, .16); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.scape-room-lines * { vector-effect: non-scaling-stroke; }
+.scape-room-page { position: absolute; }
+.scape-room-glass {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .01) 40%, rgba(255, 255, 255, .025));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.scape-room-sheet { position: absolute; inset: 0; }
+.scape-room-sheet .composition-document-viewport { width: 100%; }
+/* While cells morph, each clips its work to its moving outline. */
+.scape-room[data-morphing] .composition-cell-group { overflow: hidden; }
+
+.scape-room-ladder {
+  position: absolute; z-index: 2; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+.scape-room-ladder button {
+  position: relative; display: flex; align-items: center; justify-content: flex-end; height: 14px; padding: 0;
+  border: 0; background: none; cursor: pointer;
+}
+.scape-room-ladder button:focus-visible { outline: 1px solid #ececef; outline-offset: 2px; }
+.scape-room-rung { display: block; width: 40px; height: 3px; border-radius: 2px; background: #3d3e45; transition: width .3s, background-color .3s, box-shadow .3s; }
+.scape-room-ladder [data-distance='1'] .scape-room-rung { width: 56px; background: #6c6d76; }
+.scape-room-ladder [aria-current] .scape-room-rung { width: 80px; background: #ececef; box-shadow: 0 0 10px rgba(236, 236, 239, .45); }
+.scape-room-ladder-label {
+  position: absolute; left: calc(100% + 12px); white-space: nowrap; pointer-events: none;
+  padding: 6px 10px; border-radius: 999px; background: rgba(2, 2, 3, .86); color: #ececef;
+  font-size: 13px; line-height: 1; opacity: 0; transition: opacity .2s;
+}
+.scape-room-ladder button:is(:hover, :focus-visible) .scape-room-ladder-label { opacity: 1; }
+.scape-room-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+
+/* Too small to read a page at once: the pages stack and scroll. */
+.scape-room-stack { position: relative; display: grid; gap: 32px; width: 100%; box-sizing: border-box; padding: 32px; justify-items: center; }
+@media (max-width: 700px) { .scape-room-stack { padding: 16px; gap: 16px; } }
+.scape-room-stack-page { width: 100%; display: grid; justify-items: center; }
+@media (prefers-reduced-motion: reduce) { .scape-room-rung, .scape-room-ladder-label { transition: none; } }

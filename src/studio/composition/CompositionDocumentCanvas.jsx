@@ -3,7 +3,7 @@ import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork } from './nftDetails.js';
 import { slideCount, slideIndex, slideKey, slideOf, swipeOffset } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
-import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { TextContentPage } from '../text/TextContentPage.jsx';
 import { textAppearance, textWindowStyle } from '../text/domain/article.js';
@@ -20,6 +20,7 @@ import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
 import CellCaption from './CellCaption.jsx';
 import PageTexture from './PageTexture.jsx';
+import { useCompositionMorph } from './compositionMorph.js';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -39,7 +40,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
     hideOutline={Boolean(background && visibleCompositionInnerLines(composition.innerLines))} />;
   if (id.startsWith('image:')) {
     const anchor = compositionMemberAnchor(cell, [id]);
-    return <CompositionImage record={item} alignment={anchor?.members.length === 1 ? anchor : undefined} />;
+    return <CompositionImage record={item} alignment={anchor?.members.length === 1 ? anchor : undefined} size={rect} />;
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
@@ -61,6 +62,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 export default function CompositionDocumentCanvas({
   composition, width, onOpenSource, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
 }) {
+  const morph = useCompositionMorph();
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
@@ -156,22 +158,35 @@ export default function CompositionDocumentCanvas({
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
       ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0, textFit) : editorCellClip(parent, rect, corner)
       : undefined;
-    return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
+    // In a morph each layer moves in its own Motion box: text and cards only
+    // move (they would stretch), an image box resizes and its picture inside
+    // keeps its proportions.
+    const place = morph ? { left: 0, top: 0, width: local.width, height: local.height } : local;
+    const layer = <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
-      style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
+      style={{ ...(article ? textWindowStyle(article) : {}), ...place, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           composition={composition} reportOverflow={reportOverflow} /></div>;
+    if (!morph) return layer;
+    return <morph.m.div key={id} className="composition-morph-layer" layout={id.startsWith('image:') || 'position'}
+      layoutDependency={morph.key} transition={morph.layout}
+      style={{ left: local.left, top: local.top, width: local.width, height: local.height, zIndex: layerOrder.get(id) }}>{layer}</morph.m.div>;
   };
+  const Group = morph ? morph.m.div : 'div';
+  const motionOf = cell => morph ? { layout: true, layoutDependency: morph.key, transition: morph.layout, variants: morph.cell,
+    initial: 'enter', animate: 'rest', exit: 'exit', custom: morph.entering.get(cell.id) ?? 0 } : {};
+  const Presence = morph ? morph.AnimatePresence : Fragment;
+  const presenceProps = morph ? { initial: false } : {};
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
         background: composition.backgroundColor || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
-      {layout && layout.cells.map(cell => {
+      {layout && <Presence {...presenceProps}>{layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
         const visible = index => {
@@ -200,8 +215,9 @@ export default function CompositionDocumentCanvas({
         // Neighbouring slides overlap by one pixel: two soft edges side by
         // side would let a thin line of the page through between them.
         const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
-        return <div key={cell.id} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
-            style={moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 } : frame}
+        return <Group key={cell.id} {...motionOf(cell)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
+            style={moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 }
+              : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
@@ -249,8 +265,10 @@ export default function CompositionDocumentCanvas({
               onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell: paintScale === 1 ? cell : worldCells.get(cell.id), ids, source: event.currentTarget }); }}>
               <span className="composition-read-dots" aria-hidden="true"><span /><span /><span /></span>
             </button>}
-          </div>;
-      })}
+            {morph && <morph.m.span aria-hidden="true" className="composition-morph-shade" variants={morph.shade}
+              style={{ zIndex: order.length + 5, borderRadius: cell.radius || 0 }} />}
+          </Group>;
+      })}</Presence>}
       {layout && freeLayers.map(id => paintLayer(id))}
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}

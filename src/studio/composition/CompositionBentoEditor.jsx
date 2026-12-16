@@ -459,8 +459,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
           </div>}
     </div>}
-    <div style={{ '--page-strip-top': `${view.navigationTop}px` }}>
-      <CompositionPageStrip store={store} host={hostRef} disabled={blocked || previewing} onError={setError} /></div>
+    {/* Pages belong to a bento scape; a free canvas is one page. */}
+    {composition.cells.length > 0 && <div style={{ '--page-strip-top': `${view.navigationTop}px` }}>
+      <CompositionPageStrip store={store} host={hostRef} disabled={blocked || previewing} onError={setError} /></div>}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} active /></Suspense>}

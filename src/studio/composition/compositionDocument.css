@@ -70,3 +70,8 @@
 .composition-document-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
 .composition-cell-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+/* A scape's room morphing between pages: each layer moves in its own box. */
+.composition-morph-layer { position: absolute; }
+.composition-morph-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.composition-image[data-morph] { overflow: hidden; }
+.composition-morph-artwork { position: absolute; }

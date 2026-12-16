@@ -118,7 +118,8 @@ export function compositionPageDocument(value, index) {
     return radius ? { ...withoutRadius, radius } : withoutRadius;
   }) };
   // The contents follow their cell to its place on this page.
-  return next === pruned ? next : reconcileCompositionCells(pruned, next, { resizeContents: true, moveContents: true });
+  // A published document (a visitor's page) is checked by the published rules.
+  return next === pruned ? next : reconcileCompositionCells(pruned, next, { resizeContents: true, moveContents: true, published: Boolean(value.documentType) });
 }
 
 // Ids of the cell groups that changed between two versions of a page.

@@ -230,7 +230,7 @@ export function createCompositionEditorDocument() {
 
 // Deleting content prunes membership; changing a cell rect carries untouched
 // children once. Explicit child transforms from a group gesture win unchanged.
-export function reconcileCompositionCells(previous, candidate, { resizeContents = true, preserveMemberAnchors = false, moveContents = false } = {}) {
+export function reconcileCompositionCells(previous, candidate, { resizeContents = true, preserveMemberAnchors = false, moveContents = false, published = false } = {}) {
   const backgrounds = new Set(candidate.shapes.map(shape => shape.id));
   const previousIds = new Set(idsOf(previous)), candidateIds = new Set(idsOf(candidate));
   if (candidate.cells.some(cell => !backgrounds.has(cell.id) && !previous.cells.some(old => old.id === cell.id)
@@ -295,7 +295,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
       }
     }
   }
-  if (!validCompositionArtwork(next)) throw new Error('The cells or artwork are invalid. Your saved work is unchanged.');
+  if (!validCompositionArtwork(next, published)) throw new Error('The cells or artwork are invalid. Your saved work is unchanged.');
   return next;
 }
 
