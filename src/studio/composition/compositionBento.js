@@ -268,10 +268,12 @@ export function showCompositionCellStrips(value, id) {
   const frame = compositionModuleWindow(next, id);
   const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
   const [x, y] = centre(frame);
-  // A details cell that follows a cell without strips (set up before) moves
-  // over to these strips; otherwise the nearest empty cell becomes one.
+  // A details cell that follows no real showcase (a cell without strips, or
+  // strips with a single work, set up before) moves over to these strips;
+  // otherwise the nearest empty cell becomes one.
+  const showcase = cell => cell?.strips && cell.members.filter(member => member.startsWith('image:')).length > 1;
   const stray = next.cells.filter(cell => cell.details && cell.id !== id
-    && !next.cells.find(item => item.id === cell.details)?.strips);
+    && !showcase(next.cells.find(item => item.id === cell.details)));
   const empty = stray.length ? stray : next.cells.filter(cell => cell.id !== id && !cell.members.length && !cell.tile && !cell.details
     && !cell.strips && !cell.content && !cell.href
     // A starter's link tile waits for a link, not for details.
