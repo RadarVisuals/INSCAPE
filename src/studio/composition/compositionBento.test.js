@@ -1173,11 +1173,38 @@ test('replacing the work of a cell that another page shows replaces it on this p
   scope.release();
 });
 
-test('a template never restyles cells that another page shows', () => {
+test('a template on a copied page changes that page only', async () => {
+  const { compositionPageDocument } = await import('./compositionPages.js');
   const { scope } = fixture(4, 7);
+  const look = () => { const doc = compositionPageDocument(scope.getScape(), 0); return doc.cells.map(cell => [cell.id, cell.members, compositionModuleWindow(doc, cell.id),
+    doc.shapes.find(shape => shape.id === cell.id)]); };
   scope.editPages('duplicate', [0], scope.getGeneration());
-  const before = structuredClone(scope.getScape());
-  assert.throws(() => scope.applyStarter('collection', scope.getGeneration()), /shares cells with other pages/);
-  assert.deepEqual(scope.getScape(), before, 'nothing changed');
+  const first = look();
+  scope.applyStarter('collection', scope.getGeneration());
+  assert.deepEqual(look(), first, 'the first page is as it was');
+  scope.release();
+});
+
+test('replacing one work of a cell another page shows keeps its other works on this page', async () => {
+  const { compositionPageDocument } = await import('./compositionPages.js');
+  const { scope } = fixture(4, 7);
+  const [example] = createCompositionExample().imageModules;
+  const cell = scope.getComposition().cells[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
+  const drop = () => addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) }, profile,
+    { artwork: example.artwork, position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
+  const one = drop(), two = drop();
+  assert.equal(compositionPageDocument(scope.getScape(), 0).cells.find(item => item.id === cell).members.length, 2);
+  scope.editPages('duplicate', [0], scope.getGeneration());
+  const view = scope.getComposition();
+  const changed = { ...view, imageModules: view.imageModules.map(item => item.id === two
+    ? { ...item, artwork: { ...structuredClone(item.artwork), id: 'artwork:other' } } : item) };
+  assert.ok(scope.commitCompletedOperation(changed, { expectedGeneration: scope.getGeneration(), historyLabel: 'Replace' }));
+  const page = compositionPageDocument(scope.getScape(), 1), own = page.cells.find(item => item.follows === cell);
+  assert.equal(own.members.length, 2, 'both works stay on the copy');
+  const works = own.members.map(id => page.imageModules.find(item => item.id === id).artwork.id);
+  assert.ok(works.includes('artwork:other') && works.length === 2);
+  const original = compositionPageDocument(scope.getScape(), 0).cells.find(item => item.id === cell);
+  assert.deepEqual(original.members, [one, two], 'the first page keeps its works');
+  assert.ok(compositionPageDocument(scope.getScape(), 0).imageModules.every(item => item.artwork.id !== 'artwork:other'));
   scope.release();
 });

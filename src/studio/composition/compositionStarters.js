@@ -141,8 +141,12 @@ export function starterLayout(starter) {
 }
 
 export function applyCompositionStarter(value, id) {
-  const starter = TEMPLATES.find(item => item.id === id);
-  if (!starter) throw new Error('Choose an available start.');
+  const chosen = TEMPLATES.find(item => item.id === id);
+  if (!chosen) throw new Error('Choose an available start.');
+  // A chapter's page keeps the spacing of the Profile page: it is the same
+  // for every page, and changing it would refit all of them.
+  const spacing = chosen.chapter && value.bento ? { gap: value.bento.gap ?? chosen.gap, padding: value.bento.padding ?? chosen.padding } : {};
+  const starter = { ...chosen, ...spacing };
   const { emptied, works } = takeWorks(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));

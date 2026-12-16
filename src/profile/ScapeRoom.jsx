@@ -16,19 +16,18 @@ import { chapterFromAddress, showChapterAddress } from './scapeRoomAddress.js';
 import './scapeRoom.css';
 
 const motionFeatures = () => import('./scapeRoomMotion.js').then(module => module.default);
-// Seconds each way into a page takes, unless the page sets its own.
-const SECONDS = { morph: 0.8, fade: 0.5 }, REDUCED_SECONDS = 0.25;
+// Seconds a morph takes; with reduced motion the page fades instead.
+const MORPH_SECONDS = 0.8, REDUCED_SECONDS = 0.25;
 // One wheel or trackpad gesture turns one page.
 const WHEEL_LOCK = 700, WHEEL_GESTURE_GAP = 160;
 const SWIPE_DISTANCE = 48;
-// A morph that runs below 30 frames a second for much of its time gives way to a fade.
-const SLOW_FRAME = 34, SLOW_SHARE = 0.4;
 
-// Fields, cells with their own slides and dialogs over the room keep their
-// keys and gestures. A work being explored keeps the keys it uses itself.
-const ignoredTarget = (target, room) => target instanceof Element
-  && (Boolean(target.closest('input, textarea, select, [contenteditable="true"], [data-swipe-key]'))
-    || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(dialog => !dialog.contains(room)
+// Fields, cells with their own slides (for keys and swipes; the wheel still
+// turns the page over them) and dialogs over the room keep their keys and
+// gestures. The room's own overview is no such dialog.
+const ignoredTarget = (target, room, wheel = false) => target instanceof Element
+  && (Boolean(target.closest(wheel ? 'input, textarea, select, [contenteditable="true"]' : 'input, textarea, select, [contenteditable="true"], [data-swipe-key]'))
+    || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(dialog => !dialog.contains(room) && !room?.contains(dialog)
       && (dialog.contains(target) || dialog.getAttribute('aria-modal') === 'true' || dialog.matches('dialog:modal'))));
 
 // The whole page between pages, where the cells cannot morph: a fade.
@@ -37,7 +36,6 @@ const SHEET = {
   rest: ({ seconds }) => ({ opacity: 1, transition: { duration: seconds, ease: 'linear' } }),
   exit: ({ seconds }) => ({ opacity: 0, transition: { duration: seconds, ease: 'linear' } }),
 };
-const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
 // One rung per page of the house, a little apart where a chapter starts; the
 // current one is long and lit, its neighbours a little.
@@ -132,35 +130,41 @@ export default function ScapeRoom({ composition, linked = false }) {
   }, [scape]);
   const options = compositionRoom(composition), geometry = size && roomLayout(size);
   const reduced = useReducedMotion();
-  const [slow, setSlow] = useState(false);
   // `sheet` names the page element: a morph keeps it, every other way in replaces it.
   const [state, setState] = useState(() => {
     const first = linked ? chapters[chapterFromAddress(chapters)]?.start ?? 0 : 0;
-    return { index: first, from: first, sheet: 0, kind: 'morph', seconds: SECONDS.morph };
+    return { index: first, from: first, sheet: 0, kind: 'morph', seconds: MORPH_SECONDS };
   });
   const [overlay, setOverlay] = useState(null);
-  const [morphing, setMorphing] = useState(false);
   const [work, setWork] = useState(null);
   const busy = useRef({ until: 0, nav: 0, wheel: 0 });
   const index = clampPage(state.index, pages.length);
 
-  // How the visitor arrives on a page: the cells morph there, or the page
-  // fades in with reduced motion and where this screen could not hold a morph.
-  const arrival = useCallback(() => {
-    if (reduced) return { kind: 'fade', seconds: REDUCED_SECONDS };
-    return slow ? { kind: 'fade', seconds: SECONDS.fade } : { kind: 'morph', seconds: SECONDS.morph };
-  }, [reduced, slow]);
+  // How the visitor arrives on a page: the cells morph there, or with reduced
+  // motion the page fades in.
+  const arrival = useCallback(() => reduced ? { kind: 'fade', seconds: REDUCED_SECONDS } : { kind: 'morph', seconds: MORPH_SECONDS }, [reduced]);
 
   // Go to a page, or by a number of pages from the current one.
   const shown = useRef(index);
   useEffect(() => { shown.current = index; }, [index]);
-  const go = useCallback(({ to, by }) => {
+  // A wheel or swipe during a transition is let go; a click or key asked for
+  // then waits for it to end. Nothing cuts a transition short.
+  const go = useCallback(({ to, by }, { wait = true } = {}) => {
     const current = shown.current, next = clampPage(to ?? current + by, pages.length), now = performance.now();
-    // A page asked for during a transition waits for none: a stray click or
-    // scroll never cuts the transition short.
-    if (next === current || now < busy.current.until) return;
-    const { kind, seconds } = arrival(next);
+    clearTimeout(busy.current.pending);
+    if (now < busy.current.until) {
+      if (wait) busy.current.pending = setTimeout(() => go({ to, by }), busy.current.until - now);
+      return;
+    }
+    if (next === current) return;
+    const { kind, seconds } = arrival();
     busy.current.until = now + seconds * 1000;
+    // The cells clip their contents while they travel.
+    if (kind === 'morph' && roomNode.current) {
+      roomNode.current.dataset.morphing = '';
+      clearTimeout(busy.current.morphing);
+      busy.current.morphing = setTimeout(() => { if (roomNode.current) delete roomNode.current.dataset.morphing; }, seconds * 1000 * 1.3);
+    }
     busy.current.nav = now; shown.current = next;
     // Focus on the page being left (a cell that opens a page) stays in the
     // room instead of falling out with that page.
@@ -169,35 +173,15 @@ export default function ScapeRoom({ composition, linked = false }) {
     setState(previous => ({ index: next, from: current, kind, seconds,
       sheet: previous.sheet + (kind === 'morph' ? 0 : 1) }));
   }, [pages.length, arrival]);
+  useEffect(() => () => { clearTimeout(busy.current.pending); clearTimeout(busy.current.morphing); }, []);
   const chapter = chapterOfPage(chapters, index);
   // Every way forward walks to the next page, on into the next chapter; every
   // way back to the page before. The index and the overview jump.
-  const turn = useCallback(by => go({ by }), [go]);
+  const turn = useCallback((by, gesture = false) => go({ by }, { wait: !gesture }), [go]);
   const toChapter = useCallback(number => {
     if (chapters[number]) go({ to: chapters[number].start });
   }, [chapters, go]);
   useEffect(() => { if (linked) showChapterAddress(chapters, chapter); }, [linked, chapters, chapter]);
-
-  // Watch the frame rate of each morph; a room that cannot hold two in a row
-  // fades from then on. One can stutter on pictures still decoding.
-  const slowMorphs = useRef(0);
-  useEffect(() => {
-    if (state.kind !== 'morph' || state.index === state.from) return undefined;
-    let frame, last = performance.now(), count = 0, slowCount = 0;
-    const end = last + state.seconds * 1000 * 1.4;
-    setMorphing(true);
-    const tick = now => {
-      count += 1; if (now - last > SLOW_FRAME) slowCount += 1; last = now;
-      if (now < end) { frame = requestAnimationFrame(tick); return; }
-      setMorphing(false);
-      if (import.meta.env.DEV) globalThis.__scapeRoomFrames = [...(globalThis.__scapeRoomFrames || []), { frames: count, slow: slowCount }];
-      if (document.visibilityState !== 'visible' || count <= 10) return;
-      slowMorphs.current = slowCount / count > SLOW_SHARE ? slowMorphs.current + 1 : 0;
-      if (slowMorphs.current >= 2) setSlow(true);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); setMorphing(false); };
-  }, [state]);
 
   const paged = Boolean(geometry?.paged) && pages.length > 0;
   // A page on its way out takes no more clicks, focus or reading.
@@ -209,8 +193,8 @@ export default function ScapeRoom({ composition, linked = false }) {
   // when a transition brings them in.
   useEffect(() => {
     if (!paged) return undefined;
-    // Also every chapter's first page: the index, the overview and the
-    // chapter buttons jump there from anywhere.
+    // Also every chapter's first page: the index, the overview and the tiles
+    // jump there from anywhere.
     const opened = (documentAt(index)?.cells || []).map(cell => pages.findIndex(page => page.id === cell.opens?.page));
     const ahead = [index - 1, index + 1, ...chapters.map(item => item.start), ...opened];
     const nearby = [...new Set(ahead.filter(n => n >= 0 && n < pages.length && n !== index))];
@@ -222,7 +206,7 @@ export default function ScapeRoom({ composition, linked = false }) {
       wait = setTimeout(next, 30);
     }, state.seconds * 1000 + 100);
     return () => clearTimeout(wait);
-  }, [paged, index, documentAt, pages, chapters, chapter, state.seconds]);
+  }, [paged, index, documentAt, pages, chapters, state.seconds]);
   useEffect(() => {
     if (!paged) return undefined;
     const keys = event => {
@@ -250,39 +234,45 @@ export default function ScapeRoom({ composition, linked = false }) {
     // A pinch or Ctrl + wheel zooms (a work being explored, or the browser);
     // over a work being explored the wheel still turns the page.
     const wheel = event => {
-      if (event.ctrlKey || ignoredTarget(event.target, node) || overlay) return;
+      if (event.ctrlKey || ignoredTarget(event.target, node, true) || overlay) return;
       const vertical = Math.abs(event.deltaY) >= Math.abs(event.deltaX), delta = vertical ? event.deltaY : event.deltaX;
       if (Math.abs(delta) < 4) return;
       event.preventDefault();
+      // Only a new gesture turns: a trackpad's long glide after a flick does not.
       const now = performance.now(), fresh = now - busy.current.wheel > WHEEL_GESTURE_GAP;
       busy.current.wheel = now;
-      if (now - busy.current.nav < WHEEL_LOCK || !fresh && now - busy.current.nav < WHEEL_LOCK * 2) return;
-      busy.current.nav = now;
-      turn(Math.sign(delta));
+      if (!fresh || now - busy.current.nav < WHEEL_LOCK) return;
+      turn(Math.sign(delta), true);
     };
     let start = null;
-    // A finger on a work being explored moves the work, not the page.
+    // One finger swipes; a work being explored moves under it instead, and a
+    // second finger (a pinch) turns nothing.
     const down = event => {
       const exploring = event.target instanceof Element && event.target.closest('[data-explore]');
-      start = event.pointerType === 'mouse' || overlay || exploring || ignoredTarget(event.target, node) ? null : { x: event.clientX, y: event.clientY };
+      start = start || event.pointerType === 'mouse' || overlay || exploring || ignoredTarget(event.target, node) ? null
+        : { id: event.pointerId, x: event.clientX, y: event.clientY };
     };
     const up = event => {
-      if (!start) return;
+      if (start?.id !== event.pointerId) return;
       const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DISTANCE) return;
-      turn(-Math.sign(Math.abs(dy) > Math.abs(dx) ? dy : dx));
+      turn(-Math.sign(Math.abs(dy) > Math.abs(dx) ? dy : dx), true);
     };
+    const cancel = () => { start = null; };
     node.addEventListener('wheel', wheel, { passive: false });
-    node.addEventListener('pointerdown', down); node.addEventListener('pointerup', up);
-    return () => { node.removeEventListener('wheel', wheel); node.removeEventListener('pointerdown', down); node.removeEventListener('pointerup', up); };
-  }, [paged, turn, toChapter, chapters, overlay]);
+    node.addEventListener('pointerdown', down); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', cancel);
+    return () => {
+      node.removeEventListener('wheel', wheel); node.removeEventListener('pointerdown', down);
+      node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', cancel);
+    };
+  }, [paged, turn, overlay]);
 
   const page = documentAt(index);
   const entering = useMemo(() => {
     const before = new Set(documentAt(clampPage(state.from, pages.length))?.cells.map(morphKey));
     return new Map((page?.cells || []).filter(cell => !before.has(morphKey(cell))).map((cell, order) => [cell.id, order]));
   }, [documentAt, page, state.from, pages.length]);
-  const morphSeconds = state.kind === 'morph' ? state.seconds : arrival(index).seconds;
+  const morphSeconds = state.kind === 'morph' ? state.seconds : MORPH_SECONDS;
   // A cell can take the visitor to another page, or show its work whole.
   // Where the pages stack, a cell or the index takes the visitor down to the page instead.
   const stack = useRef(null);
@@ -336,9 +326,9 @@ export default function ScapeRoom({ composition, linked = false }) {
         <NativeComposition composition={documentAt(n)} interactive fit /></section>)}
     </CompositionRoom.Provider>
   </div>;
-  const sheet = { kind: state.kind, seconds: state.seconds };
+  const sheet = { seconds: state.seconds };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
-    <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-morphing={morphing || undefined} data-overlay={overlay || undefined}
+    <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-overlay={overlay || undefined}
       aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}
       style={{ '--room-glow-seconds': `${state.seconds}s` }}>
       <ScapeRoomWalls frame={geometry.frame} back={geometry.back} room={roomNode} parallax={options.parallax && !reduced} glow={glow} />
@@ -347,7 +337,6 @@ export default function ScapeRoom({ composition, linked = false }) {
           <AnimatePresence initial={false} custom={sheet}>
             <m.div key={state.sheet} data-sheet={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
               {page && <NativeComposition composition={page} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />}
-              <m.div className="scape-room-sheet-shade" aria-hidden="true" variants={SHEET_SHADE} />
             </m.div>
           </AnimatePresence>
         </CompositionRoom.Provider>

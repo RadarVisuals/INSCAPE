@@ -10,7 +10,7 @@ export const useCompositionRoom = () => useContext(CompositionRoom);
 
 // The back wall is the page drawn this much smaller about its centre.
 export const ROOM_DEPTH = 0.58;
-export const MORPH_EASE = [0.6, 0, 0.2, 1];
+const MORPH_EASE = [0.6, 0, 0.2, 1];
 const ENTER_STAGGER = 0.04;
 
 // A cell at depth z (0 front, 1 back wall) shrinks toward the room's centre
@@ -21,7 +21,8 @@ export function cellDepth(frame, page, z = 0) {
 }
 
 // Cells on both pages move and resize; cells only on the old page sink back
-// and darken; cells only on the new page rise once the move is well under way.
+// and darken; cells only on the new page rise once the move is well under
+// way, all of them done when the move is.
 export function compositionMorph({ m, AnimatePresence, key, duration, entering }) {
   const move = { duration, ease: MORPH_EASE }, sink = { duration: duration * 0.45, ease: 'easeIn' };
   return {
@@ -30,7 +31,7 @@ export function compositionMorph({ m, AnimatePresence, key, duration, entering }
     cell: {
       enter: ({ depth }) => ({ scale: depth.scale * 0.9, x: depth.x, y: depth.y, opacity: 0 }),
       rest: ({ order, depth }) => ({ scale: depth.scale, x: depth.x, y: depth.y, opacity: 1,
-        transition: order == null ? move : { delay: duration * 0.4 + order * ENTER_STAGGER, duration: duration * 0.5, ease: MORPH_EASE } }),
+        transition: order == null ? move : { delay: duration * 0.35 + Math.min(order, 5) * ENTER_STAGGER, duration: duration * 0.45, ease: MORPH_EASE } }),
       exit: ({ depth }) => ({ scale: depth.scale * 0.82, opacity: 0, transition: sink }),
     },
     shade: {

@@ -21,7 +21,7 @@ import { compositionModuleWindow, withCompositionModuleWindow, reconcileComposit
 
 import { changesLockedArtwork, withArtworkLocks } from '../saving/domain/artworkLayers.js';
 import { createCompositionPageScope } from './compositionPageScope.js';
-import { compositionPages, ownPageCell, ownPageWork, sharedWithOtherPages, addCompositionPage, addCompositionChapter, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
+import { compositionPages, ownPageCell, ownPageCopy, sharedWithOtherPages, addCompositionPage, addCompositionChapter, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
   setCompositionPagesBento } from './compositionPages.js';
 
 const lockedLayerError = () => Object.assign(new Error('Unlock this layer before changing it.'), { code: 'locked' });
@@ -64,13 +64,14 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
     let page = null;
-    if (targetCell && added.length && !asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:'))
-      && next.cells.find(cell => cell.id === targetCell).members.length
-      && shared(targetCell)) {
-      // A work dropped on a filled cell that other pages also show replaces
-      // the work on this page only.
+    if (targetCell && added.length && shared(targetCell)) {
+      // What is added to a cell that other pages also show is added on this
+      // page only. A work dropped on it from outside replaces what it showed.
       const own = 'shape:' + globalThis.crypto.randomUUID();
-      next = ownPageCell(next, targetCell, own);
+      const replaces = !asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:'));
+      next = (replaces ? ownPageCell : ownPageCopy)(next, targetCell, own);
+      next = { ...next, cells: next.cells.map(cell => cell.id === own ? { ...cell, members: cell.members.filter(id => !added.includes(id)) } : cell) };
+      if (editingCell === targetCell) editingCell = own;
       targetCell = own;
     }
     if (targetCell && added.length) {
@@ -123,12 +124,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   };
   const reject = reason => { commitFailure = reason; listeners.forEach(listener => listener()); return false; };
   const shared = cellId => sharedWithOtherPages(underlying.getFullSnapshot?.(), underlying.getPage?.(), cellId);
-  // A work replaced by another in a cell that other pages also show changes on this page only.
+  // A work replaced by another in a cell that other pages also show changes on
+  // this page only: the page gets its own copy of the cell, with all it holds.
   const ownReplacedWorks = (candidate, before = read()) => candidate.imageModules.reduce((next, image) => {
     const old = before.imageModules.find(item => item.id === image.id);
     const cell = old?.artwork?.id !== image.artwork?.id && next.cells.find(item => item.members.includes(image.id));
     if (!old || !cell || !shared(cell.id)) return next;
-    return ownPageWork(next, cell.id, image.id, 'shape:' + globalThis.crypto.randomUUID(), 'image:' + globalThis.crypto.randomUUID());
+    const own = 'shape:' + globalThis.crypto.randomUUID();
+    if (editingCell === cell.id) editingCell = own;
+    return ownPageCopy(next, cell.id, own);
   }, candidate);
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
@@ -269,12 +273,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      // A template restyles the page's cells; where other pages show them too it would change those pages.
-      if (read().cells.some(cell => shared(cell.id)))
-        throw new Error('This page shares cells with other pages, so a template would change them too. A new chapter starts from a template.');
       // The template places every work itself; the reconciler must not move them again.
+      // Cells other pages show too become this page's own first: the template changes this page only.
       const placed = { resizeContents: false };
-      return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);
+      const own = value => value.cells.filter(cell => shared(cell.id))
+        .reduce((next, cell) => ownPageCopy(next, cell.id, 'shape:' + globalThis.crypto.randomUUID()), value);
+      return mutate(value => applyCompositionStarter(own(value), id), 'Apply template', undefined, placed);
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');

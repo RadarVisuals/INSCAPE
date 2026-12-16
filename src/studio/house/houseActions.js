@@ -2,7 +2,7 @@ import { compositionModuleWindow } from '../composition/compositionEditorDocumen
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule } from '../text/textSession.js';
-import { sharedWithOtherPages, compositionPages, compositionPageDocument } from '../composition/compositionPages.js';
+import { sharedWithOtherPages, ownPageCopy, compositionPages, compositionPageDocument } from '../composition/compositionPages.js';
 import { replaceCellWork, swapCellContents, coverFrame } from './houseEdits.js';
 
 // What the owner does on their own Profile page, through the editor's store:
@@ -39,11 +39,18 @@ export function placeArticle(store, page, cellId, article, mode) {
     { ...compositionTextDefaults(value, cellId, mode), article });
 }
 
+// Cells other pages show too become this page's own first: the swap
+// changes this page only.
 export function swapCells(store, page, a, b) {
   const pages = { pages: store.getPages() };
-  if ([a, b].some(id => sharedWithOtherPages(pages, page, id)))
-    throw new Error('These cells are on other pages too. Drop a work on a cell to change it on this page only.');
-  commit(store, swapCellContents(onPage(store, page), a, b), 'Swap what two cells hold');
+  let value = onPage(store, page);
+  const [one, two] = [a, b].map(id => {
+    if (!sharedWithOtherPages(pages, page, id)) return id;
+    const own = 'shape:' + globalThis.crypto.randomUUID();
+    value = ownPageCopy(value, id, own);
+    return own;
+  });
+  commit(store, swapCellContents(value, one, two), 'Swap what two cells hold');
 }
 
 export function setCellOpens(store, page, cellId, opens) {
