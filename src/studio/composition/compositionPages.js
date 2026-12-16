@@ -405,9 +405,12 @@ export function deleteCompositionPage(value, index) {
   const hidden = new Set(gone.flatMap(groupOf));
   const pruned = withoutIds(value, hidden);
   const cells = value.cells.filter(cell => shown.has(cell.id));
-  const removedPage = pages[index].id, opensRemoved = item => item.opens?.page === removedPage;
-  const next = { ...pruned, cells: cells.map(cell => opensRemoved(cell) ? withoutOpens(cell) : cell),
-    pages: rest.map(page => ({ ...page, placements: page.placements.map(item => opensRemoved(item) ? withoutOpens(item) : item) })) };
+  // What opened the removed page opens the page that now starts its chapter,
+  // or nothing.
+  const removedPage = pages[index].id, inherits = pages[index].chapter && heir && !heir.chapter;
+  const opened = item => item.opens?.page !== removedPage ? item : inherits ? { ...item, opens: { page: heir.id } } : withoutOpens(item);
+  const next = { ...pruned, cells: cells.map(opened),
+    pages: rest.map(page => ({ ...page, placements: page.placements.map(opened) })) };
   if (value.arrangement) next.arrangement = pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id));
   if (value.links) {
     next.links = value.links.filter(link => cells.some(cell => cell.content === link.id));
@@ -433,11 +436,26 @@ export function setCompositionPageSettings(value, index, settings) {
   return { ...paged, pages };
 }
 
+// A chapter's name stays where the chapter starts: a page moved away from
+// the start hands it to the page after it, and a page dropped on a
+// chapter's first page takes it over. What opened the chapter still does.
 export function moveCompositionPage(value, from, to) {
-  const pages = [...withPages(value).pages];
+  const paged = withPages(value), pages = [...paged.pages];
   if (!pages[from] || to < 0 || to >= pages.length) throw new Error('This page is no longer available.');
+  const renamed = new Map();
+  const hand = (giver, taker) => {
+    if (!giver?.chapter || !taker || taker.chapter) return;
+    pages[pages.indexOf(taker)] = { ...taker, chapter: giver.chapter };
+    pages[pages.indexOf(giver)] = { ...giver, chapter: undefined };
+    renamed.set(giver.id, taker.id);
+  };
+  hand(pages[from], pages[from + 1]);
+  if (to < from) hand(pages[to], pages[from]);
   const [page] = pages.splice(from, 1);
   pages.splice(to, 0, page);
   if (!fitsChapters(pages)) throw new Error(`A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages.`);
-  return { ...withPages(value), pages };
+  const clean = pages.map(({ chapter, ...item }) => chapter ? { ...item, chapter } : item);
+  const opened = item => renamed.has(item.opens?.page) ? { ...item, opens: { page: renamed.get(item.opens.page) } } : item;
+  return { ...paged, cells: paged.cells.map(opened),
+    pages: clean.map(item => ({ ...item, placements: item.placements.map(opened) })) };
 }

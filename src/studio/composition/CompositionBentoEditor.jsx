@@ -478,7 +478,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
-              label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
+              label={selected.href ? `Tile opens ${selected.href}` : 'Link this tile to a website'} title="Link to a website"
               value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>

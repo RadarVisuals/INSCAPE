@@ -112,11 +112,12 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 export default function ScapeSettings({ composition, run, applyStarter, blocked, house, previewSettings, cancelPreview }) {
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
   return <div className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
-    <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
+    <ScapeLayout {...{ composition, run, blocked, house, previewSettings, cancelPreview }} />
     <Templates {...{ composition, blocked, applyStarter, house }} />
   </div>;
 }
-function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
+// A Profile page keeps to spacing and the cells' corners: no grid outline.
+function ScapeLayout({ composition, run, blocked, house, previewSettings, cancelPreview }) {
   const grid = composition.cells.length > 0;
   const { mode } = useInterfaceTheme(), settings = compositionBentoSettings(composition);
   const { store, previewAppearance } = useEditorCells();
@@ -154,7 +155,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
         <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
           getVersion={store.getGeneration} disabled={blocked} preview={radius => preview('radius', radius)}
           title="Set the corner radius for all cells." onChange={radius => change({ radius })} />
-        <RangeField label="Grid radius" numberLabel="Grid corner radius (px)" max={160} commit value={settings.frameRadius}
+        {!house && <><RangeField label="Grid radius" numberLabel="Grid corner radius (px)" max={160} commit value={settings.frameRadius}
           getVersion={store.getGeneration} disabled={blocked} preview={frameRadius => preview('frameRadius', frameRadius)}
           title="Round the outer corners of the grid, apart from the cell corners." onChange={frameRadius => change({ frameRadius })} />
         <div className="composition-bento-checks">
@@ -183,7 +184,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
               </EditorToolbarPopover>
             </FieldRow>;
           })}
-        </fieldset>
+        </fieldset></>}
       </fieldset>}
       {grid && <fieldset disabled={blocked}><legend>Room</legend>
         <div className="composition-bento-checks">

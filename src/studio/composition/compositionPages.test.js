@@ -165,3 +165,33 @@ test('pages read in chapters: a named page starts one, and each chapter holds at
   assert.ok(validCompositionArtwork(addCompositionChapter(full, 5, 'Next', { pageId: 'page:next', cellId: ids.cell(6) })));
   assert.equal(validCompositionArtwork({ ...full, pages: full.pages.map(page => ({ ...page, chapter: undefined })).map(({ chapter: _c, ...page }) => page) }), false);
 });
+
+// Landing (page 1), then chapter Works on pages 2-4; a cell on the landing opens Works.
+function chaptered() {
+  let value = addCompositionChapter(starter(), 0, 'Works', { pageId: ids.page(2), cellId: ids.cell(2) });
+  value = duplicateCompositionPage(value, 1, ids.page(3));
+  value = duplicateCompositionPage(value, 2, ids.page(4));
+  const landing = value.pages[0];
+  value.pages[0] = { ...landing, placements: landing.placements.map((item, i) => i ? item : { ...item, opens: { page: ids.page(2) } }) };
+  return value;
+}
+const shape = value => compositionChapters(value.pages).map(chapter => [chapter.start, chapter.end]);
+const opens = value => value.pages[0].placements[0].opens?.page;
+
+test('a chapter keeps its name and its tile where pages move within it', () => {
+  const down = moveCompositionPage(chaptered(), 1, 3);
+  assert.deepEqual(shape(down), [[0, 0], [1, 3]], 'the first page moved down stays in its chapter');
+  assert.equal(down.pages[1].chapter, 'Works');
+  assert.equal(opens(down), down.pages[1].id, 'the tile opens the chapter, now from its new first page');
+  const up = moveCompositionPage(chaptered(), 3, 1);
+  assert.deepEqual(shape(up), [[0, 0], [1, 3]], 'a page dropped on the first page starts the chapter');
+  assert.equal(up.pages[1].id, ids.page(4));
+  assert.equal(up.pages[1].chapter, 'Works');
+  assert.equal(opens(up), ids.page(4));
+});
+
+test('deleting a chapter\'s first page keeps its tile on the chapter', () => {
+  const value = deleteCompositionPage(chaptered(), 1);
+  assert.equal(value.pages[1].chapter, 'Works');
+  assert.equal(opens(value), ids.page(3));
+});
