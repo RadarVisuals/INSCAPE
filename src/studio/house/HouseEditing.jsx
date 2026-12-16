@@ -8,6 +8,8 @@ import { CHAPTER_TEMPLATES } from '../composition/compositionStarters.js';
 import { compositionChapters, chapterTitle } from '../composition/compositionPages.js';
 import { placeWork, placeArticle, swapCells, setCellOpens, applyPageTemplate, describeCell } from './houseActions.js';
 import './houseEditing.css';
+import { libraryCategoryImage } from '../editor/EditorLibraryImages.jsx';
+import { libraryPreviewUrl } from '../../library/data/libraryImagePreview.js';
 
 const PAYLOAD = 'application/x-inscape-house';
 const MOVED = 6;
@@ -131,9 +133,9 @@ function Drawer({ house, articles, error, onDismiss }) {
     </div>
     {error && <p className="house-drawer-error" role="alert">{error}<button type="button" aria-label="Dismiss" onClick={onDismiss}><X aria-hidden="true" /></button></p>}
     {tab === 'works' ? <ul className="house-drawer-works">
-      {works.map(asset => <li key={asset.stableAssetId || asset.id} draggable title={asset.name}
+      {works.map(asset => <li key={asset.stableAssetId || asset.id} draggable title={asset.title || asset.name}
         onDragStart={event => drag(event, { kind: 'work', id: asset.stableAssetId || asset.id })}>
-        <img src={asset.thumbnailUrl || asset.imageUrl} alt={asset.name || 'Work'} draggable={false} loading="lazy" /></li>)}
+        <img src={libraryPreviewUrl(libraryCategoryImage(asset) || asset.thumbnailUrl || asset.imageUrl, 176)} alt={asset.title || asset.name || 'Work'} draggable={false} loading="lazy" /></li>)}
       {!works.length && <li className="house-drawer-empty">Curate works in your Library first.</li>}
     </ul> : <ul className="house-drawer-articles">
       {articles.map(entry => <li key={entry.id} draggable onDragStart={event => drag(event, { kind: 'article', id: entry.id })}>
