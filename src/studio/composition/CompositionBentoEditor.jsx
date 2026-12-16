@@ -25,7 +25,7 @@ import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import CompositionPageStrip from './CompositionPageStrip.jsx';
-import { isStarterLinkTile } from './compositionStarters.js';
+import { isStarterLinkTile, isStarterTextCell } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -111,9 +111,9 @@ function CellWorkHint({ composition, cell, positions }) {
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
   const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
-  const link = !cell.slides && isStarterLinkTile(name);
+  const link = !cell.slides && isStarterLinkTile(name), words = !cell.slides && isStarterTextCell(name);
   return <span className="composition-bento-page-hint" aria-hidden="true">
-    <span>{page}{link ? '+ Add a link' : '+ Add a work'}</span>
+    <span>{page}{link ? '+ Add a link' : words ? '+ Add text or an article' : '+ Add a work'}</span>
   </span>;
 }
 function CellFillAction({ id }) {

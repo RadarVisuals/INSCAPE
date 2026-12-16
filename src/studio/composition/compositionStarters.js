@@ -124,6 +124,9 @@ const LINK_TILE_NAMES = new Set(TEMPLATES.flatMap(starter => starter.cells)
   .filter(cell => cell[4] === 'tile').map(cell => cell[5]));
 // A template's colour tile is meant to lead somewhere, not to hold a work.
 export const isStarterLinkTile = name => LINK_TILE_NAMES.has(name);
+// A template's text cell is meant for words.
+const TEXT_CELL_NAMES = new Set(TEMPLATES.flatMap(starter => starter.cells).filter(cell => cell[4] === 'text').map(cell => cell[5]));
+export const isStarterTextCell = name => TEXT_CELL_NAMES.has(name);
 
 // Grid lines are shared, so neighbouring cells always meet exactly at the gap.
 export function starterLayout(starter) {
