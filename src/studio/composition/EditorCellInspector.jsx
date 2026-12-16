@@ -79,6 +79,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <option value="picture">Profile picture</option>
         <option value="profile">Profile text</option>
         <option value="elsewhere">Elsewhere</option>
+        <option value="index">Chapter index</option>
       </select></div>
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>

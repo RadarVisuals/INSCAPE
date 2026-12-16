@@ -2,8 +2,9 @@ import { hasAllowedKeys, hasExactKeys as exact } from '../../app/recordValidatio
 
 // How the profile tile arranges the maker's details: how large the logo, name and small lines are, which lines show, and where
 // the text block sits in the tile. Sizes are percentages of the tile's own.
-// What a profile tile shows: the picture, the text or Elsewhere.
-export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
+// What a profile tile shows: the picture, the text, Elsewhere, or the index
+// of the Profile page's chapters.
+export const PROFILE_TILES = ['picture', 'profile', 'elsewhere', 'index'];
 export const PICTURE_SHAPES = ['square', 'round'];
 
 // How the profile picture sits in its tile: square or round, how far it is

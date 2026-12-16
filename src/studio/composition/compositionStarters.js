@@ -9,7 +9,14 @@ import { backgroundsBehindContents } from './compositionLayerOrder.js';
 // Ready-made starts for a maker's page. Each cell sits on a 12 × 8 grid as
 // [column, row, columns wide, rows high, role, name, colour]. Roles:
 // card (the profile card), image (a place for a work), empty (deliberate
-// space), swipe (pages that turn together), tile (a colour block for a link).
+// space), swipe (pages that turn together), tile (a colour block for a link),
+// explore (a work the visitor explores in place), detail (the same work
+// closer: a click turns the explored work to it), details (the name, story
+// and traits of the work the first swipe or work cell shows), text (a place
+// for words) and index (the chapters of the Profile page by name).
+//
+// The chapter templates (`chapter: true`) lay out one page of a Profile
+// page's chapter and keep the page's colour and font.
 const COLUMNS = 12, ROWS = 8;
 export const COMPOSITION_STARTERS = Object.freeze([
   {
@@ -62,8 +69,58 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
 ]);
+// The chapters of a Profile page: what a visitor finds behind a tile.
+export const CHAPTER_TEMPLATES = Object.freeze([
+  {
+    id: 'landing', label: 'Landing', description: 'Your card, a few words on what this place is, and tiles that open your chapters.',
+    chapter: true, width: 1600, height: 1000, gap: 16, padding: 16, radius: 0,
+    cells: [
+      [0, 0, 5, 8, 'card', 'Profile card'],
+      [5, 0, 7, 3, 'text', 'Introduction', '#1f1f24'],
+      [5, 3, 4, 5, 'image', 'Chapter tile 1', '#2a2a31'],
+      [9, 3, 3, 5, 'image', 'Chapter tile 2', '#2a2a31'],
+    ],
+  },
+  {
+    id: 'index', label: 'Index', description: 'Your chapters as a list of words, beside a work.',
+    chapter: true, width: 1600, height: 1000, gap: 16, padding: 16, radius: 0,
+    cells: [
+      [0, 0, 7, 8, 'index', 'Index'],
+      [7, 0, 5, 8, 'image', 'Cover', '#2a2a31'],
+    ],
+  },
+  {
+    id: 'explorer', label: 'Work explorer', description: 'One large work to explore, its story, and details that turn the work to them.',
+    chapter: true, width: 1600, height: 1000, gap: 16, padding: 16, radius: 0,
+    cells: [
+      [0, 0, 8, 8, 'explore', 'The work', '#141417'],
+      [8, 0, 4, 3, 'text', 'About the work', '#1f1f24'],
+      [8, 3, 2, 3, 'detail', 'Detail 1', '#141417'],
+      [10, 3, 2, 3, 'detail', 'Detail 2', '#141417'],
+      [8, 6, 4, 2, 'detail', 'Detail 3', '#141417'],
+    ],
+  },
+  {
+    id: 'collection', label: 'Collection', description: 'Works that swipe in one large cell, with the name, story and traits of the one in view.',
+    chapter: true, width: 1600, height: 1000, gap: 16, padding: 16, radius: 0,
+    cells: [
+      [0, 0, 8, 8, 'swipe', 'Collection', '#141417'],
+      [8, 0, 4, 6, 'details', 'Work details'],
+      [8, 6, 4, 2, 'text', 'About the collection', '#1f1f24'],
+    ],
+  },
+  {
+    id: 'writing', label: 'Writing', description: 'A picture and the words beside it.',
+    chapter: true, width: 1600, height: 1000, gap: 16, padding: 16, radius: 0,
+    cells: [
+      [0, 0, 5, 8, 'image', 'Picture', '#2a2a31'],
+      [5, 0, 7, 8, 'text', 'Article', '#1f1f24'],
+    ],
+  },
+]);
+const TEMPLATES = [...COMPOSITION_STARTERS, ...CHAPTER_TEMPLATES];
 const SWIPE_PAGES = 3;
-const LINK_TILE_NAMES = new Set(COMPOSITION_STARTERS.flatMap(starter => starter.cells)
+const LINK_TILE_NAMES = new Set(TEMPLATES.flatMap(starter => starter.cells)
   .filter(cell => cell[4] === 'tile').map(cell => cell[5]));
 // A template's colour tile is meant to lead somewhere, not to hold a work.
 export const isStarterLinkTile = name => LINK_TILE_NAMES.has(name);
@@ -81,13 +138,14 @@ export function starterLayout(starter) {
 }
 
 export function applyCompositionStarter(value, id) {
-  const starter = COMPOSITION_STARTERS.find(item => item.id === id);
+  const starter = TEMPLATES.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
   const { emptied, works } = takeWorks(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
   next = styleStarterCells(next, starter, roles);
   next = linkSwipeCells(next, roles);
+  next = linkWorkCells(next, roles);
   return worksInFront(value, placeWorks(next, works, roles));
 }
 
@@ -101,19 +159,20 @@ function worksInFront(previous, value) {
 function styleStarterCells(value, starter, roles) {
   const names = new Map(value.cells.map((cell, index) => [cell.id, starter.cells[index]]));
   const cells = value.cells.map(cell => {
-    const { tile: _tile, ...rest } = cell;
-    const card = roles.get(cell.id) === 'card';
-    return { ...rest, radius: starter.radius, ...(card && { tile: 'profile' }) };
+    const { tile: _tile, opens: _opens, details: _details, ...rest } = cell;
+    const role = roles.get(cell.id);
+    const tile = { card: 'profile', index: 'index' }[role];
+    return { ...rest, radius: starter.radius, ...(tile && { tile }), ...(role === 'explore' && { opens: 'explore' }) };
   });
   const shapes = value.shapes.map(shape => {
     const role = names.get(shape.id);
     if (!role) return shape;
     const [, , , , kind, name, color] = role;
-    const hidden = kind === 'card' || kind === 'empty';
+    const hidden = ['card', 'empty', 'index', 'details'].includes(kind);
     const painted = hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
     return { ...shape, name, ...painted };
   });
-  return { ...value, ...starter.page, showFrame: false, cells, shapes };
+  return { ...value, ...starter.page, ...(!starter.chapter && { showFrame: false }), cells, shapes };
 }
 
 function linkSwipeCells(value, roles) {
@@ -123,6 +182,13 @@ function linkSwipeCells(value, roles) {
   let next = { ...value, cells: value.cells.map(cell => cell === first ? { ...cell, slides: pages } : cell) };
   for (const other of others) next = editCellSlides(next, other.id, 'link', first.id);
   return next;
+}
+
+// A details cell describes the work the first swipe (or work) cell shows.
+function linkWorkCells(value, roles) {
+  const source = value.cells.find(cell => roles.get(cell.id) === 'swipe') || value.cells.find(cell => ['explore', 'image'].includes(roles.get(cell.id)));
+  if (!source) return value;
+  return { ...value, cells: value.cells.map(cell => roles.get(cell.id) === 'details' ? { ...cell, details: source.id } : cell) };
 }
 
 // Works already on the page move along with a new template: every page of a
@@ -160,7 +226,7 @@ function emptyCell(cell) {
 // Fill the first page of every work cell, then their other pages, and only
 // then add pages to the first work cell. The profile card never takes a work.
 function placeWorks(value, works, roles) {
-  const targets = value.cells.filter(cell => ['image', 'swipe'].includes(roles.get(cell.id)));
+  const targets = value.cells.filter(cell => ['explore', 'image', 'swipe', 'detail'].includes(roles.get(cell.id)));
   if (works.length && !targets.length) throw new Error('This template has no place for your works.');
   const slots = targets.flatMap((cell, order) => Array.from({ length: slideCount(cell) }, (_, page) => ({ id: cell.id, page, order })))
     .sort((a, b) => a.page - b.page || a.order - b.order);

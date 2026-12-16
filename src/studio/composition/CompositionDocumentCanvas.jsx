@@ -23,6 +23,7 @@ import PageTexture from './PageTexture.jsx';
 import { useCompositionRoom, cellDepth } from './compositionMorph.js';
 import { compositionDetails } from './compositionExplore.js';
 import CompositionCellExplorer from './CompositionCellExplorer.jsx';
+import ChapterIndexTile from './ChapterIndexTile.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -252,7 +253,9 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {cell.tile && <div className="composition-document-cell-profile">
+              {cell.tile === 'index' && <ChapterIndexTile font={composition.font} interactive={interactive}
+                ink={profileTileInk(record(cell.id), composition.backgroundColor)} scale={profileScale} frame={frame} />}
+              {cell.tile && cell.tile !== 'index' && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the
                     editor does; a visitor's page at its real size, so the tile's
                     own minimum text sizes hold and it shows less instead. */}

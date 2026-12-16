@@ -921,6 +921,35 @@ test('each ready-made start builds a closed, publishable page with its own style
   }
 });
 
+test('each chapter template lays out a publishable page and keeps the page colour and font', async () => {
+  const { CHAPTER_TEMPLATES } = await import('./compositionStarters.js');
+  for (const template of CHAPTER_TEMPLATES) {
+    const { scope } = fixture(4, 7), before = structuredClone(scope.getComposition());
+    scope.applyStarter(template.id, scope.getGeneration());
+    const value = scope.getComposition(), role = name => value.cells.filter((_, index) => template.cells[index][4] === name);
+    bounded(value);
+    assert.equal(value.cells.length, template.cells.length);
+    assert.equal(value.backgroundColor, before.backgroundColor);
+    assert.equal(value.font, before.font);
+    assert.ok(role('explore').every(cell => cell.opens === 'explore'), 'the work explores in place');
+    assert.ok(role('index').every(cell => cell.tile === 'index'), 'the index lists the chapters');
+    assert.ok(role('details').every(cell => value.cells.some(source => source.id === cell.details)), 'details follow a work cell');
+    assert.ok(projectCompositionEditorDocument(value), `${template.label} can be published`);
+    scope.release();
+  }
+});
+
+test('a new chapter is the page shown, also when it is the scape\'s first new page', () => {
+  const { scope } = fixture(4, 7);
+  scope.editPages('chapter', [0, 'Works'], scope.getGeneration());
+  assert.equal(scope.getPage(), 1);
+  assert.equal(scope.getPages()[1].chapter, 'Works');
+  scope.applyStarter('explorer', scope.getGeneration());
+  assert.equal(scope.getScape().pages[0].placements.length, 4, 'the landing keeps its cells');
+  assert.equal(scope.getScape().pages[1].placements.length, 5);
+  scope.release();
+});
+
 function inside(value, id, cellId) {
   const frame = compositionModuleWindow(value, id), cell = compositionModuleWindow(value, cellId);
   return frame.left >= cell.left - 0.5 && frame.top >= cell.top - 0.5

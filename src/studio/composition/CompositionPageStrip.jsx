@@ -1,7 +1,8 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BookPlus, Copy, Plus, Trash2, X } from 'lucide-react';
 import { compositionPages, compositionChapters, chapterOfPage, PAGE_LIMIT, CHAPTER_PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT,
   PAGE_DURATION } from './compositionPages.js';
+import { CHAPTER_TEMPLATES } from './compositionStarters.js';
 import './compositionPageStrip.css';
 
 // A small drawing of one page: where its cells sit, in their own colours.
@@ -57,6 +58,29 @@ function ChapterHeading({ page, index, first, disabled, run }) {
       onBlur={event => commit(event.currentTarget)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
     {!first && <button type="button" disabled={disabled} aria-label={`Join chapter ${page.chapter} to the one before`}
       title="Join this chapter to the one before it" onClick={() => run('settings', [index, { chapter: null }])}><X aria-hidden="true" /></button>}
+  </div>;
+}
+
+// A new chapter starts from a template: what a visitor finds behind its tile.
+function NewChapter({ disabled, onAdd }) {
+  const [open, setOpen] = useState(false), root = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = event => { if (!root.current?.contains(event.target)) setOpen(false); };
+    const escape = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  const choose = template => { setOpen(false); onAdd(template); };
+  return <div className="composition-chapter-new" ref={root}>
+    <button type="button" className="composition-chapter-add" disabled={disabled} aria-expanded={open} aria-haspopup="menu"
+      title="Add a chapter after the chapter you are editing: a tile on the landing can open it"
+      onClick={() => setOpen(value => !value)}><BookPlus aria-hidden="true" />Chapter</button>
+    {open && <div className="composition-chapter-templates" role="menu" aria-label="Start the chapter from">
+      {CHAPTER_TEMPLATES.filter(template => template.id !== 'landing').map(template => <button key={template.id} type="button" role="menuitem"
+        title={template.description} onClick={() => choose(template.id)}>{template.label}</button>)}
+      <button type="button" role="menuitem" title="One empty cell, to divide as you like" onClick={() => choose(null)}>Empty</button>
+    </div>}
   </div>;
 }
 
@@ -118,8 +142,11 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
         {add(index)}
       </li>)}
     </ol>
-    <button type="button" className="composition-chapter-add" disabled={disabled || pages.length >= PAGE_LIMIT}
-      title="Add a chapter after the chapter you are editing: a tile on the landing can open it"
-      onClick={() => run('chapter', [current])}><BookPlus aria-hidden="true" />Chapter</button>
+    <NewChapter disabled={disabled || pages.length >= PAGE_LIMIT} onAdd={template => {
+      const name = CHAPTER_TEMPLATES.find(item => item.id === template)?.label;
+      if (!run('chapter', [current, name])) return;
+      if (!template) return;
+      try { store.applyStarter(template, store.getGeneration()); } catch (failure) { onError(failure.message); }
+    }} />
   </nav>;
 }

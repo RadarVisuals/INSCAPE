@@ -8,16 +8,16 @@ import CommittedColourControls, { CommittedOpacityControl } from '../colour/Comm
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
-import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
+import { COMPOSITION_STARTERS, CHAPTER_TEMPLATES, starterLayout } from './compositionStarters.js';
 
 // A small picture of a ready-made start: its page colour and its tiles.
 function StarterSketch({ starter }) {
   const { rectangles } = starterLayout(starter);
   return <svg aria-hidden="true" viewBox={`0 0 ${starter.width} ${starter.height}`}>
-    <rect width={starter.width} height={starter.height} fill={starter.page.backgroundColor} />
+    <rect width={starter.width} height={starter.height} fill={starter.page?.backgroundColor || '#0e0e10'} />
     {rectangles.map((r, index) => {
       const [, , , , role, , color] = starter.cells[index];
-      const fill = role === 'card' ? '#8a8a8a' : role === 'empty' ? 'none' : color;
+      const fill = { card: '#8a8a8a', index: '#5c5c64', details: '#3a3a42', empty: 'none' }[role] ?? color;
       return <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={starter.radius} fill={fill}
         stroke={role === 'empty' ? '#8a8a8a' : 'none'} strokeWidth={6} strokeDasharray={role === 'empty' ? '24 18' : undefined} />;
     })}
@@ -239,21 +239,25 @@ function PageStyle({ settings, change, blocked }) {
   </fieldset>;
 }
 // Templates replace the layout. The works already placed move along.
+// The chapter templates lay out one page of a Profile page's chapter.
 function Templates({ composition, blocked, applyStarter }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
-  const starter = COMPOSITION_STARTERS.find(item => item.id === starterId);
+  const starter = [...COMPOSITION_STARTERS, ...CHAPTER_TEMPLATES].find(item => item.id === starterId);
+  const choices = list => <div className="composition-bento-starters">{list.map(item => <button key={item.id} type="button"
+    className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
+    onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
+    <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>;
   return <form onSubmit={event => {
     event.preventDefault();
     try { applyStarter(starter.id); setStarterId(null); setError(''); }
     catch (failure) { setError(failure.message); }
   }}>
     <fieldset disabled={blocked}><legend>Templates</legend>
-      <div className="composition-bento-starters">{COMPOSITION_STARTERS.map(item => <button key={item.id} type="button"
-        className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
-        onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
-        <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
+      {choices(COMPOSITION_STARTERS)}
+      <p className="composition-bento-starter-heading">For a chapter</p>
+      {choices(CHAPTER_TEMPLATES)}
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout; your works move along.' : ''} Your page color and font change with it.</p>}
+        ? 'It replaces the current layout; your works move along.' : ''}{starter.chapter ? '' : ' Your page color and font change with it.'}</p>}
       {error && <p role="alert">{error}</p>}
       {starter && <Control type="submit" data-primary>Use {starter.label}</Control>}
     </fieldset>

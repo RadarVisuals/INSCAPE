@@ -92,3 +92,13 @@
 .composition-explore-return svg { width: 15px; height: 15px; }
 /* A detail of a work explored on the page shows it can be turned to. */
 .composition-cell-open[data-detail] { cursor: zoom-in; }
+/* The index: the chapters of the Profile page as words. */
+.composition-chapter-index { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 48px; overflow: auto; transform-origin: 0 0; }
+.composition-chapter-index ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.composition-chapter-index :is(button, .composition-chapter-index-name) {
+  display: flex; align-items: baseline; gap: 18px; padding: 4px 0; border: 0; background: none; color: inherit;
+  font: inherit; font-size: 44px; line-height: 1.1; text-align: left; letter-spacing: -.01em;
+}
+.composition-chapter-index button { cursor: pointer; opacity: .62; transition: opacity .2s; }
+.composition-chapter-index button:is(:hover, :focus-visible, [aria-current]) { opacity: 1; outline: none; }
+.composition-chapter-index span[aria-hidden] { font-size: 15px; letter-spacing: .08em; opacity: .55; font-variant-numeric: tabular-nums; }

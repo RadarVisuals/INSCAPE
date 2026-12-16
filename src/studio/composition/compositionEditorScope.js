@@ -222,7 +222,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!underlying.commitFullOperation(next, { expectedGeneration, historyLabel: labels[action] }))
         throw new Error('The change could not be saved. Your saved work is unchanged.');
       const [index, to] = args, count = next.pages.length;
-      const added = next.pages.findIndex(page => !before.includes(page.id));
+      // The first page of a scape without pages gets its id here too; the new page comes after it.
+      const added = next.pages.findLastIndex(page => !before.includes(page.id));
       const shown = { add: added, chapter: added, duplicate: added, remove: Math.min(index, count - 1), move: to, settings: index }[action];
       editingCell = null;
       underlying.setPage(shown);
