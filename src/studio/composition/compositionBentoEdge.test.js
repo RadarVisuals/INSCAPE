@@ -26,21 +26,6 @@ function closed(value) {
   assert.equal(total, (width - padding * 2 + gap) * (height - padding * 2 + gap));
 }
 
-test('adding a column grows the Grid and leaves every existing cell as it was, in one Undo', () => {
-  const { scope, edit } = fixture(2, 2), before = structuredClone(scope.getComposition());
-  const { gap, padding } = compositionBentoSettings(before);
-  edit('addStrip', 'left', 'shape:new');
-  const after = scope.getComposition(), added = compositionModuleWindow(after, 'shape:new');
-  for (const [id, frame] of Object.entries(frames(before))) assert.deepEqual(compositionModuleWindow(after, id), frame);
-  assert.equal(after.canvas.area.width, before.canvas.area.width + added.width + gap);
-  assert.equal(added.left, after.canvas.area.left + padding);
-  assert.equal(added.height, before.canvas.area.height - 2 * padding);
-  closed(after);
-  edit('addStrip', 'bottom', 'shape:row'); closed(scope.getComposition());
-  assert.ok(scope.undo()); assert.ok(scope.undo()); assert.deepEqual(scope.getComposition(), before);
-  scope.release();
-});
-
 test('moving a full-height column to the other edge keeps the Grid size and shifts the rest', () => {
   const { scope, edit } = fixture(3, 1), before = scope.getComposition();
   const [first, second, third] = before.cells.map(cell => cell.id), old = frames(before);
@@ -55,15 +40,15 @@ test('moving a full-height column to the other edge keeps the Grid size and shif
   scope.release();
 });
 
-test('moving a smaller cell to an edge lets its neighbours fill its place and grows the Grid', () => {
+test('moving a smaller cell to an edge lets its neighbours fill its place and keeps the page size', () => {
   const { scope, edit } = fixture(2, 2), before = scope.getComposition();
-  const id = before.cells[0].id, old = compositionModuleWindow(before, id);
+  const id = before.cells[0].id;
   edit('moveCellToEdge', id, 'right');
   const after = scope.getComposition(), moved = compositionModuleWindow(after, id);
   const { padding } = compositionBentoSettings(after);
-  assert.equal(moved.width, old.width);
   assert.equal(moved.height, after.canvas.area.height - 2 * padding);
-  assert.ok(after.canvas.area.width > before.canvas.area.width);
+  assert.equal(moved.left + moved.width, after.canvas.area.left + after.canvas.area.width - padding);
+  assert.deepEqual(after.canvas.area, before.canvas.area);
   closed(after);
   scope.release();
 });
@@ -109,17 +94,3 @@ test('a small image never stops a line: it shrinks to its minimum and the cell g
   scope.release();
 });
 
-test('shrinking the Grid keeps a thin cell at its size while the others shrink on', () => {
-  const { scope, edit } = fixture(1, 2), value = scope.getComposition();
-  const [top, bottom] = value.cells.map(cell => cell.id), frame = compositionModuleWindow(value, top);
-  edit('resizeCell', top, 's', 0, 24 - frame.height);
-  const thin = compositionModuleWindow(scope.getComposition(), top);
-  assert.equal(thin.height, 24);
-  const before = scope.getComposition(), height = before.canvas.area.height;
-  edit('resizeFrame', 's', 0, -Math.round(height * .6));
-  const after = scope.getComposition();
-  assert.equal(compositionModuleWindow(after, top).height, 24);
-  assert.ok(compositionModuleWindow(after, bottom).height < compositionModuleWindow(before, bottom).height * .5);
-  closed(after);
-  scope.release();
-});

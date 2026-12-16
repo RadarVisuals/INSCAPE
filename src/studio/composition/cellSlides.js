@@ -39,9 +39,9 @@ export function editCellSlides(value, id, action, argument, memberId) {
   } else if (action === 'remove') {
     // Removes one page (the last when none is named) from the cell and its linked cells, once it is empty in each.
     const index = argument ?? slideCount(cell) - 1;
-    if (!cell.slides || !Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available page.');
+    if (!cell.slides || !Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available slide.');
     const holds = item => item.members.some(member => slideOf(item, member) === index);
-    if (peers.some(holds)) throw Error('Delete the works on this page first, in each linked cell.');
+    if (peers.some(holds)) throw Error('Delete the works on this slide first, in each linked cell.');
     cells = value.cells.map(item => {
       if (!peers.includes(item)) return item;
       const { slides, swipeLink, swipeDirection, ...base } = item;

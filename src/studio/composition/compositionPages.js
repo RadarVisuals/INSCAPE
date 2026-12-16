@@ -1,0 +1,281 @@
+import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells } from './compositionEditorDocument.js';
+import { artworkLayers, layerMembers } from '../saving/domain/artworkLayers.js';
+import { pruneCompositionArrangement } from './compositionArrangement.js';
+import { exact } from '../text/domain/article.js';
+import { canvasArea } from '../saving/domain/canvasArea.js';
+import { compositionBentoSettings, scaleCompositionBento } from './compositionBento.js';
+
+// A bento scape is a set of cells with content, shown one page at a time.
+// Every page is the same fixed frame; a page places some of the scape's cells
+// on it. A cell placed on two pages is the same cell: between those pages it
+// travels to its new place instead of being replaced.
+//
+// The cells' own records keep the geometry of the page they were last edited
+// on (their "home"); a page stores where each of its cells sits. A scape
+// without `pages` is one page: the cells exactly as the canvas has them.
+export const PAGE_SIZE = Object.freeze({ width: 1600, height: 1000 });
+export const PAGE_AREA = Object.freeze({ left: 0, top: 0, ...PAGE_SIZE });
+export const PAGE_LIMIT = 12;
+export const PAGE_CELL_LIMIT = 16;
+export const PAGE_NAME_LIMIT = 40;
+
+const RECORD_KEYS = ['shapes', 'imageModules', 'texts'];
+const PAGE_ID = /^page:[A-Za-z0-9_-]{1,80}$/u;
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+const validFrame = frame => exact(frame, ['left', 'top', 'width', 'height'])
+  && number(frame.left, -16384, 16384) && number(frame.top, -16384, 16384)
+  && number(frame.width, 1, 16384) && number(frame.height, 1, 16384);
+const recordIds = value => RECORD_KEYS.flatMap(key => (value[key] || []).map(item => item.id));
+const groupOf = cell => [cell.id, ...cell.members];
+
+export const newPageId = () => 'page:' + globalThis.crypto.randomUUID();
+
+function placementOf(value, cell) {
+  const frame = compositionModuleWindow(value, cell.id);
+  return { cellId: cell.id, frame: { ...frame }, ...(cell.radius ? { radius: cell.radius } : {}) };
+}
+
+// The pages of a scape. Without saved pages, the scape is its first page.
+export function compositionPages(value) {
+  if (Array.isArray(value?.pages)) return value.pages;
+  return [{ id: 'page:1', placements: (value?.cells || []).filter(cell => compositionModuleWindow(value, cell.id))
+    .map(cell => placementOf(value, cell)) }];
+}
+
+export const compositionPageCount = value => compositionPages(value).length;
+
+export function validCompositionPages(pages, cells) {
+  if (!Array.isArray(pages) || pages.length < 1 || pages.length > PAGE_LIMIT) return false;
+  const cellIds = new Set(cells.map(cell => cell.id)), pageIds = new Set();
+  return pages.every(page => {
+    if (!exact(page, ['id', 'placements'], ['name']) || typeof page.id !== 'string' || !PAGE_ID.test(page.id)
+      || pageIds.has(page.id) || !Array.isArray(page.placements) || page.placements.length > PAGE_CELL_LIMIT) return false;
+    if (Object.hasOwn(page, 'name') && (typeof page.name !== 'string' || !page.name.trim()
+      || page.name.length > PAGE_NAME_LIMIT || /[\u0000-\u001f\u007f]/u.test(page.name))) return false;
+    pageIds.add(page.id);
+    const placed = new Set();
+    return page.placements.every(item => {
+      if (!exact(item, ['cellId', 'frame'], ['radius']) || !cellIds.has(item.cellId) || placed.has(item.cellId)
+        || !validFrame(item.frame) || Object.hasOwn(item, 'radius') && !number(item.radius, 0, 160)) return false;
+      placed.add(item.cellId);
+      return true;
+    });
+  });
+}
+
+// Keep only placements of cells that still exist; a page may become empty.
+export function prunePagePlacements(pages, cellIds) {
+  const ids = new Set(cellIds);
+  return pages.map(page => ({ ...page, placements: page.placements.filter(item => ids.has(item.cellId)) }));
+}
+
+function withoutIds(value, hidden) {
+  const records = Object.fromEntries(RECORD_KEYS.map(key => [key, (value[key] || []).filter(item => !hidden.has(item.id))]));
+  const canvas = { ...value.canvas };
+  for (const key of RECORD_KEYS) if (canvas[key]) canvas[key] = canvas[key].filter(item => !hidden.has(item.id));
+  if (canvas.lockedLayerIds) {
+    canvas.lockedLayerIds = canvas.lockedLayerIds.filter(id => !hidden.has(id));
+    if (!canvas.lockedLayerIds.length) delete canvas.lockedLayerIds;
+  }
+  const layers = Array.isArray(value.artworkLayers) ? value.artworkLayers.flatMap(layer => {
+    if (typeof layer === 'string') return hidden.has(layer) ? [] : [layer];
+    const children = layer.children.filter(id => !hidden.has(id));
+    return children.length ? [{ ...layer, children }] : [];
+  }) : value.artworkLayers;
+  return { ...value, ...records, canvas, ...(layers ? { artworkLayers: layers } : {}) };
+}
+
+// One page as an ordinary single-page scape: only its cells, at their places
+// on this page, with their contents carried along. The editor and the
+// visitor's page both read this.
+export function compositionPageDocument(value, index) {
+  if (!Array.isArray(value?.pages)) return value;
+  const page = value.pages[Math.max(0, Math.min(index, value.pages.length - 1))];
+  const placed = new Map(page.placements.map(item => [item.cellId, item]));
+  const hiddenCells = value.cells.filter(cell => !placed.has(cell.id));
+  const hidden = new Set(hiddenCells.flatMap(groupOf));
+  const { pages: _pages, ...rest } = value;
+  const cells = value.cells.filter(cell => placed.has(cell.id));
+  let pruned = { ...withoutIds(rest, hidden), cells };
+  if (value.arrangement) pruned.arrangement = pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id));
+  if (value.links) pruned.links = value.links.filter(link => cells.some(cell => cell.content === link.id));
+  pruned.canvas = { ...pruned.canvas, area: { ...PAGE_AREA } };
+  let next = pruned;
+  for (const cell of cells) {
+    const { frame } = placed.get(cell.id);
+    if (!same(compositionModuleWindow(next, cell.id), frame)) next = withCompositionModuleWindow(next, cell.id, frame);
+  }
+  next = { ...next, cells: next.cells.map(cell => {
+    const radius = placed.get(cell.id).radius || 0;
+    const { radius: _radius, ...withoutRadius } = cell;
+    return radius ? { ...withoutRadius, radius } : withoutRadius;
+  }) };
+  // The contents follow their cell to its place on this page.
+  return next === pruned ? next : reconcileCompositionCells(pruned, next, { resizeContents: true, moveContents: true });
+}
+
+// Ids of the cell groups that changed between two versions of a page.
+function changedGroups(before, after) {
+  const signature = (value, cell) => JSON.stringify([
+    { ...cell, radius: undefined },
+    ...groupOf(cell).flatMap(id => RECORD_KEYS.map(key => [
+      value[key]?.find(item => item.id === id),
+      value.canvas[key]?.find(item => item.id === id),
+    ])),
+  ]);
+  const previous = new Map(before.cells.map(cell => [cell.id, cell]));
+  return new Set(after.cells.filter(cell => !previous.has(cell.id)
+    || signature(before, previous.get(cell.id)) !== signature(after, cell)).flatMap(groupOf));
+}
+
+function mergeLayers(full, viewIds, after) {
+  const own = layer => layerMembers(layer).some(id => viewIds.has(id));
+  const next = [], afterLayers = artworkLayers(after);
+  let inserted = false;
+  for (const layer of artworkLayers(full)) {
+    if (!own(layer)) { next.push(layer); continue; }
+    if (!inserted) { next.push(...afterLayers); inserted = true; }
+    // A block shared with other pages keeps its other members in place.
+    if (typeof layer !== 'string') next.push(...layer.children.filter(id => !viewIds.has(id)));
+  }
+  if (!inserted) next.push(...afterLayers);
+  return next;
+}
+
+// Write an edited page back into the whole scape. `before` is the page as the
+// editor received it, `after` the page after the edit. Cells that changed
+// take this page's geometry as their home; cells removed from this page stay
+// in the scape while another page still shows them.
+export function mergeCompositionPage(full, index, before, after) {
+  if (!Array.isArray(full?.pages)) return after;
+  const page = full.pages[index];
+  if (!page) throw new Error('This page is no longer available.');
+  const elsewhere = new Set(full.pages.filter((_, i) => i !== index).flatMap(item => item.placements.map(p => p.cellId)));
+  const afterCells = new Map(after.cells.map(cell => [cell.id, cell]));
+  const beforeCells = new Set(before.cells.map(cell => cell.id));
+  const beforeIds = new Set(recordIds(before)), afterIds = new Set(recordIds(after));
+  const write = changedGroups(before, after);
+  const owned = new Set(after.cells.flatMap(groupOf));
+  // Loose layers (not in a cell) belong to every page.
+  for (const id of afterIds) {
+    if (owned.has(id) || write.has(id)) continue;
+    const key = RECORD_KEYS.find(name => after[name]?.some(item => item.id === id));
+    const record = value => value[key]?.find(item => item.id === id), placed = value => value.canvas[key]?.find(item => item.id === id);
+    if (!beforeIds.has(id) || !same(record(before), record(after)) || !same(placed(before), placed(after))) write.add(id);
+  }
+  // What a cell kept on another page still holds stays, even when this page let go of it.
+  const kept = new Set(full.cells.filter(cell => !afterCells.has(cell.id) && elsewhere.has(cell.id)).flatMap(groupOf));
+  const removed = new Set([...beforeIds].filter(id => !afterIds.has(id) && !kept.has(id)));
+  const mergeList = (fullList = [], afterList = []) => {
+    const present = new Set(fullList.map(item => item.id));
+    return [...fullList.filter(item => !removed.has(item.id))
+      .map(item => write.has(item.id) ? afterList.find(other => other.id === item.id) || item : item),
+    ...afterList.filter(item => write.has(item.id) && !present.has(item.id))];
+  };
+  const records = Object.fromEntries(RECORD_KEYS.map(key => [key, mergeList(full[key], after[key])]));
+  const canvas = { ...full.canvas, ...after.canvas, area: full.canvas.area ?? after.canvas.area };
+  for (const key of RECORD_KEYS) {
+    const list = mergeList(full.canvas[key], after.canvas[key]);
+    if (list.length || full.canvas[key] || after.canvas[key]) canvas[key] = list;
+  }
+  const lockedHidden = (full.canvas.lockedLayerIds || []).filter(id => !beforeIds.has(id) && !removed.has(id));
+  const locked = [...new Set([...lockedHidden, ...(after.canvas.lockedLayerIds || [])])];
+  if (locked.length) canvas.lockedLayerIds = locked; else delete canvas.lockedLayerIds;
+  const fullCells = new Map(full.cells.map(cell => [cell.id, cell]));
+  const cells = [...full.cells.flatMap(cell => {
+    if (afterCells.has(cell.id)) {
+      const edited = afterCells.get(cell.id), { radius: _radius, ...rest } = edited;
+      return [cell.radius ? { ...rest, radius: cell.radius } : rest];
+    }
+    return beforeCells.has(cell.id) && !elsewhere.has(cell.id) ? [] : [cell];
+  }), ...after.cells.filter(cell => !fullCells.has(cell.id))];
+  const cellIds = cells.map(cell => cell.id);
+  const placements = after.cells.map(cell => ({ cellId: cell.id, frame: { ...compositionModuleWindow(after, cell.id) },
+    ...(cell.radius ? { radius: cell.radius } : {}) }));
+  const pages = prunePagePlacements(full.pages.map((item, i) => i === index ? { ...item, placements } : item), cellIds);
+  // Layers this page now owns, or let go of for good, take the page's order.
+  const viewIds = new Set([...afterIds, ...removed]);
+  const { pages: _pages, ...base } = after;
+  const merged = { ...full, ...base, ...records, canvas, cells, pages,
+    artworkLayers: mergeLayers(full, viewIds, after).flatMap(layer => typeof layer === 'string'
+      ? removed.has(layer) ? [] : [layer]
+      : (children => children.length ? [{ ...layer, children }] : [])(layer.children.filter(id => !removed.has(id)))) };
+  const pageCells = new Set(after.cells.map(cell => cell.id));
+  const groups = [...(full.arrangement?.groups || []).filter(group => group.members.every(id => !pageCells.has(id) && !beforeCells.has(id))),
+    ...(after.arrangement?.groups || [])];
+  if (full.arrangement || after.arrangement) merged.arrangement = pruneCompositionArrangement({ groups }, cellIds);
+  const links = [...(after.links || []), ...(full.links || []).filter(link => !after.links?.some(item => item.id === link.id))]
+    .filter(link => cells.some(cell => cell.content === link.id));
+  if (links.length) merged.links = links; else delete merged.links;
+  return merged;
+}
+
+// The scape's first page, saved: every later page starts from it. A scape
+// made at another size first scales into the page frame.
+function withPages(value) {
+  if (Array.isArray(value.pages)) return value;
+  const area = canvasArea(value.canvas);
+  let sized = value;
+  if (!same(area, PAGE_AREA)) {
+    const { gap, padding } = compositionBentoSettings(value);
+    sized = value.cells.length ? scaleCompositionBento(value, { ...PAGE_AREA }, padding, gap)
+      : { ...value, canvas: { ...value.canvas, area: { ...PAGE_AREA } } };
+  }
+  return { ...sized, pages: compositionPages(sized).map(page => ({ ...page, id: newPageId() })) };
+}
+
+export function duplicateCompositionPage(value, index, id = newPageId()) {
+  const paged = withPages(value), pages = paged.pages;
+  if (pages.length >= PAGE_LIMIT) throw new Error(`A scape has at most ${PAGE_LIMIT} pages.`);
+  const source = pages[index];
+  if (!source) throw new Error('This page is no longer available.');
+  const copy = { id, placements: structuredClone(source.placements) };
+  return { ...paged, pages: [...pages.slice(0, index + 1), copy, ...pages.slice(index + 1)] };
+}
+
+// A new page holds one empty cell over the whole frame, ready to split.
+export function addCompositionPage(value, index, { pageId = newPageId(), cellId = 'shape:' + globalThis.crypto.randomUUID() } = {}) {
+  const paged = withPages(value), pages = paged.pages;
+  if (pages.length >= PAGE_LIMIT) throw new Error(`A scape has at most ${PAGE_LIMIT} pages.`);
+  const padding = value.bento?.padding ?? 0;
+  const frame = { left: padding, top: padding, width: PAGE_SIZE.width - padding * 2, height: PAGE_SIZE.height - padding * 2 };
+  const source = value.cells[0], appearance = value.shapes.find(shape => shape.id === source?.id);
+  const shape = { ...(appearance || { color: '#808080', opacity: 0.25, visibility: 'PUBLIC' }), id: cellId,
+    name: 'Cell ' + (value.cells.length + 1) };
+  delete shape.grain;
+  const cell = { id: cellId, members: [], mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
+  const page = { id: pageId, placements: [{ cellId, frame, ...(source?.radius ? { radius: source.radius } : {}) }] };
+  return { ...paged, shapes: [...paged.shapes, shape], cells: [...paged.cells, cell],
+    canvas: { ...paged.canvas, shapes: [...(paged.canvas.shapes || []), { id: cellId, open: true, frame }] },
+    ...(Array.isArray(paged.artworkLayers) ? { artworkLayers: [...paged.artworkLayers, cellId] } : {}),
+    pages: [...pages.slice(0, index + 1), page, ...pages.slice(index + 1)] };
+}
+
+// Removing a page removes the cells only it showed, with their contents.
+export function deleteCompositionPage(value, index) {
+  const pages = compositionPages(value);
+  if (pages.length <= 1) throw new Error('A scape keeps at least one page.');
+  if (!pages[index]) throw new Error('This page is no longer available.');
+  const rest = pages.filter((_, i) => i !== index);
+  const shown = new Set(rest.flatMap(page => page.placements.map(item => item.cellId)));
+  const gone = value.cells.filter(cell => !shown.has(cell.id));
+  const hidden = new Set(gone.flatMap(groupOf));
+  const pruned = withoutIds(value, hidden);
+  const cells = value.cells.filter(cell => shown.has(cell.id));
+  const next = { ...pruned, cells, pages: rest };
+  if (value.arrangement) next.arrangement = pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id));
+  if (value.links) {
+    next.links = value.links.filter(link => cells.some(cell => cell.content === link.id));
+    if (!next.links.length) delete next.links;
+  }
+  return next;
+}
+
+export function moveCompositionPage(value, from, to) {
+  const pages = [...withPages(value).pages];
+  if (!pages[from] || to < 0 || to >= pages.length) throw new Error('This page is no longer available.');
+  const [page] = pages.splice(from, 1);
+  pages.splice(to, 0, page);
+  return { ...withPages(value), pages };
+}

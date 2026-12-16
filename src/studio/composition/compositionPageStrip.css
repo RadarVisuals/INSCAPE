@@ -1,0 +1,40 @@
+/* The page strip sits on the left of the canvas, like slides in a deck. */
+.composition-page-strip {
+  position: fixed; z-index: 80; left: calc(var(--space-left-dock-width, 0px) + 8px); top: calc(var(--page-strip-top, 64px) + 12px); bottom: 88px;
+  width: 132px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  pointer-events: auto; color: var(--tactile-ink, #ececef);
+}
+.composition-page-strip ol { display: grid; gap: 0; margin: 0; padding: 4px; list-style: none; }
+.composition-page { position: relative; border-radius: 8px; }
+.composition-page-select {
+  display: grid; grid-template-columns: 16px 1fr; align-items: start; gap: 6px; width: 100%;
+  padding: 4px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; text-align: left;
+}
+.composition-page-number { font-size: 11px; font-weight: 500; line-height: 1; opacity: .6; padding-top: 2px; text-align: right; }
+.composition-page-thumbnail {
+  display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 3px; color: #ececef;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .12);
+}
+.composition-page[data-current] .composition-page-thumbnail { box-shadow: 0 0 0 2px var(--inscape-accent, #e8833a); }
+.composition-page[data-current] .composition-page-number { opacity: 1; }
+.composition-page-select:focus-visible { outline: 2px solid var(--inscape-accent, #e8833a); outline-offset: 1px; }
+.composition-page-actions {
+  position: absolute; right: 8px; bottom: 8px; display: flex; gap: 2px; opacity: 0; transition: opacity .12s;
+}
+.composition-page:hover .composition-page-actions, .composition-page:focus-within .composition-page-actions { opacity: 1; }
+.composition-page-actions button, .composition-page-add {
+  display: grid; place-items: center; padding: 0; border: 0; color: #ececef; cursor: pointer;
+}
+.composition-page-actions button { width: 22px; height: 22px; border-radius: 5px; background: rgb(18 18 22 / .82); }
+.composition-page-actions button:hover { background: rgb(40 40 46 / .95); }
+.composition-page-actions svg { width: 13px; height: 13px; }
+.composition-page-add {
+  width: calc(100% - 22px); height: 14px; margin-left: 22px; border-radius: 4px; background: transparent; opacity: 0;
+  transition: opacity .12s;
+}
+.composition-page-strip li:hover .composition-page-add, .composition-page-add:focus-visible,
+.composition-page-strip li:last-child .composition-page-add { opacity: .7; }
+.composition-page-add:hover { opacity: 1; background: rgb(255 255 255 / .08); }
+.composition-page-add svg { width: 12px; height: 12px; }
+.composition-page-strip li[data-drop-target] .composition-page { box-shadow: 0 -2px 0 var(--inscape-accent, #e8833a); }
+.composition-page-strip button:disabled { cursor: default; opacity: .3; }

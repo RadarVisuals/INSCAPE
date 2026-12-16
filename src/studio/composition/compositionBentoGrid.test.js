@@ -37,19 +37,6 @@ test('splitting halves a cell, keeps the grid closed and the canvas size, in one
   scope.release();
 });
 
-test('resizing the whole Grid scales every cell and its contents instead of adding empty space', () => {
-  const { scope, edit } = fixture(), before = structuredClone(scope.getComposition()), id = before.cells[0].id;
-  const target = { ...scope, commitCompletedOperation: (candidate, options) => scope.commitInCell(id, candidate, options) };
-  const text = addTextModule(target, profile, { frame: compositionModuleWindow(before, id), cellId: id });
-  edit('resizeFrame', 'e', 480, 0);
-  const after = scope.getComposition(); closed(after);
-  assert.equal(after.canvas.area.width, before.canvas.area.width + 480);
-  const cell = compositionModuleWindow(after, id), words = compositionModuleWindow(after, text);
-  assert.ok(cell.width > compositionModuleWindow(before, id).width, 'cells take the new room');
-  assert.ok(words.left >= cell.left && words.left + words.width <= cell.left + cell.width, 'contents stay inside');
-  scope.release();
-});
-
 test('only shared sides can be dragged; an outer side explains itself', () => {
   const { scope, edit } = fixture(1, 2), [top, bottom] = scope.getCells().map(cell => cell.id);
   assert.deepEqual(compositionCellResizableSides(scope.getComposition(), top), ['s']);

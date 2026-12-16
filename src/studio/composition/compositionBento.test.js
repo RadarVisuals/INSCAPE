@@ -1055,5 +1055,5 @@ test('any empty page can be removed, and the pages after it move up', async () =
   const withoutFirst = editCellSlides(captioned, id, 'remove', 0).cells[0];
   assert.deepEqual(withoutFirst.captions, ['Middle', 'Last']);
   assert.equal('slides' in editCellSlides(editCellSlides(draft, id, 'add'), id, 'remove', 0).cells[0], false, 'one page left is a plain cell');
-  assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available page/);
+  assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available slide/);
 });

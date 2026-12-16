@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStudioComposition } from '../saving/domain/studioComposition.js';
+import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
+import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
+  deleteCompositionPage, moveCompositionPage } from './compositionPages.js';
+import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
+import { swapCompositionBentoCells } from './compositionBentoGrid.js';
+
+const ids = { page: n => `page:test-${n}`, cell: n => `shape:00000000-0000-4000-8000-00000000000${n}` };
+const starter = () => createStudioComposition('photographer');
+
+test('a scape without pages is its own first page', () => {
+  const value = starter();
+  assert.equal(compositionPages(value).length, 1);
+  assert.equal(compositionPages(value)[0].placements.length, value.cells.length);
+  assert.equal(compositionPageDocument(value, 0), value);
+});
+
+test('duplicating a page shares its cells, and moving a cell on the copy leaves the original', () => {
+  const value = duplicateCompositionPage(starter(), 0, ids.page(2));
+  assert.ok(validCompositionArtwork(value));
+  assert.equal(value.pages.length, 2);
+  const [first, second] = value.cells;
+  const before = compositionPageDocument(value, 1);
+  const after = reconcileCompositionCells(before, swapCompositionBentoCells(before, first.id, second.id), { moveContents: true });
+  const merged = mergeCompositionPage(value, 1, before, after);
+  assert.ok(validCompositionArtwork(merged));
+  // The same cells, in other places on page 2 only.
+  assert.equal(merged.cells.length, value.cells.length);
+  assert.deepEqual(merged.pages[0].placements, value.pages[0].placements);
+  const frame = (page, id) => merged.pages[page].placements.find(item => item.cellId === id).frame;
+  assert.notDeepEqual(frame(1, first.id), frame(0, first.id));
+  // Each page reads back with its own frames.
+  assert.deepEqual(compositionModuleWindow(compositionPageDocument(merged, 0), first.id), frame(0, first.id));
+  assert.deepEqual(compositionModuleWindow(compositionPageDocument(merged, 1), first.id), frame(1, first.id));
+});
+
+test('a new page brings one empty cell; deleting it removes only that cell', () => {
+  const value = addCompositionPage(starter(), 0, { pageId: ids.page(2), cellId: ids.cell(9) });
+  assert.ok(validCompositionArtwork(value));
+  assert.equal(value.cells.length, starter().cells.length + 1);
+  const page = compositionPageDocument(value, 1);
+  assert.deepEqual(page.cells.map(cell => cell.id), [ids.cell(9)]);
+  const removed = deleteCompositionPage(value, 1);
+  assert.ok(validCompositionArtwork(removed));
+  assert.equal(removed.cells.length, starter().cells.length);
+  assert.ok(!removed.shapes.some(shape => shape.id === ids.cell(9)));
+  assert.throws(() => deleteCompositionPage(removed, 0), /at least one page/);
+});
+
+test('removing a shared cell from one page keeps it on the other', () => {
+  const value = duplicateCompositionPage(starter(), 0, ids.page(2));
+  const target = value.cells[0];
+  const before = compositionPageDocument(value, 1);
+  const candidate = { ...before, cells: before.cells.filter(cell => cell.id !== target.id),
+    shapes: before.shapes.filter(shape => shape.id !== target.id),
+    canvas: { ...before.canvas, shapes: before.canvas.shapes.filter(shape => shape.id !== target.id) } };
+  const after = reconcileCompositionCells(before, reconcileArtworkLayers(before, candidate));
+  const merged = mergeCompositionPage(value, 1, before, after);
+  assert.ok(validCompositionArtwork(merged));
+  assert.ok(merged.cells.some(cell => cell.id === target.id));
+  assert.ok(merged.pages[0].placements.some(item => item.cellId === target.id));
+  assert.ok(!merged.pages[1].placements.some(item => item.cellId === target.id));
+});
+
+test('pages reorder and survive publication', () => {
+  let value = addCompositionPage(starter(), 0, { pageId: ids.page(2), cellId: ids.cell(9) });
+  value = moveCompositionPage(value, 1, 0);
+  assert.equal(value.pages[0].id, ids.page(2));
+  const published = projectCompositionEditorDocument(value);
+  assert.equal(published.pages.length, 2);
+  assert.ok(validCompositionArtwork(published, true));
+});

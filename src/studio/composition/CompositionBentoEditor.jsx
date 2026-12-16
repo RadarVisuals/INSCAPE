@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus } from 'lucide-react';
+import { Image, Type, Columns2, Rows2, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2 } from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -13,11 +13,9 @@ import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
 import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace, CAPTION_LIMIT } from './compositionEditorDocument.js';
 import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
-import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBentoGrid.js';
+import { compositionCellAt } from './compositionBentoGrid.js';
 import { compositionCellResizableSides } from './compositionCellSizing.js';
 import { createCompositionCellGesture } from './compositionCellGesture.js';
-import { BENTO_EDGES } from './compositionBentoEdge.js';
-import { furthestFitting, succeeds } from './furthestFitting.js';
 import { createCompositionCellDrawGesture } from './compositionCellDrawing.js';
 import { createCompositionNeighbourMotion } from './compositionNeighbourMotion.js';
 import { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
@@ -26,6 +24,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
+import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -45,22 +44,18 @@ const pageInk = page => {
   const ink = profileTileInk(null, page);
   return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
 };
-const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geometry.
-const BENTO_ADD_OUTSET = 40; // The add buttons sit beyond the resize handles.
-const BENTO_ADD_LABELS = { left: 'Add a column on the left', right: 'Add a column on the right',
-  top: 'Add a row at the top', bottom: 'Add a row at the bottom' };
-// A cell with pages steps through them; adding and linking pages lives in the Inspector.
-function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) {
+// A cell with slides steps through them; adding and linking slides lives in the Inspector.
+function CellSlideNavigation({ cell, disabled, positions, showSlide, onRemove }) {
   if (!cell.slides) return null;
   const count = slideCount(cell), index = slideIndex(cell, positions);
   const button = (label, Icon, onClick) => <button className="editor-object-toolbar-button" type="button"
     data-icon-only="true" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
     <Icon aria-hidden="true" /></button>;
   return <>
-    {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
+    {button('Previous slide', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
     <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
-    {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
-    {button(showingPageHolds(cell, positions) ? 'Remove this page and its works' : 'Remove this page', Trash2, () => onRemove(index))}
+    {button('Next slide', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
+    {button(showingPageHolds(cell, positions) ? 'Remove this slide and its works' : 'Remove this slide', Trash2, () => onRemove(index))}
   </>;
 }
 // A box on whole screen pixels that holds this one with a pixel to spare
@@ -109,11 +104,11 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
     </form>
   </EditorToolbarPopover>;
 }
-// An empty work cell, or an empty page of one, says how to fill it.
+// An empty work cell, or an empty slide of one, says how to fill it.
 function CellWorkHint({ composition, cell, positions }) {
   if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
-  const page = cell.slides ? `Page ${slideIndex(cell, positions) + 1} · ` : '';
+  const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
   const link = !cell.slides && isStarterLinkTile(name);
   return <span className="composition-bento-page-hint" aria-hidden="true">
@@ -130,31 +125,6 @@ export default function CompositionBentoEditor(props) {
   const context = useEditorCells();
   return context ? <BentoEditor key={context.store.getProfileAddress()} context={context} {...props} /> : null;
 }
-// The Grid size, typed in place. Enter or leaving the field applies it; the
-// cells scale along, just like dragging the Grid edge. Escape restores it.
-function BentoSizeField({ width, height, disabled, onCommit }) {
-  const [draft, setDraft] = useState(null);
-  const shown = draft || { width: String(width), height: String(height) };
-  const commit = () => {
-    if (!draft) return;
-    const size = { width: Number(draft.width), height: Number(draft.height) };
-    setDraft(null);
-    if (size.width !== width || size.height !== height) onCommit(size);
-  };
-  const keyDown = event => {
-    event.stopPropagation();
-    if (event.key === 'Enter') commit();
-    if (event.key === 'Escape') setDraft(null);
-  };
-  const field = (key, label) => <input className="composition-bento-dimension-input" type="text"
-    inputMode="numeric" aria-label={label} size={Math.max(1, shown[key].length)} value={shown[key]} disabled={disabled}
-    onChange={event => setDraft({ ...shown, [key]: event.target.value.replace(/\D/g, '') })}
-    onKeyDown={keyDown} onBlur={commit} onPointerDown={event => event.stopPropagation()} />;
-  return <span className="composition-bento-dimensions" aria-label="Grid dimensions">
-    {field('width', 'Grid width (px)')} &times; {field('height', 'Grid height (px)')} px
-  </span>;
-}
-
 function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpacing, disabled, navigation, flushLayout, library, libraryPreferences }) {
   const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
   const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
@@ -165,18 +135,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Cell whose swiping is being linked: the next cell clicked joins it.
   const snapHost = useRef(null), [snapGuides, setSnapGuides] = useState([]);
   const selectedId = view.selection.length === 1 ? view.selection[0] : null;
-  // Like a frame in Figma: the Grid shows its edge, size and handles only once
-  // its name is clicked. Selecting artwork, clicking elsewhere or Esc lets go.
-  const [frameSelected, setFrameSelected] = useState(false);
-  const hasSelection = view.selection.length > 0;
-  useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
-  useEffect(() => {
-    if (!frameSelected) return undefined;
-    const away = event => { if (!event.target.closest?.('.composition-bento-frame-handles, .composition-bento-frame-name, .composition-bento-add-strips')) setFrameSelected(false); };
-    const escape = event => { if (event.key === 'Escape') setFrameSelected(false); };
-    window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', escape);
-    return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', escape); };
-  }, [frameSelected]);
   const [neighbourMotion] = useState(createCompositionNeighbourMotion);
   useLayoutEffect(() => { neighbourMotion.paint(); }, [neighbourMotion, view.transforms]);
   useEffect(() => () => neighbourMotion.dispose(), [neighbourMotion]);
@@ -257,7 +215,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale }, scale, selectedId, gridSpacing)
         : cellId && createCompositionCellGesture(origin, cellId, edge, scale, gridSpacing,
           { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale });
-      let moved = false, accepted = false, unlock, proposal;
+      let accepted = false, unlock, proposal;
       if (cellId) { context.leaveCell(false); if (!drawing) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
       target.focus({ preventScroll: true }); gestureHost.current = target;
       const started = gestures.beginResize(event, {
@@ -266,18 +224,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           && store.getGeneration() === generation && !live.current.disabled,
         preview: (delta, bypass, push) => {
           try {
-            if (cellGesture) proposal = cellGesture(delta, !gridSnap || bypass, push);
-            else {
-              moved ||= Math.hypot(delta.x, delta.y) > 4;
-              if (!moved) return;
-              // The Grid stops growing or shrinking where every cell still fits,
-              // to the pixel, so the edge holds still past that point.
-              const reach = Math.max(1, Math.ceil(Math.max(Math.abs(delta.x), Math.abs(delta.y)) / scale));
-              const argsAt = pixels => [edge, delta.x / scale * pixels / reach, delta.y / scale * pixels / reach];
-              const fits = succeeds(pixels => resizeCompositionBentoFrame(origin, ...argsAt(pixels)));
-              const args = argsAt(furthestFitting(0, reach, fits));
-              proposal = { action: 'resizeFrame', args, next: resizeCompositionBentoFrame(origin, ...args), guides: [] };
-            }
+            proposal = cellGesture(delta, !gridSnap || bypass, push);
             if (!proposal) { setDrawingFrame(null); setSnapGuides([]); setAreaPreview(null); view.setTransforms(previous); return; }
             const { next, guides } = proposal;
             // Only a swap slides the other cell over. While resizing, every
@@ -336,13 +283,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     const id = addTextModule(cellStore(cellId), view.profileAddress, { frame: r, cellId },
       compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode));
     context.enterCell(cellId); view.selectArtwork(id);
-  });
-  // A new empty column or row grows the Grid; the other cells keep their size.
-  const addStrip = edge => perform(() => {
-    const id = 'shape:' + crypto.randomUUID();
-    run('addStrip', [edge, id]);
-    setFrameSelected(false);
-    view.selectArtwork(id);
   });
   const closeImage = () => { imageRequest.current = null; setImageCell(null); };
   const openImage = cellId => perform(() => {
@@ -490,31 +430,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             }} />)}
         </div>;
       })}
-      {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <button type="button" className="composition-bento-frame-name"
-        data-selected={frameSelected || undefined} aria-pressed={frameSelected} title="Select the Grid to resize it"
-        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
-        onPointerDown={event => event.stopPropagation()} onClick={() => { view.clearSelection(); setFrameSelected(true); }}>Grid</button>}
-      {frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
-        <BentoSizeField width={Math.round(area.width)} height={Math.round(area.height)} disabled={blocked}
-          onCommit={size => attempt(() => run('settings', [size]))} />
-        {['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button" className="composition-bento-frame-handle" data-edge={edge}
-          aria-label={'Resize canvas ' + { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' }[edge]}
-          title="Drag to resize Grid" onPointerDown={event => start(event, null, edge)}
-          onKeyDown={event => {
-            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || blocked) return;
-            event.preventDefault(); event.stopPropagation();
-            const step = event.shiftKey ? 10 : 1;
-            perform(() => run('resizeFrame', [edge, event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0, event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0]));
-          }} />)}
-      </div>}
-      {frameSelected && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing
-        && <div className="composition-bento-add-strips" style={project(area, BENTO_ADD_OUTSET)}>
-          {BENTO_EDGES.map(edge => <button key={edge} type="button" className="composition-bento-add-strip"
-            data-edge={edge} aria-label={BENTO_ADD_LABELS[edge]} title={BENTO_ADD_LABELS[edge]}
-            disabled={blocked || composition.cells.length >= compositionLayoutCountRange(composition).max}
-            onPointerDown={event => event.stopPropagation()}
-            onClick={() => addStrip(edge)}><Plus aria-hidden="true" /></button>)}
-        </div>}
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
       <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
@@ -529,12 +444,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                   const id = 'shape:' + crypto.randomUUID();
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
-            <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
+            <CellSlideNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
               onRemove={index => perform(() => context.removePage(selected.id, index))} />
             <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
-              title={selected.slides ? `Caption for page ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
+              title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
@@ -544,6 +459,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
           </div>}
     </div>}
+    <div style={{ '--page-strip-top': `${view.navigationTop}px` }}>
+      <CompositionPageStrip store={store} host={hostRef} disabled={blocked || previewing} onError={setError} /></div>
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} active /></Suspense>}

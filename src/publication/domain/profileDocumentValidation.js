@@ -1,3 +1,4 @@
+import { PAGE_LIMIT } from '../../studio/composition/compositionPages.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isRecord as record, hasExactKeys as exactKeys, hasAllowedKeys as allowedKeys } from '../../app/recordValidation.js';
 import { compositionReferenceCount } from '../../studio/composition/compositionReferenceCount.js';
@@ -108,6 +109,8 @@ export function validateCompositionDocument(input, options) {
 function validateDocument(input, { rawSize } = {}, envelope) {
   const errors = [];
   const fail = (path, code, message) => errors.push({ path, code, message });
+  // A scape with pages holds up to the usual limits on each of its pages.
+  const pages = Array.isArray(input?.pages) ? Math.min(input.pages.length, PAGE_LIMIT) : 1;
   let measuredSize = rawSize;
   try { measuredSize ??= new TextEncoder().encode(JSON.stringify(input)).byteLength; } catch { measuredSize = Infinity; }
   if (measuredSize > STUDIO_LIMITS.maxJsonBytes) fail('$', 'document_too_large', `Document exceeds ${STUDIO_LIMITS.maxJsonBytes} bytes`);
@@ -146,17 +149,17 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   if (Object.hasOwn(input, 'articles') && !validArticleEntries(input.articles)) fail('articles', 'invalid_articles', 'Invalid published article');
   if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions, true)) fail('companions', 'invalid_keepers', 'Invalid published Keeper');
   if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_companion', 'The canvas refers to an unavailable Keeper');
-  if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true)) fail('texts', 'invalid_texts', 'Invalid published Text element');
-  if (Object.hasOwn(input, 'shapes') && !validShapes(input.shapes, true)) fail('shapes', 'invalid_shapes', 'Invalid published Shape');
+  if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true, pages)) fail('texts', 'invalid_texts', 'Invalid published Text element');
+  if (Object.hasOwn(input, 'shapes') && !validShapes(input.shapes, true, pages)) fail('shapes', 'invalid_shapes', 'Invalid published Shape');
   if (Array.isArray(input.canvas?.shapes) && input.canvas.shapes.some(item => !Array.isArray(input.shapes) || !input.shapes.some(shape => shape?.id === item?.id))) fail('canvas.shapes', 'unknown_shape', 'Window refers to an unavailable Shape');
-  if (Object.hasOwn(input, 'imageModules') && !validImageModules(input.imageModules, true, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
+  if (Object.hasOwn(input, 'imageModules') && !validImageModules(input.imageModules, true, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM, pages,
     isCellMember: id => Array.isArray(input.cells) && input.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })) fail('imageModules', 'invalid_images', 'Invalid published Image element');
   if (Array.isArray(input.canvas?.imageModules) && input.canvas.imageModules.some(item => !Array.isArray(input.imageModules) || !input.imageModules.some(image => image?.id === item?.id))) fail('canvas.imageModules', 'unknown_image', 'Window refers to an unavailable Image element');
   if (Array.isArray(input.canvas?.texts) && input.canvas.texts.some(item => !Array.isArray(input.texts) || !input.texts.some(text => text?.id === item?.id))) fail('canvas.texts', 'unknown_text', 'Window refers to an unavailable Text element');
   if (Object.hasOwn(input, 'cameraPoints') && !validCameraPoints(input.cameraPoints, input, true)) fail('cameraPoints', 'invalid_space_index', 'Invalid published camera points');
   if (Object.hasOwn(input, 'artworkLayers') && !validArtworkLayers(input.artworkLayers, input, true)) fail('artworkLayers', 'invalid_artwork_layers', 'Invalid public artwork order');
   if (Object.hasOwn(input, 'canvasGroups') && !validPublishedCanvasGroups(input.canvasGroups, input)) fail('canvasGroups', 'invalid_space_groups', 'Invalid public Groups or unavailable members');
-  if (Object.hasOwn(input, 'canvas') && !isValidCanvasLayout(input.canvas, Array.isArray(input.cells) ? input.cells : [], { published: true })) fail('canvas', 'invalid_canvas', 'Invalid public canvas');
+  if (Object.hasOwn(input, 'canvas') && !isValidCanvasLayout(input.canvas, Array.isArray(input.cells) ? input.cells : [], { published: true, pages })) fail('canvas', 'invalid_canvas', 'Invalid public canvas');
   const documentAssetReferences = (input.identityPresentation?.avatar?.asset ? 1 : 0)
     + keeperReferenceCount(input.companions) + compositionReferenceCount(input);
   if (documentAssetReferences > STUDIO_LIMITS.maxTotalAssetReferences) {
