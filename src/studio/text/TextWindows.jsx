@@ -80,12 +80,13 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   };
   const canFocusEmptyText = active && (!cell || Boolean(cellId));
   const focusEmptyText = useCallback(value => {
-    if (canFocusEmptyText && !article.title && value?.isEmpty && value.isEditable && !value.isDestroyed) value.commands.focus();
-  }, [canFocusEmptyText, article.title]);
+    if (canFocusEmptyText && mode === 'write' && !article.title && value?.isEmpty && value.isEditable && !value.isDestroyed) value.commands.focus();
+  }, [canFocusEmptyText, mode, article.title]);
   const setEditor = useCallback(value => {
     editor.current = value; setColourEditor(value); focusEmptyText(value);
   }, [focusEmptyText]);
-  // New text in a cell may become active after its editor is ready: the cursor waits in it then too.
+  // New text in a cell may become active, or writable, after its editor is
+  // ready: the cursor waits in it then too, once it shows.
   useEffect(() => { focusEmptyText(editor.current); }, [focusEmptyText]);
   useEffect(() => {
     if (!colourEditor || colourEditor.isDestroyed) return;

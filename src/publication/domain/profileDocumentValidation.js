@@ -19,7 +19,7 @@ import {
   PROFILE_DOCUMENT_NETWORK,
 } from './constants.js';
 import { isValidPublishedAssetUrl } from './publishedAssetUrl.js';
-import { assertCanonicalProfileFile, decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
+import { assertCanonicalProfileFile, canonicalProfileFile, decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
 import { validArticleEntries } from '../../writing/domain/writingCollection.js';
 import { validateProfileDocumentAsset } from './profileDocumentAsset.js';
 import { isValidIdentityCard } from '../../profile/identity/domain/identityCard.js';
@@ -106,13 +106,19 @@ export function validateProfileDocument(input, options) {
 export function validateCompositionDocument(input, options) {
   return validateDocument(input, options, false);
 }
+// A publication is measured as the file it becomes, which keeps each work's
+// facts once; a scape, or anything that cannot become a file, as it is.
+function documentSize(input, envelope) {
+  const bytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  if (envelope) try { return bytes(canonicalProfileFile(input)); } catch { /* measured as it is */ }
+  try { return bytes(input); } catch { return Infinity; }
+}
 function validateDocument(input, { rawSize } = {}, envelope) {
   const errors = [];
   const fail = (path, code, message) => errors.push({ path, code, message });
   // A scape with pages holds up to the usual limits on each of its pages.
   const pages = Array.isArray(input?.pages) ? Math.min(input.pages.length, PAGE_LIMIT) : 1;
-  let measuredSize = rawSize;
-  try { measuredSize ??= new TextEncoder().encode(JSON.stringify(input)).byteLength; } catch { measuredSize = Infinity; }
+  const measuredSize = rawSize ?? documentSize(input, envelope);
   if (measuredSize > STUDIO_LIMITS.maxJsonBytes) fail('$', 'document_too_large', `Document exceeds ${STUDIO_LIMITS.maxJsonBytes} bytes`);
   // Each composition is validated as a complete composition document below.
   // The list itself must not consume a composition's depth budget.
