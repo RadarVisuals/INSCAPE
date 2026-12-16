@@ -1172,3 +1172,12 @@ test('replacing the work of a cell that another page shows replaces it on this p
   assert.equal(scope.getScape().cells.find(item => item.id === cell).members[0], image);
   scope.release();
 });
+
+test('a template never restyles cells that another page shows', () => {
+  const { scope } = fixture(4, 7);
+  scope.editPages('duplicate', [0], scope.getGeneration());
+  const before = structuredClone(scope.getScape());
+  assert.throws(() => scope.applyStarter('collection', scope.getGeneration()), /shares cells with other pages/);
+  assert.deepEqual(scope.getScape(), before, 'nothing changed');
+  scope.release();
+});

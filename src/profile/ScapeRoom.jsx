@@ -178,7 +178,9 @@ export default function ScapeRoom({ composition, linked = false }) {
   }, [chapters, go]);
   useEffect(() => { if (linked) showChapterAddress(chapters, chapter); }, [linked, chapters, chapter]);
 
-  // Watch the frame rate of each morph; a room that cannot hold it fades from then on.
+  // Watch the frame rate of each morph; a room that cannot hold two in a row
+  // fades from then on. One can stutter on pictures still decoding.
+  const slowMorphs = useRef(0);
   useEffect(() => {
     if (state.kind !== 'morph' || state.index === state.from) return undefined;
     let frame, last = performance.now(), count = 0, slowCount = 0;
@@ -189,7 +191,9 @@ export default function ScapeRoom({ composition, linked = false }) {
       if (now < end) { frame = requestAnimationFrame(tick); return; }
       setMorphing(false);
       if (import.meta.env.DEV) globalThis.__scapeRoomFrames = [...(globalThis.__scapeRoomFrames || []), { frames: count, slow: slowCount }];
-      if (document.visibilityState === 'visible' && count > 10 && slowCount / count > SLOW_SHARE) setSlow(true);
+      if (document.visibilityState !== 'visible' || count <= 10) return;
+      slowMorphs.current = slowCount / count > SLOW_SHARE ? slowMorphs.current + 1 : 0;
+      if (slowMorphs.current >= 2) setSlow(true);
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); setMorphing(false); };

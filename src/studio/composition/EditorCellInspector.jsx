@@ -95,16 +95,14 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
-    {/* In the visitor's room: how far back the cell stands on this page, and where a click takes the visitor. */}
-    <div className="space-inspector-row"><span>Depth</span><CellNumber label="Cell depth in the room on this page (%)" prefix="" value={Math.round((cell.depth || 0) * 100)} max={100} disabled={blocked}
-      onChange={value => run('cellDepth', [cell.id, value / 100])} /></div>
+    {/* In the visitor's room: where a click on the cell takes the visitor. */}
     <div className="space-inspector-row" title="Explore: visitors drag and zoom the work here, and cells showing the same work on this page turn to their detail"><span>Opens</span>
       <select aria-label="What a click on this cell opens" disabled={blocked}
       value={typeof cell.opens === 'string' ? cell.opens : cell.opens?.page || ''}
       onChange={event => run('cellOpens', [cell.id, event.target.value === '' ? null : CELL_OPENS.includes(event.target.value) ? event.target.value : { page: event.target.value }])}>
       <option value="">Nothing</option>
-      <option value="explore">Explore the work here</option>
-      <option value="work">The work, whole</option>
+      <option value="explore">Zoom into the work here</option>
+      <option value="work">The work, full screen</option>
       {pageChoices(context.store.getPages?.() || [], context.store.getPage?.())}
     </select></div>
     {section('More', <>

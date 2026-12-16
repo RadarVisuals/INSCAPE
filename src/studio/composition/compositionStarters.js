@@ -165,7 +165,9 @@ function styleStarterCells(value, starter, roles) {
     const { tile: _tile, opens: _opens, details: _details, ...rest } = cell;
     const role = roles.get(cell.id);
     const tile = { card: 'profile', index: 'index' }[role];
-    return { ...rest, radius: starter.radius, ...(tile && { tile }), ...(role === 'explore' && { opens: 'explore' }) };
+    // A tile keeps the chapter it opens.
+    const opens = role === 'explore' ? 'explore' : role === 'tile' && cell.opens?.page ? cell.opens : null;
+    return { ...rest, radius: starter.radius, ...(tile && { tile }), ...(opens && { opens }) };
   });
   const shapes = value.shapes.map(shape => {
     const role = names.get(shape.id);

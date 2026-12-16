@@ -17,7 +17,13 @@ function useLivePreview(house, entry, snapshot) {
   const [live, setLive] = useState({ entry, snapshot });
   useEffect(() => {
     if (!house) return undefined;
-    const update = () => { try { setLive(houseEntry(house, entry, snapshot)); } catch { /* The last good page stays. */ } };
+    // Only an edit changes the page; showing another page in the Studio does not.
+    let generation = house.store.getGeneration();
+    const update = () => {
+      if (house.store.getGeneration() === generation) return;
+      generation = house.store.getGeneration();
+      try { setLive(houseEntry(house, entry, snapshot)); } catch { /* The last good page stays. */ }
+    };
     return house.store.subscribe(update);
   }, [house, entry, snapshot]);
   return live;

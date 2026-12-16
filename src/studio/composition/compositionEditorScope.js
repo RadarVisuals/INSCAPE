@@ -269,6 +269,9 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      // A template restyles the page's cells; where other pages show them too it would change those pages.
+      if (read().cells.some(cell => shared(cell.id)))
+        throw new Error('This page shares cells with other pages, so a template would change them too. A new chapter starts from a template.');
       // The template places every work itself; the reconciler must not move them again.
       const placed = { resizeContents: false };
       return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);

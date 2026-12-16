@@ -23,19 +23,10 @@
 }
 .composition-page:hover .composition-page-actions, .composition-page:focus-within .composition-page-actions { opacity: 1; }
 .composition-page-actions button, .composition-page-add {
-  display: grid; place-items: center; padding: 0; border: 0; color: #ececef; cursor: pointer;
-}
-.composition-page-actions button { width: 22px; height: 22px; border-radius: 5px; background: rgb(18 18 22 / .82); }
-.composition-page-actions button:hover { background: rgb(40 40 46 / .95); }
-.composition-page-actions svg { width: 13px; height: 13px; }
-.composition-page-add {
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  width: calc(100% - 22px); height: 20px; margin-left: 22px; border-radius: 4px; background: transparent; opacity: 0;
+  width: calc(100% - 22px); height: 22px; margin: 2px 0 0 22px; border-radius: 4px; background: transparent; opacity: .75;
   font-size: 10px; transition: opacity .12s;
 }
-/* Under the page being edited it is always there; under the others on hover. */
-.composition-page-strip li:hover .composition-page-add, .composition-page-add:focus-visible,
-.composition-page-strip li:has([data-current]) .composition-page-add { opacity: .75; }
 .composition-page-add:hover { opacity: 1; background: rgb(255 255 255 / .08); }
 .composition-page-add svg { width: 11px; height: 11px; }
 .composition-page-strip li[data-drop-target] .composition-page { box-shadow: 0 -2px 0 var(--inscape-accent, #e8833a); }

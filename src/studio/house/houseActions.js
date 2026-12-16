@@ -2,7 +2,7 @@ import { compositionModuleWindow } from '../composition/compositionEditorDocumen
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule } from '../text/textSession.js';
-import { sharedWithOtherPages } from '../composition/compositionPages.js';
+import { sharedWithOtherPages, compositionPages, compositionPageDocument } from '../composition/compositionPages.js';
 import { replaceCellWork, swapCellContents, coverFrame } from './houseEdits.js';
 
 // What the owner does on their own Profile page, through the editor's store:
@@ -40,6 +40,9 @@ export function placeArticle(store, page, cellId, article, mode) {
 }
 
 export function swapCells(store, page, a, b) {
+  const pages = { pages: store.getPages() };
+  if ([a, b].some(id => sharedWithOtherPages(pages, page, id)))
+    throw new Error('These cells are on other pages too. Drop a work on a cell to change it on this page only.');
   commit(store, swapCellContents(onPage(store, page), a, b), 'Swap what two cells hold');
 }
 
@@ -48,14 +51,12 @@ export function setCellOpens(store, page, cellId, opens) {
   store.editBento('cellOpens', [cellId, opens], store.getGeneration());
 }
 
-export function applyPageTemplate(store, page, id) {
-  onPage(store, page);
-  store.applyStarter(id, store.getGeneration());
-}
-
 // The cell as the owner chose it in the Studio: its name and what it opens.
+// Reading it changes nothing, not even the page the Studio shows.
 export function describeCell(store, page, cellId) {
-  const value = onPage(store, page), cell = value.cells.find(item => item.id === cellId);
+  const full = store.getScape();
+  if (!full || !compositionPages(full)[page]) return null;
+  const value = compositionPageDocument(full, page), cell = value.cells.find(item => item.id === cellId);
   if (!cell) return null;
   const shape = value.shapes.find(item => item.id === cellId);
   return { id: cellId, name: shape?.name || 'Cell', opens: cell.opens || null, holds: cell.members.length > 0 };

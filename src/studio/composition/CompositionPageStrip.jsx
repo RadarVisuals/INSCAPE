@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BookPlus, Plus, Trash2, X } from 'lucide-react';
+import { BookPlus, Plus, Trash2 } from 'lucide-react';
 import { compositionPages, compositionChapters, chapterOfPage, PAGE_LIMIT, CHAPTER_PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT } from './compositionPages.js';
 import { CHAPTER_TEMPLATES } from './compositionStarters.js';
 import './compositionPageStrip.css';
@@ -19,9 +19,11 @@ function PageThumbnail({ page, composition }) {
   </svg>;
 }
 
-// The name of a chapter above its first page. The first chapter opens the
-// scape; a later chapter can be folded back into the one before it.
-function ChapterHeading({ page, index, first, disabled, run }) {
+// The name of a chapter above its first page, which visitors read. A new
+// chapter's name is selected, ready to type over.
+function ChapterHeading({ page, index, first, fresh, disabled, run }) {
+  const input = useRef(null);
+  useEffect(() => { if (fresh) { input.current?.focus(); input.current?.select(); } }, [fresh]);
   const commit = input => {
     const value = input.value.trim();
     if (value === (page.chapter || '')) return;
@@ -29,11 +31,9 @@ function ChapterHeading({ page, index, first, disabled, run }) {
     if (!value || !run('settings', [index, { chapter: value }])) input.value = page.chapter || '';
   };
   return <div className="composition-chapter">
-    <input key={`chapter:${page.chapter}`} aria-label={first ? 'Name of the opening chapter' : 'Chapter name'}
+    <input ref={input} key={`chapter:${page.chapter}`} title="The chapter's name, as visitors see it" aria-label={first ? 'Name of the opening chapter' : 'Chapter name'}
       placeholder={first ? 'Landing' : 'Chapter'} maxLength={PAGE_NAME_LIMIT} defaultValue={page.chapter || ''} disabled={disabled}
       onBlur={event => commit(event.currentTarget)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
-    {!first && <button type="button" disabled={disabled} aria-label={`Join chapter ${page.chapter} to the one before`}
-      title="Join this chapter to the one before it" onClick={() => run('settings', [index, { chapter: null }])}><X aria-hidden="true" /></button>}
   </div>;
 }
 
@@ -55,7 +55,6 @@ function NewChapter({ disabled, onAdd }) {
     {open && <div className="composition-chapter-templates" role="menu" aria-label="Start the chapter from">
       {CHAPTER_TEMPLATES.filter(template => template.id !== 'landing').map(template => <button key={template.id} type="button" role="menuitem"
         title={template.description} onClick={() => choose(template.id)}>{template.label}</button>)}
-      <button type="button" role="menuitem" title="One empty cell, to divide as you like" onClick={() => choose(null)}>Empty</button>
     </div>}
   </div>;
 }
@@ -74,7 +73,7 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
   }, [host]);
   useSyncExternalStore(store.subscribe, store.getGeneration);
   const current = useSyncExternalStore(store.subscribe, store.getPage);
-  const [dragged, setDragged] = useState(null), [target, setTarget] = useState(null);
+  const [dragged, setDragged] = useState(null), [target, setTarget] = useState(null), [fresh, setFresh] = useState(null);
   const full = store.getScape();
   if (!full) return null;
   const pages = compositionPages(full), chapters = compositionChapters(pages);
@@ -95,7 +94,8 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
     onPointerDown={event => event.stopPropagation()}>
     <ol>
       {pages.map((page, index) => <li key={page.id} data-drop-target={target === index && dragged !== null && dragged !== index || undefined}>
-        {(index === 0 || page.chapter) && <ChapterHeading page={page} index={index} first={index === 0} disabled={disabled} run={run} />}
+        {(index === 0 || page.chapter) && <ChapterHeading page={page} index={index} first={index === 0} fresh={page.id === fresh}
+          disabled={disabled} run={run} />}
         <div className="composition-page" data-current={index === current || undefined}
           draggable={!disabled && pages.length > 1}
           onDragStart={event => { setDragged(index); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); }}
@@ -113,13 +113,13 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
               title="Delete this page. Cells that are on no other page go with it" onClick={() => run('remove', [index])}><Trash2 aria-hidden="true" /></button>
           </span>
         </div>
-        {add(index)}
+        {index === current && add(index)}
       </li>)}
     </ol>
     <NewChapter disabled={disabled || pages.length >= PAGE_LIMIT} onAdd={template => {
       const name = CHAPTER_TEMPLATES.find(item => item.id === template)?.label;
       if (!run('chapter', [current, name])) return;
-      if (!template) return;
+      setFresh(compositionPages(store.getScape())[store.getPage()]?.id);
       try { store.applyStarter(template, store.getGeneration()); } catch (failure) { onError(failure.message); }
     }} />
     <details className="composition-page-help">

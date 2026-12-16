@@ -72,7 +72,10 @@ export default function CompositionDocumentCanvas({
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
     if (!canvas.current) return;
-    const { left, top } = canvas.current.getBoundingClientRect();
+    // Only where the canvas falls within a physical pixel matters, so a scroll
+    // by whole pixels changes nothing and repaints nothing.
+    const rect = canvas.current.getBoundingClientRect(), dpr = globalThis.devicePixelRatio || 1;
+    const left = rect.left - Math.floor(rect.left * dpr) / dpr, top = rect.top - Math.floor(rect.top * dpr) / dpr;
     setOrigin(previous => previous.left === left && previous.top === top ? previous : { left, top });
   }, []);
   useLayoutEffect(() => {

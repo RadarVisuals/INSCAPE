@@ -4,9 +4,8 @@ import { useWriting } from '../../writing/writingStore.js';
 import { articlesByRecentChange } from '../../writing/domain/writingCollection.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
-import { CHAPTER_TEMPLATES } from '../composition/compositionStarters.js';
 import { compositionChapters, chapterTitle } from '../composition/compositionPages.js';
-import { placeWork, placeArticle, swapCells, setCellOpens, applyPageTemplate, describeCell } from './houseActions.js';
+import { placeWork, placeArticle, swapCells, setCellOpens, describeCell } from './houseActions.js';
 import './houseEditing.css';
 import { libraryCategoryImage } from '../editor/EditorLibraryImages.jsx';
 import { libraryPreviewUrl } from '../../library/data/libraryImagePreview.js';
@@ -145,7 +144,7 @@ function Drawer({ house, articles, error, onDismiss }) {
   </aside>;
 }
 
-// What the chosen cell opens, and the template of its page.
+// What the chosen cell opens.
 function CellPanel({ store, cell, attempt, onClose }) {
   const [, refresh] = useState(0);
   const about = describeCell(store, cell.page, cell.id);
@@ -165,16 +164,10 @@ function CellPanel({ store, cell, attempt, onClose }) {
     <label>Opens
       <select value={opens} onChange={event => choose(event.target.value)}>
         <option value="">Nothing</option>
-        <option value="explore">Explore the work here</option>
-        <option value="work">The work, whole</option>
+        <option value="explore">Zoom into the work here</option>
+        <option value="work">The work, full screen</option>
         {chapters.map((chapter, number) => <option key={pages[chapter.start].id} value={pages[chapter.start].id}>
           {chapterTitle(chapter, number)}</option>)}
-      </select>
-    </label>
-    <label>This page
-      <select value="" onChange={event => event.target.value && attempt(() => applyPageTemplate(store, cell.page, event.target.value))}>
-        <option value="">Change the template…</option>
-        {CHAPTER_TEMPLATES.map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
       </select>
     </label>
   </section>;
