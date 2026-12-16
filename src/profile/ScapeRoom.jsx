@@ -312,9 +312,14 @@ export default function ScapeRoom({ composition, linked = false }) {
     return opened.start === target && number !== chapter ? `Open ${chapterTitle(opened, number)}`
       : `Go to page ${target - opened.start + 1}${pages[target].name ? ` · ${pages[target].name}` : ''}`;
   }, [workOf, pages, chapters, chapter]);
-  const room = useMemo(() => ({ onCellOpen, describeOpen, chapters, chapter: paged ? chapter : null, onChapter,
+  // A chapter's first page, small, for the index to show beside its name.
+  const previewChapter = useCallback((number, width) => {
+    const page = chapters[number] && documentAt(chapters[number].start);
+    return page && <NativeComposition composition={page} interactive={false} layoutWidth={PAGE_SIZE.width} paintScale={width / PAGE_SIZE.width} />;
+  }, [chapters, documentAt]);
+  const room = useMemo(() => ({ onCellOpen, describeOpen, chapters, chapter: paged ? chapter : null, onChapter, previewChapter,
     morph: paged ? compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`, duration: state.rushed ? 0 : morphSeconds, entering }) : null }),
-  [onCellOpen, describeOpen, chapters, chapter, paged, onChapter, state.sheet, state.rushed, index, morphSeconds, entering]);
+  [onCellOpen, describeOpen, chapters, chapter, paged, onChapter, previewChapter, state.sheet, state.rushed, index, morphSeconds, entering]);
   const glow = useGlow(options.glow && paged, page);
   // Closing the index or the overview puts focus back in the room.
   const closeOverlay = useCallback(() => { setOverlay(null); roomNode.current?.focus({ preventScroll: true }); }, []);

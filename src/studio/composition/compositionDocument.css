@@ -102,3 +102,9 @@
 .composition-chapter-index button { cursor: pointer; opacity: .62; transition: opacity .2s; }
 .composition-chapter-index button:is(:hover, :focus-visible, [aria-current]) { opacity: 1; outline: none; }
 .composition-chapter-index span[aria-hidden] { font-size: 15px; letter-spacing: .08em; opacity: .55; font-variant-numeric: tabular-nums; }
+.composition-chapter-preview {
+  position: fixed; z-index: 300; display: block; overflow: hidden; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 14px 36px rgba(0, 0, 0, .6); animation: composition-chapter-preview .18s ease-out;
+}
+@keyframes composition-chapter-preview { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .composition-chapter-preview { animation: none; } }
