@@ -26,7 +26,7 @@ import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile, isStarterTextCell } from './compositionStarters.js';
-import { compositionChapters, chapterOfPage, chapterTitle } from './compositionPages.js';
+import { compositionChapters, chapterOfPage, chapterTitle, compositionPageDocument, morphKey } from './compositionPages.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -135,6 +135,19 @@ function CellFillAction({ id }) {
   const view = useSpaceView();
   useSyncExternalStore(view.subscribeTools, view.toolsSnapshot);
   return view.toolSources.get(id)?.current.cellFill ?? null;
+}
+
+// Where a cell of this page stood on the page before, when it stood
+// elsewhere: between the two pages it glides from there to here.
+function previousPlace(store, cellId, frame) {
+  const index = store.getPage?.(), full = store.getScape?.();
+  if (!cellId || !frame || !(index > 0) || !Array.isArray(full?.pages)) return null;
+  const cell = full.cells.find(item => item.id === cellId);
+  if (!cell) return null;
+  const before = compositionPageDocument(full, index - 1), was = before.cells.find(item => morphKey(item) === morphKey(cell));
+  const place = was && compositionModuleWindow(before, was.id);
+  if (!place || ['left', 'top', 'width', 'height'].every(key => Math.abs(place[key] - frame[key]) < 1)) return null;
+  return { frame: place, radius: was.radius || 0, page: index };
 }
 
 export default function CompositionBentoEditor(props) {
@@ -353,6 +366,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     left: screen.left, '--toolbar-screen-x': `${screen.left}px`,
     top: Math.max(view.navigationTop + 8, Math.min(screen.top >= view.navigationTop + 52 ? screen.top - 44 : screen.top + screen.height + 8, innerHeight - 48)),
   } : undefined;
+  const ghost = previousPlace(store, dragging?.id || selected?.id, view.transforms[dragging?.id]?.frame || selectedFrame);
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   return <>
@@ -456,6 +470,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             }} />)}
         </div>;
       })}
+      {ghost && <div className="composition-bento-ghost" aria-hidden="true" style={{ ...project(ghost.frame), borderRadius: ghost.radius * view.scale }}>
+        <span>On page {ghost.page}</span></div>}
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
       <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />

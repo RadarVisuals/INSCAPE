@@ -8,6 +8,10 @@
 }
 .composition-bento-cell[data-cell-drop] { outline: 2px solid var(--editor-accent); outline-offset: -2px; }
 .composition-bento-cell[data-dragging] { cursor: grabbing; }
+/* Where the selected cell stood on the page before: it glides from there. */
+.composition-bento-ghost { position: absolute; box-sizing: border-box; border: 1.5px dashed var(--editor-accent); pointer-events: none; opacity: .8; }
+.composition-bento-ghost span { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px; font-size: 11px;
+  background: var(--editor-accent); color: #111; white-space: nowrap; }
 .composition-bento-insertion { position: absolute; box-sizing: border-box; border: 2px solid var(--editor-accent); background: color-mix(in srgb, var(--editor-accent) 7%, transparent); pointer-events: none; }
 .composition-bento-cell:focus-visible:not([data-dragging], [data-selected]) { outline: 2px solid var(--workflow-ink); outline-offset: 2px; }
 .composition-bento-overlay[data-previewing] .composition-bento-cell { cursor: default; }
