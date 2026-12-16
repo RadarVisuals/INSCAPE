@@ -38,3 +38,11 @@
 .composition-page-add svg { width: 12px; height: 12px; }
 .composition-page-strip li[data-drop-target] .composition-page { box-shadow: 0 -2px 0 var(--inscape-accent, #e8833a); }
 .composition-page-strip button:disabled { cursor: default; opacity: .3; }
+/* The page being edited: name, transition and its length. */
+.composition-page-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 2px 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.composition-page-settings :is(input, select) {
+  min-width: 0; width: 100%; box-sizing: border-box; height: 24px; padding: 0 6px; border: 1px solid rgb(255 255 255 / .12); border-radius: 5px;
+  background: rgb(18 18 22 / .82); color: inherit; font-size: 11px;
+}
+.composition-page-settings label { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+.composition-page-settings label input { flex: 1; }

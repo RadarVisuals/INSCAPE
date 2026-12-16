@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
 import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
-  deleteCompositionPage, moveCompositionPage, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
-import { setCompositionBentoSettings } from './compositionBento.js';
+  deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
+import { setCompositionBentoSettings, setCompositionCellDepth, setCompositionCellOpens } from './compositionBento.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { swapCompositionBentoCells } from './compositionBentoGrid.js';
 
@@ -83,4 +83,30 @@ test('room choices store only what differs from the defaults', () => {
   assert.equal(validCompositionRoom({ glass: false }), true);
   assert.equal(validCompositionRoom({ glass: 'no' }), false);
   assert.equal(validCompositionRoom({ walls: true }), false);
+});
+
+test('a cell stands at its own depth on each page, and a page keeps its transition', () => {
+  const value = duplicateCompositionPage(starter(), 0, ids.page(2));
+  const target = value.cells[0];
+  const before = compositionPageDocument(value, 1);
+  const merged = mergeCompositionPage(value, 1, before, setCompositionCellDepth(before, target.id, 0.5));
+  assert.ok(validCompositionArtwork(merged));
+  const depthOn = page => compositionPageDocument(merged, page).cells.find(cell => cell.id === target.id).depth;
+  assert.equal(depthOn(1), 0.5);
+  assert.equal(depthOn(0), undefined);
+  const set = setCompositionPageSettings(merged, 1, { transition: 'box', duration: 1200, name: ' Studio ' });
+  assert.deepEqual([set.pages[1].transition, set.pages[1].duration, set.pages[1].name], ['box', 1200, 'Studio']);
+  assert.equal(setCompositionPageSettings(set, 1, { transition: 'morph', duration: null }).pages[1].transition, undefined);
+  assert.throws(() => setCompositionPageSettings(set, 1, { duration: 50 }), /duration/);
+});
+
+test('a cell that opens a page stops doing so when that page is deleted', () => {
+  const value = duplicateCompositionPage(starter(), 0, ids.page(2));
+  const target = value.cells[0];
+  const linked = setCompositionCellOpens(value, target.id, { page: ids.page(2) });
+  assert.ok(validCompositionArtwork(linked));
+  assert.equal(setCompositionCellOpens(linked, target.id, 'work').cells[0].opens, 'work');
+  assert.throws(() => setCompositionCellOpens(linked, target.id, { page: 'elsewhere' }), /page/);
+  const removed = deleteCompositionPage(linked, 1);
+  assert.equal(removed.cells.find(cell => cell.id === target.id).opens, undefined);
 });

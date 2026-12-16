@@ -190,6 +190,12 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
           <label className="composition-bento-check" title="A faint glass sheet over each page in the visitor's room.">
             <input type="checkbox" checked={settings.room.glass}
               onChange={event => change({ room: { ...settings.room, glass: event.target.checked } })} />Glass plate</label>
+          <label className="composition-bento-check" title="The room and the cells shift a little with the visitor's pointer.">
+            <input type="checkbox" checked={settings.room.parallax}
+              onChange={event => change({ room: { ...settings.room, parallax: event.target.checked } })} />Parallax</label>
+          <label className="composition-bento-check" title="The walls glow in the main colour of the front work.">
+            <input type="checkbox" checked={settings.room.glow}
+              onChange={event => change({ room: { ...settings.room, glow: event.target.checked } })} />Wall glow</label>
         </div>
       </fieldset>}
       <PageStyle {...{ settings, change, blocked }} />

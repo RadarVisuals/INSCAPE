@@ -7,7 +7,7 @@ import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProf
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
-import { compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
+import { compositionRoom, validCompositionRoom, ROOM_DEFAULTS, validCellOpens } from './compositionPages.js';
 
 export function compositionBentoSettings(value) {
   const area = canvasArea(value.canvas), frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
@@ -224,6 +224,27 @@ function completeLink(text) {
   if (/^[^@/]+@[^@/]+\.[^@/]+$/.test(text)) return `mailto:${text}`;
   if (/^[^@/]+\.[a-z]{2,}(?:[/?#]|$)/i.test(text)) return `https://${text}`;
   return text;
+}
+
+const withCellKey = (value, id, key, entry) => ({ ...value, cells: value.cells.map(cell => {
+  if (cell.id !== id) return cell;
+  const { [key]: _previous, ...rest } = cell;
+  return entry == null ? rest : { ...rest, [key]: entry };
+}) });
+
+// How far back in the visitor's room a cell stands on this page: 0 is the
+// front, 1 the back wall.
+export function setCompositionCellDepth(value, id, depth) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (!Number.isFinite(depth) || depth < 0 || depth > 1) throw new Error('Choose a depth between 0 and 100%.');
+  return withCellKey(value, id, 'depth', depth > 0 ? Math.round(depth * 100) / 100 : null);
+}
+
+// A click on the cell can take the visitor to a page, or open its work.
+export function setCompositionCellOpens(value, id, opens) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (opens !== null && !validCellOpens(opens)) throw new Error('Choose a page or the work to open.');
+  return withCellKey(value, id, 'opens', opens);
 }
 
 // A whole tile can open the maker's shop, site or mail. Empty text removes it.

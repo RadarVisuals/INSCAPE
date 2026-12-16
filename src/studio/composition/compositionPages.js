@@ -35,11 +35,23 @@ export const compositionRoom = value => ({ ...ROOM_DEFAULTS, ...value.room });
 export const validCompositionRoom = room => room !== null && typeof room === 'object' && !Array.isArray(room)
   && Object.entries(room).every(([key, flag]) => Object.hasOwn(ROOM_DEFAULTS, key) && typeof flag === 'boolean');
 
+// A cell can take the visitor to another page, or open its work.
+export const validCellOpens = opens => opens === 'work' || exact(opens, ['page']) && typeof opens.page === 'string' && PAGE_ID.test(opens.page);
+
 export const newPageId = () => 'page:' + globalThis.crypto.randomUUID();
+
+// What a cell may have differently on each page, besides its frame. Each is
+// kept on the cell while a page is edited and on the page's placement in the scape.
+export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160), depth: value => number(value, 0, 1) });
+const placedOf = cell => Object.fromEntries(Object.keys(PLACED_KEYS).filter(key => cell[key]).map(key => [key, cell[key]]));
+const withPlaced = (cell, source) => ({ ...Object.fromEntries(Object.entries(cell).filter(([key]) => !Object.hasOwn(PLACED_KEYS, key))), ...placedOf(source) });
+// A page's transition into it, and how long it takes.
+export const PAGE_TRANSITIONS = Object.freeze(['morph', 'box', 'fade']);
+export const PAGE_DURATION = Object.freeze({ min: 200, max: 3000 });
 
 function placementOf(value, cell) {
   const frame = compositionModuleWindow(value, cell.id);
-  return { cellId: cell.id, frame: { ...frame }, ...(cell.radius ? { radius: cell.radius } : {}) };
+  return { cellId: cell.id, frame: { ...frame }, ...placedOf(cell) };
 }
 
 // The pages of a scape. Without saved pages, the scape is its first page.
@@ -55,15 +67,17 @@ export function validCompositionPages(pages, cells) {
   if (!Array.isArray(pages) || pages.length < 1 || pages.length > PAGE_LIMIT) return false;
   const cellIds = new Set(cells.map(cell => cell.id)), pageIds = new Set();
   return pages.every(page => {
-    if (!exact(page, ['id', 'placements'], ['name']) || typeof page.id !== 'string' || !PAGE_ID.test(page.id)
+    if (!exact(page, ['id', 'placements'], ['name', 'transition', 'duration']) || typeof page.id !== 'string' || !PAGE_ID.test(page.id)
+      || Object.hasOwn(page, 'transition') && !PAGE_TRANSITIONS.includes(page.transition)
+      || Object.hasOwn(page, 'duration') && !(Number.isInteger(page.duration) && number(page.duration, PAGE_DURATION.min, PAGE_DURATION.max))
       || pageIds.has(page.id) || !Array.isArray(page.placements) || page.placements.length > PAGE_CELL_LIMIT) return false;
     if (Object.hasOwn(page, 'name') && (typeof page.name !== 'string' || !page.name.trim()
       || page.name.length > PAGE_NAME_LIMIT || /[\u0000-\u001f\u007f]/u.test(page.name))) return false;
     pageIds.add(page.id);
     const placed = new Set();
     return page.placements.every(item => {
-      if (!exact(item, ['cellId', 'frame'], ['radius']) || !cellIds.has(item.cellId) || placed.has(item.cellId)
-        || !validFrame(item.frame) || Object.hasOwn(item, 'radius') && !number(item.radius, 0, 160)) return false;
+      if (!exact(item, ['cellId', 'frame'], Object.keys(PLACED_KEYS)) || !cellIds.has(item.cellId) || placed.has(item.cellId)
+        || !validFrame(item.frame) || Object.entries(PLACED_KEYS).some(([key, valid]) => Object.hasOwn(item, key) && !valid(item[key]))) return false;
       placed.add(item.cellId);
       return true;
     });
@@ -113,9 +127,7 @@ export function compositionPageDocument(value, index) {
     if (!same(compositionModuleWindow(next, cell.id), frame)) next = withCompositionModuleWindow(next, cell.id, frame);
   }
   next = { ...next, cells: next.cells.map(cell => {
-    const radius = placed.get(cell.id).radius || 0;
-    const { radius: _radius, ...withoutRadius } = cell;
-    return radius ? { ...withoutRadius, radius } : withoutRadius;
+    return withPlaced(cell, placed.get(cell.id));
   }) };
   // The contents follow their cell to its place on this page.
   // A published document (a visitor's page) is checked by the published rules.
@@ -125,7 +137,7 @@ export function compositionPageDocument(value, index) {
 // Ids of the cell groups that changed between two versions of a page.
 function changedGroups(before, after) {
   const signature = (value, cell) => JSON.stringify([
-    { ...cell, radius: undefined },
+    { ...cell, ...Object.fromEntries(Object.keys(PLACED_KEYS).map(key => [key, undefined])) },
     ...groupOf(cell).flatMap(id => RECORD_KEYS.map(key => [
       value[key]?.find(item => item.id === id),
       value.canvas[key]?.find(item => item.id === id),
@@ -192,14 +204,13 @@ export function mergeCompositionPage(full, index, before, after) {
   const fullCells = new Map(full.cells.map(cell => [cell.id, cell]));
   const cells = [...full.cells.flatMap(cell => {
     if (afterCells.has(cell.id)) {
-      const edited = afterCells.get(cell.id), { radius: _radius, ...rest } = edited;
-      return [cell.radius ? { ...rest, radius: cell.radius } : rest];
+      return [withPlaced(afterCells.get(cell.id), cell)];
     }
     return beforeCells.has(cell.id) && !elsewhere.has(cell.id) ? [] : [cell];
   }), ...after.cells.filter(cell => !fullCells.has(cell.id))];
   const cellIds = cells.map(cell => cell.id);
   const placements = after.cells.map(cell => ({ cellId: cell.id, frame: { ...compositionModuleWindow(after, cell.id) },
-    ...(cell.radius ? { radius: cell.radius } : {}) }));
+    ...placedOf(cell) }));
   const pages = prunePagePlacements(full.pages.map((item, i) => i === index ? { ...item, placements } : item), cellIds);
   // Layers this page now owns, or let go of for good, take the page's order.
   const viewIds = new Set([...afterIds, ...removed]);
@@ -270,13 +281,31 @@ export function deleteCompositionPage(value, index) {
   const hidden = new Set(gone.flatMap(groupOf));
   const pruned = withoutIds(value, hidden);
   const cells = value.cells.filter(cell => shown.has(cell.id));
-  const next = { ...pruned, cells, pages: rest };
+  const removedPage = pages[index].id;
+  const next = { ...pruned, cells: cells.map(cell => cell.opens?.page === removedPage ? withoutOpens(cell) : cell), pages: rest };
   if (value.arrangement) next.arrangement = pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id));
   if (value.links) {
     next.links = value.links.filter(link => cells.some(cell => cell.content === link.id));
     if (!next.links.length) delete next.links;
   }
   return next;
+}
+
+const withoutOpens = ({ opens: _opens, ...cell }) => cell;
+
+// A page's name, transition and its duration.
+export function setCompositionPageSettings(value, index, settings) {
+  const paged = withPages(value), page = paged.pages[index];
+  if (!page) throw new Error('This page is no longer available.');
+  const next = { ...page };
+  for (const [key, entry] of Object.entries(settings)) {
+    if (!['name', 'transition', 'duration'].includes(key)) throw new Error('Choose an available page setting.');
+    const cleared = entry === null || entry === '' || key === 'transition' && entry === 'morph';
+    if (cleared) delete next[key]; else next[key] = key === 'name' ? String(entry).trim() : entry;
+  }
+  const pages = paged.pages.map((item, i) => i === index ? next : item);
+  if (!validCompositionPages(pages, paged.cells)) throw new Error('Choose a name up to 40 characters, and a duration between 200 and 3000 ms.');
+  return { ...paged, pages };
 }
 
 export function moveCompositionPage(value, from, to) {

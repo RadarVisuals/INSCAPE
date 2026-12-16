@@ -19,6 +19,7 @@ const asset = (media = 'https://assets.example/work.png') => ({
 });
 
 import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTileLayout.js';
+import { duplicateCompositionPage } from '../../studio/composition/compositionPages.js';
 
 // A bento scape (cells, a link), a free text, two images of the same NFT, a group and a camera point.
 
@@ -26,7 +27,11 @@ function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  const bento = createStudioComposition('grid');
+  // Two pages: on the second a cell stands further back and the page arrives in a box.
+  const bento = duplicateCompositionPage(createStudioComposition('grid'), 0, 'page:two');
+  bento.pages[1] = { ...bento.pages[1], name: 'Back room', transition: 'box', duration: 1200,
+    placements: bento.pages[1].placements.map((item, index) => index ? item : { ...item, depth: 0.5 }) };
+  bento.room = { parallax: true };
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].tile = 'profile';
@@ -35,6 +40,7 @@ function publication() {
   Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
   bento.cells[2].captions = ['Doel, 2021'];
+  bento.cells[3].opens = { page: 'page:two' };
   const { version: _version, ...content } = bento;
   const first = collection.compositions[0].content;
   content.texts = first.texts;
@@ -83,6 +89,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.deepEqual(main.canvasGroups[0], { id: 'canvas-group:eye', name: 'The eye', members: ['image:one', 'image:two'] });
   assert.deepEqual(main.cameraPoints.points[0].view, { x: 10, y: 20, width: 300, height: 200 });
   assert.deepEqual(main.cameraPoints.tour, { travel: 2.5, pause: 3 });
+  assert.deepEqual(main.canvas.pages[1].name, 'Back room');
+  assert.equal(main.canvas.pages[1].placements[0].depth, 0.5);
+  assert.deepEqual(main.canvas.room, { parallax: true });
   assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
     body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
 });

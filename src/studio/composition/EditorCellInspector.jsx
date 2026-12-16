@@ -84,6 +84,17 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
+    {/* In the visitor's room: how far back the cell stands on this page, and where a click takes the visitor. */}
+    <div className="space-inspector-row"><span>Depth</span><CellNumber label="Cell depth in the room on this page (%)" prefix="" value={Math.round((cell.depth || 0) * 100)} max={100} disabled={blocked}
+      onChange={value => run('cellDepth', [cell.id, value / 100])} /></div>
+    <div className="space-inspector-row"><span>Opens</span><select aria-label="What a click on this cell opens" disabled={blocked}
+      value={cell.opens === 'work' ? 'work' : cell.opens?.page || ''}
+      onChange={event => run('cellOpens', [cell.id, event.target.value === '' ? null : event.target.value === 'work' ? 'work' : { page: event.target.value }])}>
+      <option value="">Nothing</option>
+      <option value="work">The work</option>
+      {(context.store.getPages?.() || []).map((page, index) => index !== context.store.getPage?.() &&
+        <option key={page.id} value={page.id}>Page {index + 1}{page.name ? ` · ${page.name}` : ''}</option>)}
+    </select></div>
     {section('More', <>
     <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
       onBlur={event => { const name = event.target.value.trim(); if (name && name !== record.name) change({ name }); else event.target.value = record.name; }}

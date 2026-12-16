@@ -13,7 +13,7 @@ import { validCompositionArrangement, pruneCompositionArrangement } from './comp
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isValidProfileTileLayout, isValidProfilePicture, PROFILE_TILES } from './profileTileLayout.js';
 import { validDetailsSource } from './nftDetails.js';
-import { validCompositionPages, validCompositionRoom, prunePagePlacements, compositionPageDocument, PAGE_LIMIT, PAGE_CELL_LIMIT } from './compositionPages.js';
+import { validCompositionPages, validCompositionRoom, validCellOpens, prunePagePlacements, compositionPageDocument, PAGE_LIMIT, PAGE_CELL_LIMIT } from './compositionPages.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -134,10 +134,12 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions', 'depth', 'opens'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
+      || Object.hasOwn(cell, 'depth') && !number(cell.depth, 0, 1)
+      || Object.hasOwn(cell, 'opens') && !validCellOpens(cell.opens)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'tile') && !PROFILE_TILES.includes(cell.tile)
       || Object.hasOwn(cell, 'profileLayout') && (cell.tile !== 'profile' || !isValidProfileTileLayout(cell.profileLayout))
