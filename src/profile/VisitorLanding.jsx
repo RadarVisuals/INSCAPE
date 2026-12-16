@@ -27,7 +27,8 @@ function useLogoFavicon(logo) {
   }, [url]);
 }
 
-export default function VisitorLanding({ snapshot, entry, profile = null }) {
+// `linked`: each chapter has its own address (the visitor's page, not the Studio's preview).
+export default function VisitorLanding({ snapshot, entry, profile = null, linked = false }) {
   useStartupDestinationReady(true);
   useLogoFavicon(profile?.brand?.logo);
   const area = entry.draft.canvas?.area;
@@ -42,7 +43,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-room={room || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} linked /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
+        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} linked={linked} /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />

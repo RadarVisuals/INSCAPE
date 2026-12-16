@@ -276,6 +276,26 @@ export default function ScapeRoom({ composition, linked = false }) {
   // A cell can take the visitor to another page, or show its work whole.
   // Where the pages stack, a cell or the index takes the visitor down to the page instead.
   const stack = useRef(null);
+  // Stacked, a page is drawn once it comes within a screen of view, and the
+  // topmost one in view is the visitor's page (and chapter, for the address).
+  const [near, setNear] = useState(() => new Set([index]));
+  const stackedNow = Boolean(geometry) && !geometry.paged;
+  useEffect(() => {
+    const node = stack.current;
+    if (!stackedNow || !node) return undefined;
+    const close = new IntersectionObserver(entries => setNear(previous => {
+      const added = entries.filter(entry => entry.isIntersecting).map(entry => Number(entry.target.dataset.pageIndex)).filter(n => !previous.has(n));
+      return added.length ? new Set([...previous, ...added]) : previous;
+    }), { rootMargin: '100% 0px' });
+    const seen = new Map();
+    const reading = new IntersectionObserver(entries => {
+      for (const entry of entries) seen.set(Number(entry.target.dataset.pageIndex), entry.isIntersecting);
+      const top = [...seen].filter(([, visible]) => visible).map(([n]) => n).sort((a, b) => a - b)[0];
+      if (top != null && top !== shown.current) { shown.current = top; setState(previous => ({ ...previous, index: top, from: top })); }
+    }, { rootMargin: '-20% 0px -60% 0px' });
+    node.querySelectorAll('[data-page-index]').forEach(page => { close.observe(page); reading.observe(page); });
+    return () => { close.disconnect(); reading.disconnect(); };
+  }, [stackedNow, pages.length]);
   const scrollTo = useCallback(n => stack.current?.querySelector(`[data-page-index="${n}"]`)
     ?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }), [reduced]);
   const workOf = useCallback(cell => scape.imageModules?.find(item => cell.members.includes(item.id) && item.artwork), [scape]);
@@ -289,6 +309,16 @@ export default function ScapeRoom({ composition, linked = false }) {
     if (target < 0) return;
     if (paged) go({ to: target }); else scrollTo(target);
   }, [workOf, pages, paged, go, scrollTo]);
+  // A chapter's link opens that chapter where the pages stack too.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!stackedNow || arrived.current) return;
+    arrived.current = true;
+    if (index > 0) {
+      setNear(previous => new Set([...previous, index]));
+      requestAnimationFrame(() => stack.current?.querySelector(`[data-page-index="${index}"]`)?.scrollIntoView({ block: 'start' }));
+    }
+  }, [stackedNow, index]);
   const onChapter = useCallback(number => {
     if (paged) toChapter(number); else if (chapters[number]) scrollTo(chapters[number].start);
   }, [paged, toChapter, chapters, scrollTo]);
@@ -321,9 +351,16 @@ export default function ScapeRoom({ composition, linked = false }) {
 
   const stacked = geometry && !geometry.paged && <div className="scape-room-stack" ref={stack}>
     <CompositionRoom.Provider value={room}>
-      {pages.map((item, n) => documentAt(n) && <section key={item.id} className="scape-room-stack-page" data-page-index={n}
-        aria-label={item.name || `Page ${n + 1}`} style={{ '--landing-aspect': PAGE_SIZE.width / PAGE_SIZE.height }}>
-        <NativeComposition composition={documentAt(n)} interactive fit /></section>)}
+      {pages.map((item, n) => {
+        const number = chapterOfPage(chapters, n), starts = chapters.length > 1 && chapters[number].start === n;
+        return <section key={item.id} className="scape-room-stack-page" data-page-index={n}
+          aria-label={starts ? chapterTitle(chapters[number], number) : item.name || `Page ${n + 1}`}
+          style={{ '--landing-aspect': PAGE_SIZE.width / PAGE_SIZE.height }}>
+          {starts && n > 0 && <h2 className="scape-room-stack-chapter">{chapterTitle(chapters[number], number)}</h2>}
+          {near.has(n) ? documentAt(n) && <NativeComposition composition={documentAt(n)} interactive fit />
+            : <div className="scape-room-stack-placeholder" />}
+        </section>;
+      })}
     </CompositionRoom.Provider>
   </div>;
   const sheet = { seconds: state.seconds };

@@ -42,6 +42,11 @@
 .scape-room-stack { position: relative; display: grid; gap: 32px; width: 100%; box-sizing: border-box; padding: 32px; justify-items: center; }
 @media (max-width: 700px) { .scape-room-stack { padding: 16px; gap: 16px; } }
 .scape-room-stack-page { width: 100%; display: grid; justify-items: center; }
+/* Stacked, a chapter starts under its name; a jump lands clear of the header. */
+.scape-room-stack-page { scroll-margin-top: calc(var(--spread-height, 48px) + 16px); }
+.scape-room-stack-chapter { justify-self: start; margin: 24px 0 12px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #ececef; }
+.scape-room-stack .scape-room-stack-page .composition-document-viewport { width: 100%; }
+.scape-room-stack-placeholder { width: 100%; aspect-ratio: var(--landing-aspect); }
 @media (prefers-reduced-motion: reduce) { .scape-room-rung, .scape-room-ladder-label { transition: none; } }
 /* The walls take the colour of the front work. */
 .scape-room-glow {

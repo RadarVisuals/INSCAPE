@@ -148,7 +148,6 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const [dragging, setDragging] = useState(null), [error, setError] = useState(''), [imageCell, setImageCell] = useState(null);
   const imageTarget = useRef(null), preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
-  // Cell whose swiping is being linked: the next cell clicked joins it.
   const snapHost = useRef(null), [snapGuides, setSnapGuides] = useState([]);
   const selectedId = view.selection.length === 1 ? view.selection[0] : null;
   const [neighbourMotion] = useState(createCompositionNeighbourMotion);

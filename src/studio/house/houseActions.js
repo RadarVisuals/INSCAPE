@@ -66,5 +66,5 @@ export function describeCell(store, page, cellId) {
   const value = compositionPageDocument(full, page), cell = value.cells.find(item => item.id === cellId);
   if (!cell) return null;
   const shape = value.shapes.find(item => item.id === cellId);
-  return { id: cellId, name: shape?.name || 'Cell', opens: cell.opens || null, holds: cell.members.length > 0 };
+  return { name: shape?.name || 'Cell', opens: cell.opens || null };
 }
