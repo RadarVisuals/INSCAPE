@@ -212,11 +212,18 @@ export default function ScapeRoom({ composition, linked = false }) {
   // when a transition brings them in.
   useEffect(() => {
     if (!paged) return undefined;
+    // Also every chapter's first page: the index, the overview and the
+    // chapter buttons jump there from anywhere.
     const opened = (documentAt(index)?.cells || []).map(cell => pages.findIndex(page => page.id === cell.opens?.page));
-    const ahead = [index - 1, index + 1, chapters[chapter - 1]?.start, chapters[chapter + 1]?.start, ...opened];
-    const nearby = new Set(ahead.filter(n => n >= 0 && n < pages.length && n !== index));
-    const prepare = () => nearby.forEach(n => documentAt(n)?.imageModules.forEach(record => prepareArtworkImage(record.artwork)));
-    const wait = setTimeout(prepare, state.seconds * 1000 + 100);
+    const ahead = [index - 1, index + 1, ...chapters.map(item => item.start), ...opened];
+    const nearby = [...new Set(ahead.filter(n => n >= 0 && n < pages.length && n !== index))];
+    // One page at a time between frames, so preparing never stalls the room.
+    let wait = setTimeout(function next() {
+      const n = nearby.shift();
+      if (n == null) return;
+      documentAt(n)?.imageModules.forEach(record => prepareArtworkImage(record.artwork));
+      wait = setTimeout(next, 30);
+    }, state.seconds * 1000 + 100);
     return () => clearTimeout(wait);
   }, [paged, index, documentAt, pages, chapters, chapter, state.seconds]);
   useEffect(() => {
