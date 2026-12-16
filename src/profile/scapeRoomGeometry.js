@@ -13,8 +13,10 @@ const shrink = (rect, factor) => ({
 });
 
 // Where the page sits in a room of this size, and how far back the back wall is.
+// A page is never shown larger than it is made, as in the Studio: a large
+// screen gives it open space around it instead.
 export function roomLayout({ width, height }) {
-  const scale = Math.min((width - 2 * SIDE) / PAGE_SIZE.width, (height - 2 * END) / PAGE_SIZE.height);
+  const scale = Math.min(1, (width - 2 * SIDE) / PAGE_SIZE.width, (height - 2 * END) / PAGE_SIZE.height);
   const page = { width: PAGE_SIZE.width * scale, height: PAGE_SIZE.height * scale };
   page.left = (width - page.width) / 2; page.top = (height - page.height) / 2;
   return { scale, paged: scale >= PAGED_MIN_SCALE, page, back: shrink(page, ROOM_DEPTH), frame: { left: 0, top: 0, width, height } };

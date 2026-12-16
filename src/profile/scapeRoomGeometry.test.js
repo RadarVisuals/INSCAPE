@@ -13,6 +13,12 @@ test('a page fits the room centred and pages only where it is large enough to re
   assert.equal(roomLayout({ width: 1000, height: 640 }).paged, false);
 });
 
+test('a large screen shows the page at the size it is made, with open space around it', () => {
+  const { scale, page } = roomLayout({ width: 2560, height: 1340 });
+  assert.equal(scale, 1);
+  assert.deepEqual([page.width, page.height, page.left, page.top], [1600, 1000, 480, 170]);
+});
+
 test('the walls meet the back wall at its corners', () => {
   const { frame, back } = roomLayout({ width: 1600, height: 900 });
   const walls = roomWalls(frame, back);

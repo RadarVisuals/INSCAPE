@@ -35,11 +35,9 @@ const ignoredTarget = (target, room) => target instanceof Element
 // sinks to the back wall and the next one comes forward from it.
 const SHEET = {
   enter: ({ kind }) => kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0 } : { opacity: 0 },
-  rest: ({ kind, seconds, rushed }) => ({ scale: 1, opacity: 1, transition: rushed ? { duration: 0 }
-    : kind === 'box' ? { delay: seconds * 0.35, duration: seconds * 0.65, ease: MORPH_EASE } : { duration: seconds, ease: 'linear' } }),
-  exit: ({ kind, seconds, rushed }) => rushed ? { opacity: 0, transition: { duration: 0 } }
-    : kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0, transition: { duration: seconds * 0.55, ease: 'easeIn' } }
-      : { opacity: 0, transition: { duration: seconds, ease: 'linear' } },
+  rest: ({ kind, seconds }) => ({ scale: 1, opacity: 1, transition: kind === 'box' ? { delay: seconds * 0.35, duration: seconds * 0.65, ease: MORPH_EASE } : { duration: seconds, ease: 'linear' } }),
+  exit: ({ kind, seconds }) => kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0, transition: { duration: seconds * 0.55, ease: 'easeIn' } }
+    : { opacity: 0, transition: { duration: seconds, ease: 'linear' } },
 };
 const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
@@ -141,7 +139,7 @@ export default function ScapeRoom({ composition, linked = false }) {
   // `sheet` names the page element: a morph keeps it, every other way in replaces it.
   const [state, setState] = useState(() => {
     const first = linked ? chapters[chapterFromAddress(chapters)]?.start ?? 0 : 0;
-    return { index: first, from: first, sheet: 0, kind: 'morph', seconds: SECONDS.morph, rushed: false };
+    return { index: first, from: first, sheet: 0, kind: 'morph', seconds: SECONDS.morph };
   });
   const [overlay, setOverlay] = useState(null);
   const [morphing, setMorphing] = useState(false);
@@ -162,17 +160,18 @@ export default function ScapeRoom({ composition, linked = false }) {
   useEffect(() => { shown.current = index; }, [index]);
   const go = useCallback(({ to, by }) => {
     const current = shown.current, next = clampPage(to ?? current + by, pages.length), now = performance.now();
-    if (next === current) return;
-    // A page asked for during a transition: finish at once, never queue.
-    const rushed = now < busy.current.until, { kind, seconds } = arrival(next);
-    busy.current.until = rushed ? 0 : now + seconds * 1000 * 1.6;
+    // A page asked for during a transition waits for none: a stray click or
+    // scroll never cuts the transition short.
+    if (next === current || now < busy.current.until) return;
+    const { kind, seconds } = arrival(next);
+    busy.current.until = now + seconds * 1000;
     busy.current.nav = now; shown.current = next;
     // Focus on the page being left (a cell that opens a page) stays in the
     // room instead of falling out with that page.
     const room = roomNode.current;
     if (room?.querySelector('.scape-room-sheet')?.contains(document.activeElement)) room.focus({ preventScroll: true });
-    setState(previous => ({ index: next, from: current, kind, seconds, rushed,
-      sheet: previous.sheet + (kind === 'morph' && !rushed ? 0 : 1) }));
+    setState(previous => ({ index: next, from: current, kind, seconds,
+      sheet: previous.sheet + (kind === 'morph' ? 0 : 1) }));
   }, [pages.length, arrival]);
   const chapter = chapterOfPage(chapters, index);
   // Up and down turn the pages of a chapter; left and right go to the chapter before or after.
@@ -187,7 +186,7 @@ export default function ScapeRoom({ composition, linked = false }) {
 
   // Watch the frame rate of each morph; a room that cannot hold it fades from then on.
   useEffect(() => {
-    if (state.kind !== 'morph' || state.rushed || state.index === state.from) return undefined;
+    if (state.kind !== 'morph' || state.index === state.from) return undefined;
     let frame, last = performance.now(), count = 0, slowCount = 0;
     const end = last + state.seconds * 1000 * 1.4;
     setMorphing(true);
@@ -325,8 +324,8 @@ export default function ScapeRoom({ composition, linked = false }) {
     return page && <NativeComposition composition={page} interactive={false} layoutWidth={PAGE_SIZE.width} paintScale={width / PAGE_SIZE.width} />;
   }, [chapters, documentAt]);
   const room = useMemo(() => ({ onCellOpen, describeOpen, chapters, chapter: paged ? chapter : null, onChapter, previewChapter, nameOpen,
-    morph: paged ? compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`, duration: state.rushed ? 0 : morphSeconds, entering }) : null }),
-  [onCellOpen, describeOpen, nameOpen, chapters, chapter, paged, onChapter, previewChapter, state.sheet, state.rushed, index, morphSeconds, entering]);
+    morph: paged ? compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`, duration: morphSeconds, entering }) : null }),
+  [onCellOpen, describeOpen, nameOpen, chapters, chapter, paged, onChapter, previewChapter, state.sheet, index, morphSeconds, entering]);
   const glow = useGlow(options.glow && paged, page);
   // Closing the index or the overview puts focus back in the room.
   const closeOverlay = useCallback(() => { setOverlay(null); roomNode.current?.focus({ preventScroll: true }); }, []);
@@ -338,7 +337,7 @@ export default function ScapeRoom({ composition, linked = false }) {
         <NativeComposition composition={documentAt(n)} interactive fit /></section>)}
     </CompositionRoom.Provider>
   </div>;
-  const sheet = { kind: state.kind, seconds: state.seconds, rushed: state.rushed };
+  const sheet = { kind: state.kind, seconds: state.seconds };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
     <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-morphing={morphing || undefined} data-overlay={overlay || undefined}
       aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}

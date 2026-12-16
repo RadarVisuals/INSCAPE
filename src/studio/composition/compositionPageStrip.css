@@ -4,7 +4,7 @@
   width: 132px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   pointer-events: auto; color: var(--tactile-ink, #ececef);
 }
-.composition-page-strip ol { display: grid; gap: 0; margin: 0; padding: 4px; list-style: none; }
+.composition-page-strip ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 4px; list-style: none; }
 .composition-page { position: relative; border-radius: 8px; }
 .composition-page-select {
   display: grid; grid-template-columns: 16px 1fr; align-items: start; gap: 6px; width: 100%;
