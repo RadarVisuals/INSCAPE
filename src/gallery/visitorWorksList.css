@@ -75,6 +75,11 @@
   box-sizing: border-box; width: 100%; height: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--work-controls-height));
   border-radius: 0; background: transparent;
 }
+/* A scape of pages stands in its room, as tall as the work would be. */
+.composition-overview[data-published-gallery] .composition-explorer-room {
+  --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar, 0px) - var(--work-controls-height));
+  position: relative; height: var(--landing-room);
+}
 /* Works hang on the wall itself: a scape's canvas has no colour of its own,
    unless the artist gave its frame one. */
 .composition-overview[data-published-gallery] .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
