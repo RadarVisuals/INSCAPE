@@ -20,6 +20,17 @@ function rememberDecoded(src) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.values().next().value);
 }
 
+// Decode a picture before it is shown, so it paints at once when it arrives
+// (the next page of a room). Pictures that draw as documents are left alone.
+export function prepareArtworkImage(artwork) {
+  const src = resolvePublishedAssetUrl(artwork?.asset?.media?.url);
+  if (!src || decodedSources.has(src) || src.length > DECODED_SOURCE_LENGTH || /\.svg(?:$|\?)|^data:image\/svg/i.test(src)) return;
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  image.decode().then(() => rememberDecoded(src), () => {});
+}
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 const fittedRectangle = (projection, rectangle, alignment) => projection.crop
   ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)

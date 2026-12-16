@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
+import { prepareArtworkImage } from '../studio/image/ImageArtwork.jsx';
 import { compositionPages, compositionPageDocument, compositionRoom, withPages, PAGE_SIZE } from '../studio/composition/compositionPages.js';
 import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 import { roomLayout, clampPage } from './scapeRoomGeometry.js';
@@ -133,6 +134,17 @@ export default function ScapeRoom({ composition }) {
   }, [state]);
 
   const paged = Boolean(geometry?.paged) && documents.length > 0;
+  // Once a page has arrived, the pictures of the pages next to it, and of the
+  // pages its cells open, decode while the visitor looks: they paint at once
+  // when a transition brings them in.
+  useEffect(() => {
+    if (!paged) return undefined;
+    const linked = documents[index].cells.map(cell => pages.findIndex(page => page.id === cell.opens?.page));
+    const nearby = new Set([index - 1, index + 1, ...linked].filter(n => n >= 0 && n < documents.length && n !== index));
+    const prepare = () => nearby.forEach(n => documents[n].imageModules.forEach(record => prepareArtworkImage(record.artwork)));
+    const wait = setTimeout(prepare, state.seconds * 1000 + 100);
+    return () => clearTimeout(wait);
+  }, [paged, index, documents, pages, state.seconds]);
   useEffect(() => {
     if (!paged) return undefined;
     const keys = event => {
