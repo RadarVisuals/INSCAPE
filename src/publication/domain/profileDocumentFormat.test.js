@@ -27,9 +27,9 @@ function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
-  // Two pages: on the second a cell stands further back and the page arrives in a box.
+  // Two pages: on the second a cell stands further back.
   const bento = duplicateCompositionPage(createStudioComposition('grid'), 0, 'page:two');
-  bento.pages[1] = { ...bento.pages[1], name: 'Back room', transition: 'box', duration: 1200,
+  bento.pages[1] = { ...bento.pages[1], name: 'Back room',
     placements: bento.pages[1].placements.map((item, index) => index ? item : { ...item, depth: 0.5 }) };
   bento.room = { parallax: true };
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];

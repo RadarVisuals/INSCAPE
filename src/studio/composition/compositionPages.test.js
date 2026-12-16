@@ -98,10 +98,10 @@ test('a cell stands at its own depth on each page, and a page keeps its transiti
   const depthOn = page => compositionPageDocument(merged, page).cells.find(cell => cell.id === target.id).depth;
   assert.equal(depthOn(1), 0.5);
   assert.equal(depthOn(0), undefined);
-  const set = setCompositionPageSettings(merged, 1, { transition: 'box', duration: 1200, name: ' Studio ' });
-  assert.deepEqual([set.pages[1].transition, set.pages[1].duration, set.pages[1].name], ['box', 1200, 'Studio']);
-  assert.equal(setCompositionPageSettings(set, 1, { transition: 'morph', duration: null }).pages[1].transition, undefined);
-  assert.throws(() => setCompositionPageSettings(set, 1, { duration: 50 }), /duration/);
+  const set = setCompositionPageSettings(merged, 1, { name: ' Studio ' });
+  assert.equal(set.pages[1].name, 'Studio');
+  assert.equal(setCompositionPageSettings(set, 1, { name: null }).pages[1].name, undefined);
+  assert.throws(() => setCompositionPageSettings(set, 1, { duration: 900 }), /available page setting/);
 });
 
 test('a cell that opens a page stops doing so when that page is deleted', () => {

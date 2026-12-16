@@ -60,9 +60,10 @@ export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160
 export const morphKey = cell => cell.follows || cell.id;
 const placedOf = cell => Object.fromEntries(Object.keys(PLACED_KEYS).filter(key => cell[key]).map(key => [key, cell[key]]));
 const withPlaced = (cell, source) => ({ ...Object.fromEntries(Object.entries(cell).filter(([key]) => !Object.hasOwn(PLACED_KEYS, key))), ...placedOf(source) });
-// A page's transition into it, and how long it takes.
-export const PAGE_TRANSITIONS = Object.freeze(['morph', 'box', 'fade']);
-export const PAGE_DURATION = Object.freeze({ min: 200, max: 3000 });
+// Drafts made before every page arrived the same way may still name a
+// transition and its length; nothing reads them any more.
+const PAGE_TRANSITIONS = Object.freeze(['morph', 'box', 'fade']);
+const PAGE_DURATION = Object.freeze({ min: 200, max: 3000 });
 
 function placementOf(value, cell) {
   const frame = compositionModuleWindow(value, cell.id);
@@ -419,19 +420,18 @@ export function deleteCompositionPage(value, index) {
 
 const withoutOpens = ({ opens: _opens, ...cell }) => cell;
 
-// A page's name, the chapter it starts, its transition and its duration.
+// A page's name, and the chapter it starts.
 export function setCompositionPageSettings(value, index, settings) {
   const paged = withPages(value), page = paged.pages[index];
   if (!page) throw new Error('This page is no longer available.');
   const next = { ...page };
   for (const [key, entry] of Object.entries(settings)) {
-    if (!['name', 'chapter', 'transition', 'duration'].includes(key)) throw new Error('Choose an available page setting.');
-    const cleared = entry === null || entry === '' || key === 'transition' && entry === 'morph';
-    if (cleared) delete next[key]; else next[key] = ['name', 'chapter'].includes(key) ? String(entry).trim() : entry;
+    if (!['name', 'chapter'].includes(key)) throw new Error('Choose an available page setting.');
+    if (entry === null || entry === '') delete next[key]; else next[key] = String(entry).trim();
   }
   const pages = paged.pages.map((item, i) => i === index ? next : item);
   if (!fitsChapters(pages)) throw new Error(`A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages: start a new chapter on a page in it first.`);
-  if (!validCompositionPages(pages, paged.cells)) throw new Error('Choose a name up to 40 characters, and a duration between 200 and 3000 ms.');
+  if (!validCompositionPages(pages, paged.cells)) throw new Error('Choose a name up to 40 characters.');
   return { ...paged, pages };
 }
 

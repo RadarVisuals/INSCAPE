@@ -232,7 +232,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       const operations = { add: addCompositionPage, chapter: addCompositionChapter, duplicate: duplicateCompositionPage,
         remove: deleteCompositionPage, move: moveCompositionPage, settings: setCompositionPageSettings };
-      const labels = { add: 'Add page', chapter: 'Add chapter', duplicate: 'Duplicate page', remove: 'Delete page', move: 'Move page', settings: 'Change page' };
+      const labels = { add: 'Add page', chapter: 'Add chapter', duplicate: 'Next page', remove: 'Delete page', move: 'Move page', settings: 'Change page' };
       if (!operations[action]) throw new Error('Choose an available page action.');
       const before = compositionPages(underlying.getFullSnapshot()).map(page => page.id);
       const next = operations[action](underlying.getFullSnapshot(), ...args);

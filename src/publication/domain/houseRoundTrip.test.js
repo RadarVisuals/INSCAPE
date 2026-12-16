@@ -77,7 +77,7 @@ test('a house of chapters survives publish -> file -> visitor pages -> Studio re
   scope.editBento('cellOpens', [tile1.id, { page: pages[chapters[1].start].id }], scope.getGeneration());
   scope.editBento('cellOpens', [tile2.id, 'work'], scope.getGeneration());
   scope.editBento('settings', [{ room: { glow: true, parallax: true } }], scope.getGeneration());
-  scope.editPages('settings', [1, { name: 'Front', transition: 'box', duration: 900 }], scope.getGeneration());
+  scope.editPages('settings', [1, { name: 'Front' }], scope.getGeneration());
 
   const full = structuredClone(root.getDraft());
   for (const cell of full.cells) { const texts = cell.members.filter(m => m.startsWith('text:')); if (texts.length) cell.fitText = texts; }

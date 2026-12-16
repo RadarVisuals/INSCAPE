@@ -109,11 +109,11 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 
 // The scape itself: what the Inspector shows when nothing is selected. Size,
 // the grid when there is one, the page around it, and the templates.
-export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview }) {
+export default function ScapeSettings({ composition, run, applyStarter, blocked, house, previewSettings, cancelPreview }) {
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
   return <div className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    <Templates {...{ composition, blocked, applyStarter }} />
+    <Templates {...{ composition, blocked, applyStarter, house }} />
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
@@ -238,11 +238,12 @@ function PageStyle({ settings, change, blocked }) {
     </FieldRow>
   </fieldset>;
 }
-// Templates replace the layout. The works already placed move along.
-// The chapter templates lay out one page of a Profile page's chapter.
-function Templates({ composition, blocked, applyStarter }) {
+// Templates replace the layout. The works already placed move along. A
+// Profile page offers the chapter templates, a scape its own.
+function Templates({ composition, blocked, applyStarter, house }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
-  const starter = [...COMPOSITION_STARTERS, ...CHAPTER_TEMPLATES].find(item => item.id === starterId);
+  const offered = house ? CHAPTER_TEMPLATES : COMPOSITION_STARTERS;
+  const starter = offered.find(item => item.id === starterId);
   const choices = list => <div className="composition-bento-starters">{list.map(item => <button key={item.id} type="button"
     className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
     onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
@@ -253,9 +254,7 @@ function Templates({ composition, blocked, applyStarter }) {
     catch (failure) { setError(failure.message); }
   }}>
     <fieldset disabled={blocked}><legend>Templates</legend>
-      {choices(COMPOSITION_STARTERS)}
-      <p className="composition-bento-starter-heading">For a chapter</p>
-      {choices(CHAPTER_TEMPLATES)}
+      {choices(offered)}
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
         ? 'It replaces the current layout; your works move along.' : ''}{starter.chapter ? '' : ' Your page color and font change with it.'}</p>}
       {error && <p role="alert">{error}</p>}

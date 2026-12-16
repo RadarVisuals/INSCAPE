@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BookPlus, Copy, Plus, Trash2, X } from 'lucide-react';
-import { compositionPages, compositionChapters, chapterOfPage, PAGE_LIMIT, CHAPTER_PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT,
-  PAGE_DURATION } from './compositionPages.js';
+import { BookPlus, Plus, Trash2, X } from 'lucide-react';
+import { compositionPages, compositionChapters, chapterOfPage, PAGE_LIMIT, CHAPTER_PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT } from './compositionPages.js';
 import { CHAPTER_TEMPLATES } from './compositionStarters.js';
 import './compositionPageStrip.css';
 
@@ -18,29 +17,6 @@ function PageThumbnail({ page, composition }) {
         stroke="currentColor" strokeOpacity={0.35} strokeWidth={8} />;
     })}
   </svg>;
-}
-
-// The page being edited: its name, and how the visitor arrives on it.
-function PageSettings({ page, index, chapterCount, disabled, run }) {
-  const commit = (key, input) => {
-    const value = key === 'duration' ? (input.value === '' ? null : input.valueAsNumber) : input.value;
-    if ((value ?? '') === (page[key] ?? '')) return;
-    if (!run('settings', [index, { [key]: value }])) input.value = page[key] ?? '';
-  };
-  const blurOnEnter = event => { if (event.key === 'Enter') event.currentTarget.blur(); };
-  return <fieldset className="composition-page-settings" disabled={disabled} aria-label={`Page ${index + 1} settings`}>
-    <input key={`name:${page.name}`} aria-label="Page name" placeholder={`Page ${index + 1}`} maxLength={PAGE_NAME_LIMIT}
-      defaultValue={page.name || ''} onBlur={event => commit('name', event.currentTarget)} onKeyDown={blurOnEnter} />
-    <select aria-label="Transition into this page" title="How the visitor arrives on this page" value={page.transition || 'morph'}
-      onChange={event => run('settings', [index, { transition: event.target.value }])}>
-      <option value="morph">Morph</option><option value="box">Box</option><option value="fade">Fade</option>
-    </select>
-    <label title="Length of the transition in milliseconds; empty uses the default"><input key={`duration:${page.duration}`} type="number"
-      aria-label="Transition duration (ms)" placeholder="Auto" min={PAGE_DURATION.min} max={PAGE_DURATION.max} step={50}
-      defaultValue={page.duration ?? ''} onBlur={event => commit('duration', event.currentTarget)} onKeyDown={blurOnEnter} />ms</label>
-    {index > 0 && !page.chapter && <button type="button" className="composition-page-chapter" title="This page and the ones after it become a chapter of their own"
-      onClick={() => run('settings', [index, { chapter: `Chapter ${chapterCount + 1}` }])}>Start a chapter here</button>}
-  </fieldset>;
 }
 
 // The name of a chapter above its first page. The first chapter opens the
@@ -84,10 +60,10 @@ function NewChapter({ disabled, onAdd }) {
   </div>;
 }
 
-// The scape's pages, like slides, in chapters: click one to edit it, + adds a
-// page to its chapter, and dragging a page changes the order. A cell on two
-// pages travels between them, so duplicating a page and moving its cells
-// makes the transition. A chapter is what a tile on the landing opens.
+// The scape's pages, like slides, in chapters: click one to edit it, + adds
+// the next page as a copy, and dragging a page changes the order. A cell on
+// two pages travels between them, so moving the cells of the copy makes the
+// transition. A chapter is what a tile on the landing opens.
 const STRIP_WIDTH = 148; // Screen pixels the canvas leaves free for the strip.
 
 export default function CompositionPageStrip({ store, host, disabled, onError }) {
@@ -112,8 +88,9 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
     catch (failure) { onError(failure.message); return false; }
   };
   const add = index => <button type="button" className="composition-page-add" disabled={disabled || Boolean(roomIn(index))}
-    aria-label={`Add a page after page ${index + 1}`} title={roomIn(index) || 'Add a page to this chapter'}
-    onClick={() => run('add', [index])}><Plus aria-hidden="true" /></button>;
+    aria-label={`Next page after page ${index + 1}`}
+    title={roomIn(index) || 'Add the next page as a copy of this one. Move, resize or swap its cells: visitors see them glide there'}
+    onClick={() => run('duplicate', [index])}><Plus aria-hidden="true" /><span>Next page</span></button>;
   return <nav className="composition-page-strip" aria-label="Pages" data-space-selection-tools
     onPointerDown={event => event.stopPropagation()}>
     <ol>
@@ -132,13 +109,10 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
             <PageThumbnail page={page} composition={full} />
           </button>
           <span className="composition-page-actions">
-            <button type="button" disabled={disabled || Boolean(roomIn(index))} aria-label={`Duplicate page ${index + 1}`}
-              title="Duplicate this page: move cells on the copy to make the transition" onClick={() => run('duplicate', [index])}><Copy aria-hidden="true" /></button>
             <button type="button" disabled={disabled || pages.length < 2} aria-label={`Delete page ${index + 1}`}
               title="Delete this page. Cells that are on no other page go with it" onClick={() => run('remove', [index])}><Trash2 aria-hidden="true" /></button>
           </span>
         </div>
-        {index === current && <PageSettings page={page} index={index} chapterCount={chapters.length} disabled={disabled} run={run} />}
         {add(index)}
       </li>)}
     </ol>
@@ -148,5 +122,11 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
       if (!template) return;
       try { store.applyStarter(template, store.getGeneration()); } catch (failure) { onError(failure.message); }
     }} />
+    <details className="composition-page-help">
+      <summary>How pages work</summary>
+      <p>Visitors walk from page to page, top to bottom.</p>
+      <p><b>Next page</b> copies this one. Move, resize or swap cells on it: visitors see them glide there.</p>
+      <p>A <b>chapter</b> is a named part. Tiles and the index open it.</p>
+    </details>
   </nav>;
 }

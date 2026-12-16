@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react';
-import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List } from 'lucide-react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { prepareArtworkImage } from '../studio/image/ImageArtwork.jsx';
 import { compositionPages, compositionPageDocument, compositionRoom, compositionChapters, chapterOfPage, chapterTitle,
   withPages, morphKey, PAGE_SIZE }
   from '../studio/composition/compositionPages.js';
-import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
+import { CompositionRoom, compositionMorph } from '../studio/composition/compositionMorph.js';
 import { roomLayout, clampPage } from './scapeRoomGeometry.js';
 import { frontWork, dominantColour } from './scapeRoomColour.js';
 import ScapeRoomWalls from './ScapeRoomWalls.jsx';
@@ -17,7 +17,7 @@ import './scapeRoom.css';
 
 const motionFeatures = () => import('./scapeRoomMotion.js').then(module => module.default);
 // Seconds each way into a page takes, unless the page sets its own.
-const SECONDS = { morph: 0.8, box: 0.9, fade: 0.5 }, REDUCED_SECONDS = 0.25;
+const SECONDS = { morph: 0.8, fade: 0.5 }, REDUCED_SECONDS = 0.25;
 // One wheel or trackpad gesture turns one page.
 const WHEEL_LOCK = 700, WHEEL_GESTURE_GAP = 160;
 const SWIPE_DISTANCE = 48;
@@ -31,13 +31,11 @@ const ignoredTarget = (target, room) => target instanceof Element
     || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(dialog => !dialog.contains(room)
       && (dialog.contains(target) || dialog.getAttribute('aria-modal') === 'true' || dialog.matches('dialog:modal'))));
 
-// The whole page between pages: a fade, or in a box transition the page
-// sinks to the back wall and the next one comes forward from it.
+// The whole page between pages, where the cells cannot morph: a fade.
 const SHEET = {
-  enter: ({ kind }) => kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0 } : { opacity: 0 },
-  rest: ({ kind, seconds }) => ({ scale: 1, opacity: 1, transition: kind === 'box' ? { delay: seconds * 0.35, duration: seconds * 0.65, ease: MORPH_EASE } : { duration: seconds, ease: 'linear' } }),
-  exit: ({ kind, seconds }) => kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0, transition: { duration: seconds * 0.55, ease: 'easeIn' } }
-    : { opacity: 0, transition: { duration: seconds, ease: 'linear' } },
+  enter: { opacity: 0 },
+  rest: ({ seconds }) => ({ opacity: 1, transition: { duration: seconds, ease: 'linear' } }),
+  exit: ({ seconds }) => ({ opacity: 0, transition: { duration: seconds, ease: 'linear' } }),
 };
 const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
@@ -58,17 +56,13 @@ function Ladder({ pages, chapters, index, onPick, style }) {
   </nav>;
 }
 
-// The ways between chapters, engraved into the wall beside the page: all of
-// them at a glance, their names as a list, and the one before and after.
-function ChapterControls({ chapters, current, onChapter, onOverview, onIndex, indexOpen, style }) {
+// The ways to jump between chapters, engraved into the wall beside the
+// page: all of them at a glance, and their names as a list.
+function ChapterControls({ chapters, onOverview, onIndex, indexOpen, style }) {
   if (chapters.length < 2) return null;
   return <nav className="scape-room-chapters" aria-label="Chapters" style={style}>
     <button type="button" aria-label="All chapters (G)" title="All chapters (G)" onClick={onOverview}><LayoutGrid aria-hidden="true" /></button>
     <button type="button" aria-label="Index" title="Index" aria-expanded={indexOpen} onClick={onIndex}><List aria-hidden="true" /></button>
-    <button type="button" aria-label="Previous chapter" title={current > 0 ? chapterTitle(chapters[current - 1], current - 1) : undefined}
-      disabled={current === 0} onClick={() => onChapter(current - 1)}><ChevronLeft aria-hidden="true" /></button>
-    <button type="button" aria-label="Next chapter" title={current < chapters.length - 1 ? chapterTitle(chapters[current + 1], current + 1) : undefined}
-      disabled={current === chapters.length - 1} onClick={() => onChapter(current + 1)}><ChevronRight aria-hidden="true" /></button>
   </nav>;
 }
 
@@ -150,13 +144,12 @@ export default function ScapeRoom({ composition, linked = false }) {
   const busy = useRef({ until: 0, nav: 0, wheel: 0 });
   const index = clampPage(state.index, pages.length);
 
-  // How the visitor arrives on a page: its own transition, a fade with
-  // reduced motion, and a fade where this screen could not hold a morph.
-  const arrival = useCallback(target => {
+  // How the visitor arrives on a page: the cells morph there, or the page
+  // fades in with reduced motion and where this screen could not hold a morph.
+  const arrival = useCallback(() => {
     if (reduced) return { kind: 'fade', seconds: REDUCED_SECONDS };
-    const page = pages[target], chosen = page.transition || 'morph', kind = chosen === 'morph' && slow ? 'fade' : chosen;
-    return { kind, seconds: page.duration ? page.duration / 1000 : SECONDS[kind] };
-  }, [pages, reduced, slow]);
+    return slow ? { kind: 'fade', seconds: SECONDS.fade } : { kind: 'morph', seconds: SECONDS.morph };
+  }, [reduced, slow]);
 
   // Go to a page, or by a number of pages from the current one.
   const shown = useRef(index);
@@ -359,7 +352,7 @@ export default function ScapeRoom({ composition, linked = false }) {
       </div>
       <Ladder pages={pages} chapters={chapters} index={index} onPick={go}
         style={{ right: geometry.frame.width - geometry.page.left + 16, top: geometry.page.top + geometry.page.height / 2 }} />
-      <ChapterControls chapters={chapters} current={chapter} onChapter={toChapter} indexOpen={overlay === 'index'}
+      <ChapterControls chapters={chapters} indexOpen={overlay === 'index'}
         onOverview={() => setOverlay('overview')} onIndex={() => setOverlay(open => open === 'index' ? null : 'index')}
         style={{ left: geometry.page.left + geometry.page.width + 16, top: geometry.page.top + geometry.page.height / 2 }} />
       {overlay === 'index' && <ChapterIndex chapters={chapters} current={chapter} onChapter={toChapter} onClose={closeOverlay}

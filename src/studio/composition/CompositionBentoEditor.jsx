@@ -38,6 +38,7 @@ import { describedWork } from './nftDetails.js';
 import CellCaption from './CellCaption.jsx';
 import ChapterIndexTile from './ChapterIndexTile.jsx';
 import './compositionBento.css';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
@@ -343,7 +344,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const blocked = disabled || camera.locked;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
-  scapeProps.current = { composition, run, previewSettings, cancelPreview, blocked,
+  scapeProps.current = { composition, run, previewSettings, cancelPreview, blocked, house: store.getCompositionId?.() === LANDING_ID,
     applyStarter: id => replaceLayout(() => store.applyStarter(id, store.getGeneration())) };
   const [scapeSource] = useState(() => ({ scape: () => <ScapeSettings {...scapeProps.current} /> }));
   useSpaceToolSource('scape', scapeSource);
