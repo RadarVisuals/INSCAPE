@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_PROFILE_TILE_LAYOUT, isValidProfileTileLayout } from './profileTileLayout.js';
+import { DEFAULT_PROFILE_TILE_LAYOUT, isValidProfileTileLayout, showsFounderCard } from './profileTileLayout.js';
 
 test('a page saved with the logo in a corner still opens, and nowhere unknown', () => {
   for (const logo of ['corner', 'top-left', 'bottom-left', 'bottom-right']) {
@@ -31,4 +31,13 @@ test('a founder can choose plasma or lava, and their own two colours', () => {
   assert.equal(isValidProfileTileLayout({ ...own, founderLook: 'lava' }), true);
   assert.equal(isValidProfileTileLayout({ ...own, founderColours: 'rainbow' }), false);
   assert.equal(isValidProfileTileLayout({ ...own, founderAccent: 'purple' }), false);
+});
+
+test('a founder can turn the founder card off, and it shows when left out', () => {
+  const off = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderCard: false };
+  assert.equal(isValidProfileTileLayout(off), true);
+  assert.equal(isValidProfileTileLayout({ ...off, founderCard: 'no' }), false);
+  assert.equal(showsFounderCard(off), false);
+  assert.equal(showsFounderCard(DEFAULT_PROFILE_TILE_LAYOUT), true);
+  assert.equal(showsFounderCard(undefined), true);
 });

@@ -1,5 +1,7 @@
 .composition-bento-overlay { position: fixed; inset: 0; z-index: 79; pointer-events: none; }
 .composition-bento-line-layer { position: fixed; inset: 0; z-index: 78; pointer-events: none; }
+/* Follows the camera while it moves; see useCameraFollow. */
+.composition-camera-follow { position: absolute; inset: 0; transform-origin: 0 0; }
 .composition-bento-cell { position: absolute; box-sizing: border-box; border: 1px solid transparent; pointer-events: auto; cursor: grab; touch-action: none; }
 /* One thin accent line; a faint shadow keeps it visible on an orange cell. */
 .composition-bento-cell[data-selected]:not([data-dragging]) {
@@ -119,6 +121,18 @@
 :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=nw], :is(.composition-bento-frame-handle, .composition-bento-cell-handle)[data-edge=se] { cursor: nwse-resize; }
 
 .composition-bento-cell-handle { z-index: 1; }
+/* A line two cells share: hovering it shows it can be dragged, no cell
+   needs to be selected first. */
+.composition-bento-shared-line { position: absolute; pointer-events: auto; touch-action: none; }
+.composition-bento-shared-line[data-axis=x] { cursor: ew-resize; }
+.composition-bento-shared-line[data-axis=y] { cursor: ns-resize; }
+.composition-bento-shared-line::after {
+  content: ''; position: absolute; border-radius: 1px; background: var(--page-ink, var(--editor-accent));
+  opacity: 0; transition: opacity 120ms ease;
+}
+.composition-bento-shared-line[data-axis=x]::after { inset: 0 auto 0 50%; width: 2px; translate: -50% 0; }
+.composition-bento-shared-line[data-axis=y]::after { inset: 50% 0 auto 0; height: 2px; translate: 0 -50%; }
+.composition-bento-shared-line:not([data-quiet]):hover::after { opacity: 1; }
 
 /* Add a whole column or row on an outer edge of the selected Grid. */
 .composition-bento-add-strips { position: absolute; pointer-events: none; }
@@ -150,6 +164,16 @@
 /* A founder's moving background reaches the card's spare pixel all round. */
 .composition-bento-profile-card .composition-profile-card:has(> .founder-veil) { overflow: visible; }
 .composition-bento-profile-card .founder-veil { inset: -6px; }
+/* The card's turn button over a profile card, like the one on the page. */
+.composition-bento-card-turn {
+  position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: color-mix(in srgb, var(--turn-ink) 50%, transparent); cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.composition-bento-card-turn:hover {
+  color: var(--turn-ink); background: color-mix(in srgb, var(--turn-ink) 10%, transparent);
+}
+.composition-bento-card-turn svg { width: var(--turn-icon); height: var(--turn-icon); }
 .composition-bento-cell[data-swipe-linked] { border: 1px dashed var(--editor-accent); }
 .composition-bento-slide-count { padding: 0 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .composition-bento-cell[data-empty-space]:not([data-selected]) { border: 1px dashed color-mix(in srgb, var(--workflow-ink) 30%, transparent); }

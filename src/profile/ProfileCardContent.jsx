@@ -82,7 +82,10 @@ function PersonaRow({ address, onShow, links }) {
 export function ProfileCardBack({ back, links }) {
   const item = (url, body) => links && url
     ? <a href={url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>;
+  const empty = !back.personas.length && !back.contacts.length && !back.elsewhere.length;
   return <section className="visitor-card-back" aria-label="Also known as and links">
+    {empty && <p className="visitor-card-back-empty">Your links and other places show here.
+      Add them in Studio, Profile.</p>}
     {back.personas.length > 0 && <div><h3>Also known as</h3><ul>{back.personas.map(persona =>
       <PersonaRow key={persona.address} {...persona} links={links} />)}</ul></div>}
     {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
@@ -97,15 +100,16 @@ export function ProfileCardBack({ back, links }) {
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
 // With `flip`, the card's back holds the maker's links, and Also known as
 // is left out: the back lists the maker's linked profiles instead.
+// `founder` false leaves a founder's mark off.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
-  flip = false }) {
+  flip = false, founder = true }) {
   const { officialProfile, authoredProfile, profile } = model;
   const brand = model.brand;
   const name = brand?.displayName || officialProfile.name;
   const role = brand?.role || authoredProfile.title;
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];
-  const designation = model.designation || inscapeDesignation(model.address);
+  const designation = founder && (model.designation || inscapeDesignation(model.address));
   return <div className="visitor-profile-body">
     {portrait && <ProfileCardPortrait key={model.address} identity={identity} model={model} />}
     <section className="visitor-copy">

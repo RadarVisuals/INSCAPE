@@ -10,12 +10,15 @@ import { inscapeDesignation } from '../../profile/identity/productionIdentityDos
 import { useLinkedPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { useLinkedPersonaCard } from '../../profile/linkedProfiles/useLinkedPersonaCard.js';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
-import { profileTileStyle, DEFAULT_PROFILE_PICTURE } from './profileTileLayout.js';
+import { profileTileStyle, DEFAULT_PROFILE_PICTURE, showsFounderCard } from './profileTileLayout.js';
 import { DARK_INK } from './profileTileInk.js';
 import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
 
 const TURN = { duration: 240, fill: 'forwards' };
+// In the editor the card always has a back, so the maker can see it; with
+// nothing on it yet, it says where to add links.
+const EMPTY_BACK = Object.freeze({ personas: [], contacts: [], elsewhere: [] });
 
 // Turns the card over like a real card, always the same way round: it
 // swings to its edge, its other side is put in place, and it swings on to
@@ -24,6 +27,8 @@ const TURN = { duration: 240, fill: 'forwards' };
 function useCardTurn(card) {
   const [turned, setTurned] = useState(false);
   const turning = useRef(false);
+  // Drawn again once a turn ends, so a side asked for meanwhile follows.
+  const [, settled] = useState(0);
   // The cell keeps its own layer before, during and after a turn: text drawn
   // in a layer of its own sits on whole pixels, and would otherwise shift a
   // little as the turn begins and ends.
@@ -58,6 +63,7 @@ function useCardTurn(card) {
       turning.current = false;
       delete node.dataset.turning;
       cell.style.removeProperty('z-index');
+      settled(count => count + 1);
     });
   };
   return [turned, turn, setTurned];
@@ -68,7 +74,10 @@ function useCardTurn(card) {
 // It shows the Profile page card's content. A published page hands over
 // the model it already built; the Studio builds it from the live profile and
 // the draft's identity settings.
-export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6', interactive = true, tile = 'profile', layout, picture, overPicture = false }) {
+// In the editor `showBack` says which side the maker asked to see; the card
+// turns over to it. On a published page the card turns by its own button.
+export default function CompositionProfileCard({ address, identityPresentation, font = null, ink = '#ecebe6',
+  interactive = true, tile = 'profile', layout, picture, overPicture = false, showBack }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -89,9 +98,15 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const others = linked ? linked.personas.filter((_, index) => index !== shown).map(address => ({
     address, onShow: () => turn(() => setShownPersona(address)),
   })) : [];
-  const back = tile === 'profile' && model ? cardBack(model, others) : null;
+  const editing = showBack !== undefined;
+  const back = tile === 'profile' && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // Another persona's card starts on its front.
   useEffect(() => setTurned(false), [model?.address, setTurned]);
+  // The side the editor asks for. A turn still under way ends first; the
+  // side it lands on is checked again then.
+  useEffect(() => {
+    if (editing && back && Boolean(showBack) !== turned) turn();
+  });
   useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
@@ -101,10 +116,10 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...arranged.style, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
-  const founder = Boolean(model.designation || inscapeDesignation(model.address));
+  const founder = showsFounderCard(layout) && Boolean(model.designation || inscapeDesignation(model.address));
   const card = turned && back ? <ProfileCardBack back={back} links={interactive} />
     : <ProfileCardContent key={model.address} model={model} identity={cardIdentity} Heading="h2"
-      links={interactive} portrait={false} flip={Boolean(back)} />;
+      links={interactive} portrait={false} flip={Boolean(back)} founder={showsFounderCard(layout)} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
@@ -120,7 +135,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
           onShow={index => setShownPersona(linked.personas[index])} onVisit={linked.visit}>
           {card}
         </PersonaSwipe> : card}
-    {back && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={() => turn()}
+    {back && !editing && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={() => turn()}
       aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>
       {turned ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}
     </button>}
