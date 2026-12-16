@@ -363,7 +363,11 @@ export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.content && !cell.href);
 }
-export function compositionResponsiveLayout(paged, viewportWidth) {
+// A cell of a Profile page that shows nothing and leads nowhere yet: part of
+// the shape of a wide page, only a gap where its cells stack on a phone.
+const holdsNothing = cell => !cell.members.length && !cell.tile && !cell.details && !cell.content && !cell.href
+  && !cell.opens && !cell.captions?.some(Boolean);
+export function compositionResponsiveLayout(paged, viewportWidth, { house = false } = {}) {
   // A scape with pages lays out one page at a time; on its own it shows the first.
   const value = compositionPageDocument(paged, 0);
   const area = canvasArea(value.canvas);
@@ -390,7 +394,7 @@ export function compositionResponsiveLayout(paged, viewportWidth) {
   let bottom = 0, rowTop = 0, column = 0, rowHeight = 0;
   const reflowed = mobile || stacked;
   // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
-  if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
+  if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell) && !(house && holdsNothing(cell)));
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
     const image = responsiveCellImage(value, cell);

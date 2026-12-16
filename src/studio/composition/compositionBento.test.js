@@ -1113,3 +1113,15 @@ test('any empty page can be removed, and the pages after it move up', async () =
   assert.equal('slides' in editCellSlides(editCellSlides(draft, id, 'add'), id, 'remove', 0).cells[0], false, 'one page left is a plain cell');
   assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available slide/);
 });
+
+test('on a phone the house leaves out cells not filled yet; elsewhere they keep their place', () => {
+  const { scope } = fixture(4, 7);
+  scope.applyStarter('landing', scope.getGeneration());
+  const value = scope.getComposition(), [card, introduction, tile] = value.cells;
+  scope.editBento('cellOpens', [tile.id, 'work'], scope.getGeneration());
+  const page = scope.getComposition(), shown = options => compositionResponsiveLayout(page, 390, options).cells.map(cell => cell.id);
+  assert.ok(shown().includes(introduction.id), 'an empty cell keeps its place outside the house');
+  assert.deepEqual(shown({ house: true }), [card.id, tile.id], 'the card and the tile that leads somewhere stay');
+  assert.ok(compositionResponsiveLayout(page, 1600, { house: true }).cells.some(cell => cell.id === introduction.id), 'a wide page keeps its shape');
+  scope.release();
+});

@@ -109,7 +109,9 @@ export default function CompositionDocumentCanvas({
     return { owner: composition, items: { ...items, [id]: measurement } };
   }), [composition]);
   const textReadouts = readouts.owner === composition ? readouts.items : {};
-  const world = useMemo(() => viewportWidth > 0 ? compositionResponsiveLayout(composition, viewportWidth) : null, [composition, viewportWidth]);
+  // In the visitor's house a cell not filled yet leaves no gap on a phone.
+  const house = Boolean(room);
+  const world = useMemo(() => viewportWidth > 0 ? compositionResponsiveLayout(composition, viewportWidth, { house }) : null, [composition, viewportWidth, house]);
   const worldCells = useMemo(() => new Map(world?.cells.map(cell => [cell.id, cell]) || []), [world]);
   const projected = useMemo(() => projectCompositionLayout(world, paintScale), [world, paintScale]);
   useLayoutEffect(measureOrigin, [projected, measureOrigin]);
