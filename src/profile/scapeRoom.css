@@ -101,3 +101,6 @@
 .scape-room-overview-name { font-size: 14px; color: #ececef; }
 .scape-room-overview-count { margin-top: -6px; font-size: 12px; color: #6c6d76; }
 @media (prefers-reduced-motion: reduce) { .scape-room-chapters button, .scape-room-overview-page { transition: none; } }
+/* Where the pages stack and scroll, a finger on a work at rest scrolls the
+   page; two fingers explore it, and once it is moved, one finger does too. */
+.scape-room-stack .composition-explore:not([data-moved]) { touch-action: pan-y; }
