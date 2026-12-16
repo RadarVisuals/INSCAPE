@@ -4,6 +4,7 @@ import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
+import { rememberStudioRoom } from '../studio/StudioRooms.jsx';
 import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
 import { LinkedProfilesProvider } from './linkedProfiles/LinkedProfiles.jsx';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
@@ -78,6 +79,8 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
       {current === 'Profile' && <>
         <VisitorProfile model={model} identity={identity} />
         <p className="visitor-notice">{own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}</p>
+        {own && header.ownerDestinations?.Studio && <button type="button" className="visitor-start"
+          onClick={() => { rememberStudioRoom('profile'); header.ownerDestinations.Studio(); }}>Make your Profile page</button>}
       </>}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot} />}
       {current === 'Writing' && <PublishedWriting />}

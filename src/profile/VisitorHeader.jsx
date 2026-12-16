@@ -5,7 +5,7 @@ import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/Wor
 import ProfileStrip from './ProfileStrip.jsx';
 import './visitorProfile.css';
 
-export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
+export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile', rooms = profileTabs,
   toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const tabList = useRef(null);
@@ -28,7 +28,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
   // The owner sees one more room: the Studio.
   const studio = own && ownerDestinations?.Studio;
   const tabs = { Profile: onProfile, Gallery: onWorks, Writing: onWriting, ...(studio && { Studio: ownerDestinations.Studio }) };
-  const tabLabels = studio ? [...profileTabs, 'Studio'] : profileTabs;
+  // Only the rooms with something to show, and the one the visitor is in.
+  const tabLabels = [...profileTabs.filter(label => rooms.includes(label) || label === current), ...(studio ? ['Studio'] : [])];
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address} accountStrip onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   return <header className="workspace-header visitor-header">

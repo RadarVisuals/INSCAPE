@@ -708,13 +708,14 @@ test('camera points set from the Scapes page belong to that scape and leave the 
   assert.equal(store.updateSpaceCameraPoints('missing', points), false);
 });
 
-test('the Profile page is one landing scape, a bento that starts with the profile card in its largest cell', () => {
+test('the Profile page is one landing scape that starts as the landing of the house', () => {
   const { store, storage } = fixture();
   assert.equal(store.createLanding(), 'composition:landing');
   assert.equal(store.createLanding(), 'composition:landing', 'a second request keeps the one landing');
   const landing = store.readComposition('composition:landing');
   assert.equal(landing.name, 'Profile page');
   assert.equal(landing.draft.cells.filter(cell => cell.tile === 'profile').length, 1);
+  assert.deepEqual(landing.draft.shapes.map(shape => shape.name), ['Profile card', 'Introduction', 'Chapter tile 1', 'Chapter tile 2']);
   const reopened = createStudioDraftStore({ profileAddress: profile, storage });
   assert.deepEqual(reopened.listCompositions().map(item => item.id).filter(id => id === 'composition:landing'), ['composition:landing']);
 });

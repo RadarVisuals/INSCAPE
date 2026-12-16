@@ -171,6 +171,8 @@
 .visitor-popover :is(button,a) { display: block; width: 100%; padding: 8px 10px; text-align: left; white-space: nowrap; font-size: 14px; }
 .visitor-popover :is(button,a):hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .visitor-notice { position: relative; z-index: 2; font-size: 14px; text-align: center; color: var(--spread-body); }
+.visitor-start { position: relative; z-index: 2; display: block; margin: 12px auto 32px; padding: 10px 18px; border: 0; border-radius: 999px;
+  background: var(--spread-heading); color: var(--spread-panel); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .visitor-profile-stage { position: relative; }
 .visitor-profile-body { display: grid; }
 .visitor-portrait { position: relative; aspect-ratio: 1; width: 100%; display: grid; overflow: hidden; place-items: center; border-radius: 3px; color: var(--spread-muted); }

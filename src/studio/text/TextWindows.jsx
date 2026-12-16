@@ -79,10 +79,14 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     if (!editBlocked) change({ ...edit.getSnapshot().value, article: value });
   };
   const canFocusEmptyText = active && (!cell || Boolean(cellId));
-  const setEditor = useCallback(value => {
-    editor.current = value; setColourEditor(value);
-    if (canFocusEmptyText && !article.title && value?.isEmpty && value.isEditable) value.commands.focus();
+  const focusEmptyText = useCallback(value => {
+    if (canFocusEmptyText && !article.title && value?.isEmpty && value.isEditable && !value.isDestroyed) value.commands.focus();
   }, [canFocusEmptyText, article.title]);
+  const setEditor = useCallback(value => {
+    editor.current = value; setColourEditor(value); focusEmptyText(value);
+  }, [focusEmptyText]);
+  // New text in a cell may become active after its editor is ready: the cursor waits in it then too.
+  useEffect(() => { focusEmptyText(editor.current); }, [focusEmptyText]);
   useEffect(() => {
     if (!colourEditor || colourEditor.isDestroyed) return;
     const selectBody = () => setColourTarget('body');
@@ -167,7 +171,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
           title="Open text inspector" onClick={() => setSettings(true)}><Ellipsis /></button></>}
         {error && <button type="button" className="text-save-error" aria-label="Text not saved — open recovery" onClick={() => setSettings(true)}>!</button>}</>}>
       <div className="text-module-body" ref={surface} onClick={event => {
-        if (cell || mode !== 'write' || editBlocked || event.target.closest('[contenteditable],textarea,input,button,a')) return;
+        if ((cell && !editingCell) || mode !== 'write' || editBlocked || event.target.closest('[contenteditable],textarea,input,button,a')) return;
         if (event.target.closest('.text-module-scroll') && window.getSelection()?.isCollapsed) editor.current?.commands.focus('end');
       }} data-text-single-line={cell?.singleLine || undefined}>
           <TextContentPage article={article} mode={mode}

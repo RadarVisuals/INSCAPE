@@ -950,6 +950,20 @@ test('a new chapter is the page shown, also when it is the scape\'s first new pa
   scope.release();
 });
 
+test('each new chapter is opened by the next free chapter tile of the landing', () => {
+  const { scope } = fixture(4, 7);
+  scope.applyStarter('landing', scope.getGeneration());
+  const tiles = scope.getCells().slice(2).map(cell => cell.id);
+  for (const name of ['Works', 'Writing', 'More']) { scope.showPage(0); scope.editPages('chapter', [0, name], scope.getGeneration()); }
+  const { pages } = scope.getScape(), opens = id => pages[0].placements.find(item => item.cellId === id).opens;
+  const chapter = name => pages.find(page => page.chapter === name).id;
+  assert.deepEqual(tiles.map(opens), [{ page: chapter('Works') }, { page: chapter('Writing') }]);
+  assert.equal(pages[0].placements.filter(item => item.opens).length, 2, 'a third chapter finds no free tile');
+  scope.showPage(0);
+  assert.deepEqual(scope.getCells().slice(2).map(cell => cell.opens), [{ page: chapter('Works') }, { page: chapter('Writing') }], 'the landing shows the links');
+  scope.release();
+});
+
 test('words move to the new template\'s text cell, works to its work cells', () => {
   const { scope } = fixture(4, 7);
   scope.applyStarter('explorer', scope.getGeneration());

@@ -329,10 +329,22 @@ export function addCompositionPage(value, index, { pageId = newPageId(), cellId 
 }
 
 // A new chapter: its first page comes after the last page of the chapter `index` is in.
-export function addCompositionChapter(value, index, name, ids) {
+// The landing's first chapter tile that opens nothing yet opens it.
+export function addCompositionChapter(value, index, name, ids = {}) {
   const pages = compositionPages(value), chapters = compositionChapters(pages);
-  const end = chapters[chapterOfPage(chapters, index)].end;
-  return addCompositionPage(value, end, { ...ids, chapter: name?.trim() || `Chapter ${chapters.length + 1}` });
+  const end = chapters[chapterOfPage(chapters, index)].end, pageId = ids.pageId || newPageId();
+  const next = addCompositionPage(value, end, { ...ids, pageId, chapter: name?.trim() || `Chapter ${chapters.length + 1}` });
+  return linkChapterTile(next, pageId);
+}
+
+const CHAPTER_TILE = /^Chapter tile \d+$/;
+function linkChapterTile(value, pageId) {
+  const names = new Map(value.shapes.map(shape => [shape.id, shape.name]));
+  const [landing, ...rest] = value.pages;
+  const free = landing.placements.find(item => !item.opens && CHAPTER_TILE.test(names.get(item.cellId) || ''));
+  if (!free) return value;
+  const placements = landing.placements.map(item => item === free ? { ...item, opens: { page: pageId } } : item);
+  return { ...value, pages: [{ ...landing, placements }, ...rest] };
 }
 
 // Removing a page removes the cells only it showed, with their contents.

@@ -2,10 +2,11 @@
 import { authoredStorage, confirmWorkspaceSaved, hydrateWorkspace, workspaceSession } from './workspace/profileWorkspace.js';
 import { reconcileRemovedSpaceMembers } from './domain/canvasGroups.js';
 import { assertLockedCellMembersUnchanged } from '../composition/compositionEditGuards.js';
-import { compositionModuleWindow, reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
+import { reconcileCompositionCells } from '../composition/compositionEditorDocument.js';
 import { changesLockedArtwork, reconcileArtworkLayers } from './domain/artworkLayers.js';
 import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
+import { applyCompositionStarter } from '../composition/compositionStarters.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { validCameraPoints } from './domain/cameraPoints.js';
 import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
@@ -319,14 +320,12 @@ export function createStudioDraftStore({
       const next = appendComposition(collection, id, name, fresh);
       return persistCollection(next, { changeContext: true }) ? id : false;
     },
-    // The Profile page starts as a bento whose largest cell shows the profile text.
+    // The Profile page starts as the landing of the house: the profile card,
+    // a few words and tiles that will open the chapters.
     createLanding({ canvas } = {}) {
       const collection = withCurrentLayout(canvas);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
-      const fresh = createStudioDraft(activeProfileAddress, 'grid');
-      const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
-      const largest = fresh.cells.reduce((best, cell) => area(cell) > area(best) ? cell : best);
-      fresh.cells = fresh.cells.map(cell => cell === largest ? { ...cell, tile: 'profile' } : cell);
+      const fresh = applyCompositionStarter(createStudioDraft(activeProfileAddress, 'grid'), 'landing');
       return persistCollection(appendComposition(collection, LANDING_ID, 'Profile page', fresh), { changeContext: true })
         ? LANDING_ID : false;
     },

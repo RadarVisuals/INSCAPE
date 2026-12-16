@@ -8,11 +8,16 @@ import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
 import { galleryEntries, landingEntry } from './landingEntry.js';
+import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 const VisitorLanding = lazy(() => import('./VisitorLanding.jsx'));
+
+// The Gallery shows only when there are published scapes; Writing reaches
+// visitors through the Profile page's cells.
+const visitorRooms = publication => ['Profile', ...(galleryEntries(publishedCompositions(publication)).length ? ['Gallery'] : [])];
 
 export default function ProfileOverview({ document: publication, section, account, ownerDestinations,
   onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview,
@@ -40,7 +45,7 @@ export default function ProfileOverview({ document: publication, section, accoun
     <VisitorLightField onSettled={setFieldReady} />
     <PublicWorkspaceHeader model={model} account={account} current={section}
       toolbarRef={works ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
-      onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
+      onWriting={onOpenWriting} ownerDestinations={ownerDestinations} rooms={visitorRooms(publication)}
       onConnect={onConnect} onDisconnect={onDisconnect} />
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {section}.</p>}>

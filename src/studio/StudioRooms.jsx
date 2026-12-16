@@ -1,15 +1,16 @@
 import './studioRooms.css';
 
 const rooms = [
-  { label: 'Scapes', key: 'scapes' },
+  { label: 'Profile', key: 'profile' },
   { label: 'Library', key: 'library' },
   { label: 'Writing', key: 'writing' },
-  { label: 'Profile', key: 'profile' },
+  { label: 'Scapes', key: 'scapes' },
 ];
 
 // Scapes and Profile both live on the Studio overview. It opens on the room
-// chosen last, also when the choice was made from the Library or Writing.
-let overviewRoom = 'scapes';
+// chosen last, also when the choice was made from the Library or Writing;
+// first on the Profile page, the house visitors walk through.
+let overviewRoom = 'profile';
 export const studioOverviewRoom = () => overviewRoom;
 export const rememberStudioRoom = room => { overviewRoom = room; };
 
