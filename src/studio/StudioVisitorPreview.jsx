@@ -34,6 +34,8 @@ function useLivePreview(house, entry, snapshot) {
 export default function StudioVisitorPreview({ snapshot: given, entry: shown, publication, house = null, back: backLabel = 'Back to Scapes', onClose }) {
   const back = useRef(null), room = useRef(null), published = Boolean(publication);
   const [editing, setEditing] = useState(false);
+  // The preview walks into the page being edited, from the page before it.
+  const [arrive] = useState(() => house?.store.getPage?.() || 0);
   const { entry, snapshot } = useLivePreview(house, shown, given);
   const identity = useProfileIdentity(snapshot.profileAddress);
   // The editor previews a publication document: its profile tiles read it as
@@ -54,7 +56,7 @@ export default function StudioVisitorPreview({ snapshot: given, entry: shown, pu
       {house && <button type="button" className="studio-visitor-edit" aria-pressed={editing} onClick={() => setEditing(value => !value)}>
         {editing ? <><Check size={14} aria-hidden="true" /> Done</> : <><Pencil size={14} aria-hidden="true" /> Edit</>}</button>}
     </div>
-    <div className="studio-visitor-scroll" ref={room}><VisitorLanding snapshot={snapshot} entry={entry} profile={profile} /></div>
+    <div className="studio-visitor-scroll" ref={room}><VisitorLanding snapshot={snapshot} entry={entry} profile={profile} arrive={arrive} /></div>
     {editing && <Suspense fallback={null}><HouseEditing house={house} room={room} /></Suspense>}
   </div>, document.body);
 }

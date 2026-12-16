@@ -102,7 +102,9 @@ function useGlow(enabled, document) {
 // small to read, the pages stack and scroll instead.
 // With `linked`, each chapter has its own address: the page's link opens
 // that chapter, and walking to another chapter changes it.
-export default function ScapeRoom({ composition, linked = false }) {
+// With `arrive`, the room opens on the page before that one and walks into
+// it: the Studio's preview plays the way into the page being edited.
+export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
   const probe = useRef(null), roomNode = useRef(null), [size, setSize] = useState(null);
   useLayoutEffect(() => {
     const node = probe.current, measure = () => setSize(previous => previous?.width === node.clientWidth
@@ -132,7 +134,7 @@ export default function ScapeRoom({ composition, linked = false }) {
   const reduced = useReducedMotion();
   // `sheet` names the page element: a morph keeps it, every other way in replaces it.
   const [state, setState] = useState(() => {
-    const first = linked ? chapters[chapterFromAddress(chapters)]?.start ?? 0 : 0;
+    const first = arrive > 0 ? arrive - 1 : linked ? chapters[chapterFromAddress(chapters)]?.start ?? 0 : 0;
     return { index: first, from: first, sheet: 0, kind: 'morph', seconds: MORPH_SECONDS };
   });
   const [overlay, setOverlay] = useState(null);
@@ -184,6 +186,14 @@ export default function ScapeRoom({ composition, linked = false }) {
   useEffect(() => { if (linked) showChapterAddress(chapters, chapter); }, [linked, chapters, chapter]);
 
   const paged = Boolean(geometry?.paged) && pages.length > 0;
+  const walkedIn = useRef(false);
+  useEffect(() => {
+    if (!paged || walkedIn.current || !(arrive > 0 && arrive < pages.length)) return undefined;
+    walkedIn.current = true;
+    documentAt(arrive)?.imageModules.forEach(record => prepareArtworkImage(record.artwork));
+    const wait = setTimeout(() => go({ to: arrive }), 700);
+    return () => clearTimeout(wait);
+  }, [paged, arrive, pages.length, documentAt, go]);
   // A page on its way out takes no more clicks, focus or reading.
   useEffect(() => {
     roomNode.current?.querySelectorAll('.scape-room-sheet').forEach(node => { node.inert = node.dataset.sheet !== String(state.sheet); });

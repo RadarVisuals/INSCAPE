@@ -126,6 +126,7 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
       <summary>How pages work</summary>
       <p>Visitors walk from page to page, top to bottom.</p>
       <p><b>Next page</b> copies this one. Move, resize or swap cells on it: visitors see them glide there.</p>
+      <p><b>Preview</b> plays the way into the page you are on.</p>
       <p>A <b>chapter</b> is a named part. Tiles and the index open it.</p>
     </details>
   </nav>;
