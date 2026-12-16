@@ -184,7 +184,9 @@ export function mergeCompositionPage(full, index, before, after) {
     if (!beforeIds.has(id) || !same(record(before), record(after)) || !same(placed(before), placed(after))) write.add(id);
   }
   // What a cell kept on another page still holds stays, even when this page let go of it.
-  const kept = new Set(full.cells.filter(cell => !afterCells.has(cell.id) && elsewhere.has(cell.id)).flatMap(groupOf));
+  // A cell on this page that took over part of it (a merge) owns that part from now on.
+  const kept = new Set(full.cells.filter(cell => !afterCells.has(cell.id) && elsewhere.has(cell.id)).flatMap(groupOf)
+    .filter(id => !owned.has(id)));
   const removed = new Set([...beforeIds].filter(id => !afterIds.has(id) && !kept.has(id)));
   const mergeList = (fullList = [], afterList = []) => {
     const present = new Set(fullList.map(item => item.id));
@@ -206,7 +208,8 @@ export function mergeCompositionPage(full, index, before, after) {
     if (afterCells.has(cell.id)) {
       return [withPlaced(afterCells.get(cell.id), cell)];
     }
-    return beforeCells.has(cell.id) && !elsewhere.has(cell.id) ? [] : [cell];
+    if (beforeCells.has(cell.id) && !elsewhere.has(cell.id)) return [];
+    return [cell.members.some(id => owned.has(id)) ? { ...cell, members: cell.members.filter(id => !owned.has(id)) } : cell];
   }), ...after.cells.filter(cell => !fullCells.has(cell.id))];
   const cellIds = cells.map(cell => cell.id);
   const placements = after.cells.map(cell => ({ cellId: cell.id, frame: { ...compositionModuleWindow(after, cell.id) },
@@ -229,9 +232,20 @@ export function mergeCompositionPage(full, index, before, after) {
   return merged;
 }
 
+// Gap and margin belong to the whole scape: every page refits to them.
+export function setCompositionPagesBento(value, edit) {
+  if (!Array.isArray(value?.pages)) return edit(value);
+  // Every page refits from the gap it was made with, so each reads the scape as it was.
+  return value.pages.reduce((full, _, index) => {
+    const before = compositionPageDocument(value, index);
+    const after = reconcileCompositionCells(before, edit(before), { resizeContents: true, moveContents: true });
+    return mergeCompositionPage(full, index, before, after);
+  }, value);
+}
+
 // The scape's first page, saved: every later page starts from it. A scape
 // made at another size first scales into the page frame.
-function withPages(value) {
+export function withPages(value) {
   if (Array.isArray(value.pages)) return value;
   const area = canvasArea(value.canvas);
   let sized = value;

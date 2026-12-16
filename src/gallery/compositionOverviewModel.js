@@ -10,7 +10,7 @@ import { compositionPageDocument, compositionPageCount } from '../studio/composi
 // A scape of several pages is browsed by its first page.
 export function compositionOverviewModel(saved) {
   const pages = Array.isArray(saved.cells) ? compositionPageCount(saved) : 1;
-  const draft = pages > 1 ? compositionPageDocument(saved, 0) : saved;
+  const draft = Array.isArray(saved.pages) ? compositionPageDocument(saved, 0) : saved;
   const composition = Array.isArray(draft.cells) ? draft : null;
   const presentation = draft.canvas || createDefaultCanvasLayout();
   const area = canvasArea(presentation), artwork = new Map();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
-import { compositionPages, compositionPageDocument, compositionRoom, PAGE_SIZE } from '../studio/composition/compositionPages.js';
+import { compositionPages, compositionPageDocument, compositionRoom, withPages, PAGE_SIZE } from '../studio/composition/compositionPages.js';
 import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 import { roomLayout, clampPage } from './scapeRoomGeometry.js';
 import { frontWork, dominantColour } from './scapeRoomColour.js';
@@ -54,7 +54,7 @@ function Ladder({ pages, index, onPick, style }) {
 function useGlow(enabled, document) {
   const [glow, setGlow] = useState(null);
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !document) return undefined;
     let current = true;
     const work = frontWork(document);
     dominantColour(work?.url).then(colour => { if (current) setGlow(colour || work?.fallback || null); });
@@ -74,8 +74,15 @@ export default function ScapeRoom({ composition }) {
     measure(); const observer = new ResizeObserver(measure); observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const pages = useMemo(() => compositionPages(composition), [composition]);
-  const documents = useMemo(() => pages.map((_, n) => compositionPageDocument(composition, n)), [composition, pages]);
+  // Every page in the same frame; a page that cannot be read is left out, not the room.
+  const { pages, documents } = useMemo(() => {
+    let scape = composition;
+    try { scape = withPages(composition); } catch { /* Shown as it was made. */ }
+    const readable = compositionPages(scape).flatMap((page, n) => {
+      try { return [{ page, document: compositionPageDocument(scape, n) }]; } catch { return []; }
+    });
+    return { pages: readable.map(item => item.page), documents: readable.map(item => item.document) };
+  }, [composition]);
   const options = compositionRoom(composition), geometry = size && roomLayout(size);
   const reduced = useReducedMotion();
   const [slow, setSlow] = useState(false);
@@ -125,7 +132,7 @@ export default function ScapeRoom({ composition }) {
     return () => { cancelAnimationFrame(frame); setMorphing(false); };
   }, [state]);
 
-  const paged = Boolean(geometry?.paged);
+  const paged = Boolean(geometry?.paged) && documents.length > 0;
   useEffect(() => {
     if (!paged) return undefined;
     const keys = event => {
@@ -166,7 +173,7 @@ export default function ScapeRoom({ composition }) {
 
   const entering = useMemo(() => {
     const before = new Set(documents[clampPage(state.from, pages.length)]?.cells.map(cell => cell.id));
-    return new Map(documents[index].cells.filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
+    return new Map((documents[index]?.cells || []).filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
   }, [documents, index, state.from, pages.length]);
   const morphSeconds = state.kind === 'morph' ? state.seconds : arrival(index).seconds;
   // A cell can take the visitor to another page, or show its work whole.

@@ -21,7 +21,8 @@ import { compositionModuleWindow, withCompositionModuleWindow, reconcileComposit
 
 import { changesLockedArtwork, withArtworkLocks } from '../saving/domain/artworkLayers.js';
 import { createCompositionPageScope } from './compositionPageScope.js';
-import { compositionPages, addCompositionPage, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings } from './compositionPages.js';
+import { compositionPages, addCompositionPage, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
+  setCompositionPagesBento } from './compositionPages.js';
 
 const lockedLayerError = () => Object.assign(new Error('Unlock this layer before changing it.'), { code: 'locked' });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -291,6 +292,14 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDepth: 'Change cell depth', cellOpens: 'Change what a cell opens' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
+      // Gap and margin refit every page, not only the one in view.
+      const scape = underlying.getFullSnapshot();
+      if (action === 'settings' && ['gap', 'padding'].some(key => Object.hasOwn(args[0], key)) && scape?.pages?.length > 1) {
+        const next = setCompositionPagesBento(scape, view => setCompositionBentoSettings(view, args[0]));
+        if (!underlying.commitFullOperation(next, { expectedGeneration, historyLabel: labels.settings }))
+          throw new Error('The change could not be saved. Your saved work is unchanged.');
+        return true;
+      }
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
     },

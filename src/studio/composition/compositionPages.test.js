@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
 import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
-  deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
+  deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, setCompositionPagesBento, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
 import { setCompositionBentoSettings, setCompositionCellDepth, setCompositionCellOpens } from './compositionBento.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { swapCompositionBentoCells } from './compositionBentoGrid.js';
+import { mergeCompositionCells } from './compositionCellStructure.js';
+import { moveCompositionMembers } from './compositionCellMembership.js';
+import { createArticle } from '../text/domain/article.js';
 
 const ids = { page: n => `page:test-${n}`, cell: n => `shape:00000000-0000-4000-8000-00000000000${n}` };
 const starter = () => createStudioComposition('photographer');
@@ -109,4 +112,33 @@ test('a cell that opens a page stops doing so when that page is deleted', () => 
   assert.throws(() => setCompositionCellOpens(linked, target.id, { page: 'elsewhere' }), /page/);
   const removed = deleteCompositionPage(linked, 1);
   assert.equal(removed.cells.find(cell => cell.id === target.id).opens, undefined);
+});
+
+test('merging on one page a cell that another page still shows moves its contents into the merged cell', () => {
+  const image = 'text:note', start = starter();
+  const base = { ...start, texts: [{ id: image, article: createArticle('A note'), visibility: 'PUBLIC' }],
+    canvas: { ...start.canvas, texts: [{ id: image, open: true, frame: { left: 40, top: 40, width: 200, height: 100 } }] },
+    artworkLayers: [...start.artworkLayers, image] };
+  const plan = base.cells.flatMap(cell => ['above', 'below', 'left', 'right'].map(direction => {
+    try {
+      const after = mergeCompositionCells(base, cell.id, direction);
+      return { keep: cell.id, direction, gone: base.cells.find(other => !after.cells.some(item => item.id === other.id)).id };
+    } catch { return null; }
+  })).find(Boolean);
+  const filled = reconcileCompositionCells(base, moveCompositionMembers(base, [image], plan.gone));
+  const value = duplicateCompositionPage(filled, 0, ids.page(2));
+  const before = compositionPageDocument(value, 1);
+  const after = reconcileCompositionCells(before, mergeCompositionCells(before, plan.keep, plan.direction));
+  const merged = mergeCompositionPage(value, 1, before, after);
+  assert.ok(validCompositionArtwork(merged));
+  assert.deepEqual(merged.cells.filter(cell => cell.members.includes(image)).map(cell => cell.id), [plan.keep]);
+  // The cell that went is still on page 1, now empty.
+  assert.ok(compositionPageDocument(merged, 0).cells.some(cell => cell.id === plan.gone));
+});
+
+test('changing the gap refits every page, not only the one in view', () => {
+  const value = duplicateCompositionPage(starter(), 0, ids.page(2));
+  const gapped = setCompositionPagesBento(value, view => setCompositionBentoSettings(view, { gap: 40 }));
+  assert.ok(validCompositionArtwork(gapped));
+  for (const index of [0, 1]) assert.notDeepEqual(gapped.pages[index].placements, value.pages[index].placements);
 });

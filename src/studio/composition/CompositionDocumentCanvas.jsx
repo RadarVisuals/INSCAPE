@@ -180,8 +180,8 @@ export default function CompositionDocumentCanvas({
   // In the room a cell stands at its depth on this page and shifts a little
   // against the pointer, less the further back it stands.
   const depthOf = cell => cellDepth(cell.frame, layout, cell.depth || 0);
-  const roomStyle = (cell, depth) => room ? { translate: `calc(var(--room-parallax-x, 0) * ${-6 * (1 - depth.z)}px) calc(var(--room-parallax-y, 0) * ${-4 * (1 - depth.z)}px)`,
-    ...(!morph && depth.z > 0 && { transform: `translate(${depth.x}px, ${depth.y}px) scale(${depth.scale})` }) } : {};
+  const roomStyle = depth => room ? {
+    translate: `calc(var(--room-parallax-x, 0) * ${-6 * (1 - depth.z)}px) calc(var(--room-parallax-y, 0) * ${-4 * (1 - depth.z)}px)` } : {};
   const motionOf = (cell, depth) => morph ? { layout: true, layoutDependency: morph.key, transition: morph.layout, variants: morph.cell,
     initial: 'enter', animate: 'rest', exit: 'exit', custom: { order: morph.entering.get(cell.id) ?? null, depth } } : {};
   const Presence = morph ? morph.AnimatePresence : Fragment;
@@ -223,7 +223,7 @@ export default function CompositionDocumentCanvas({
         const depth = depthOf(cell);
         return <Group key={cell.id} {...motionOf(cell, depth)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
             style={{ ...(moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 }
-              : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame), ...roomStyle(cell, depth) }}
+              : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame), ...roomStyle(depth) }}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
