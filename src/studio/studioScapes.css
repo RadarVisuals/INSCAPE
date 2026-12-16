@@ -410,3 +410,4 @@
 .studio-linked-review strong { font-weight: 500; }
 .studio-linked-review code { overflow-wrap: anywhere; font-size: 12px; }
 .studio-linked-review-actions { display: flex; gap: 8px; }
+.studio-visitor-bar .studio-visitor-edit { margin-left: auto; }

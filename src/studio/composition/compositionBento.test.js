@@ -950,6 +950,19 @@ test('a new chapter is the page shown, also when it is the scape\'s first new pa
   scope.release();
 });
 
+test('words move to the new template\'s text cell, works to its work cells', () => {
+  const { scope } = fixture(4, 7);
+  scope.applyStarter('explorer', scope.getGeneration());
+  const story = scope.getCells()[1].id, frame = compositionModuleWindow(scope.getComposition(), story);
+  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(story, candidate, opts) };
+  const text = addTextModule(target, profile, { frame, cellId: story });
+  scope.applyStarter('writing', scope.getGeneration());
+  const [picture, article] = scope.getCells();
+  assert.ok(article.members.includes(text), 'the words are in the article cell');
+  assert.ok(!picture.members.includes(text));
+  scope.release();
+});
+
 function inside(value, id, cellId) {
   const frame = compositionModuleWindow(value, id), cell = compositionModuleWindow(value, cellId);
   return frame.left >= cell.left - 0.5 && frame.top >= cell.top - 0.5

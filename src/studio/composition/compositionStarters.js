@@ -223,11 +223,22 @@ function emptyCell(cell) {
   return rest;
 }
 
-// Fill the first page of every work cell, then their other pages, and only
-// then add pages to the first work cell. The profile card never takes a work.
+// Words go to the template's text cells and works to its work cells: fill
+// the first page of every such cell, then their other pages, and only then
+// add pages to the first of them. Words with no text cell go with the works.
+// The profile card never takes a work.
 function placeWorks(value, works, roles) {
-  const targets = value.cells.filter(cell => ['explore', 'image', 'swipe', 'detail'].includes(roles.get(cell.id)));
-  if (works.length && !targets.length) throw new Error('This template has no place for your works.');
+  const cellsFor = kinds => value.cells.filter(cell => kinds.includes(roles.get(cell.id)));
+  const textual = work => work.members.some(id => id.startsWith('text:'));
+  const visualTargets = cellsFor(['explore', 'image', 'swipe', 'detail']), textTargets = cellsFor(['text']);
+  if (works.length && !visualTargets.length && !textTargets.length) throw new Error('This template has no place for your works.');
+  const words = textTargets.length ? works.filter(textual) : [];
+  const rest = works.filter(work => !words.includes(work));
+  if (rest.length && !visualTargets.length) throw new Error('This template has no place for your works.');
+  return fill(fill(value, words, textTargets), rest, visualTargets);
+}
+
+function fill(value, works, targets) {
   const slots = targets.flatMap((cell, order) => Array.from({ length: slideCount(cell) }, (_, page) => ({ id: cell.id, page, order })))
     .sort((a, b) => a.page - b.page || a.order - b.order);
   let next = value;
@@ -255,7 +266,7 @@ function placeWork(value, { id, page }, work) {
 
 // A work from a cell keeps its place within the cell; a loose work, or one
 // that would become too small, fits whole in the middle of its new cell.
-function workFrames(frame, work) {
+export function workFrames(frame, work) {
   if (work.from) {
     const cell = { fitText: work.fitText, memberAnchors: work.anchors };
     const projected = projectCompositionCellMembers(work.from, frame, work.frames, cell, { moveContents: true });

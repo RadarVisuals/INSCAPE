@@ -13,7 +13,7 @@ import spaceCommands from './spaceCommands.js';
 import EditorModules from './EditorModules.jsx';
 import { SpacePlacement } from './SpacePlacement.jsx';
 import { SpaceViewProvider, SpaceViewControls } from './SpaceView.jsx';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import OwnerEditorMenuBar from './OwnerEditorMenuBar.jsx';
 import StudioEntryReady from './StudioEntryReady.jsx';
 import useEditorDeparture from './useEditorDeparture.js';
@@ -285,6 +285,10 @@ export function SpaceSession({
     setWorkspaceMenu,
   });
   const previewing = Boolean(preview);
+  // The Profile page can be edited where visitors walk through it.
+  const house = useMemo(() => sharedStore.getPages && sharedStore.showPage
+    ? { store: sharedStore, library, profileAddress, publicationProfile, assets: library.resolvedAssets } : null,
+  [sharedStore, library, profileAddress, publicationProfile]);
   const canvasSuspended = previewing;
   const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved locally');
   // Saving is only news once something changed in this session.
@@ -584,7 +588,8 @@ export function SpaceSession({
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
           {/* The landing is the Profile page, so it previews as visitors will see that page. */}
           {preview.entry.id === LANDING_ID
-            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview} />
+            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview}
+              house={house} />
             : <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />}
         </Suspense>
       )}

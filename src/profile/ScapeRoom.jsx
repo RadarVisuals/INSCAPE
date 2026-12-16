@@ -332,7 +332,7 @@ export default function ScapeRoom({ composition, linked = false }) {
       aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}
       style={{ '--room-glow-seconds': `${state.seconds}s` }}>
       <ScapeRoomWalls frame={geometry.frame} back={geometry.back} room={roomNode} parallax={options.parallax && !reduced} glow={glow} />
-      <div className="scape-room-page" style={{ left: geometry.page.left, top: geometry.page.top, width: geometry.page.width, height: geometry.page.height }}>
+      <div className="scape-room-page" data-page-index={index} style={{ left: geometry.page.left, top: geometry.page.top, width: geometry.page.width, height: geometry.page.height }}>
         <CompositionRoom.Provider value={room}>
           <AnimatePresence initial={false} custom={sheet}>
             <m.div key={state.sheet} data-sheet={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
