@@ -29,6 +29,7 @@
 .scape-room-rung { display: block; width: 40px; height: 3px; border-radius: 2px; background: #3d3e45; transition: width .3s, background-color .3s, box-shadow .3s; }
 .scape-room-ladder [data-distance='1'] .scape-room-rung { width: 56px; background: #6c6d76; }
 .scape-room-ladder [aria-current] .scape-room-rung { width: 80px; background: #ececef; box-shadow: 0 0 10px rgba(236, 236, 239, .45); }
+.scape-room-ladder [data-chapter-start] { margin-top: 14px; }
 .scape-room-ladder-label {
   position: absolute; left: calc(100% + 12px); white-space: nowrap; pointer-events: none;
   padding: 6px 10px; border-radius: 999px; background: rgba(2, 2, 3, .86); color: #ececef;

@@ -41,13 +41,16 @@ const SHEET = {
 };
 const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
-// One rung per page of this chapter; the current one is long and lit, its neighbours a little.
-function Ladder({ pages, chapter, index, onPick, style }) {
-  if (chapter.end === chapter.start) return null;
-  return <nav className="scape-room-ladder" aria-label="Pages of this chapter" style={style}>
-    {pages.slice(chapter.start, chapter.end + 1).map((page, offset) => {
-      const n = chapter.start + offset, label = `${offset + 1} · ${page.name || `Page ${offset + 1}`}`;
+// One rung per page of the house, a little apart where a chapter starts; the
+// current one is long and lit, its neighbours a little.
+function Ladder({ pages, chapters, index, onPick, style }) {
+  if (pages.length < 2) return null;
+  return <nav className="scape-room-ladder" aria-label="Pages" style={style}>
+    {pages.map((page, n) => {
+      const number = chapterOfPage(chapters, n), chapter = chapters[number], offset = n - chapter.start;
+      const label = `${chapterTitle(chapter, number)} · ${page.name || `Page ${offset + 1}`}`;
       return <button key={page.id} type="button" aria-label={label} aria-current={n === index ? 'page' : undefined}
+        data-chapter-start={n > 0 && offset === 0 || undefined}
         data-distance={Math.min(2, Math.abs(n - index))} onClick={() => onPick({ to: n })}>
         <span className="scape-room-ladder-label" aria-hidden="true">{label}</span><span className="scape-room-rung" aria-hidden="true" />
       </button>;
@@ -174,11 +177,9 @@ export default function ScapeRoom({ composition, linked = false }) {
       sheet: previous.sheet + (kind === 'morph' ? 0 : 1) }));
   }, [pages.length, arrival]);
   const chapter = chapterOfPage(chapters, index);
-  // Up and down turn the pages of a chapter; left and right go to the chapter before or after.
-  const turn = useCallback(by => {
-    const { start, end } = chapters[chapterOfPage(chapters, shown.current)];
-    go({ to: Math.max(start, Math.min(end, shown.current + by)) });
-  }, [chapters, go]);
+  // Every way forward walks to the next page, on into the next chapter; every
+  // way back to the page before. The index and the overview jump.
+  const turn = useCallback(by => go({ by }), [go]);
   const toChapter = useCallback(number => {
     if (chapters[number]) go({ to: chapters[number].start });
   }, [chapters, go]);
@@ -229,19 +230,15 @@ export default function ScapeRoom({ composition, linked = false }) {
         return;
       }
       if (overlay) return;
-      const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
-      const across = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      const { start, end } = chapters[chapterOfPage(chapters, shown.current)];
-      const jump = { Home: start, End: end }[event.key];
-      if (step == null && across == null && jump == null) return;
+      const step = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[event.key];
+      const jump = { Home: 0, End: pages.length - 1 }[event.key];
+      if (step == null && jump == null) return;
       event.preventDefault();
-      if (step != null) turn(step);
-      else if (across != null) toChapter(chapterOfPage(chapters, shown.current) + across);
-      else go({ to: jump });
+      if (step != null) turn(step); else go({ to: jump });
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [paged, go, turn, toChapter, chapters, overlay]);
+  }, [paged, go, turn, chapters, overlay, pages.length]);
 
   useEffect(() => {
     const node = roomNode.current;
@@ -257,8 +254,7 @@ export default function ScapeRoom({ composition, linked = false }) {
       busy.current.wheel = now;
       if (now - busy.current.nav < WHEEL_LOCK || !fresh && now - busy.current.nav < WHEEL_LOCK * 2) return;
       busy.current.nav = now;
-      if (vertical) turn(Math.sign(delta));
-      else toChapter(chapterOfPage(chapters, shown.current) + Math.sign(delta));
+      turn(Math.sign(delta));
     };
     let start = null;
     // A finger on a work being explored moves the work, not the page.
@@ -270,8 +266,7 @@ export default function ScapeRoom({ composition, linked = false }) {
       if (!start) return;
       const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DISTANCE) return;
-      if (Math.abs(dy) > Math.abs(dx)) turn(-Math.sign(dy));
-      else toChapter(chapterOfPage(chapters, shown.current) - Math.sign(dx));
+      turn(-Math.sign(Math.abs(dy) > Math.abs(dx) ? dy : dx));
     };
     node.addEventListener('wheel', wheel, { passive: false });
     node.addEventListener('pointerdown', down); node.addEventListener('pointerup', up);
@@ -355,7 +350,7 @@ export default function ScapeRoom({ composition, linked = false }) {
         {/* A faint sheet of glass over the page. */}
         {options.glass && <div className="scape-room-glass" aria-hidden="true" style={{ borderRadius: (composition.frameRadius || 0) * geometry.scale }} />}
       </div>
-      <Ladder pages={pages} chapter={chapters[chapter]} index={index} onPick={go}
+      <Ladder pages={pages} chapters={chapters} index={index} onPick={go}
         style={{ right: geometry.frame.width - geometry.page.left + 16, top: geometry.page.top + geometry.page.height / 2 }} />
       <ChapterControls chapters={chapters} current={chapter} onChapter={toChapter} indexOpen={overlay === 'index'}
         onOverview={() => setOverlay('overview')} onIndex={() => setOverlay(open => open === 'index' ? null : 'index')}
