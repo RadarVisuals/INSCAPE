@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, X, ChevronLeft, ChevronRight, Play, Pause, Info } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
@@ -6,48 +6,11 @@ import { canvasArtworkSources, canvasDestinations } from './canvasPresentationMo
 import { EditorMetadataContent } from '../artwork/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
-import { compositionPageCount } from '../studio/composition/compositionPages.js';
 import '../studio/text/fonts.css';
-
-const ScapeRoom = lazy(() => import('../profile/ScapeRoom.jsx'));
-
-// One published work. A scape of several pages is walked page by page in its
-// room; any other is looked around in with the camera.
-export default function CanvasExplorer(props) {
-  const { draft } = props.selected;
-  const paged = !props.framing && draft.cells?.length > 0 && compositionPageCount(draft) > 1;
-  return paged ? <RoomExplorer {...props} /> : <CameraExplorer {...props} />;
-}
-
-// The pages turn up and down (arrows, wheel, swipe, the ladder); left and
-// right stay the steps between scapes.
-function RoomExplorer({ selected, step, position }) {
-  const stage = useRef(null);
-  usePointerActivity(stage);
-  useGalleryKeys({ step, drawer: false, close: () => {}, toggle: () => {} });
-  return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
-    <div ref={stage} className="composition-explorer-stage">
-      {step && <StepButtons step={step} />}
-      <div className="composition-explorer-room" data-canvas-id={selected.id}>
-        <Suspense fallback={null}><ScapeRoom composition={selected.draft} vertical /></Suspense>
-      </div>
-      <WorkControls position={position} />
-    </div>
-  </section>;
-}
-
-function StepButtons({ step }) {
-  return <>
-    <button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape"
-      onClick={() => step(-1)}><ChevronLeft size={22} /></button>
-    <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape"
-      onClick={() => step(1)}><ChevronRight size={22} /></button>
-  </>;
-}
 
 // One published work, to look around in: drag, zoom, camera points, and its
 // information on a pane of glass.
-function CameraExplorer({ selected, model, memory, artist, step, position, framing }) {
+export default function CanvasExplorer({ selected, model, memory, artist, step, position, framing }) {
   const host = useRef(null);
   const destinations = useMemo(() => canvasDestinations(selected.draft).filter(item => item.view), [selected.draft]);
   const sources = useMemo(() => canvasArtworkSources(model), [model]);
@@ -109,7 +72,12 @@ function CameraExplorer({ selected, model, memory, artist, step, position, frami
   </nav>;
   return <section className="composition-explorer" aria-label={`View ${selected.name}`}>
     <div ref={stage} className="composition-explorer-stage">
-      {step && <StepButtons step={step} />}
+      {step && <>
+        <button type="button" className="gallery-step" data-direction="previous" aria-label="Previous scape"
+          onClick={() => step(-1)}><ChevronLeft size={22} /></button>
+        <button type="button" className="gallery-step" data-direction="next" aria-label="Next scape"
+          onClick={() => step(1)}><ChevronRight size={22} /></button>
+      </>}
       <div ref={host} className="composition-explorer-viewport" data-canvas-id={selected.id} tabIndex={0} role="group"
         aria-label={`${selected.name} canvas`} data-alone={alone || undefined} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x}

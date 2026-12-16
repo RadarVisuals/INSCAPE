@@ -67,9 +67,7 @@ function useGlow(enabled, document) {
 // A bento scape as the visitor walks through it: one page at a time in a room,
 // cells morphing to their place on the next page. Where a page would be too
 // small to read, the pages stack and scroll instead.
-// In the Gallery the left and right arrows step between scapes, so there the
-// room turns its pages only up and down (`vertical`).
-export default function ScapeRoom({ composition, vertical = false }) {
+export default function ScapeRoom({ composition }) {
   const probe = useRef(null), roomNode = useRef(null), [size, setSize] = useState(null);
   useLayoutEffect(() => {
     const node = probe.current, measure = () => setSize(previous => previous?.width === node.clientWidth
@@ -159,7 +157,7 @@ export default function ScapeRoom({ composition, vertical = false }) {
     if (!paged) return undefined;
     const keys = event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || ignoredTarget(event.target, roomNode.current)) return;
-      const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ...(vertical ? {} : { ArrowRight: 1, ArrowLeft: -1 }) }[event.key];
+      const step = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[event.key];
       const jump = { Home: 0, End: pages.length - 1 }[event.key];
       if (step == null && jump == null) return;
       event.preventDefault();
@@ -167,7 +165,7 @@ export default function ScapeRoom({ composition, vertical = false }) {
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [paged, go, pages.length, vertical]);
+  }, [paged, go, pages.length]);
 
   useEffect(() => {
     const node = roomNode.current;
