@@ -7,6 +7,7 @@ import { createShapePresentation } from '../../shape/shapes.js';
 import { artworkLayers } from './artworkLayers.js';
 import { assertValidStudioDraft, createBlankCompositionDraft } from './studioDraft.js';
 import { CANVAS_START_SIZE, validCanvasArea } from './canvasArea.js';
+import { PAGE_SIZE } from '../../composition/compositionPages.js';
 
 // A scape starts empty, as a plain grid, or from one of the ready-made templates.
 export function createStudioComposition(start = 'empty', size = CANVAS_START_SIZE) {
@@ -14,7 +15,8 @@ export function createStudioComposition(start = 'empty', size = CANVAS_START_SIZ
   if (!validCanvasArea(area)) throw new Error('Use a canvas size of whole pixels between 1 and 16384.');
   const blank = createCompositionEditorDocument();
   if (start === 'empty') return { ...blank, canvas: { ...blank.canvas, area } };
-  if (start === 'grid') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
+  // A grid is a page, and every page has the same fixed size.
+  if (start === 'grid') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, ...PAGE_SIZE }, 1));
   if (!COMPOSITION_STARTERS.some(item => item.id === start)) throw new Error('Choose a template to start from.');
   return reconcileCompositionCells(blank, applyCompositionStarter(blank, start));
 }

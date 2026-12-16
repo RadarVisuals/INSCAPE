@@ -3,10 +3,14 @@ import { createImagePresentation } from '../studio/image/imageModule.js';
 import { createShapePresentation } from '../studio/shape/shapes.js';
 import { artworkLayers, layerIds } from '../studio/saving/domain/artworkLayers.js';
 import { canvasArea } from '../studio/saving/domain/canvasArea.js';
+import { compositionPageDocument, compositionPageCount } from '../studio/composition/compositionPages.js';
 
 // Saved content is the only input. Browsing never needs a camera, editor scope,
 // module registry or a second persisted preview document.
-export function compositionOverviewModel(draft) {
+// A scape of several pages is browsed by its first page.
+export function compositionOverviewModel(saved) {
+  const pages = Array.isArray(saved.cells) ? compositionPageCount(saved) : 1;
+  const draft = Array.isArray(saved.pages) ? compositionPageDocument(saved, 0) : saved;
   const composition = Array.isArray(draft.cells) ? draft : null;
   const presentation = draft.canvas || createDefaultCanvasLayout();
   const area = canvasArea(presentation), artwork = new Map();
@@ -28,5 +32,6 @@ export function compositionOverviewModel(draft) {
   const counts = [[draft.imageModules?.length, 'image', 'images'], [draft.texts?.length, 'text', 'texts'],
     [draft.shapes?.length, 'shape', 'shapes']];
   if (composition?.cells.length) counts.unshift([composition.cells.length, 'cell', 'cells']);
+  if (pages > 1) counts.unshift([pages, 'page', 'pages']);
   return { ...(composition && { composition }), area, items, contains: counts.filter(([count]) => count).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`).join(' · ') || 'No content yet' };
 }

@@ -29,7 +29,9 @@ export default async function prepareSpacePreview(input) {
 
   const { publishedPresentationSnapshot } = await import('../../gallery/presentationSources.js');
   if (!current()) return null;
-  const draft = await projectCanvas(input);
+  // The editor shows one page of a scape with pages; Preview shows them all.
+  const scape = store.getFullDraft?.({ ...input.draft, canvas });
+  const draft = await projectCanvas(scape ? { ...input, draft: scape, canvas: scape.canvas } : input);
   if (!current() || !draft) return null;
   if (textRecoveries(store, profileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
 

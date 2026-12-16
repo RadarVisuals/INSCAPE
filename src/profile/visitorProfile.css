@@ -315,3 +315,5 @@
 /* Without a margin the page loses the frame around it, but still fits the screen whole. */
 .visitor-landing[data-bleed] { padding: 0; }
 .visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
+/* A bento scape's room fills the screen; its stacked pages bring their own margin. */
+.visitor-landing[data-room] { padding: 0; align-content: start; }

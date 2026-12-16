@@ -101,6 +101,8 @@ function encodeCanvas(content) {
   const bento = { ...(content.bento && clone(content.bento)), ...(has(content, 'stackOrder') && { stackOrder: content.stackOrder }),
     ...(content.arrangement && { arrangement: clone(content.arrangement.groups) }) };
   if (Object.keys(bento).length) canvas.bento = bento;
+  if (has(content, 'pages')) canvas.pages = clone(content.pages);
+  if (has(content, 'room')) canvas.room = clone(content.room);
   return canvas;
 }
 function decodeCanvas(canvas, content) {
@@ -123,11 +125,13 @@ function decodeCanvas(canvas, content) {
     if (stackOrder !== undefined) content.stackOrder = stackOrder;
     if (arrangement !== undefined) content.arrangement = { groups: clone(arrangement) };
   }
+  if (has(canvas, 'pages')) content.pages = clone(canvas.pages);
+  if (has(canvas, 'room')) content.room = clone(canvas.room);
 }
 
 // ----------------------------------------------------------------- cells ---
 const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine',
-  'tile', 'profileLayout', 'picture', 'details', 'href', 'captions'];
+  'tile', 'profileLayout', 'picture', 'details', 'href', 'captions', 'depth', 'opens'];
 
 function encodeCell(cell, index, links) {
   const link = has(cell, 'content') ? cell.content === null ? null : links.find(item => item.id === cell.content) : undefined;

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
@@ -6,6 +6,9 @@ import NativeComposition from '../gallery/NativeComposition.jsx';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
 import PageTexture from '../studio/composition/PageTexture.jsx';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
+
+// The room and its motion load only for a scape of cells.
+const ScapeRoom = lazy(() => import('./ScapeRoom.jsx'));
 
 const INSCAPE_FAVICON = '/assets/brand/inscape-logo-outer-white-ring.svg';
 
@@ -34,10 +37,12 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   const style = { ...(aspect && { '--landing-aspect': aspect }), ...(background && { background }) };
   // Without a margin the page has no frame of page colour around it.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
-  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
+  // A bento scape opens as a room of pages.
+  const room = entry.draft.cells?.length > 0;
+  return <main tabIndex={-1} data-bleed={bleed || undefined} data-room={room || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        <NativeComposition composition={entry.draft} interactive fit />
+        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />

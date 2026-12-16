@@ -13,6 +13,7 @@ import { validCompositionArrangement, pruneCompositionArrangement } from './comp
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isValidProfileTileLayout, isValidProfilePicture, PROFILE_TILES } from './profileTileLayout.js';
 import { validDetailsSource } from './nftDetails.js';
+import { validCompositionPages, validCompositionRoom, validCellOpens, prunePagePlacements, compositionPageDocument, PAGE_LIMIT, PAGE_CELL_LIMIT } from './compositionPages.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -93,7 +94,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder', 'pages', 'room'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -106,13 +107,16 @@ export function validCompositionEditorDocument(value, published = false) {
     && validCompositionArtwork(value, published);
 }
 
+// Each page of a scape may hold as much as a single-page scape.
+const pageCount = value => Array.isArray(value.pages) ? Math.min(value.pages.length, PAGE_LIMIT) : 1;
 export function validCompositionArtwork(value, published = false) {
   if (!value || Object.hasOwn(value, 'stackOrder') && value.stackOrder !== 'manual'
-    || !Array.isArray(value.cells) || value.cells.length > 32
-    || !isValidCanvasLayout(value.canvas, value.cells, { published })
-    || !validShapes(value.shapes, published) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
+    || !Array.isArray(value.cells) || value.cells.length > (Object.hasOwn(value, 'pages') ? PAGE_LIMIT * PAGE_CELL_LIMIT : 32)
+    || Object.hasOwn(value, 'pages') && !validCompositionPages(value.pages, value.cells)
+    || !isValidCanvasLayout(value.canvas, value.cells, { published, pages: pageCount(value) })
+    || !validShapes(value.shapes, published, pageCount(value)) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM, pages: pageCount(value),
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
-    || !validTextModules(value.texts, published)
+    || !validTextModules(value.texts, published, pageCount(value))
     || !validArtworkLayers(value.artworkLayers, value, published)
     || ['frameColor', 'backgroundColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
@@ -121,6 +125,7 @@ export function validCompositionArtwork(value, published = false) {
     || Object.hasOwn(value, 'frameOpacity') && !number(value.frameOpacity, 0, 1)
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'
+    || Object.hasOwn(value, 'room') && !validCompositionRoom(value.room)
     || Object.hasOwn(value, 'innerLines') && value.innerLines !== null && !validCompositionInnerLines(value.innerLines)
     || Object.hasOwn(value, 'bento') && (!exact(value.bento, ['gap', 'padding']) || ![value.bento.gap, value.bento.padding].every(n => Number.isInteger(n) && number(n, 0, 256)))) return false;
   const all = new Set(idsOf(value)), cellIds = new Set(), members = new Set();
@@ -129,10 +134,12 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions', 'depth', 'opens'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
+      || Object.hasOwn(cell, 'depth') && !number(cell.depth, 0, 1)
+      || Object.hasOwn(cell, 'opens') && !validCellOpens(cell.opens)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'tile') && !PROFILE_TILES.includes(cell.tile)
       || Object.hasOwn(cell, 'profileLayout') && (cell.tile !== 'profile' || !isValidProfileTileLayout(cell.profileLayout))
@@ -209,6 +216,7 @@ export function projectCompositionEditorDocument(value) {
   return structuredClone({ ...compositionDocumentFields(value), ...records, cells, canvas: canvas,
     artworkLayers: layerIds(artworkLayers(value)).filter(id => allowed.has(id)),
     ...(value.arrangement ? { arrangement: pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id)) } : {}),
+    ...(value.pages ? { pages: prunePagePlacements(value.pages, cells.map(cell => cell.id)) } : {}),
     ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) });
 }
 export const restoreCompositionEditorDocument = value => ({ ...structuredClone(value),
@@ -224,7 +232,7 @@ export function createCompositionEditorDocument() {
 
 // Deleting content prunes membership; changing a cell rect carries untouched
 // children once. Explicit child transforms from a group gesture win unchanged.
-export function reconcileCompositionCells(previous, candidate, { resizeContents = true, preserveMemberAnchors = false, moveContents = false } = {}) {
+export function reconcileCompositionCells(previous, candidate, { resizeContents = true, preserveMemberAnchors = false, moveContents = false, published = false } = {}) {
   const backgrounds = new Set(candidate.shapes.map(shape => shape.id));
   const previousIds = new Set(idsOf(previous)), candidateIds = new Set(idsOf(candidate));
   if (candidate.cells.some(cell => !backgrounds.has(cell.id) && !previous.cells.some(old => old.id === cell.id)
@@ -248,7 +256,9 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
     if (frame && (frame.width < limits.minimumWidth || frame.height < limits.minimumHeight))
       next = withCompositionModuleWindow(next, id, { ...frame, width: Math.max(frame.width, limits.minimumWidth), height: Math.max(frame.height, limits.minimumHeight) });
   }
-  if (previous.bento) next = closeDeletedCells(previous, next);
+  // On a scape with pages, the page being edited closes its own holes.
+  if (previous.bento && !next.pages) next = closeDeletedCells(previous, next);
+  if (next.pages) next = { ...next, pages: prunePagePlacements(next.pages, next.cells.map(cell => cell.id)) };
   if (next.arrangement) next.arrangement = pruneCompositionArrangement(next.arrangement, next.cells.map(cell => cell.id));
   for (const cell of next.cells) {
     const before = compositionModuleWindow(previous, cell.id), after = compositionModuleWindow(next, cell.id);
@@ -287,7 +297,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
       }
     }
   }
-  if (!validCompositionArtwork(next)) throw new Error('The cells or artwork are invalid. Your saved work is unchanged.');
+  if (!validCompositionArtwork(next, published)) throw new Error('The cells or artwork are invalid. Your saved work is unchanged.');
   return next;
 }
 
@@ -353,7 +363,9 @@ export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.content && !cell.href);
 }
-export function compositionResponsiveLayout(value, viewportWidth) {
+export function compositionResponsiveLayout(paged, viewportWidth) {
+  // A scape with pages lays out one page at a time; on its own it shows the first.
+  const value = compositionPageDocument(paged, 0);
   const area = canvasArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
   const width = Math.min(viewportWidth, area.width), scale = width / area.width;

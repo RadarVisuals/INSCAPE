@@ -1,12 +1,9 @@
 import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
-import { compositionBentoSettings, compositionCellFrames, applyCompositionBentoFrames } from './compositionBento.js';
+import { compositionBentoSettings, compositionCellFrames, applyCompositionBentoFrames, scaleCompositionBento } from './compositionBento.js';
 import { fillCompositionHole } from './compositionEditorDocument.js';
-import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 
 // A strip on the outer edge of the Grid: a full-height column on the left or
-// right, a full-width row on the top or bottom. Adding one grows the Grid, so
-// the cells already there keep their size and place.
-export const BENTO_EDGES = ['left', 'right', 'top', 'bottom'];
+// right, a full-width row on the top or bottom.
 const axes = {
   left: { position: 'left', length: 'width', cross: 'top', crossLength: 'height', leading: true },
   right: { position: 'left', length: 'width', cross: 'top', crossLength: 'height', leading: false },
@@ -43,30 +40,10 @@ function growForStrip(area, padding, gap, edge, size) {
   return { area: grown, frame };
 }
 
-// The cell on that edge whose look a new strip borrows.
-function edgeNeighbour(value, edge) {
-  const { position, length, leading } = axes[edge];
-  const frames = compositionCellFrames(value);
-  const ends = frames.map(frame => leading ? frame[position] : frame[position] + frame[length]);
-  const outer = leading ? Math.min(...ends) : Math.max(...ends);
-  return frames.find((frame, index) => near(ends[index], outer))?.id;
-}
-
-// A new empty strip, a quarter of the Grid's inner size deep.
-export function addCompositionBentoStrip(value, edge, id) {
-  const { length } = checkEdge(edge);
-  if (!value.cells.length) throw new Error('Draw the first cell before adding a column or row.');
-  const { gap, padding } = compositionBentoSettings(value), area = canvasArea(value.canvas);
-  const size = Math.max(1, Math.round(cellRoom(area, padding)[length] / 4));
-  const { area: grown, frame } = growForStrip(area, padding, gap, edge, size);
-  const room = { ...value, bento: { gap, padding }, canvas: { ...value.canvas, area: grown } };
-  return drawCompositionBentoCell(room, id, frame, edge, edgeNeighbour(value, edge));
-}
-
 // Take a cell out of its place and put it on an edge of the Grid as a whole
-// strip. It keeps its width (column) or height (row). A cell that already is a
-// full strip leaves the Grid where it was, so the Grid keeps its size; any
-// other cell's neighbours grow into its old place and the Grid grows.
+// strip. It keeps its width (column) or height (row) while it moves; any
+// other cell's neighbours grow into its old place. The page keeps its size, so
+// the cells then scale back into it.
 // Returns null when the cell already is that strip.
 export function moveCompositionBentoCellToEdge(value, id, edge) {
   const { position, length, cross, crossLength, leading } = checkEdge(edge);
@@ -100,7 +77,8 @@ export function moveCompositionBentoCellToEdge(value, id, edge) {
     finalArea = area;
   }
   const next = { ...value, bento: { gap, padding }, canvas: { ...value.canvas, area: finalArea } };
-  return applyCompositionBentoFrames(next, moved);
+  const placedCells = applyCompositionBentoFrames(next, moved);
+  return finalArea === area ? placedCells : scaleCompositionBento(placedCells, area, padding, gap);
 }
 
 // The edge just outside the Grid that a point is over, if any.

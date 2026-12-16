@@ -91,14 +91,15 @@ function RangeField({ label, numberLabel, value, max, commit = false, preview, o
 const FORMATS = [['Landscape', 1920, 1080], ['Square', 1600, 1600], ['Portrait', 1080, 1920]];
 function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled, grid }) {
   const format = FORMATS.find(([_, width, height]) => settings.width === width && settings.height === height)?.[0] || '';
+  // A Grid page has one fixed size (compositionPages.js); only its spacing changes.
   return <>
-    <FieldRow label="Format"><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
+    {!grid && <><FieldRow label="Format"><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
       options={[...(!format ? [{ label: 'Custom', value: '' }] : []), ...FORMATS.map(([label]) => ({ label, value: label }))]}
       onChange={value => { const preset = FORMATS.find(([label]) => label === value); if (preset) change({ width: preset[1], height: preset[2] }); }} /></FieldRow>
     <FieldRow label="Size">
       <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
       <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
-    </FieldRow>
+    </FieldRow></>}
     {grid && <><RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
     <RangeField label="Margin" numberLabel="Margin around the cells (px)" title={commit ? "Space around the cells. At 0 the published page runs edge to edge." : undefined} max={256} {...{ commit, getVersion, disabled }}
@@ -146,7 +147,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
     return fitting;
   };
   return <>
-      <fieldset disabled={blocked}><legend>Size</legend>
+      <fieldset disabled={blocked}><legend>{grid ? 'Spacing' : 'Size'}</legend>
         <GeometryFields {...{ settings, change, preview, grid }} commit getVersion={store.getGeneration} disabled={blocked} />
       </fieldset>
       {grid && <fieldset disabled={blocked}><legend>Grid</legend>
@@ -183,6 +184,19 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
             </FieldRow>;
           })}
         </fieldset>
+      </fieldset>}
+      {grid && <fieldset disabled={blocked}><legend>Room</legend>
+        <div className="composition-bento-checks">
+          <label className="composition-bento-check" title="A faint glass sheet over each page in the visitor's room.">
+            <input type="checkbox" checked={settings.room.glass}
+              onChange={event => change({ room: { ...settings.room, glass: event.target.checked } })} />Glass plate</label>
+          <label className="composition-bento-check" title="The room and the cells shift a little with the visitor's pointer.">
+            <input type="checkbox" checked={settings.room.parallax}
+              onChange={event => change({ room: { ...settings.room, parallax: event.target.checked } })} />Parallax</label>
+          <label className="composition-bento-check" title="The walls glow in the main colour of the front work.">
+            <input type="checkbox" checked={settings.room.glow}
+              onChange={event => change({ room: { ...settings.room, glow: event.target.checked } })} />Wall glow</label>
+        </div>
       </fieldset>}
       <PageStyle {...{ settings, change, blocked }} />
       {error && <p role="alert">{error}</p>}

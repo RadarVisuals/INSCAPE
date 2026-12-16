@@ -7,6 +7,7 @@ import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProf
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
+import { compositionRoom, validCompositionRoom, ROOM_DEFAULTS, validCellOpens } from './compositionPages.js';
 
 export function compositionBentoSettings(value) {
   const area = canvasArea(value.canvas), frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
@@ -15,7 +16,7 @@ export function compositionBentoSettings(value) {
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
   return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
     frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
-    font: value.font ?? null, texture: value.texture ?? null,
+    font: value.font ?? null, texture: value.texture ?? null, room: compositionRoom(value),
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
 }
@@ -145,6 +146,11 @@ export function setCompositionBentoSettings(value, settings) {
   if (Object.hasOwn(settings, 'font')) appearance.font = next.font;
   if (next.texture !== null && !validPageTexture(next.texture)) throw new Error('Choose film or concrete texture with a strength between 2 and 100%.');
   if (Object.hasOwn(settings, 'texture')) appearance.texture = next.texture;
+  if (Object.hasOwn(settings, 'room')) {
+    if (!validCompositionRoom(next.room)) throw new Error('Choose valid room settings.');
+    const changed = Object.entries(compositionRoom({ room: next.room })).filter(([key, flag]) => flag !== ROOM_DEFAULTS[key]);
+    appearance.room = Object.fromEntries(changed);
+  }
   if (!Number.isFinite(next.frameRadius) || next.frameRadius < 0 || next.frameRadius > 160) throw new Error('Grid radius must be between 0 and 160 px.');
   if (Object.hasOwn(settings, 'frameRadius')) appearance.frameRadius = next.frameRadius;
   if (!Number.isFinite(next.frameOpacity) || next.frameOpacity < 0 || next.frameOpacity > 1) {
@@ -218,6 +224,27 @@ function completeLink(text) {
   if (/^[^@/]+@[^@/]+\.[^@/]+$/.test(text)) return `mailto:${text}`;
   if (/^[^@/]+\.[a-z]{2,}(?:[/?#]|$)/i.test(text)) return `https://${text}`;
   return text;
+}
+
+const withCellKey = (value, id, key, entry) => ({ ...value, cells: value.cells.map(cell => {
+  if (cell.id !== id) return cell;
+  const { [key]: _previous, ...rest } = cell;
+  return entry == null ? rest : { ...rest, [key]: entry };
+}) });
+
+// How far back in the visitor's room a cell stands on this page: 0 is the
+// front, 1 the back wall.
+export function setCompositionCellDepth(value, id, depth) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (!Number.isFinite(depth) || depth < 0 || depth > 1) throw new Error('Choose a depth between 0 and 100%.');
+  return withCellKey(value, id, 'depth', depth > 0 ? Math.round(depth * 100) / 100 : null);
+}
+
+// A click on the cell can take the visitor to a page, or open its work.
+export function setCompositionCellOpens(value, id, opens) {
+  if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
+  if (opens !== null && !validCellOpens(opens)) throw new Error('Choose a page or the work to open.');
+  return withCellKey(value, id, 'opens', opens);
 }
 
 // A whole tile can open the maker's shop, site or mail. Empty text removes it.

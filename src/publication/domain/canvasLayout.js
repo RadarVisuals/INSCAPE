@@ -16,10 +16,10 @@ const validFrame = (value, minimumWidth, minimumHeight) => exact(value, ['left',
 
 // Where every module sits on the canvas. The modules' content lives in their
 // own lists (texts, imageModules, shapes, companions).
-export function isValidCanvasLayout(value, cells = [], { published = false } = {}) {
+export function isValidCanvasLayout(value, cells = [], { published = false, pages = 1 } = {}) {
   if (!exact(value, [], ['area', ...(published ? [] : ['lockedLayerIds']), 'texts', 'imageModules', 'shapes', 'companions'])) return false;
   if (Object.hasOwn(value, 'lockedLayerIds') && (!Array.isArray(value.lockedLayerIds)
-    || value.lockedLayerIds.length > MAX_IMAGE_MODULES + MAX_SHAPES + MAX_TEXT_MODULES
+    || value.lockedLayerIds.length > (MAX_IMAGE_MODULES + MAX_SHAPES + MAX_TEXT_MODULES) * pages
     || new Set(value.lockedLayerIds).size !== value.lockedLayerIds.length
     || value.lockedLayerIds.some(id => typeof id !== 'string' || ![IMAGE_MODULE_ID, SHAPE_ID, TEXT_ID].some(pattern => pattern.test(id))))) return false;
   if (Object.hasOwn(value, 'area') && !validCanvasArea(value.area)) return false;
@@ -32,7 +32,7 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
     }
   }
   if (Object.hasOwn(value, 'shapes')) {
-    if (!Array.isArray(value.shapes) || value.shapes.length > MAX_SHAPES) return false;
+    if (!Array.isArray(value.shapes) || value.shapes.length > MAX_SHAPES * pages) return false;
     const ids = new Set();
     for (const item of value.shapes) {
       const frame = item?.frame;
@@ -45,7 +45,7 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
     }
   }
   if (Object.hasOwn(value, 'imageModules')) {
-    if (!Array.isArray(value.imageModules) || value.imageModules.length > MAX_IMAGE_MODULES) return false;
+    if (!Array.isArray(value.imageModules) || value.imageModules.length > MAX_IMAGE_MODULES * pages) return false;
     const ids = new Set();
     for (const item of value.imageModules) {
       if (!exact(item, ['id', 'open', 'position']) || !IMAGE_MODULE_ID.test(item.id) || ids.has(item.id)
@@ -54,7 +54,7 @@ export function isValidCanvasLayout(value, cells = [], { published = false } = {
     }
   }
   if (Object.hasOwn(value, 'texts')) {
-    if (!Array.isArray(value.texts) || value.texts.length > MAX_TEXT_MODULES) return false;
+    if (!Array.isArray(value.texts) || value.texts.length > MAX_TEXT_MODULES * pages) return false;
     const ids = new Set();
     for (const item of value.texts) {
       const inCell = cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(item?.id));

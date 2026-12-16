@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { ARTICLE_FONT_SIZE, ARTICLE_TRACKING, textAppearance } from './domain/article.js';
 
-export function TitleTypographyInput({ article, onChange, disabled, tracking = false, compact = false }) {
+export function TitleTypographyInput({ article, onChange, disabled, tracking = false, compact = false, limits = ARTICLE_FONT_SIZE }) {
   const appearance = textAppearance(article), property = tracking ? 'titleLetterSpacing' : 'titleFontSize';
   return <TextTypographyInput label={tracking ? 'Title tracking (em)' : 'Title size'} accessibleLabel={tracking ? 'Title tracking' : 'Title size'}
-    compact={compact} value={appearance[property]} placeholder={tracking ? 'Default' : '28'} limits={tracking ? ARTICLE_TRACKING : ARTICLE_FONT_SIZE}
+    compact={compact} value={appearance[property]} placeholder={tracking ? 'Default' : '28'} limits={tracking ? ARTICLE_TRACKING : limits}
     disabled={disabled || !article.title} resetLabel={tracking ? 'Use default title tracking' : 'Use default title size'}
     onChange={value => {
       const next = { ...appearance };

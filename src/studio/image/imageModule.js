@@ -12,8 +12,8 @@ const validCrop = (crop, minimumZoom) => crop === null || exact(crop, ['x', 'y',
 export const IMAGE_SIZE_LIMITS = Object.freeze({ minimumWidth: 32, minimumHeight: 32, maximumWidth: 4096, maximumHeight: 4096 });
 export const imageSizeLimits = inCell => inCell ? CELL_IMAGE_LIMITS : IMAGE_SIZE_LIMITS;
 export const imageSize = (v, min = IMAGE_SIZE_LIMITS.minimumWidth, max = IMAGE_SIZE_LIMITS.maximumWidth) => Number.isInteger(v) && number(v, min, max);
-export function validImageModules(items, published = false, { minimumCropZoom = MIN_CROP_PROJECTION_ZOOM, isCellMember } = {}) {
-  if (!Array.isArray(items) || items.length > MAX_IMAGE_MODULES) return false;
+export function validImageModules(items, published = false, { minimumCropZoom = MIN_CROP_PROJECTION_ZOOM, isCellMember, pages = 1 } = {}) {
+  if (!Array.isArray(items) || items.length > MAX_IMAGE_MODULES * pages) return false;
   const ids = new Set();
   return items.every(item => {
     const limits = imageSizeLimits(isCellMember?.(item?.id));

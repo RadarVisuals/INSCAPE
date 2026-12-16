@@ -4,6 +4,7 @@ import CompositionSources from './CompositionSources.jsx';
 import CompositionOverview from './CompositionOverview.jsx';
 import { compositionOverviewModel } from './compositionOverviewModel.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
+import ScapeRoom from '../profile/ScapeRoom.jsx';
 import '../profile/visitorProfile.css';
 import './compositionPreview.css';
 
@@ -38,8 +39,9 @@ export default function CompositionPreview({ entry, snapshot, artist, framing, b
         <div className="visitor-toolbar-slot" ref={setToolbarHost} />
       </header>
       <CompositionSources snapshot={snapshot}>
-        <CompositionOverview toolbarHost={toolbarHost} items={[preview]} selected={preview}
-          model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} framing={framing} />
+        {/* A bento scape opens as the room a visitor walks through, page by page. */}
+        {entry.draft.cells?.length ? <main className="visitor-landing" data-room aria-label={entry.name}><ScapeRoom composition={entry.draft} /></main> : <CompositionOverview toolbarHost={toolbarHost} items={[preview]} selected={preview}
+          model={preview.model} profile={artist ? { name: artist } : undefined} view={view} onViewChange={setView} cameraMemory={cameraMemory} framing={framing} />}
       </CompositionSources>
     </div>
   </dialog>;

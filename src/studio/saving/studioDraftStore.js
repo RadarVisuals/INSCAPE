@@ -593,19 +593,21 @@ export function createStudioDraftStore({
   /** @param {unknown} candidate @param {import('../../types/studio.js').CommitOptions} [options] @param {ReturnType<typeof load> | null} [recovered] @param {boolean} [restore] @param {(() => void) | null} [acceptHistory] */
   function commit(candidate, { expectedGeneration, historyLabel, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
       if (!writeAccess()) return reject('editor_unavailable');
+      const pageReconciled = cellReconciliation === 'page';
       if (expectedGeneration !== generation || (!currentDraft && !restore)) return reject('stale');
       let validated;
       try {
         const before = historyPresentation ? { ...currentDraft, canvas: historyPresentation } : recovered?.draft || currentDraft;
         if (!restore && candidate && typeof candidate === 'object' && Object.hasOwn(candidate, 'composition')) return reject('invalid');
-        const next = restore ? currentStudioDraft(candidate) : acceptHistory ? candidate : reconcileCompositionCells(before,
+        // A page of a scape with pages arrives reconciled on that page (compositionPageScope.js).
+        const next = restore ? currentStudioDraft(candidate) : acceptHistory || pageReconciled ? candidate : reconcileCompositionCells(before,
           reconcileArtworkLayers(before, reconcileRemovedSpaceMembers(before, candidate)), cellReconciliation);
         validated = validateStoredDraft(next, activeProfileAddress).value;
       } catch { return reject('invalid'); }
       if (!validated) return reject('invalid');
       if (!restore && !acceptHistory) {
         if (changesLockedArtwork(currentDraft, validated)) return reject('locked');
-        try { assertLockedCellMembersUnchanged(currentDraft, validated, cellReconciliation); } catch { return reject('locked'); }
+        if (!pageReconciled) try { assertLockedCellMembersUnchanged(currentDraft, validated, cellReconciliation); } catch { return reject('locked'); }
       }
       const draft = reuseUnchanged(currentDraft, validated);
       if (!storage?.setItem) return reject('write_failed');

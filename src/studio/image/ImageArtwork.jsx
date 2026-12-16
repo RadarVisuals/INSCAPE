@@ -20,7 +20,25 @@ function rememberDecoded(src) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.values().next().value);
 }
 
+// Decode a picture before it is shown, so it paints at once when it arrives
+// (the next page of a room). Pictures that draw as documents are left alone.
+export function prepareArtworkImage(artwork) {
+  const src = resolvePublishedAssetUrl(artwork?.asset?.media?.url);
+  if (!src || decodedSources.has(src) || src.length > DECODED_SOURCE_LENGTH || /\.svg(?:$|\?)|^data:image\/svg/i.test(src)) return;
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  image.decode().then(() => rememberDecoded(src), () => {});
+}
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
+const fittedRectangle = (projection, rectangle, alignment) => projection.crop
+  ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
+  : fitNativeMediaRectangle(rectangle, projection.dimensions, alignment);
+// Where the whole picture lies, after its rotation, for a crop shown in this rectangle.
+export const artworkFittedRectangle = (artwork, rectangle, alignment, crop = artwork.crop) =>
+  fittedRectangle(projectStudioTransform(artwork.transform, artwork.asset.media, crop), rectangle, alignment);
+
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);
   const [attempt, setAttempt] = useState(0);
@@ -60,8 +78,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   const [waited] = useState(() => !decodedSources.has(src));
   const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
-  const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
-    : fitNativeMediaRectangle(rectangle, projection.dimensions, alignment);
+  const fitted = fittedRectangle(projection, rectangle, alignment);
   const image = projectStudioImageRenderRectangle(fitted, projection);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.
