@@ -2,6 +2,7 @@ import { compositionModuleWindow } from '../composition/compositionEditorDocumen
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { addTextModule } from '../text/textSession.js';
+import { sharedWithOtherPages } from '../composition/compositionPages.js';
 import { replaceCellWork, swapCellContents, coverFrame } from './houseEdits.js';
 
 // What the owner does on their own Profile page, through the editor's store:
@@ -19,9 +20,11 @@ function commit(store, next, label) {
 }
 
 // A work takes the place of what the cell showed, or fills an empty cell.
+// Where other pages show the cell too, the work changes on this page only
+// (the editor gives the page its own cell).
 export function placeWork(store, page, cellId, artwork) {
   const value = onPage(store, page);
-  const replaced = replaceCellWork(value, cellId, artwork);
+  const replaced = !sharedWithOtherPages({ pages: store.getPages() }, page, cellId) && replaceCellWork(value, cellId, artwork);
   if (replaced) return commit(store, replaced, 'Replace work');
   const { width, height } = artwork.asset.media;
   const frame = coverFrame(compositionModuleWindow(value, cellId), width, height);

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { prepareArtworkImage } from '../studio/image/ImageArtwork.jsx';
 import { compositionPages, compositionPageDocument, compositionRoom, compositionChapters, chapterOfPage, chapterTitle,
-  withPages, PAGE_SIZE }
+  withPages, morphKey, PAGE_SIZE }
   from '../studio/composition/compositionPages.js';
 import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 import { roomLayout, clampPage } from './scapeRoomGeometry.js';
@@ -280,8 +280,8 @@ export default function ScapeRoom({ composition, linked = false }) {
 
   const page = documentAt(index);
   const entering = useMemo(() => {
-    const before = new Set(documentAt(clampPage(state.from, pages.length))?.cells.map(cell => cell.id));
-    return new Map((page?.cells || []).filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
+    const before = new Set(documentAt(clampPage(state.from, pages.length))?.cells.map(morphKey));
+    return new Map((page?.cells || []).filter(cell => !before.has(morphKey(cell))).map((cell, order) => [cell.id, order]));
   }, [documentAt, page, state.from, pages.length]);
   const morphSeconds = state.kind === 'morph' ? state.seconds : arrival(index).seconds;
   // A cell can take the visitor to another page, or show its work whole.

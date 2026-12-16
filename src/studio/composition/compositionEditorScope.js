@@ -21,7 +21,7 @@ import { compositionModuleWindow, withCompositionModuleWindow, reconcileComposit
 
 import { changesLockedArtwork, withArtworkLocks } from '../saving/domain/artworkLayers.js';
 import { createCompositionPageScope } from './compositionPageScope.js';
-import { compositionPages, addCompositionPage, addCompositionChapter, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
+import { compositionPages, ownPageCell, ownPageWork, sharedWithOtherPages, addCompositionPage, addCompositionChapter, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
   setCompositionPagesBento } from './compositionPages.js';
 
 const lockedLayerError = () => Object.assign(new Error('Unlock this layer before changing it.'), { code: 'locked' });
@@ -64,6 +64,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     let next = candidate;
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
     let page = null;
+    if (targetCell && added.length && !asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:'))
+      && next.cells.find(cell => cell.id === targetCell).members.length
+      && shared(targetCell)) {
+      // A work dropped on a filled cell that other pages also show replaces
+      // the work on this page only.
+      const own = 'shape:' + globalThis.crypto.randomUUID();
+      next = ownPageCell(next, targetCell, own);
+      targetCell = own;
+    }
     if (targetCell && added.length) {
       // A work dropped on a cell from outside it opens a new page when the page
       // showing already holds something, unless it is dropped as a layer.
@@ -113,12 +122,20 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     return next;
   };
   const reject = reason => { commitFailure = reason; listeners.forEach(listener => listener()); return false; };
+  const shared = cellId => sharedWithOtherPages(underlying.getFullSnapshot?.(), underlying.getPage?.(), cellId);
+  // A work replaced by another in a cell that other pages also show changes on this page only.
+  const ownReplacedWorks = (candidate, before = read()) => candidate.imageModules.reduce((next, image) => {
+    const old = before.imageModules.find(item => item.id === image.id);
+    const cell = old?.artwork?.id !== image.artwork?.id && next.cells.find(item => item.members.includes(image.id));
+    if (!old || !cell || !shared(cell.id)) return next;
+    return ownPageWork(next, cell.id, image.id, 'shape:' + globalThis.crypto.randomUUID(), 'image:' + globalThis.crypto.randomUUID());
+  }, candidate);
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
     pendingPage = null;
     try {
-      const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
+      const saved = underlying.commitCompletedOperation(completeCellEdit(ownReplacedWorks(candidate), undefined, targetCell, opts.newText, opts.asLayer), opts);
       if (saved && pendingPage && slidePositions[pendingPage.key] !== pendingPage.index) {
         slidePositions = { ...slidePositions, [pendingPage.key]: pendingPage.index };
         listeners.forEach(listener => listener());

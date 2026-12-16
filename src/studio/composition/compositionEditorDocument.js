@@ -134,12 +134,13 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions', 'depth', 'opens'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'href', 'captions', 'depth', 'opens', 'follows'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
       || Object.hasOwn(cell, 'depth') && !number(cell.depth, 0, 1)
       || Object.hasOwn(cell, 'opens') && !validCellOpens(cell.opens)
+      || Object.hasOwn(cell, 'follows') && !/^shape:[A-Za-z0-9_-]{1,80}$/u.test(cell.follows)
       || Object.hasOwn(cell, 'singleLine') && typeof cell.singleLine !== 'boolean'
       || Object.hasOwn(cell, 'tile') && !PROFILE_TILES.includes(cell.tile)
       || Object.hasOwn(cell, 'profileLayout') && (cell.tile !== 'profile' || !isValidProfileTileLayout(cell.profileLayout))

@@ -53,7 +53,11 @@ export const newPageId = () => 'page:' + globalThis.crypto.randomUUID();
 // kept on the cell while a page is edited and on the page's placement in the
 // scape. The tile on the landing that opens a chapter can be the work that
 // chapter explores: the same cell, opening something else on each page.
-export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160), depth: value => number(value, 0, 1), opens: validCellOpens });
+// `follows`: the cell this page's cell was made from (see ownPageCell).
+export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160), depth: value => number(value, 0, 1), opens: validCellOpens,
+  follows: value => typeof value === 'string' && /^shape:[A-Za-z0-9_-]{1,80}$/u.test(value) });
+// Between pages a cell travels to its new place; so does a cell that follows it.
+export const morphKey = cell => cell.follows || cell.id;
 const placedOf = cell => Object.fromEntries(Object.keys(PLACED_KEYS).filter(key => cell[key]).map(key => [key, cell[key]]));
 const withPlaced = (cell, source) => ({ ...Object.fromEntries(Object.entries(cell).filter(([key]) => !Object.hasOwn(PLACED_KEYS, key))), ...placedOf(source) });
 // A page's transition into it, and how long it takes.
@@ -164,6 +168,47 @@ export function compositionPageDocument(value, index) {
   // A published document (a visitor's page) is checked by the published rules.
   return next === pruned ? next : reconcileCompositionCells(pruned, next, { resizeContents: true, moveContents: true, published: Boolean(value.documentType) });
 }
+
+// A work put in a cell that other pages also show belongs to this page only:
+// the page gets its own cell in that place, emptied of the other pages'
+// works and ready for the new one. It follows the cell it was made from, so
+// between the pages the frame still travels while the work changes.
+const OWN_CONTENT = ['members', 'memberAnchors', 'contentLayout', 'slides', 'swipeLink', 'swipeDirection', 'captions', 'lockedMembers', 'fitText', 'details', 'content'];
+export function ownPageCell(view, cellId, newId) {
+  const cell = view.cells.find(item => item.id === cellId);
+  if (!cell) throw new Error('This Grid cell is no longer available.');
+  const swap = id => id === cellId ? newId : id;
+  const renamed = withoutIds(view, new Set(cell.members));
+  const own = { ...Object.fromEntries(Object.entries(cell).filter(([key]) => !OWN_CONTENT.includes(key))),
+    id: newId, members: [], follows: morphKey(cell) };
+  const records = Object.fromEntries(RECORD_KEYS.map(key => [key, renamed[key].map(item => ({ ...item, id: swap(item.id) }))]));
+  const canvas = { ...renamed.canvas };
+  for (const key of RECORD_KEYS) if (canvas[key]) canvas[key] = canvas[key].map(item => ({ ...item, id: swap(item.id) }));
+  const layers = Array.isArray(renamed.artworkLayers) ? renamed.artworkLayers.map(layer => typeof layer === 'string'
+    ? swap(layer) : { ...layer, children: layer.children.map(swap) }) : renamed.artworkLayers;
+  const next = { ...renamed, ...records, canvas, cells: renamed.cells.map(item => item.id === cellId ? own : item),
+    ...(layers ? { artworkLayers: layers } : {}) };
+  if (view.arrangement) next.arrangement = { ...view.arrangement,
+    groups: view.arrangement.groups.map(group => ({ ...group, members: group.members.map(swap) })) };
+  return next;
+}
+// A work replaced in such a cell (a new work in its place) moves to this
+// page's own cell as a work of its own; the other pages keep the old one.
+export function ownPageWork(view, cellId, imageId, newCellId, newImageId) {
+  const record = view.imageModules.find(item => item.id === imageId);
+  const placed = view.canvas.imageModules.find(item => item.id === imageId);
+  const next = ownPageCell(view, cellId, newCellId);
+  const after = ids => ids.flatMap(id => id === newCellId ? [id, newImageId] : [id]);
+  const layers = Array.isArray(next.artworkLayers) ? next.artworkLayers.flatMap(layer => typeof layer === 'string'
+    ? after([layer]) : [{ ...layer, children: after(layer.children) }]) : next.artworkLayers;
+  return { ...next, imageModules: [...next.imageModules, { ...record, id: newImageId }],
+    canvas: { ...next.canvas, imageModules: [...next.canvas.imageModules, { ...placed, id: newImageId }] },
+    cells: next.cells.map(cell => cell.id === newCellId ? { ...cell, members: [newImageId] } : cell),
+    ...(layers ? { artworkLayers: layers } : {}) };
+}
+// Whether a page's cell also stands on another page.
+export const sharedWithOtherPages = (full, index, cellId) => Array.isArray(full?.pages)
+  && full.pages.some((page, i) => i !== index && page.placements.some(item => item.cellId === cellId));
 
 // Ids of the cell groups that changed between two versions of a page.
 function changedGroups(before, after) {

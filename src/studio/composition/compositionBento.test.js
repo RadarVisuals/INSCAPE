@@ -1125,3 +1125,50 @@ test('on a phone the house leaves out cells not filled yet; elsewhere they keep 
   assert.ok(compositionResponsiveLayout(page, 1600, { house: true }).cells.some(cell => cell.id === introduction.id), 'a wide page keeps its shape');
   scope.release();
 });
+
+test('a work dropped on a filled cell that another page shows changes this page only, and the cell still travels', async () => {
+  const { compositionPageDocument, validCompositionPages } = await import('./compositionPages.js');
+  const { scope } = fixture(4, 7);
+  const [example] = createCompositionExample().imageModules, other = { artwork: { ...structuredClone(example.artwork), id: 'artwork:other' } };
+  const drop = (cellId, artwork) => {
+    const frame = compositionModuleWindow(scope.getComposition(), cellId);
+    return addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cellId, candidate, opts) }, profile,
+      { artwork, position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
+  };
+  const cell = scope.getComposition().cells[0].id;
+  const first = drop(cell, example.artwork);
+  scope.editPages('duplicate', [0], scope.getGeneration());
+  const second = drop(cell, other.artwork);
+  const scape = scope.getScape(), [one, two] = [0, 1].map(n => compositionPageDocument(scape, n));
+  assert.ok(validCompositionPages(scape.pages, scape.cells));
+  assert.deepEqual(one.cells.find(item => item.id === cell).members, [first], 'the first page keeps its work');
+  const own = two.cells.find(item => item.follows === cell);
+  assert.ok(own && own.id !== cell, 'the second page has its own cell, following the first');
+  assert.deepEqual(own.members, [second]);
+  assert.deepEqual(compositionModuleWindow(two, own.id), compositionModuleWindow(one, cell), 'in the same place');
+  assert.ok(!two.cells.some(item => item.id === cell));
+  scope.release();
+});
+
+test('replacing the work of a cell that another page shows replaces it on this page only', async () => {
+  const { compositionPageDocument, validCompositionPages } = await import('./compositionPages.js');
+  const { scope } = fixture(4, 7);
+  const [example] = createCompositionExample().imageModules;
+  const cell = scope.getComposition().cells[0].id, frame = compositionModuleWindow(scope.getComposition(), cell);
+  const image = addImageModule({ ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) }, profile,
+    { artwork: example.artwork, position: { left: frame.left, top: frame.top }, size: { width: frame.width, height: frame.height } });
+  scope.editPages('duplicate', [0], scope.getGeneration());
+  const record = scope.getComposition().imageModules.find(item => item.id === image);
+  assert.ok(saveImageModule(scope, profile, record, { ...record, artwork: { ...record.artwork, id: 'artwork:new' } }));
+  const scape = scope.getScape(), [one, two] = [0, 1].map(n => compositionPageDocument(scape, n));
+  assert.ok(validCompositionPages(scape.pages, scape.cells));
+  assert.equal(one.imageModules.find(item => item.id === image).artwork.id, record.artwork.id, 'the first page keeps its work');
+  const own = two.cells.find(item => item.follows === cell);
+  assert.equal(two.imageModules.find(item => item.id === own.members[0]).artwork.id, 'artwork:new');
+  // Changing the crop of a shared work keeps it shared.
+  scope.showPage(0);
+  const kept = scope.getComposition().imageModules.find(item => item.id === image);
+  assert.ok(saveImageModule(scope, profile, kept, { ...kept, name: 'Renamed' }));
+  assert.equal(scope.getScape().cells.find(item => item.id === cell).members[0], image);
+  scope.release();
+});

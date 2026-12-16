@@ -25,6 +25,7 @@ import { compositionDetails } from './compositionExplore.js';
 import CompositionCellExplorer from './CompositionCellExplorer.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import ChapterIndexTile from './ChapterIndexTile.jsx';
+import { morphKey } from './compositionPages.js';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -192,8 +193,9 @@ export default function CompositionDocumentCanvas({
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           composition={composition} reportOverflow={reportOverflow} /></div>;
     if (!morph) return layer;
+    // A work that takes another's place in a travelling cell fades in over it.
     return <morph.m.div key={id} className="composition-morph-layer" layout={id.startsWith('image:') || 'position'}
-      layoutDependency={morph.key} transition={morph.layout}
+      layoutDependency={morph.key} transition={morph.layout} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       style={{ left: local.left, top: local.top, width: local.width, height: local.height, zIndex: layerOrder.get(id) }}>{layer}</morph.m.div>;
   };
   const Group = morph ? morph.m.div : 'div';
@@ -206,6 +208,11 @@ export default function CompositionDocumentCanvas({
     initial: 'enter', animate: 'rest', exit: 'exit', custom: { order: morph.entering.get(cell.id) ?? null, depth } } : {};
   const Presence = morph ? morph.AnimatePresence : Fragment;
   const presenceProps = morph ? { initial: false } : {};
+  // A cell that follows another travels as that cell, once per page.
+  const followed = layout && new Set(layout.cells.map(cell => cell.id));
+  const groupKey = cell => cell.follows && !followed.has(cell.follows)
+    && layout.cells.filter(other => other.follows === cell.follows).length === 1 ? morphKey(cell) : cell.id;
+  const layers = (ids, paint) => morph ? <morph.AnimatePresence initial={false}>{ids.map(paint)}</morph.AnimatePresence> : ids.map(paint);
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
@@ -241,7 +248,7 @@ export default function CompositionDocumentCanvas({
         // side would let a thin line of the page through between them.
         const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
         const depth = depthOf(cell);
-        return <Group key={cell.id} {...motionOf(cell, depth)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
+        return <Group key={groupKey(cell)} {...motionOf(cell, depth)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
             style={{ ...(moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 }
               : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame), ...roomStyle(depth) }}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
@@ -277,8 +284,8 @@ export default function CompositionDocumentCanvas({
             {interactive && cell.opens === 'explore' && ids.length > 0
               ? <CompositionCellExplorer key={morph?.key} size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
                 zIndex={Math.min(...ids.map(id => layerOrder.get(id)))} label={record(ids.find(id => id.startsWith('image:')))?.artwork?.asset.name || 'The work'}
-                request={turns[cell.id]}>{ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}</CompositionCellExplorer>
-              : ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
+                request={turns[cell.id]}>{layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}</CompositionCellExplorer>
+              : layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
               <span aria-hidden="true" className="composition-swipe-glow" data-advance={cell.swipeDirection || 'left'}
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
