@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
@@ -6,7 +6,9 @@ import NativeComposition from '../gallery/NativeComposition.jsx';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
 import PageTexture from '../studio/composition/PageTexture.jsx';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
-import ScapeRoom from './ScapeRoom.jsx';
+
+// The room and its motion load only for a scape of cells.
+const ScapeRoom = lazy(() => import('./ScapeRoom.jsx'));
 
 const INSCAPE_FAVICON = '/assets/brand/inscape-logo-outer-white-ring.svg';
 
@@ -40,7 +42,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-room={room || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        {room ? <ScapeRoom composition={entry.draft} /> : <NativeComposition composition={entry.draft} interactive fit />}
+        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />
