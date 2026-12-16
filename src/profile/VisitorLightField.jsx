@@ -168,6 +168,11 @@ export default function VisitorLightField({ paused = false, onSettled }) {
     function paint() {
       clearTimeout(timer);
       if (!field || document.hidden || pausedRef.current) { last = undefined; return; }
+      // A room of pages covers the light: once drawn, it holds still under
+      // the room and only looks now and then whether the room has gone.
+      if (canvas.dataset.ready && document.documentElement.hasAttribute('data-scape-room')) {
+        last = undefined; timer = setTimeout(paint, 400); return;
+      }
       // The field is soft light: drawing it at more than one pixel per CSS
       // pixel costs a phone three to nine times the work for no visible gain.
       const pixelRatio = Math.min(devicePixelRatio, 1);

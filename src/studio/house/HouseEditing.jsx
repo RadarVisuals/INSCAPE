@@ -43,6 +43,20 @@ export default function HouseEditing({ house, room }) {
   const latest = useRef(null);
   latest.current = { attempt, select: setSelected, articles, assets: house.assets };
 
+  // Undo and redo work here as they do in the Studio.
+  useEffect(() => {
+    const keys = event => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const key = event.key.toLowerCase(), redo = key === 'y' || (key === 'z' && event.shiftKey);
+      if (key !== 'z' && key !== 'y') return;
+      event.preventDefault();
+      if (redo) store.redo?.(); else store.undo?.();
+    };
+    window.addEventListener('keydown', keys);
+    return () => window.removeEventListener('keydown', keys);
+  }, [store]);
+
   useEffect(() => {
     const node = room.current;
     if (!node) return undefined;

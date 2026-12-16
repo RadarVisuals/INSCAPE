@@ -16,8 +16,10 @@ import { chapterFromAddress, showChapterAddress } from './scapeRoomAddress.js';
 import './scapeRoom.css';
 
 const motionFeatures = () => import('./scapeRoomMotion.js').then(module => module.default);
-// Seconds a morph takes; with reduced motion the page fades instead.
-const MORPH_SECONDS = 0.8, REDUCED_SECONDS = 0.25;
+// Seconds a morph takes. A page that shares no cell with the one before has
+// nothing to morph: it sinks away whole and the next rises, which costs one
+// moving layer instead of a measured one per cell. Reduced motion only fades.
+const MORPH_SECONDS = 0.8, TURN_SECONDS = 0.5, REDUCED_SECONDS = 0.25;
 // One wheel or trackpad gesture turns one page.
 const WHEEL_LOCK = 700, WHEEL_GESTURE_GAP = 160;
 const SWIPE_DISTANCE = 48;
@@ -32,9 +34,11 @@ const ignoredTarget = (target, room, wheel = false) => target instanceof Element
 
 // The whole page between pages, where the cells cannot morph: a fade.
 const SHEET = {
-  enter: { opacity: 0 },
-  rest: ({ seconds }) => ({ opacity: 1, transition: { duration: seconds, ease: 'linear' } }),
-  exit: ({ seconds }) => ({ opacity: 0, transition: { duration: seconds, ease: 'linear' } }),
+  enter: ({ turn }) => ({ opacity: 0, scale: turn ? 1.03 : 1 }),
+  rest: ({ seconds, turn }) => ({ opacity: 1, scale: 1, transition: turn
+    ? { duration: seconds * 0.6, delay: seconds * 0.4, ease: [0.2, 0.7, 0.2, 1] } : { duration: seconds, ease: 'linear' } }),
+  exit: ({ seconds, turn }) => ({ opacity: 0, scale: turn ? 0.94 : 1, transition: turn
+    ? { duration: seconds * 0.5, ease: 'easeIn' } : { duration: seconds, ease: 'linear' } }),
 };
 
 // One rung per page of the house, a little apart where a chapter starts; the
@@ -69,12 +73,13 @@ function ChapterIndex({ chapters, current, onChapter, onClose, style }) {
   const list = useRef(null);
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.focus({ preventScroll: true });
-    const close = event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
+    // Escape closes the index and nothing behind it (the Studio's preview listens too).
+    const close = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } };
     // A click anywhere else puts the index away; its own button toggles it.
     const away = event => { if (!list.current?.contains(event.target) && !event.target.closest?.('[aria-label="Index"]')) onClose(); };
-    window.addEventListener('keydown', close);
+    window.addEventListener('keydown', close, true);
     window.addEventListener('pointerdown', away);
-    return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', away); };
+    return () => { window.removeEventListener('keydown', close, true); window.removeEventListener('pointerdown', away); };
   }, [onClose]);
   return <nav className="scape-room-index" aria-label="Index" ref={list} style={style}>
     <ol>{chapters.map((chapter, number) => <li key={chapter.start}>
@@ -139,12 +144,25 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
   });
   const [overlay, setOverlay] = useState(null);
   const [work, setWork] = useState(null);
+  // The room covers the page's moving light, which holds still meanwhile.
+  const covers = Boolean(geometry?.paged) && pages.length > 0;
+  useEffect(() => {
+    if (!covers) return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-scape-room', '');
+    return () => root.removeAttribute('data-scape-room');
+  }, [covers]);
   const busy = useRef({ until: 0, nav: 0, wheel: 0 });
   const index = clampPage(state.index, pages.length);
 
-  // How the visitor arrives on a page: the cells morph there, or with reduced
-  // motion the page fades in.
-  const arrival = useCallback(() => reduced ? { kind: 'fade', seconds: REDUCED_SECONDS } : { kind: 'morph', seconds: MORPH_SECONDS }, [reduced]);
+  // How the visitor arrives on a page: cells it shares with the page before
+  // morph there; a page that shares none turns whole; reduced motion fades.
+  const arrival = useCallback((target, from) => {
+    if (reduced) return { kind: 'fade', seconds: REDUCED_SECONDS };
+    const before = new Set((documentAt(from)?.cells || []).map(morphKey));
+    const shares = (documentAt(target)?.cells || []).some(cell => before.has(morphKey(cell)));
+    return shares ? { kind: 'morph', seconds: MORPH_SECONDS } : { kind: 'turn', seconds: TURN_SECONDS };
+  }, [reduced, documentAt]);
 
   // Go to a page, or by a number of pages from the current one.
   const shown = useRef(index);
@@ -159,7 +177,7 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
       return;
     }
     if (next === current) return;
-    const { kind, seconds } = arrival();
+    const { kind, seconds } = arrival(next, current);
     busy.current.until = now + seconds * 1000;
     // The cells clip their contents while they travel.
     if (kind === 'morph' && roomNode.current) {
@@ -373,7 +391,7 @@ export default function ScapeRoom({ composition, linked = false, arrive = 0 }) {
       })}
     </CompositionRoom.Provider>
   </div>;
-  const sheet = { seconds: state.seconds };
+  const sheet = { seconds: state.seconds, turn: state.kind === 'turn' };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
     <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-overlay={overlay || undefined}
       aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}

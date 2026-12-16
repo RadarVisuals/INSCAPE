@@ -22,3 +22,17 @@ test('two chapters with one name each have their own address', () => {
   assert.deepEqual([1, 2].map(number => chapterSlug(chapters, number)), ['works', 'works-2']);
   assert.equal(chapterOfSlug(chapters, 'works-2'), 2);
 });
+
+test('no two chapters share an address, whatever their names', () => {
+  const same = [{ name: '' }, { name: 'Work' }, { name: 'Work' }, { name: 'Work 2' }, { name: 'Work' }];
+  const slugs = same.map((_, number) => chapterSlug(same, number));
+  assert.deepEqual(slugs, ['', 'work', 'work-2', 'work-2-2', 'work-3']);
+  assert.equal(new Set(slugs).size, slugs.length);
+  slugs.forEach((slug, number) => assert.equal(chapterOfSlug(same, slug), number));
+});
+
+test('an address that cannot be read opens the landing', () => {
+  const chapters = [{ name: '' }, { name: 'Work' }];
+  assert.equal(chapterOfSlug(chapters, '100%'), 0);
+  assert.equal(chapterOfSlug(chapters, '%E0%A4%A'), 0);
+});

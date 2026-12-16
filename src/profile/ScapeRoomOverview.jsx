@@ -12,9 +12,10 @@ export default function ScapeRoomOverview({ chapters, current, documentAt, onCha
   const grid = useRef(null);
   useEffect(() => {
     grid.current?.querySelector('[aria-current]')?.focus({ preventScroll: true });
-    const close = event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
+    // Escape closes the overview and nothing behind it (the Studio's preview listens too).
+    const close = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } };
+    window.addEventListener('keydown', close, true);
+    return () => window.removeEventListener('keydown', close, true);
   }, [onClose]);
   const seconds = reduced ? 0.15 : 0.35;
   return <m.div className="scape-room-overview" role="dialog" aria-label="All chapters"

@@ -9,17 +9,27 @@ function nameSlug(chapter, number) {
   return slug || `chapter-${number + 1}`;
 }
 
-// A chapter's own address. A name an earlier chapter already uses gets a number.
+// A chapter's own address. A name an earlier chapter already uses gets the
+// first number no chapter before it holds: "Work", "Work", "Work 2" read
+// work, work-2, work-2-2, never the same address twice.
 export function chapterSlug(chapters, number) {
   if (number === 0) return '';
-  const slug = nameSlug(chapters[number], number);
-  const before = chapters.slice(1, number).filter((chapter, index) => nameSlug(chapter, index + 1) === slug).length;
-  return before ? `${slug}-${before + 1}` : slug;
+  const taken = new Set();
+  let slug = '';
+  for (let n = 1; n <= number; n += 1) {
+    const name = nameSlug(chapters[n], n);
+    slug = name;
+    for (let count = 2; taken.has(slug); count += 1) slug = `${name}-${count}`;
+    taken.add(slug);
+  }
+  return slug;
 }
 
-// The chapter an address names; the landing when it names none of them.
+// The chapter an address names; the landing when it names none of them, or
+// cannot be read (a link cut off mid-character must still open the page).
 export function chapterOfSlug(chapters, slug) {
-  const wanted = decodeURIComponent(slug || '').toLowerCase();
+  let wanted = '';
+  try { wanted = decodeURIComponent(slug || '').toLowerCase(); } catch { return 0; }
   if (!wanted) return 0;
   const found = chapters.findIndex((_, number) => number > 0 && chapterSlug(chapters, number) === wanted);
   return Math.max(0, found);

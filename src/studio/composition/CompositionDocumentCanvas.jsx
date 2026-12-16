@@ -285,7 +285,7 @@ export default function CompositionDocumentCanvas({
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} /></div></div>}
             </section>
             {interactive && cell.opens === 'explore' && ids.length > 0
-              ? <CompositionCellExplorer key={morph?.key} size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
+              ? <CompositionCellExplorer size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
                 zIndex={Math.min(...ids.map(id => layerOrder.get(id)))} label={record(ids.find(id => id.startsWith('image:')))?.artwork?.asset.name || 'The work'}
                 request={turns[cell.id]}>{layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}</CompositionCellExplorer>
               : layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}

@@ -90,7 +90,7 @@
 .scape-room-index button[aria-current] { color: #ececef; }
 .scape-room-overview {
   position: absolute; inset: 0; z-index: 4; overflow-y: auto; display: grid; align-content: center;
-  background: rgba(2, 2, 3, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  background: rgba(2, 2, 3, .94);
 }
 .scape-room-overview ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin: 0; padding: 48px; list-style: none; }
 .scape-room-overview button { display: grid; gap: 8px; justify-items: start; padding: 0; border: 0; background: none; color: #b9bac2; cursor: pointer; text-align: left; }
