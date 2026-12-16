@@ -79,6 +79,11 @@
 .composition-image[data-morph] { overflow: hidden; }
 .composition-morph-artwork { position: absolute; }
 .composition-cell-open { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.composition-cell-open-name {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 1em 1.1em; text-align: left; line-height: 1.1; letter-spacing: -.01em;
+  opacity: .78; transition: opacity .2s; pointer-events: none;
+}
+.composition-cell-open:is(:hover, :focus-visible) .composition-cell-open-name { opacity: 1; }
 .composition-cell-open:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 /* A work explored in its cell: drag to look around, zoom in place. */
 .composition-explore { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }

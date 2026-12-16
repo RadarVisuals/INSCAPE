@@ -26,6 +26,7 @@ import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile, isStarterTextCell } from './compositionStarters.js';
+import { compositionChapters, chapterOfPage, chapterTitle } from './compositionPages.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -105,15 +106,27 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
     </form>
   </EditorToolbarPopover>;
 }
+// The chapter or page a cell opens, by name.
+function openedChapter(pages, cell) {
+  const target = pages?.findIndex(page => page.id === cell.opens?.page) ?? -1;
+  if (target < 0) return null;
+  const chapters = compositionChapters(pages), number = chapterOfPage(chapters, target), chapter = chapters[number];
+  return chapter.start === target ? chapterTitle(chapter, number) : pages[target].name || `page ${target + 1}`;
+}
 // An empty work cell, or an empty slide of one, says how to fill it.
-function CellWorkHint({ composition, cell, positions }) {
+function CellWorkHint({ composition, cell, positions, pages, onFill }) {
   if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
   const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
   const link = !cell.slides && isStarterLinkTile(name), words = !cell.slides && isStarterTextCell(name);
-  return <span className="composition-bento-page-hint" aria-hidden="true">
-    <span>{page}{link ? '+ Add a link' : words ? '+ Add text or an article' : '+ Add a work'}</span>
+  const opens = openedChapter(pages, cell);
+  const label = `${page}${link ? '+ Add a link' : words ? '+ Add text or an article' : '+ Add a work'}`;
+  // The hint does what it says: a click adds text, or opens the works to choose one.
+  return <span className="composition-bento-page-hint">
+    {onFill && !link && !cell.slides ? <button type="button" onClick={() => onFill(words ? 'text' : 'work')}>{label}</button>
+      : <span aria-hidden="true">{label}</span>}
+    {opens && <small aria-hidden="true">Opens {opens}</small>}
   </span>;
 }
 function CellFillAction({ id }) {
@@ -422,7 +435,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions} />
+          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions} pages={store.getPages?.()}
+            onFill={blocked || previewing ? null : kind => kind === 'text' ? addText(cell.id) : openImage(cell.id)} />
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}

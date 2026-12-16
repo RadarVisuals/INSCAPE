@@ -304,6 +304,13 @@ export default function ScapeRoom({ composition, linked = false }) {
   const onChapter = useCallback(number => {
     if (paged) toChapter(number); else if (chapters[number]) scrollTo(chapters[number].start);
   }, [paged, toChapter, chapters, scrollTo]);
+  // The name of the chapter a cell opens, for a tile without a work of its own.
+  const nameOpen = useCallback(cell => {
+    const target = pages.findIndex(item => item.id === cell.opens?.page);
+    if (target < 0) return null;
+    const number = chapterOfPage(chapters, target), opened = chapters[number];
+    return opened.start === target ? chapterTitle(opened, number) : pages[target].name || `Page ${target - opened.start + 1}`;
+  }, [pages, chapters]);
   const describeOpen = useCallback(cell => {
     if (cell.opens === 'work') return `Open ${workOf(cell)?.artwork.asset.name || 'the work'}`;
     const target = pages.findIndex(item => item.id === cell.opens?.page);
@@ -317,9 +324,9 @@ export default function ScapeRoom({ composition, linked = false }) {
     const page = chapters[number] && documentAt(chapters[number].start);
     return page && <NativeComposition composition={page} interactive={false} layoutWidth={PAGE_SIZE.width} paintScale={width / PAGE_SIZE.width} />;
   }, [chapters, documentAt]);
-  const room = useMemo(() => ({ onCellOpen, describeOpen, chapters, chapter: paged ? chapter : null, onChapter, previewChapter,
+  const room = useMemo(() => ({ onCellOpen, describeOpen, chapters, chapter: paged ? chapter : null, onChapter, previewChapter, nameOpen,
     morph: paged ? compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`, duration: state.rushed ? 0 : morphSeconds, entering }) : null }),
-  [onCellOpen, describeOpen, chapters, chapter, paged, onChapter, previewChapter, state.sheet, state.rushed, index, morphSeconds, entering]);
+  [onCellOpen, describeOpen, nameOpen, chapters, chapter, paged, onChapter, previewChapter, state.sheet, state.rushed, index, morphSeconds, entering]);
   const glow = useGlow(options.glow && paged, page);
   // Closing the index or the overview puts focus back in the room.
   const closeOverlay = useCallback(() => { setOverlay(null); roomNode.current?.focus({ preventScroll: true }); }, []);

@@ -21,7 +21,7 @@ function pageChoices(pages, current) {
   return compositionChapters(pages).map((chapter, number) => <optgroup key={pages[chapter.start].id}
     label={chapterTitle(chapter, number)}>
     {pages.slice(chapter.start, chapter.end + 1).map((page, offset) => chapter.start + offset !== current
-      && <option key={page.id} value={page.id}>{offset === 0 ? 'Chapter start' : `Page ${offset + 1}`}{page.name ? ` · ${page.name}` : ''}</option>)}
+      && <option key={page.id} value={page.id}>{offset === 0 ? chapterTitle(chapter, number) : `Page ${offset + 1}`}{page.name ? ` · ${page.name}` : ''}</option>)}
   </optgroup>);
 }
 

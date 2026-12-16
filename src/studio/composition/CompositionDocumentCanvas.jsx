@@ -23,6 +23,7 @@ import PageTexture from './PageTexture.jsx';
 import { useCompositionRoom, cellDepth } from './compositionMorph.js';
 import { compositionDetails } from './compositionExplore.js';
 import CompositionCellExplorer from './CompositionCellExplorer.jsx';
+import { ARTICLE_FONTS } from '../text/domain/article.js';
 import ChapterIndexTile from './ChapterIndexTile.jsx';
 import './compositionDocument.css';
 
@@ -299,7 +300,12 @@ export default function CompositionDocumentCanvas({
               onClick={() => turnTo(details.get(cell.id), cell)} />}
             {interactive && cell.opens && cell.opens !== 'explore' && room?.onCellOpen && <button type="button" className="composition-cell-open"
               aria-label={room.describeOpen(cell)}
-              style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} onClick={event => room.onCellOpen(cell, event.currentTarget)} />}
+              style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} onClick={event => room.onCellOpen(cell, event.currentTarget)}>
+              {/* An empty tile names where it leads. */}
+              {!ids.length && !cell.captions?.[active] && room.nameOpen?.(cell) && <span className="composition-cell-open-name"
+                style={{ fontSize: Math.max(13, 22 * paintScale), color: profileTileInk(record(cell.id), composition.backgroundColor),
+                  fontFamily: ARTICLE_FONTS.find(entry => entry.id === composition.font)?.family }}>{room.nameOpen(cell)}</span>}
+            </button>}
             {morph ? <morph.m.span aria-hidden="true" className="composition-morph-shade" variants={morph.shade} custom={{ depth }}
               style={{ zIndex: order.length + 5, borderRadius: cell.radius || 0 }} />
               : depth.shade > 0 && <span aria-hidden="true" className="composition-morph-shade"
