@@ -1,7 +1,6 @@
 import { PAGE_SIZE } from '../studio/composition/compositionPages.js';
+import { ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 
-// The back wall is the page drawn this much smaller about its centre.
-export const ROOM_DEPTH = 0.58;
 // Below this scale a page would be too small to read as one screen, so the
 // pages stack instead and the visitor scrolls.
 export const PAGED_MIN_SCALE = 0.65;

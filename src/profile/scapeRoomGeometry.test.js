@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { roomLayout, roomWalls, clampPage, ROOM_DEPTH } from './scapeRoomGeometry.js';
+import { roomLayout, roomWalls, clampPage } from './scapeRoomGeometry.js';
+import { ROOM_DEPTH, cellDepth } from '../studio/composition/compositionMorph.js';
 
 test('a page fits the room centred and pages only where it is large enough to read', () => {
   const wide = roomLayout({ width: 1920, height: 1000 });
@@ -24,4 +25,13 @@ test('navigation stays within the pages', () => {
   assert.equal(clampPage(-1, 3), 0);
   assert.equal(clampPage(5, 3), 2);
   assert.equal(clampPage(1, 3), 1);
+});
+
+test('a cell further back shrinks toward the centre of the page and darkens', () => {
+  const page = { width: 1600, height: 1000 };
+  assert.deepEqual(cellDepth({ left: 0, top: 0, width: 400, height: 200 }, page, 0), { scale: 1, x: 0, y: 0, shade: 0, z: 0 });
+  const back = cellDepth({ left: 0, top: 0, width: 400, height: 200 }, page, 1);
+  assert.ok(Math.abs(back.scale - ROOM_DEPTH) < 1e-9);
+  assert.ok(Math.abs(back.x - 600 * (1 - ROOM_DEPTH)) < 1e-9 && Math.abs(back.y - 400 * (1 - ROOM_DEPTH)) < 1e-9);
+  assert.equal(back.shade, 0.6);
 });

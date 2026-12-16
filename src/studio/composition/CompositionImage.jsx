@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import ImageArtwork, { artworkFittedRectangle } from '../image/ImageArtwork.jsx';
-import { useCompositionMorph } from './compositionMorph.js';
+import { useCompositionRoom } from './compositionMorph.js';
 import '../image/imageModule.css';
 import './composition.css';
 
@@ -35,7 +35,7 @@ function MorphArtwork({ morph, artwork, alignment, size, recoveryHost, onRecover
 }
 
 export function CompositionImage({ record, alignment, onRecoverFocus, decorative = false, size: given }) {
-  const morph = useCompositionMorph();
+  const morph = useCompositionRoom()?.morph;
   const node = useRef(null), measured = useBounds(node), [recoveryHost, setRecoveryHost] = useState(null);
   // A morph needs the new size in the same render as the new layout, not a
   // frame later from the resize observer.

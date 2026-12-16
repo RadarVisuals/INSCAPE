@@ -20,7 +20,7 @@ import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
 import CellCaption from './CellCaption.jsx';
 import PageTexture from './PageTexture.jsx';
-import { useCompositionMorph } from './compositionMorph.js';
+import { useCompositionRoom, cellDepth } from './compositionMorph.js';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -62,7 +62,7 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 export default function CompositionDocumentCanvas({
   composition, width, onOpenSource, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
 }) {
-  const morph = useCompositionMorph();
+  const room = useCompositionRoom(), morph = room?.morph;
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
@@ -177,8 +177,13 @@ export default function CompositionDocumentCanvas({
       style={{ left: local.left, top: local.top, width: local.width, height: local.height, zIndex: layerOrder.get(id) }}>{layer}</morph.m.div>;
   };
   const Group = morph ? morph.m.div : 'div';
-  const motionOf = cell => morph ? { layout: true, layoutDependency: morph.key, transition: morph.layout, variants: morph.cell,
-    initial: 'enter', animate: 'rest', exit: 'exit', custom: morph.entering.get(cell.id) ?? 0 } : {};
+  // In the room a cell stands at its depth on this page and shifts a little
+  // against the pointer, less the further back it stands.
+  const depthOf = cell => cellDepth(cell.frame, layout, cell.depth || 0);
+  const roomStyle = (cell, depth) => room ? { translate: `calc(var(--room-parallax-x, 0) * ${-6 * (1 - depth.z)}px) calc(var(--room-parallax-y, 0) * ${-4 * (1 - depth.z)}px)`,
+    ...(!morph && depth.z > 0 && { transform: `translate(${depth.x}px, ${depth.y}px) scale(${depth.scale})` }) } : {};
+  const motionOf = (cell, depth) => morph ? { layout: true, layoutDependency: morph.key, transition: morph.layout, variants: morph.cell,
+    initial: 'enter', animate: 'rest', exit: 'exit', custom: { order: morph.entering.get(cell.id) ?? null, depth } } : {};
   const Presence = morph ? morph.AnimatePresence : Fragment;
   const presenceProps = morph ? { initial: false } : {};
   return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
@@ -215,9 +220,10 @@ export default function CompositionDocumentCanvas({
         // Neighbouring slides overlap by one pixel: two soft edges side by
         // side would let a thin line of the page through between them.
         const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
-        return <Group key={cell.id} {...motionOf(cell)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
-            style={moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 }
-              : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame}
+        const depth = depthOf(cell);
+        return <Group key={cell.id} {...motionOf(cell, depth)} className="composition-cell-group" data-cell-group={cell.id} data-swipe-key={cell.slides ? slideKey(cell) : undefined} data-swiping={moving || undefined} data-vertical-swipe={cell.slides && slideY !== 0 || undefined}
+            style={{ ...(moving ? { ...frame, '--slide-x': step(slideX, frame.width), '--slide-y': step(slideY, frame.height), '--slide-count': slideCount(cell), borderRadius: cell.radius || 0 }
+              : morph ? { ...frame, borderRadius: cell.radius || 0 } : frame), ...roomStyle(cell, depth) }}
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
@@ -265,8 +271,13 @@ export default function CompositionDocumentCanvas({
               onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell: paintScale === 1 ? cell : worldCells.get(cell.id), ids, source: event.currentTarget }); }}>
               <span className="composition-read-dots" aria-hidden="true"><span /><span /><span /></span>
             </button>}
-            {morph && <morph.m.span aria-hidden="true" className="composition-morph-shade" variants={morph.shade}
-              style={{ zIndex: order.length + 5, borderRadius: cell.radius || 0 }} />}
+            {interactive && cell.opens && room?.onCellOpen && <button type="button" className="composition-cell-open"
+              aria-label={room.describeOpen(cell)}
+              style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} onClick={event => room.onCellOpen(cell, event.currentTarget)} />}
+            {morph ? <morph.m.span aria-hidden="true" className="composition-morph-shade" variants={morph.shade} custom={{ depth }}
+              style={{ zIndex: order.length + 5, borderRadius: cell.radius || 0 }} />
+              : depth.shade > 0 && <span aria-hidden="true" className="composition-morph-shade"
+                style={{ zIndex: order.length + 5, borderRadius: cell.radius || 0, opacity: depth.shade }} />}
           </Group>;
       })}</Presence>}
       {layout && freeLayers.map(id => paintLayer(id))}

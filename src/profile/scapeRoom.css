@@ -41,3 +41,21 @@
 @media (max-width: 700px) { .scape-room-stack { padding: 16px; gap: 16px; } }
 .scape-room-stack-page { width: 100%; display: grid; justify-items: center; }
 @media (prefers-reduced-motion: reduce) { .scape-room-rung, .scape-room-ladder-label { transition: none; } }
+/* The page between pages, and the darkness it sinks into in a box transition. */
+.scape-room-sheet-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 1; }
+/* The walls take the colour of the front work. */
+.scape-room-glow {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .4;
+  -webkit-mask-image: radial-gradient(farthest-side at var(--glow-x) var(--glow-y), #000 30%, transparent);
+  mask-image: radial-gradient(farthest-side at var(--glow-x) var(--glow-y), #000 30%, transparent);
+  transition: background-color var(--room-glow-seconds, .8s) linear;
+}
+/* One work, whole, over the room. */
+.scape-work { max-width: none; max-height: none; width: 100vw; height: 100dvh; margin: 0; padding: 0; border: 0; background: rgba(2, 2, 3, .94); color: #ececef; }
+.scape-work::backdrop { background: transparent; }
+.scape-work[open] { display: grid; place-items: center; }
+.scape-work figure { display: grid; justify-items: center; gap: 12px; margin: 0; }
+.scape-work-picture { position: relative; }
+.scape-work figcaption { display: grid; justify-items: center; gap: 2px; font-size: 14px; }
+.scape-work figcaption span { opacity: .6; font-size: 12px; }
+.scape-work-close { position: absolute; top: 16px; right: 16px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: inherit; cursor: pointer; }

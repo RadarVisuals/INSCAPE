@@ -2,12 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { compositionPages, compositionPageDocument, compositionRoom, PAGE_SIZE } from '../studio/composition/compositionPages.js';
-import { CompositionMorph, compositionMorph } from '../studio/composition/compositionMorph.js';
-import { roomLayout, roomWalls, clampPage } from './scapeRoomGeometry.js';
+import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
+import { roomLayout, clampPage } from './scapeRoomGeometry.js';
+import { frontWork, dominantColour } from './scapeRoomColour.js';
+import ScapeRoomWalls from './ScapeRoomWalls.jsx';
+import ScapeWork from './ScapeWork.jsx';
 import './scapeRoom.css';
 
 const motionFeatures = () => import('./scapeRoomMotion.js').then(module => module.default);
-const MORPH_SECONDS = 0.8, FADE_SECONDS = 0.25;
+// Seconds each way into a page takes, unless the page sets its own.
+const SECONDS = { morph: 0.8, box: 0.9, fade: 0.5 }, REDUCED_SECONDS = 0.25;
 // One wheel or trackpad gesture turns one page.
 const WHEEL_LOCK = 700, WHEEL_GESTURE_GAP = 160;
 const SWIPE_DISTANCE = 48;
@@ -20,21 +24,17 @@ const ignoredTarget = (target, room) => target instanceof Element
     || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(dialog => !dialog.contains(room)
       && (dialog.contains(target) || dialog.getAttribute('aria-modal') === 'true' || dialog.matches('dialog:modal'))));
 
-function RoomWalls({ frame, back }) {
-  const corners = [[frame.left, frame.top, back.left, back.top], [frame.left + frame.width, frame.top, back.left + back.width, back.top],
-    [frame.left + frame.width, frame.top + frame.height, back.left + back.width, back.top + back.height], [frame.left, frame.top + frame.height, back.left, back.top + back.height]];
-  return <svg className="scape-room-walls" aria-hidden="true" viewBox={`0 0 ${frame.width} ${frame.height}`} preserveAspectRatio="none">
-    <defs>{roomWalls(frame, back).map(wall => <linearGradient key={wall.id} id={`scape-room-${wall.id}`} gradientUnits="userSpaceOnUse"
-      x1={wall.from[0]} y1={wall.from[1]} x2={wall.to[0]} y2={wall.to[1]}>
-      <stop offset="0" stopColor="#1c1c22" /><stop offset="1" stopColor="#020203" /></linearGradient>)}</defs>
-    <rect width={frame.width} height={frame.height} fill="#020203" />
-    {roomWalls(frame, back).map(wall => <polygon key={wall.id} points={wall.points.map(point => point.join(',')).join(' ')} fill={`url(#scape-room-${wall.id})`} />)}
-    <g className="scape-room-lines">
-      {corners.map(([x1, y1, x2, y2], index) => <line key={index} {...{ x1, y1, x2, y2 }} />)}
-      <rect x={back.left} y={back.top} width={back.width} height={back.height} fill="none" />
-    </g>
-  </svg>;
-}
+// The whole page between pages: a fade, or in a box transition the page
+// sinks to the back wall and the next one comes forward from it.
+const SHEET = {
+  enter: ({ kind }) => kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0 } : { opacity: 0 },
+  rest: ({ kind, seconds, rushed }) => ({ scale: 1, opacity: 1, transition: rushed ? { duration: 0 }
+    : kind === 'box' ? { delay: seconds * 0.35, duration: seconds * 0.65, ease: MORPH_EASE } : { duration: seconds, ease: 'linear' } }),
+  exit: ({ kind, seconds, rushed }) => rushed ? { opacity: 0, transition: { duration: 0 } }
+    : kind === 'box' ? { scale: ROOM_DEPTH, opacity: 0, transition: { duration: seconds * 0.55, ease: 'easeIn' } }
+      : { opacity: 0, transition: { duration: seconds, ease: 'linear' } },
+};
+const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
 // One rung per page; the current one is long and lit, its neighbours a little.
 function Ladder({ pages, index, onPick, style }) {
@@ -48,6 +48,19 @@ function Ladder({ pages, index, onPick, style }) {
       </button>;
     })}
   </nav>;
+}
+
+// The colour of the front work on this page, for the wall glow.
+function useGlow(enabled, document) {
+  const [glow, setGlow] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let current = true;
+    const work = frontWork(document);
+    dominantColour(work?.url).then(colour => { if (current) setGlow(colour || work?.fallback || null); });
+    return () => { current = false; };
+  }, [enabled, document]);
+  return enabled ? glow : null;
 }
 
 // A bento scape as the visitor walks through it: one page at a time in a room,
@@ -65,13 +78,21 @@ export default function ScapeRoom({ composition }) {
   const documents = useMemo(() => pages.map((_, n) => compositionPageDocument(composition, n)), [composition, pages]);
   const options = compositionRoom(composition), geometry = size && roomLayout(size);
   const reduced = useReducedMotion();
-  const [state, setState] = useState({ index: 0, from: 0, generation: 0 });
   const [slow, setSlow] = useState(false);
+  // `sheet` names the page element: a morph keeps it, every other way in replaces it.
+  const [state, setState] = useState({ index: 0, from: 0, sheet: 0, kind: 'morph', seconds: SECONDS.morph, rushed: false });
   const [morphing, setMorphing] = useState(false);
+  const [work, setWork] = useState(null);
   const busy = useRef({ until: 0, nav: 0, wheel: 0 });
-  const fade = reduced || slow;
-  const seconds = fade ? FADE_SECONDS : MORPH_SECONDS;
   const index = clampPage(state.index, pages.length);
+
+  // How the visitor arrives on a page: its own transition, a fade with
+  // reduced motion, and a fade where this screen could not hold a morph.
+  const arrival = useCallback(target => {
+    if (reduced) return { kind: 'fade', seconds: REDUCED_SECONDS };
+    const page = pages[target], chosen = page.transition || 'morph', kind = chosen === 'morph' && slow ? 'fade' : chosen;
+    return { kind, seconds: page.duration ? page.duration / 1000 : SECONDS[kind] };
+  }, [pages, reduced, slow]);
 
   // Go to a page, or by a number of pages from the current one.
   const shown = useRef(index);
@@ -80,17 +101,18 @@ export default function ScapeRoom({ composition }) {
     const current = shown.current, next = clampPage(to ?? current + by, pages.length), now = performance.now();
     if (next === current) return;
     // A page asked for during a transition: finish at once, never queue.
-    const rushed = now < busy.current.until;
+    const rushed = now < busy.current.until, { kind, seconds } = arrival(next);
     busy.current.until = rushed ? 0 : now + seconds * 1000 * 1.6;
     busy.current.nav = now; shown.current = next;
-    setState(previous => ({ index: next, from: current, generation: previous.generation + (rushed ? 1 : 0), rushed }));
-  }, [pages.length, seconds]);
+    setState(previous => ({ index: next, from: current, kind, seconds, rushed,
+      sheet: previous.sheet + (kind === 'morph' && !rushed ? 0 : 1) }));
+  }, [pages.length, arrival]);
 
-  // Watch the frame rate of each morph; a page that cannot hold it fades from then on.
+  // Watch the frame rate of each morph; a room that cannot hold it fades from then on.
   useEffect(() => {
-    if (fade || state.rushed || state.index === state.from) return undefined;
+    if (state.kind !== 'morph' || state.rushed || state.index === state.from) return undefined;
     let frame, last = performance.now(), count = 0, slowCount = 0;
-    const end = last + MORPH_SECONDS * 1000 * 1.4;
+    const end = last + state.seconds * 1000 * 1.4;
     setMorphing(true);
     const tick = now => {
       count += 1; if (now - last > SLOW_FRAME) slowCount += 1; last = now;
@@ -101,7 +123,7 @@ export default function ScapeRoom({ composition }) {
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); setMorphing(false); };
-  }, [state, fade]);
+  }, [state]);
 
   const paged = Boolean(geometry?.paged);
   useEffect(() => {
@@ -146,24 +168,44 @@ export default function ScapeRoom({ composition }) {
     const before = new Set(documents[clampPage(state.from, pages.length)]?.cells.map(cell => cell.id));
     return new Map(documents[index].cells.filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
   }, [documents, index, state.from, pages.length]);
-  const morph = useMemo(() => compositionMorph({ m, AnimatePresence, key: `${state.generation}:${index}`, duration: MORPH_SECONDS, entering }),
-    [state.generation, index, entering]);
+  const morphSeconds = state.kind === 'morph' ? state.seconds : arrival(index).seconds;
+  // A cell can take the visitor to another page, or show its work whole.
+  const onCellOpen = useCallback((cell, trigger) => {
+    if (cell.opens === 'work') {
+      const record = documents[index].imageModules.find(item => cell.members.includes(item.id) && item.artwork);
+      if (record) setWork({ record, trigger });
+      return;
+    }
+    const target = pages.findIndex(page => page.id === cell.opens?.page);
+    if (target >= 0) go({ to: target });
+  }, [documents, index, pages, go]);
+  const describeOpen = useCallback(cell => {
+    if (cell.opens === 'work') return `Open ${documents[index].imageModules.find(item => cell.members.includes(item.id))?.artwork?.asset.name || 'the work'}`;
+    const target = pages.findIndex(page => page.id === cell.opens?.page);
+    return target < 0 ? 'Page unavailable' : `Go to page ${target + 1}${pages[target].name ? ` · ${pages[target].name}` : ''}`;
+  }, [documents, index, pages]);
+  const room = useMemo(() => ({ onCellOpen, describeOpen, morph: compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`,
+    duration: state.rushed ? 0 : morphSeconds, entering }) }), [onCellOpen, describeOpen, state.sheet, state.rushed, index, morphSeconds, entering]);
+  const glow = useGlow(options.glow && paged, documents[index]);
 
   const stacked = geometry && !geometry.paged && <div className="scape-room-stack">
     {documents.map((document, n) => <section key={pages[n].id} className="scape-room-stack-page" aria-label={pages[n].name || `Page ${n + 1}`}
       style={{ '--landing-aspect': PAGE_SIZE.width / PAGE_SIZE.height }}><NativeComposition composition={document} interactive fit /></section>)}
   </div>;
-  const canvas = document => <NativeComposition composition={document} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />;
-  const room = paged && <LazyMotion features={motionFeatures} strict>
-    <div className="scape-room" ref={roomNode} data-morphing={morphing || undefined}>
-      <RoomWalls frame={geometry.frame} back={geometry.back} />
+  const sheet = { kind: state.kind, seconds: state.seconds, rushed: state.rushed };
+  const walk = paged && <LazyMotion features={motionFeatures} strict>
+    <div className="scape-room" ref={roomNode} data-morphing={morphing || undefined}
+      style={{ '--room-glow-seconds': `${state.seconds}s` }}>
+      <ScapeRoomWalls frame={geometry.frame} back={geometry.back} room={roomNode} parallax={options.parallax && !reduced} glow={glow} />
       <div className="scape-room-page" style={{ left: geometry.page.left, top: geometry.page.top, width: geometry.page.width, height: geometry.page.height }}>
-        {fade ? <AnimatePresence initial={false}>
-          <m.div key={`${state.generation}:${index}`} className="scape-room-sheet" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }} transition={{ duration: state.rushed ? 0 : seconds, ease: 'linear' }}>{canvas(documents[index])}</m.div>
-        </AnimatePresence> : <CompositionMorph.Provider value={morph}>
-          <div key={state.generation} className="scape-room-sheet">{canvas(documents[index])}</div>
-        </CompositionMorph.Provider>}
+        <CompositionRoom.Provider value={room}>
+          <AnimatePresence initial={false} custom={sheet}>
+            <m.div key={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
+              <NativeComposition composition={documents[index]} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />
+              <m.div className="scape-room-sheet-shade" aria-hidden="true" variants={SHEET_SHADE} />
+            </m.div>
+          </AnimatePresence>
+        </CompositionRoom.Provider>
         {/* A faint sheet of glass over the page. */}
         {options.glass && <div className="scape-room-glass" aria-hidden="true" style={{ borderRadius: (composition.frameRadius || 0) * geometry.scale }} />}
       </div>
@@ -171,7 +213,8 @@ export default function ScapeRoom({ composition }) {
         style={{ right: geometry.frame.width - geometry.page.left + 16, top: geometry.page.top + geometry.page.height / 2 }} />
       <p className="scape-room-status" aria-live="polite">Page {index + 1} of {pages.length}</p>
     </div>
+    {work && <ScapeWork record={work.record} trigger={work.trigger} onClose={() => setWork(null)} />}
   </LazyMotion>;
   // The probe always measures the room the screen offers, whichever way the pages show.
-  return <div className="scape-room-host"><div className="scape-room-probe" ref={probe} aria-hidden="true" />{room || stacked}</div>;
+  return <div className="scape-room-host"><div className="scape-room-probe" ref={probe} aria-hidden="true" />{walk || stacked}</div>;
 }
