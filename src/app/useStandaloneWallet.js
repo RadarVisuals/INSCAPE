@@ -83,5 +83,22 @@ export default function useStandaloneWallet({ beginDisconnect }) {
     });
   }, [beginDisconnect]);
 
-  return { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone };
+  // Sign out and open the sign-in again at once, so the owner can choose
+  // another of their profiles (in the extension, or with the phone app's code).
+  const switchStandaloneProfile = useCallback(() => {
+    if (window.parent !== window) return;
+    const loader = standaloneWalletSessionRef.current;
+    if (!loader) return;
+    setStandaloneSignInActive(true);
+    void loader.getSession().then(async (session) => {
+      if (!session) { setStandaloneSignInActive(false); return; }
+      await session.disconnect();
+      await session.showSignIn();
+    }).catch((error) => {
+      setStandaloneSignInActive(false);
+      reportControlledError('standalone-wallet-switch', error);
+    });
+  }, []);
+
+  return { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, switchStandaloneProfile };
 }

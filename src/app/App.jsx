@@ -17,6 +17,8 @@ import AlphaSupportPanel from './support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
 import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
 import useStandaloneWallet from './useStandaloneWallet.js';
+import { ProfileSwitch } from './profileSwitch.js';
+import { rememberStudioRoom } from '../studio/studioOverviewRoom.js';
 import { normalizeProfileAddress } from '../library/config.js';
 
 const CurationPage = lazy(() => import('../library/CurationPage.jsx'));
@@ -42,7 +44,7 @@ function App() {
   const navigation = useApplicationNavigation({ restoringSession, status: authorityLifecycleStatus,
     profileAddress: verifiedOwnerProfileAddress, signedInAddress: connectedProfileAddress, ownershipVerified });
   const { destination } = navigation;
-  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone } = useStandaloneWallet(navigation);
+  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, switchStandaloneProfile } = useStandaloneWallet(navigation);
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -128,6 +130,27 @@ function App() {
     Studio: canOpenStudio ? () => navigation.openStudio(connectedProfileAddress) : undefined,
   } : undefined;
 
+  // Switching to another of the owner's profiles: once that profile has signed
+  // in and owns its Studio, open its Profile room, where the link waits.
+  const switchingTo = useRef(null);
+  const switchProfile = useCallback(address => {
+    switchingTo.current = normalizeProfileAddress(address);
+    switchStandaloneProfile();
+  }, [switchStandaloneProfile]);
+  const profileSwitch = window.parent === window ? switchProfile : null;
+  useEffect(() => {
+    const target = switchingTo.current;
+    if (!target || !connectedProfileAddress || authorityLifecycleStatus !== 'complete') return;
+    if (normalizeProfileAddress(connectedProfileAddress) !== target) {
+      switchingTo.current = null;
+      return;
+    }
+    if (!canOpenStudio) return;
+    switchingTo.current = null;
+    rememberStudioRoom('profile');
+    navigation.openStudio(target);
+  }, [connectedProfileAddress, authorityLifecycleStatus, canOpenStudio, navigation]);
+
   const registerDesktopContextMenu = useCallback((handler) => {
     desktopContextMenuRef.current = handler;
   }, []);
@@ -170,7 +193,7 @@ function App() {
           /></LinkedProfilesProvider> : null;
 
   return (
-    <PageTransition.Provider value={navigation.transition}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
+    <PageTransition.Provider value={navigation.transition}><ProfileSwitch.Provider value={profileSwitch}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
       <div
         className="application-world"
         data-visible={interfaceVisible || undefined}
@@ -233,7 +256,7 @@ function App() {
         onRevealInterface={() => setRevealStage('interface')}
         onComplete={() => setRevealStage('complete')}
       />}
-    </div></PageTransition.Provider>
+    </div></ProfileSwitch.Provider></PageTransition.Provider>
   );
 }
 
