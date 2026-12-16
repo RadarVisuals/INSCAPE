@@ -10,11 +10,11 @@ const PREVIEW_WIDTH = 220, PREVIEW_HEIGHT = PREVIEW_WIDTH * PAGE_SIZE.height / P
 // The chapters of the Profile page as a list of words, in the page's font.
 // In the visitor's room each name opens its chapter, and pointing at a name
 // shows its first page beside it; in the Studio the cell shows how the list
-// will read.
-export default function ChapterIndexTile({ font, ink, interactive, scale, frame }) {
+// will read, with the chapters it is given.
+export default function ChapterIndexTile({ font, ink, interactive, scale, frame, chapters: given }) {
   const room = useCompositionRoom();
   const [shown, setShown] = useState(null);
-  const chapters = room?.chapters || SAMPLE;
+  const chapters = room?.chapters || given || SAMPLE;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const show = (number, event) => setShown({ number, at: previewPlace(event.currentTarget) });
   const hide = () => setShown(null);

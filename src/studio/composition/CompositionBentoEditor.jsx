@@ -36,6 +36,7 @@ import NftDetailsCard from './NftDetailsCard.jsx';
 import CellArticleAction from './CellArticleAction.jsx';
 import { describedWork } from './nftDetails.js';
 import CellCaption from './CellCaption.jsx';
+import ChapterIndexTile from './ChapterIndexTile.jsx';
 import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
@@ -376,11 +377,15 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 never changes what the tile shows. */}
             <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
               transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
-              <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
-                identityPresentation={composition.identityPresentation} font={composition.font}
-                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
-                tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
-                overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
+              {cell.tile === 'index'
+                ? <ChapterIndexTile font={composition.font} interactive={false} scale={1} frame={r}
+                  chapters={store.getPages ? compositionChapters(store.getPages()) : undefined}
+                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
+                : <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
+                  identityPresentation={composition.identityPresentation} font={composition.font}
+                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
+                  tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
+                  overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>}
             </div>
           </div>}
           {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
