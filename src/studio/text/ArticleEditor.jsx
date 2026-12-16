@@ -31,7 +31,7 @@ const Artwork = Node.create({ name: 'artwork', group: 'block', atom: true, dragg
   parseHTML: () => [], renderHTML: () => ['figure', { 'data-inscape-artwork': '' }],
   addNodeView: () => ReactNodeViewRenderer(ArtworkEditor),
 });
-export default function ArticleEditor({ article, onChange, onEditor, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, sharedColour = false, containerOwned = false, titlePlaceholder = true }) {
+export default function ArticleEditor({ article, onChange, onEditor, disabled, controlsHost, quickToolsHost, quickColor, onFitFontPreview, sharedColour = false, containerOwned = false, titlePlaceholder = true, fontSizeLimits = ARTICLE_FONT_SIZE }) {
   const latest = useRef({ article, onChange }); latest.current = { article, onChange };
   const fontRequest = useRef(0);
   const [focusedPart, setFocusedPart] = useState(null);
@@ -101,7 +101,7 @@ export default function ArticleEditor({ article, onChange, onEditor, disabled, c
     }))]}
     onPreview={compact ? previewFont : undefined} onChange={chooseFont} />;
   const sizeField = compact => <TextTypographyInput key={`size:${editor.state.selection.from}:${editor.state.selection.to}`} label="Size" compact={compact} accessibleLabel={compact ? "Font size" : "Selected text size"}
-    {...selectedTypography(editor, 'fontSize')} limits={ARTICLE_FONT_SIZE} disabled={disabled}
+    {...selectedTypography(editor, 'fontSize')} limits={fontSizeLimits} disabled={disabled}
     placeholder={String(appearance.fontSize)}
     onStart={() => captureArticleTypography(editor)}
     onChange={value => editor.commands.setArticleTypography('fontSize', value)} onReturn={() => editor.commands.focus()}
@@ -127,7 +127,7 @@ export default function ArticleEditor({ article, onChange, onEditor, disabled, c
   const editingTitle = Boolean(article.title && (focusedPart === 'title' || (!focusedPart && editor.isEmpty)));
   return <>
     {quickToolsHost && !disabled && createPortal(<>
-      {editingTitle ? <TitleTypographyInput {...{ article, onChange, disabled }} compact /> : <>
+      {editingTitle ? <TitleTypographyInput {...{ article, onChange, disabled }} limits={fontSizeLimits} compact /> : <>
         {fontMenu(true)}{sizeField(true)}{emphasis('editor-object-toolbar-button')}
         {command('Underline', () => editor.chain().focus().toggleUnderline().run(), editor.isActive('underline'), 'editor-object-toolbar-button')}
       </>}

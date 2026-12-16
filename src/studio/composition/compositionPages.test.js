@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
 import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
-  deleteCompositionPage, moveCompositionPage } from './compositionPages.js';
+  deleteCompositionPage, moveCompositionPage, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
+import { setCompositionBentoSettings } from './compositionBento.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { swapCompositionBentoCells } from './compositionBentoGrid.js';
 
@@ -71,4 +72,15 @@ test('pages reorder and survive publication', () => {
   const published = projectCompositionEditorDocument(value);
   assert.equal(published.pages.length, 2);
   assert.ok(validCompositionArtwork(published, true));
+});
+
+test('room choices store only what differs from the defaults', () => {
+  const value = starter();
+  assert.deepEqual(compositionRoom(value), ROOM_DEFAULTS);
+  const plain = setCompositionBentoSettings(value, { room: { ...ROOM_DEFAULTS, glass: false } });
+  assert.deepEqual(plain.room, { glass: false });
+  assert.equal(validCompositionArtwork(plain), true);
+  assert.equal(validCompositionRoom({ glass: false }), true);
+  assert.equal(validCompositionRoom({ glass: 'no' }), false);
+  assert.equal(validCompositionRoom({ walls: true }), false);
 });

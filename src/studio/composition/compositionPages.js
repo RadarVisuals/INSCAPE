@@ -29,6 +29,12 @@ const validFrame = frame => exact(frame, ['left', 'top', 'width', 'height'])
 const recordIds = value => RECORD_KEYS.flatMap(key => (value[key] || []).map(item => item.id));
 const groupOf = cell => [cell.id, ...cell.members];
 
+// How the visitor's room looks. Only choices that differ from the defaults are stored.
+export const ROOM_DEFAULTS = Object.freeze({ glass: true, parallax: false, glow: false });
+export const compositionRoom = value => ({ ...ROOM_DEFAULTS, ...value.room });
+export const validCompositionRoom = room => room !== null && typeof room === 'object' && !Array.isArray(room)
+  && Object.entries(room).every(([key, flag]) => Object.hasOwn(ROOM_DEFAULTS, key) && typeof flag === 'boolean');
+
 export const newPageId = () => 'page:' + globalThis.crypto.randomUUID();
 
 function placementOf(value, cell) {

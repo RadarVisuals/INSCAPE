@@ -12,7 +12,7 @@ import { CellPositionButton } from '../composition/EditorCellPositionControls.js
 import { transformedCellWindow } from '../composition/editorCellGeometry.js';
 import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
+import { textAppearance, textWindowStyle, MAX_TEXT_MODULES, CELL_FONT_SIZE, CELL_CAPTION_FONT_SIZE } from './domain/article.js';
 import { saveTextModuleResult, prepareTextResize, duplicateTextModule } from './textSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { TextToolsContent } from './TextTools.jsx';
@@ -173,6 +173,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
           <TextContentPage article={article} mode={mode}
             defaultOverflow={cell ? 'clip' : 'scroll'} excerpt={excerpt}>
                   {store && <div hidden={mode !== 'write'}><Suspense fallback={<p role="status">Opening editor…</p>}><ArticleEditor sharedColour={sharedColour} titlePlaceholder={false} article={article}
+                    fontSizeLimits={cell ? (cell.singleLine ? CELL_CAPTION_FONT_SIZE : CELL_FONT_SIZE) : undefined}
                     quickToolsHost={!failed && !view.presented ? quickToolsHost : null} quickColor={target => colorTools(target, true)}
                     onFitFontPreview={editingCell?.fitText?.includes(record.id) && store?.previewFittedTextFrame ? fitFontPreview : undefined}
                     onChange={changeArticle} onEditor={setEditor} controlsHost={controlsHost} disabled={editBlocked || mode !== 'write'} /></Suspense></div>}

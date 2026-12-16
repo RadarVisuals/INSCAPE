@@ -13,7 +13,7 @@ import { validCompositionArrangement, pruneCompositionArrangement } from './comp
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isValidProfileTileLayout, isValidProfilePicture, PROFILE_TILES } from './profileTileLayout.js';
 import { validDetailsSource } from './nftDetails.js';
-import { validCompositionPages, prunePagePlacements, compositionPageDocument, PAGE_LIMIT, PAGE_CELL_LIMIT } from './compositionPages.js';
+import { validCompositionPages, validCompositionRoom, prunePagePlacements, compositionPageDocument, PAGE_LIMIT, PAGE_CELL_LIMIT } from './compositionPages.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -94,7 +94,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder', 'pages'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder', 'pages', 'room'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -125,6 +125,7 @@ export function validCompositionArtwork(value, published = false) {
     || Object.hasOwn(value, 'frameOpacity') && !number(value.frameOpacity, 0, 1)
     || Object.hasOwn(value, 'frameRadius') && !number(value.frameRadius, 0, 160)
     || Object.hasOwn(value, 'showFrame') && typeof value.showFrame !== 'boolean'
+    || Object.hasOwn(value, 'room') && !validCompositionRoom(value.room)
     || Object.hasOwn(value, 'innerLines') && value.innerLines !== null && !validCompositionInnerLines(value.innerLines)
     || Object.hasOwn(value, 'bento') && (!exact(value.bento, ['gap', 'padding']) || ![value.bento.gap, value.bento.padding].every(n => Number.isInteger(n) && number(n, 0, 256)))) return false;
   const all = new Set(idsOf(value)), cellIds = new Set(), members = new Set();

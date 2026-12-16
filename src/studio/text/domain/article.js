@@ -6,6 +6,10 @@ export const ARTICLE_TYPE = 'INSCAPEArticle';
 export const ARTICLE_MAX_BYTES = 192 * 1024;
 export const MAX_TEXT_MODULES = 16;
 export const ARTICLE_FONT_SIZE = Object.freeze({ min: 8, max: 300, step: 1 });
+// Bento cells are shown on a whole page that scales down on small screens,
+// so their text gets a higher floor than free text (single-line captions a bit less).
+export const CELL_FONT_SIZE = Object.freeze({ ...ARTICLE_FONT_SIZE, min: 20 });
+export const CELL_CAPTION_FONT_SIZE = Object.freeze({ ...ARTICLE_FONT_SIZE, min: 18 });
 export const ARTICLE_TRACKING = Object.freeze({ min: -.1, max: 1, step: .01 });
 export const ARTICLE_BLOCK_SPACING = Object.freeze({ min: 0, max: 512, step: 1 });
 export const ARTICLE_LINE_HEIGHT = Object.freeze({ min: 1, max: 3, step: .05 });

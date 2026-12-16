@@ -476,7 +476,7 @@ test('size, gutter, margin and radius refit the closed grid and survive publicat
 test('existing generator geometry supplies initial spacing without changing saved work', () => {
   const { scope } = fixture(), value = structuredClone(scope.getComposition()); delete value.bento;
   const { columns, rows, ...geometry } = COMPOSITION_LAYOUT_DEFAULTS;
-  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, frameOpacity: 1, frameRadius: 0, frameColor: null, backgroundColor: null, font: null, texture: null });
+  assert.deepEqual(compositionBentoSettings(value), { ...geometry, count: columns * rows, showFrame: false, innerLines: null, frameOpacity: 1, frameRadius: 0, frameColor: null, backgroundColor: null, font: null, texture: null, room: { glass: true, parallax: false, glow: false } });
   bounded(setCompositionBentoSettings(value, { gap: 12, padding: 16 }));
   assert.equal(value.bento, undefined); scope.release();
 });

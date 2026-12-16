@@ -185,6 +185,13 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
           })}
         </fieldset>
       </fieldset>}
+      {grid && <fieldset disabled={blocked}><legend>Room</legend>
+        <div className="composition-bento-checks">
+          <label className="composition-bento-check" title="A faint glass sheet over each page in the visitor's room.">
+            <input type="checkbox" checked={settings.room.glass}
+              onChange={event => change({ room: { ...settings.room, glass: event.target.checked } })} />Glass plate</label>
+        </div>
+      </fieldset>}
       <PageStyle {...{ settings, change, blocked }} />
       {error && <p role="alert">{error}</p>}
   </>;
