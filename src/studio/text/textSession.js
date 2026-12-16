@@ -9,12 +9,14 @@ export function prepareTextResize(draft, { expected }) {
   return draft;
 }
 
-export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', font, appearance } = {}) {
+export function addTextModule(store, profile, placed = null, { visibility = 'PRIVATE', font, appearance, article } = {}) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');
   const draft = store.getDraft(), generation = store.getGeneration();
   if ((draft.texts?.length || 0) >= MAX_TEXT_MODULES) throw new Error(`At most ${MAX_TEXT_MODULES} Text modules are supported.`);
-  const item = { id: `text:${crypto.randomUUID()}`, article: createArticle(), visibility };
-  if (font) item.article.font = font;
+  // An article from Writing keeps its words, title and font; the cell's text style dresses it.
+  const item = { id: `text:${crypto.randomUUID()}`, visibility,
+    article: article ? { ...createArticle(), ...structuredClone(article), appearance: createArticle().appearance } : createArticle() };
+  if (font && !article) item.article.font = font;
   if (appearance) item.article.appearance = { ...item.article.appearance, ...appearance };
   const next = { ...draft, texts: [...(draft.texts || []), item] };
   const presentation = createTextPresentation(item.id, draft.texts?.length || 0);

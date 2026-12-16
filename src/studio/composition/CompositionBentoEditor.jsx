@@ -32,6 +32,7 @@ import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
+import CellArticleAction from './CellArticleAction.jsx';
 import { describedWork } from './nftDetails.js';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
@@ -284,6 +285,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode));
     context.enterCell(cellId); view.selectArtwork(id);
   });
+  const addArticle = (cellId, article) => perform(() => {
+    flush(); const r = compositionModuleWindow(store.getComposition(), cellId);
+    const id = addTextModule(cellStore(cellId), view.profileAddress, { frame: r, cellId },
+      { ...compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode), article });
+    context.enterCell(cellId); view.selectArtwork(id);
+  });
   const closeImage = () => { imageRequest.current = null; setImageCell(null); };
   const openImage = cellId => perform(() => {
     flush();
@@ -456,6 +463,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
+            <CellArticleAction profile={view.profileAddress} disabled={blocked || previewing} reason={textReason}
+              onPlace={article => addArticle(selected.id, article)} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
           </div>}
     </div>}

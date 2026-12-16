@@ -62,3 +62,19 @@ test('an unexpected save exception retains the edit and can recover on retry', (
   broken = false; assert.ok(session.save(value));
   assert.equal(readTextRecovery(store, scope), undefined);
 });
+
+test('an article from Writing becomes Text with its words and font, dressed by the cell', async () => {
+  const { createWritingArticle } = await import('../../writing/domain/writingCollection.js');
+  const entries = new Map();
+  const storage = { getItem: key => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
+  const store = createStudioDraftStore({ profileAddress: profile, storage });
+  const { article } = createWritingArticle();
+  article.title = 'On the abyss';
+  article.content = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Deep water.' }] }] };
+  const id = addTextModule(store, profile, null, { font: 'sora', appearance: { color: '#ffffff' }, article });
+  const placed = store.getSnapshot().texts.find(item => item.id === id).article;
+  assert.equal(placed.title, 'On the abyss');
+  assert.equal(placed.font, 'literata');
+  assert.deepEqual(placed.content, article.content);
+  assert.equal(placed.appearance.color, '#ffffff');
+});

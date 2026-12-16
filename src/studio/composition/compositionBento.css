@@ -142,3 +142,5 @@
   gap: 6px;
 }
 .scape-settings .composition-bento-starters button span { min-width: 0; text-align: center; }
+.composition-article-choices ul { display: grid; gap: 4px; max-height: 240px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.composition-article-choices li button { width: 100%; text-align: left; }
