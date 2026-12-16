@@ -2,8 +2,7 @@ import { artworkPreview } from '../../library/data/libraryImagePreview.js';
 import { cloneElement, memo, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/mediaRectangle.js';
+import { fittedRectangle } from './artworkFit.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
@@ -31,13 +30,6 @@ export function prepareArtworkImage(artwork) {
   image.decode().then(() => rememberDecoded(src), () => {});
 }
 
-// One SVG viewport owns projection and clipping, in canvas coordinates.
-const fittedRectangle = (projection, rectangle, alignment) => projection.crop
-  ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
-  : fitNativeMediaRectangle(rectangle, projection.dimensions, alignment);
-// Where the whole picture lies, after its rotation, for a crop shown in this rectangle.
-export const artworkFittedRectangle = (artwork, rectangle, alignment, crop = artwork.crop) =>
-  fittedRectangle(projectStudioTransform(artwork.transform, artwork.asset.media, crop), rectangle, alignment);
 
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);

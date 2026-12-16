@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from 'motion/react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { prepareArtworkImage } from '../studio/image/ImageArtwork.jsx';
-import { compositionPages, compositionPageDocument, compositionRoom, withPages, PAGE_SIZE } from '../studio/composition/compositionPages.js';
+import { compositionPages, compositionPageDocument, compositionRoom, compositionChapters, chapterOfPage, chapterTitle,
+  withPages, PAGE_SIZE }
+  from '../studio/composition/compositionPages.js';
 import { CompositionRoom, compositionMorph, MORPH_EASE, ROOM_DEPTH } from '../studio/composition/compositionMorph.js';
 import { roomLayout, clampPage } from './scapeRoomGeometry.js';
 import { frontWork, dominantColour } from './scapeRoomColour.js';
 import ScapeRoomWalls from './ScapeRoomWalls.jsx';
 import ScapeWork from './ScapeWork.jsx';
+import ScapeRoomOverview from './ScapeRoomOverview.jsx';
+import { chapterFromAddress, showChapterAddress } from './scapeRoomAddress.js';
 import './scapeRoom.css';
 
 const motionFeatures = () => import('./scapeRoomMotion.js').then(module => module.default);
@@ -19,7 +24,8 @@ const SWIPE_DISTANCE = 48;
 // A morph that runs below 30 frames a second for much of its time gives way to a fade.
 const SLOW_FRAME = 34, SLOW_SHARE = 0.4;
 
-// Fields, cells with their own slides and dialogs over the room keep their keys and gestures.
+// Fields, cells with their own slides and dialogs over the room keep their
+// keys and gestures. A work being explored keeps the keys it uses itself.
 const ignoredTarget = (target, room) => target instanceof Element
   && (Boolean(target.closest('input, textarea, select, [contenteditable="true"], [data-swipe-key]'))
     || [...document.querySelectorAll('[role="dialog"], dialog[open]')].some(dialog => !dialog.contains(room)
@@ -37,17 +43,51 @@ const SHEET = {
 };
 const SHEET_SHADE = { enter: { opacity: 0 }, rest: { opacity: 0 }, exit: { opacity: 0.6, transition: { duration: 0.4, ease: 'easeIn' } } };
 
-// One rung per page; the current one is long and lit, its neighbours a little.
-function Ladder({ pages, index, onPick, style }) {
-  if (pages.length < 2) return null;
-  return <nav className="scape-room-ladder" aria-label="Pages" style={style}>
-    {pages.map((page, n) => {
-      const label = `${n + 1} · ${page.name || `Page ${n + 1}`}`;
+// One rung per page of this chapter; the current one is long and lit, its neighbours a little.
+function Ladder({ pages, chapter, index, onPick, style }) {
+  if (chapter.end === chapter.start) return null;
+  return <nav className="scape-room-ladder" aria-label="Pages of this chapter" style={style}>
+    {pages.slice(chapter.start, chapter.end + 1).map((page, offset) => {
+      const n = chapter.start + offset, label = `${offset + 1} · ${page.name || `Page ${offset + 1}`}`;
       return <button key={page.id} type="button" aria-label={label} aria-current={n === index ? 'page' : undefined}
         data-distance={Math.min(2, Math.abs(n - index))} onClick={() => onPick({ to: n })}>
         <span className="scape-room-ladder-label" aria-hidden="true">{label}</span><span className="scape-room-rung" aria-hidden="true" />
       </button>;
     })}
+  </nav>;
+}
+
+// The ways between chapters, engraved into the wall beside the page: all of
+// them at a glance, their names as a list, and the one before and after.
+function ChapterControls({ chapters, current, onChapter, onOverview, onIndex, indexOpen, style }) {
+  if (chapters.length < 2) return null;
+  return <nav className="scape-room-chapters" aria-label="Chapters" style={style}>
+    <button type="button" aria-label="All chapters (G)" title="All chapters (G)" onClick={onOverview}><LayoutGrid aria-hidden="true" /></button>
+    <button type="button" aria-label="Index" title="Index" aria-expanded={indexOpen} onClick={onIndex}><List aria-hidden="true" /></button>
+    <button type="button" aria-label="Previous chapter" title={current > 0 ? chapterTitle(chapters[current - 1], current - 1) : undefined}
+      disabled={current === 0} onClick={() => onChapter(current - 1)}><ChevronLeft aria-hidden="true" /></button>
+    <button type="button" aria-label="Next chapter" title={current < chapters.length - 1 ? chapterTitle(chapters[current + 1], current + 1) : undefined}
+      disabled={current === chapters.length - 1} onClick={() => onChapter(current + 1)}><ChevronRight aria-hidden="true" /></button>
+  </nav>;
+}
+
+// The index: the chapters by name, as words.
+function ChapterIndex({ chapters, current, onChapter, onClose, style }) {
+  const list = useRef(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current]')?.focus({ preventScroll: true });
+    const close = event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } };
+    // A click anywhere else puts the index away; its own button toggles it.
+    const away = event => { if (!list.current?.contains(event.target) && !event.target.closest?.('[aria-label="Index"]')) onClose(); };
+    window.addEventListener('keydown', close);
+    window.addEventListener('pointerdown', away);
+    return () => { window.removeEventListener('keydown', close); window.removeEventListener('pointerdown', away); };
+  }, [onClose]);
+  return <nav className="scape-room-index" aria-label="Index" ref={list} style={style}>
+    <ol>{chapters.map((chapter, number) => <li key={chapter.start}>
+      <button type="button" aria-current={number === current ? 'true' : undefined} onClick={() => { onChapter(number); onClose(); }}>
+        <span aria-hidden="true">{String(number + 1).padStart(2, '0')}</span>{chapterTitle(chapter, number)}</button>
+    </li>)}</ol>
   </nav>;
 }
 
@@ -67,7 +107,9 @@ function useGlow(enabled, document) {
 // A bento scape as the visitor walks through it: one page at a time in a room,
 // cells morphing to their place on the next page. Where a page would be too
 // small to read, the pages stack and scroll instead.
-export default function ScapeRoom({ composition }) {
+// With `linked`, each chapter has its own address: the page's link opens
+// that chapter, and walking to another chapter changes it.
+export default function ScapeRoom({ composition, linked = false }) {
   const probe = useRef(null), roomNode = useRef(null), [size, setSize] = useState(null);
   useLayoutEffect(() => {
     const node = probe.current, measure = () => setSize(previous => previous?.width === node.clientWidth
@@ -75,20 +117,33 @@ export default function ScapeRoom({ composition }) {
     measure(); const observer = new ResizeObserver(measure); observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  // Every page in the same frame; a page that cannot be read is left out, not the room.
-  const { pages, documents } = useMemo(() => {
-    let scape = composition;
-    try { scape = withPages(composition); } catch { /* Shown as it was made. */ }
-    const readable = compositionPages(scape).flatMap((page, n) => {
-      try { return [{ page, document: compositionPageDocument(scape, n) }]; } catch { return []; }
-    });
-    return { pages: readable.map(item => item.page), documents: readable.map(item => item.document) };
+  // Every page in the same frame, each read when it is first needed; a page
+  // that cannot be read stays empty, the room does not fail with it.
+  const scape = useMemo(() => {
+    try { return withPages(composition); } catch { return composition; }
   }, [composition]);
+  const pages = useMemo(() => compositionPages(scape), [scape]);
+  const chapters = useMemo(() => compositionChapters(pages), [pages]);
+  const documentAt = useMemo(() => {
+    const read = new Map();
+    return n => {
+      if (!read.has(n)) {
+        let page = null;
+        try { page = compositionPageDocument(scape, n); } catch { /* Left empty. */ }
+        read.set(n, page);
+      }
+      return read.get(n);
+    };
+  }, [scape]);
   const options = compositionRoom(composition), geometry = size && roomLayout(size);
   const reduced = useReducedMotion();
   const [slow, setSlow] = useState(false);
   // `sheet` names the page element: a morph keeps it, every other way in replaces it.
-  const [state, setState] = useState({ index: 0, from: 0, sheet: 0, kind: 'morph', seconds: SECONDS.morph, rushed: false });
+  const [state, setState] = useState(() => {
+    const first = linked ? chapters[chapterFromAddress(chapters)]?.start ?? 0 : 0;
+    return { index: first, from: first, sheet: 0, kind: 'morph', seconds: SECONDS.morph, rushed: false };
+  });
+  const [overlay, setOverlay] = useState(null);
   const [morphing, setMorphing] = useState(false);
   const [work, setWork] = useState(null);
   const busy = useRef({ until: 0, nav: 0, wheel: 0 });
@@ -119,6 +174,16 @@ export default function ScapeRoom({ composition }) {
     setState(previous => ({ index: next, from: current, kind, seconds, rushed,
       sheet: previous.sheet + (kind === 'morph' && !rushed ? 0 : 1) }));
   }, [pages.length, arrival]);
+  const chapter = chapterOfPage(chapters, index);
+  // Up and down turn the pages of a chapter; left and right go to the chapter before or after.
+  const turn = useCallback(by => {
+    const { start, end } = chapters[chapterOfPage(chapters, shown.current)];
+    go({ to: Math.max(start, Math.min(end, shown.current + by)) });
+  }, [chapters, go]);
+  const toChapter = useCallback(number => {
+    if (chapters[number]) go({ to: chapters[number].start });
+  }, [chapters, go]);
+  useEffect(() => { if (linked) showChapterAddress(chapters, chapter); }, [linked, chapters, chapter]);
 
   // Watch the frame rate of each morph; a room that cannot hold it fades from then on.
   useEffect(() => {
@@ -137,7 +202,7 @@ export default function ScapeRoom({ composition }) {
     return () => { cancelAnimationFrame(frame); setMorphing(false); };
   }, [state]);
 
-  const paged = Boolean(geometry?.paged) && documents.length > 0;
+  const paged = Boolean(geometry?.paged) && pages.length > 0;
   // A page on its way out takes no more clicks, focus or reading.
   useEffect(() => {
     roomNode.current?.querySelectorAll('.scape-room-sheet').forEach(node => { node.inert = node.dataset.sheet !== String(state.sheet); });
@@ -147,88 +212,118 @@ export default function ScapeRoom({ composition }) {
   // when a transition brings them in.
   useEffect(() => {
     if (!paged) return undefined;
-    const linked = documents[index].cells.map(cell => pages.findIndex(page => page.id === cell.opens?.page));
-    const nearby = new Set([index - 1, index + 1, ...linked].filter(n => n >= 0 && n < documents.length && n !== index));
-    const prepare = () => nearby.forEach(n => documents[n].imageModules.forEach(record => prepareArtworkImage(record.artwork)));
+    const opened = (documentAt(index)?.cells || []).map(cell => pages.findIndex(page => page.id === cell.opens?.page));
+    const ahead = [index - 1, index + 1, chapters[chapter - 1]?.start, chapters[chapter + 1]?.start, ...opened];
+    const nearby = new Set(ahead.filter(n => n >= 0 && n < pages.length && n !== index));
+    const prepare = () => nearby.forEach(n => documentAt(n)?.imageModules.forEach(record => prepareArtworkImage(record.artwork)));
     const wait = setTimeout(prepare, state.seconds * 1000 + 100);
     return () => clearTimeout(wait);
-  }, [paged, index, documents, pages, state.seconds]);
+  }, [paged, index, documentAt, pages, chapters, chapter, state.seconds]);
   useEffect(() => {
     if (!paged) return undefined;
     const keys = event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || ignoredTarget(event.target, roomNode.current)) return;
-      const step = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[event.key];
-      const jump = { Home: 0, End: pages.length - 1 }[event.key];
-      if (step == null && jump == null) return;
+      if (event.key === 'g' || event.key === 'G') {
+        if (chapters.length < 2) return;
+        event.preventDefault();
+        setOverlay(open => open === 'overview' ? null : 'overview');
+        return;
+      }
+      if (overlay) return;
+      const step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
+      const across = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      const { start, end } = chapters[chapterOfPage(chapters, shown.current)];
+      const jump = { Home: start, End: end }[event.key];
+      if (step == null && across == null && jump == null) return;
       event.preventDefault();
-      go(jump == null ? { by: step } : { to: jump });
+      if (step != null) turn(step);
+      else if (across != null) toChapter(chapterOfPage(chapters, shown.current) + across);
+      else go({ to: jump });
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [paged, go, pages.length]);
+  }, [paged, go, turn, toChapter, chapters, overlay]);
 
   useEffect(() => {
     const node = roomNode.current;
     if (!paged || !node) return undefined;
+    // A pinch or Ctrl + wheel zooms (a work being explored, or the browser);
+    // over a work being explored the wheel still turns the page.
     const wheel = event => {
-      if (ignoredTarget(event.target, node) || Math.abs(event.deltaY) < Math.abs(event.deltaX) || Math.abs(event.deltaY) < 4) return;
+      if (event.ctrlKey || ignoredTarget(event.target, node) || overlay) return;
+      const vertical = Math.abs(event.deltaY) >= Math.abs(event.deltaX), delta = vertical ? event.deltaY : event.deltaX;
+      if (Math.abs(delta) < 4) return;
       event.preventDefault();
       const now = performance.now(), fresh = now - busy.current.wheel > WHEEL_GESTURE_GAP;
       busy.current.wheel = now;
       if (now - busy.current.nav < WHEEL_LOCK || !fresh && now - busy.current.nav < WHEEL_LOCK * 2) return;
       busy.current.nav = now;
-      go({ by: Math.sign(event.deltaY) });
+      if (vertical) turn(Math.sign(delta));
+      else toChapter(chapterOfPage(chapters, shown.current) + Math.sign(delta));
     };
     let start = null;
-    const down = event => { start = event.pointerType === 'mouse' || ignoredTarget(event.target, node) ? null : { x: event.clientX, y: event.clientY }; };
+    // A finger on a work being explored moves the work, not the page.
+    const down = event => {
+      const exploring = event.target instanceof Element && event.target.closest('[data-explore]');
+      start = event.pointerType === 'mouse' || overlay || exploring || ignoredTarget(event.target, node) ? null : { x: event.clientX, y: event.clientY };
+    };
     const up = event => {
       if (!start) return;
       const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null;
-      if (Math.abs(dy) > SWIPE_DISTANCE && Math.abs(dy) > Math.abs(dx)) go({ by: -Math.sign(dy) });
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_DISTANCE) return;
+      if (Math.abs(dy) > Math.abs(dx)) turn(-Math.sign(dy));
+      else toChapter(chapterOfPage(chapters, shown.current) - Math.sign(dx));
     };
     node.addEventListener('wheel', wheel, { passive: false });
     node.addEventListener('pointerdown', down); node.addEventListener('pointerup', up);
     return () => { node.removeEventListener('wheel', wheel); node.removeEventListener('pointerdown', down); node.removeEventListener('pointerup', up); };
-  }, [paged, go]);
+  }, [paged, turn, toChapter, chapters, overlay]);
 
+  const page = documentAt(index);
   const entering = useMemo(() => {
-    const before = new Set(documents[clampPage(state.from, pages.length)]?.cells.map(cell => cell.id));
-    return new Map((documents[index]?.cells || []).filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
-  }, [documents, index, state.from, pages.length]);
+    const before = new Set(documentAt(clampPage(state.from, pages.length))?.cells.map(cell => cell.id));
+    return new Map((page?.cells || []).filter(cell => !before.has(cell.id)).map((cell, order) => [cell.id, order]));
+  }, [documentAt, page, state.from, pages.length]);
   const morphSeconds = state.kind === 'morph' ? state.seconds : arrival(index).seconds;
   // A cell can take the visitor to another page, or show its work whole.
   const onCellOpen = useCallback((cell, trigger) => {
     if (cell.opens === 'work') {
-      const record = documents[index].imageModules.find(item => cell.members.includes(item.id) && item.artwork);
+      const record = page?.imageModules.find(item => cell.members.includes(item.id) && item.artwork);
       if (record) setWork({ record, trigger });
       return;
     }
-    const target = pages.findIndex(page => page.id === cell.opens?.page);
+    const target = pages.findIndex(item => item.id === cell.opens?.page);
     if (target >= 0) go({ to: target });
-  }, [documents, index, pages, go]);
+  }, [page, pages, go]);
   const describeOpen = useCallback(cell => {
-    if (cell.opens === 'work') return `Open ${documents[index].imageModules.find(item => cell.members.includes(item.id))?.artwork?.asset.name || 'the work'}`;
-    const target = pages.findIndex(page => page.id === cell.opens?.page);
-    return target < 0 ? 'Page unavailable' : `Go to page ${target + 1}${pages[target].name ? ` · ${pages[target].name}` : ''}`;
-  }, [documents, index, pages]);
+    if (cell.opens === 'work') return `Open ${page?.imageModules.find(item => cell.members.includes(item.id))?.artwork?.asset.name || 'the work'}`;
+    const target = pages.findIndex(item => item.id === cell.opens?.page);
+    if (target < 0) return 'Page unavailable';
+    const number = chapterOfPage(chapters, target), opened = chapters[number];
+    return opened.start === target && number !== chapter ? `Open ${chapterTitle(opened, number)}`
+      : `Go to page ${target - opened.start + 1}${pages[target].name ? ` · ${pages[target].name}` : ''}`;
+  }, [page, pages, chapters, chapter]);
   const room = useMemo(() => ({ onCellOpen, describeOpen, morph: compositionMorph({ m, AnimatePresence, key: `${state.sheet}:${index}`,
     duration: state.rushed ? 0 : morphSeconds, entering }) }), [onCellOpen, describeOpen, state.sheet, state.rushed, index, morphSeconds, entering]);
-  const glow = useGlow(options.glow && paged, documents[index]);
+  const glow = useGlow(options.glow && paged, page);
+  // Closing the index or the overview puts focus back in the room.
+  const closeOverlay = useCallback(() => { setOverlay(null); roomNode.current?.focus({ preventScroll: true }); }, []);
 
   const stacked = geometry && !geometry.paged && <div className="scape-room-stack">
-    {documents.map((document, n) => <section key={pages[n].id} className="scape-room-stack-page" aria-label={pages[n].name || `Page ${n + 1}`}
-      style={{ '--landing-aspect': PAGE_SIZE.width / PAGE_SIZE.height }}><NativeComposition composition={document} interactive fit /></section>)}
+    {pages.map((item, n) => documentAt(n) && <section key={item.id} className="scape-room-stack-page" aria-label={item.name || `Page ${n + 1}`}
+      style={{ '--landing-aspect': PAGE_SIZE.width / PAGE_SIZE.height }}><NativeComposition composition={documentAt(n)} interactive fit /></section>)}
   </div>;
   const sheet = { kind: state.kind, seconds: state.seconds, rushed: state.rushed };
   const walk = paged && <LazyMotion features={motionFeatures} strict>
-    <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" aria-label={`Scape of ${pages.length} pages`} data-morphing={morphing || undefined}
+    <div className="scape-room" ref={roomNode} tabIndex={-1} role="region" data-morphing={morphing || undefined} data-overlay={overlay || undefined}
+      aria-label={chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, chapter ${chapter + 1} of ${chapters.length}` : `Scape of ${pages.length} pages`}
       style={{ '--room-glow-seconds': `${state.seconds}s` }}>
       <ScapeRoomWalls frame={geometry.frame} back={geometry.back} room={roomNode} parallax={options.parallax && !reduced} glow={glow} />
       <div className="scape-room-page" style={{ left: geometry.page.left, top: geometry.page.top, width: geometry.page.width, height: geometry.page.height }}>
         <CompositionRoom.Provider value={room}>
           <AnimatePresence initial={false} custom={sheet}>
             <m.div key={state.sheet} data-sheet={state.sheet} className="scape-room-sheet" variants={SHEET} custom={sheet} initial="enter" animate="rest" exit="exit">
-              <NativeComposition composition={documents[index]} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />
+              {page && <NativeComposition composition={page} interactive layoutWidth={PAGE_SIZE.width} paintScale={geometry.scale} />}
               <m.div className="scape-room-sheet-shade" aria-hidden="true" variants={SHEET_SHADE} />
             </m.div>
           </AnimatePresence>
@@ -236,9 +331,17 @@ export default function ScapeRoom({ composition }) {
         {/* A faint sheet of glass over the page. */}
         {options.glass && <div className="scape-room-glass" aria-hidden="true" style={{ borderRadius: (composition.frameRadius || 0) * geometry.scale }} />}
       </div>
-      <Ladder pages={pages} index={index} onPick={go}
+      <Ladder pages={pages} chapter={chapters[chapter]} index={index} onPick={go}
         style={{ right: geometry.frame.width - geometry.page.left + 16, top: geometry.page.top + geometry.page.height / 2 }} />
-      <p className="scape-room-status" aria-live="polite">Page {index + 1} of {pages.length}</p>
+      <ChapterControls chapters={chapters} current={chapter} onChapter={toChapter} indexOpen={overlay === 'index'}
+        onOverview={() => setOverlay('overview')} onIndex={() => setOverlay(open => open === 'index' ? null : 'index')}
+        style={{ left: geometry.page.left + geometry.page.width + 16, top: geometry.page.top + geometry.page.height / 2 }} />
+      {overlay === 'index' && <ChapterIndex chapters={chapters} current={chapter} onChapter={toChapter} onClose={closeOverlay}
+        style={{ right: geometry.frame.width - geometry.page.left - geometry.page.width - 8, top: geometry.page.top + geometry.page.height / 2 }} />}
+      <AnimatePresence>{overlay === 'overview' && <ScapeRoomOverview key="overview" chapters={chapters} current={chapter}
+        documentAt={documentAt} onChapter={toChapter} onClose={closeOverlay} reduced={reduced} />}</AnimatePresence>
+      <p className="scape-room-status" aria-live="polite">{chapters.length > 1 ? `${chapterTitle(chapters[chapter], chapter)}, page ${index - chapters[chapter].start + 1} of ${chapters[chapter].end - chapters[chapter].start + 1}`
+        : `Page ${index + 1} of ${pages.length}`}</p>
     </div>
     {work && <ScapeWork record={work.record} trigger={work.trigger} onClose={() => setWork(null)} />}
   </LazyMotion>;

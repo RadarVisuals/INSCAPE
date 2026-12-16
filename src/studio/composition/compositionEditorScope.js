@@ -21,7 +21,7 @@ import { compositionModuleWindow, withCompositionModuleWindow, reconcileComposit
 
 import { changesLockedArtwork, withArtworkLocks } from '../saving/domain/artworkLayers.js';
 import { createCompositionPageScope } from './compositionPageScope.js';
-import { compositionPages, addCompositionPage, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
+import { compositionPages, addCompositionPage, addCompositionChapter, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage, setCompositionPageSettings,
   setCompositionPagesBento } from './compositionPages.js';
 
 const lockedLayerError = () => Object.assign(new Error('Unlock this layer before changing it.'), { code: 'locked' });
@@ -213,14 +213,17 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!writable()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      const operations = { add: addCompositionPage, duplicate: duplicateCompositionPage, remove: deleteCompositionPage, move: moveCompositionPage, settings: setCompositionPageSettings };
-      const labels = { add: 'Add page', duplicate: 'Duplicate page', remove: 'Delete page', move: 'Move page', settings: 'Change page' };
+      const operations = { add: addCompositionPage, chapter: addCompositionChapter, duplicate: duplicateCompositionPage,
+        remove: deleteCompositionPage, move: moveCompositionPage, settings: setCompositionPageSettings };
+      const labels = { add: 'Add page', chapter: 'Add chapter', duplicate: 'Duplicate page', remove: 'Delete page', move: 'Move page', settings: 'Change page' };
       if (!operations[action]) throw new Error('Choose an available page action.');
+      const before = compositionPages(underlying.getFullSnapshot()).map(page => page.id);
       const next = operations[action](underlying.getFullSnapshot(), ...args);
       if (!underlying.commitFullOperation(next, { expectedGeneration, historyLabel: labels[action] }))
         throw new Error('The change could not be saved. Your saved work is unchanged.');
       const [index, to] = args, count = next.pages.length;
-      const shown = { add: index + 1, duplicate: index + 1, remove: Math.min(index, count - 1), move: to, settings: index }[action];
+      const added = next.pages.findIndex(page => !before.includes(page.id));
+      const shown = { add: added, chapter: added, duplicate: added, remove: Math.min(index, count - 1), move: to, settings: index }[action];
       editingCell = null;
       underlying.setPage(shown);
       return true;

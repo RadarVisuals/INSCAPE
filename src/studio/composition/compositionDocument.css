@@ -71,9 +71,24 @@
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
 .composition-cell-link:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 /* A scape's room morphing between pages: each layer moves in its own box. */
-.composition-morph-layer { position: absolute; }
+/* A layer's Motion box spans its whole window, beyond the crop of its cell:
+   only the clipped layer inside it takes the pointer, not the cells it overlaps. */
+.composition-morph-layer { position: absolute; pointer-events: none; }
+.composition-morph-layer > * { pointer-events: auto; }
 .composition-morph-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .composition-image[data-morph] { overflow: hidden; }
 .composition-morph-artwork { position: absolute; }
 .composition-cell-open { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .composition-cell-open:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+/* A work explored in its cell: drag to look around, zoom in place. */
+.composition-explore { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.composition-explore:active { cursor: grabbing; }
+.composition-explore:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.composition-explore-view { position: absolute; inset: 0; transform-origin: 0 0; }
+.composition-explore-return {
+  position: absolute; right: 10px; bottom: 10px; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 0; border-radius: 8px; background: rgba(8, 8, 10, .72); color: #ececef; cursor: pointer;
+}
+.composition-explore-return svg { width: 15px; height: 15px; }
+/* A detail of a work explored on the page shows it can be turned to. */
+.composition-cell-open[data-detail] { cursor: zoom-in; }

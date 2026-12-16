@@ -15,7 +15,13 @@ import { compositionBentoSettings, scaleCompositionBento } from './compositionBe
 // without `pages` is one page: the cells exactly as the canvas has them.
 export const PAGE_SIZE = Object.freeze({ width: 1600, height: 1000 });
 export const PAGE_AREA = Object.freeze({ left: 0, top: 0, ...PAGE_SIZE });
-export const PAGE_LIMIT = 12;
+// A scape is read in chapters: a page that names a chapter starts it, and the
+// pages after it belong to it until the next one. The first page opens the
+// scape (on a Profile page, the landing). A chapter holds at most
+// CHAPTER_PAGE_LIMIT pages; the number of chapters is bounded only by the
+// size a document may have, and PAGE_LIMIT as a last guard.
+export const CHAPTER_PAGE_LIMIT = 12;
+export const PAGE_LIMIT = 144;
 export const PAGE_CELL_LIMIT = 16;
 export const PAGE_NAME_LIMIT = 40;
 
@@ -35,14 +41,19 @@ export const compositionRoom = value => ({ ...ROOM_DEFAULTS, ...value.room });
 export const validCompositionRoom = room => room !== null && typeof room === 'object' && !Array.isArray(room)
   && Object.entries(room).every(([key, flag]) => Object.hasOwn(ROOM_DEFAULTS, key) && typeof flag === 'boolean');
 
-// A cell can take the visitor to another page, or open its work.
-export const validCellOpens = opens => opens === 'work' || exact(opens, ['page']) && typeof opens.page === 'string' && PAGE_ID.test(opens.page);
+// A cell can take the visitor to another page, open its work whole, or let
+// the visitor explore its work in place: drag and zoom it, and cells showing
+// the same work on that page turn its camera to the detail they show.
+export const CELL_OPENS = Object.freeze(['work', 'explore']);
+export const validCellOpens = opens => CELL_OPENS.includes(opens) || exact(opens, ['page']) && typeof opens.page === 'string' && PAGE_ID.test(opens.page);
 
 export const newPageId = () => 'page:' + globalThis.crypto.randomUUID();
 
 // What a cell may have differently on each page, besides its frame. Each is
-// kept on the cell while a page is edited and on the page's placement in the scape.
-export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160), depth: value => number(value, 0, 1) });
+// kept on the cell while a page is edited and on the page's placement in the
+// scape. The tile on the landing that opens a chapter can be the work that
+// chapter explores: the same cell, opening something else on each page.
+export const PLACED_KEYS = Object.freeze({ radius: value => number(value, 0, 160), depth: value => number(value, 0, 1), opens: validCellOpens });
 const placedOf = cell => Object.fromEntries(Object.keys(PLACED_KEYS).filter(key => cell[key]).map(key => [key, cell[key]]));
 const withPlaced = (cell, source) => ({ ...Object.fromEntries(Object.entries(cell).filter(([key]) => !Object.hasOwn(PLACED_KEYS, key))), ...placedOf(source) });
 // A page's transition into it, and how long it takes.
@@ -63,16 +74,36 @@ export function compositionPages(value) {
 
 export const compositionPageCount = value => compositionPages(value).length;
 
+// The chapters of a list of pages: where each starts and ends, and its name.
+// The first chapter always starts on the first page, named or not.
+export function compositionChapters(pages) {
+  const chapters = [];
+  pages.forEach((page, index) => {
+    if (index === 0 || page.chapter) chapters.push({ start: index, end: index, name: page.chapter || '' });
+    else chapters.at(-1).end = index;
+  });
+  return chapters;
+}
+
+// The name a chapter goes by when it has none of its own.
+export const chapterTitle = (chapter, number) => chapter.name || (number === 0 ? 'Landing' : `Chapter ${number + 1}`);
+
+// The chapter a page belongs to, by its position in the list of chapters.
+export const chapterOfPage = (chapters, index) => Math.max(0, chapters.findLastIndex(chapter => chapter.start <= index));
+
+const validName = name => typeof name === 'string' && name.trim() && name.length <= PAGE_NAME_LIMIT && !/[\u0000-\u001f\u007f]/u.test(name);
+
 export function validCompositionPages(pages, cells) {
   if (!Array.isArray(pages) || pages.length < 1 || pages.length > PAGE_LIMIT) return false;
   const cellIds = new Set(cells.map(cell => cell.id)), pageIds = new Set();
+  const chapters = pages.every(page => page && typeof page === 'object') && compositionChapters(pages);
+  if (!chapters || chapters.some(chapter => chapter.end - chapter.start >= CHAPTER_PAGE_LIMIT)) return false;
   return pages.every(page => {
-    if (!exact(page, ['id', 'placements'], ['name', 'transition', 'duration']) || typeof page.id !== 'string' || !PAGE_ID.test(page.id)
+    if (!exact(page, ['id', 'placements'], ['name', 'chapter', 'transition', 'duration']) || typeof page.id !== 'string' || !PAGE_ID.test(page.id)
       || Object.hasOwn(page, 'transition') && !PAGE_TRANSITIONS.includes(page.transition)
       || Object.hasOwn(page, 'duration') && !(Number.isInteger(page.duration) && number(page.duration, PAGE_DURATION.min, PAGE_DURATION.max))
       || pageIds.has(page.id) || !Array.isArray(page.placements) || page.placements.length > PAGE_CELL_LIMIT) return false;
-    if (Object.hasOwn(page, 'name') && (typeof page.name !== 'string' || !page.name.trim()
-      || page.name.length > PAGE_NAME_LIMIT || /[\u0000-\u001f\u007f]/u.test(page.name))) return false;
+    if (['name', 'chapter'].some(key => Object.hasOwn(page, key) && !validName(page[key]))) return false;
     pageIds.add(page.id);
     const placed = new Set();
     return page.placements.every(item => {
@@ -257,19 +288,31 @@ export function withPages(value) {
   return { ...sized, pages: compositionPages(sized).map(page => ({ ...page, id: newPageId() })) };
 }
 
+const fitsChapters = pages => compositionChapters(pages).every(chapter => chapter.end - chapter.start < CHAPTER_PAGE_LIMIT);
+
+// A page added after `index` joins that page's chapter, which must have room
+// for it, unless it starts a chapter of its own.
+function roomForPage(pages, index, startsChapter = false) {
+  if (pages.length >= PAGE_LIMIT) throw new Error(`A scape has at most ${PAGE_LIMIT} pages.`);
+  if (startsChapter) return;
+  const chapter = compositionChapters(pages)[chapterOfPage(compositionChapters(pages), index)];
+  if (chapter.end - chapter.start + 1 >= CHAPTER_PAGE_LIMIT) throw new Error(`A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages. Start a new chapter for more.`);
+}
+
 export function duplicateCompositionPage(value, index, id = newPageId()) {
   const paged = withPages(value), pages = paged.pages;
-  if (pages.length >= PAGE_LIMIT) throw new Error(`A scape has at most ${PAGE_LIMIT} pages.`);
+  roomForPage(pages, index);
   const source = pages[index];
   if (!source) throw new Error('This page is no longer available.');
   const copy = { id, placements: structuredClone(source.placements) };
   return { ...paged, pages: [...pages.slice(0, index + 1), copy, ...pages.slice(index + 1)] };
 }
 
-// A new page holds one empty cell over the whole frame, ready to split.
-export function addCompositionPage(value, index, { pageId = newPageId(), cellId = 'shape:' + globalThis.crypto.randomUUID() } = {}) {
+// A new page holds one empty cell over the whole frame, ready to split. With
+// a chapter name it starts that chapter.
+export function addCompositionPage(value, index, { pageId = newPageId(), cellId = 'shape:' + globalThis.crypto.randomUUID(), chapter = null } = {}) {
   const paged = withPages(value), pages = paged.pages;
-  if (pages.length >= PAGE_LIMIT) throw new Error(`A scape has at most ${PAGE_LIMIT} pages.`);
+  roomForPage(pages, index, Boolean(chapter));
   const padding = value.bento?.padding ?? 0;
   const frame = { left: padding, top: padding, width: PAGE_SIZE.width - padding * 2, height: PAGE_SIZE.height - padding * 2 };
   const source = value.cells[0], appearance = value.shapes.find(shape => shape.id === source?.id);
@@ -277,26 +320,38 @@ export function addCompositionPage(value, index, { pageId = newPageId(), cellId 
     name: 'Cell ' + (value.cells.length + 1) };
   delete shape.grain;
   const cell = { id: cellId, members: [], mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
-  const page = { id: pageId, placements: [{ cellId, frame, ...(source?.radius ? { radius: source.radius } : {}) }] };
+  const page = { id: pageId, ...(chapter && { chapter: String(chapter).trim() }),
+    placements: [{ cellId, frame, ...(source?.radius ? { radius: source.radius } : {}) }] };
   return { ...paged, shapes: [...paged.shapes, shape], cells: [...paged.cells, cell],
     canvas: { ...paged.canvas, shapes: [...(paged.canvas.shapes || []), { id: cellId, open: true, frame }] },
     ...(Array.isArray(paged.artworkLayers) ? { artworkLayers: [...paged.artworkLayers, cellId] } : {}),
     pages: [...pages.slice(0, index + 1), page, ...pages.slice(index + 1)] };
 }
 
+// A new chapter: its first page comes after the last page of the chapter `index` is in.
+export function addCompositionChapter(value, index, name, ids) {
+  const pages = compositionPages(value), chapters = compositionChapters(pages);
+  const end = chapters[chapterOfPage(chapters, index)].end;
+  return addCompositionPage(value, end, { ...ids, chapter: name?.trim() || `Chapter ${chapters.length + 1}` });
+}
+
 // Removing a page removes the cells only it showed, with their contents.
+// Removing the first page of a chapter keeps the chapter: the next page starts it.
 export function deleteCompositionPage(value, index) {
   const pages = compositionPages(value);
   if (pages.length <= 1) throw new Error('A scape keeps at least one page.');
   if (!pages[index]) throw new Error('This page is no longer available.');
-  const rest = pages.filter((_, i) => i !== index);
+  const heir = pages[index + 1];
+  const rest = pages.flatMap((page, i) => i === index ? []
+    : i === index + 1 && pages[index].chapter && !heir.chapter ? [{ ...page, chapter: pages[index].chapter }] : [page]);
   const shown = new Set(rest.flatMap(page => page.placements.map(item => item.cellId)));
   const gone = value.cells.filter(cell => !shown.has(cell.id));
   const hidden = new Set(gone.flatMap(groupOf));
   const pruned = withoutIds(value, hidden);
   const cells = value.cells.filter(cell => shown.has(cell.id));
-  const removedPage = pages[index].id;
-  const next = { ...pruned, cells: cells.map(cell => cell.opens?.page === removedPage ? withoutOpens(cell) : cell), pages: rest };
+  const removedPage = pages[index].id, opensRemoved = item => item.opens?.page === removedPage;
+  const next = { ...pruned, cells: cells.map(cell => opensRemoved(cell) ? withoutOpens(cell) : cell),
+    pages: rest.map(page => ({ ...page, placements: page.placements.map(item => opensRemoved(item) ? withoutOpens(item) : item) })) };
   if (value.arrangement) next.arrangement = pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id));
   if (value.links) {
     next.links = value.links.filter(link => cells.some(cell => cell.content === link.id));
@@ -307,17 +362,18 @@ export function deleteCompositionPage(value, index) {
 
 const withoutOpens = ({ opens: _opens, ...cell }) => cell;
 
-// A page's name, transition and its duration.
+// A page's name, the chapter it starts, its transition and its duration.
 export function setCompositionPageSettings(value, index, settings) {
   const paged = withPages(value), page = paged.pages[index];
   if (!page) throw new Error('This page is no longer available.');
   const next = { ...page };
   for (const [key, entry] of Object.entries(settings)) {
-    if (!['name', 'transition', 'duration'].includes(key)) throw new Error('Choose an available page setting.');
+    if (!['name', 'chapter', 'transition', 'duration'].includes(key)) throw new Error('Choose an available page setting.');
     const cleared = entry === null || entry === '' || key === 'transition' && entry === 'morph';
-    if (cleared) delete next[key]; else next[key] = key === 'name' ? String(entry).trim() : entry;
+    if (cleared) delete next[key]; else next[key] = ['name', 'chapter'].includes(key) ? String(entry).trim() : entry;
   }
   const pages = paged.pages.map((item, i) => i === index ? next : item);
+  if (!fitsChapters(pages)) throw new Error(`A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages: start a new chapter on a page in it first.`);
   if (!validCompositionPages(pages, paged.cells)) throw new Error('Choose a name up to 40 characters, and a duration between 200 and 3000 ms.');
   return { ...paged, pages };
 }
@@ -327,5 +383,6 @@ export function moveCompositionPage(value, from, to) {
   if (!pages[from] || to < 0 || to >= pages.length) throw new Error('This page is no longer available.');
   const [page] = pages.splice(from, 1);
   pages.splice(to, 0, page);
+  if (!fitsChapters(pages)) throw new Error(`A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages.`);
   return { ...withPages(value), pages };
 }

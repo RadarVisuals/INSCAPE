@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import ImageArtwork, { artworkFittedRectangle } from '../image/ImageArtwork.jsx';
+import ImageArtwork from '../image/ImageArtwork.jsx';
+import { artworkFittedRectangle } from '../image/artworkFit.js';
 import { useCompositionRoom } from './compositionMorph.js';
 import '../image/imageModule.css';
 import './composition.css';

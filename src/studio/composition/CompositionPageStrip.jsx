@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
-import { Copy, Plus, Trash2 } from 'lucide-react';
-import { compositionPages, PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT, PAGE_DURATION } from './compositionPages.js';
+import { BookPlus, Copy, Plus, Trash2, X } from 'lucide-react';
+import { compositionPages, compositionChapters, chapterOfPage, PAGE_LIMIT, CHAPTER_PAGE_LIMIT, PAGE_SIZE, PAGE_NAME_LIMIT,
+  PAGE_DURATION } from './compositionPages.js';
 import './compositionPageStrip.css';
 
 // A small drawing of one page: where its cells sit, in their own colours.
@@ -19,7 +20,7 @@ function PageThumbnail({ page, composition }) {
 }
 
 // The page being edited: its name, and how the visitor arrives on it.
-function PageSettings({ page, index, disabled, run }) {
+function PageSettings({ page, index, chapterCount, disabled, run }) {
   const commit = (key, input) => {
     const value = key === 'duration' ? (input.value === '' ? null : input.valueAsNumber) : input.value;
     if ((value ?? '') === (page[key] ?? '')) return;
@@ -36,12 +37,33 @@ function PageSettings({ page, index, disabled, run }) {
     <label title="Length of the transition in milliseconds; empty uses the default"><input key={`duration:${page.duration}`} type="number"
       aria-label="Transition duration (ms)" placeholder="Auto" min={PAGE_DURATION.min} max={PAGE_DURATION.max} step={50}
       defaultValue={page.duration ?? ''} onBlur={event => commit('duration', event.currentTarget)} onKeyDown={blurOnEnter} />ms</label>
+    {index > 0 && !page.chapter && <button type="button" className="composition-page-chapter" title="This page and the ones after it become a chapter of their own"
+      onClick={() => run('settings', [index, { chapter: `Chapter ${chapterCount + 1}` }])}>Start a chapter here</button>}
   </fieldset>;
 }
 
-// The scape's pages, like slides: click one to edit it, + adds a page between
-// two, and dragging a page changes the order. A cell on two pages travels
-// between them, so duplicating a page and moving its cells makes the transition.
+// The name of a chapter above its first page. The first chapter opens the
+// scape; a later chapter can be folded back into the one before it.
+function ChapterHeading({ page, index, first, disabled, run }) {
+  const commit = input => {
+    const value = input.value.trim();
+    if (value === (page.chapter || '')) return;
+    if (first && !value) { run('settings', [index, { chapter: null }]); return; }
+    if (!value || !run('settings', [index, { chapter: value }])) input.value = page.chapter || '';
+  };
+  return <div className="composition-chapter">
+    <input key={`chapter:${page.chapter}`} aria-label={first ? 'Name of the opening chapter' : 'Chapter name'}
+      placeholder={first ? 'Landing' : 'Chapter'} maxLength={PAGE_NAME_LIMIT} defaultValue={page.chapter || ''} disabled={disabled}
+      onBlur={event => commit(event.currentTarget)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+    {!first && <button type="button" disabled={disabled} aria-label={`Join chapter ${page.chapter} to the one before`}
+      title="Join this chapter to the one before it" onClick={() => run('settings', [index, { chapter: null }])}><X aria-hidden="true" /></button>}
+  </div>;
+}
+
+// The scape's pages, like slides, in chapters: click one to edit it, + adds a
+// page to its chapter, and dragging a page changes the order. A cell on two
+// pages travels between them, so duplicating a page and moving its cells
+// makes the transition. A chapter is what a tile on the landing opens.
 const STRIP_WIDTH = 148; // Screen pixels the canvas leaves free for the strip.
 
 export default function CompositionPageStrip({ store, host, disabled, onError }) {
@@ -55,18 +77,24 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
   const [dragged, setDragged] = useState(null), [target, setTarget] = useState(null);
   const full = store.getScape();
   if (!full) return null;
-  const pages = compositionPages(full), full12 = pages.length >= PAGE_LIMIT;
+  const pages = compositionPages(full), chapters = compositionChapters(pages);
+  const roomIn = index => {
+    if (pages.length >= PAGE_LIMIT) return `A scape has at most ${PAGE_LIMIT} pages`;
+    const chapter = chapters[chapterOfPage(chapters, index)];
+    return chapter.end - chapter.start + 1 >= CHAPTER_PAGE_LIMIT ? `A chapter holds at most ${CHAPTER_PAGE_LIMIT} pages` : '';
+  };
   const run = (action, args) => {
     try { store.editPages(action, args, store.getGeneration()); onError(''); return true; }
     catch (failure) { onError(failure.message); return false; }
   };
-  const add = index => <button type="button" className="composition-page-add" disabled={disabled || full12}
-    aria-label={`Add a page after page ${index + 1}`} title={full12 ? `A scape has at most ${PAGE_LIMIT} pages` : 'Add a page'}
+  const add = index => <button type="button" className="composition-page-add" disabled={disabled || Boolean(roomIn(index))}
+    aria-label={`Add a page after page ${index + 1}`} title={roomIn(index) || 'Add a page to this chapter'}
     onClick={() => run('add', [index])}><Plus aria-hidden="true" /></button>;
   return <nav className="composition-page-strip" aria-label="Pages" data-space-selection-tools
     onPointerDown={event => event.stopPropagation()}>
     <ol>
       {pages.map((page, index) => <li key={page.id} data-drop-target={target === index && dragged !== null && dragged !== index || undefined}>
+        {(index === 0 || page.chapter) && <ChapterHeading page={page} index={index} first={index === 0} disabled={disabled} run={run} />}
         <div className="composition-page" data-current={index === current || undefined}
           draggable={!disabled && pages.length > 1}
           onDragStart={event => { setDragged(index); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); }}
@@ -80,15 +108,18 @@ export default function CompositionPageStrip({ store, host, disabled, onError })
             <PageThumbnail page={page} composition={full} />
           </button>
           <span className="composition-page-actions">
-            <button type="button" disabled={disabled || full12} aria-label={`Duplicate page ${index + 1}`}
+            <button type="button" disabled={disabled || Boolean(roomIn(index))} aria-label={`Duplicate page ${index + 1}`}
               title="Duplicate this page: move cells on the copy to make the transition" onClick={() => run('duplicate', [index])}><Copy aria-hidden="true" /></button>
             <button type="button" disabled={disabled || pages.length < 2} aria-label={`Delete page ${index + 1}`}
               title="Delete this page. Cells that are on no other page go with it" onClick={() => run('remove', [index])}><Trash2 aria-hidden="true" /></button>
           </span>
         </div>
-        {index === current && <PageSettings page={page} index={index} disabled={disabled} run={run} />}
+        {index === current && <PageSettings page={page} index={index} chapterCount={chapters.length} disabled={disabled} run={run} />}
         {add(index)}
       </li>)}
     </ol>
+    <button type="button" className="composition-chapter-add" disabled={disabled || pages.length >= PAGE_LIMIT}
+      title="Add a chapter after the chapter you are editing: a tile on the landing can open it"
+      onClick={() => run('chapter', [current])}><BookPlus aria-hidden="true" />Chapter</button>
   </nav>;
 }

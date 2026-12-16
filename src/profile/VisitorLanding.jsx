@@ -42,7 +42,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-room={room || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
+        {room ? <Suspense fallback={null}><ScapeRoom composition={entry.draft} linked /></Suspense> : <NativeComposition composition={entry.draft} interactive fit />}
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />

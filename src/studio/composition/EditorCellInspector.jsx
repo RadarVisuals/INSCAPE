@@ -14,6 +14,16 @@ import CompositionCellReadingControls from './CompositionCellReadingControls.jsx
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 import { detailsSources } from './nftDetails.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
+import { CELL_OPENS, compositionChapters, chapterTitle } from './compositionPages.js';
+
+// The pages a cell can open, under their chapters: a chapter opens at its first page.
+function pageChoices(pages, current) {
+  return compositionChapters(pages).map((chapter, number) => <optgroup key={pages[chapter.start].id}
+    label={chapterTitle(chapter, number)}>
+    {pages.slice(chapter.start, chapter.end + 1).map((page, offset) => chapter.start + offset !== current
+      && <option key={page.id} value={page.id}>{offset === 0 ? 'Chapter start' : `Page ${offset + 1}`}{page.name ? ` · ${page.name}` : ''}</option>)}
+  </optgroup>);
+}
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -87,13 +97,14 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {/* In the visitor's room: how far back the cell stands on this page, and where a click takes the visitor. */}
     <div className="space-inspector-row"><span>Depth</span><CellNumber label="Cell depth in the room on this page (%)" prefix="" value={Math.round((cell.depth || 0) * 100)} max={100} disabled={blocked}
       onChange={value => run('cellDepth', [cell.id, value / 100])} /></div>
-    <div className="space-inspector-row"><span>Opens</span><select aria-label="What a click on this cell opens" disabled={blocked}
-      value={cell.opens === 'work' ? 'work' : cell.opens?.page || ''}
-      onChange={event => run('cellOpens', [cell.id, event.target.value === '' ? null : event.target.value === 'work' ? 'work' : { page: event.target.value }])}>
+    <div className="space-inspector-row" title="Explore: visitors drag and zoom the work here, and cells showing the same work on this page turn to their detail"><span>Opens</span>
+      <select aria-label="What a click on this cell opens" disabled={blocked}
+      value={typeof cell.opens === 'string' ? cell.opens : cell.opens?.page || ''}
+      onChange={event => run('cellOpens', [cell.id, event.target.value === '' ? null : CELL_OPENS.includes(event.target.value) ? event.target.value : { page: event.target.value }])}>
       <option value="">Nothing</option>
-      <option value="work">The work</option>
-      {(context.store.getPages?.() || []).map((page, index) => index !== context.store.getPage?.() &&
-        <option key={page.id} value={page.id}>Page {index + 1}{page.name ? ` · ${page.name}` : ''}</option>)}
+      <option value="explore">Explore the work here</option>
+      <option value="work">The work, whole</option>
+      {pageChoices(context.store.getPages?.() || [], context.store.getPage?.())}
     </select></div>
     {section('More', <>
     <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}

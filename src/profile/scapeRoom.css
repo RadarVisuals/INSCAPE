@@ -60,3 +60,44 @@
 .scape-work figcaption { display: grid; justify-items: center; gap: 2px; font-size: 14px; }
 .scape-work figcaption span { opacity: .6; font-size: 12px; }
 .scape-work-close { position: absolute; top: 16px; right: 16px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+
+/* Chapters: the ways between them are engraved into the wall beside the page. */
+.scape-room-chapters { position: absolute; z-index: 2; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.scape-room-chapters button {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; cursor: pointer;
+  background: rgba(255, 255, 255, .025); color: #55565e;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), inset 0 -1px 0 rgba(255, 255, 255, .06);
+  transition: color .2s, background-color .2s;
+}
+.scape-room-chapters svg { width: 17px; height: 17px; stroke-width: 2.25; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .14)) drop-shadow(0 -1px 0 rgba(0, 0, 0, .8)); }
+.scape-room-chapters button:is(:hover, :focus-visible, [aria-expanded='true']) { color: #b9bac2; background: rgba(255, 255, 255, .05); }
+.scape-room-chapters button:focus-visible { outline: 1px solid #ececef; outline-offset: 2px; }
+.scape-room-chapters button:disabled { cursor: default; opacity: .4; }
+.scape-room-index {
+  position: absolute; z-index: 3; transform: translateY(-50%); max-height: 70%; overflow-y: auto; min-width: 220px;
+  padding: 10px; border-radius: 12px; background: rgba(8, 8, 10, .94); box-shadow: 0 12px 40px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.scape-room-index ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.scape-room-index button {
+  display: flex; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none;
+  color: #b9bac2; font-size: 15px; text-align: left; cursor: pointer;
+}
+.scape-room-index button span { color: #55565e; font-variant-numeric: tabular-nums; }
+.scape-room-index button:is(:hover, :focus-visible) { background: rgba(255, 255, 255, .06); color: #ececef; outline: none; }
+.scape-room-index button[aria-current] { color: #ececef; }
+.scape-room-overview {
+  position: absolute; inset: 0; z-index: 4; overflow-y: auto; display: grid; align-content: center;
+  background: rgba(2, 2, 3, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.scape-room-overview ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; margin: 0; padding: 48px; list-style: none; }
+.scape-room-overview button { display: grid; gap: 8px; justify-items: start; padding: 0; border: 0; background: none; color: #b9bac2; cursor: pointer; text-align: left; }
+.scape-room-overview-page {
+  position: relative; display: block; overflow: hidden; border-radius: 6px; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 30px rgba(0, 0, 0, .5); transition: box-shadow .2s, transform .2s;
+}
+.scape-room-overview button:is(:hover, :focus-visible) .scape-room-overview-page { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(255, 255, 255, .3), 0 14px 36px rgba(0, 0, 0, .6); }
+.scape-room-overview button[aria-current] .scape-room-overview-page { box-shadow: 0 0 0 2px #ececef, 0 10px 30px rgba(0, 0, 0, .5); }
+.scape-room-overview button:focus-visible { outline: none; }
+.scape-room-overview-name { font-size: 14px; color: #ececef; }
+.scape-room-overview-count { margin-top: -6px; font-size: 12px; color: #6c6d76; }
+@media (prefers-reduced-motion: reduce) { .scape-room-chapters button, .scape-room-overview-page { transition: none; } }

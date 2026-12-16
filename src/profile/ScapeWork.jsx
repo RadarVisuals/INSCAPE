@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import ImageArtwork, { artworkFittedRectangle } from '../studio/image/ImageArtwork.jsx';
+import ImageArtwork from '../studio/image/ImageArtwork.jsx';
+import { artworkFittedRectangle } from '../studio/image/artworkFit.js';
 
 // One work from a cell, whole and as large as the screen allows, over the room.
 export default function ScapeWork({ record, trigger, onClose }) {

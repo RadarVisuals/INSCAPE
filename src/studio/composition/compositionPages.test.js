@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
 import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
-  deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, setCompositionPagesBento, compositionRoom, validCompositionRoom, ROOM_DEFAULTS } from './compositionPages.js';
+  deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, setCompositionPagesBento, compositionRoom, validCompositionRoom, ROOM_DEFAULTS,
+  addCompositionChapter, compositionChapters, chapterOfPage, CHAPTER_PAGE_LIMIT } from './compositionPages.js';
 import { setCompositionBentoSettings, setCompositionCellDepth, setCompositionCellOpens } from './compositionBento.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { swapCompositionBentoCells } from './compositionBentoGrid.js';
@@ -141,4 +142,26 @@ test('changing the gap refits every page, not only the one in view', () => {
   const gapped = setCompositionPagesBento(value, view => setCompositionBentoSettings(view, { gap: 40 }));
   assert.ok(validCompositionArtwork(gapped));
   for (const index of [0, 1]) assert.notDeepEqual(gapped.pages[index].placements, value.pages[index].placements);
+});
+
+test('pages read in chapters: a named page starts one, and each chapter holds at most twelve pages', () => {
+  let value = addCompositionPage(starter(), 0, { pageId: ids.page(2), cellId: ids.cell(8) });
+  value = addCompositionChapter(value, 0, 'Wolkenstad', { pageId: ids.page(3), cellId: ids.cell(9) });
+  assert.ok(validCompositionArtwork(value));
+  assert.deepEqual(compositionChapters(value.pages).map(({ start, end, name }) => [start, end, name]), [[0, 1, ''], [2, 2, 'Wolkenstad']]);
+  assert.equal(chapterOfPage(compositionChapters(value.pages), 1), 0);
+  // A chapter after the first one starts after its last page.
+  const third = addCompositionChapter(value, 0, '', { pageId: ids.page(4), cellId: ids.cell(7) });
+  assert.deepEqual(third.pages.map(page => page.chapter), [undefined, undefined, 'Chapter 3', 'Wolkenstad']);
+  // Removing the page that starts a chapter keeps the chapter: the next page starts it.
+  const longer = duplicateCompositionPage(value, 2, ids.page(5));
+  assert.equal(deleteCompositionPage(longer, 2).pages[2].chapter, 'Wolkenstad');
+  // A full chapter takes no more pages, but a new chapter can always start.
+  let full = value;
+  for (let n = 1; n < CHAPTER_PAGE_LIMIT; n += 1) full = duplicateCompositionPage(full, 2, `page:full-${n}`);
+  assert.ok(validCompositionArtwork(full));
+  assert.throws(() => duplicateCompositionPage(full, 5, 'page:one-too-many'), /at most 12 pages/);
+  assert.throws(() => setCompositionPageSettings(full, 2, { chapter: null }), /at most 12 pages/);
+  assert.ok(validCompositionArtwork(addCompositionChapter(full, 5, 'Next', { pageId: 'page:next', cellId: ids.cell(6) })));
+  assert.equal(validCompositionArtwork({ ...full, pages: full.pages.map(page => ({ ...page, chapter: undefined })).map(({ chapter: _c, ...page }) => page) }), false);
 });

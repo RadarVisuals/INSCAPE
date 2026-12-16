@@ -21,6 +21,8 @@ import { profileTileInk } from './profileTileInk.js';
 import CellCaption from './CellCaption.jsx';
 import PageTexture from './PageTexture.jsx';
 import { useCompositionRoom, cellDepth } from './compositionMorph.js';
+import { compositionDetails } from './compositionExplore.js';
+import CompositionCellExplorer from './CompositionCellExplorer.jsx';
 import './compositionDocument.css';
 
 const FIT_MINIMUM_WIDTH = 640;
@@ -130,6 +132,20 @@ export default function CompositionDocumentCanvas({
   const records = useMemo(() => new Map([...composition.imageModules, ...composition.texts, ...composition.shapes]
     .map(item => [item.id, item])), [composition]);
   const record = id => records.get(id);
+  // A work explored in its cell, and the cells on this page that show a
+  // detail of it: a click on one turns the explored work to that detail.
+  const details = useMemo(() => {
+    if (!interactive || !layout || !composition.cells.some(cell => cell.opens === 'explore')) return new Map();
+    const works = new Map(layout.cells.flatMap(cell => {
+      const id = cell.members.find(member => records.get(member)?.artwork && layout.windows[member]);
+      if (!id) return [];
+      const anchor = compositionMemberAnchor(cell, [id]);
+      return [[cell.id, { artwork: records.get(id).artwork, window: layout.windows[id], alignment: anchor?.members.length === 1 ? anchor : undefined }]];
+    }));
+    return compositionDetails(layout.cells, works);
+  }, [interactive, layout, composition.cells, records]);
+  const [turns, setTurns] = useState({});
+  const turnTo = (detail, cell) => setTurns(previous => ({ ...previous, [detail.explorer]: { camera: detail.camera, from: cell.id, at: performance.now() } }));
   // The work a details cell describes: what its source cell shows now, or
   // is swiping to.
   const describedWork = cell => {
@@ -252,7 +268,11 @@ export default function CompositionDocumentCanvas({
                   <NftDetailsCard asset={describedWork(cell)} font={composition.font}
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} /></div></div>}
             </section>
-            {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
+            {interactive && cell.opens === 'explore' && ids.length > 0
+              ? <CompositionCellExplorer key={morph?.key} size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
+                zIndex={Math.min(...ids.map(id => layerOrder.get(id)))} label={record(ids.find(id => id.startsWith('image:')))?.artwork?.asset.name || 'The work'}
+                request={turns[cell.id]}>{ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}</CompositionCellExplorer>
+              : ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
               <span aria-hidden="true" className="composition-swipe-glow" data-advance={cell.swipeDirection || 'left'}
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
@@ -271,7 +291,10 @@ export default function CompositionDocumentCanvas({
               onClick={event => { event.stopPropagation(); setReading({ owner: composition, cell: paintScale === 1 ? cell : worldCells.get(cell.id), ids, source: event.currentTarget }); }}>
               <span className="composition-read-dots" aria-hidden="true"><span /><span /><span /></span>
             </button>}
-            {interactive && cell.opens && room?.onCellOpen && <button type="button" className="composition-cell-open"
+            {details.has(cell.id) && <button type="button" className="composition-cell-open" data-detail
+              aria-label="Show this detail in the work" style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }}
+              onClick={() => turnTo(details.get(cell.id), cell)} />}
+            {interactive && cell.opens && cell.opens !== 'explore' && room?.onCellOpen && <button type="button" className="composition-cell-open"
               aria-label={room.describeOpen(cell)}
               style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} onClick={event => room.onCellOpen(cell, event.currentTarget)} />}
             {morph ? <morph.m.span aria-hidden="true" className="composition-morph-shade" variants={morph.shade} custom={{ depth }}
