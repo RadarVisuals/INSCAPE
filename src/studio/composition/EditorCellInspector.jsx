@@ -64,7 +64,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails()
-          : event.target.value === 'strips' ? run('showStrips', [cell.id])
+          : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
             : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
         <option value="strips">Works as strips</option>
@@ -80,8 +80,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         {!sources.some(item => item.id === cell.details) && <option value={cell.details}>Choose a cell</option>}
         {sources.map(item => <option key={item.id} value={item.id}>{cellName(item.id)}</option>)}
       </select></div>, 'Work details', true)}
-    {cell.strips && <p className="space-inspector-muted">Every work in this cell shows as a thin strip. Visitors point at one to open it,
-      and click it to show its details in a Work details cell.</p>}
+    {cell.strips && <p className="space-inspector-muted">Every work in this cell shows as a thin strip. Visitors point at one to open it;
+      the small info mark on it lays its details over the strips.</p>}
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}

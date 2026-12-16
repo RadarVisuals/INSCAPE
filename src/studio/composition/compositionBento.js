@@ -7,8 +7,6 @@ import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProf
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { inferredCellGap, partitionDividers } from './compositionPartition.js';
 import { pushCompositionCellFrames, containCompositionFrames } from './compositionCellPush.js';
-import { setCompositionCellStrips, setCompositionCellDetails } from './nftDetails.js';
-import { isStarterLinkTile } from './compositionStarters.js';
 
 export function compositionBentoSettings(value) {
   const area = canvasArea(value.canvas), frames = value.cells.map(cell => compositionModuleWindow(value, cell.id));
@@ -259,29 +257,3 @@ export function setCompositionCellMemberAnchor(value, id, members, placement) {
   return next;
 }
 
-// One action for a showcase: the cell shows its works as strips, and the
-// nearest empty cell, if there is one, shows the details of the strip a
-// visitor picks. A cell already following it is left as it is.
-export function showCompositionCellStrips(value, id) {
-  let next = setCompositionCellStrips(value, id, true);
-  if (next.cells.some(cell => cell.details === id)) return next;
-  const frame = compositionModuleWindow(next, id);
-  const centre = r => [r.left + r.width / 2, r.top + r.height / 2];
-  const [x, y] = centre(frame);
-  // A details cell that follows no real showcase (a cell without strips, or
-  // strips with a single work, set up before) moves over to these strips;
-  // otherwise the nearest empty cell becomes one.
-  const showcase = cell => cell?.strips && cell.members.filter(member => member.startsWith('image:')).length > 1;
-  const stray = next.cells.filter(cell => cell.details && cell.id !== id
-    && !showcase(next.cells.find(item => item.id === cell.details)));
-  const empty = stray.length ? stray : next.cells.filter(cell => cell.id !== id && !cell.members.length && !cell.tile && !cell.details
-    && !cell.strips && !cell.content && !cell.href
-    // A starter's link tile waits for a link, not for details.
-    && !isStarterLinkTile(next.shapes?.find(shape => shape.id === cell.id)?.name));
-  const nearest = empty.map(cell => {
-    const [cx, cy] = centre(compositionModuleWindow(next, cell.id));
-    return { cell, distance: Math.hypot(cx - x, cy - y) };
-  }).sort((a, b) => a.distance - b.distance)[0]?.cell;
-  if (nearest) next = setCompositionCellDetails(next, nearest.id, id);
-  return next;
-}
