@@ -97,7 +97,7 @@ One JSON file per profile, on IPFS, referenced from the profile key
   `layers` (every part once, with `type` `text`, `image` or `shape`;
   the order is the layer order), and optionally `companions`,
   `canvasGroups`, `cameraPoints`. A bento cell is stored as `cell` in its shape.
-- `articles`: the published Writing articles.
+- `articles`: the published Writing articles. A text layer that shows one names it (`article`: its id) instead of repeating its words in `body`.
 
 Inscape works internally with a different shape (the way the editor stores
 its data). `src/publication/domain/profileDocumentFormat.js` translates in

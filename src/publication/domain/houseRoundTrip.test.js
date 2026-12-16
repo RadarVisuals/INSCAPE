@@ -34,7 +34,7 @@ function artwork(n) {
 }
 function longArticle(title) {
   const words = 'the thread bends where the light surfaces and the hand returns to the loom '.split(' ');
-  const paragraphs = [];
+  const paragraphs = [title];
   let text = '';
   for (let i = 0; i < WORDS; i++) { text += words[i % words.length] + ' '; if (i % 120 === 119) { paragraphs.push(text.trim()); text = ''; } }
   return { documentType: 'INSCAPEArticle', version: 1, title, font: 'literata',
@@ -90,6 +90,12 @@ test('a house of chapters survives publish -> file -> visitor pages -> Studio re
   const document = buildCompositionPublication({ candidates, selectedIds: [candidates[0].id], includeShared: true, articles: writing, exportedAt: '2026-12-03T19:30:00.000Z' });
   const text = canonicalSerializeProfileDocument(document);
   assert.equal(validateProfileDocument(document).size, new TextEncoder().encode(text).byteLength, 'the size limit measures the file');
+
+  // Each placed article's words are in the file once: its texts name the article.
+  const file = JSON.parse(text);
+  const placed = file.compositions.flatMap(scape => scape.layers).filter(layer => layer.type === 'text' && layer.article);
+  assert.deepEqual(placed.map(layer => layer.article).sort(), ['article:a0', 'article:a1']);
+  for (const entry of file.articles) assert.equal(text.split(JSON.stringify(entry.body)).length - 1, 1, entry.title + ' is stored once');
 
   // Visitor: the file reads back exactly, and every page opens.
   const read = parseProfileDocumentJson(text);

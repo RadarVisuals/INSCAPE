@@ -5,7 +5,8 @@ import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFIL
 // The published file (`inscape.profile`, version 1) and the app's working form
 // of a publication are different shapes. Inscape works with the flat records
 // the editor uses (plan + content per module, assets inline); the file stores
-// every module once as a layer and every NFT once in `assets`.
+// every module once as a layer, every NFT once in `assets` and every Writing
+// article's words once in `articles`.
 //
 //   encodeProfileDocument(working) -> file
 //   decodeProfileDocument(file)    -> working
@@ -84,6 +85,36 @@ function assetResolver(assets) {
   };
 }
 
+// -------------------------------------------------------- article bodies ---
+// A text that shows a published Writing article names the article instead of
+// repeating its words. Reading gives each such text its own copy again, so a
+// small file could unfold into a very large one; the copies have a budget far
+// above any real house (forty full-length articles).
+const ARTICLE_COPIES_BUDGET = 8 * 1024 * 1024;
+
+function articleBodies(entries) {
+  const byId = new Map(entries.map(entry => [entry.id, JSON.stringify(entry.body)]));
+  let copied = 0;
+  const spend = words => {
+    copied += words.length;
+    if (copied > ARTICLE_COPIES_BUDGET) fail('This publication repeats its articles too many times.');
+  };
+  return {
+    reference(body) {
+      const words = JSON.stringify(body);
+      const id = [...byId.keys()].find(key => byId.get(key) === words);
+      if (id !== undefined) spend(words);
+      return id;
+    },
+    resolve(id) {
+      if (!byId.has(id)) fail('A text refers to an unknown article.');
+      const words = byId.get(id);
+      spend(words);
+      return JSON.parse(words);
+    },
+  };
+}
+
 // ---------------------------------------------------------------- canvas ---
 function encodeCanvas(content) {
   const canvas = {};
@@ -156,7 +187,7 @@ function decodeCell(id, cell, links) {
 
 // ---------------------------------------------------------------- layers ---
 const SHAPE_KEYS = ['name', 'color', 'opacity', 'grain', 'outline', 'blur', 'grid', 'texture'];
-function encodeLayer(id, content, assets, links) {
+function encodeLayer(id, content, assets, links, bodies) {
   const find = key => content[key].find(item => item.id === id);
   const placement = key => content.canvas[key]?.find(item => item.id === id) || fail(`Layer ${id} has no place on the canvas.`);
   const text = find('texts');
@@ -165,8 +196,10 @@ function encodeLayer(id, content, assets, links) {
     const { title, font, content: body, appearance } = text.article;
     // `frame` is the place of a layer in the file, so the text's own frame switch is `framed`.
     const style = appearance && (({ frame: framed, ...rest }) => ({ ...clone(rest), ...(has(appearance, 'frame') && { framed }) }))(appearance);
+    const article = bodies.reference(body);
+    const words = article === undefined ? { body: clone(body) } : { article };
     return { id, type: 'text', open: placed.open, frame: rect(placed.frame),
-      title, font, body: clone(body), ...(style && { style }) };
+      title, font, ...words, ...(style && { style }) };
   }
   const image = find('imageModules');
   if (image) {
@@ -185,15 +218,17 @@ function encodeLayer(id, content, assets, links) {
   }
   return fail(`Layer ${id} does not exist.`);
 }
-function decodeLayer(layer, content, assets, cells, links) {
+function decodeLayer(layer, content, assets, cells, links, bodies) {
   object(layer, 'layer');
   const { id, type, open, frame: box } = layer;
   if (typeof id !== 'string') fail('A layer needs an id.');
   if (type === 'text') {
-    if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
+    if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font'])) fail(`Missing field in text ${id}.`);
+    if (has(layer, 'body') === has(layer, 'article')) fail(`Text ${id} needs either its words or an article.`);
+    const body = has(layer, 'article') ? bodies.resolve(layer.article) : clone(layer.body);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
     content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font,
-      content: clone(layer.body), ...(appearance && { appearance }) } });
+      content: body, ...(appearance && { appearance }) } });
     content.canvas.texts.push({ id, open, frame: frame(box) });
   } else if (type === 'image') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
@@ -210,10 +245,10 @@ function decodeLayer(layer, content, assets, cells, links) {
 }
 
 // ---------------------------------------------------------- compositions ---
-function encodeComposition(entry, assets) {
+function encodeComposition(entry, assets, bodies) {
   const content = entry.content;
   const links = content.links || [];
-  const layers = content.artworkLayers.map(id => encodeLayer(id, content, assets, links));
+  const layers = content.artworkLayers.map(id => encodeLayer(id, content, assets, links, bodies));
   return {
     id: entry.id, name: entry.name, introduction: entry.introduction, thumbnailCrop: clone(entry.thumbnailCrop),
     canvas: encodeCanvas(content), layers,
@@ -226,13 +261,13 @@ function encodeComposition(entry, assets) {
       ...(content.cameraPoints.tour && { tour: { travel: content.cameraPoints.tour.travel, pause: content.cameraPoints.tour.pause } }) } }),
   };
 }
-function decodeComposition(scape, assets) {
+function decodeComposition(scape, assets, bodies) {
   object(scape, 'composition');
   if (!requires(scape, ['id', 'name', 'introduction', 'thumbnailCrop', 'canvas', 'layers'])) fail('Missing field in a scape.');
   const content = { canvas: { texts: [], imageModules: [], shapes: [] }, texts: [], imageModules: [], shapes: [] };
   decodeCanvas(scape.canvas, content);
   const cells = [], links = [];
-  for (const layer of list(scape.layers, 'layers')) decodeLayer(layer, content, assets, cells, links);
+  for (const layer of list(scape.layers, 'layers')) decodeLayer(layer, content, assets, cells, links, bodies);
   content.artworkLayers = scape.layers.map(layer => layer.id);
   content.cells = cells.sort((a, b) => a.order - b.order).map(item => item.cell);
   if (links.length) content.links = links;
@@ -262,7 +297,9 @@ export function encodeProfileDocument(document) {
   const avatar = { mode: identity.avatar.mode, asset: assets.reference(identity.avatar.asset), shape: identity.avatar.shape };
   const companions = document.companions?.map(item => ({ id: item.id, kind: 'keeper', ...pick(item, ['name', 'faces', 'size', 'movement', 'swim']),
     asset: assets.reference(item.asset) }));
-  const compositions = document.compositions.map(entry => encodeComposition(entry, assets));
+  const articles = document.articles?.map(encodeArticle);
+  const bodies = articleBodies(articles ?? []);
+  const compositions = document.compositions.map(entry => encodeComposition(entry, assets, bodies));
   const { address: _address, ...cachedIdentity } = document.profile.cachedIdentity;
   return {
     type: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, revision: document.revision,
@@ -272,7 +309,7 @@ export function encodeProfileDocument(document) {
     assets: assets.list(),
     ...(companions && { companions }),
     compositions,
-    ...(document.articles && { articles: document.articles.map(encodeArticle) }),
+    ...(articles && { articles }),
   };
 }
 
@@ -286,6 +323,8 @@ export function decodeProfileDocument(file) {
   const address = object(file.profile, 'profile').address;
   const assets = assetResolver(file.assets);
   const identity = object(file.identityPresentation, 'identityPresentation');
+  const articles = file.articles && list(file.articles, 'articles').map(decodeArticle);
+  const bodies = articleBodies(file.articles ?? []);
   const document = {
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, documentId: `profile:${address}`,
     revision: file.revision, createdAt: file.createdAt, exportedAt: file.publishedAt, network: { ...PROFILE_DOCUMENT_NETWORK },
@@ -295,8 +334,8 @@ export function decodeProfileDocument(file) {
       if (kind !== 'keeper') fail(`Unknown companion kind ${String(kind)}.`);
       return { ...clone(item), asset: assets.resolve(asset ?? null) };
     }) }),
-    compositions: list(file.compositions, 'compositions').map(scape => decodeComposition(scape, assets)),
-    ...(file.articles && { articles: list(file.articles, 'articles').map(decodeArticle) }),
+    compositions: list(file.compositions, 'compositions').map(scape => decodeComposition(scape, assets, bodies)),
+    ...(articles && { articles }),
   };
   if (assets.unused().length) fail('The publication lists works that it does not use.');
   return document;

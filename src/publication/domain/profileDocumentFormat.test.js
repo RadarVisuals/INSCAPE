@@ -151,3 +151,31 @@ test('a small file cannot unfold into a large one while it is read', () => {
   target.layers.push(...Array.from({ length: 1000 }, (_, index) => ({ ...structuredClone(image), id: 'image:copy' + index })));
   assert.throws(() => decodeProfileDocument(many), /describes its works too many times/);
 });
+
+test('a text that shows a published article names it instead of repeating its words', () => {
+  const document = publication();
+  const story = document.compositions.find(item => item.id === 'composition:main').content.texts[0];
+  story.article.content = structuredClone(document.articles[0].article.content);
+  const text = canonicalSerializeProfileDocument(document);
+  const layer = JSON.parse(text).compositions.flatMap(scape => scape.layers).find(item => item.id === story.id);
+  assert.equal(layer.article, 'article:bend');
+  assert.equal(Object.hasOwn(layer, 'body'), false);
+  assert.deepEqual(parseProfileDocumentJson(text), document);
+});
+
+test('a text cannot name an unknown article or unfold one article too many times', () => {
+  const file = encodeProfileDocument(publication());
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  const story = main.layers.find(layer => layer.type === 'text');
+  const unknown = structuredClone(file);
+  const lost = unknown.compositions.find(item => item.id === 'composition:main').layers.find(layer => layer.id === story.id);
+  delete lost.body;
+  lost.article = 'article:missing';
+  assert.throws(() => decodeProfileDocument(unknown), /unknown article/);
+  const many = structuredClone(file);
+  many.articles[0].body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'w'.repeat(190_000) }] }] };
+  const { body: _body, ...named } = { ...story, article: 'article:bend' };
+  many.compositions.find(item => item.id === 'composition:main').layers
+    .push(...Array.from({ length: 50 }, (_, index) => ({ ...structuredClone(named), id: 'text:copy' + index })));
+  assert.throws(() => decodeProfileDocument(many), /repeats its articles too many times/);
+});
