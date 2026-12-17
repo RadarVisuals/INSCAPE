@@ -8,8 +8,8 @@ export const STUDIO_REVIEW_PROFILE = '0x1111111111111111111111111111111111111111
 const REVISION = '226945490a3598b99ddb654f0b15c230348f866e';
 const RAW_ROOT = `https://raw.githubusercontent.com/RadarVisuals/INSCAPE/${REVISION}/public`;
 
-export const fixtureAsset = ({ token, name, source, width, height, collectionName = 'INSCAPE STUDIES', owned = false, created = false }) => {
-  const url = source.startsWith('https://') ? source : `${RAW_ROOT}${source}`;
+export const fixtureAsset = ({ token, name, source, width, height, collectionName = 'INSCAPE STUDIES', owned = false, created = false, attributes = [] }) => {
+  const url = /^(?:https:|data:)/u.test(source) ? source : `${RAW_ROOT}${source}`;
   const contractAddress = `0x${String(token).repeat(40)}`;
   const tokenId = `0x0${token}`;
   const id = `42:${contractAddress}:${tokenId}`;
@@ -40,9 +40,31 @@ export const fixtureAsset = ({ token, name, source, width, height, collectionNam
     created,
     creators: [{ address: STUDIO_REVIEW_PROFILE, name: 'RADAR VISUALS' }],
     fieldProvenance: { creators: { source: 'LUKSO INDEXER / LSP4 CREATORS', scope: 'tokenId' } },
-    attributes: [],
+    attributes,
   });
 };
+
+// An on-chain pixel grid in the shape Burnt Pix writes: 64 by 64 squares, each
+// a <use> of one rounded square. Made here, so the Studio can be tried with
+// heavy SVG art and Burnt Pix traits without a wallet.
+const hex = value => Math.round(Math.max(0, Math.min(255, value))).toString(16).padStart(2, '0');
+function pixelGrid(seed) {
+  const cells = [];
+  for (let y = 1; y <= 64; y++) for (let x = 1; x <= 64; x++) {
+    const wave = Math.sin(x / (5 + seed) + Math.cos(y / (7 - seed / 2)) * 2.2 + seed) * Math.cos((x - y) / 13);
+    const glow = Math.max(0, wave) ** 1.6;
+    // Like a lightly refined Burnt Pix, dark squares are left out.
+    if (glow < 0.04) continue;
+    const fill = `#${hex(40 + glow * (180 + seed * 20))}${hex(12 + glow * (40 * (seed % 2)))}${hex(30 + glow * (150 - seed * 25))}`;
+    cells.push(`<use href="#p" x="${x * 16}" y="${y * 16}" fill="${fill}"/>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 1025 1025"><rect x="0" y="0" width="1025" height="1025" rx="3" fill="#202020"/><rect id="p" x="-15" y="-15" width="15" height="15" rx="2"/>${cells.join('')}</svg>`;
+  return `data:image/svg+xml;base64,${globalThis.btoa(svg)}`;
+}
+const burntPix = (token, seed, iterations, gas, fees, tips) => fixtureAsset({ token, name: `BURNT PIX ${seed}`,
+  source: pixelGrid(seed), width: 768, height: 768, collectionName: 'BURNT PIX', owned: true,
+  attributes: [{ key: 'Iterations', type: 'number', value: iterations }, { key: 'GasUsed', type: 'string', value: gas },
+    { key: 'FeesBurnt', type: 'string', value: fees }, { key: 'TipsPaid', type: 'string', value: tips }] });
 
 export const STUDIO_REVIEW_ASSETS = Object.freeze([
   fixtureAsset({ token: 1, name: 'ABYSSAL STUDY', source: '/assets/actors/abyssal_eye/full.webp', width: 2000, height: 2000, owned: true, created: true }),
@@ -52,6 +74,9 @@ export const STUDIO_REVIEW_ASSETS = Object.freeze([
   fixtureAsset({ token: 5, name: 'DIGITAL MEMBRANE', source: '/assets/stage/patterns/digitalblob_top.webp', width: 2000, height: 2000, created: true }),
   fixtureAsset({ token: 6, name: 'ZEBRA FIELD', source: '/assets/stage/patterns/zebra_top.webp', width: 1024, height: 1024, created: true }),
   fixtureAsset({ token: 7, name: 'MOON PURPLE', source: '/assets/stage/backdrops/backdrop_moonpurple.webp', width: 4636, height: 2000, collectionName: 'CHROMATIC FIELDS', owned: true, created: true }),
+  burntPix(8, 1, 420000, '5.07B', '515.00mLYX', '107.27µLYX'),
+  burntPix(9, 2, 41493769, '498.21B', '50.66LYX', '10.55mLYX'),
+  burntPix('a', 3, 2870, '34.61M', '3.52mLYX', '0.73µLYX'),
 ]);
 
 export const STUDIO_REVIEW_CATEGORIES = Object.freeze([

@@ -1,5 +1,6 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus } from 'lucide-react';
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus, Link2, X }
+  from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
@@ -12,9 +13,9 @@ import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { CellPositionButton } from './EditorCellPositionControls.jsx';
 import { compositionModuleWindow, compositionModuleSizeReason, isEmptySpace, CAPTION_LIMIT } from './compositionEditorDocument.js';
-import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
+import { compositionBentoDividers, compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { resizeCompositionBentoFrame, compositionCellAt } from './compositionBentoGrid.js';
-import { compositionCellResizableSides } from './compositionCellSizing.js';
+import { compositionCellDivider, compositionCellResizableSides } from './compositionCellSizing.js';
 import { createCompositionCellGesture } from './compositionCellGesture.js';
 import { BENTO_EDGES } from './compositionBentoEdge.js';
 import { furthestFitting, succeeds } from './furthestFitting.js';
@@ -33,7 +34,8 @@ import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
-import { describedWork } from './nftDetails.js';
+import { describedWork, stripWorks } from './nftDetails.js';
+import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
 import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
@@ -127,6 +129,67 @@ function CellWorkHint({ composition, cell, positions, onAddWork }) {
       onPointerDown={event => event.stopPropagation()}>{page}+ Add a work</button>
   </span>;
 }
+// While the camera glides or is dragged, the space moves without React
+// drawing again. Layers placed from the camera follow it in one transform
+// until it settles and they are placed afresh. Gives the refs to put on
+// the layers that follow.
+function useCameraFollow() {
+  const { scale, offset, subscribeCameraPaint } = useSpaceCamera();
+  const first = useRef(null), second = useRef(null);
+  useLayoutEffect(() => {
+    const nodes = [first.current, second.current].filter(Boolean);
+    nodes.forEach(node => node.style.removeProperty('transform'));
+    return subscribeCameraPaint(next => {
+      const ratio = next.scale / scale;
+      const x = next.offset.x - offset.x * ratio;
+      const y = next.offset.y - offset.y * ratio;
+      const transform = `translate(${x}px, ${y}px) scale(${ratio})`;
+      nodes.forEach(node => { node.style.transform = transform; });
+    });
+  }, [scale, offset.x, offset.y, subscribeCameraPaint]);
+  return [first, second];
+}
+// The profile card's own turn button, drawn over the card in the editor so
+// the maker can see the back too. It sits and scales exactly like the
+// card's button on the published page.
+function CardTurnButton({ frame, scale, ink, back, onTurn }) {
+  const shortest = Math.min(frame.width, frame.height);
+  const style = {
+    width: 30 * scale,
+    height: 30 * scale,
+    right: Math.max(8, shortest * .03) * scale,
+    bottom: (Math.max(10, shortest * .04) - 4) * scale,
+    '--turn-icon': `${16 * scale}px`,
+    '--turn-ink': ink,
+  };
+  const label = back ? 'Show the front of the card' : 'Show the back of the card';
+  return <button type="button" className="composition-bento-card-turn" style={style}
+    aria-pressed={back} aria-label={label} title={label}
+    onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}
+    onClick={onTurn}>
+    {back ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+  </button>;
+}
+// Every line two cells share, where the pointer can take it and drag it
+// without selecting a cell first: its place in the gap, its length, and the
+// cell whose edge it is.
+function sharedLines(composition) {
+  return compositionBentoDividers(composition).flatMap(divider => {
+    const side = divider.axis === 'x' ? 'e' : 's';
+    const owner = divider.before.find(id => compositionCellDivider(composition, id, side)?.id === divider.id);
+    const frames = [...divider.before, ...divider.after].map(id => compositionModuleWindow(composition, id)).filter(Boolean);
+    if (!owner || !frames.length) return [];
+    const [start, size, across, length] = divider.axis === 'x'
+      ? ['left', 'width', 'top', 'height'] : ['top', 'height', 'left', 'width'];
+    const ends = divider.before.map(id => compositionModuleWindow(composition, id)).filter(Boolean)
+      .map(frame => frame[start] + frame[size]);
+    const from = Math.min(...frames.map(frame => frame[across]));
+    const to = Math.max(...frames.map(frame => frame[across] + frame[length]));
+    return [{ id: divider.id, axis: divider.axis, owner, edge: side,
+      at: (Math.max(...ends) + divider.position) / 2, from, to }];
+  });
+}
+const SHARED_LINE_REACH = 10; // Screen pixels the pointer can grab a line by.
 function CellFillAction({ id }) {
   const view = useSpaceView();
   useSyncExternalStore(view.subscribeTools, view.toolsSnapshot);
@@ -175,6 +238,8 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Like a frame in Figma: the Grid shows its edge, size and handles only once
   // its name is clicked. Selecting artwork, clicking elsewhere or Esc lets go.
   const [frameSelected, setFrameSelected] = useState(false);
+  // The strip picked in each strips cell, so its details cell follows it here too.
+  const [stripPicks, setStripPicks] = useState({}), stripPress = useRef(null);
   const hasSelection = view.selection.length > 0;
   useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
   useEffect(() => {
@@ -184,6 +249,14 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', escape);
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', escape); };
   }, [frameSelected]);
+  const [cardLayer, lineLayer] = useCameraFollow();
+  // Profile cards the maker turned to their back; not saved.
+  const [cardBacks, setCardBacks] = useState(() => new Set());
+  const turnCard = id => setCardBacks(current => {
+    const next = new Set(current);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
   const [neighbourMotion] = useState(createCompositionNeighbourMotion);
   useLayoutEffect(() => { neighbourMotion.paint(); }, [neighbourMotion, view.transforms]);
   useEffect(() => () => neighbourMotion.dispose(), [neighbourMotion]);
@@ -244,7 +317,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     const nodes = [...neighbourIds.map(id => view.entries.get(id)), ...overlays];
     neighbourMotion.capture(nodes, matchMedia('(prefers-reduced-motion: reduce)').matches);
   };
-  const start = (event, cellId, edge) => {
+  // `keepSelection`: a shared line taken between two cells resizes them
+  // without selecting either.
+  const start = (event, cellId, edge, keepSelection = false) => {
     if (event.button !== 0 || disabled || camera.locked || gestures.isActive() || preview.current) return;
     event.preventDefault(); event.stopPropagation();
     perform(() => {
@@ -265,7 +340,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         : cellId && createCompositionCellGesture(origin, cellId, edge, scale, gridSpacing,
           { x: (event.clientX - offset.x) / scale, y: (event.clientY - offset.y) / scale });
       let moved = false, accepted = false, unlock, proposal;
-      if (cellId) { context.leaveCell(false); if (!drawing) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
+      if (cellId) { context.leaveCell(false); if (!drawing && !keepSelection) view.selectLayers(cluster.length > 1 ? cluster : [cellId], false, block?.id === view.editingBlockId ? block?.id : null); setDragging({ id: cellId }); }
       target.focus({ preventScroll: true }); gestureHost.current = target;
       const started = gestures.beginResize(event, {
         beforeTransforms: previous,
@@ -384,6 +459,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
   const settings = compositionBentoSettings(composition);
+  const lines = useMemo(() => sharedLines(composition), [composition]);
   const lineFrames = useMemo(() => cells.filter(cell => canvas.shapes?.find(item => item.id === cell.id)?.open)
     .map(cell => compositionModuleWindow(painted, cell.id)), [cells, canvas, painted]);
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
@@ -409,51 +485,63 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
-        const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
-        const r = transform?.frame || compositionModuleWindow(composition, cell.id);
-        const frame = project(r), factor = transform?.scale ?? 1;
-        const shape = composition.shapes.find(item => item.id === cell.id);
-        const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
-        const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
-        // A card over the cell covers every screen pixel the cell touches, so
-        // no sliver of the cell's own fill shows beside it. Its content stays
-        // exactly on the cell.
-        const cover = coverPixels(left, top, frame.width * factor, frame.height * factor);
-        const inset = { left: left - cover.left, top: top - cover.top };
-        return <Fragment key={cell.id}>
-          {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
-            {/* Laid out at the tile's own size and scaled to the zoom, so zooming
-                never changes what the tile shows. */}
-            <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
-              transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
-              <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
-                identityPresentation={composition.identityPresentation} font={composition.font}
-                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
-                tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
-                overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>
-            </div>
-          </div>}
-          {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
-            <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
-              transform: `scale(${view.scale * factor})` }}>
-              <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions)} font={composition.font}
-                ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
-            </div>
-          </div>}
-          <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
-            style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
-          <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
-            shape={shape} page={context.paintedAppearance?.backgroundColor || composition.backgroundColor}
-            font={composition.font} size={Math.max(11, 14 * view.scale * factor)}
-            style={{ left, top, width: frame.width * factor, height: frame.height * factor,
-              borderRadius: (cell.radius || 0) * view.scale * factor }} />
-        </Fragment>;
-      })}
+      <div ref={cardLayer} className="composition-camera-follow">
+        {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
+          const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
+          const r = transform?.frame || compositionModuleWindow(composition, cell.id);
+          const frame = project(r), factor = transform?.scale ?? 1;
+          const shape = composition.shapes.find(item => item.id === cell.id);
+          const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
+          const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
+          // A card over the cell covers every screen pixel the cell touches, so
+          // no sliver of the cell's own fill shows beside it. Its content stays
+          // exactly on the cell.
+          const cover = coverPixels(left, top, frame.width * factor, frame.height * factor);
+          const inset = { left: left - cover.left, top: top - cover.top };
+          return <Fragment key={cell.id}>
+            {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+              {/* Laid out at the tile's own size and scaled to the zoom, so zooming
+                  never changes what the tile shows. */}
+              <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
+                transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
+                <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
+                  identityPresentation={composition.identityPresentation} font={composition.font}
+                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
+                  tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
+                  overPicture={cell.members.some(id => id.startsWith('image:'))}
+                  showBack={cell.tile === 'profile' ? cardBacks.has(cell.id) : undefined} /></Suspense>
+              </div>
+            </div>}
+            {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+              <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
+                transform: `scale(${view.scale * factor})` }}>
+                <CompositionStrips works={stripWorks(composition, cell)} width={r.width} height={r.height}
+                  picked={stripPicks[cell.id] ?? null} />
+              </div>
+            </div>}
+            {cell.details && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+              <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
+                transform: `scale(${view.scale * factor})` }}>
+                <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions, null, stripPicks)} font={composition.font}
+                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
+              </div>
+            </div>}
+            <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
+              style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
+            <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
+              shape={shape} page={context.paintedAppearance?.backgroundColor || composition.backgroundColor}
+              font={composition.font} size={Math.max(11, 14 * view.scale * factor)}
+              style={{ left, top, width: frame.width * factor, height: frame.height * factor,
+                borderRadius: (cell.radius || 0) * view.scale * factor }} />
+          </Fragment>;
+        })}
+      </div>
     </div>
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      <CompositionInnerLines frames={lineFrames} gap={preview.current?.next.bento?.gap ?? settings.gap}
-        appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
+      <div ref={lineLayer} className="composition-camera-follow">
+        <CompositionInnerLines frames={lineFrames} gap={preview.current?.next.bento?.gap ?? settings.gap}
+          appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
+      </div>
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
       style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(context.paintedAppearance?.backgroundColor || composition.backgroundColor) }}>
@@ -467,7 +555,16 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           title="Drag onto another cell to swap places, or beside the Grid to make it a whole column or row. Alt+Arrow swaps with the neighbouring cell."
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
           onPointerDown={event => {
-            if (event.target === event.currentTarget) start(event, cell.id);
+            if (event.target !== event.currentTarget) return;
+            stripPress.current = cell.strips ? { id: cell.id, x: event.clientX, y: event.clientY } : null;
+            start(event, cell.id);
+          }}
+          onClick={event => {
+            // A click (not a drag) on a strips cell picks the strip under it.
+            const press = stripPress.current; stripPress.current = null;
+            if (!cell.strips || press?.id !== cell.id || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+            const id = stripAt(event.clientX, event.clientY);
+            if (id) setStripPicks(current => ({ ...current, [cell.id]: id }));
           }}
 
           onDoubleClick={event => { if (event.target !== event.currentTarget || previewing) return;
@@ -488,6 +585,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           }}>
           <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
             onAddWork={blocked || previewing ? undefined : addWork} />
+          {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
+            ink={profileTileInk(composition.shapes.find(item => item.id === cell.id),
+              context.paintedAppearance?.backgroundColor || composition.backgroundColor)}
+            back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"
             className="composition-bento-cell-handle" data-edge={edge}
@@ -502,6 +603,23 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             }} />)}
         </div>;
       })}
+      {/* Stays mounted while its own drag runs: the drag needs the line. */}
+      {view.interactionTool === 'select' && !context.editingCellId && !previewing
+        && lines.map(line => {
+          const along = line.axis === 'x';
+          const centre = line.at * view.scale + (along ? camera.offset.x : camera.offset.y);
+          const thickness = Math.max(SHARED_LINE_REACH, settings.gap * view.scale);
+          const from = line.from * view.scale + (along ? camera.offset.y : camera.offset.x);
+          const length = (line.to - line.from) * view.scale;
+          const style = along
+            ? { left: centre - thickness / 2, top: from, width: thickness, height: length }
+            : { left: from, top: centre - thickness / 2, width: length, height: thickness };
+          return <div key={line.id} className="composition-bento-shared-line" data-axis={line.axis} style={style}
+            data-quiet={dragging || blocked || undefined}
+            role="separator" aria-orientation={along ? 'vertical' : 'horizontal'}
+            title="Drag to resize the cells on both sides. Hold Alt to skip snapping"
+            onPointerDown={event => start(event, line.owner, line.edge, true)} />;
+        })}
       {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <button type="button" className="composition-bento-frame-name"
         data-selected={frameSelected || undefined} aria-pressed={frameSelected} title="Select the Grid to resize it"
         style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
@@ -541,6 +659,12 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                   const id = 'shape:' + crypto.randomUUID();
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
+            {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
+            <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
+              disabled={blocked || previewing || Boolean(selected.slides)}
+              title={selected.slides ? 'A cell with pages cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it, and its info mark shows its details'}
+              onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'cellStrips', selected.strips ? [selected.id, null] : [selected.id, true]))}>
+              <Columns4 aria-hidden="true" />Strips</button>
             <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
               onRemove={index => perform(() => context.removePage(selected.id, index))} />

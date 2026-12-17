@@ -1,6 +1,7 @@
 import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
-import { shownWork } from './nftDetails.js';
+import { shownWork, stripWorks } from './nftDetails.js';
+import CompositionStrips from './CompositionStrips.jsx';
 import { slideCount, slideIndex, slideKey, slideOf, swipeOffset } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -94,6 +95,8 @@ export default function CompositionDocumentCanvas({
   const profileScale = fitted ? 1 : paintScale;
   const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
+  // The work a visitor picked in each strips cell, for its details cell.
+  const [picks, setPicks] = useState({});
   const [readouts, setReadouts] = useState({ owner: null, items: {} });
   // Render measurements belong to this document and are refreshed on size/font
   // changes. They affect this preview only, never authored rectangles or text.
@@ -133,6 +136,10 @@ export default function CompositionDocumentCanvas({
   const describedWork = cell => {
     const source = composition.cells.find(item => item.id === cell.details);
     if (!source) return null;
+    if (source.strips) {
+      const works = stripWorks(composition, source);
+      return (works.find(item => item.id === picks[source.id]) || works[0])?.artwork.asset || null;
+    }
     const page = range?.key === slideKey(source) ? wrapSlide(range.nearest, slideCount(source)) : slideIndex(source, positions);
     return shownWork(composition, source, page);
   };
@@ -179,7 +186,8 @@ export default function CompositionDocumentCanvas({
           const count = slideCount(cell), ahead = wrapSlide(index - active, count);
           return Math.min(ahead, count - ahead) <= 2;
         };
-        const ids = membersByCell.get(cell.id).filter(id => visible(slides.get(id)));
+        // A strips cell paints its works as strips, not where they were placed.
+        const ids = membersByCell.get(cell.id).filter(id => visible(slides.get(id)) && !(cell.strips && id.startsWith('image:')));
         const overflowing = ids.find(id => textReadouts[id]?.overflow);
         const frame = cell.frame;
         const [slideX, slideY] = swipeOffset(cell);
@@ -224,6 +232,10 @@ export default function CompositionDocumentCanvas({
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
                     tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                     overPicture={ids.some(id => id.startsWith('image:'))} /></Suspense></div></div>}
+              {cell.strips && <div className="composition-document-cell-profile">
+                <CompositionStrips works={stripWorks(composition, cell)} width={frame.width} height={frame.height}
+                  picked={picks[cell.id] ?? null}
+                  onPick={interactive ? id => setPicks(current => ({ ...current, [cell.id]: id })) : null} /></div>}
               {cell.details && <div className="composition-document-cell-profile">
                 <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale,
                   height: frame.height / profileScale, transform: `scale(${profileScale})` }}>

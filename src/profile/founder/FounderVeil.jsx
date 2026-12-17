@@ -373,7 +373,7 @@ function startSmoke(canvas, host) {
   const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   let still = Boolean(motion?.matches);
   let frame = 0, visible = true, smoothLean = [0, 0];
-  let drawn = 0, own = null, shape = null, wasTurning = false;
+  let drawn = 0, own = null, shape = null, wasTurning = false, moved = true;
   // The veil's own clock, which runs at the maker's tempo: a new tempo
   // changes the speed from here on, without a jump.
   let clock = Math.random() * 60, last = performance.now();
@@ -390,7 +390,7 @@ function startSmoke(canvas, host) {
       canvas.width = width;
       canvas.height = height;
       gl.viewport(0, 0, width, height);
-      drawn = 0;
+      moved = true;
     }
     const ratio = width / height;
     gl.uniform2f(aspect, Math.max(1, ratio), Math.max(1, 1 / ratio));
@@ -400,9 +400,10 @@ function startSmoke(canvas, host) {
     // While the card turns over its boxes on screen are foreshortened: the
     // shape measured before stays, and is measured afresh once it lies flat.
     const turning = host.hasAttribute('data-turning');
-    if (!own || !turning && (drawn % 20 === 0 || wasTurning)) {
+    if (!own || !turning && (moved || drawn % 20 === 0 || wasTurning)) {
       own = canvas.getBoundingClientRect();
       shape = visibleShape(canvas);
+      moved = false;
     }
     wasTurning = turning;
     drawn += 1;
@@ -463,15 +464,26 @@ function startSmoke(canvas, host) {
   };
   const seen = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    moved = true;
     if (visible && !frame) frame = requestAnimationFrame(draw);
   });
   seen.observe(host);
   const wake = () => { if (!frame && visible) frame = requestAnimationFrame(draw); };
+  // A new size, or a new place or zoom of the card in the editor, is
+  // measured again at once: a still veil would otherwise keep its shape
+  // from before, out of step with the card.
+  const move = () => { moved = true; wake(); };
   // The pointer's lean, a turn of the card and a new size are changes too.
   const changes = new MutationObserver(wake);
   changes.observe(host, { attributes: true, attributeFilter: ['style', 'data-turning'] });
-  const resized = new ResizeObserver(wake);
+  const placed = new MutationObserver(move);
+  const editorFrame = canvas.closest('[data-veil-radius]');
+  for (const node of [editorFrame, editorFrame?.parentElement].filter(Boolean)) {
+    placed.observe(node, { attributes: true, attributeFilter: ['style', 'data-veil-radius'] });
+  }
+  const resized = new ResizeObserver(move);
   resized.observe(canvas);
+  window.addEventListener('resize', move);
   const motionChanged = () => { still = Boolean(motion?.matches); wake(); };
   motion?.addEventListener?.('change', motionChanged);
   frame = requestAnimationFrame(draw);
@@ -518,7 +530,8 @@ function startSmoke(canvas, host) {
     setFeel(value) { feelTarget = value; if (!ready) feel = value; wake(); },
     stop() {
       cancelAnimationFrame(frame);
-      seen.disconnect(); changes.disconnect(); resized.disconnect();
+      seen.disconnect(); changes.disconnect(); placed.disconnect(); resized.disconnect();
+      window.removeEventListener('resize', move);
       motion?.removeEventListener?.('change', motionChanged);
     },
   };

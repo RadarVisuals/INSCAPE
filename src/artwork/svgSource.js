@@ -87,3 +87,21 @@ export async function svgViewportSource(source, { width, height }, signal) {
   svg.setAttribute('preserveAspectRatio', 'none');
   return new XMLSerializer().serializeToString(svg);
 }
+
+// An inline SVG may give only a viewBox and no size of its own (Burnt Pix
+// does); the browser then reports a stand-in size such as 150 px. Its
+// viewBox gives the real shape.
+const SVG_HEAD = 4096;
+export function inlineSvgShape(src) {
+  const match = /^data:image\/svg\+xml(;base64)?(?:;[^,]*)?,/iu.exec(src || '');
+  if (!match) return null;
+  let head = src.slice(match[0].length, match[0].length + SVG_HEAD);
+  try {
+    head = match[1] ? globalThis.atob(head.slice(0, head.length - head.length % 4)) : decodeURIComponent(head);
+  } catch { return null; }
+  const root = /<svg\b[^>]*>/iu.exec(head)?.[0];
+  if (!root || /\swidth\s*=/iu.test(root) && /\sheight\s*=/iu.test(root)) return null;
+  const box = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/iu.exec(root);
+  const width = Number(box?.[1]), height = Number(box?.[2]);
+  return width > 0 && height > 0 ? { width, height } : null;
+}

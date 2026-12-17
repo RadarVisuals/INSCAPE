@@ -10,7 +10,7 @@ import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
-import { setCompositionCellDetails } from './nftDetails.js';
+import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -63,9 +63,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (targetCell && added.length) {
       // A work dropped on a cell from outside it opens a new page when the page
       // showing already holds something, unless it is dropped as a layer.
+      // A strips cell has no pages: every work joins the row.
       const target = next.cells.find(cell => cell.id === targetCell);
       page = slideIndex(target, slidePositions);
-      if (!asLayer && targetCell !== editingCell && added.every(id => id.startsWith('image:')) && showingPageHolds(target, slidePositions)
+      if (!asLayer && !target.strips && targetCell !== editingCell && added.every(id => id.startsWith('image:')) && showingPageHolds(target, slidePositions)
         && next.cells.every(cell => slideKey(cell) !== slideKey(target) || slideCount(cell) < 32)) {
         page = slideCount(target);
         next = editCellSlides(next, targetCell, 'add');
@@ -247,7 +248,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
         cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture,
         cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref,
-        cellDetails: setCompositionCellDetails, cellCaption: setCellCaption,
+        cellDetails: setCompositionCellDetails, cellStrips: setCompositionCellStrips, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));
@@ -259,7 +260,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
-        cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption' };
+        cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });

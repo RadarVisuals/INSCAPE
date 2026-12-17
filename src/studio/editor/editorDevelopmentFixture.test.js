@@ -13,7 +13,7 @@ import {
 test('development workspace opens independent Image layers from the review collection', () => {
   assert.deepEqual(STUDIO_REVIEW_ASSETS.map(({ name }) => name), [
     'ABYSSAL STUDY', 'SKULL REAPER', 'MOUNTAIN SIGNAL I', 'MOUNTAIN SIGNAL II',
-    'DIGITAL MEMBRANE', 'ZEBRA FIELD', 'MOON PURPLE',
+    'DIGITAL MEMBRANE', 'ZEBRA FIELD', 'MOON PURPLE', 'BURNT PIX 1', 'BURNT PIX 2', 'BURNT PIX 3',
   ]);
   assert.equal(STUDIO_REVIEW_ACTIVITY.length, 8);
   assert.deepEqual(STUDIO_REVIEW_CATEGORIES.map(({ id }) => id), ['portfolio', 'field-notes']);

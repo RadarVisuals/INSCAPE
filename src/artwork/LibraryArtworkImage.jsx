@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { svgPreview } from './svgSource.js';
+import { inlineSvgShape, svgPreview } from './svgSource.js';
 
 const VISIBLE_MARGIN = '300px';
 
@@ -13,11 +13,13 @@ const isSvg = (src, fileType) => /^(image\/svg\+xml|svg)$/i.test(fileType || '')
   || /^data:image\/svg\+xml/i.test(src || '') || /\.svg(?:[?#]|$)/i.test(src || '');
 function rasterize(image, src) {
   if (rasters.has(src)) return Promise.resolve(rasters.get(src));
-  const width = image.naturalWidth, height = image.naturalHeight;
-  const scale = Math.min(1, RASTER_MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+  const shape = inlineSvgShape(src) || { width: image.naturalWidth, height: image.naturalHeight };
+  const { width, height } = shape;
+  const scale = RASTER_MAX_SIDE / Math.max(width, height);
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  // Only vector sources are copied, so a small viewBox may grow.
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
   return new Promise(resolve => canvas.toBlob(blob => {
     if (!blob) return resolve(null);

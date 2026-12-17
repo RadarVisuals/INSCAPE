@@ -1,5 +1,5 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
-import { PROFILE_TILE_SIZE, PICTURE_ZOOM, profileTileLayout, profilePicture } from './profileTileLayout.js';
+import { PROFILE_TILE_SIZE, PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard } from './profileTileLayout.js';
 
 const VERTICAL = [
   { value: 'top', label: 'Top' },
@@ -53,7 +53,10 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
     {select('Text', 'alignY', VERTICAL)}
     {select('Align', 'alignX', HORIZONTAL)}
-    {founder && <>
+    {founder && <label className="space-inspector-check">
+      <input type="checkbox" checked={showsFounderCard(layout)} disabled={disabled}
+        onChange={event => set({ founderCard: event.target.checked })} />Founder card</label>}
+    {founder && showsFounderCard(layout) && <>
       {select('Founder background', 'founderLook', FOUNDER_LOOKS)}
       {select('Colours', 'founderColours', FOUNDER_COLOURS)}
       {layout.founderColours === 'custom' && <div className="space-inspector-row"><span>Own colours</span>
