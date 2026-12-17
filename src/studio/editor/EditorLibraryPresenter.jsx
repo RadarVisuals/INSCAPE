@@ -114,22 +114,29 @@ function emptyLibraryLabel(data, workspace, shown) {
   return null;
 }
 
-// A large view mounts its tiles a batch at a time, so opening it never freezes the page.
+// A large view shows its tiles a batch at a time, the next batch as the end
+// comes near. Opening a collection of a thousand works stays light, and so
+// does every click in it, because only the tiles that were reached exist.
 const TILE_BATCH = 90;
 function useTileBatches(assets) {
   const key = assets.length ? assetId(assets[0]) : '';
   const [batches, setBatches] = useState({ key, count: TILE_BATCH });
   const count = batches.key === key ? batches.count : TILE_BATCH;
+  const [end, setEnd] = useState(null);
   useEffect(() => {
-    if (count >= assets.length) return undefined;
-    const timer = setTimeout(() => setBatches({ key, count: count + TILE_BATCH }), 40);
-    return () => clearTimeout(timer);
-  }, [key, count, assets.length]);
-  return assets.length > count ? assets.slice(0, count) : assets;
+    if (!end || count >= assets.length) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setBatches({ key, count: count + TILE_BATCH });
+    }, { rootMargin: '800px' });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [end, key, count, assets.length]);
+  const shown = assets.length > count ? assets.slice(0, count) : assets;
+  return { shown, more: assets.length > count, endRef: setEnd };
 }
 
 function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
-  const assets = useTileBatches(allAssets);
+  const { shown: assets, more, endRef } = useTileBatches(allAssets);
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
@@ -201,7 +208,8 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
           href={resolvePublishedAssetUrl(file.url)} target="_blank" rel="noopener noreferrer" title="Open attachment">
           <span>{libraryFileFormat(file.url, file.fileType)}</span><strong>{libraryFilename(file.url)}</strong></a>) : [])];
   }
-  return <div {...gridProps}>{assets.flatMap(renderAsset)}</div>;
+  return <div {...gridProps}>{assets.flatMap(renderAsset)}
+    {more && <span ref={endRef} className="library-browser-more" aria-hidden="true" />}</div>;
 }
 
 function contextAnchor(event) {
