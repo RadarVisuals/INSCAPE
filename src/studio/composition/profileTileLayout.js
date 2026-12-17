@@ -45,13 +45,17 @@ const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value)
 // How strongly the founder's smoke and its rim light show, 0 to 100.
 // And how it moves: its tempo, the size of its motion and how much it twists.
 export const FOUNDER_LEVELS = ['founderStrength', 'founderEdge', 'founderTempo', 'founderScale', 'founderTwist'];
+// A founder may show a plain card instead: false turns the founder mark and
+// its moving background off. Left out, they show.
+export const showsFounderCard = layout => layout?.founderCard !== false;
 const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 const size = value => Number.isInteger(value) && value >= PROFILE_TILE_SIZE.min && value <= PROFILE_TILE_SIZE.max;
 
 export function isValidProfileTileLayout(value) {
-  return hasAllowedKeys(value, KEYS, ['founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES])
+  return hasAllowedKeys(value, KEYS, ['founderCard', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES])
+    && (!Object.hasOwn(value, 'founderCard') || typeof value.founderCard === 'boolean')
     && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
     && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
     && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))

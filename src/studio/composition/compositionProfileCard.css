@@ -279,6 +279,7 @@
   font-size: calc(clamp(11px, calc(3.6 * var(--u)), 18px) * var(--text-scale, 1)); line-height: 1.5;
 }
 .composition-profile-card .visitor-card-back li + li { margin-top: .35em; }
+.composition-profile-card .visitor-card-back-empty { max-width: 28ch; color: color-mix(in srgb, var(--ink) 55%, transparent); }
 .composition-profile-card .visitor-card-back :is(li > *, p a) {
   display: inline-flex; align-items: center; gap: .55em; color: var(--ink); text-decoration: none; pointer-events: auto;
 }
