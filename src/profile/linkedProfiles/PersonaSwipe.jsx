@@ -203,7 +203,6 @@ function cardStyle(moving, offset) {
   if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 32}%`, '--persona-fade': 0,
     '--persona-tilt': `${moving.direction * 4}deg`, '--persona-depth': 0.92 };
   const lean = Math.abs(offset) / 400;
-  // Solid while it is held: nothing behind it shows through.
-  return { '--persona-shift': `${offset}px`, '--persona-fade': 1,
+  return { '--persona-shift': `${offset}px`, '--persona-fade': 1 - Math.min(lean, 0.25),
     '--persona-tilt': `${offset / 40}deg`, '--persona-depth': 1 - Math.min(lean * 0.2, 0.04) };
 }
