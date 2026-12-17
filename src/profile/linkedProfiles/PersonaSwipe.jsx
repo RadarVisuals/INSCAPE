@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
 import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
@@ -144,11 +144,31 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     dragged.current = false;
   };
 
+  // The whole card moves, its frame and founder veil included, so it reads
+  // as one card leaving and another arriving rather than content sliding
+  // behind a window. In a bento that is the cell around the card.
+  const root = useRef(null);
   const style = cardStyle(moving, offset);
+  const dragging = offset !== 0, entering = moving?.phase === 'enter';
+  useLayoutEffect(() => {
+    const node = root.current?.closest('.composition-document-cell') || root.current;
+    if (!node) return undefined;
+    node.classList.add('persona-swipe-moves');
+    for (const [name, value] of Object.entries(style)) node.style.setProperty(name, value);
+    node.toggleAttribute('data-persona-dragging', dragging);
+    node.toggleAttribute('data-persona-entering', entering);
+    node.toggleAttribute('data-persona-away', Boolean(moving) || dragging);
+    return undefined;
+  });
+  useLayoutEffect(() => () => {
+    const node = root.current?.closest('.composition-document-cell') || root.current;
+    if (!node) return;
+    node.classList.remove('persona-swipe-moves');
+    for (const name of ['--persona-shift', '--persona-fade']) node.style.removeProperty(name);
+    for (const name of ['data-persona-dragging', 'data-persona-entering', 'data-persona-away']) node.removeAttribute(name);
+  }, []);
   const other = shown > 0 ? personas[shown] : null;
-  return <div className="persona-swipe" style={style}
-    data-entering={moving?.phase === 'enter' || undefined}
-    data-dragging={offset !== 0 || undefined}
+  return <div ref={root} className="persona-swipe"
     tabIndex={0} role="group" aria-roledescription="persona"
     aria-label="Swipe for the maker's other profiles"
     onPointerDown={onPointerDown} onPointerMove={onPointerMove}
@@ -174,6 +194,7 @@ function cardStyle(moving, offset) {
     return { '--persona-shift': `calc(${-moving.direction} * max(40%, ${further}px))`, '--persona-fade': 0 };
   }
   if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 40}%`, '--persona-fade': 0 };
-  const fade = 1 - Math.min(Math.abs(offset) / 400, 0.4);
+  // The card stays nearly solid while it passes over its neighbours.
+  const fade = 1 - Math.min(Math.abs(offset) / 600, 0.2);
   return { '--persona-shift': `${offset}px`, '--persona-fade': fade };
 }
