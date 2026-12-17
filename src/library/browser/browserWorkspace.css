@@ -43,12 +43,15 @@
 .library-browser-asset__media img:not([data-loaded]) { opacity: 0; }
 .library-browser-asset__media img[data-loaded] { opacity: 1; transition: opacity 220ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .library-browser-asset__media img[data-loaded] { transition: none; } }
-/* A tile still waiting for its image shows a light sweeping across it, so it reads as loading, not empty. */
-.library-browser-asset__media:has(> img:not([data-loaded]), > .library-browser-asset__waiting) {
-  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--library-browser-ink) 14%, transparent) 50%, transparent 70%);
-  background-size: 250% 100%; animation: library-tile-waiting 1.3s linear infinite; }
+/* A tile still waiting for its image shows a light sweeping across it, so it reads as loading, not empty.
+   The sweep always runs on the tile itself and only fades in or out, so switching sources never restarts it. */
+.library-browser-asset__media { position: relative; }
+.library-browser-asset__media::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 200ms;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--library-browser-ink) 14%, transparent) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: library-tile-waiting 1.3s linear infinite paused; }
+.library-browser-asset__media:has(> img:not([data-loaded]), > .library-browser-asset__waiting)::after { opacity: 1; animation-play-state: running; }
 @keyframes library-tile-waiting { from { background-position: 150% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .library-browser-asset__media { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .library-browser-asset__media::after { animation: none; } }
 .library-browser-asset__media > span { color: var(--library-browser-faint); font: var(--window-type-label); letter-spacing: 0.06em; }
 .library-browser-asset__media > .library-browser-asset__missing {
   display: grid;
