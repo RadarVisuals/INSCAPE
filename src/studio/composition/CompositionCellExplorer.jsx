@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { clampCamera, zoomCamera, RESTING } from './compositionExplore.js';
 
@@ -11,15 +11,30 @@ const resting = camera => camera.scale === 1 && camera.x === 0 && camera.y === 0
 // A work the visitor explores in its cell, as in the Gallery's viewer: drag
 // it, zoom with Ctrl + wheel or a pinch, double-click to return. Cells on the
 // page that show a detail of it turn the camera here through `request`.
-export default function CompositionCellExplorer({ size, radius, zIndex, label, request, children }) {
+// The cell keeps its explorer from one `page` of a room to the next, so the
+// work travels with it; each page shows the work whole again.
+export default function CompositionCellExplorer({ size, radius, zIndex, label, request, page, children }) {
   const node = useRef(null);
   const [camera, setCamera] = useState(RESTING), [glide, setGlide] = useState(false);
-  const pointers = useRef(new Map()), gesture = useRef(null);
+  const pointers = useRef(new Map());
   const move = useCallback((next, smooth = false) => {
     setGlide(smooth);
     setCamera(previous => clampCamera(typeof next === 'function' ? next(previous) : next, size));
   }, [size]);
-  useEffect(() => { if (request) move(request.camera, true); }, [request, move]);
+  // A turn is made once, when it is asked: not again when the cell is drawn
+  // anew, and not when the visitor comes back to the page it was asked on.
+  const answered = useRef(request);
+  useEffect(() => {
+    if (!request || request === answered.current) return;
+    answered.current = request;
+    move(request.camera, true);
+  }, [request, move]);
+  // A layout effect: the camera is back before Motion measures the page's
+  // cells for their way there, which it does right after this commit.
+  useLayoutEffect(() => {
+    setGlide(false);
+    setCamera(RESTING);
+  }, [page]);
   // A point of the cell under the pointer, in the cell's own pixels.
   const pointIn = useCallback((clientX, clientY) => {
     const box = node.current.getBoundingClientRect(), ratio = box.width / node.current.offsetWidth || 1;
@@ -41,7 +56,6 @@ export default function CompositionCellExplorer({ size, radius, zIndex, label, r
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    gesture.current = null;
   };
   const drag = event => {
     const last = pointers.current.get(event.pointerId);

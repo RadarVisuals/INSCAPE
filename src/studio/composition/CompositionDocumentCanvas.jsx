@@ -35,6 +35,11 @@ const FIT_MINIMUM_WIDTH = 640;
 const TEXT_SCALE_FLOOR = 0.75;
 const scaledRect = (rect, factor) => ({ ...rect, left: rect.left * factor, top: rect.top * factor,
   width: rect.width * factor, height: rect.height * factor });
+const samePixels = (a, b) => ['left', 'top', 'width', 'height'].every(side => Math.abs(a[side] - b[side]) < 0.5);
+// In a morph a layer fills the box that moves it: its own, or its cell's.
+const FILLED = { left: 0, top: 0, width: '100%', height: '100%' };
+// A work that takes another's place in a travelling cell fades in over it.
+const FADE = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } };
 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
@@ -84,9 +89,27 @@ export default function CompositionDocumentCanvas({
       setMeasured(node.clientWidth);
       measureOrigin();
     };
-    measure(); const observer = new ResizeObserver(measure); observer.observe(node); observer.observe(node.parentElement);
-    window.addEventListener('resize', measure); window.addEventListener('scroll', measure, true);
-    return () => { observer.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+    // A scroll moves every canvas on the page (overview previews, stacked
+    // pages) and changes no width: each looks where it lies once a frame.
+    let frame = 0;
+    const scrolled = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        measureOrigin();
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    observer.observe(node.parentElement);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', scrolled, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', scrolled, true);
+    };
   }, [measureOrigin]);
   // CSS can constrain a requested preview width to the available window.
   // Project into the actual host rather than the unconstrained slider value.
@@ -184,21 +207,32 @@ export default function CompositionDocumentCanvas({
       : undefined;
     // In a morph each layer moves in its own Motion box: text and cards only
     // move (they would stretch), an image box resizes and its picture inside
-    // keeps its proportions.
-    const place = morph ? { left: 0, top: 0, width: local.width, height: local.height } : local;
-    const layer = <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
+    // keeps its proportions. A picture that covers its cell is carried by the
+    // cell's box instead: Motion has one box fewer to measure and move.
+    const image = id.startsWith('image:');
+    const carried = Boolean(morph && parent && image && !cell.slides && samePixels(rect, parent));
+    const Layer = carried ? morph.m.div : 'div';
+    // Its clip follows its box, also while it leaves a cell that changes size.
+    const clipPath = carried && clip ? `inset(0 round ${corner}px)` : clip;
+    // Carried on one page and boxed on another, a layer is another element
+    // and fades over: a Motion box cannot stop measuring while it lives.
+    const layer = <Layer key={carried ? `carried:${id}` : id} {...(carried && FADE)}
+      className={`composition-document-layer${text ? ' text-window' : ''}`}
+      data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined}
-      style={{ ...(article ? textWindowStyle(article) : {}), ...place, zIndex: layerOrder.get(id),
+      style={{ ...(article ? textWindowStyle(article) : {}), ...(morph ? FILLED : local), zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(slide != null && { '--layer-slide': slide }),
-        '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
-        clipPath: clip }}><LayerContent paintScale={paintScale}
+        '--space-content-width': `${contentRect.width}px`,
+        '--space-paint-width': `${contentRect.width}px`,
+        '--space-paint-height': `${contentRect.height}px`,
+        '--space-content-scale': 1,
+        clipPath }}><LayerContent paintScale={paintScale}
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
-          composition={composition} reportOverflow={reportOverflow} /></div>;
-    if (!morph) return layer;
-    // A work that takes another's place in a travelling cell fades in over it.
-    return <morph.m.div key={id} className="composition-morph-layer" layout={id.startsWith('image:') || 'position'}
-      layoutDependency={morph.key} transition={morph.layout} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          composition={composition} reportOverflow={reportOverflow} /></Layer>;
+    if (!morph || carried) return layer;
+    return <morph.m.div key={id} className="composition-morph-layer" layout={image || 'position'}
+      layoutDependency={morph.key} transition={morph.layout} {...FADE}
       style={{ left: local.left, top: local.top, width: local.width, height: local.height, zIndex: layerOrder.get(id) }}>{layer}</morph.m.div>;
   };
   const Group = morph ? morph.m.div : 'div';
@@ -285,8 +319,9 @@ export default function CompositionDocumentCanvas({
                     ink={profileTileInk(record(cell.id), composition.backgroundColor)} /></div></div>}
             </section>
             {interactive && cell.opens === 'explore' && ids.length > 0
-              ? <CompositionCellExplorer key={morph?.key} size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
-                zIndex={Math.min(...ids.map(id => layerOrder.get(id)))} label={record(ids.find(id => id.startsWith('image:')))?.artwork?.asset.name || 'The work'}
+              ? <CompositionCellExplorer page={morph?.key} size={{ width: frame.width, height: frame.height }} radius={cell.radius || 0}
+                zIndex={Math.min(...ids.map(id => layerOrder.get(id)))}
+                label={record(ids.find(id => id.startsWith('image:')))?.artwork?.asset.name || 'The work'}
                 request={turns[cell.id]}>{layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}</CompositionCellExplorer>
               : layers(ids, id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>

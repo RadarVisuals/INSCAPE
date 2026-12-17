@@ -19,15 +19,29 @@ function rememberDecoded(src) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.values().next().value);
 }
 
+// Pictures prepared for a page not shown yet, the latest only. While one is
+// held here the browser keeps it loaded, so "decoded" stays true until it shows.
+const preparedImages = new Map();
+const PREPARED_LIMIT = 24;
+function holdPrepared(src, image) {
+  preparedImages.delete(src);
+  preparedImages.set(src, image);
+  if (preparedImages.size > PREPARED_LIMIT) preparedImages.delete(preparedImages.keys().next().value);
+}
+
 // Decode a picture before it is shown, so it paints at once when it arrives
 // (the next page of a room). Pictures that draw as documents are left alone.
 export function prepareArtworkImage(artwork) {
   const src = resolvePublishedAssetUrl(artwork?.asset?.media?.url);
-  if (!src || decodedSources.has(src) || src.length > DECODED_SOURCE_LENGTH || /\.svg(?:$|\?)|^data:image\/svg/i.test(src)) return;
-  const image = new Image();
+  if (!src || src.length > DECODED_SOURCE_LENGTH || /\.svg(?:$|\?)|^data:image\/svg/i.test(src)) return;
+  const image = preparedImages.get(src) || new Image();
+  holdPrepared(src, image);
+  if (image.src) return;
   image.decoding = 'async';
   image.src = src;
-  image.decode().then(() => rememberDecoded(src), () => {});
+  // A picture that failed is let go, so the next page turn tries it again.
+  const letGo = () => { if (preparedImages.get(src) === image) preparedImages.delete(src); };
+  image.decode().then(() => rememberDecoded(src), letGo);
 }
 
 
