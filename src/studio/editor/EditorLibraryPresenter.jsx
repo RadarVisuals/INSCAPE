@@ -42,8 +42,19 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
   // the tile size or the chosen image changes.
   const intent = `${workspace.assetSize}|${asset.selectedMedia?.url || ''}`;
   const [painted, setPainted] = useState(null);
+  // A source that was only slow gets two more tries before the tile says offline.
+  const [slow, setSlow] = useState({ tries: 0, waiting: false });
+  useEffect(() => {
+    if (!slow.waiting) return undefined;
+    const timer = setTimeout(() => {
+      setCandidateIndex(firstLivePreview(signature.split('\n')));
+      setSlow(({ tries }) => ({ tries, waiting: false }));
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [slow.waiting, signature]);
   const shown = painted?.intent === intent ? painted.source : null;
   const source = shown || candidates[candidateIndex] || null;
+  if (!source && slow.waiting) return <span className="library-browser-asset__waiting" aria-hidden="true" />;
   if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
@@ -59,7 +70,9 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
       if (!reason?.timedOut) rememberFailedPreview(source);
       const next = firstLivePreview(candidates, candidateIndex + 1);
       setCandidateIndex(next);
-      if (next >= candidates.length) workspace.markAssetUnavailable(id);
+      if (next < candidates.length) return;
+      if (reason?.timedOut && slow.tries < 2) setSlow(({ tries }) => ({ tries: tries + 1, waiting: true }));
+      else workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
