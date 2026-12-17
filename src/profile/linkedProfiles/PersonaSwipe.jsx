@@ -44,18 +44,16 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   // or coming back in from the other side.
   const [moving, setMoving] = useState(null);
 
-  // `from` is where a swipe let go of the card, so it leaves onwards from
-  // there and never travels back towards the middle first.
-  const show = (index, direction, from = 0) => {
+  const show = (index, direction) => {
     if (moving || index === shown) return;
-    setMoving({ phase: 'leave', direction, from });
+    setMoving({ phase: 'leave', direction });
     setTimeout(() => {
       onShow(index);
       setMoving({ phase: 'enter', direction });
       requestAnimationFrame(() => requestAnimationFrame(() => setMoving(null)));
     }, LEAVE_MS);
   };
-  const step = (direction, from) => show((shown + direction + personas.length) % personas.length, direction, from);
+  const step = direction => show((shown + direction + personas.length) % personas.length, direction);
 
   // A gesture whose release this card never saw (the button went up over
   // another element) must end anyway, or the card would follow the bare
@@ -112,7 +110,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
       gesture.lastX = event.clientX;
       gesture.time = event.timeStamp;
     }
-    setOffset(dx);
+    setOffset(follow(dx, event.currentTarget.offsetWidth || 300));
   };
   const onPointerEnd = event => {
     const gesture = start.current;
@@ -125,7 +123,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     const speed = event.timeStamp - gesture.time > 100 ? 0 : gesture.speed;
     const flick = Math.abs(dx) >= FLICK_DISTANCE && Math.abs(speed) >= FLICK_SPEED && Math.sign(speed) === Math.sign(dx);
     setOffset(0);
-    if (Math.abs(dx) >= SWIPE_DISTANCE || flick) step(dx < 0 ? 1 : -1, dx);
+    if (Math.abs(dx) >= SWIPE_DISTANCE || flick) step(dx < 0 ? 1 : -1);
   };
   const onKeyDown = event => {
     if (event.key === 'ArrowRight') {
@@ -166,14 +164,20 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   </div>;
 }
 
+// The card's content follows the hand only a little: freely at first, then
+// ever more reluctantly, never more than a tenth of the card's width. So it
+// never slides far behind the card's edge, and a change reads as a quiet
+// crossfade with a nudge in the swipe's direction.
+const REACH = 0.1;
+function follow(dx, width) {
+  const limit = width * REACH;
+  return limit * Math.tanh(dx * 0.5 / limit);
+}
+
+// Leaving and arriving, the content travels a little further than a drag
+// can take it, so a swipe always carries on in its own direction.
 function cardStyle(moving, offset) {
-  if (moving?.phase === 'leave') {
-    // Onwards from where the swipe let go: at least 40% of the card, and
-    // always further out than the card already was.
-    const further = Math.abs(moving.from || 0) + 60;
-    return { '--persona-shift': `calc(${-moving.direction} * max(40%, ${further}px))`, '--persona-fade': 0 };
-  }
-  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 40}%`, '--persona-fade': 0 };
-  const fade = 1 - Math.min(Math.abs(offset) / 400, 0.4);
-  return { '--persona-shift': `${offset}px`, '--persona-fade': fade };
+  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 14}%`, '--persona-fade': 0 };
+  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 14}%`, '--persona-fade': 0 };
+  return { '--persona-shift': `${offset}px`, '--persona-fade': 1 };
 }
