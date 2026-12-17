@@ -401,7 +401,9 @@ function startSmoke(canvas, host) {
     // move or change size, and its corners follow the Scape settings.
     // While the card turns over its boxes on screen are foreshortened: the
     // shape measured before stays, and is measured afresh once it lies flat.
-    const turning = host.hasAttribute('data-turning');
+    // A persona swipe tips and shrinks the card the same way: keep the shape
+    // measured at rest until the card is back in its place.
+    const turning = host.hasAttribute('data-turning') || Boolean(host.closest('[data-persona-away]'));
     if (!own || !turning && (moved || drawn % 20 === 0 || wasTurning)) {
       own = canvas.getBoundingClientRect();
       shape = visibleShape(canvas);
