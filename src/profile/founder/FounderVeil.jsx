@@ -159,7 +159,9 @@ vec3 pictureLook(vec2 p, float t) {
   vec2 pulled = rotate(p, t * .02);
   pulled.x *= .62 + .1 * sin(t * .05);
   pulled = rotate(pulled, -t * .02);
-  vec2 uv = pulled / aspect * .55 + .5 + (r - .5) * .55 + (q - .5) * .2;
+  // The same scale both ways, by the card's longer side: on a tall or wide
+  // card the picture is not stretched to fit, it simply shows more of itself.
+  vec2 uv = pulled / max(aspect.x, aspect.y) * .55 + .5 + (r - .5) * .55 + (q - .5) * .2;
   vec2 drift = (q - .5) * .08;
   vec3 colour = (pictureAt(uv) + pictureAt(uv + drift) + pictureAt(uv - drift)) / 3.;
   // Blurring mixes a picture's colours toward grey; win them back.
