@@ -5,6 +5,9 @@ import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
 import './personaSwipe.css';
 
 const SWIPE_DISTANCE = 56;
+// A quick flick changes the card too, even when it travels less far.
+const FLICK_DISTANCE = 16;
+const FLICK_SPEED = 0.45; // px per ms
 const LEAVE_MS = 220;
 
 function usePersonaName(address) {
@@ -41,16 +44,18 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   // or coming back in from the other side.
   const [moving, setMoving] = useState(null);
 
-  const show = (index, direction) => {
+  // `from` is where a swipe let go of the card, so it leaves onwards from
+  // there and never travels back towards the middle first.
+  const show = (index, direction, from = 0) => {
     if (moving || index === shown) return;
-    setMoving({ phase: 'leave', direction });
+    setMoving({ phase: 'leave', direction, from });
     setTimeout(() => {
       onShow(index);
       setMoving({ phase: 'enter', direction });
       requestAnimationFrame(() => requestAnimationFrame(() => setMoving(null)));
     }, LEAVE_MS);
   };
-  const step = direction => show((shown + direction + personas.length) % personas.length, direction);
+  const step = (direction, from) => show((shown + direction + personas.length) % personas.length, direction, from);
 
   // A gesture whose release this card never saw (the button went up over
   // another element) must end anyway, or the card would follow the bare
@@ -73,7 +78,8 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
 
   const onPointerDown = event => {
     if (event.button !== 0 || moving) return;
-    start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null };
+    start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null,
+      lastX: event.clientX, time: event.timeStamp, speed: 0 };
     dragged.current = false;
   };
   const onPointerMove = event => {
@@ -99,6 +105,13 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     // The bento's own cell swipe must not take this gesture as well.
     event.stopPropagation();
     dragged.current = true;
+    const dt = event.timeStamp - gesture.time;
+    if (dt > 0) {
+      const sample = (event.clientX - gesture.lastX) / dt;
+      gesture.speed = dt > 80 ? sample : gesture.speed * 0.4 + sample * 0.6;
+      gesture.lastX = event.clientX;
+      gesture.time = event.timeStamp;
+    }
     setOffset(dx);
   };
   const onPointerEnd = event => {
@@ -108,8 +121,11 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     if (!gesture?.horizontal) return;
     event.stopPropagation();
     const dx = event.clientX - gesture.x;
+    // A pause before letting go is no flick.
+    const speed = event.timeStamp - gesture.time > 100 ? 0 : gesture.speed;
+    const flick = Math.abs(dx) >= FLICK_DISTANCE && Math.abs(speed) >= FLICK_SPEED && Math.sign(speed) === Math.sign(dx);
     setOffset(0);
-    if (Math.abs(dx) >= SWIPE_DISTANCE) step(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= SWIPE_DISTANCE || flick) step(dx < 0 ? 1 : -1, dx);
   };
   const onKeyDown = event => {
     if (event.key === 'ArrowRight') {
@@ -151,7 +167,12 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
 }
 
 function cardStyle(moving, offset) {
-  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 40}%`, '--persona-fade': 0 };
+  if (moving?.phase === 'leave') {
+    // Onwards from where the swipe let go: at least 40% of the card, and
+    // always further out than the card already was.
+    const further = Math.abs(moving.from || 0) + 60;
+    return { '--persona-shift': `calc(${-moving.direction} * max(40%, ${further}px))`, '--persona-fade': 0 };
+  }
   if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 40}%`, '--persona-fade': 0 };
   const fade = 1 - Math.min(Math.abs(offset) / 400, 0.4);
   return { '--persona-shift': `${offset}px`, '--persona-fade': fade };
