@@ -175,6 +175,8 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
         <span className="library-browser-asset__media">
           {workspace.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} />}
           <LazyLibraryArtwork asset={asset} id={id} workspace={workspace} />
+          {opensCollection && <span className="library-browser-asset__stack" title={asset.groupCount ? `${asset.groupCount} works in this collection` : 'Collection'}>
+            <Layers3 aria-hidden="true" size={12} />{asset.groupCount || null}</span>}
         </span>
         {!workspace.hideLabels && <span className="library-browser-asset__record"><strong>{librarySourceLabel(asset) || id}</strong>
           {asset.collection && <small>{asset.collection}</small>}

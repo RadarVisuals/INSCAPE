@@ -363,6 +363,13 @@
 .library-browser-assets > .studio__library-item {
   content-visibility: auto; contain-intrinsic-size: auto calc(var(--library-tile-size, 150px) + 72px);
 }
+/* A collection carries a stack mark with its count, so it reads as a folder of works. */
+.library-browser-asset__stack {
+  position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 8px; border-radius: 999px; box-sizing: border-box;
+  border: 1px solid var(--workflow-border-strong); color: var(--workflow-ink); background: var(--workflow-panel);
+  font: var(--workflow-type-micro); line-height: 1; pointer-events: none;
+}
 .studio__library .studio__library-images-trigger {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
   min-width: 24px; height: 24px; min-height: 0; padding: 0 5px;
