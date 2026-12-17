@@ -67,6 +67,13 @@ export function resolveVerifiedOnchainSvgDataUri(value, verification) {
   return verification ? inspectOnchainSvgDataUri(value, verification)?.url || null : null;
 }
 
+// Checking a large on-chain SVG means decoding and scanning megabytes, and the
+// Library asks about the same few works on every redraw: remember the answers.
+const safeAnswers = new Map();
 export function isSafeOnchainSvgDataUri(value) {
-  return Boolean(inspectOnchainSvgDataUri(value));
+  if (safeAnswers.has(value)) return safeAnswers.get(value);
+  const safe = Boolean(inspectOnchainSvgDataUri(value));
+  safeAnswers.set(value, safe);
+  if (safeAnswers.size > 256) safeAnswers.delete(safeAnswers.keys().next().value);
+  return safe;
 }
