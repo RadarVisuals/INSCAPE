@@ -96,6 +96,27 @@ export const chapterTitle = (chapter, number) => chapter.name || (number === 0 ?
 // The chapter a page belongs to, by its position in the list of chapters.
 export const chapterOfPage = (chapters, index) => Math.max(0, chapters.findLastIndex(chapter => chapter.start <= index));
 
+const placedKey = item => morphKey({ ...item, id: item.cellId });
+const samePlace = (a, b) => ['left', 'top', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) < 1);
+
+// What a visitor sees on the way from the page before into this one: cells
+// that glide to another place (each with the frame it comes from), cells
+// that stay where they stood, cells that are new here and cells that left.
+export function pageTransition(value, index) {
+  const pages = compositionPages(value);
+  const before = new Map((pages[index - 1]?.placements || []).map(item => [placedKey(item), item]));
+  const glides = new Map(), stays = new Set(), enters = new Set();
+  for (const item of pages[index]?.placements || []) {
+    const was = before.get(placedKey(item));
+    before.delete(placedKey(item));
+    if (!was) enters.add(item.cellId);
+    else if (samePlace(was.frame, item.frame)) stays.add(item.cellId);
+    else glides.set(item.cellId, was.frame);
+  }
+  const leaves = new Set([...before.values()].map(item => item.cellId));
+  return { glides, stays, enters, leaves };
+}
+
 const validName = name => typeof name === 'string' && name.trim() && name.length <= PAGE_NAME_LIMIT && !/[\u0000-\u001f\u007f]/u.test(name);
 
 export function validCompositionPages(pages, cells) {

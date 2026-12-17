@@ -4,7 +4,7 @@ import { createStudioComposition } from '../saving/domain/studioComposition.js';
 import { compositionModuleWindow, validCompositionArtwork, projectCompositionEditorDocument, reconcileCompositionCells } from './compositionEditorDocument.js';
 import { compositionPages, compositionPageDocument, mergeCompositionPage, duplicateCompositionPage, addCompositionPage,
   deleteCompositionPage, moveCompositionPage, setCompositionPageSettings, setCompositionPagesBento, compositionRoom, validCompositionRoom, ROOM_DEFAULTS,
-  addCompositionChapter, compositionChapters, chapterOfPage, CHAPTER_PAGE_LIMIT } from './compositionPages.js';
+  addCompositionChapter, compositionChapters, chapterOfPage, pageTransition, CHAPTER_PAGE_LIMIT } from './compositionPages.js';
 import { setCompositionBentoSettings, setCompositionCellDepth, setCompositionCellOpens } from './compositionBento.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { swapCompositionBentoCells } from './compositionBentoGrid.js';
@@ -164,6 +164,25 @@ test('pages read in chapters: a named page starts one, and each chapter holds at
   assert.throws(() => setCompositionPageSettings(full, 2, { chapter: null }), /at most 12 pages/);
   assert.ok(validCompositionArtwork(addCompositionChapter(full, 5, 'Next', { pageId: 'page:next', cellId: ids.cell(6) })));
   assert.equal(validCompositionArtwork({ ...full, pages: full.pages.map(page => ({ ...page, chapter: undefined })).map(({ chapter: _c, ...page }) => page) }), false);
+});
+
+test('the way into a page tells which cells glide, stay, are new or left', () => {
+  const frame = (left, top) => ({ left, top, width: 400, height: 300 });
+  const place = (n, left, top, placed = {}) => ({ cellId: ids.cell(n), frame: frame(left, top), ...placed });
+  // Cell 1 stays, cell 2 moved, cell 5 was made from cell 3 and moved, cell 6 is new, cell 4 is gone.
+  const value = { pages: [
+    { id: ids.page(1), placements: [place(1, 0, 0), place(2, 400, 0), place(3, 800, 0), place(4, 0, 300)] },
+    { id: ids.page(2), placements: [place(1, 0, 0), place(2, 400, 300), place(5, 800, 300, { follows: ids.cell(3) }), place(6, 0, 600)] },
+  ] };
+  const { glides, stays, enters, leaves } = pageTransition(value, 1);
+  assert.deepEqual([...glides], [[ids.cell(2), frame(400, 0)], [ids.cell(5), frame(800, 0)]]);
+  assert.deepEqual([...stays], [ids.cell(1)]);
+  assert.deepEqual([...enters], [ids.cell(6)]);
+  assert.deepEqual([...leaves], [ids.cell(4)]);
+  // The next page starts as a copy: every cell stays, nothing glides yet.
+  const copy = duplicateCompositionPage(starter(), 0, ids.page(2));
+  assert.equal(pageTransition(copy, 1).stays.size, copy.cells.length);
+  assert.equal(pageTransition(copy, 1).glides.size, 0);
 });
 
 // Landing (page 1), then chapter Works on pages 2-4; a cell on the landing opens Works.
