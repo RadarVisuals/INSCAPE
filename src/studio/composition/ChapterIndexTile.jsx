@@ -20,6 +20,7 @@ export default function ChapterIndexTile({ font, ink, interactive, scale, frame,
   const hide = () => setShown(null);
   return <nav className="composition-chapter-index" aria-label="Index"
     style={{ width: frame.width / scale, height: frame.height / scale, transform: `scale(${scale})`, color: ink,
+      '--chapters': chapters.length,
       ...(family && { fontFamily: `'${family}', serif` }) }}>
     <ol>{chapters.map((chapter, number) => {
       const name = chapterTitle(chapter, number), current = room && number === room.chapter;

@@ -364,11 +364,27 @@ export function isEmptySpace(value, cell) {
 // the shape of a wide page, only a gap where its cells stack on a phone.
 const holdsNothing = cell => !cell.members.length && !cell.tile && !cell.details && !cell.content && !cell.href
   && !cell.opens && !cell.captions?.some(Boolean);
+// A Profile page narrower than this stacks its cells in one phone column;
+// from this width on it shows whole, fitted to the screen.
+const HOUSE_PHONE_WIDTH = 640;
+// Stacked cells keep the gap their page was made with, never a hairline.
+const HOUSE_PHONE_GAP = 8;
+// The phone column is two columns wide. On a Profile page a half-width cell
+// with no half-width cell beside it takes the whole row.
+function housePhoneColumns(cells) {
+  let beside = false;
+  return cells.map((cell, index) => {
+    const paired = cell.mobile.columns === 1 && (beside || cells[index + 1]?.mobile.columns === 1);
+    beside = paired && !beside;
+    return paired ? 1 : 2;
+  });
+}
 export function compositionResponsiveLayout(paged, viewportWidth, { house = false } = {}) {
   // A scape with pages lays out one page at a time; on its own it shows the first.
   const value = compositionPageDocument(paged, 0);
   const area = canvasArea(value.canvas);
-  const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
+  const scapePhone = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
+  const mobile = house ? viewportWidth < HOUSE_PHONE_WIDTH : scapePhone;
   const width = Math.min(viewportWidth, area.width), scale = width / area.width;
   const open = id => keys.some(key => value.canvas[key]?.some(item => item.id === id && item.open));
   let visible = value.cells.filter(cell => open(cell.id));
@@ -378,9 +394,11 @@ export function compositionResponsiveLayout(paged, viewportWidth, { house = fals
     return [id, { left: (r.left - area.left) * scale, top: (r.top - area.top) * scale, width: r.width * scale, height: r.height * scale }];
   }));
   const originalGap = value.bento?.gap ?? 0;
-  const gap = Math.min(originalGap * scale, Math.max(0, width - 2));
+  // A page made without gaps keeps its cells touching.
+  const phoneGap = originalGap && Math.max(HOUSE_PHONE_GAP, originalGap);
+  const gap = Math.min(house && mobile ? phoneGap : originalGap * scale, Math.max(0, width - 2));
   const height = area.height * scale;
-  const progressive = !mobile && scale < 1 && visible.length > 1 && value.bento
+  const progressive = !house && !mobile && scale < 1 && visible.length > 1 && value.bento
     ? progressiveCompositionFrames(value, visible, scale, gap, (cell, cellWidth) => {
       const original = compositionModuleWindow(value, cell.id), image = responsiveCellImage(value, cell), artwork = responsiveCellArtwork(value, cell);
       return cell.mobile.autoHeight === false ? cell.mobile.height
@@ -392,7 +410,8 @@ export function compositionResponsiveLayout(paged, viewportWidth, { house = fals
   const reflowed = mobile || stacked;
   // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
   if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell) && !(house && holdsNothing(cell)));
-  const cells = visible.map(cell => {
+  const phoneColumns = house ? housePhoneColumns(visible) : visible.map(cell => cell.mobile.columns);
+  const cells = visible.map((cell, index) => {
     const original = compositionModuleWindow(value, cell.id);
     const image = responsiveCellImage(value, cell);
     const artwork = responsiveCellArtwork(value, cell);
@@ -401,7 +420,7 @@ export function compositionResponsiveLayout(paged, viewportWidth, { house = fals
       window = progressive[cell.id]; windows[cell.id] = window;
       bottom = Math.max(bottom, window.top + window.height);
     } else if (mobile) {
-      const columns = cell.mobile.columns;
+      const columns = phoneColumns[index];
       if (column + columns > 2) { rowTop += rowHeight + gap; column = 0; rowHeight = 0; }
       const cellWidth = columns === 2 ? width : (width - gap) / 2;
       const baseHeight = cell.singleLine ? original.height : image && cell.mobile.autoHeight !== false ? responsiveImageHeight(image, cellWidth)

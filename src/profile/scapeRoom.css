@@ -38,9 +38,14 @@
 .scape-room-ladder button:is(:hover, :focus-visible) .scape-room-ladder-label { opacity: 1; }
 .scape-room-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
-/* Too small to read a page at once: the pages stack and scroll. */
-.scape-room-stack { position: relative; display: grid; gap: 32px; width: 100%; box-sizing: border-box; padding: 32px; justify-items: center; }
-@media (max-width: 700px) { .scape-room-stack { padding: 16px; gap: 16px; } }
+/* Too small to read a page at once: the pages stack and scroll. Their margin
+   grows with the screen, so the pages only ever grow with it: a wider screen
+   never falls back from the whole page to the phone column. */
+.scape-room-stack {
+  --stack-margin: clamp(16px, 4vw, 32px);
+  position: relative; display: grid; gap: var(--stack-margin); width: 100%; box-sizing: border-box;
+  padding: var(--stack-margin); justify-items: center;
+}
 .scape-room-stack-page { width: 100%; display: grid; justify-items: center; }
 /* Stacked, a chapter starts under its name; a jump lands clear of the header. */
 .scape-room-stack-page { scroll-margin-top: calc(var(--spread-height, 48px) + 16px); }

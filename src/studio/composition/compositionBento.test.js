@@ -1126,6 +1126,57 @@ test('on a phone the house leaves out cells not filled yet; elsewhere they keep 
   scope.release();
 });
 
+// A Profile page of four cells that each lead somewhere, so a phone shows them
+// all, in this order. Each takes one or both of the phone's two columns.
+function housePage(columns = [2, 2, 2, 2]) {
+  const { scope } = fixture(4, 7);
+  scope.applyStarter('landing', scope.getGeneration());
+  const page = structuredClone(scope.getComposition());
+  scope.release();
+  page.cells.forEach((cell, index) => {
+    cell.href = 'https://example.com';
+    cell.mobile.columns = columns[index];
+  });
+  return page;
+}
+
+test('the house stacks its cells in one phone column below 640 px and shows the whole page from there', () => {
+  const page = housePage();
+  const phone = compositionResponsiveLayout(page, 500, { house: true });
+  assert.equal(phone.mobile, true);
+  assert.ok(phone.cells.every(cell => cell.frame.left === 0 && cell.frame.width === 500), 'each cell takes the whole column');
+  const whole = compositionResponsiveLayout(page, 640, { house: true });
+  assert.equal(whole.mobile, false);
+  assert.equal(whole.height, 400, 'the page keeps its proportions');
+  for (const cell of whole.cells) {
+    const made = compositionModuleWindow(page, cell.id);
+    assert.deepEqual(cell.frame, { left: made.left * 0.4, top: made.top * 0.4, width: made.width * 0.4, height: made.height * 0.4 });
+  }
+  assert.equal(compositionResponsiveLayout(page, 500).mobile, false, 'a scape elsewhere keeps its own widths');
+});
+
+test('on a phone the house gives a half-width cell with nothing beside it the whole row', () => {
+  const widths = (columns, options) => compositionResponsiveLayout(housePage(columns), 390, options).cells.map(cell => cell.frame.width);
+  const half = (390 - COMPOSITION_LAYOUT_DEFAULTS.gap) / 2;
+  assert.deepEqual(widths([1, 2, 1, 1], { house: true }), [390, 390, half, half], 'before a full-width cell');
+  assert.deepEqual(widths([2, 1, 1, 1], { house: true }), [390, half, half, 390], 'at the end of the page');
+  assert.ok(widths([1, 2, 1, 1])[0] < 200, 'elsewhere it keeps its half');
+});
+
+test('on a phone the house keeps the gap of its page between cells, and no hairline', () => {
+  const layout = (gap, options) => {
+    const page = housePage();
+    page.bento.gap = gap;
+    return compositionResponsiveLayout(page, 390, options);
+  };
+  const { cells: [first, second], gap } = layout(16, { house: true });
+  assert.equal(gap, 16);
+  assert.equal(second.frame.top, first.frame.height + 16);
+  assert.equal(layout(4, { house: true }).gap, 8);
+  assert.equal(layout(0, { house: true }).gap, 0, 'a page made without gaps keeps its cells touching');
+  assert.equal(layout(16).gap, 16 * 390 / 1600, 'elsewhere the gap shrinks with the page');
+});
+
 test('a work dropped on a filled cell that another page shows changes this page only, and the cell still travels', async () => {
   const { compositionPageDocument, validCompositionPages } = await import('./compositionPages.js');
   const { scope } = fixture(4, 7);

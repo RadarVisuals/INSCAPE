@@ -107,6 +107,14 @@
 .composition-chapter-index button { cursor: pointer; opacity: .62; transition: opacity .2s; }
 .composition-chapter-index button:is(:hover, :focus-visible, [aria-current]) { opacity: 1; outline: none; }
 .composition-chapter-index span[aria-hidden] { font-size: 15px; letter-spacing: .08em; opacity: .55; font-variant-numeric: tabular-nums; }
+/* In the phone column the names take the size at which the whole list shows
+   in its tile, never too small to read: only a longer list scrolls. A name's
+   row is its line of 1.1 em and 8 px around it, 6 px from the next; one more
+   pixel a row keeps rounding from starting a scroll. */
+.composition-document-canvas[data-mobile] .composition-chapter-index { padding: 20px; container-type: size; }
+.composition-document-canvas[data-mobile] .composition-chapter-index :is(button, .composition-chapter-index-name) {
+  font-size: clamp(20px, min(8cqw, ((100cqh + 6px) / var(--chapters) - 15px) / 1.1), 44px);
+}
 .composition-chapter-preview {
   position: fixed; z-index: 300; display: block; overflow: hidden; border-radius: 6px; pointer-events: none;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 14px 36px rgba(0, 0, 0, .6); animation: composition-chapter-preview .18s ease-out;
