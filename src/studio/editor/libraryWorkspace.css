@@ -454,3 +454,10 @@
 /* A closed list points down; an open one turns its arrow up. */
 .editor-select-chevron { transition: rotate var(--workflow-motion-in, .12s) ease; }
 [aria-expanded="true"] > .editor-select-chevron { rotate: 180deg; }
+
+/* Library controls follow the Studio windows: round search, pill buttons,
+   softer tiles. */
+.studio__library .library-browse-controls .studio__workspace-search { height: 32px; border-radius: 999px; padding: 0 12px; }
+.studio__library .library-browse-actions > button { border-radius: 999px; padding-inline: 10px; }
+.studio__library .library-browser-sidebar button { border-radius: 999px; padding-inline: 10px; }
+.studio__library :is(.library-browser-asset, .library-browser-asset__media) { border-radius: 10px; }
