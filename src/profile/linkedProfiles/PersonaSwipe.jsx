@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
 import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
+import { usePublishedProfile } from '../../publication/state/usePublishedProfile.js';
 import './personaSwipe.css';
 
 const SWIPE_DISTANCE = 56;
@@ -17,6 +18,10 @@ function usePersonaName(address) {
 
 function PersonaDot({ address, current, onSelect }) {
   const name = usePersonaName(address);
+  // Read each persona's published card ahead, while the visitor still looks
+  // at this one: the next card then arrives whole, instead of first from
+  // its bare profile and a moment later rearranged into its published look.
+  usePublishedProfile(address);
   return <button type="button" className="persona-swipe-dot" aria-current={current || undefined}
     aria-label={current ? `${name}, shown now` : `Show ${name}`} title={name}
     onClick={current ? undefined : onSelect} />;
