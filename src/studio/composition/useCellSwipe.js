@@ -172,6 +172,13 @@ export function useCellSwipe(owner, canvas) {
     onPointerMove(event) {
       const g = gesture.current;
       if (!g || g.pointer !== event.pointerId || g.key !== slideKey(cell)) return;
+      // The mouse button is up but this cell never saw it go up (a card
+      // inside took the release): the gesture is over, and the slides must
+      // not follow the bare pointer.
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+        if (g.dragging) settle(g, Math.round(g.position)); else clear();
+        return;
+      }
       const dx = event.clientX - g.x, dy = event.clientY - g.y;
       const vertical = g.axis === 'clientY';
       const delta = (vertical ? dy : dx) * g.sign, cross = vertical ? dx : dy;

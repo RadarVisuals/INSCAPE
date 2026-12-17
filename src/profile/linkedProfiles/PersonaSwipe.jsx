@@ -116,8 +116,9 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     const gesture = start.current;
     if (gesture && gesture.id !== event.pointerId) return;
     start.current = null;
+    // The release still reaches the bento's cell, so the cell swipe that
+    // began with the same press ends too and does not follow the mouse.
     if (!gesture?.horizontal) return;
-    event.stopPropagation();
     const dx = event.clientX - gesture.x;
     // A pause before letting go is no flick.
     const speed = event.timeStamp - gesture.time > 100 ? 0 : gesture.speed;
