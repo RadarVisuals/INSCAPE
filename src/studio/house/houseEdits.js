@@ -8,7 +8,8 @@ const mediaOf = record => record?.artwork?.asset?.media?.url || null;
 const imagesOf = (value, cell) => value.imageModules.filter(image => cell.members.includes(image.id));
 
 // A new work in a cell takes the place of the work it showed. Where the cell
-// is explored, its details on the page showed that work too and follow it.
+// is explored, its details on the page showed that work too and follow it,
+// each still looking at its own part of the work.
 // Without a work in the cell, there is nothing to replace: null.
 export function replaceCellWork(value, cellId, artwork) {
   const cell = value.cells.find(item => item.id === cellId);
@@ -16,10 +17,10 @@ export function replaceCellWork(value, cellId, artwork) {
   const [shown] = imagesOf(value, cell);
   if (!shown) return null;
   const media = mediaOf(shown);
-  const follows = image => image.id === shown.id || cell.opens === 'explore' && media && mediaOf(image) === media;
-  return { ...value, imageModules: value.imageModules.map(image => follows(image)
-    ? { ...image, name: artwork.asset?.name?.slice(0, 48) || image.name, artwork: { ...structuredClone(artwork), id: `artwork:${crypto.randomUUID()}` } }
-    : image) };
+  const detail = image => image !== shown && cell.opens === 'explore' && media && mediaOf(image) === media;
+  const placed = image => ({ ...image, name: artwork.asset?.name?.slice(0, 48) || image.name,
+    artwork: { ...structuredClone(artwork), id: `artwork:${crypto.randomUUID()}`, ...(detail(image) && { crop: image.artwork.crop }) } });
+  return { ...value, imageModules: value.imageModules.map(image => image === shown || detail(image) ? placed(image) : image) };
 }
 
 // The frame a work needs to cover the cell, centred: a work in a slot fills it.

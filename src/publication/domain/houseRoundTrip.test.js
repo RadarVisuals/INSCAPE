@@ -61,8 +61,9 @@ test('a house of chapters survives publish -> file -> visitor pages -> Studio re
       const role = template.cells[index][4];
       const frame = compositionModuleWindow(scope.getComposition(), cell.id);
       const inCell = { ...scope, commitCompletedOperation: (candidate, o) => scope.commitInCell(cell.id, candidate, o) };
-      if (['image', 'explore', 'swipe', 'detail'].includes(role)) {
-        addImageModule(inCell, profile, { cellId: cell.id, artwork: artwork(role === 'detail' ? work - 1 : work++),
+      // A work in an explored cell fills its details itself.
+      if (['image', 'explore', 'swipe'].includes(role)) {
+        addImageModule(inCell, profile, { cellId: cell.id, artwork: artwork(work++),
           position: { left: frame.left, top: frame.top }, size: { width: Math.round(frame.width), height: Math.round(frame.height) } });
       }
       if (role === 'text' && (id === 'writing' || id === 'explorer') && placedArticles < 2) {

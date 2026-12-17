@@ -5,6 +5,7 @@ import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
+import { fillExploredDetails } from './compositionExplore.js';
 
 // Ready-made starts for a maker's page. Each cell sits on a 12 × 8 grid as
 // [column, row, columns wide, rows high, role, name, colour]. Roles:
@@ -153,7 +154,10 @@ export function applyCompositionStarter(value, id) {
   next = styleStarterCells(next, starter, roles);
   next = linkSwipeCells(next, roles);
   next = linkWorkCells(next, roles);
-  return worksInFront(value, placeWorks(next, works, roles));
+  next = placeWorks(next, works, roles);
+  // The explored work shows closer in the details no other work took.
+  next = fillExploredDetails(next, next.cells.find(cell => cell.opens === 'explore')?.id);
+  return worksInFront(value, next);
 }
 
 // New cells join the layer order behind the works they hold.

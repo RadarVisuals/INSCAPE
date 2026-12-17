@@ -1,4 +1,7 @@
 import { artworkFittedRectangle } from '../image/artworkFit.js';
+import { MAX_IMAGE_MODULES } from '../image/imageModule.js';
+import { compositionModuleWindow, withCompositionModuleWindow } from './compositionEditorDocument.js';
+import { morphKey } from './compositionPages.js';
 
 // A cell that opens 'explore' lets the visitor walk through its work in
 // place: drag it, zoom it, and turn to a detail. A camera is where the work
@@ -6,6 +9,13 @@ import { artworkFittedRectangle } from '../image/artworkFit.js';
 // cell's top-left corner, in the cell's own pixels.
 export const MAX_ZOOM = 12;
 export const RESTING = Object.freeze({ scale: 1, x: 0, y: 0 });
+// The Work explorer template names and numbers the cells that show its work closer.
+const DETAIL_CELL = /^Detail ([1-9]\d*)$/u;
+// Where a detail looks: the point of the work in the middle of its cell, at
+// 2.5 times the size that fills the cell. Each detail looks somewhere else:
+// the first top left, the second in the middle, the third bottom right.
+const DETAIL_ZOOM = 2.5;
+const DETAIL_FOCUS = Object.freeze([{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.5 }, { x: 0.75, y: 0.75 }]);
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -63,4 +73,53 @@ export function compositionDetails(cells, works) {
     if (part) details.set(cell.id, { explorer: target.id, camera: cameraOnPart(part, works.get(target.id), target.frame) });
   }
   return details;
+}
+
+// The work a cell explores: its first one.
+function exploredImage(value, cell) {
+  const images = cell.members.map(id => value.imageModules.find(image => image.id === id));
+  return images.find(image => image?.artwork);
+}
+
+// The number the template gave a detail cell, from 1; 0 for any other cell.
+function detailNumber(value, cell) {
+  const name = value.shapes.find(shape => shape.id === cell.id)?.name || '';
+  return Number(DETAIL_CELL.exec(name)?.[1] || 0);
+}
+
+// The detail cells of a page that hold nothing yet and may be filled.
+export function emptyDetailCells(value) {
+  const locked = value.canvas.lockedLayerIds || [];
+  const taken = cell => cell.members.length || cell.tile || cell.details || cell.content || cell.href || cell.opens;
+  return value.cells.filter(cell => detailNumber(value, cell) && !taken(cell) && !locked.includes(cell.id));
+}
+
+// The explored work again, filling a detail cell closer on one point: a crop
+// like any other, which the maker can change.
+function withDetail(value, cell, image) {
+  if (value.imageModules.length >= MAX_IMAGE_MODULES) return value;
+  const id = `image:${crypto.randomUUID()}`;
+  const focus = DETAIL_FOCUS[(detailNumber(value, cell) - 1) % DETAIL_FOCUS.length];
+  const artwork = { ...structuredClone(image.artwork), id: `artwork:${crypto.randomUUID()}`,
+    crop: { ...focus, zoom: DETAIL_ZOOM } };
+  const next = { ...value, imageModules: [...value.imageModules, { ...image, id, artwork }],
+    cells: value.cells.map(item => item.id === cell.id ? { ...item, members: [id] } : item) };
+  return withCompositionModuleWindow(next, id, compositionModuleWindow(value, cell.id));
+}
+
+// A work that lands in an explored cell also fills the page's empty detail
+// cells, each closer on another part of it. Details the maker filled stay.
+export function fillExploredDetails(value, cellId) {
+  const explored = value.cells.find(cell => cell.id === cellId);
+  const image = explored && exploredImage(value, explored);
+  if (!image) return value;
+  return emptyDetailCells(value).reduce((next, cell) => withDetail(next, cell, image), value);
+}
+
+// The explored cells of a page that show another work than before.
+export function newlyExploredCells(before, next) {
+  const shown = (value, cell) => exploredImage(value, cell)?.artwork.asset.media.url;
+  const previous = new Map(before.cells.map(cell => [morphKey(cell), shown(before, cell)]));
+  return next.cells.filter(cell => cell.opens === 'explore' && shown(next, cell)
+    && shown(next, cell) !== previous.get(morphKey(cell)));
 }

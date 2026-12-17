@@ -2,6 +2,7 @@ import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
 import { applyCompositionStarter } from './compositionStarters.js';
+import { emptyDetailCells, fillExploredDetails, newlyExploredCells } from './compositionExplore.js';
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
@@ -87,6 +88,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       next = { ...next, cells: next.cells.map(cell => cell.id === targetCell ? assignSlide({ ...cell, members: [...cell.members, ...added] }, added, page) : cell) };
       pendingPage = { key: slideKey(target), index: page };
     }
+    // A work that lands in an explored cell fills the page's empty details
+    // too, on this page only.
+    for (const explored of newlyExploredCells(before, next))
+      next = fillExploredDetails(ownCells(next, emptyDetailCells(next)), explored.id);
     if (targetCell) {
       const cell = compositionModuleWindow(next, targetCell);
       for (const id of added) {
@@ -124,6 +129,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   };
   const reject = reason => { commitFailure = reason; listeners.forEach(listener => listener()); return false; };
   const shared = cellId => sharedWithOtherPages(underlying.getFullSnapshot?.(), underlying.getPage?.(), cellId);
+  // Cells other pages show too become this page's own before an edit that
+  // should change this page only.
+  const ownCells = (value, cells) => cells.filter(cell => shared(cell.id))
+    .reduce((next, cell) => ownPageCopy(next, cell.id, 'shape:' + globalThis.crypto.randomUUID()), value);
   // A work replaced by another in a cell that other pages also show changes on
   // this page only: the page gets its own copy of the cell, with all it holds.
   const ownReplacedWorks = (candidate, before = read()) => candidate.imageModules.reduce((next, image) => {
@@ -274,11 +283,9 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Choose the start again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       // The template places every work itself; the reconciler must not move them again.
-      // Cells other pages show too become this page's own first: the template changes this page only.
+      // The template changes this page only.
       const placed = { resizeContents: false };
-      const own = value => value.cells.filter(cell => shared(cell.id))
-        .reduce((next, cell) => ownPageCopy(next, cell.id, 'shape:' + globalThis.crypto.randomUUID()), value);
-      return mutate(value => applyCompositionStarter(own(value), id), 'Apply template', undefined, placed);
+      return mutate(value => applyCompositionStarter(ownCells(value, value.cells), id), 'Apply template', undefined, placed);
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');
