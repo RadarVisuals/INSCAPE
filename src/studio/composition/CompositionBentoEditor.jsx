@@ -481,6 +481,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   } : undefined;
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
+  // Cells sit on the grid's own colour when it has one, else on the page colour.
+  const pageGround = context.paintedAppearance?.backgroundColor || composition.backgroundColor;
+  const bentoGround = context.paintedAppearance?.bentoColor || composition.bentoColor || pageGround;
   return <>
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />
@@ -506,7 +509,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
                 transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
                 <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                   identityPresentation={composition.identityPresentation} font={composition.font}
-                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} interactive={false}
+                  ink={profileTileInk(shape, bentoGround)} interactive={false}
                   tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                   overPicture={cell.members.some(id => id.startsWith('image:'))}
                   showBack={cell.tile === 'profile' ? cardBacks.has(cell.id) : undefined} /></Suspense>
@@ -523,13 +526,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
                 transform: `scale(${view.scale * factor})` }}>
                 <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions, null, stripPicks)} font={composition.font}
-                  ink={profileTileInk(shape, context.paintedAppearance?.backgroundColor || composition.backgroundColor)} />
+                  ink={profileTileInk(shape, bentoGround)} />
               </div>
             </div>}
             <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
               style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
             <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
-              shape={shape} page={context.paintedAppearance?.backgroundColor || composition.backgroundColor}
+              shape={shape} page={bentoGround}
               font={composition.font} size={Math.max(11, 14 * view.scale * factor)}
               style={{ left, top, width: frame.width * factor, height: frame.height * factor,
                 borderRadius: (cell.radius || 0) * view.scale * factor }} />
@@ -544,7 +547,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       </div>
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
-      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(context.paintedAppearance?.backgroundColor || composition.backgroundColor) }}>
+      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(pageGround) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
@@ -586,8 +589,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
           <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
             onAddWork={blocked || previewing ? undefined : addWork} />
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
-            ink={profileTileInk(composition.shapes.find(item => item.id === cell.id),
-              context.paintedAppearance?.backgroundColor || composition.backgroundColor)}
+            ink={profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"

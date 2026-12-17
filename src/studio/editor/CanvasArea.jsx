@@ -57,17 +57,22 @@ export default function CanvasArea({ hostRef }) {
       const radius = Math.min((colors.current?.frameRadius || 0) * scale, frameWidth / 2, frameHeight / 2);
       const framePath = context => context.roundRect(left, top, frameWidth, frameHeight, radius);
       ctx.setTransform(density, 0, 0, density, 0, 0); ctx.clearRect(0, 0, width, height);
-      // A scape's page colour fills inside and outside the frame alike. One fill
-      // avoids the faint seam two anti-aliased fills leave along the edge.
-      ctx.fillStyle = colors.current?.backgroundColor || palette.current.surface;
+      // Without its own grid colour, a scape's page colour fills inside and outside
+      // the frame alike. One fill avoids the faint seam two anti-aliased fills
+      // leave along the edge.
+      const page = colors.current?.backgroundColor || palette.current.surface;
+      const bento = colors.current?.bentoColor || page;
+      ctx.fillStyle = page;
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       if (!colors.current) framePath(ctx);
       ctx.fill('evenodd');
-      if (colors.current) {
+      if (colors.current && bento !== page) {
+        // The grid has its own colour: paint it inside the frame, as the page shows it.
+        ctx.fillStyle = bento; ctx.beginPath(); framePath(ctx); ctx.fill();
+      } else if (colors.current) {
         // Studio only: shade the surround so the canvas edge stays visible
         // even when the scape's page colour fills both sides.
-        const tint = surroundTint(ctx, colors.current.backgroundColor || palette.current.surface);
-        ctx.fillStyle = tint;
+        ctx.fillStyle = surroundTint(ctx, page);
         ctx.beginPath(); ctx.rect(0, 0, width, height); framePath(ctx); ctx.fill('evenodd');
       }
       if (frameVisible.current && !colors.current) {
@@ -100,7 +105,9 @@ export default function CanvasArea({ hostRef }) {
           // keeps its existing editor visibility and interaction.
           if (radius) {
             dim.beginPath(); dim.rect(left, top, frameWidth, frameHeight); framePath(dim); dim.fill('evenodd');
-            dim.fillStyle = surroundTint(dim, colors.current.backgroundColor || palette.current.surface); dim.fill('evenodd');
+            if (!colors.current.bentoColor || colors.current.bentoColor === colors.current.backgroundColor) {
+              dim.fillStyle = surroundTint(dim, colors.current.backgroundColor || palette.current.surface); dim.fill('evenodd');
+            }
           }
         }
       }
@@ -111,7 +118,7 @@ export default function CanvasArea({ hostRef }) {
     const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); unsubscribe(); repaint.current = null; };
   }, [hostRef, getCamera, subscribeCameraPaint]);
-  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, appearance.backgroundColor, appearance.frameRadius]);
+  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, appearance.backgroundColor, appearance.bentoColor, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
   return <><canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />

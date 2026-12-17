@@ -15,6 +15,7 @@ export function compositionBentoSettings(value) {
   const radii = new Set(value.cells.map(cell => cell.radius || 0));
   return { width: area.width, height: area.height, count: value.cells.length, radius: radii.size > 1 ? null : value.cells[0]?.radius || 0, showFrame: value.showFrame === true, innerLines: value.innerLines ?? null,
     frameOpacity: value.frameOpacity ?? 1, frameRadius: value.frameRadius ?? 0, frameColor: value.frameColor ?? null, backgroundColor: value.backgroundColor ?? null,
+    bentoColor: value.bentoColor ?? null,
     font: value.font ?? null, texture: value.texture ?? null,
     gap: value.bento?.gap ?? (frames.length ? Math.round(inferredCellGap(frames)) : COMPOSITION_LAYOUT_DEFAULTS.gap),
     padding: value.bento?.padding ?? (frames.length ? padding : COMPOSITION_LAYOUT_DEFAULTS.padding) };
@@ -137,7 +138,7 @@ export function setCompositionBentoSettings(value, settings) {
   if (typeof next.showFrame !== 'boolean') throw new Error('Choose whether to show the outer frame.');
   if (next.innerLines !== null && !validCompositionInnerLines(next.innerLines)) throw new Error('Choose valid Stroke settings for the inner lines.');
   const appearance = { showFrame: next.showFrame, ...(Object.hasOwn(settings, 'innerLines') ? { innerLines: next.innerLines } : {}) };
-  for (const key of ['frameColor', 'backgroundColor']) {
+  for (const key of ['frameColor', 'backgroundColor', 'bentoColor']) {
     if (next[key] !== null && (typeof next[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(next[key]))) throw new Error('Choose a valid six-digit hex color.');
     if (Object.hasOwn(settings, key)) appearance[key] = next[key];
   }
