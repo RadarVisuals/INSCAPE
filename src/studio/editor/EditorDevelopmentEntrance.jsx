@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FIRST_COMPOSITION_ID } from '../saving/domain/compositionCollection.js';
+import { FIRST_COMPOSITION_ID, LANDING_ID } from '../saving/domain/compositionCollection.js';
 import EditorShell from '../EditorShell.jsx';
 import {
   createEditorReviewStorage,
@@ -8,11 +8,17 @@ import {
   STUDIO_REVIEW_CATEGORIES,
   STUDIO_REVIEW_PROFILE,
 } from './editorDevelopmentFixture.js';
+import { seedDevelopmentHouse } from './editorDevelopmentHouse.js';
 
 export default function EditorDevelopmentEntrance() {
-  const storage = useMemo(createEditorReviewStorage, []);
+  const demo = new URLSearchParams(location.search).get('demo') === 'house';
+  const storage = useMemo(() => {
+    const value = createEditorReviewStorage();
+    if (demo) seedDevelopmentHouse(value, STUDIO_REVIEW_PROFILE, STUDIO_REVIEW_ASSETS);
+    return value;
+  }, [demo]);
   // The overview and its publish dialog, as the application route opens them.
-  const [workId, setWorkId] = useState(FIRST_COMPOSITION_ID), [publish, setPublish] = useState(false);
+  const [workId, setWorkId] = useState(demo ? LANDING_ID : FIRST_COMPOSITION_ID), [publish, setPublish] = useState(false);
   const openOverview = ({ review = false } = {}) => { setPublish(review); setWorkId(null); };
   return <EditorShell ownerAuthoringEnabled workspaceProfileAddress={STUDIO_REVIEW_PROFILE} viewedProfileAddress={STUDIO_REVIEW_PROFILE}
     requestedWorkId={workId} reviewStorage={storage}
