@@ -50,6 +50,10 @@
 @media (any-hover: hover) {
   .composition-cell-group:hover:not(:active, [data-swiping]) > .composition-swipe-glow { opacity: 1; }
 }
+/* While a profile card turns over, the cell swings away from its edge: the
+   glow would be left standing there alone as a white line (over the
+   hover rule above). */
+.composition-cell-group:has([data-turning]) > .composition-swipe-glow { opacity: 0 !important; transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   .composition-swipe-glow { transition: opacity 160ms ease-out; }
   .composition-cell-group:is(:active, [data-swiping]) > .composition-swipe-glow { transition: none; }
