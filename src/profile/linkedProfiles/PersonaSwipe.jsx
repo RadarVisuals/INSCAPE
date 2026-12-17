@@ -162,7 +162,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     const node = root.current?.closest('.composition-document-cell') || root.current;
     if (!node) return;
     node.classList.remove('persona-swipe-moves');
-    for (const name of ['--persona-shift', '--persona-fade']) node.style.removeProperty(name);
+    for (const name of ['--persona-shift', '--persona-fade', '--persona-tilt', '--persona-depth']) node.style.removeProperty(name);
     for (const name of ['data-persona-dragging', 'data-persona-entering', 'data-persona-away']) node.removeAttribute(name);
   }, []);
   const other = shown > 0 ? personas[shown] : null;
@@ -196,8 +196,13 @@ function follow(dx, width) {
 // Leaving and arriving, the card travels a little further than a drag can
 // take it, so a swipe always carries on in its own direction.
 function cardStyle(moving, offset) {
-  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 32}%`, '--persona-fade': 0 };
-  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 32}%`, '--persona-fade': 0 };
-  const fade = 1 - Math.min(Math.abs(offset) / 400, 0.25);
-  return { '--persona-shift': `${offset}px`, '--persona-fade': fade };
+  // Like a card from a hand: it tips a little toward where it goes and
+  // sinks back as it leaves, and rises up flat as the next one arrives.
+  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 32}%`, '--persona-fade': 0,
+    '--persona-tilt': `${-moving.direction * 4}deg`, '--persona-depth': 0.92 };
+  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 32}%`, '--persona-fade': 0,
+    '--persona-tilt': `${moving.direction * 4}deg`, '--persona-depth': 0.92 };
+  const lean = Math.abs(offset) / 400;
+  return { '--persona-shift': `${offset}px`, '--persona-fade': 1 - Math.min(lean, 0.25),
+    '--persona-tilt': `${offset / 40}deg`, '--persona-depth': 1 - Math.min(lean * 0.2, 0.04) };
 }

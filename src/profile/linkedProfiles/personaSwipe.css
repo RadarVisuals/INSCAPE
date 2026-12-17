@@ -8,8 +8,10 @@
 /* The card as a whole (in a bento: its cell) follows the swipe. */
 .persona-swipe-moves {
   translate: var(--persona-shift, 0) 0; opacity: var(--persona-fade, 1);
+  rotate: var(--persona-tilt, 0deg); scale: var(--persona-depth, 1);
   /* Stays above its neighbours until it is back in place. */
-  transition: translate 220ms cubic-bezier(.2, .8, .2, 1), opacity 220ms ease, z-index 0s linear 220ms;
+  transition: translate 260ms cubic-bezier(.2, .8, .2, 1), rotate 260ms cubic-bezier(.2, .8, .2, 1),
+    scale 260ms cubic-bezier(.2, .8, .2, 1), opacity 200ms ease, z-index 0s linear 260ms;
 }
 /* Away from its place, the card passes over its neighbours (over the
    inline layer order the bento gives each cell). */
