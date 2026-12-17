@@ -13,6 +13,7 @@ import {
 import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browserAssetSupportsPreview,
   browserPreviewCandidates } from './browserRenderableAssets.js';
 import { afterScrollPause } from './scrollIdle.js';
+import { readHiddenWorks, saveHiddenWorks } from './hiddenLibraryWorks.js';
 import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
@@ -78,8 +79,18 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   // work, so tiles never vanish while scrolling.
   const offlineDecisions = useRef(new Map());
   const [showOffline, setShowOffline] = useState(false);
+  const owner = data.ownerContext;
+  const [hidden, setHidden] = useState(() => ({ owner, ids: readHiddenWorks(globalThis.localStorage, owner) }));
+  const hiddenIds = hidden.owner === owner ? hidden.ids : readHiddenWorks(globalThis.localStorage, owner);
+  const setWorksHidden = useCallback((ids, hide) => {
+    const next = new Set(hiddenIds);
+    ids.forEach(id => hide ? next.add(id) : next.delete(id));
+    saveHiddenWorks(globalThis.localStorage, owner, next);
+    setHidden({ owner, ids: next });
+  }, [hiddenIds, owner]);
   const offlineIds = useMemo(() => {
     const ids = new Set();
+    for (const asset of sourceAssets) if (hiddenIds.has(browserAssetId(asset))) ids.add(browserAssetId(asset));
     for (const asset of sourceAssets) {
       const id = browserAssetId(asset);
       if (!offlineDecisions.current.has(id)) {
@@ -89,7 +100,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
       if (offlineDecisions.current.get(id)) ids.add(id);
     }
     return ids;
-  }, [sourceAssets]);
+  }, [sourceAssets, hiddenIds]);
   // A tile whose image fails during the visit stays in place as an offline
   // tile: removing it would shift the whole grid every time an image gives up.
   const assets = useMemo(() => sourceAssets.filter((asset) => (data.curatedPicker
@@ -228,6 +239,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     selectedCategory, dialog, setDialog, filteredAssets, viewAssetCount: scopedAssets.length,
     hasActiveFilters, clearFilters, unavailableCount, markAssetReady,
     offlineCount: offlineIds.size, showOffline, setShowOffline, markAssetUnavailable,
+    isHidden: id => hiddenIds.has(id), setWorksHidden,
     isAssetRenderable, areAssetsRenderable,
     renderableAssets: assets,
     renderableAssetIds: [...renderableIds],

@@ -303,9 +303,15 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     return currentMembershipCategory?.id === category.id
       ? [{ id: `remove-current:${category.id}`, label: `Remove from ${category.name}` }, command] : [command];
   }) : [{ id: 'no-categories', label: 'No categories yet', disabled: true }];
-  const membershipCommands = data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
-    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands;
+  const hiddenNow = Boolean(membershipIds?.length) && membershipIds.every(id => workspace.isHidden(id));
+  const hideCommand = { id: hiddenNow ? 'unhide' : 'hide', label: hiddenNow ? 'Show in Library again' : 'Hide from Library' };
+  const membershipCommands = [...(data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
+    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands),
+  ...(contextMenu?.imageUrl ? [] : [hideCommand])];
   const handleContextCommand = (commandId) => {
+    if (commandId === 'hide' || commandId === 'unhide') {
+      workspace.setWorksHidden(membershipIds, commandId === 'hide'); workspace.clearSelection(); closeContextMenu(); return;
+    }
     if (commandId === 'curate' || commandId === 'uncurate') {
       data.onCurationAction(membershipIds, null, contextMenu.imageReady ? contextMenu.imageUrl : null, contextMenu.imageUrls); closeContextMenu(); return;
     }
@@ -622,7 +628,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
         {workspace.offlineCount > 0 && <p className="library-browser-notice" role="status">
-          {workspace.offlineCount} offline {workspace.offlineCount === 1 ? 'work' : 'works'} {workspace.showOffline ? 'shown' : 'hidden'}
+          {workspace.showOffline ? 'Showing ' : ''}{workspace.offlineCount} hidden {workspace.offlineCount === 1 ? 'work' : 'works'}
           <button type="button" onClick={() => workspace.setShowOffline(!workspace.showOffline)}>{workspace.showOffline ? 'Hide' : 'Show'}</button>
         </p>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
