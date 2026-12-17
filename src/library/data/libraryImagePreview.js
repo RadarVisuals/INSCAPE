@@ -87,11 +87,12 @@ export function rememberLoadedPreview(source) {
 }
 export const previewLoaded = source => loadedPreviews.has(source);
 
-// Sources that failed (an error, not a time-out) are skipped by every tile, also after a reload, so
+// Sources that failed are skipped by every tile, also after a reload, so
 // scrolling back, reopening Library or restarting the Studio never waits on
-// them again. A day later they get one new chance; Retry clears them at once.
+// them again. Dead NFT images (an unpinned IPFS file, a closed marketplace)
+// rarely return: they get a new chance after a month; Retry clears them at once.
 const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews-v2';
-const FAILED_PREVIEW_DAYS = 1;
+const FAILED_PREVIEW_DAYS = 30;
 const MAX_FAILED_PREVIEWS = 2000;
 
 function previewStorage() {
