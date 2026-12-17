@@ -76,7 +76,11 @@ export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
 
 // A resized preview that is slow usually stays slow; the original is often
 // fast. Other sources only get a limit so a hanging request ends.
+// Works stored on chain (Burnt Pix) are already here: they only take time to
+// draw, never time out and never count as dead.
+const onchain = source => source.startsWith('data:');
 export function libraryPreviewTimeout(source) {
+  if (onchain(source)) return 0;
   return isResizedLibraryPreview(source) ? 6000 : 15000;
 }
 
@@ -103,7 +107,7 @@ function readFailedPreviews() {
   const oldest = Date.now() - FAILED_PREVIEW_DAYS * 24 * 60 * 60 * 1000;
   try {
     const saved = JSON.parse(previewStorage()?.getItem(FAILED_PREVIEWS_KEY) || '[]');
-    return new Map(saved.filter(([url, time]) => typeof url === 'string' && time > oldest));
+    return new Map(saved.filter(([url, time]) => typeof url === 'string' && !onchain(url) && time > oldest));
   } catch {
     return new Map();
   }
@@ -117,14 +121,14 @@ function saveFailedPreviews() {
 
 const failedPreviews = readFailedPreviews();
 export function rememberFailedPreview(source) {
-  if (!source) return;
+  if (!source || onchain(source)) return;
   failedPreviews.set(source, Date.now());
   if (failedPreviews.size > MAX_FAILED_PREVIEWS) failedPreviews.delete(failedPreviews.keys().next().value);
   saveFailedPreviews();
 }
 export function firstLivePreview(candidates, from = 0) {
   let index = from;
-  while (index < candidates.length && failedPreviews.has(candidates[index])) index += 1;
+  while (index < candidates.length && !onchain(candidates[index]) && failedPreviews.has(candidates[index])) index += 1;
   return index;
 }
 export function forgetFailedPreviews() {
