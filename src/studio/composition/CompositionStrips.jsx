@@ -12,13 +12,16 @@ const PREVIEW_WIDTH = 640;
 const stripSource = asset => libraryPreviewUrl(asset.media.url, PREVIEW_WIDTH, asset.media.fileType || asset.media.mimeType);
 
 // An open strip grows towards a square as tall as the cell, but never past
-// this share of its width, so the closed strips stay readable as strips.
-const OPEN_SHARE = 0.7;
+// this share of its width, and the closed strips keep at least MIN_CLOSED
+// pixels each, so they stay readable as works and not as thin lines.
+const OPEN_SHARE = 0.5;
+const MIN_CLOSED = 40;
 // The space between strips, as in compositionStrips.css.
 const GAP = 3;
 export function stripGrowth(count, width, height) {
   if (count < 2 || !(width > 0) || !(height > 0)) return 1;
-  const open = Math.min(height, width * OPEN_SHARE), closed = (width - open) / (count - 1);
+  const open = Math.min(height, width * OPEN_SHARE, width - (count - 1) * MIN_CLOSED);
+  const closed = (width - open) / (count - 1);
   return Math.max(1, open / Math.max(closed, 1));
 }
 
