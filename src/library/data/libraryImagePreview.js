@@ -77,7 +77,7 @@ export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
 // A resized preview that is slow usually stays slow; the original is often
 // fast. Other sources only get a limit so a hanging request ends.
 export function libraryPreviewTimeout(source) {
-  return isResizedLibraryPreview(source) ? 6000 : 30000;
+  return isResizedLibraryPreview(source) ? 6000 : 15000;
 }
 
 // Sources that loaded once show at once when their tile comes back into view.
