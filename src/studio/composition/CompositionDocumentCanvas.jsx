@@ -93,7 +93,7 @@ export default function CompositionDocumentCanvas({
   // painted at textScale it still fills its place on the page.
   const textFit = paintScale / textScale;
   const profileScale = fitted ? 1 : paintScale;
-  const { positions, range, events: swipeEvents } = useCellSwipe(composition, canvas);
+  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas);
   const [reading, setReading] = useState(null);
   // The work a visitor picked in each strips cell, for its details cell.
   const [picks, setPicks] = useState({});
@@ -182,8 +182,10 @@ export default function CompositionDocumentCanvas({
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
         const visible = index => {
-          if (!moving) return index === active;
           const count = slideCount(cell), ahead = wrapSlide(index - active, count);
+          // At rest, a cell the pointer has come over also lays out the slides
+          // either side of this one, hidden, so a first swipe finds them ready.
+          if (!moving) return index === active || (warm.has(slideKey(cell)) && Math.min(ahead, count - ahead) <= 1);
           return Math.min(ahead, count - ahead) <= 2;
         };
         // A strips cell paints its works as strips, not where they were placed.

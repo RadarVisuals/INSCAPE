@@ -24,6 +24,9 @@
 .composition-cell-group[data-swiping] > .composition-document-cell { --slide-position: inherit; }
 /* No stacking context at rest: each layer retains its global paint index. */
 .composition-cell-group { position: absolute; }
+/* Neighbouring slides laid out ahead of a swipe stay unseen until it starts. */
+.composition-cell-group:not([data-swiping]) > :is(.composition-document-layer[inert],
+  .composition-document-cell > .composition-document-cell-content[inert]) { visibility: hidden; }
 .composition-cell-group[data-swiping] { overflow: clip; }
 .composition-cell-group[data-swiping] > .composition-document-layer,
 .composition-cell-group[data-swiping] > .composition-document-cell > .composition-document-cell-content {
