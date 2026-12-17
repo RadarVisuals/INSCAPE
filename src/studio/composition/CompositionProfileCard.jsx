@@ -120,7 +120,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
           onShow={index => setShownPersona(linked.personas[index])} onVisit={linked.visit}>
           {card}
         </PersonaSwipe> : card}
-    {back && <button type="button" className="profile-card-turn" disabled={!interactive} onClick={() => turn()}
+    {/* A preview sits inside a button, so it shows no turn button of its own. */}
+    {back && interactive && <button type="button" className="profile-card-turn" onClick={() => turn()}
       aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>
       {turned ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}
     </button>}

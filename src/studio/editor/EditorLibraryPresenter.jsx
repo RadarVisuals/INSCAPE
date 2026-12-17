@@ -307,7 +307,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const hideCommand = { id: hiddenNow ? 'unhide' : 'hide', label: hiddenNow ? 'Show in Library again' : 'Hide from Library' };
   const membershipCommands = [...(data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
     : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands),
-  ...(contextMenu?.imageUrl ? [] : [hideCommand])];
+  hideCommand];
   const handleContextCommand = (commandId) => {
     if (commandId === 'hide' || commandId === 'unhide') {
       workspace.setWorksHidden(membershipIds, commandId === 'hide'); workspace.clearSelection(); closeContextMenu(); return;
