@@ -680,10 +680,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           onClick={data.onLoadMore}>{data.loadingMore ? 'Loading more assets' : 'Load more assets'}</button>}
       </main>
     </div>
-    {contextMenu && createPortal(<RackMenu anchor={contextMenu.anchor}
+    {contextMenu && createPortal(<RackMenu className="studio__token-scope workspace-command-menu" palette="editor" preferredWidth={220} anchor={contextMenu.anchor}
       commands={contextMenu.kind === 'category' ? categoryMenuCommands : contextMenu.kind === 'section' ? sectionMenuCommands : membershipCommands}
       label={contextMenu.kind === 'category' ? 'Category commands' : contextMenu.kind === 'section' ? 'Section commands' : 'NFT category membership'}
        onClose={() => closeContextMenu()} onCommand={handleContextCommand}
-      returnFocus={contextMenu.trigger} studioOverlay />, document.body)}
+      returnFocus={contextMenu.trigger} />, document.body)}
   </div>;
 }
