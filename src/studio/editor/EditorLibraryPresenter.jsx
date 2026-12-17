@@ -112,7 +112,22 @@ function emptyLibraryLabel(data, workspace, shown) {
   return null;
 }
 
-function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
+// A large view mounts its tiles a batch at a time, so opening it never freezes the page.
+const TILE_BATCH = 90;
+function useTileBatches(assets) {
+  const key = assets.length ? assetId(assets[0]) : '';
+  const [batches, setBatches] = useState({ key, count: TILE_BATCH });
+  const count = batches.key === key ? batches.count : TILE_BATCH;
+  useEffect(() => {
+    if (count >= assets.length) return undefined;
+    const timer = setTimeout(() => setBatches({ key, count: count + TILE_BATCH }), 40);
+    return () => clearTimeout(timer);
+  }, [key, count, assets.length]);
+  return assets.length > count ? assets.slice(0, count) : assets;
+}
+
+function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
+  const assets = useTileBatches(allAssets);
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
@@ -620,7 +635,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
         {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
-        {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
+        {data.curationRole === 'source' && data.collectionContext && <button type="button" className="library-browser-back"
+          onClick={data.onCloseCollection}><ArrowLeft aria-hidden="true" size={14} />All assets</button>}
         {data.collectionContext && <div className="library-browser-notice" role="status">
           {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} · {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
@@ -632,7 +648,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           {data.onRetryCreated && <button onClick={data.onRetryCreated} type="button">Retry</button>}
         </div>}
         {data.createdStatus === 'loading' && <p className="library-browser-notice" role="status">Loading created {data.createdProgress?.resolved || 0} / {data.createdProgress?.total || 0}</p>}
-        {data.collectionContext && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
+        {data.onRetryCollection && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
         <div className="library-breadcrumbs" aria-label="Library location">
           {folderHome || breadcrumbs.length ? <><button type="button" onClick={() => selectBuiltIn({ kind: BROWSER_VIEW_KINDS.FOLDERS, id: null })}>Folders</button>
           {breadcrumbs.length ? breadcrumbs.map(folder => <span key={folder.id}><span aria-hidden="true">/</span><button type="button"

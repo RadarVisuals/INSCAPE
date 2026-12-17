@@ -34,6 +34,10 @@
 .library-browser-notice > button { flex: none; min-height: 24px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 999px;
   background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 12px; cursor: pointer; }
 .library-browser-notice > button:hover:not(:disabled) { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
+.library-browser-back { margin: 0 0 10px; min-height: 30px; padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 999px; background: transparent;
+  color: var(--library-browser-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.library-browser-back:hover { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
 .library-browser-notice > button:disabled { opacity: .45; cursor: default; }
 .library-browser-status { margin: 18px 0; color: var(--library-browser-label-ink); font: var(--window-type-value); letter-spacing: 0; }
 
