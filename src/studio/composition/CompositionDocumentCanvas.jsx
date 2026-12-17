@@ -12,6 +12,7 @@ import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
 import { CompositionImage } from './CompositionImage.jsx';
+import ArtworkEntry, { ArtworkEntryContext } from './ArtworkEntry.jsx';
 import { compositionModuleWindow, compositionResponsiveLayout, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -63,6 +64,8 @@ export default function CompositionDocumentCanvas({
   composition, width, onOpenSource, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
+  // The work a visitor has entered, shown full screen over the page.
+  const [entered, setEntered] = useState(null);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
     if (!canvas.current) return;
@@ -173,7 +176,8 @@ export default function CompositionDocumentCanvas({
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           composition={composition} reportOverflow={reportOverflow} /></div>;
   };
-  return <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
+  return <ArtworkEntryContext.Provider value={interactive ? setEntered : null}>
+  <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
@@ -274,5 +278,7 @@ export default function CompositionDocumentCanvas({
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}
         cell={reading.cell} surface={record(reading.cell.id)} onClose={() => setReading(null)} />}
     </section>
-  </div>;
+    {entered && <ArtworkEntry entry={entered} onClose={() => setEntered(null)} />}
+  </div>
+  </ArtworkEntryContext.Provider>;
 }
