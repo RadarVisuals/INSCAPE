@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
@@ -30,13 +30,27 @@ export function stripAt(x, y) {
   return [...document.querySelectorAll('.composition-strip[data-work]')].find(inside)?.dataset.work || null;
 }
 
+// A strip opens once the pointer rests on it, so sweeping across the strips
+// does not open and close every one on the way.
+const REST_MS = 140;
+function usePointedStrip() {
+  const [pointed, setPointed] = useState(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const point = (id, delay = REST_MS) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPointed(id), delay);
+  };
+  return [pointed, point, id => { clearTimeout(timer.current); setPointed(id); }];
+}
+
 // A cell's works as thin strips side by side. Pointing at one opens it to a
 // larger view; clicking picks it, and the picked strip stays open once the
 // pointer leaves. The open strip carries a small info mark: it lays the work's
 // details over the strips, which stay visible behind, dimmed.
 // Without onPick (the editor) the strips only show, the picked one open.
 export default function CompositionStrips({ works, width, height, picked = null, onPick = null }) {
-  const [pointed, setPointed] = useState(null), [info, setInfo] = useState(null);
+  const [pointed, point, setPointed] = usePointedStrip(), [info, setInfo] = useState(null);
   const interactive = Boolean(onPick);
   const described = works.find(item => item.id === info) || null;
   // While the details show, their work stays open.
@@ -55,14 +69,14 @@ export default function CompositionStrips({ works, width, height, picked = null,
   return <div className="composition-strips" data-interactive={interactive || undefined}
     data-described={described ? true : undefined}
     style={{ '--strip-open-width': `${Math.max(1, openWidth)}px` }}
-    onPointerLeave={() => setPointed(null)}>
+    onPointerLeave={() => point(null)}>
     {works.map(item => {
       const asset = item.artwork.asset, name = asset.name || item.name || 'Artwork';
       const pick = () => { setInfo(null); onPick(item.id); };
       return <div key={item.id} className="composition-strip" data-work={item.id} data-open={open === item.id || undefined}
         data-picked={picked === item.id || undefined} style={{ flexGrow: open === item.id ? grow : 1 }}
         {...(interactive && { role: 'button', tabIndex: 0, 'aria-label': name, 'aria-pressed': picked === item.id,
-          onPointerEnter: event => { if (event.pointerType !== 'touch') setPointed(item.id); },
+          onPointerEnter: event => { if (event.pointerType !== 'touch') point(item.id); },
           onFocus: event => { if (event.target === event.currentTarget) setPointed(item.id); },
           onClick: event => { event.stopPropagation(); pick(); },
           onKeyDown: event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); pick(); } } })}>
