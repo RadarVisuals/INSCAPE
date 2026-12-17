@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useCanvasArea } from '../studio/editor/CanvasAreaContext.jsx';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { libraryPickerOpened } from './libraryPickerSignal.js';
 import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import ToolPanel from '../studio/editor/SpaceToolPanel.jsx';
 import './profileLibraryPicker.css';
@@ -32,6 +33,7 @@ export default function ProfileLibraryPicker({ library, onClose, placementScope,
     const update = current => ({ ...current, library: typeof change === 'function' ? change(current.library || initial) : change });
     if (framePreferences) framePreferences.update(update); else setLocalFrames(update);
   };
+  useEffect(libraryPickerOpened, []);
   const handlePlacing = useCallback(next => { setPlacing(next); onPlacingChange?.(next); }, [onPlacingChange]);
   const panel = <ToolPanel title="Library" label="Library" closeLabel="Close Library" onClose={onClose} chrome="flat"
     data-workflow-material="tactile" data-workflow-finish="flat" data-space-selection-tools

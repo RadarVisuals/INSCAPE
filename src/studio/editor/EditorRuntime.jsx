@@ -1,4 +1,5 @@
 import { browserStorage } from '../saving/workspace/profileWorkspace.js';
+import { onLibraryPickerOpened } from '../../library/libraryPickerSignal.js';
 import { useWorkspaceSaveLabel } from '../saving/workspace/WorkspaceBoundary.jsx';
 import './editor.css';
 import './displayInstruments.css';
@@ -124,6 +125,9 @@ export function SpaceSession({
   const inspectorVisible = useSyncExternalStore(toolDocks.subscribe, toolDocks.infoVisible);
   const libraryOpen = useSyncExternalStore(toolDocks.subscribe, toolDocks.libraryVisible);
   const changeTool = toolDocks.change;
+  useEffect(() => onLibraryPickerOpened(() => {
+    if (toolDocks.libraryVisible()) toolDocks.change({ type: 'close', tab: 'Library' });
+  }), [toolDocks]);
   const selectionState = useSpaceSelection(spaceController.draft, {
     initialTargetId: spaceController.draft.texts?.some(text => text.id === sharedTools.targetId)
       ? sharedTools.targetId
