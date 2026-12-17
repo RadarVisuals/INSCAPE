@@ -46,3 +46,16 @@ test('published on-chain SVG validation is content-bounded and independent of an
   assert.equal(isSafeOnchainSvgDataUri('data:image/png;base64,AAAA'), false);
   assert.equal(isSafeOnchainSvgDataUri('data:image/svg+xml,%3Csvg%3E'), false);
 });
+
+test('checks a large on-chain SVG once, however often the Library asks', () => {
+  const rects = Array.from({ length: 4000 }, (_, i) => `<rect x="${i % 64}" y="${Math.floor(i / 64)}" width="1" height="1" fill="#${(i * 2654435761 >>> 8).toString(16).padStart(6, '0').slice(0, 6)}"/>`).join('');
+  const uri = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${rects}</svg>`);
+  const first = inspectOnchainSvgDataUri(uri);
+  assert.ok(first?.svg.startsWith('<svg'));
+  const started = performance.now();
+  for (let i = 0; i < 2000; i += 1) assert.equal(isSafeOnchainSvgDataUri(uri), true);
+  assert.ok(performance.now() - started < 200, 'repeated checks must not decode the SVG again');
+  assert.equal(inspectOnchainSvgDataUri(uri), first);
+  assert.equal(isSafeOnchainSvgDataUri(svgUri('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>')), false);
+  assert.equal(isSafeOnchainSvgDataUri(svgUri('<svg xmlns="http://www.w3.org/2000/svg"><script>x</script></svg>')), false);
+});

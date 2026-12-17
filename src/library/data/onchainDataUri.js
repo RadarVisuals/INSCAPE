@@ -20,7 +20,9 @@ function decodeBase64(value, maximumBytes) {
   try {
     const binary = globalThis.atob(value);
     if (binary.length !== expectedBytes) return null;
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
   } catch {
     return null;
   }
@@ -47,7 +49,29 @@ export function decodeVerifiedOnchainJsonDataUri(value, verification) {
   }
 }
 
+// Generative on-chain works (Burnt Pix, for example) carry SVG data URIs of a
+// few hundred kilobytes. The Library checks the same URI on every render, from
+// several places; decoding and scanning it each time froze the page for
+// seconds. The unverified check depends only on the string, so remember it.
+const UNVERIFIED_CHECKS_KEPT = 256;
+const unverifiedChecks = new Map();
+
 export function inspectOnchainSvgDataUri(value, verification = null) {
+  if (verification) return inspectSvgDataUri(value, verification);
+  if (typeof value !== 'string') return null;
+  if (unverifiedChecks.has(value)) {
+    const known = unverifiedChecks.get(value);
+    unverifiedChecks.delete(value);
+    unverifiedChecks.set(value, known);
+    return known;
+  }
+  const result = inspectSvgDataUri(value, null);
+  unverifiedChecks.set(value, result);
+  if (unverifiedChecks.size > UNVERIFIED_CHECKS_KEPT) unverifiedChecks.delete(unverifiedChecks.keys().next().value);
+  return result;
+}
+
+function inspectSvgDataUri(value, verification) {
   if (typeof value !== 'string' || value.length > ONCHAIN_DATA_URI_LIMITS.svgUriCharacters) return null;
   const match = /^data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)$/u.exec(value);
   if (!match) return null;
