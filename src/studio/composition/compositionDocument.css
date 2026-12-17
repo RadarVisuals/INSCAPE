@@ -24,6 +24,9 @@
 .composition-cell-group[data-swiping] > .composition-document-cell { --slide-position: inherit; }
 /* No stacking context at rest: each layer retains its global paint index. */
 .composition-cell-group { position: absolute; }
+/* Neighbouring slides laid out ahead of a swipe stay unseen until it starts. */
+.composition-cell-group:not([data-swiping]) > :is(.composition-document-layer[inert],
+  .composition-document-cell > .composition-document-cell-content[inert]) { visibility: hidden; }
 .composition-cell-group[data-swiping] { overflow: clip; }
 .composition-cell-group[data-swiping] > .composition-document-layer,
 .composition-cell-group[data-swiping] > .composition-document-cell > .composition-document-cell-content {
@@ -50,6 +53,10 @@
 @media (any-hover: hover) {
   .composition-cell-group:hover:not(:active, [data-swiping]) > .composition-swipe-glow { opacity: 1; }
 }
+/* While a profile card turns over, the cell swings away from its edge: the
+   glow would be left standing there alone as a white line (over the
+   hover rule above). */
+.composition-cell-group:has([data-turning]) > .composition-swipe-glow { opacity: 0 !important; transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   .composition-swipe-glow { transition: opacity 160ms ease-out; }
   .composition-cell-group:is(:active, [data-swiping]) > .composition-swipe-glow { transition: none; }

@@ -57,6 +57,10 @@ function stopCoast(g) {
 
 export function useCellSwipe(owner, canvas) {
   const [playback, setPlayback] = useState(null), [range, setRange] = useState(null);
+  // Cells the pointer has come over: their neighbouring slides are laid out
+  // ahead, hidden, so their pictures are loaded and decoded before the first
+  // swipe instead of during it.
+  const [warm, setWarm] = useState(() => new Set());
   const positions = playback?.owner === owner ? playback.positions : {};
   const gesture = useRef(null), suppressClick = useRef(false);
   const retiring = useRef(new Set());
@@ -168,10 +172,25 @@ export function useCellSwipe(owner, canvas) {
       gesture.current = g;
       if (g.dragging) { paint(g, position); event.currentTarget.setPointerCapture(event.pointerId); }
     },
+    onPointerEnter() {
+      const key = slideKey(cell);
+      setWarm(current => current.has(key) ? current : new Set(current).add(key));
+    },
+    onFocus() {
+      const key = slideKey(cell);
+      setWarm(current => current.has(key) ? current : new Set(current).add(key));
+    },
     onDragStart(event) { if (gesture.current?.pointer != null) event.preventDefault(); },
     onPointerMove(event) {
       const g = gesture.current;
       if (!g || g.pointer !== event.pointerId || g.key !== slideKey(cell)) return;
+      // The mouse button is up but this cell never saw it go up (a card
+      // inside took the release): the gesture is over, and the slides must
+      // not follow the bare pointer.
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+        if (g.dragging) settle(g, Math.round(g.position)); else clear();
+        return;
+      }
       const dx = event.clientX - g.x, dy = event.clientY - g.y;
       const vertical = g.axis === 'clientY';
       const delta = (vertical ? dy : dx) * g.sign, cross = vertical ? dx : dy;
@@ -214,5 +233,5 @@ export function useCellSwipe(owner, canvas) {
       event.preventDefault(); step(cell, delta);
     },
   });
-  return { positions, range: range?.owner === owner ? range : null, events };
+  return { positions, range: range?.owner === owner ? range : null, warm, events };
 }

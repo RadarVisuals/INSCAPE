@@ -2,9 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
 import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
+import { usePublishedProfile } from '../../publication/state/usePublishedProfile.js';
 import './personaSwipe.css';
 
 const SWIPE_DISTANCE = 56;
+// A quick flick changes the card too, even when it travels less far.
+const FLICK_DISTANCE = 16;
+const FLICK_SPEED = 0.45; // px per ms
 const LEAVE_MS = 220;
 
 function usePersonaName(address) {
@@ -14,6 +18,10 @@ function usePersonaName(address) {
 
 function PersonaDot({ address, current, onSelect }) {
   const name = usePersonaName(address);
+  // Read each persona's published card ahead, while the visitor still looks
+  // at this one: the next card then arrives whole, instead of first from
+  // its bare profile and a moment later rearranged into its published look.
+  usePublishedProfile(address);
   return <button type="button" className="persona-swipe-dot" aria-current={current || undefined}
     aria-label={current ? `${name}, shown now` : `Show ${name}`} title={name}
     onClick={current ? undefined : onSelect} />;
@@ -73,7 +81,8 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
 
   const onPointerDown = event => {
     if (event.button !== 0 || moving) return;
-    start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null };
+    start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null,
+      lastX: event.clientX, time: event.timeStamp, speed: 0 };
     dragged.current = false;
   };
   const onPointerMove = event => {
@@ -99,17 +108,28 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     // The bento's own cell swipe must not take this gesture as well.
     event.stopPropagation();
     dragged.current = true;
-    setOffset(dx);
+    const dt = event.timeStamp - gesture.time;
+    if (dt > 0) {
+      const sample = (event.clientX - gesture.lastX) / dt;
+      gesture.speed = dt > 80 ? sample : gesture.speed * 0.4 + sample * 0.6;
+      gesture.lastX = event.clientX;
+      gesture.time = event.timeStamp;
+    }
+    setOffset(follow(dx, event.currentTarget.offsetWidth || 300));
   };
   const onPointerEnd = event => {
     const gesture = start.current;
     if (gesture && gesture.id !== event.pointerId) return;
     start.current = null;
+    // The release still reaches the bento's cell, so the cell swipe that
+    // began with the same press ends too and does not follow the mouse.
     if (!gesture?.horizontal) return;
-    event.stopPropagation();
     const dx = event.clientX - gesture.x;
+    // A pause before letting go is no flick.
+    const speed = event.timeStamp - gesture.time > 100 ? 0 : gesture.speed;
+    const flick = Math.abs(dx) >= FLICK_DISTANCE && Math.abs(speed) >= FLICK_SPEED && Math.sign(speed) === Math.sign(dx);
     setOffset(0);
-    if (Math.abs(dx) >= SWIPE_DISTANCE) step(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) >= SWIPE_DISTANCE || flick) step(dx < 0 ? 1 : -1);
   };
   const onKeyDown = event => {
     if (event.key === 'ArrowRight') {
@@ -150,9 +170,20 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   </div>;
 }
 
+// The card's content follows the hand only a little: freely at first, then
+// ever more reluctantly, never more than a tenth of the card's width. So it
+// never slides far behind the card's edge, and a change reads as a quiet
+// crossfade with a nudge in the swipe's direction.
+const REACH = 0.1;
+function follow(dx, width) {
+  const limit = width * REACH;
+  return limit * Math.tanh(dx * 0.5 / limit);
+}
+
+// Leaving and arriving, the content travels a little further than a drag
+// can take it, so a swipe always carries on in its own direction.
 function cardStyle(moving, offset) {
-  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 40}%`, '--persona-fade': 0 };
-  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 40}%`, '--persona-fade': 0 };
-  const fade = 1 - Math.min(Math.abs(offset) / 400, 0.4);
-  return { '--persona-shift': `${offset}px`, '--persona-fade': fade };
+  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 14}%`, '--persona-fade': 0 };
+  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 14}%`, '--persona-fade': 0 };
+  return { '--persona-shift': `${offset}px`, '--persona-fade': 1 };
 }
