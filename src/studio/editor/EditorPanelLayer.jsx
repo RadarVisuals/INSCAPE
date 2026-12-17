@@ -1,6 +1,7 @@
 import { cloneElement, lazy, Suspense } from 'react';
-import { X } from 'lucide-react';
+import StudioWindow from '../StudioWindow.jsx';
 import EditorSettings from './EditorSettings.jsx';
+import HelpWindow from '../../app/support/HelpWindow.jsx';
 
 const EditorActivity = lazy(() => import('./EditorActivity.jsx'));
 
@@ -23,13 +24,13 @@ function PanelPresence({ children, id, panels }) {
 
 export default function EditorPanelLayer({
   activity,
-  profileAddress,
   onClose,
   panels,
   spacePreferences,
   onSpacePreferencesChange,
   backupControls,
   canvasGuides = true,
+  profileAddress,
 }) {
   const show = id => panels.presence[id];
   return (
@@ -47,42 +48,33 @@ export default function EditorPanelLayer({
       )}
       {show('backup').present && (
         <PanelPresence id="backup" panels={panels}>
-          <aside
+          <StudioWindow
+            title="Backup"
             role="dialog"
-            aria-label="Backup"
-            data-workflow-material="tactile"
-            data-workflow-finish="flat"
-            className="space-tool-panel studio__settings studio__motion-panel"
+            onClose={onClose}
             inert={show('backup').phase === 'closing' ? '' : undefined}
           >
-            <header className="space-tool-panel-header">
-              <h2>Backup</h2>
-              <button
-                type="button"
-                className="space-tool-panel-close"
-                aria-label="Close Backup"
-                onClick={onClose}
-              >
-                <X />
-              </button>
-            </header>
-            <div className="studio__settings-body">
+            <div className="studio-window-body">
               {backupControls &&
                 cloneElement(backupControls, { disabled: show('backup').phase === 'closing' })}
             </div>
-          </aside>
+          </StudioWindow>
         </PanelPresence>
       )}
       {show('settings').present && (
         <PanelPresence id="settings" panels={panels}>
           <EditorSettings
-            profileAddress={profileAddress}
             canvasGuides={canvasGuides}
             onClose={onClose}
             onSpacePreferencesChange={onSpacePreferencesChange}
             phase={show('settings').phase}
             spacePreferences={spacePreferences}
           />
+        </PanelPresence>
+      )}
+      {show('help').present && (
+        <PanelPresence id="help" panels={panels}>
+          <HelpWindow onClose={onClose} phase={show('help').phase} profileAddress={profileAddress} />
         </PanelPresence>
       )}
     </>

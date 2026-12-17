@@ -4,7 +4,6 @@ import {
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
 
 export const DEFAULT_SPACE_PREFERENCES = Object.freeze({
-  chromeNoise: true,
   compositionLocked: false,
   gridColor: null,
   gridSpacing: 24,
@@ -28,7 +27,6 @@ export function normalizeSpacePreferences(value) {
     galleryCardSize: [1, 2, 3].includes(source.galleryCardSize) ? source.galleryCardSize : 2,
     edgeSnap: typeof source.edgeSnap === 'boolean' ? source.edgeSnap : true,
     moduleGap: Number.isFinite(source.moduleGap) && source.moduleGap >= 0 && source.moduleGap <= 128 ? source.moduleGap : 0,
-    chromeNoise: typeof source.chromeNoise === 'boolean' ? source.chromeNoise : true,
     compositionLocked: typeof source.compositionLocked === 'boolean' ? source.compositionLocked : false,
     gridSpacing: Number.isFinite(source.gridSpacing) && source.gridSpacing >= 8 && source.gridSpacing <= 512 ? source.gridSpacing : 24,
     gridColor: validHexColor(source.gridColor) ? source.gridColor.toLowerCase() : null,

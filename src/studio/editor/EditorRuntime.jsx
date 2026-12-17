@@ -218,6 +218,8 @@ export function SpaceSession({
     Gallery: afterSave(onOpenGallery),
     Writing: afterSave(onOpenWriting),
   };
+  // Every Library window in the editor can lead to the Library room.
+  const pickerLibraryData = { ...libraryData, onOpenCuration: workspaceDestinations.Curation };
   const activity = useEditorActivity({
     active: panel === 'activity',
     fixture: reviewActivity,
@@ -367,7 +369,6 @@ export function SpaceSession({
                       setWorkspaceMenu({ x: 16, y: 16 });
                     }
                   }}
-                  data-chrome-noise={spacePreferences.chromeNoise ? 'on' : 'off'}
                   data-menu-surface
 
                   data-reduced-motion={layout.reducedMotion || undefined}
@@ -376,7 +377,7 @@ export function SpaceSession({
                   inert={previewing ? '' : undefined}
                 >
                   <SpaceViewControls
-                    bentoLibrary={library}
+                    bentoLibrary={{ ...library, libraryData: pickerLibraryData }}
                     gridSnap={spacePreferences.shortcutSnap}
                     gridSpacing={spacePreferences.gridSpacing}
                     bentoLibraryPreferences={editorPreferences.section('library')}
@@ -472,7 +473,7 @@ export function SpaceSession({
                       workspaceRef,
                       placementScope: profileAddress,
                       categoryCommands: library.categoryCommands,
-                      data: { ...libraryData, onOpenCuration: workspaceDestinations.Curation },
+                      data: pickerLibraryData,
                       resolveAssetDimensions,
                     }}
                     colourPreference={editorPreferences.section('colourPickers')}
@@ -504,8 +505,6 @@ export function SpaceSession({
                   />
                   <EditorPanelLayer
                     activity={activity}
-                    profileAddress={profileAddress}
-
                     backupControls={
                       <StudioBackupControls
                         store={sharedStore}
@@ -531,6 +530,7 @@ export function SpaceSession({
                     }
                     onClose={() => panels.closePanel()}
                     panels={panels}
+                    profileAddress={profileAddress}
                   />
                   <StudioEntryReady hostRef={workspaceRef} />
                   {noticeMessage && (

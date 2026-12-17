@@ -5,6 +5,7 @@ import { useJsonDownload } from './workspace/useJsonDownload.js';
 import { authoredStorage } from './workspace/profileWorkspace.js';
 import { applyWorkspaceRestore, exportWorkspaceBackup, previewWorkspaceRestore, parseStudioBackup, serializeStudioBackup, summarizeStudioBackup, restoreStudioBackup, STUDIO_BACKUP_LIMIT } from './studioBackup.js';
 import { textRecoveries } from '../text/textEditRecovery.js';
+import '../studioWindow.css';
 import './studioBackup.css';
 
 export default function StudioBackupControls({ store, storage, getDraft = () => store.getDraft(), onRestored, recoveryPending = false, disabled = false }) {
@@ -93,49 +94,85 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     live.current.onRestored?.(warning);
     if (warning) setMessage(warning);
   };
-  return <section className="studio-backup studio__settings-section" aria-label="Studio backup">
-    <header><strong>{native ? 'Workspace backup' : 'Studio backup'}</strong></header>
-    {native && <p role="status">{workspaceState?.status === 'ready'
-      ? 'Saved on this device' : workspaceState?.status === 'saving' ? 'Saving workspace' : 'Workspace storage needs attention'}
-      {workspaceState?.lastExportedAt && ' · Last exported ' + new Date(workspaceState.lastExportedAt).toLocaleString()}
-      {workspaceState?.lastExportedRevision !== workspaceState?.authoredRevision && (workspaceState?.lastExportedAt ? ' · Changes since last export' : ' · No export yet')}</p>}
-    {native ? <p>Includes your local workspace and the verified public Gallery and Profile. Artwork uses media references. Keep this file private.</p> : <p>A private file of {collection ? 'all your local scapes and shared Keeper settings' : 'your complete saved scape'}, including private elements and artwork references. Media files, wallet credentials, Library caches and interface preferences are not included. Keep this file private.</p>}
-    {native && ['memory', 'unsaved'].includes(workspaceState?.status) ? <WorkspaceRecoveryButton key={profile} profile={profile} disabled={disabled} /> : store.getRecordState().status !== 'corrupt' && <button className="workflow-tactile-control" type="button" disabled={disabled} onClick={download}>{native ? 'Download workspace backup' : collection ? 'Download all scapes' : 'Download Studio backup'}</button>}
-    <label>Open Studio backup<input type="file" accept=".json,application/json" aria-label="Open Studio backup" disabled={disabled || (!native && recoveryPending)}
-      onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) void read(file); }} /></label>
-    {native && <label>Restore mode <select value={mode} disabled={disabled || reading} onChange={async event => {
-      const next = event.target.value;
-      setMode(next);
-      if (!pending?.source) return;
-      const token = ++request.current;
-      setReading(true); setMessage('');
-      try { await review(pending.source, next, token); }
-      catch (error) { if (token === request.current) { setPending(null); setMessage(error.message); } }
-      finally { if (token === request.current) setReading(false); }
-    }}><option value="replace">Replace</option><option value="merge">Merge</option></select></label>}
-    {reading && <p role="status">Opening backup…</p>}
-    {pending?.plan && <div className="studio-backup__preview">
-      <strong>{pending.plan.legacy ? 'Single-scape backup' : 'Workspace backup'} · {profile}</strong>
-      {!pending.plan.legacy && <p>{pending.plan.publicationStatus === 'verified' ? 'Published works are recovered locally. Different published versions are kept as separate drafts.' : pending.plan.publicationStatus === 'unpublished' ? 'This profile had no publication at export.' : 'This file contains the local workspace only.'}</p>}
-      <p>On this device: {pending.plan.localCounts}. In file: {pending.plan.incomingCounts}.</p>
-
-      {pending.plan.mode === 'replace' ? <p>{pending.plan.legacy ? 'Replaces local scapes and their articles.' :
-        'Replaces your Library, all scapes, articles and recovery buffers.'} Your published profile is unchanged.</p> :
-        <>{Object.entries(pending.plan.stats).map(([kind, items]) => <details key={kind}><summary>{kind} ({items.length})</summary>
-          <p>{items.join(', ') || 'None'}</p></details>)}<p>Conflicting scapes are copied under new names. Local settings take priority.</p></>}
-      <button type="button" disabled={disabled || reading} onClick={download}>Export current workspace first</button>
-      {pending.plan.blocked && <p role="alert">{pending.plan.blocked}</p>}
-      <button type="button" disabled={disabled || reading || Boolean(pending.plan.blocked)} onClick={restore}>{pending.plan.mode === 'replace' ? 'Confirm Replace' : 'Confirm Merge'}</button>
-      <button type="button" onClick={() => { request.current++; setPending(null); setReading(false); }}>Cancel restore</button>
-    </div>}
-    {pending && !pending.plan && <div className="studio-backup__preview">
-      <strong>{collection || pending.backup.version === 2 ? 'Replace all of this profile’s local scapes?' : 'Replace this profile’s local scape?'}</strong>
-      <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {summarizeStudioBackup(pending.backup.draft)}</p>
-      <p>This replaces public and private elements, content and saved scape layout. It clears local undo history. Download your current backup first if you want to keep it. It does not change your published profile.</p>
-      <button className="workflow-tactile-control" type="button" disabled={disabled || recoveryPending} onClick={restore}>Replace with backup</button>
-      <button className="workflow-tactile-control" type="button" onClick={() => { request.current++; setPending(null); setMessage(''); }}>Cancel restore</button>
-    </div>}
-    {!native && recoveryPending && <p>Save pending Text edits or download their article backups before restoring this backup.</p>}
-    {message && <p role="status">{message}</p>}
-  </section>;
+  const changeMode = async next => {
+    setMode(next);
+    if (!pending?.source) return;
+    const token = ++request.current;
+    setReading(true); setMessage('');
+    try { await review(pending.source, next, token); }
+    catch (error) { if (token === request.current) { setPending(null); setMessage(error.message); } }
+    finally { if (token === request.current) setReading(false); }
+  };
+  const cancelRestore = () => { request.current++; setPending(null); setReading(false); setMessage(''); };
+  const fileDisabled = disabled || (!native && recoveryPending);
+  return <div className="studio-backup" role="group" aria-label="Studio backup">
+    <section className="studio-window-section">
+      <header>
+        <h3>Download a backup</h3>
+        <p>{native
+          ? 'A file with everything on this device and what you published. Artwork is linked, not copied. Keep the file private.'
+          : `A file with ${collection ? 'all your scapes and Keeper settings' : 'your scape'}, including private parts. Artwork is linked, not copied. Keep the file private.`}</p>
+      </header>
+      {native && <p role="status" className="studio-backup-state">{workspaceState?.status === 'ready'
+        ? 'Saved on this device' : workspaceState?.status === 'saving' ? 'Saving…' : 'Saving on this device needs attention'}
+        {workspaceState?.lastExportedAt && ` · Last backup ${new Date(workspaceState.lastExportedAt).toLocaleString()}`}
+        {workspaceState?.lastExportedRevision !== workspaceState?.authoredRevision
+          && (workspaceState?.lastExportedAt ? ' · Changed since then' : ' · No backup yet')}</p>}
+      {native && ['memory', 'unsaved'].includes(workspaceState?.status)
+        ? <WorkspaceRecoveryButton key={profile} profile={profile} disabled={disabled} className="studio-window-primary" />
+        : store.getRecordState().status !== 'corrupt' && <button className="studio-window-primary" type="button"
+          disabled={disabled} onClick={download}>Download backup</button>}
+    </section>
+    <section className="studio-window-section">
+      <header>
+        <h3>Restore a backup</h3>
+        <p>Open a backup file. You see what changes before anything is replaced. Your published work stays as it is.</p>
+      </header>
+      {native && <div className="studio-window-segments" role="group" aria-label="Restore mode">
+        {[['replace', 'Replace'], ['merge', 'Combine']].map(([value, label]) => <button key={value} type="button"
+          aria-pressed={mode === value} disabled={disabled || reading} onClick={() => void changeMode(value)}>{label}</button>)}
+      </div>}
+      {native && <p className="studio-window-hint">{mode === 'replace'
+        ? 'Replace: what is on this device becomes the backup.'
+        : 'Combine: the backup is added to what is on this device. Scapes that clash are kept as copies.'}</p>}
+      <label className="studio-window-button studio-backup-file" data-disabled={fileDisabled || undefined}>
+        Choose backup file
+        <input type="file" accept=".json,application/json" aria-label="Open Studio backup" disabled={fileDisabled}
+          onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) void read(file); }} />
+      </label>
+      {reading && <p role="status">Opening backup…</p>}
+      {pending?.plan && <div className="studio-backup-review">
+        <strong>{pending.plan.legacy ? 'Backup of one scape' : 'Backup of this profile'}</strong>
+        {!pending.plan.legacy && <p>{pending.plan.publicationStatus === 'verified'
+          ? 'Published work comes back as drafts. Where the backup and your Gallery differ, both are kept.'
+          : pending.plan.publicationStatus === 'unpublished' ? 'Nothing was published yet when this backup was made.'
+            : 'This backup only has what was on the device.'}</p>}
+        <p>On this device: {pending.plan.localCounts}. In the backup: {pending.plan.incomingCounts}.</p>
+        {pending.plan.mode === 'replace'
+          ? <p>{pending.plan.legacy ? 'Replaces your scapes and their articles on this device.'
+            : 'Replaces your Library, all scapes, articles and unsaved text on this device.'}</p>
+          : <>{Object.entries(pending.plan.stats).map(([kind, items]) => <details key={kind}>
+            <summary>{kind} ({items.length})</summary><p>{items.join(', ') || 'None'}</p></details>)}
+            <p>Scapes that clash are kept as copies under a new name. Your settings on this device stay.</p></>}
+        {pending.plan.blocked && <p role="alert">{pending.plan.blocked}</p>}
+        <div className="studio-window-actions">
+          <button className="studio-window-primary" type="button" disabled={disabled || reading || Boolean(pending.plan.blocked)}
+            onClick={restore}>{pending.plan.mode === 'replace' ? 'Replace with backup' : 'Combine with backup'}</button>
+          <button className="studio-window-button" type="button" disabled={disabled || reading} onClick={download}>Download current first</button>
+          <button className="studio-window-button" type="button" onClick={cancelRestore}>Cancel</button>
+        </div>
+      </div>}
+      {pending && !pending.plan && <div className="studio-backup-review">
+        <strong>{collection || pending.backup.version === 2 ? 'Replace all your scapes on this device?' : 'Replace this scape on this device?'}</strong>
+        <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {summarizeStudioBackup(pending.backup.draft)}</p>
+        <p>Everything in the scape is replaced, private parts too, and undo history is cleared. Download your current work first if you want to keep it. Your published work stays as it is.</p>
+        <div className="studio-window-actions">
+          <button className="studio-window-primary" type="button" disabled={disabled || recoveryPending} onClick={restore}>Replace with backup</button>
+          <button className="studio-window-button" type="button" onClick={cancelRestore}>Cancel</button>
+        </div>
+      </div>}
+      {!native && recoveryPending && <p>Save or download your unsaved text first. Then you can restore a backup.</p>}
+    </section>
+    {message && <p role="status" className="studio-backup-message">{message}</p>}
+  </div>;
 }

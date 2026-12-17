@@ -1,15 +1,25 @@
-import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, Images, Layers3 } from 'lucide-react';
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, Layers3 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BROWSER_ASSET_SIZE, BROWSER_VIEW_KINDS, categoryMembershipState } from '../../library/browser/browserWorkspaceModel.js';
-import SourceCardGrid from '../../library/SourceCardGrid.jsx';
 import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { libraryFileFormat, libraryFilename, libraryPreviewUrl, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
+import {
+  firstLivePreview,
+  libraryFileFormat,
+  libraryFilename,
+  libraryPreviewTimeout,
+  libraryPreviewUrl,
+  rememberArtworkPreview,
+  previewLoaded,
+  rememberFailedPreview,
+  rememberLoadedPreview,
+} from '../../library/data/libraryImagePreview.js';
+import { afterScrollPause } from '../../library/browser/scrollIdle.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
@@ -18,21 +28,46 @@ const assetId = (asset) => asset?.stableAssetId || asset?.id;
 function LazyLibraryArtwork({ asset, id, workspace }) {
   const candidates = [...new Set([asset.previewSrc, ...(asset.previewCandidates || [])].filter(Boolean))];
   const signature = candidates.join('\n');
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  useEffect(() => setCandidateIndex(0), [signature]);
-  const source = candidates[candidateIndex] || null;
-  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
+  const [candidateIndex, setCandidateIndex] = useState(() => firstLivePreview(candidates));
+  const markUnavailable = useRef(workspace.markAssetUnavailable);
+  markUnavailable.current = workspace.markAssetUnavailable;
+  useEffect(() => {
+    const live = signature ? firstLivePreview(signature.split('\n')) : 0;
+    setCandidateIndex(live);
+    // Every source already failed earlier this session: say so at once.
+    if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
+  }, [signature, id]);
+  // Fresh token metadata can arrive after the tile has painted. A tile that
+  // already shows its work keeps that image instead of loading it again, until
+  // the tile size or the chosen image changes.
+  const intent = `${workspace.assetSize}|${asset.selectedMedia?.url || ''}`;
+  const [painted, setPainted] = useState(null);
+  const shown = painted?.intent === intent ? painted.source : null;
+  const source = shown || candidates[candidateIndex] || null;
+  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
-  if (!source) return <span>Media unavailable</span>;
+  if (!source) return <span className="library-browser-asset__missing" title={`${asset.title || id}: this image is no longer online`}>
+    <ImageOff aria-hidden="true" size={20} strokeWidth={1.5} /><small>Image offline</small>
+    {asset.title && <strong>{asset.title}</strong>}
+  </span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
-    decoding="async" draggable="false" loading="lazy" onError={() => {
-      if (candidateIndex + 1 < candidates.length) setCandidateIndex(candidateIndex + 1);
-      else { setCandidateIndex(candidates.length); workspace.markAssetUnavailable(id); }
+    decoding="async" draggable="false" deferUntilVisible={!previewLoaded(source)} loadTimeoutMs={libraryPreviewTimeout(source)}
+    onError={(reason) => {
+      if (shown) { setPainted(null); return; }
+      if (!reason?.timedOut) rememberFailedPreview(source);
+      const next = firstLivePreview(candidates, candidateIndex + 1);
+      setCandidateIndex(next);
+      if (next < candidates.length) return;
+      // Gave up on every source: next time the Library hides this work at once.
+      candidates.forEach(rememberFailedPreview);
+      workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
+      rememberLoadedPreview(source);
+      setPainted({ source, intent });
       workspace.markAssetReady(id, source, width, height);
       rememberArtworkPreview(asset.src, source, width, height);
     }} src={source} />;
@@ -51,7 +86,45 @@ function LibraryNavigationButton({ active, categoryId, count, draggable = false,
   </button>;
 }
 
-function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
+// An empty Library or profile says plainly why, and where works come from.
+function emptyLibraryLabel(data, workspace, shown) {
+  const settled = data.status === 'ready' && !data.error && !data.persistenceError;
+  if (!settled || shown.length || workspace.hasActiveFilters) return null;
+  if (data.curatedPicker && !data.assets?.length) return <>
+    Your Library is empty. Only works in your Library can be used in Studio.
+    {data.onOpenCuration && <button type="button" className="library-empty-action" onClick={data.onOpenCuration}>
+      Choose works from your profile</button>}
+  </>;
+  if (data.curationRole === 'destination' && !data.curatedCount)
+    return 'Drag works from “On your profile” to here. Only what is here can be used in Studio.';
+  const wholeProfile = data.inventoryComplete && !data.collectionContext && !data.remoteSearch;
+  if (data.curationRole === 'source' && wholeProfile && !data.assets?.length) return 'Your profile holds no assets yet.';
+  return null;
+}
+
+// A large view shows its tiles a batch at a time, the next batch as the end
+// comes near. Opening a collection of a thousand works stays light, and so
+// does every click in it, because only the tiles that were reached exist.
+const TILE_BATCH = 90;
+function useTileBatches(assets) {
+  const key = assets.length ? assetId(assets[0]) : '';
+  const [batches, setBatches] = useState({ key, count: TILE_BATCH });
+  const count = batches.key === key ? batches.count : TILE_BATCH;
+  const [end, setEnd] = useState(null);
+  useEffect(() => {
+    if (!end || count >= assets.length) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setBatches({ key, count: count + TILE_BATCH });
+    }, { rootMargin: '800px' });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [end, key, count, assets.length]);
+  const shown = assets.length > count ? assets.slice(0, count) : assets;
+  return { shown, more: assets.length > count, endRef: setEnd };
+}
+
+function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
+  const { shown: assets, more, endRef } = useTileBatches(allAssets);
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
@@ -73,8 +146,8 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
             onPointerDown={onPointerDown} workspace={workspace} onContext={onContext} />
         </div>);
       const opensCollection = asset.isCollection && asset.collectionRole !== 'cover';
-      const relationships = asset.collectionRole === 'cover'
-        ? [asset.collectionPreviewTokenId ? 'COLLECTION Â· TOKEN PREVIEW' : 'COLLECTION COVER']
+      const relationships = asset.groupCount ? [`${asset.groupCount} TOKENS`] : asset.collectionRole === 'cover'
+        ? [asset.collectionPreviewTokenId ? 'COLLECTION · TOKEN PREVIEW' : 'COLLECTION COVER']
         : [asset.owned ? 'OWNED' : null, asset.collectionPreviewTokenId ? 'TOKEN PREVIEW' : null,
           asset.creatorRelationship === 'collection' ? 'FROM CREATED COLLECTION' : asset.created ? 'CREATED' : null,
           asset.created && asset.isOwnedByViewedProfile === false ? 'NOT OWNED' : null].filter(Boolean);
@@ -99,6 +172,8 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         <span className="library-browser-asset__media">
           {workspace.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} />}
           <LazyLibraryArtwork asset={asset} id={id} workspace={workspace} />
+          {opensCollection && <span className="library-browser-asset__stack" title={asset.groupCount ? `${asset.groupCount} works in this collection` : 'Collection'}>
+            <Layers3 aria-hidden="true" size={12} />{asset.groupCount || null}</span>}
         </span>
         {!workspace.hideLabels && <span className="library-browser-asset__record"><strong>{librarySourceLabel(asset) || id}</strong>
           {asset.collection && <small>{asset.collection}</small>}
@@ -121,12 +196,8 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
           href={resolvePublishedAssetUrl(file.url)} target="_blank" rel="noopener noreferrer" title="Open attachment">
           <span>{libraryFileFormat(file.url, file.fileType)}</span><strong>{libraryFilename(file.url)}</strong></a>) : [])];
   }
-  if (workspace.curationRole === 'source' && assets.length > 60) {
-    // Expanded image/file cells share the same virtual row sequence as their parent.
-    const cells = assets.flatMap(asset => expandedImageIds.has(assetId(asset)) ? renderAsset(asset) : [asset]);
-    return <SourceCardGrid {...gridProps} cells={cells} renderCell={cell => isValidElement(cell) ? cell : renderAsset(cell)[0]} />;
-  }
-  return <div {...gridProps}>{assets.flatMap(renderAsset)}</div>;
+  return <div {...gridProps}>{assets.flatMap(renderAsset)}
+    {more && <span ref={endRef} className="library-browser-more" aria-hidden="true" />}</div>;
 }
 
 function contextAnchor(event) {
@@ -232,9 +303,15 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     return currentMembershipCategory?.id === category.id
       ? [{ id: `remove-current:${category.id}`, label: `Remove from ${category.name}` }, command] : [command];
   }) : [{ id: 'no-categories', label: 'No categories yet', disabled: true }];
-  const membershipCommands = data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
-    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands;
+  const hiddenNow = Boolean(membershipIds?.length) && membershipIds.every(id => workspace.isHidden(id));
+  const hideCommand = { id: hiddenNow ? 'unhide' : 'hide', label: hiddenNow ? 'Show in Library again' : 'Hide from Library' };
+  const membershipCommands = [...(data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
+    : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands),
+  ...(contextMenu?.imageUrl ? [] : [hideCommand])];
   const handleContextCommand = (commandId) => {
+    if (commandId === 'hide' || commandId === 'unhide') {
+      workspace.setWorksHidden(membershipIds, commandId === 'hide'); workspace.clearSelection(); closeContextMenu(); return;
+    }
     if (commandId === 'curate' || commandId === 'uncurate') {
       data.onCurationAction(membershipIds, null, contextMenu.imageReady ? contextMenu.imageUrl : null, contextMenu.imageUrls); closeContextMenu(); return;
     }
@@ -321,7 +398,12 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     visibleRef.current = new Set();
     if (!open || !demand || !resultsRef.current) return undefined;
     const selected = selectedKey ? selectedKey.split(',') : [];
-    const publish = () => demand([...new Set([...selected, ...visibleRef.current])]);
+    // Fresh metadata redraws the grid; ask for it once scrolling pauses.
+    let pending = null;
+    const publish = () => {
+      pending?.();
+      pending = afterScrollPause(() => { pending = null; demand([...new Set([...selected, ...visibleRef.current])]); }, 0);
+    };
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const id = entry.target.dataset.libraryAssetId;
@@ -342,7 +424,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     });
     mutations.observe(root, {childList:true, subtree:true});
     publish();
-    return () => { mutations.disconnect(); observer.disconnect(); demand([]); };
+    return () => { pending?.(); mutations.disconnect(); observer.disconnect(); demand([]); };
   }, [open, demand, selectedKey, assetKey]);
   const selectBuiltIn = (view) => { setRelationshipView('all'); workspace.selectView(view); closeFolders(); };
   const beginTreeDrag = (event, payload) => {
@@ -407,6 +489,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       : workspace.hasActiveFilters && workspace.viewAssetCount
         ? `${workspace.viewAssetCount} assets are in this view / none match the active search or filters`
         : data.hasMore ? 'No matches in loaded assets' : 'No assets in this view';
+  const resultsEmptyLabel = emptyLibraryLabel(data, workspace, related) || emptyLabel;
   const folderHome = workspace.view.kind === BROWSER_VIEW_KINDS.FOLDERS;
   const visibleFolders = folderHome ? categories.filter(folder => !folder.parentId)
     : workspace.selectedCategory ? categories.filter(folder => folder.parentId === workspace.selectedCategory.id) : [];
@@ -544,7 +627,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
-        {data.curatedPicker && data.onOpenCuration && <button type="button" onClick={data.onOpenCuration}>Open Library</button>}
+        {workspace.offlineCount > 0 && <p className="library-browser-notice" role="status">
+          {workspace.showOffline ? 'Showing ' : ''}{workspace.offlineCount} hidden {workspace.offlineCount === 1 ? 'work' : 'works'}
+          <button type="button" onClick={() => workspace.setShowOffline(!workspace.showOffline)}>{workspace.showOffline ? 'Hide' : 'Show'}</button>
+        </p>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
@@ -555,21 +641,20 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
         {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
-        {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
+        {data.curationRole === 'source' && data.collectionContext && <button type="button" className="library-browser-back"
+          onClick={data.onCloseCollection}><ArrowLeft aria-hidden="true" size={14} />All assets</button>}
         {data.collectionContext && <div className="library-browser-notice" role="status">
-          Created / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
+          {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} · {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
-        {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
-        {!data.collectionContext && data.error && data.onRetry
-          && <button className="library-browser-notice" disabled={data.status === 'loading'}
-            onClick={data.onRetry} type="button">Retry assets</button>}
-        {data.collectionContext && data.error && data.onRetryCollection
-          && <button className="library-browser-notice" onClick={data.onRetryCollection} type="button">Retry collection</button>}
-        {data.createdError && <div className="library-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}</div>}
-        {data.createdError && data.onRetryCreated
-          && <button className="library-browser-notice" onClick={data.onRetryCreated} type="button">Retry created works</button>}
+        {data.error && <div className="library-browser-notice" data-error role="status">{data.error}
+          {!data.collectionContext && data.onRetry && <button disabled={data.status === 'loading'} onClick={data.onRetry} type="button">Retry</button>}
+          {data.collectionContext && data.onRetryCollection && <button onClick={data.onRetryCollection} type="button">Retry</button>}
+        </div>}
+        {data.createdError && <div className="library-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}
+          {data.onRetryCreated && <button onClick={data.onRetryCreated} type="button">Retry</button>}
+        </div>}
         {data.createdStatus === 'loading' && <p className="library-browser-notice" role="status">Loading created {data.createdProgress?.resolved || 0} / {data.createdProgress?.total || 0}</p>}
-        {data.collectionContext && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
+        {data.onRetryCollection && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
         <div className="library-breadcrumbs" aria-label="Library location">
           {folderHome || breadcrumbs.length ? <><button type="button" onClick={() => selectBuiltIn({ kind: BROWSER_VIEW_KINDS.FOLDERS, id: null })}>Folders</button>
           {breadcrumbs.length ? breadcrumbs.map(folder => <span key={folder.id}><span aria-hidden="true">/</span><button type="button"
@@ -585,7 +670,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           {(organization.sections || []).map(section => <section className="studio__library-section" key={section.id}>{sectionHeader(section)}
             {!collapsedSections.has(section.id) && folderTiles(visibleFolders.filter(folder => section.categoryIds.includes(folder.id)))}</section>)}
           {!categories.length && <p className="library-browser-status">Create a folder, then drag artwork into it from All Assets.</p>}
-        </> : <>{visibleFolders.length > 0 && folderTiles(visibleFolders)}<LibraryResults assets={related} emptyLabel={data.curationRole === 'destination' && !workspace.hasActiveFilters && !data.curatedCount && !related.length && data.status !== 'loading' && !data.persistenceError && !data.error ? 'Drop works here' : emptyLabel} onActivate={onAssetActivate} onImageActivate={onImageActivate}
+        </> : <>{visibleFolders.length > 0 && folderTiles(visibleFolders)}
+          <LibraryResults assets={related} emptyLabel={resultsEmptyLabel}
+          onActivate={onAssetActivate} onImageActivate={onImageActivate}
           expandedImageIds={expandedImageIds} onToggleImages={toggleImages}
           onContext={openAssetContext} onPointerDown={beginOrganizationDrag}
           workspace={workspace} /></>}
@@ -593,13 +680,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           onClick={data.onLoadMore}>{data.loadingMore ? 'Loading more assets' : 'Load more assets'}</button>}
       </main>
     </div>
-    {contextMenu && createPortal(<RackMenu anchor={contextMenu.anchor}
+    {contextMenu && createPortal(<RackMenu className="studio__token-scope workspace-command-menu" palette="editor" preferredWidth={220} anchor={contextMenu.anchor}
       commands={contextMenu.kind === 'category' ? categoryMenuCommands : contextMenu.kind === 'section' ? sectionMenuCommands : membershipCommands}
       label={contextMenu.kind === 'category' ? 'Category commands' : contextMenu.kind === 'section' ? 'Section commands' : 'NFT category membership'}
        onClose={() => closeContextMenu()} onCommand={handleContextCommand}
-      returnFocus={contextMenu.trigger} studioOverlay />, document.body)}
-    {categoryDrag && createPortal(<div aria-hidden="true" className="studio__library-drag-ghost"
-      data-valid={categoryDrag.categoryId ? true : undefined}
-      style={{ left: categoryDrag.point.x, top: categoryDrag.point.y }}>{categoryDrag.assetIds.length} assets</div>, document.body)}
+      returnFocus={contextMenu.trigger} />, document.body)}
   </div>;
 }

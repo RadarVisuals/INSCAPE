@@ -68,24 +68,8 @@
   overflow: clip;
   background: var(--study-surface);
 }
-/* One texture treatment; each surface below owns its clipping and anchoring. */
-:is(.studio, .visitor-grid-world):not([data-chrome-noise="off"]) .studio__detached-window:where(:not([data-window-chrome="tactile"], [data-window-chrome="flat"]))::after {
-  background-image: url("/assets/noise-samples/grain-mono.png");
-  background-size: var(--workflow-window-chrome-noise-size) var(--workflow-window-chrome-noise-size);
-  background-repeat: repeat;
-  mix-blend-mode: hard-light;
-  opacity: var(--workflow-window-chrome-noise-opacity);
-  content: "";
-  pointer-events: none;
-}
 /* One authored surface effect covers both composition and inspection, below controls. */
 
-.studio__settings svg.lucide { width: 16px; height: 16px; flex: 0 0 16px; stroke-width: 1.75; }
-.studio__settings-theme input[type="range"] { min-width: 0; width: 100%; height: 14px; appearance: none; border: 0; background: transparent; }
-.studio__settings-theme input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--workflow-border-strong); }
-.studio__settings-theme input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -5px; appearance: none; border: 1px solid var(--workflow-ink); border-radius: 50%; background: var(--workflow-ink); }
-.studio__settings-theme input[type="range"]::-moz-range-track { height: 2px; background: var(--workflow-border-strong); }
-.studio__settings-theme input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 1px solid var(--workflow-ink); border-radius: 50%; background: var(--workflow-ink); }
 .library-browser-asset[data-workflow-dragging] { opacity: .28; }
 .studio__placement-preview { position: fixed; z-index: 90; overflow: visible; outline: 1px dashed var(--workflow-ink); outline-offset: 4px; background: var(--workflow-panel); box-shadow: var(--workflow-shadow-panel); opacity: .78; pointer-events: none; }
 .studio__placement-preview img { width: 100%; height: 100%; display: block; object-fit: contain; }
@@ -145,13 +129,6 @@
   background: var(--workflow-selection);
   box-shadow: var(--workflow-window-chrome-shadow);
   border-color: rgb(255 255 255 / 20%);
-}
-:is(.studio, .visitor-grid-world):not([data-chrome-noise="off"]) .studio__detached-window:where(:not([data-window-chrome="tactile"], [data-window-chrome="flat"]))::after {
-  position: absolute;
-  z-index: 0;
-  inset: 1px;
-  border-radius: calc(var(--detached-window-radius) - 1px);
-  background-position: var(--detached-window-noise-x, 0) var(--detached-window-noise-y, 0);
 }
 .studio__detached-window > :is(.studio__detached-window-titlebar:not(.editor-object-toolbar), .studio__detached-window-surface) { position: relative; z-index: 1; }
 .studio__detached-window-surface {

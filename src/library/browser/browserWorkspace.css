@@ -27,8 +27,19 @@
 }
 
 .library-browser-results { min-width: 0; min-height: 0; padding: 0 var(--chrome-padding) 20px; overflow: auto; background: var(--library-browser-results-tone); }
-.library-browser-notice { margin: 0 0 12px; padding: 8px 9px; border-left: 1px solid var(--library-browser-muted); color: var(--library-browser-label-ink); font: var(--window-type-value); letter-spacing: 0; }
-.library-browser-notice[data-error] { border-color: var(--library-browser-ink); color: var(--library-browser-ink); }
+.library-browser-notice { box-sizing: border-box; min-height: 34px; margin: 0 0 10px; padding: 6px 6px 6px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--library-browser-ink) 12%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--library-browser-ink) 4%, transparent);
+  color: var(--library-browser-muted); font: inherit; font-size: 12px; line-height: 1.35; letter-spacing: 0; }
+.library-browser-notice[data-error] { color: var(--library-browser-ink); }
+.library-browser-notice > button { flex: none; min-height: 24px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 999px;
+  background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.library-browser-notice > button:hover:not(:disabled) { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
+.library-browser-more { grid-column: 1 / -1; height: 1px; }
+.library-browser-back { margin: 0 0 10px; min-height: 30px; padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 999px; background: transparent;
+  color: var(--library-browser-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.library-browser-back:hover { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
+.library-browser-notice > button:disabled { opacity: .45; cursor: default; }
 .library-browser-status { margin: 18px 0; color: var(--library-browser-label-ink); font: var(--window-type-value); letter-spacing: 0; }
 
 .library-browser-assets { --library-browser-asset-min: 150px; --library-browser-asset-media-max: 170px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--library-browser-asset-min)), 1fr)); align-items: start; gap: 10px; }
@@ -39,7 +50,36 @@
 .library-browser-asset:focus-visible { position: relative; z-index: 1; outline: 1px dashed var(--library-browser-ink); outline-offset: 3px; }
 .library-browser-asset__media { width: 100%; max-height: var(--library-browser-asset-media-max); display: grid; place-items: center; overflow: hidden; background: var(--library-browser-recessed-tone); }
 .library-browser-asset__media img { width: 100%; height: 100%; display: block; object-fit: contain; }
+/* Images arrive at different moments; each fades in rather than popping. */
+.library-browser-asset__media img:not([data-loaded]) { opacity: 0; }
+.library-browser-asset__media img[data-loaded] { opacity: 1; transition: opacity 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .library-browser-asset__media img[data-loaded] { transition: none; } }
+/* A tile still waiting for its image shows a light sweeping across it, so it reads as loading, not empty.
+   The sweep always runs on the tile itself and only fades in or out, so switching sources never restarts it. */
+.library-browser-asset__media { position: relative; }
+.library-browser-asset__media::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 200ms;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--library-browser-ink) 14%, transparent) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: library-tile-waiting 1.3s linear infinite paused; }
+.library-browser-asset__media:has(> img:not([data-loaded]))::after { opacity: 1; animation-play-state: running; }
+@keyframes library-tile-waiting { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .library-browser-asset__media::after { animation: none; } }
 .library-browser-asset__media > span { color: var(--library-browser-faint); font: var(--window-type-label); letter-spacing: 0.06em; }
+.library-browser-asset__media > .library-browser-asset__missing {
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  max-width: 100%;
+  padding: 6px;
+  opacity: 0.7;
+  text-align: center;
+}
+.library-browser-asset__missing strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .library-browser-asset__media > .library-browser-asset__decoded-image { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
 .library-browser-asset__record { min-width: 0; min-height: 40px; padding: 8px 9px; display: grid; align-content: center; gap: 5px; border-top: 1px solid var(--library-browser-line-strong); background: var(--library-browser-card-tone); }
 .library-browser-asset__record strong { overflow: hidden; font: 500 14px/1.35 "Inscape Sora", sans-serif; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }

@@ -32,16 +32,18 @@ export function retainResolvedTokenMedia(incoming, retained) {
 
 // One demand list across Owned, Created and collection records. Selected IDs go
 // first. Only a small active batch and the current visible cards can be fetched.
-export function createLibraryMetadataDemand({ onBatch, onError = () => {}, refresh = refreshLibraryTokenMetadata, now = Date.now }) {
+export function createLibraryMetadataDemand({ onBatch, onError = () => {}, refresh = refreshLibraryTokenMetadata }) {
   let desired = [], running = false, controller = null, generation = 0;
-  const checked = new Map();
+  // Each token is read once per visit; reading it again every minute kept the
+  // Library loading and redrawing for as long as it stayed open.
+  const checked = new Set();
   async function pump() {
     if (running) return;
     running = true;
     const run = generation;
     try {
       for (;;) {
-        const assets = desired.filter(asset => (checked.get(asset.id) || 0) <= now()).slice(0, 4);
+        const assets = desired.filter(asset => !checked.has(asset.id)).slice(0, 4);
         if (!assets.length || run !== generation) break;
         controller = new AbortController();
         const signal = controller.signal;
@@ -62,7 +64,7 @@ export function createLibraryMetadataDemand({ onBatch, onError = () => {}, refre
         } catch { if (run === generation) onError('Some token metadata could not be refreshed. Indexed previews are retained.'); }
         finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
         if (run !== generation) break;
-        for (const asset of assets) checked.set(asset.id, now() + 60000);
+        for (const asset of assets) checked.add(asset.id);
       }
     } finally { running = false; controller = null; if (run !== generation && desired.length) void pump(); }
   }

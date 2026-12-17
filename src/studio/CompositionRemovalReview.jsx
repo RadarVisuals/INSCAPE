@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
-import CameraPointPanel from './editor/CameraPointPanel.jsx';
+import StudioWindow from './StudioWindow.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
 import { publishedCompositions } from '../publication/domain/publishedCompositions.js';
 import { canonicalSerializeProfileDocument } from '../publication/domain/profileDocumentSerialization.js';
@@ -122,39 +122,40 @@ export default function CompositionRemovalReview({
           }}
         />
       ) : (
-        <CameraPointPanel title={title} onClose={onClose} closeDisabled={busy}>
-          <div className="camera-point-body">
-            <p>
-              Delete {request.drafts.length} {request.drafts.length === 1 ? 'draft' : 'drafts'} and their edit
-              history from this device?
+        <StudioWindow title={title} onClose={onClose} closeDisabled={busy}>
+          <div className="studio-window-body">
+            <p className="studio-window-lead">
+              Delete {request.drafts.length} {request.drafts.length === 1 ? 'draft' : 'drafts'} from this device?
             </p>
-            <ul className="gallery-removal-selection">
+            <ul className="publish-list">
               {request.drafts.map(item => (
-                <li key={item.id}>{item.name}</li>
+                <li key={item.id}><span className="publish-name">{item.name}</span></li>
               ))}
             </ul>
             <p>
-              Published Gallery works stay online.{' '}
-              This cannot be undone. An exported backup can be restored separately.
+              Their undo history goes too, and this cannot be undone. Work in your Gallery stays online.
+              A backup you downloaded can bring them back.
             </p>
             {error && <p role="alert">{error}</p>}
+          </div>
+          <footer className="studio-window-footer">
+            <button type="button" className="studio-window-button" disabled={busy} onClick={onClose}>
+              Cancel
+            </button>
             <button
               type="button"
-              className="camera-point-action"
+              className="studio-window-primary"
               disabled={busy}
               onClick={() => finishLocal()}
             >
               {busy
                 ? 'Saving…'
                 : localCommitted.current
-                  ? 'Retry saving'
-                  : 'Delete selected drafts'}
+                  ? 'Try again'
+                  : request.drafts.length === 1 ? 'Delete draft' : 'Delete drafts'}
             </button>
-            <button type="button" className="camera-point-action" disabled={busy} onClick={onClose}>
-              Cancel
-            </button>
-          </div>
-        </CameraPointPanel>
+          </footer>
+        </StudioWindow>
       )}
     </dialog>
   );

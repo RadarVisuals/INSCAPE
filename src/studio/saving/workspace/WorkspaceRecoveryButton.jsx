@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useJsonDownload } from './useJsonDownload.js';
 
-export default function WorkspaceRecoveryButton({ profile, disabled = false }) {
+export default function WorkspaceRecoveryButton({ profile, disabled = false, className }) {
   const download = useJsonDownload(profile);
   const [message, setMessage] = useState('');
   const mounted = useRef(false);
@@ -14,5 +14,5 @@ export default function WorkspaceRecoveryButton({ profile, disabled = false }) {
       setMessage('Check your downloads for the private recovery file before closing this tab.');
     } catch (error) { if (mounted.current) setMessage(error.message || 'The recovery file could not be created.'); }
   }
-  return <><button type="button" disabled={disabled} onClick={recover}>Download tab recovery</button>{message && <span role="status"> {message}</span>}</>;
+  return <><button type="button" className={className} disabled={disabled} onClick={recover}>Download tab recovery</button>{message && <span role="status"> {message}</span>}</>;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import CameraPointPanel from './CameraPointPanel.jsx';
+import { Check } from 'lucide-react';
+import StudioWindow from '../StudioWindow.jsx';
 import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
@@ -16,7 +17,7 @@ import { compositionPublicationCandidates, compositionPublicationChanges, shared
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
-import '../../publication/publicationRack.css';
+import '../../publication/publishWindow.css';
 
 export default function EditorPublicationRack({ galleryRemoval, ...props }) {
   if (galleryRemoval) {
@@ -33,11 +34,12 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     return buildGalleryRemoval(document, ids, exportedAt);
   }, [document, ids, props.profileAddress]);
   return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}>
-    {() => <section className="publication-rack__summary">
-      <p>{entries.length === 1 ? 'This scape will be removed from Gallery.' : `${entries.length} scapes will be removed from Gallery in one publication.`}</p>
-      <ul aria-label="Selected scapes" className="gallery-removal-selection">{entries.map(entry =>
-        <li key={entry.id}><strong>{entry.name}</strong> <span>Removed from the current publication</span></li>)}</ul>
-      <p>Local drafts stay on this device. You can delete them separately under Drafts on this device.</p>
+    {() => <section className="studio-window-section">
+      <p className="studio-window-lead">{entries.length === 1 ? 'This scape leaves your Gallery.'
+        : `These ${entries.length} scapes leave your Gallery together.`}</p>
+      <ul aria-label="Selected scapes" className="publish-list">{entries.map(entry =>
+        <li key={entry.id}><span className="publish-name">{entry.name}</span><span className="publish-state">Leaves Gallery</span></li>)}</ul>
+      <p className="studio-window-hint">The drafts stay on this device. You can delete them separately.</p>
     </section>}
   </PublicationDelivery>;
 }
@@ -111,45 +113,90 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
     verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
-      {store && replacementAvailable && <section className="publication-rack__summary">
-        <h3>Replace invalid publication</h3>
-        <p>The published document cannot be opened. You can publish a replacement from your local work.
-          The replacement includes only the scapes you select below, your local profile details and shared Keeper. Scapes missing from this list cannot be recovered from the invalid publication.</p>
-        <label><input type="checkbox" checked={replaceInvalid} disabled={disabled || noSavedReplacement}
-          onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} />{' '}
-          Replace the invalid publication with my selected local content</label>
+      {store && replacementAvailable && <section className="studio-window-section publish-warning">
+        <header>
+          <h3>What is online cannot be opened</h3>
+          <p>You can replace it with the scapes you pick below, plus your profile details and Keeper.
+            Scapes you leave out cannot be brought back from the broken version.</p>
+        </header>
+        <label className="studio-window-row"><span>Replace what is online with my selection</span>
+          <input type="checkbox" checked={replaceInvalid} disabled={disabled || noSavedReplacement}
+            onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
-      {store && !noSavedReplacement && <section className="publication-rack__summary">
-        <h3>Publish to Gallery</h3><p>Published scapes appear in Gallery. Drafts stay on this device until you publish them.</p>
-        <fieldset disabled={disabled}><legend>Publication scope</legend>
-          {changes.map(item => <div className="publication-work" role="group" aria-label={item.name} key={item.id}>
-            <label><input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
-              onChange={event => setChosenIds(event.target.checked ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />{' '}
-              {item.name} · {item.first ? 'First publication' : item.changed ? 'Update' : 'Published'}</label>
-            {/* A selected scape's problem shows once, in the message below. */}
-            {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
-          </div>)}
-          <button type="button" onClick={() => setChosenIds(changes.filter(item => item.changed).map(item => item.id))}>Select all changed scapes</button>
-          <p className="publication-shared">Profile details and shared Keeper
-            {' · '}{publishShared ? 'Update, included' : 'Published'}</p>
-        </fieldset>
-        <p role="status">Selected: {changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name).join(', ') || 'No scapes'}{publishShared ? ' · profile details included' : ''}</p>
-      </section>}
-      <section className="publication-rack__summary">
-        <h3>What goes live</h3>
-        <p>Your public images, text and shapes, scape layout, Keeper content and profile details.</p>
-        <h3>What stays private</h3>
-        <p>Private layers, Library organisation, Layers tools, Activity, selections and local preferences stay private.</p>
-        <small>The NFTs already exist publicly on LUKSO. Publishing only updates how your Inscape profile presents them.</small>
-      </section>
+      {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
+        selectedChanges={selectedChanges} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} />}
+      <details className="publish-explainer"><summary>What becomes public?</summary>
+        <p>Public: the images, text and shapes you marked public, how your scapes are laid out, your Keeper and your profile details.</p>
+        <p>Private: private layers, how you sort your Library, your activity and your settings.</p>
+        <p>Your NFTs are already public on LUKSO. Publishing only changes how Inscape shows them.</p>
+      </details>
     </>}
   </PublicationDelivery>;
+}
+
+const SCAPE_STATE = { first: 'New', changed: 'Changed', published: 'Up to date' };
+
+// The scapes to publish. Only changed ones can be picked; profile details and
+// Keeper belong to every scape, so they go along on their own when changed.
+function PublishSelection({ changes, selectedIds, selectedChanges, publishShared, disabled, onChoose }) {
+  const changed = changes.filter(item => item.changed);
+  const chosen = changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name);
+  const summary = chosen.length ? `Publishing ${chosen.join(', ')}${publishShared ? ' and your profile details' : ''}.`
+    : publishShared ? 'Publishing your profile details.' : 'Pick at least one scape.';
+  return <section className="studio-window-section">
+    <header className="publish-heading">
+      <h3>Scapes</h3>
+      {changed.length > 1 && <button type="button" className="studio-window-link" disabled={disabled}
+        onClick={() => onChoose(changed.map(item => item.id))}>Select all changes</button>}
+    </header>
+    <fieldset className="publish-list" aria-label="Scapes to publish" disabled={disabled}>
+      {changes.map(item => {
+        const state = item.first ? 'first' : item.changed ? 'changed' : 'published';
+        return <div className="publish-item" role="group" aria-label={item.name} key={item.id}>
+          <label>
+            <input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
+              onChange={event => onChoose(event.target.checked
+                ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />
+            <span className="publish-name">{item.name}</span>
+            <span className="publish-state" data-state={state}>{SCAPE_STATE[state]}</span>
+          </label>
+          {/* A selected scape's problem shows once, in the message below. */}
+          {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
+        </div>;
+      })}
+      <div className="publish-item publish-shared">
+        <span className="publish-name">Profile details and Keeper</span>
+        <span className="publish-state" data-state={publishShared ? 'changed' : 'published'}>
+          {publishShared ? 'Goes along' : 'Up to date'}</span>
+      </div>
+    </fieldset>
+    <p role="status" className="studio-window-hint">{summary}</p>
+  </section>;
+}
+
+const STEPS = [
+  { title: 'Prepare', note: 'Inscape saves your work and puts it together.' },
+  { title: 'Upload', note: 'Your wallet asks for a signature. This is not a transaction.' },
+  { title: 'Confirm', note: 'Your wallet asks you to confirm a transaction on LUKSO.' },
+];
+
+function PublishSteps({ current }) {
+  return <ol className="publish-steps" aria-label="Steps">
+    {STEPS.map((step, index) => {
+      const number = index + 1;
+      const state = number < current ? 'done' : number === current ? 'current' : 'next';
+      return <li key={step.title} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+        <span className="publish-step-mark" aria-hidden="true">{state === 'done' ? <Check /> : number}</span>
+        <span><strong>{step.title}</strong><small>{step.note}</small></span>
+      </li>;
+    })}
+  </ol>;
 }
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
   onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
-  const [message, setMessage] = useState(galleryRemoval ? 'Prepare this change before making it public.' : 'Ready to publish your current public presentation.');
+  const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
   const [supportIssue, setSupportIssue] = useState(null);
   const snapshotRef = useRef(snapshot);
@@ -203,13 +250,12 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     .includes(publication.status);
   const busy = ['PREPARING', 'CHECKING_ACCESS', 'AUTHORIZING', 'UPLOADING', 'VERIFYING_CID', 'BASELINE', 'WALLET'].includes(operationPhase) || publicationBusy;
   const recovery = usePublicationRecovery(profileAddress, publication.status, busy);
-  const [forgetting, setForgetting] = useState(false);
 
   const prepareSnapshot = useCallback(() => {
     try {
       setSupportIssue(null);
       setOperationPhase('PREPARING');
-      if (!draftFingerprint) throw new Error(draftState.error || 'The public System Workflow is not ready');
+      if (!draftFingerprint) throw new Error(draftState.error || 'This cannot be published yet.');
       const next = buildSnapshot(new Date(), snapshot);
       if (!galleryRemoval && onSaveSpace && !onSaveSpace(next.canvas)) throw new Error('The canvas could not be saved.');
       snapshotRef.current = next;
@@ -220,9 +266,9 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       cidRef.current = '';
       publication.invalidate('A new snapshot was prepared; verify its CID before publication.');
       setOperationPhase('PREPARED');
-      setMessage('Your current public presentation is ready to be made public.');
+      setMessage('Prepared. Next, upload it.');
     } catch (error) {
-      const nextMessage = error?.message || 'The publication snapshot could not be prepared.';
+      const nextMessage = error?.message || 'This could not be prepared. Try again.';
       setMessage(nextMessage);
       setSupportIssue({ code: ALPHA_SUPPORT_CODES.PREVIEW_VALIDATION_FAILED,
         phase: 'PUBLICATION_SNAPSHOT', providerCategory: 'LOCAL_VALIDATION' });
@@ -237,18 +283,18 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     let uploadPhase = 'CHECKING_ACCESS';
     try {
       setSupportIssue(null);
-      if (!snapshot) throw new Error('Prepare a snapshot before uploading.');
-      if (stale) throw new Error('Your scapes changed; prepare the publication again.');
+      if (!snapshot) throw new Error('Prepare first, then upload.');
+      if (stale) throw new Error('Your scapes changed. Prepare again.');
       if (!cidRef.current) {
         setOperationPhase('CHECKING_ACCESS');
-        setMessage('Checking upload access.');
+        setMessage('Checking access to the upload service…');
         const uploaded = await uploadProfileDocument(snapshot, {
           getContext: () => uploadContextRef.current(), signal: controller.signal,
           onPhase: phase => {
             if (controller.signal.aborted) return;
             uploadPhase = phase;
             setOperationPhase(phase);
-            setMessage(phase === 'AUTHORIZING' ? 'Confirm upload access in your wallet. This signature authorizes only this presentation.' : 'Making your public presentation available…');
+            setMessage(phase === 'AUTHORIZING' ? 'Sign the request in your wallet. It only allows this upload.' : 'Uploading…');
           },
         });
         if (controller.signal.aborted) return;
@@ -256,12 +302,12 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
         cidRef.current = uploaded.cid;
       }
       setOperationPhase('VERIFYING_CID');
-      setMessage('Checking the uploaded presentation.');
+      setMessage('Checking the upload…');
       const verified = await publication.verifyCid(snapshot, cidRef.current, { stale: false });
       if (controller.signal.aborted) return;
       setOperationPhase(verified ? 'VERIFIED' : null);
-      setMessage(verified ? 'Ready to confirm this publication in your wallet.'
-        : 'The public presentation could not be verified.');
+      setMessage(verified ? 'Uploaded. Last step: confirm in your wallet.'
+        : 'The upload could not be checked. Try again.');
     } catch (error) {
       if (controller.signal.aborted) return;
       const issue = publicationUploadIssue(error, uploadPhase);
@@ -279,27 +325,27 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     setSupportIssue(null);
     try {
       setOperationPhase('BASELINE');
-      setMessage('Checking the latest Gallery publication.');
+      setMessage('Checking that your Gallery has not changed meanwhile…');
       await (galleryRemoval ? galleryRemoval.verifyBaseline() : verifyBaseline?.());
       if (!mounted.current) return;
       setOperationPhase('WALLET');
-      setMessage('Confirm the publication request in your wallet.');
+      setMessage('Confirm the transaction in your wallet.');
       const confirmed = await publication.publish();
       // Studio delivers the original submitter's verified receipt even after
       // switching workspaces. A closed Gallery review no longer owns its UI.
       if (galleryRemoval && !mounted.current) return;
       if (!confirmed?.result?.document) {
-        setMessage('Publication was not confirmed.');
+        setMessage('Not published: the transaction was not confirmed.');
         setOperationPhase(null);
         return;
       }
       setOperationPhase('PUBLISHED');
-      setMessage('Your public presentation is live.');
+      setMessage('Done. It is live.');
       onPublished?.({ ...confirmed.result, transactionHash: confirmed.receipt?.transactionHash || confirmed.transactionHash },
         { destination: selectedIds?.length === 0 ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(error?.message || 'The latest publication could not be verified. Try again.');
+      setMessage(error?.message || 'Your Gallery could not be checked. Try again.');
       setOperationPhase(null);
     } finally {
       publishing.current = false;
@@ -308,35 +354,26 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
 
   const verifiedReady = Boolean(publication.verified) && !publication.transactionHash;
   const rejectedSnapshot = !stale && supportIssue?.code === 'INVALID_PROFILE_DOCUMENT';
+  const published = operationPhase === 'PUBLISHED' || publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.PUBLISHED;
   const progressMessage = publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.CONFIRMING_TRANSACTION
-    ? 'Transaction submitted. Waiting for confirmation…'
+    ? 'Sent. Waiting for LUKSO to confirm…'
     : publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION
-      ? 'Transaction confirmed. Checking your public presentation…' : message;
+      ? 'Confirmed. Checking what is online…' : message;
   const action = !snapshot || stale ? prepareSnapshot : verifiedReady ? publish : uploadSnapshot;
-  const buttonLabel = operationPhase === 'BASELINE' ? 'Checking publication.'
-    : operationPhase === 'PREPARING' ? 'Preparing…'
-    : operationPhase === 'CHECKING_ACCESS' ? 'Checking access…'
-      : operationPhase === 'AUTHORIZING' ? 'Authorize upload…'
-    : operationPhase === 'UPLOADING' ? 'Making public…'
-    : operationPhase === 'VERIFYING_CID' ? 'Checking uploaded presentation.'
-      : operationPhase === 'WALLET' ? publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.CONFIRMING_TRANSACTION
-        ? 'Confirming transaction…' : publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION
-          ? 'Checking publication…' : 'Confirm in wallet…'
-        : operationPhase === 'PUBLISHED' || publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.PUBLISHED
-          ? (galleryRemoval ? 'Removal confirmed' : 'Published') : !snapshot || stale ? (galleryRemoval ? 'Prepare removal' : 'Prepare publication')
-            : rejectedSnapshot ? 'Presentation rejected' : verifiedReady ? galleryRemoval ? 'Confirm removal in wallet' : 'Confirm publication in wallet'
-              : cidRef.current ? 'Check uploaded presentation again'
-                : supportIssue?.code === 'PUBLICATION_SERVICE_UPDATE_REQUIRED' ? 'Check upload service again' : galleryRemoval ? 'Upload updated Gallery' : 'Make presentation public';
+  const step = published ? 4 : !snapshot || stale ? 1
+    : verifiedReady || publication.transactionHash || ['BASELINE', 'WALLET'].includes(operationPhase) ? 3 : 2;
+  const buttonLabel = publishButtonLabel({ operationPhase, publicationStatus: publication.status, published,
+    galleryRemoval, step, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
-  const statusMessage = !busy && recovery.blocked ? 'Resolve the previous publication before preparing another one.'
+  const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication below first.'
     : supportIssue ? message : publication.error || (draftState.error ? null : progressMessage);
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
   };
-  return <CameraPointPanel title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
+  return <StudioWindow title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
     closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
-    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="publication-rack"
+    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="publish-window"
     data-chrome data-menu-surface data-panel-phase={phase} onKeyDown={event => {
       if (event.key !== 'Escape') return;
       if (galleryRemoval) { event.preventDefault(); event.stopPropagation(); }
@@ -344,54 +381,87 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     }} onTransitionEnd={(event) => {
       if (event.target === event.currentTarget && event.propertyName === 'opacity') onMotionComplete?.();
     }}>
-    <div className="camera-point-body">
+    <div className="studio-window-body">
     {children(busy || operationPhase === 'PUBLISHED')}
-    {draftState.error && <section><p role="alert">{draftState.error}</p></section>}
-    {!busy && recovery.blocked && <section className="publication-rack__recovery">
-      <h3>Previous publication</h3>
-      <p role="status">{recovery.message}</p>
-      {recovery.record?.transactionHash && <small className="publication-rack__hash">Transaction: {recovery.record.transactionHash}</small>}
-      <div className="publication-rack__rail">
-        {['PUBLISHED', 'FAILED'].includes(recovery.status)
-          ? <button type="button" className="camera-point-action" onClick={() => {
-            const acknowledged = recovery.acknowledge();
-            if (!acknowledged) return;
-            publication.reset();
-            setOperationPhase(null);
-            setMessage(recovery.message);
-            if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
-              { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
-          }}>ACKNOWLEDGE RESULT</button>
-          : <button type="button" className="camera-point-action" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>CHECK AGAIN</button>}
-        {recovery.status === 'UNKNOWN' && (forgetting
-          ? <button type="button" className="camera-point-action" onClick={() => {
-            setForgetting(false);
-            if (recovery.acknowledge()) publication.reset();
-          }}>YES, I CHECKED MY WALLET</button>
-          : <button type="button" className="camera-point-action" onClick={() => setForgetting(true)}>SET ASIDE</button>)}
-      </div>
-      {recovery.status === 'UNKNOWN' && forgetting && <small>Set this attempt aside only after checking your wallet
-        activity. If the transaction did go through, your Gallery shows it once it is confirmed.</small>}
-    </section>}
-    <section className="publication-rack__status-copy">
-      {statusMessage && <p role="status">{statusMessage}</p>}
-      <small>{galleryRemoval ? 'Removal updates your public Gallery. Uploading the update requires a wallet signature, then a transaction confirmation. Previous public IPFS copies may still exist.' : 'Making the presentation public stores it permanently. Upload access requires a wallet signature; updating your publication then requires a transaction confirmation.'}</small>
+    {draftState.error && <p role="alert">{draftState.error}</p>}
+    {!busy && recovery.blocked && <PublicationRecovery recovery={recovery} publication={publication}
+      onSettled={nextMessage => { setOperationPhase(null); setMessage(nextMessage); }} onPublished={onPublished} />}
+    <section className="studio-window-section">
+      <PublishSteps current={step} />
+      {statusMessage && <p role="status" className="publish-status">{statusMessage}</p>}
+      <p className="studio-window-hint">{galleryRemoval
+        ? 'Earlier versions can stay findable online, even after they leave your Gallery.'
+        : 'Once uploaded, this version stays public, also after you change it later.'}</p>
     </section>
-    {showSupport && <section className="publication-rack__support">
-      <details><summary>Help with this error</summary><AlphaSupportPanel compact
+    {showSupport && <details className="publish-support"><summary>Get help with this problem</summary><AlphaSupportPanel compact
         code={supportIssue?.code || publication.supportCode || ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST}
         phase={supportIssue?.phase || (publication.supportCode === ALPHA_SUPPORT_CODES.CID_VERIFICATION_FAILED
           ? 'CID_VERIFY' : 'PUBLICATION')}
         providerCategory={supportIssue?.providerCategory || (publication.supportCode ? 'LUKSO_PROVIDER' : undefined)}
         profileAddress={profileAddress} routeClass="OWNER" transactionHash={publication.transactionHash}
-         /></details>
-    </section>}
+         /></details>}
     </div>
-    <footer className="publication-rack__rail">
-      {galleryRemoval && <button type="button" className="camera-point-action" disabled={busy} onClick={close}>Cancel</button>}
-      <button type="button" className="publication-rack__publish camera-point-action"
+    <footer className="studio-window-footer">
+      {galleryRemoval && <button type="button" className="studio-window-button" disabled={busy} onClick={close}>Cancel</button>}
+      <button type="button" className="studio-window-primary" data-wide
         disabled={busy || rejectedSnapshot || operationPhase === 'PUBLISHED' || recovery.blocked || Boolean(draftState.error) || Boolean(publication.transactionHash && publication.error)}
         onClick={action}>{buttonLabel}</button>
     </footer>
-  </CameraPointPanel>;
+  </StudioWindow>;
+}
+
+// The main button names the step it takes, or what it is waiting for.
+function publishButtonLabel({ operationPhase, publicationStatus, published, galleryRemoval, step, rejectedSnapshot, uploaded, supportCode }) {
+  const waiting = {
+    BASELINE: 'Checking Gallery…',
+    PREPARING: 'Preparing…',
+    CHECKING_ACCESS: 'Checking…',
+    AUTHORIZING: 'Sign in your wallet…',
+    UPLOADING: 'Uploading…',
+    VERIFYING_CID: 'Checking upload…',
+  }[operationPhase];
+  if (waiting) return waiting;
+  if (operationPhase === 'WALLET') {
+    if (publicationStatus === PROFILE_DOCUMENT_PUBLICATION_STATUS.CONFIRMING_TRANSACTION) return 'Waiting for LUKSO…';
+    if (publicationStatus === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION) return 'Checking…';
+    return 'Confirm in your wallet…';
+  }
+  if (published) return galleryRemoval ? 'Removed' : 'Published';
+  if (step === 1) return 'Prepare';
+  if (rejectedSnapshot) return 'This cannot be published';
+  if (step === 3) return 'Confirm in wallet';
+  if (uploaded) return 'Check upload again';
+  if (supportCode === 'PUBLICATION_SERVICE_UPDATE_REQUIRED') return 'Try upload again';
+  return 'Upload';
+}
+
+// An earlier publication whose outcome is unknown or not yet acknowledged.
+function PublicationRecovery({ recovery, publication, onSettled, onPublished }) {
+  const [forgetting, setForgetting] = useState(false);
+  const settled = ['PUBLISHED', 'FAILED'].includes(recovery.status);
+  const acknowledge = () => {
+    const acknowledged = recovery.acknowledge();
+    if (!acknowledged) return;
+    publication.reset();
+    onSettled(recovery.message);
+    if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
+      { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
+  };
+  return <section className="studio-window-section publish-warning">
+    <header><h3>Earlier publication</h3><p role="status">{recovery.message}</p></header>
+    {recovery.record?.transactionHash && <small className="publish-hash">Transaction {recovery.record.transactionHash}</small>}
+    <div className="studio-window-actions">
+      {settled
+        ? <button type="button" className="studio-window-button" onClick={acknowledge}>OK</button>
+        : <button type="button" className="studio-window-button" disabled={recovery.status === 'CHECKING'} onClick={recovery.check}>Check again</button>}
+      {recovery.status === 'UNKNOWN' && (forgetting
+        ? <button type="button" className="studio-window-button" onClick={() => {
+          setForgetting(false);
+          if (recovery.acknowledge()) publication.reset();
+        }}>Yes, I checked my wallet</button>
+        : <button type="button" className="studio-window-button" onClick={() => setForgetting(true)}>Ignore it</button>)}
+    </div>
+    {recovery.status === 'UNKNOWN' && forgetting && <p className="studio-window-hint">Only ignore it after checking your wallet's
+      activity. If the transaction did go through, your Gallery shows it once it is confirmed.</p>}
+  </section>;
 }

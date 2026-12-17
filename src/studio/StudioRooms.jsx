@@ -1,3 +1,4 @@
+import { rememberStudioRoom } from './studioRoom.js';
 import './studioRooms.css';
 
 const rooms = [
@@ -7,11 +8,6 @@ const rooms = [
   { label: 'Profile', key: 'profile' },
 ];
 
-// Scapes and Profile both live on the Studio overview. It opens on the room
-// chosen last, also when the choice was made from the Library or Writing.
-let overviewRoom = 'scapes';
-export const studioOverviewRoom = () => overviewRoom;
-export const rememberStudioRoom = room => { overviewRoom = room; };
 
 // From the Library or Writing, open the Studio overview on one of its rooms.
 export const overviewRoomOpeners = openStudio => openStudio && {

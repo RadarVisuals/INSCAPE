@@ -6,7 +6,8 @@ import { deduplicateCreations } from '../domain/normalizeCreation.js';
 import { createAssetPageSession } from '../../data/assetPageSession.js';
 import { mergeAssetMetadata } from '../../data/libraryMetadataDemand.js';
 
-export function createCreationsStore({ liveRepository = luksoCreationsRepository, retainOnRetry = false, pageOnDemand = false } = {}) {
+export function createCreationsStore({ liveRepository = luksoCreationsRepository, retainOnRetry = false, pageOnDemand = false,
+  cache = null } = {}) {
   let pageSession = null;
   const referencesInFlight = new Map();
   const cancelReferences = () => { referencesInFlight.forEach(controller => controller.abort()); referencesInFlight.clear(); };
@@ -22,7 +23,7 @@ export function createCreationsStore({ liveRepository = luksoCreationsRepository
       if (get().profileAddress === profile) return true;
       pageSession?.session.cancel(); pageSession = null;
       cancelReferences();
-      set({ profileAddress: profile, assets: [], referencedAssets: [], hasMore: false, sourceMode: null, status: 'idle',
+      set({ profileAddress: profile, assets: cache?.load(profile) || [], referencedAssets: [], hasMore: false, sourceMode: null, status: 'idle',
         progress: { resolved: 0, total: 0, failures: 0 }, error: null, liveError: null,
         searchQuery: '', selectedAssetId: null, loadGeneration: get().loadGeneration + 1 });
       return true;
@@ -55,6 +56,7 @@ export function createCreationsStore({ liveRepository = luksoCreationsRepository
         set(state => ({ assets: batch.complete && !run.failures ? run.assets : deduplicateCreations([...state.assets, ...batch.assets]),
           hasMore: !batch.complete, status: run.failures ? 'partial' : 'ready',
           progress: { resolved: batch.resolved, total: batch.total, failures: run.failures } }));
+        if (!run.failures) cache?.save(get().profileAddress, get().assets);
       } catch (error) {
         if (run === pageSession) set({ status: get().assets.length ? 'partial' : 'error', hasMore: false,
           liveError: error.message, error: get().assets.length ? null : error.message });

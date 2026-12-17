@@ -30,7 +30,14 @@ export function assertThumbnailCrop(crop) {
     throw new Error('Use a thumbnail crop with a valid position and zoom from 1 to 4.');
   return crop;
 }
-export const isCompositionCollection = value => value?.type === COMPOSITION_COLLECTION_TYPE;
+// A new scape is called after the first free number: Scape 1, Scape 2, …
+export function nextScapeName(names) {
+  const taken = new Set(names);
+  let number = 1;
+  while (taken.has(`Scape ${number}`)) number++;
+  return `Scape ${number}`;
+}
+export const isCompositionCollection =value => value?.type === COMPOSITION_COLLECTION_TYPE;
 
 // A collection keeps the shared profile data once; each composition keeps
 // only its own content.

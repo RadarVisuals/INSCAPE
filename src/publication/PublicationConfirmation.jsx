@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { lukso } from 'viem/chains';
 import { applicationRouteUrl } from '../app/navigation/applicationNavigation.js';
-import CameraPointPanel from '../studio/editor/CameraPointPanel.jsx';
+import StudioWindow from '../studio/StudioWindow.jsx';
 import '../studio/editor/editor.css';
 import '../artwork/focus/focusMenuSurface.css';
 import './publicationConfirmation.css';
@@ -13,20 +13,20 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
     gallery: destination === 'gallery' });
   const transactionUrl = /^0x[0-9a-f]{64}$/i.test(transactionHash || '')
     ? `${lukso.blockExplorers.default.url}/tx/${transactionHash}` : null;
-  return createPortal(<CameraPointPanel title={removed ? 'Removed from Gallery' : 'Published successfully'} onClose={onClose} closeLabel="Dismiss publication confirmation"
-    className="publication-confirmation studio__token-scope" data-menu-surface
+  return createPortal(<StudioWindow title={removed ? 'Removed from Gallery' : 'Published'} onClose={onClose} closeLabel="Dismiss publication confirmation"
+    className="publication-confirmation" data-menu-surface
     aria-label="Publication complete">
-    <div className="camera-point-body">
+    <div className="studio-window-body">
     <div role="status" aria-live="polite" aria-atomic="true">
       {removedTitles.length > 1 ? <>
-        <p>{removedTitles.length} works were removed from your published Gallery.</p>
+        <p>{removedTitles.length} scapes left your Gallery.</p>
         <ul aria-label="Removed scapes">{removedTitles.map((title, index) => <li key={index}>{title}</li>)}</ul>
-      </> : <p>{removed ? <><strong>{removedTitles[0]}</strong> was removed from your published Gallery.</> : 'Your transaction is confirmed. Your public presentation is live.'}</p>}
+      </> : <p>{removed ? <><strong>{removedTitles[0]}</strong> left your Gallery.</> : 'Confirmed on LUKSO. Your work is live.'}</p>}
     </div>
-    <nav aria-label="Publication links">
-      <a className="camera-point-action" href={viewUrl} target="_blank" rel="noopener noreferrer">{removed ? 'View Gallery' : 'View publication'}</a>
-      {transactionUrl && <a className="camera-point-action" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>}
+    <nav className="studio-window-actions" aria-label="Publication links">
+      <a className="studio-window-primary" href={viewUrl} target="_blank" rel="noopener noreferrer">{removed ? 'View Gallery' : 'View it live'}</a>
+      {transactionUrl && <a className="studio-window-button" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>}
     </nav>
     </div>
-  </CameraPointPanel>, document.body);
+  </StudioWindow>, document.body);
 }

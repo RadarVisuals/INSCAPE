@@ -13,7 +13,7 @@ import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
-import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets } from './curationStore.js';
+import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets, snapshotHasImage, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
 
@@ -54,7 +54,9 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
   const ids = useMemo(() => workspace ? curatedAssetIds(workspace) : [], [workspace]);
   const images = useMemo(() => new Map(ids.map(id => [id, curatedImages(workspace, id)])), [workspace, ids]);
   const persistenceError = useLibraryStore(state => state.profileAddress === profileAddress.toLowerCase() ? state.persistenceError : null);
-  const missing = useMemo(() => ids.filter(id => !Object.hasOwn(workspace?.curatedSnapshots || {}, id) && parseCanonicalAssetId(id)), [ids, workspace]);
+  // Snapshots never store on-chain SVG data (Burnt Pix), so those are read live too.
+  const missing = useMemo(() => ids.filter(id => parseCanonicalAssetId(id)
+    && !snapshotHasImage(workspace?.curatedSnapshots?.[id])), [ids, workspace]);
   const library = useProfileLibrary({ profileAddress, libraryOpen: true, referencedAssetIds: missing });
   const [criteria, setCriteria] = useState({});
   const mode = useLibraryStore(state => state.sourceMode);
@@ -90,7 +92,9 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     ...(search && { assets: search.assets || [], status: search.loading ? 'loading' : 'ready',
       loadingMore: search.loading, hasMore: search.more, onLoadMore: search.loadMore }),
     curationRole: 'source', curatedImages: images, onCurationAction: (items, folder, url) => change('add', items, folder, url) };
-  const assets = useMemo(() => workspace ? curatedDisplayAssets(workspace, ids) : [], [workspace, ids]);
+  const assets = useMemo(() => workspace
+    ? curatedDisplayAssets(workspace, ids).map(asset => withLivePreview(asset, records)) : [],
+  [workspace, ids, records]);
   const destination = { ownerContext: profileAddress, favorites: workspace?.favorites || [],
     assets, categories: workspace?.folders || [], categoryOrganization: workspace?.categoryOrganization,
     status: workspace ? 'ready' : 'loading', persistenceError,

@@ -127,6 +127,10 @@ function App() {
     StudioWriting: canOpenStudio ? () => navigation.openStudioWriting(connectedProfileAddress) : undefined,
     Studio: canOpenStudio ? () => navigation.openStudio(connectedProfileAddress) : undefined,
   } : undefined;
+  // Opens Publish in Studio, for the owner's own profile only.
+  const reviewPublication = ownViewedProfile
+    ? () => navigation.openStudio(viewedProfileAddress, { reviewPublication: true })
+    : undefined;
 
   const registerDesktopContextMenu = useCallback((handler) => {
     desktopContextMenuRef.current = handler;
@@ -209,7 +213,8 @@ function App() {
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}
             onDisconnect={disconnectStandalone}
             onRetry={retryPublishedProfile}
-            onReviewReplacement={ownViewedProfile ? () => navigation.openStudio(viewedProfileAddress, { reviewPublication: true }) : undefined}
+            onReviewReplacement={reviewPublication}
+            onPublish={reviewPublication}
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onVisitProfile={navigation.visitProfile}

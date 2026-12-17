@@ -7,7 +7,18 @@ export function intersectsViewport(node, clip) {
     && box.top < Math.min(innerHeight, clip.bottom);
 }
 
-export function observeInitialArtwork(root, onReady) {
+// maxWaitMs releases the screen anyway, so one broken or slow artwork can't
+// hold the whole page back; that artwork keeps its own loading state.
+export function observeInitialArtwork(root, onReady, { maxWaitMs = 0 } = {}) {
+  let done = false;
+  let timer = null;
+  const release = () => {
+    if (done) return;
+    done = true;
+    observer.disconnect();
+    clearTimeout(timer);
+    onReady();
+  };
   const check = () => {
     if (root.querySelector('[data-artwork-module-pending]')) return;
     const clip = root.getBoundingClientRect();
@@ -16,14 +27,18 @@ export function observeInitialArtwork(root, onReady) {
       if (node.hasAttribute('data-svg-artwork-host') && node.querySelector('[data-svg-paint="ready"], [data-svg-paint="failed"]')) continue;
       return;
     }
-    observer.disconnect();
-    onReady();
+    release();
   };
   const observer = new MutationObserver(check);
   observer.observe(root, { childList: true, subtree: true, attributes: true,
     attributeFilter: ['data-media-state', 'data-svg-paint', 'data-preview-paint', 'data-editor-hidden', 'data-space-canvas-hidden'] });
+  if (maxWaitMs > 0) timer = setTimeout(release, maxWaitMs);
   check();
-  return () => observer.disconnect();
+  return () => {
+    done = true;
+    observer.disconnect();
+    clearTimeout(timer);
+  };
 }
 
 export function markPreviewPainted(event) {

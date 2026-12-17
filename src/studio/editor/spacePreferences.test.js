@@ -27,7 +27,7 @@ test('space preferences remain profile-scoped local editor state', () => {
   }, storage);
 
   assert.deepEqual(saved, {
-    galleryCardSize: 2, gridSpacing: 24, edgeSnap: true, moduleGap: 0, chromeNoise: false, compositionLocked: true, gridColor: '#aabbcc', gridMode: 'DOTS', shortcutSnap: false,
+    galleryCardSize: 2, gridSpacing: 24, edgeSnap: true, moduleGap: 0, compositionLocked: true, gridColor: '#aabbcc', gridMode: 'DOTS', shortcutSnap: false,
   });
   assert.deepEqual(loadSpacePreferences(profile, storage), saved);
   assert.equal(storage.values.size, 1);
@@ -81,7 +81,7 @@ test('read failures do not overwrite saved preferences when storage becomes avai
   storage.getItem = () => { throw Error('Denied'); };
   const store = createSpacePreferencesStore({ profile: 'alice', storage });
   storage.getItem = read;
-  store.update(current => ({ ...current, chromeNoise: false }));
+  store.update(current => ({ ...current, shortcutSnap: false }));
   store.dispose();
   assert.equal(storage.getItem(spacePreferencesStorageKey('alice')), original);
   assert.match(store.getError(), /could not be read/);

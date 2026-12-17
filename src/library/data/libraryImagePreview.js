@@ -9,10 +9,12 @@ export function libraryFileFormat(url, fileType) {
 }
 
 // Only public IPFS resources use the UP image service. Original URLs remain
-// untouched; SVG/GIF retain their animation instead of acquiring a raster proxy.
-export function libraryPreviewUrl(source, width = 256, fileType) {
+// untouched; SVG (and GIF, unless keepAnimation is false) keep their original
+// instead of acquiring a raster proxy.
+export function libraryPreviewUrl(source, width = 256, fileType, keepAnimation = true) {
   const resolved = resolvePublishedAssetUrl(source);
-  if (!resolved || ['SVG', 'GIF'].includes(libraryFileFormat(source, fileType))) return resolved;
+  const format = libraryFileFormat(source, fileType);
+  if (!resolved || format === 'SVG' || keepAnimation && format === 'GIF') return resolved;
   try {
     const url = new URL(resolved);
     if (!['api.universalprofile.cloud', 'ipfs.io', 'dweb.link'].includes(url.hostname)) return resolved;
@@ -26,14 +28,108 @@ export function libraryPreviewUrl(source, width = 256, fileType) {
   } catch { return resolved; }
 }
 
+// Public gateways rate-limit (429) and block (CORP) browser image requests.
+// Their IPFS paths are served from the configured gateway instead.
+const PUBLIC_IPFS_GATEWAYS = ['ipfs.io', 'dweb.link'];
+export function canonicalLibraryImageUrl(value) {
+  const resolved = resolvePublishedAssetUrl(value);
+  if (!resolved) return null;
+  try {
+    const url = new URL(resolved);
+    const publicGateway = PUBLIC_IPFS_GATEWAYS.includes(url.hostname.toLowerCase());
+    if (!publicGateway || !url.pathname.startsWith('/ipfs/')) return resolved;
+    return resolvePublishedAssetUrl(`ipfs://${url.pathname.slice('/ipfs/'.length)}`) || resolved;
+  } catch {
+    return resolved;
+  }
+}
+
+function ipfsOriginal(url) {
+  if (!url.startsWith(UP_IMAGE_SERVICE_URL) || isResizedLibraryPreview(url)) return url;
+  const path = url.slice(UP_IMAGE_SERVICE_URL.length).split(/[?#]/)[0];
+  return resolvePublishedAssetUrl(`ipfs://${path}`) || url;
+}
+
 export function libraryPreviewCandidates(group, size = 150, dpr = 1) {
   const target = Math.min(1024, Math.ceil(size * Math.min(3, Math.max(1, dpr))));
   const width = [128, 180, 256, 320, 512, 640, 1024].find(value => value >= target) || 1024;
   const variants = (group?.variants || []).filter(v => v.url && v.width > 0).slice().sort((a, b) => a.width - b.width);
   const chosen = variants.find(v => v.width >= width) || variants.at(-1);
-  const source = chosen?.url || group?.thumbnailUrl || group?.originalImageUrl || group?.imageUrl || group?.variants?.[0]?.url;
-  return [...new Set([libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType), source,
-    group?.thumbnailUrl, group?.imageUrl, group?.originalImageUrl, ...(group?.variants || []).map(v => v.url)].map(resolvePublishedAssetUrl).filter(Boolean))];
+  const source = canonicalLibraryImageUrl(
+    chosen?.url || group?.thumbnailUrl || group?.originalImageUrl || group?.imageUrl || group?.variants?.[0]?.url
+  );
+  const candidates = [
+    // Library tiles show a still preview: a grid of full animated GIFs keeps
+    // the browser redrawing (and the fan running) all the time.
+    libraryPreviewUrl(source, width, chosen?.fileType || group?.fileType, false),
+    source,
+    group?.thumbnailUrl,
+    group?.imageUrl,
+    group?.originalImageUrl,
+    ...(group?.variants || []).map(v => v.url),
+  ].map(canonicalLibraryImageUrl).filter(Boolean);
+  // The indexer's full-size /image/ URL is the same file as the /ipfs
+  // original; asking for both only doubles the wait when it is gone.
+  const fallbacks = candidates.map((url, index) => index === 0 ? url : ipfsOriginal(url));
+  return [...new Set(fallbacks)];
+}
+
+// A resized preview that is slow usually stays slow; the original is often
+// fast. Other sources only get a limit so a hanging request ends.
+export function libraryPreviewTimeout(source) {
+  return isResizedLibraryPreview(source) ? 6000 : 15000;
+}
+
+// Sources that loaded once show at once when their tile comes back into view.
+const loadedPreviews = new Set();
+export function rememberLoadedPreview(source) {
+  if (source) loadedPreviews.add(source);
+}
+export const previewLoaded = source => loadedPreviews.has(source);
+
+// Sources that failed are skipped by every tile, also after a reload, so
+// scrolling back, reopening Library or restarting the Studio never waits on
+// them again. Dead NFT images (an unpinned IPFS file, a closed marketplace)
+// rarely return: they get a new chance after a month; Retry clears them at once.
+const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews-v2';
+const FAILED_PREVIEW_DAYS = 30;
+const MAX_FAILED_PREVIEWS = 2000;
+
+function previewStorage() {
+  try { return globalThis.window?.localStorage || null; } catch { return null; }
+}
+
+function readFailedPreviews() {
+  const oldest = Date.now() - FAILED_PREVIEW_DAYS * 24 * 60 * 60 * 1000;
+  try {
+    const saved = JSON.parse(previewStorage()?.getItem(FAILED_PREVIEWS_KEY) || '[]');
+    return new Map(saved.filter(([url, time]) => typeof url === 'string' && time > oldest));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveFailedPreviews() {
+  try {
+    previewStorage()?.setItem(FAILED_PREVIEWS_KEY, JSON.stringify([...failedPreviews]));
+  } catch { /* Memory still works for this page. */ }
+}
+
+const failedPreviews = readFailedPreviews();
+export function rememberFailedPreview(source) {
+  if (!source) return;
+  failedPreviews.set(source, Date.now());
+  if (failedPreviews.size > MAX_FAILED_PREVIEWS) failedPreviews.delete(failedPreviews.keys().next().value);
+  saveFailedPreviews();
+}
+export function firstLivePreview(candidates, from = 0) {
+  let index = from;
+  while (index < candidates.length && failedPreviews.has(candidates[index])) index += 1;
+  return index;
+}
+export function forgetFailedPreviews() {
+  failedPreviews.clear();
+  saveFailedPreviews();
 }
 
 // Disposable decoded previews bridge Library and canvas. They never enter a

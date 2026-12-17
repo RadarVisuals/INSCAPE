@@ -1,4 +1,4 @@
-import { libraryPreviewCandidates } from '../data/libraryImagePreview.js';
+import { firstLivePreview, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { defaultBrowserPreferences, libraryOpeningPreferences } from './browserPreferences.js';
 import {
@@ -12,6 +12,8 @@ import {
 } from './browserWorkspaceModel.js';
 import { browserAssetHasPreviewCandidate, browserAssetPreviewUnavailable, browserAssetSupportsPreview,
   browserPreviewCandidates } from './browserRenderableAssets.js';
+import { afterScrollPause } from './scrollIdle.js';
+import { readHiddenWorks, saveHiddenWorks } from './hiddenLibraryWorks.js';
 import useFloatingWindow from '../../ui/windows/useFloatingWindow.js';
 import { assetForPlacement } from '../../studio/saving/domain/placementMedia.js';
 
@@ -72,9 +74,38 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     }
   }, [sharedPreviewRecords, sourceAssets, previewSnapshot]);
   // The snapshot identity changes when this workspace records a decoded preview.
-  const assets = useMemo(() => sourceAssets.filter((asset) => data.curatedPicker || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset)
-    && (!browserAssetPreviewUnavailable(previewSnapshot.records.get(browserAssetId(asset)), asset)
-      || asset.imageGroups?.length > 1)).map((asset) => {
+  // Every Library view hides works whose images are known to be gone, so dead
+  // NFTs do not open as a wall of empty tiles. The decision is made once per
+  // work, so tiles never vanish while scrolling.
+  const offlineDecisions = useRef(new Map());
+  const [showOffline, setShowOffline] = useState(false);
+  const owner = data.ownerContext;
+  const [hidden, setHidden] = useState(() => ({ owner, ids: readHiddenWorks(globalThis.localStorage, owner) }));
+  const hiddenIds = hidden.owner === owner ? hidden.ids : readHiddenWorks(globalThis.localStorage, owner);
+  const setWorksHidden = useCallback((ids, hide) => {
+    const next = new Set(hiddenIds);
+    ids.forEach(id => hide ? next.add(id) : next.delete(id));
+    saveHiddenWorks(globalThis.localStorage, owner, next);
+    setHidden({ owner, ids: next });
+  }, [hiddenIds, owner]);
+  const offlineIds = useMemo(() => {
+    const ids = new Set();
+    for (const asset of sourceAssets) if (hiddenIds.has(browserAssetId(asset))) ids.add(browserAssetId(asset));
+    for (const asset of sourceAssets) {
+      const id = browserAssetId(asset);
+      if (!offlineDecisions.current.has(id)) {
+        const candidates = browserPreviewCandidates(asset);
+        offlineDecisions.current.set(id, candidates.length > 0 && firstLivePreview(candidates) >= candidates.length);
+      }
+      if (offlineDecisions.current.get(id)) ids.add(id);
+    }
+    return ids;
+  }, [sourceAssets, hiddenIds]);
+  // A tile whose image fails during the visit stays in place as an offline
+  // tile: removing it would shift the whole grid every time an image gives up.
+  const assets = useMemo(() => sourceAssets.filter((asset) => (data.curatedPicker
+    || data?.curationRole === 'destination' || browserAssetHasPreviewCandidate(asset))
+    && (showOffline || !offlineIds.has(browserAssetId(asset)))).map((asset) => {
     const cachedPreview = previewSnapshot.records.get(browserAssetId(asset));
     const preview = cachedPreview?.signature === browserPreviewCandidates(asset).join('\n') ? cachedPreview : null;
     const fallback = browserPreviewCandidates(asset)[0] || null;
@@ -85,9 +116,21 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
       decodedImageWidth: preview.width,
       previewSrc: preview.source,
     } : { ...asset, previewSrc: preview?.status === 'unavailable' ? null : fallback };
-  }), [sourceAssets, previewSnapshot, data?.curationRole, data.curatedPicker]);
+  }), [sourceAssets, previewSnapshot, data?.curationRole, data.curatedPicker, showOffline, offlineIds]);
   const unavailableCount = sourceAssets.filter((asset) => !browserAssetHasPreviewCandidate(asset)
     || browserAssetPreviewUnavailable(previewSnapshot.records.get(browserAssetId(asset)), asset)).length;
+  // Images finish loading one by one while the person scrolls. Each tile
+  // already shows its own image, so the grid records them together, and only
+  // once scrolling has paused: re-rendering every tile mid-scroll stutters.
+  const previewFlush = useRef(null);
+  const publishPreviews = useCallback(() => {
+    if (previewFlush.current) return;
+    previewFlush.current = afterScrollPause(() => {
+      previewFlush.current = null;
+      setPreviewSnapshot(value => ({ records: value.records }));
+    });
+  }, []);
+  useEffect(() => () => previewFlush.current?.(), []);
   const markAssetReady = useCallback((id, source, width, height) => {
     const asset = sourceAssets.find((candidate) => browserAssetId(candidate) === id);
     if (!asset || !source || !Number(width) || !Number(height) || !browserPreviewCandidates(asset).includes(source)) return;
@@ -95,15 +138,15 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     if (current?.status === 'ready' && current.signature === browserPreviewCandidates(asset).join('\n') && current.source === source && current.width === width && current.height === height) return;
     previewSnapshot.records.set(id, { assetRef: asset, signature: browserPreviewCandidates(asset).join('\n'),
       source, width, height, status: 'ready' });
-    setPreviewSnapshot(value => ({ records: value.records }));
-  }, [sourceAssets, previewSnapshot]);
+    publishPreviews();
+  }, [sourceAssets, previewSnapshot, publishPreviews]);
   const markAssetUnavailable = useCallback((id) => {
     const asset = sourceAssets.find((candidate) => browserAssetId(candidate) === id);
     if (!asset) return;
     previewSnapshot.records.set(id, { assetRef: asset,
       signature: browserPreviewCandidates(asset).join('\n'), status: 'unavailable' });
-    setPreviewSnapshot(value => ({ records: value.records }));
-  }, [sourceAssets, previewSnapshot]);
+    publishPreviews();
+  }, [sourceAssets, previewSnapshot, publishPreviews]);
   const renderableIds = useMemo(() => new Set(assets.filter((asset) => (data.curatedPicker && asset.placeable && asset.width && asset.height) || asset.previewSrc
     && browserAssetSupportsPreview(asset)).map(browserAssetId)), [assets, data.curatedPicker]);
   const isAssetRenderable = useCallback((id) => renderableIds.has(id), [renderableIds]);
@@ -194,7 +237,9 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     sort, setSort, view, selectView, selectCategoriesDestination, lastCategoryId,
     selectedAsset, selectedAssets, selectedAssetIds, selectAsset, selectForContext, clearSelection, selectAllVisible,
     selectedCategory, dialog, setDialog, filteredAssets, viewAssetCount: scopedAssets.length,
-    hasActiveFilters, clearFilters, unavailableCount, markAssetReady, markAssetUnavailable,
+    hasActiveFilters, clearFilters, unavailableCount, markAssetReady,
+    offlineCount: offlineIds.size, showOffline, setShowOffline, markAssetUnavailable,
+    isHidden: id => hiddenIds.has(id), setWorksHidden,
     isAssetRenderable, areAssetsRenderable,
     renderableAssets: assets,
     renderableAssetIds: [...renderableIds],
