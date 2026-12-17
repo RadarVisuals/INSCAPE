@@ -21,3 +21,15 @@ test('one NFT placed at two moments with different facts still publishes, descri
   assert.deepEqual(kept, other);
   assert.equal(draft.imageModules[1].artwork.asset.description, 'An older description');
 });
+
+test('a Library copy without attributes keeps the attributes placed with the work', () => {
+  const draft = layersDraft();
+  const placed = draft.imageModules[0].artwork.asset;
+  placed.attributes = [{ key: 'Iterations', value: '420000', type: 'number' }];
+  const id = placed.stableAssetId;
+  const records = assets.map(asset => asset.id === id ? { ...asset, attributes: [] } : asset);
+  const document = buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: records });
+  for (const asset of placedAssets(document).filter(asset => asset.stableAssetId === id)) {
+    assert.deepEqual(asset.attributes, [{ key: 'Iterations', value: '420000', type: 'number' }]);
+  }
+});

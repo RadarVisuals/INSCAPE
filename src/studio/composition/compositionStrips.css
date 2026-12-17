@@ -1,0 +1,74 @@
+/* A cell's works as thin strips. The strips share the cell; an open one
+   grows and the others give way, so the row never changes width. */
+.composition-strips {
+  position: absolute; inset: 0; display: flex; gap: 3px;
+  overflow: hidden; border-radius: inherit;
+}
+.composition-strips > .composition-strip {
+  position: relative; flex: 1 1 0; min-width: 0; height: 100%;
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+  color: inherit; font: inherit; cursor: default; overflow: hidden;
+  /* An ease without a long crawl at the end: a slow tail moves the edges a
+     pixel at a time, which reads as the picture stuttering into place. */
+  transition: flex-grow .48s cubic-bezier(.45, 0, .2, 1);
+}
+/* Stays clear of page-wide button hover styles (the gallery overview has one). */
+.composition-strips > .composition-strip.composition-strip:is(:hover, :active, :focus) {
+  background: transparent; box-shadow: none; transform: none;
+}
+.composition-strips[data-interactive] .composition-strip { cursor: pointer; }
+.composition-strip img {
+  /* As wide as an open strip, centred on its own layer: the strip only
+     uncovers more of a still picture, so nothing inside it shifts. */
+  position: absolute; top: 0; left: 50%; width: max(100%, var(--strip-open-width, 100%)); height: 100%;
+  transform: translate3d(-50%, 0, 0); will-change: transform; backface-visibility: hidden;
+  object-fit: cover; object-position: center; display: block;
+  opacity: 0; transition: opacity .4s ease, filter .4s ease;
+  -webkit-user-drag: none; user-select: none;
+}
+.composition-strip img[data-loaded] { opacity: 1; }
+/* While one strip is open, the others step back a little. */
+.composition-strips:has(> [data-open]) > .composition-strip:not([data-open]) img { filter: brightness(.62) saturate(.8); }
+/* The picked strip carries a thin line, the work its details cell shows. */
+.composition-strip[data-picked]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: currentColor; opacity: .9;
+}
+.composition-strip:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* A small, quiet mark on the open strip; it opens the work's details.
+   Doubled class: page-wide button styles (padding, min-height) stay out. */
+.composition-strip-info.composition-strip-info {
+  box-sizing: border-box; min-width: 0; min-height: 0; line-height: 0; font: inherit; box-shadow: none;
+  position: absolute; right: 10px; bottom: 12px; z-index: 2;
+  display: grid; place-items: center; width: 30px; height: 30px; margin: 0; padding: 0;
+  border: 1px solid rgba(255, 255, 255, .28); border-radius: 50%;
+  background: rgba(10, 10, 14, .42); color: #f4f2ec; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: 0; transform: scale(.85); pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease, background-color .2s ease;
+}
+.composition-strip-info svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.composition-strip[data-open] .composition-strip-info { opacity: .85; transform: none; pointer-events: auto; transition-delay: .2s, .2s, 0s; }
+.composition-strip-info:is(:hover, :focus-visible) { opacity: 1 !important; background: rgba(10, 10, 14, .7); }
+.composition-strip-info:focus-visible { outline: 2px solid #f4f2ec; outline-offset: 2px; }
+.composition-strips[data-described] .composition-strip .composition-strip-info { opacity: 0; pointer-events: none; }
+
+/* The details over the strips: everything behind stays visible, dimmed
+   enough that the figures read cleanly. */
+.composition-strips-details {
+  position: absolute; inset: 0; z-index: 3; cursor: default;
+  background: rgba(8, 8, 12, .74);
+  -webkit-backdrop-filter: blur(3px) saturate(.7); backdrop-filter: blur(3px) saturate(.7);
+  animation: composition-strips-dim .35s ease both;
+}
+.composition-strips-details .composition-strip-info[data-close] {
+  top: 12px; bottom: auto; right: 12px; opacity: .85; transform: none; pointer-events: auto;
+}
+/* Room for the close mark beside the heading. */
+.composition-strips-details .nft-details-body { padding-right: max(56px, calc(7 * var(--u))); }
+@keyframes composition-strips-dim { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .composition-strip, .composition-strip img, .composition-strip-info { transition: none; }
+  .composition-strips-details { animation: none; }
+}

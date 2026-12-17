@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describedWork, detailsSources, setCompositionCellDetails, shownWork, workTraits } from './nftDetails.js';
+import { describedWork, detailsSources, setCompositionCellDetails, setCompositionCellStrips, shownWork, stripWorks, workStats, workTraits } from './nftDetails.js';
 import { setCompositionCellTile } from './compositionBento.js';
 
 const asset = name => ({ stableAssetId: name, name, attributes: [] });
@@ -42,4 +42,34 @@ test('a cell shows either details or a profile tile', () => {
   assert.equal(setCompositionCellTile(detailed, 'shape:info', 'profile').cells[1].details, undefined);
   assert.equal(setCompositionCellDetails(detailed, 'shape:info', null).cells[1].details, undefined);
   assert.throws(() => setCompositionCellDetails(detailed, 'shape:info', 'shape:info'));
+});
+
+test('a details cell following a strips cell shows the picked work, the first until one is picked', () => {
+  const strips = { ...composition, cells: [{ id: 'shape:gallery', members: ['image:a', 'image:b'], strips: true }, composition.cells[1]] };
+  assert.deepEqual(stripWorks(strips, strips.cells[0]).map(item => item.id), ['image:a', 'image:b']);
+  const info = { id: 'shape:info', members: [], details: 'shape:gallery' };
+  assert.equal(describedWork(strips, info, {}).name, 'First');
+  assert.equal(describedWork(strips, info, {}, null, { 'shape:gallery': 'image:b' }).name, 'Second');
+  assert.equal(describedWork(strips, info, {}, null, { 'shape:gallery': 'image:gone' }).name, 'First');
+});
+
+test('strips exclude pages, a tile and details', () => {
+  assert.throws(() => setCompositionCellStrips(composition, 'shape:gallery', true), /pages/);
+  const plain = { ...composition, cells: [{ id: 'shape:gallery', members: ['image:a'] }, { id: 'shape:info', members: [], tile: 'profile' }] };
+  assert.equal(setCompositionCellStrips(plain, 'shape:gallery', true).cells[0].strips, true);
+  assert.deepEqual(setCompositionCellStrips(plain, 'shape:info', true).cells[1], { id: 'shape:info', members: [], strips: true });
+  const off = setCompositionCellStrips(setCompositionCellStrips(plain, 'shape:gallery', true), 'shape:gallery', false);
+  assert.equal(off.cells[0].strips, undefined);
+  const detailed = setCompositionCellDetails(setCompositionCellStrips(plain, 'shape:info', true), 'shape:info', 'shape:gallery');
+  assert.equal(detailed.cells[1].strips, undefined);
+  assert.equal(setCompositionCellTile(setCompositionCellStrips(plain, 'shape:gallery', true), 'shape:gallery', null).cells[0].strips, undefined);
+});
+
+test('Burnt Pix figures read as stats, apart from the other traits', () => {
+  const burnt = { attributes: [{ key: 'Iterations', type: 'number', value: 420000 }, { key: 'GasUsed', type: 'string', value: '5.07B' },
+    { key: 'FeesBurnt', type: 'string', value: '515.00mLYX' }, { key: 'TipsPaid', type: 'string', value: '107.27µLYX' }, { key: 'Eyes', value: 'Violet' }] };
+  assert.deepEqual(workStats(burnt), [{ name: 'Iterations', value: '420,000' }, { name: 'Fees burnt', value: '515.00 mLYX' },
+    { name: 'Gas used', value: '5.07B' }, { name: 'Tips paid', value: '107.27 µLYX' }]);
+  assert.deepEqual(workTraits(burnt), [{ name: 'Eyes', value: 'Violet' }]);
+  assert.deepEqual(workStats({ attributes: [{ key: 'Eyes', value: 'Violet' }] }), []);
 });

@@ -25,6 +25,9 @@ export function editCellSlides(value, id, action, argument, memberId) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell) throw Error('Choose an available cell.');
   const peers = value.cells.filter(item => slideKey(item) === slideKey(cell));
+  if (['add', 'link'].includes(action) && [cell, ...value.cells.filter(item => item.id === argument)].some(item => item.strips)) {
+    throw Error('A cell with strips shows all its works at once; it has no pages.');
+  }
   let cells;
   if (action === 'direction') {
     if (!cell.slides || !Object.hasOwn(swipeOffsets, argument)) throw Error('Choose a swipe direction for this cell.');

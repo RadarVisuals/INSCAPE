@@ -34,6 +34,15 @@ function libraryFacts(records, id) {
   }
 }
 
+// A Library copy that leaves out a description or attributes (curated
+// snapshots keep only what a tile shows) does not erase the ones placed with the work.
+function withPlacedFacts(known, copy) {
+  if (!copy) return known;
+  return { ...known,
+    ...(!known.description && copy.description ? { description: copy.description } : {}),
+    ...(!known.attributes?.length && copy.attributes?.length ? { attributes: copy.attributes } : {}) };
+}
+
 // One NFT can sit in a scape more than once: as the profile picture and as a
 // work, or placed twice at different times. Each place keeps the NFT's name,
 // description, creators and attributes as they were then, so the copies can
@@ -44,16 +53,19 @@ export function withCurrentAssetFacts(document, assetRecords) {
     .map(record => Array.isArray(record) ? record : [record.id, record]));
   const nodes = assetNodes(document);
   const facts = new Map();
+  const placed = new Map();
   for (const node of nodes) {
     const id = node.stableAssetId;
     if (!facts.has(id)) facts.set(id, libraryFacts(records, id) ?? { fallback: pickFacts(node) });
     const known = facts.get(id);
     if (known.fallback && richness(pickFacts(node)) > richness(known.fallback)) known.fallback = pickFacts(node);
+    const copy = pickFacts(node);
+    if (!placed.has(id) || richness(copy) > richness(placed.get(id))) placed.set(id, copy);
   }
   for (const node of nodes) {
     const known = facts.get(node.stableAssetId);
     for (const key of ASSET_FACTS) delete node[key];
-    Object.assign(node, structuredClone(known.fallback ?? known));
+    Object.assign(node, structuredClone(known.fallback ?? withPlacedFacts(known, placed.get(node.stableAssetId))));
   }
   return document;
 }
