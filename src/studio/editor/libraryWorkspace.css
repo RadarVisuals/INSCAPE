@@ -185,12 +185,21 @@
 :is([data-library-chrome], .workspace-library-navigation) .studio__rail-select:nth-of-type(2) {
   grid-column: var(--library-sort-column, 3);
 }
-:is([data-library-chrome], .workspace-library-navigation) .studio__sidebar-editor input {
-  border-radius: var(--control-radius);
+:is([data-library-chrome], .workspace-library-navigation) form.studio__sidebar-editor { height: auto; padding: 2px 0; background: transparent; }
+:is([data-library-chrome], .workspace-library-navigation) form.studio__sidebar-editor input {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--library-control-edge, var(--tactile-edge));
+  border-radius: 8px;
   color: var(--tactile-ink);
   background: var(--tactile-well);
-  outline-offset: -2px;
+  font: inherit;
+  font-size: 13px;
+  outline: 0;
+  box-shadow: none;
 }
+:is([data-library-chrome], .workspace-library-navigation) form.studio__sidebar-editor input:focus,
+:is([data-library-chrome], .workspace-library-navigation) form.studio__sidebar-editor[data-error] input { border-color: var(--tactile-ink); box-shadow: none; }
 :is([data-library-chrome], .workspace-library-navigation) .studio__sidebar-delete {
   color: var(--tactile-ink);
   background: var(--tactile-hover);

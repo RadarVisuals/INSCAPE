@@ -624,15 +624,13 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.collectionContext && <div className="library-browser-notice" role="status">
           {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} · {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
-        {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
-        {!data.collectionContext && data.error && data.onRetry
-          && <button className="library-browser-notice" disabled={data.status === 'loading'}
-            onClick={data.onRetry} type="button">Retry assets</button>}
-        {data.collectionContext && data.error && data.onRetryCollection
-          && <button className="library-browser-notice" onClick={data.onRetryCollection} type="button">Retry collection</button>}
-        {data.createdError && <div className="library-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}</div>}
-        {data.createdError && data.onRetryCreated
-          && <button className="library-browser-notice" onClick={data.onRetryCreated} type="button">Retry created works</button>}
+        {data.error && <div className="library-browser-notice" data-error role="status">{data.error}
+          {!data.collectionContext && data.onRetry && <button disabled={data.status === 'loading'} onClick={data.onRetry} type="button">Retry</button>}
+          {data.collectionContext && data.onRetryCollection && <button onClick={data.onRetryCollection} type="button">Retry</button>}
+        </div>}
+        {data.createdError && <div className="library-browser-notice" data-error role="status">Created source unavailable{data.createdRetained ? ' / retained results' : ''}
+          {data.onRetryCreated && <button onClick={data.onRetryCreated} type="button">Retry</button>}
+        </div>}
         {data.createdStatus === 'loading' && <p className="library-browser-notice" role="status">Loading created {data.createdProgress?.resolved || 0} / {data.createdProgress?.total || 0}</p>}
         {data.collectionContext && data.status === 'loading' && <p className="library-browser-notice" role="status">Loading collection tokens {data.progress?.resolved || 0} / {data.progress?.total || 0}</p>}
         <div className="library-breadcrumbs" aria-label="Library location">
