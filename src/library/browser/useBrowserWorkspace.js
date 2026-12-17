@@ -73,15 +73,13 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     }
   }, [sharedPreviewRecords, sourceAssets, previewSnapshot]);
   // The snapshot identity changes when this workspace records a decoded preview.
-  // A profile's own inventory hides works whose images are known to be gone,
-  // so a wallet full of dead NFTs does not open as a wall of empty tiles. The
-  // decision is made once per work, so tiles never vanish while scrolling.
-  const hidesOffline = !data.curatedPicker && data?.curationRole !== 'destination';
+  // Every Library view hides works whose images are known to be gone, so dead
+  // NFTs do not open as a wall of empty tiles. The decision is made once per
+  // work, so tiles never vanish while scrolling.
   const offlineDecisions = useRef(new Map());
   const [showOffline, setShowOffline] = useState(false);
   const offlineIds = useMemo(() => {
     const ids = new Set();
-    if (!hidesOffline) return ids;
     for (const asset of sourceAssets) {
       const id = browserAssetId(asset);
       if (!offlineDecisions.current.has(id)) {
@@ -91,7 +89,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
       if (offlineDecisions.current.get(id)) ids.add(id);
     }
     return ids;
-  }, [sourceAssets, hidesOffline]);
+  }, [sourceAssets]);
   // A tile whose image fails during the visit stays in place as an offline
   // tile: removing it would shift the whole grid every time an image gives up.
   const assets = useMemo(() => sourceAssets.filter((asset) => (data.curatedPicker

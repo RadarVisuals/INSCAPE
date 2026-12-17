@@ -71,8 +71,10 @@ function LazyLibraryArtwork({ asset, id, workspace }) {
       const next = firstLivePreview(candidates, candidateIndex + 1);
       setCandidateIndex(next);
       if (next < candidates.length) return;
-      if (reason?.timedOut && slow.tries < 2) setSlow(({ tries }) => ({ tries: tries + 1, waiting: true }));
-      else workspace.markAssetUnavailable(id);
+      if (reason?.timedOut && slow.tries < 2) return setSlow(({ tries }) => ({ tries: tries + 1, waiting: true }));
+      // Gave up for good: next time the Library hides this work.
+      if (reason?.timedOut) rememberFailedPreview(source);
+      workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
