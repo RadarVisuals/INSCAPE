@@ -123,8 +123,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined}
     style={{ ...style, ...pictureStyle }} {...arranged.data}>
-    {/* Outside the swipe's own element; the swipe moves the whole cell,
-        so the veil leaves and arrives with the card. */}
+    {/* Outside the swipe, so only the card's content swipes and the veil
+        flows from one persona's colours to the next. */}
     {founder && tile === 'profile' && <FounderVeil model={model} identity={cardIdentity} look={layout?.founderLook}
       strength={layout?.founderStrength} edge={layout?.founderEdge} colours={layout?.founderColours}
       accent={layout?.founderAccent} second={layout?.founderSecond} tempo={layout?.founderTempo}

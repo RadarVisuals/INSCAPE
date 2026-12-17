@@ -4,17 +4,13 @@
 .persona-swipe :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
 .persona-swipe img { -webkit-user-drag: none; }
 .persona-swipe:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, currentColor); }
-.persona-swipe-card { position: absolute; inset: 0; }
-/* The card as a whole (in a bento: its cell) follows the swipe. */
-.persona-swipe-moves {
+.persona-swipe-card {
+  position: absolute; inset: 0;
   translate: var(--persona-shift, 0) 0; opacity: var(--persona-fade, 1);
-  /* Stays above its neighbours until it is back in place. */
-  transition: translate 220ms cubic-bezier(.2, .8, .2, 1), opacity 220ms ease, z-index 0s linear 220ms;
+  transition: translate 220ms cubic-bezier(.2, .8, .2, 1), opacity 220ms ease;
 }
-/* Away from its place, the card passes over its neighbours (over the
-   inline layer order the bento gives each cell). */
-.persona-swipe-moves[data-persona-away] { z-index: 60 !important; transition-delay: 0s; }
-.persona-swipe-moves:is([data-persona-dragging], [data-persona-entering]) { transition: none; }
+.persona-swipe[data-dragging] .persona-swipe-card,
+.persona-swipe[data-entering] .persona-swipe-card { transition: none; }
 /* On another persona's card: the way to that persona's own page. */
 .persona-swipe-visit {
   position: absolute; top: max(8px, 3cqmin); right: max(8px, 3cqmin);
@@ -41,5 +37,5 @@
 .persona-swipe-dot:hover::before { opacity: .7; }
 .persona-swipe-dot:focus-visible { outline: 1px solid var(--ink, currentColor); border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) {
-  .persona-swipe-moves { transition: none; }
+  .persona-swipe-card { transition: none; }
 }
