@@ -3,21 +3,21 @@ import { cloneElement, memo, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/mediaRectangle.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
-// Sources decoded once in this page. A copy of an artwork (a tile flying to the
-// viewer) then paints at once instead of starting empty.
+// Sources decoded once in this page, with their real pixel size. A copy of an
+// artwork (a tile flying to the viewer) then paints at once instead of starting empty.
 // Kept small: the latest sources only, and never a long inline picture.
-const decodedSources = new Set();
+const decodedSources = new Map();
 const DECODED_LIMIT = 200, DECODED_SOURCE_LENGTH = 2048;
-function rememberDecoded(src) {
+function rememberDecoded(src, size) {
   if (src.length > DECODED_SOURCE_LENGTH) return;
   decodedSources.delete(src);
-  decodedSources.add(src);
-  if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.values().next().value);
+  decodedSources.set(src, size);
+  if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
 }
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
@@ -31,7 +31,6 @@ export default memo(function ImageArtwork(props) {
 });
 
 function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
-  const media = artwork.asset.media;
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
@@ -51,10 +50,14 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
       if (status === 'failed') image.removeAttribute('src');
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
-    image.decode().then(() => { rememberDecoded(src); finish('ready'); }).catch(() => finish('failed'));
+    image.decode().then(() => {
+      rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
+      finish('ready');
+    }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
+  const media = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
   // Only a picture that had to wait for its source, with no preview shown
   // meanwhile, fades in; one already decoded in this page shows at once.
   const [waited] = useState(() => !decodedSources.has(src));

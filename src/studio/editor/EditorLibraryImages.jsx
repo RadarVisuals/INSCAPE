@@ -4,7 +4,17 @@ import { useState } from 'react';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { assetForPlacement } from '../saving/domain/placementMedia.js';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
-import { libraryFileFormat, libraryFilename, libraryPreviewCandidates, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
+import {
+  firstLivePreview,
+  libraryFileFormat,
+  libraryFilename,
+  libraryPreviewCandidates,
+  libraryPreviewTimeout,
+  rememberArtworkPreview,
+  previewLoaded,
+  rememberFailedPreview,
+  rememberLoadedPreview,
+} from '../../library/data/libraryImagePreview.js';
 
 export function libraryImageChoices(asset) {
   const seen = new Set();
@@ -37,7 +47,7 @@ export function ImageChoice(props) {
 }
 
 function ImageChoicePreview({ asset, choice, number, onActivate, onPointerDown, workspace, onContext, candidates }) {
-  const [candidate, setCandidate] = useState(0);
+  const [candidate, setCandidate] = useState(() => firstLivePreview(candidates));
   const [dimensions, setDimensions] = useState(null);
   const originalSource = choice.sources[0];
   const src = candidates[candidate];
@@ -62,11 +72,16 @@ function ImageChoicePreview({ asset, choice, number, onActivate, onPointerDown, 
       if (event.key === 'Enter' && selectedAsset) { event.preventDefault(); onActivate(event, selectedAsset); } }}
     onPointerDown={(event) => selectedAsset && onPointerDown?.(event, selectedAsset, { isAssetRenderable: () => true })}>
     <span className="library-browser-asset__media">
-      {src ? <LibraryArtworkImage key={src} fileType={choice.fileType} alt="" draggable="false" loading="lazy" src={src} onLoad={(event) => {
+      {src ? <LibraryArtworkImage key={src} fileType={choice.fileType} alt="" draggable="false" src={src} onLoad={(event) => {
         const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
         setDimensions({ width, height });
+        rememberLoadedPreview(src);
         rememberArtworkPreview(original, src, width, height);
-      }} onError={() => { setDimensions(null); setCandidate((value) => value + 1); }} /> : <span>{workspace?.curationRole === 'destination' || workspace?.curatedPicker ? [asset.title || id, filename].filter(Boolean).join(' / ') : 'Image unavailable'}</span>}
+      }} deferUntilVisible={!previewLoaded(src)} loadTimeoutMs={libraryPreviewTimeout(src)} onError={(reason) => {
+        if (!reason?.timedOut) rememberFailedPreview(src);
+        setDimensions(null);
+        setCandidate((value) => firstLivePreview(candidates, value + 1));
+      }} /> : <span>{workspace?.curationRole === 'destination' || workspace?.curatedPicker ? [asset.title || id, filename].filter(Boolean).join(' / ') : 'Image unavailable'}</span>}
       {workspace?.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} url={original} />}
       <small className="library-file-format">{format}</small>
     </span>

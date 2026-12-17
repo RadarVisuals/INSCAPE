@@ -5,7 +5,11 @@ import { normalizeProfileAddress } from './config.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { adaptLibraryBrowserData } from './browser/libraryBrowserAdapter.js';
 import { projectLibraryAssetUnion } from './browser/libraryAssetUnion.js';
+import { afterScrollPause } from './browser/scrollIdle.js';
+import { loadCreationsCache, saveCreationsCache } from './storage/libraryAssetCache.js';
 import { createLibraryMetadataDemand } from './data/libraryMetadataDemand.js';
+import { forgetFailedPreviews } from './data/libraryImagePreview.js';
+import { groupOwnedCollections, ownedCollectionTokens } from './browser/ownedCollectionGroups.js';
 
 export function createLibraryCategoryCommands(profileAddress, getStore = useLibraryStore.getState, records) {
   const profile = normalizeProfileAddress(profileAddress);
@@ -39,11 +43,16 @@ export function retryLibraryForProfile(profileAddress, getStore = useLibraryStor
   return state.unresolvedAssetIds?.length ? state.repair() : state.load({ forceLive: true });
 }
 
+const BACKGROUND_PAGE_LIMIT = 1000;
+
 export default function useLibraryBrowser(profileAddress, inventoryEnabled = true, referencedAssetIds = [], referencesOnly = false) {
   const profile = normalizeProfileAddress(profileAddress);
-  const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true }));
+  const [useRelatedCreationsStore] = useState(() => createCreationsStore({ retainOnRetry: true, pageOnDemand: true,
+    cache: { load: profile => loadCreationsCache(globalThis.localStorage, profile),
+      save: (profile, assets) => saveCreationsCache(globalThis.localStorage, profile, assets) } }));
   const [useCollectionTokensStore] = useState(() => createCollectionTokensStore());
   const [activeCollection, setActiveCollection] = useState(null);
+  const [ownedCollection, setOwnedCollection] = useState(null);
   const [browse, setBrowse] = useState(null);
   const [categoryLimit, setCategoryLimit] = useState(48);
   const [categoryRead, setCategoryRead] = useState({ key: '', loading: false, error: null });
@@ -58,16 +67,19 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   const recordsRef = useRef([]);
   const resolvedReferences = useRef(new Set());
   const [metadata] = useState(() => createLibraryMetadataDemand({ onError: setMetadataError, onBatch(updates) {
-    useLibraryStore.getState().updateMetadata(updates);
-    useRelatedCreationsStore.getState().updateMetadata(updates);
-    useCollectionTokensStore.getState().updateMetadata(updates);
+    // Applying metadata redraws the grid, so it waits for a pause in scrolling.
+    afterScrollPause(() => {
+      useLibraryStore.getState().updateMetadata(updates);
+      useRelatedCreationsStore.getState().updateMetadata(updates);
+      useCollectionTokensStore.getState().updateMetadata(updates);
+    }, 0);
   } }));
   useEffect(() => {
     if (profile) {
       useLibraryStore.getState().setProfileAddress(profile);
       useRelatedCreationsStore.getState().setProfileAddress(profile);
     }
-    setActiveCollection(null); setMetadataError(null);
+    setActiveCollection(null); setOwnedCollection(null); setMetadataError(null);
     resolvedReferences.current.clear();
     useCollectionTokensStore.getState().clear();
     return () => metadata.cancel();
@@ -149,6 +161,10 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   }, [profile]);
   useEffect(() => { setCategoryLimit(48); }, [browse?.id, profile]);
   const openCollection = record => {
+    if (record?.ownedCollection) {
+      setOwnedCollection({ contractAddress: record.contractAddress, name: record.name });
+      return true;
+    }
     if (!canOpenCreatorCollection(profile, record)) return false;
     metadata.cancel(); setActiveCollection(record);
     void useCollectionTokensStore.getState().load(profile, record);
@@ -161,15 +177,26 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     : (browse?.relationship !== 'created' && owned.hasMore) || (browse?.relationship !== 'owned' && created.hasMore);
   const loading = activeCollection ? collection.status === 'loading' : category ? categoryRead.key !== categoryKey || categoryRead.loading
     : owned.status === 'loading' || created.status === 'loading';
+  const browseAssets = useMemo(() => {
+    if (ownedCollection) return ownedCollectionTokens(union.assets, ownedCollection.contractAddress);
+    return category ? union.assets : groupOwnedCollections(union.assets);
+  }, [union.assets, ownedCollection, category]);
+  // The rest of the inventory loads by itself, in scroll pauses, so reaching
+  // the bottom of the grid never has to wait for the next page.
+  const loadNextPage = useRef(null);
+  useEffect(() => {
+    if (!inventoryEnabled || !hasMore || loading || category || browseAssets.length >= BACKGROUND_PAGE_LIMIT) return undefined;
+    return afterScrollPause(() => loadNextPage.current?.(), 0);
+  }, [inventoryEnabled, hasMore, loading, category, browseAssets.length]);
   const data = {
     ...adapted, workspaceReady: profileReady, assets: activeCollection ? collectionUnion.assets.map(asset => ({ ...asset,
-      collectionRole: asset.stableAssetId === activeCollection.id ? 'cover' : 'token' })) : union.assets,
+      collectionRole: asset.stableAssetId === activeCollection.id ? 'cover' : 'token' })) : browseAssets,
     status: activeCollection ? collection.status : category ? loading ? 'loading' : categoryRead.error ? 'error' : 'ready' : owned.status,
     error: (activeCollection ? collection.error : category ? categoryRead.error : adapted.assetError) || metadataError,
     progress: activeCollection ? collection.progress : adapted.assetProgress,
     hasMore, loadingMore: loading, inventoryComplete: !hasMore && !loading,
     onMetadataDemand, onBrowse,
-    onLoadMore: () => {
+    onLoadMore: loadNextPage.current = () => {
       if (loading) return;
       if (activeCollection) return useCollectionTokensStore.getState().loadMore();
       if (category) return setCategoryLimit(limit => limit + 48);
@@ -178,6 +205,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     },
     onOpenCollection: openCollection,
     onRetry: () => {
+      forgetFailedPreviews();
       setMetadataError(null); metadata.retry();
       if (category) { resolvedReferences.current.clear(); return setRetryVersion(value => value + 1); }
       if (!metadataError) return retryLibraryForProfile(profile);
@@ -187,6 +215,11 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     createdProgress: created.progress, createdRetained: Boolean(created.assets.length),
     onRetryCreated: created.retry,
     persistenceError: profileReady ? owned.persistenceError : null,
+    ...(ownedCollection && !activeCollection ? {
+      collectionContext: { name: ownedCollection.name, relationship: 'Owned', total: browseAssets.length,
+        resolved: browseAssets.length },
+      onCloseCollection: () => setOwnedCollection(null),
+    } : {}),
     ...(activeCollection ? { categories: [], categoryOrganization: { rootCategoryIds: [], sections: [] },
       collectionContext: { address: activeCollection.contractAddress, name: activeCollection.name, ...collection.progress },
       onCloseCollection: () => { metadata.cancel(); collection.cancel(); setActiveCollection(null); },

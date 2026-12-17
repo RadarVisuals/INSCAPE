@@ -1,15 +1,25 @@
-import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, Images, Layers3 } from 'lucide-react';
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, Layers3 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BROWSER_ASSET_SIZE, BROWSER_VIEW_KINDS, categoryMembershipState } from '../../library/browser/browserWorkspaceModel.js';
-import SourceCardGrid from '../../library/SourceCardGrid.jsx';
 import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { libraryFileFormat, libraryFilename, libraryPreviewUrl, rememberArtworkPreview } from '../../library/data/libraryImagePreview.js';
+import {
+  firstLivePreview,
+  libraryFileFormat,
+  libraryFilename,
+  libraryPreviewTimeout,
+  libraryPreviewUrl,
+  rememberArtworkPreview,
+  previewLoaded,
+  rememberFailedPreview,
+  rememberLoadedPreview,
+} from '../../library/data/libraryImagePreview.js';
+import { afterScrollPause } from '../../library/browser/scrollIdle.js';
 import { EditorSidebarDeleteConfirmation, EditorSidebarEditor } from './EditorBrowserWorkspace.jsx';
 import useDeferredFocusReturn from '../../ui/useDeferredFocusReturn.js';
 
@@ -18,21 +28,43 @@ const assetId = (asset) => asset?.stableAssetId || asset?.id;
 function LazyLibraryArtwork({ asset, id, workspace }) {
   const candidates = [...new Set([asset.previewSrc, ...(asset.previewCandidates || [])].filter(Boolean))];
   const signature = candidates.join('\n');
-  const [candidateIndex, setCandidateIndex] = useState(0);
-  useEffect(() => setCandidateIndex(0), [signature]);
-  const source = candidates[candidateIndex] || null;
-  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={id}>
+  const [candidateIndex, setCandidateIndex] = useState(() => firstLivePreview(candidates));
+  const markUnavailable = useRef(workspace.markAssetUnavailable);
+  markUnavailable.current = workspace.markAssetUnavailable;
+  useEffect(() => {
+    const live = signature ? firstLivePreview(signature.split('\n')) : 0;
+    setCandidateIndex(live);
+    // Every source already failed earlier this session: say so at once.
+    if (signature && live >= signature.split('\n').length) markUnavailable.current(id);
+  }, [signature, id]);
+  // Fresh token metadata can arrive after the tile has painted. A tile that
+  // already shows its work keeps that image instead of loading it again, until
+  // the tile size or the chosen image changes.
+  const intent = `${workspace.assetSize}|${asset.selectedMedia?.url || ''}`;
+  const [painted, setPainted] = useState(null);
+  const shown = painted?.intent === intent ? painted.source : null;
+  const source = shown || candidates[candidateIndex] || null;
+  if (!source && (workspace.curationRole === 'destination' || workspace.curatedPicker)) return <span className="curation-fallback" title={librarySourceLabel(asset) || asset.title || id}>
     <strong>{asset.title || id}</strong>{asset.folderContext && <small>{asset.folderContext}</small>}
   </span>;
-  if (!source) return <span>Media unavailable</span>;
+  if (!source) return <span className="library-browser-asset__missing" title={`${asset.title || id}: this image is no longer online`}>
+    <ImageOff aria-hidden="true" size={20} strokeWidth={1.5} /><small>Image offline</small>
+    {asset.title && <strong>{asset.title}</strong>}
+  </span>;
   return <LibraryArtworkImage key={source} fileType={asset.mediaFileType || asset.assetRecord?.mediaFileType}
     alt="" aria-hidden="true" className="library-browser-asset__decoded-image"
-    decoding="async" draggable="false" loading="lazy" onError={() => {
-      if (candidateIndex + 1 < candidates.length) setCandidateIndex(candidateIndex + 1);
-      else { setCandidateIndex(candidates.length); workspace.markAssetUnavailable(id); }
+    decoding="async" draggable="false" deferUntilVisible={!previewLoaded(source)} loadTimeoutMs={libraryPreviewTimeout(source)}
+    onError={(reason) => {
+      if (shown) { setPainted(null); return; }
+      if (!reason?.timedOut) rememberFailedPreview(source);
+      const next = firstLivePreview(candidates, candidateIndex + 1);
+      setCandidateIndex(next);
+      if (next >= candidates.length) workspace.markAssetUnavailable(id);
     }} onLoad={(event) => {
       const { naturalHeight: height, naturalWidth: width } = event.currentTarget;
       if (!width || !height) return;
+      rememberLoadedPreview(source);
+      setPainted({ source, intent });
       workspace.markAssetReady(id, source, width, height);
       rememberArtworkPreview(asset.src, source, width, height);
     }} src={source} />;
@@ -89,8 +121,8 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
             onPointerDown={onPointerDown} workspace={workspace} onContext={onContext} />
         </div>);
       const opensCollection = asset.isCollection && asset.collectionRole !== 'cover';
-      const relationships = asset.collectionRole === 'cover'
-        ? [asset.collectionPreviewTokenId ? 'COLLECTION Â· TOKEN PREVIEW' : 'COLLECTION COVER']
+      const relationships = asset.groupCount ? [`${asset.groupCount} TOKENS`] : asset.collectionRole === 'cover'
+        ? [asset.collectionPreviewTokenId ? 'COLLECTION · TOKEN PREVIEW' : 'COLLECTION COVER']
         : [asset.owned ? 'OWNED' : null, asset.collectionPreviewTokenId ? 'TOKEN PREVIEW' : null,
           asset.creatorRelationship === 'collection' ? 'FROM CREATED COLLECTION' : asset.created ? 'CREATED' : null,
           asset.created && asset.isOwnedByViewedProfile === false ? 'NOT OWNED' : null].filter(Boolean);
@@ -136,11 +168,6 @@ function LibraryResults({ assets, emptyLabel, expandedImageIds, onActivate, onCo
         </div>) : []), ...(expanded ? files.map(file => <a className="library-file-card" key={file.url}
           href={resolvePublishedAssetUrl(file.url)} target="_blank" rel="noopener noreferrer" title="Open attachment">
           <span>{libraryFileFormat(file.url, file.fileType)}</span><strong>{libraryFilename(file.url)}</strong></a>) : [])];
-  }
-  if (workspace.curationRole === 'source' && assets.length > 60) {
-    // Expanded image/file cells share the same virtual row sequence as their parent.
-    const cells = assets.flatMap(asset => expandedImageIds.has(assetId(asset)) ? renderAsset(asset) : [asset]);
-    return <SourceCardGrid {...gridProps} cells={cells} renderCell={cell => isValidElement(cell) ? cell : renderAsset(cell)[0]} />;
   }
   return <div {...gridProps}>{assets.flatMap(renderAsset)}</div>;
 }
@@ -337,7 +364,12 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     visibleRef.current = new Set();
     if (!open || !demand || !resultsRef.current) return undefined;
     const selected = selectedKey ? selectedKey.split(',') : [];
-    const publish = () => demand([...new Set([...selected, ...visibleRef.current])]);
+    // Fresh metadata redraws the grid; ask for it once scrolling pauses.
+    let pending = null;
+    const publish = () => {
+      pending?.();
+      pending = afterScrollPause(() => { pending = null; demand([...new Set([...selected, ...visibleRef.current])]); }, 0);
+    };
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) {
         const id = entry.target.dataset.libraryAssetId;
@@ -358,7 +390,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     });
     mutations.observe(root, {childList:true, subtree:true});
     publish();
-    return () => { mutations.disconnect(); observer.disconnect(); demand([]); };
+    return () => { pending?.(); mutations.disconnect(); observer.disconnect(); demand([]); };
   }, [open, demand, selectedKey, assetKey]);
   const selectBuiltIn = (view) => { setRelationshipView('all'); workspace.selectView(view); closeFolders(); };
   const beginTreeDrag = (event, payload) => {
@@ -561,6 +593,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
       }}>
+        {workspace.offlineCount > 0 && <p className="library-browser-notice" role="status">
+          {workspace.offlineCount} offline {workspace.offlineCount === 1 ? 'work' : 'works'} {workspace.showOffline ? 'shown' : 'hidden'}
+          <button type="button" onClick={() => workspace.setShowOffline(!workspace.showOffline)}>{workspace.showOffline ? 'Hide' : 'Show'}</button>
+        </p>}
         {data.curationRole === 'source' && (workspace.hasActiveFilters || data.hasMore || data.sourceMode === 'RPC') &&
           <p className="library-browser-notice" role="status">{data.remoteSearch
             ? data.loadingMore ? 'Searching profile inventory...' : 'Profile search / ' + workspace.viewAssetCount + ' matches loaded'
@@ -573,7 +609,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
         {data.curationRole === 'source' && data.collectionContext && <button type="button" onClick={data.onCloseCollection}>Back to all assets</button>}
         {data.collectionContext && <div className="library-browser-notice" role="status">
-          Created / {data.collectionContext.name || 'Collection'} Â· {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
+          {data.collectionContext.relationship || 'Created'} / {data.collectionContext.name || 'Collection'} · {data.collectionContext.resolved || 0} / {data.collectionContext.total || 0} tokens
         </div>}
         {data.error && <div className="library-browser-notice" data-error role="status">{data.error}</div>}
         {!data.collectionContext && data.error && data.onRetry
@@ -616,8 +652,5 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       label={contextMenu.kind === 'category' ? 'Category commands' : contextMenu.kind === 'section' ? 'Section commands' : 'NFT category membership'}
        onClose={() => closeContextMenu()} onCommand={handleContextCommand}
       returnFocus={contextMenu.trigger} studioOverlay />, document.body)}
-    {categoryDrag && createPortal(<div aria-hidden="true" className="studio__library-drag-ghost"
-      data-valid={categoryDrag.categoryId ? true : undefined}
-      style={{ left: categoryDrag.point.x, top: categoryDrag.point.y }}>{categoryDrag.assetIds.length} assets</div>, document.body)}
   </div>;
 }

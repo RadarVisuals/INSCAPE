@@ -7,7 +7,9 @@ export const LUKSO_INDEXER_URL = import.meta.env?.VITE_LUKSO_INDEXER_URL
   || 'https://envio.lukso-mainnet.universal.tech/v1/graphql';
 export const UP_IMAGE_SERVICE_URL = 'https://api.universalprofile.cloud/image/';
 const DEFAULT_IPFS_GATEWAY_URL = 'https://api.universalprofile.cloud/ipfs/';
-const DEFAULT_IPFS_GATEWAY_FALLBACK_URLS = 'https://ipfs.io/ipfs/,https://dweb.link/ipfs/';
+// No public fallback gateways by default: ipfs.io and dweb.link answer
+// browser image requests with rate limits (429) and CORP blocks.
+const DEFAULT_IPFS_GATEWAY_FALLBACK_URLS = '';
 
 export function normalizePublicHttpsEndpoint(value) {
   const candidate = String(value || '').trim();
@@ -45,6 +47,9 @@ export const PROFILE_DOCUMENT_IPFS_GATEWAY_FALLBACK_URLS = normalizePublicHttpsE
   import.meta.env?.VITE_PROFILE_DOCUMENT_IPFS_GATEWAY_FALLBACK_URLS
 );
 export const LIBRARY_PAGE_SIZE = 24;
+// The indexer answers 100 rows about as fast as 24; fewer pages means fewer
+// moments where new works land in the grid.
+export const INDEXER_PAGE_SIZE = 100;
 
 export function normalizeProfileAddress(value) {
   const candidate = String(value || '').trim();

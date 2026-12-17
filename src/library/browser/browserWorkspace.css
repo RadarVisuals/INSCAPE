@@ -39,7 +39,27 @@
 .library-browser-asset:focus-visible { position: relative; z-index: 1; outline: 1px dashed var(--library-browser-ink); outline-offset: 3px; }
 .library-browser-asset__media { width: 100%; max-height: var(--library-browser-asset-media-max); display: grid; place-items: center; overflow: hidden; background: var(--library-browser-recessed-tone); }
 .library-browser-asset__media img { width: 100%; height: 100%; display: block; object-fit: contain; }
+/* Images arrive at different moments; each fades in rather than popping. */
+.library-browser-asset__media img:not([data-loaded]) { opacity: 0; }
+.library-browser-asset__media img[data-loaded] { opacity: 1; transition: opacity 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .library-browser-asset__media img[data-loaded] { transition: none; } }
 .library-browser-asset__media > span { color: var(--library-browser-faint); font: var(--window-type-label); letter-spacing: 0.06em; }
+.library-browser-asset__media > .library-browser-asset__missing {
+  display: grid;
+  gap: 4px;
+  place-items: center;
+  max-width: 100%;
+  padding: 6px;
+  opacity: 0.7;
+  text-align: center;
+}
+.library-browser-asset__missing strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .library-browser-asset__media > .library-browser-asset__decoded-image { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
 .library-browser-asset__record { min-width: 0; min-height: 40px; padding: 8px 9px; display: grid; align-content: center; gap: 5px; border-top: 1px solid var(--library-browser-line-strong); background: var(--library-browser-card-tone); }
 .library-browser-asset__record strong { overflow: hidden; font: 500 14px/1.35 "Inscape Sora", sans-serif; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }

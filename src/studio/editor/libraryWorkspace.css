@@ -350,6 +350,10 @@
 }
 .studio__library-item { position: relative; min-width: 0; }
 .studio__library-item > .library-browser-asset { width: 100%; }
+/* Tiles out of view skip style, layout and paint; a long Library scrolls smoothly. */
+.library-browser-assets > .studio__library-item {
+  content-visibility: auto; contain-intrinsic-size: auto calc(var(--library-tile-size, 150px) + 72px);
+}
 .studio__library .studio__library-images-trigger {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
   min-width: 24px; height: 24px; min-height: 0; padding: 0 5px;

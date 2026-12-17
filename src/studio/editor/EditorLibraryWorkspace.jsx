@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import useBrowserWorkspace from '../../library/browser/useBrowserWorkspace.js';
 import '../../library/browser/browserWorkspace.css';
@@ -12,6 +12,37 @@ import './libraryWorkspace.css';
 const DRAG_THRESHOLD = 6;
 const sourceFor = (asset) => asset?.previewSrc || asset?.src || asset?.imageUrl || asset?.thumbnailUrl || null;
 const ownerLibraryPreviewRecords = new Map();
+
+// What follows the pointer during a drag lives outside React state: updating
+// it on every pointer move must not re-render the whole Library grid.
+function createDragOverlay() {
+  let value = { preview: null, ghost: null };
+  const listeners = new Set();
+  return {
+    get: () => value,
+    set(next) {
+      if (Object.keys(next).every(key => next[key] === value[key])) return;
+      value = { ...value, ...next };
+      listeners.forEach(listener => listener());
+    },
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+  };
+}
+
+function DragOverlay({ overlay, host }) {
+  const { preview, ghost } = useSyncExternalStore(overlay.subscribe, overlay.get);
+  return <>
+    {preview?.rectangle && createPortal(<div aria-hidden="true" className="studio__placement-preview" data-stack-drop={preview.kind === 'stack' || undefined} style={preview.rectangle}>
+      {preview.kind !== 'stack' && sourceFor(preview.asset) && <img alt="" src={sourceFor(preview.asset)} />}
+      {preview.split && <i className="studio__placement-layer-strip" data-active={preview.split.asLayer || undefined}
+        style={{ height: preview.split.height }}>As layer</i>}
+      <span>{preview.label || (preview.kind === 'space-image' ? 'Release to place Image' : preview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
+    </div>, host || document.body)}
+    {ghost && createPortal(<div aria-hidden="true" className="studio__library-drag-ghost"
+      data-valid={ghost.categoryId ? true : undefined}
+      style={{ left: ghost.point.x, top: ghost.point.y }}>{ghost.assetIds.length} assets</div>, document.body)}
+  </>;
+}
 
 export default function EditorLibraryWorkspace({ authoringLocked = false, categoryCommands, placementScope, data, onClose, phase, open = phase !== 'closing' && phase !== 'closed',
   preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, pickOnClick = false, onPlacingChange, header, embedded = false }) {
@@ -34,7 +65,9 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   const resolveDimensions = asset => (data.curatedPicker && editorAssetDimensions(asset))
     || decodeEditorAssetDimensions(asset, { preferMetadata: true });
   const preload = asset => { if (data.curatedPicker && editorAssetDimensions(asset)) return; void (resolveAssetDimensions || decodeEditorAssetDimensions)(asset).catch(() => {}); };
-  const [dragPreview, setDragPreview] = useState(null);
+  const dragOverlay = useRef(null);
+  dragOverlay.current ||= createDragOverlay();
+  // Only the folder under the pointer is React state; it changes rarely.
   const [categoryDrag, setCategoryDrag] = useState(null);
   const [dropFeedback, setDropFeedback] = useState(null);
   const dragRef = useRef(null), navigationTargetRef = useRef(null);
@@ -89,7 +122,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     dragRef.current = null;
     if (active.source?.hasPointerCapture?.(active.pointerId)) active.source.releasePointerCapture(active.pointerId);
     setPlacing(false);
-    setDragPreview(null);
+    dragOverlay.current.set({ preview: null, ghost: null });
     setCategoryDrag(null);
     navigationTargetRef.current?.finish();
   };
@@ -184,15 +217,21 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     const updatePreview = (pointerEvent) => {
       navigationTargetRef.current?.hover({ x: pointerEvent.clientX, y: pointerEvent.clientY });
       const receiver = receiverAt(pointerEvent);
-      if (data.curationRole) {
+      // Touch the highlight only when the target changes: re-marking the same
+      // pane on every pointer move repaints all of its artwork each time.
+      if (data.curationRole && active.dropNode !== receiver?.node) {
         active.dropNode?.removeAttribute('data-curation-hover');
         active.dropNode = receiver?.node;
         active.dropNode?.setAttribute('data-curation-hover', '');
       }
       const category = receiver?.kind === 'category';
-      setCategoryDrag(category ? { assetIds, categoryId: receiver.categoryId, point: receiver.point } : null);
-      setDragPreview(canPlace && !overLibraryNavigation(pointerEvent)
-        ? { asset, ...receiver?.preview(active.dimensions) } : null);
+      const categoryId = category ? receiver.categoryId : null;
+      setCategoryDrag(current => !category ? null
+        : current?.categoryId === categoryId && current.assetIds === assetIds ? current : { assetIds, categoryId });
+      dragOverlay.current.set({
+        ghost: category ? { assetIds, categoryId, point: receiver.point } : null,
+        preview: canPlace && !overLibraryNavigation(pointerEvent) ? { asset, ...receiver?.preview(active.dimensions) } : null,
+      });
     };
     const move = (pointerEvent) => {
       if (pointerEvent.pointerId !== active.pointerId || active.released) return;
@@ -208,7 +247,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         setPlacing(!inside);
       }
       active.lastPointer = pointerEvent;
-      active.source?.setAttribute('data-workflow-dragging', '');
+      if (!active.source?.hasAttribute('data-workflow-dragging')) active.source?.setAttribute('data-workflow-dragging', '');
       updatePreview(pointerEvent);
     };
     const finish = async (pointerEvent) => {
@@ -302,11 +341,6 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
           setImageSelection(media ? { assetId: id, ownerContext: data.ownerContext, media } : null);
         }
       } }} />
-    {dragPreview?.rectangle && createPortal(<div aria-hidden="true" className="studio__placement-preview" data-stack-drop={dragPreview.kind === 'stack' || undefined} style={dragPreview.rectangle}>
-      {dragPreview.kind !== 'stack' && sourceFor(dragPreview.asset) && <img alt="" src={sourceFor(dragPreview.asset)} />}
-      {dragPreview.split && <i className="studio__placement-layer-strip" data-active={dragPreview.split.asLayer || undefined}
-        style={{ height: dragPreview.split.height }}>As layer</i>}
-      <span>{dragPreview.label || (dragPreview.kind === 'space-image' ? 'Release to place Image' : dragPreview.kind === 'shortcut' ? 'Release to replace icon' : 'Release to add layer')}</span>
-    </div>, workspaceRef?.current || document.body)}
+    <DragOverlay overlay={dragOverlay.current} host={workspaceRef?.current} />
   </EditorWorkspaceShell>;
 }

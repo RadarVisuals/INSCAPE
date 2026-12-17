@@ -29,6 +29,25 @@ export function curatedDisplayAssets(workspace, ids) {
   });
 }
 
+export function snapshotHasImage(snapshot) {
+  if (!snapshot) return false;
+  if (snapshot.originalImageUrl || snapshot.imageUrl || snapshot.thumbnailUrl) return true;
+  return (snapshot.imageGroups || []).some(group => group.originalImageUrl || group.imageUrl
+    || group.variants?.length);
+}
+
+// A curated work whose snapshot holds no image (on-chain SVG such as Burnt Pix is
+// never stored) shows, and places, the live record's image.
+export function withLivePreview(asset, records) {
+  if (asset.previewCandidates?.length) return asset;
+  const live = records.get(asset.stableAssetId);
+  const identity = parseCanonicalAssetId(asset.stableAssetId);
+  if (!live || !identity) return asset;
+  const shown = projectLibraryDisplayAsset(live, identity);
+  if (!shown.previewCandidates.length) return asset;
+  return { ...asset, ...shown, assetRecord: live, missingSnapshot: false };
+}
+
 export function changeCuratedAssets(workspace, action, ids, target = null, imageUrl = null, urls = []) {
   const order = curatedAssetIds(workspace);
   const id = ids[0];
