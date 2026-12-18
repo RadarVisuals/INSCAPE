@@ -34,6 +34,7 @@ export default function ProfileDocumentPreview({ document: input, entry, account
       : <ProfileDocumentVisitor key={JSON.stringify([document.profile.address, document.documentId, document.revision, target])}
           document={shown} entryTarget={target} onExit={onExit} onReturn={onReturn} onConnect={onConnect}
           renderHeader={entry && (model => <PublicWorkspaceHeader model={model} account={account} current="Gallery"
+            emptyTabs={['Writing']}
             onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
             ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />)} />}
   </Suspense>;

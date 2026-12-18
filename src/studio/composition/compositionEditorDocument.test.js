@@ -389,6 +389,19 @@ test('two half-row cells retain positive widths inside a valid tiny authored can
   assert.deepEqual(value, before);
 });
 
+test('a phone opens with the profile text unless the maker set the order by hand', () => {
+  const value = responsiveImages();
+  value.cells.find(cell => cell.id === 'shape:extra').tile = 'profile';
+  const phone = compositionResponsiveLayout(value, 390);
+  assert.equal(phone.cells[0].id, 'shape:extra');
+  assert.equal(phone.windows['shape:extra'].top, 0);
+  assert.deepEqual(phone.cells.slice(1).map(cell => cell.id),
+    ['shape:header', 'shape:character', 'shape:content', 'shape:footer']);
+  value.stackOrder = 'manual';
+  const manual = compositionResponsiveLayout(value, 390);
+  assert.deepEqual(manual.cells.map(cell => cell.id), value.cells.map(cell => cell.id));
+});
+
 test('single-line height does not apply the saved narrow reading order to a wide composition', () => {
   const value = responsiveImages();
   value.stackOrder = 'manual'; value.cells.find(c => c.id === 'shape:header').singleLine = true;

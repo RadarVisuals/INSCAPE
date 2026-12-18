@@ -354,6 +354,15 @@ export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.href);
 }
+// Stacked on a phone the page opens with the maker: the profile text goes
+// first, unless the maker set the order by hand.
+function profileFirst(value, cells) {
+  if (value.stackOrder === 'manual') return cells;
+  const profile = cells.filter(cell => cell.tile === 'profile');
+  const rest = cells.filter(cell => cell.tile !== 'profile');
+  return [...profile, ...rest];
+}
+
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
   const mobile = value.bento && value.cells.length > 1 ? viewportWidth < COMPOSITION_READING_WIDTH * 2 : viewportWidth <= 640;
@@ -379,7 +388,10 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   let bottom = 0, rowTop = 0, column = 0, rowHeight = 0;
   const reflowed = mobile || stacked;
   // Deliberate empty space shapes a wide page; stacked on a phone it is only a gap.
-  if (reflowed) visible = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
+  if (reflowed) {
+    const reading = compositionReadingOrder(value, visible).filter(cell => !isEmptySpace(value, cell));
+    visible = mobile ? profileFirst(value, reading) : reading;
+  }
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
     const image = responsiveCellImage(value, cell);

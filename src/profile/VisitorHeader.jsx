@@ -6,7 +6,7 @@ import ProfileStrip from './ProfileStrip.jsx';
 import './visitorProfile.css';
 
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
-  toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
+  emptyTabs = [], toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
@@ -29,8 +29,12 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const studio = own && ownerDestinations?.Studio;
   const tabs = { Profile: onProfile, Gallery: onWorks, Writing: onWriting, ...(studio && { Studio: ownerDestinations.Studio }) };
   const tabLabels = studio ? [...profileTabs, 'Studio'] : profileTabs;
+  // A visitor never meets a room with nothing in it; the owner keeps every
+  // room, because an empty one is where making starts.
+  const shownTabs = own ? tabLabels : tabLabels.filter(label => label === current || !emptyTabs.includes(label));
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
-  const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address} accountStrip onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
+  const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
+    accountStrip onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   return <header className="workspace-header visitor-header">
     <div className="visitor-navigation">
     <div className="visitor-signature">
@@ -38,9 +42,13 @@ export default function VisitorHeader({ model, account, works, current = works ?
         destinations={destinations} onPanel={onPanel} />
       {!own && model?.address && <ProfileStrip key={model.address} address={model.address} {...{ account, model, onProfile }} />}
     </div>
-    {model ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">
-      {tabLabels.map(label => <button type="button" key={label} disabled={label !== current && !tabs[label]}
-        aria-current={label === current ? 'page' : undefined} onClick={tabs[label]}>{label}{label === current && <span aria-hidden="true" className="visitor-tab-line" />}</button>)}
+    {/* One room alone needs no tabs. */}
+    {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">
+      {shownTabs.map(label => <button type="button" key={label} disabled={label !== current && !tabs[label]}
+        aria-current={label === current ? 'page' : undefined} onClick={tabs[label]}>
+        {label}
+        {label === current && <span aria-hidden="true" className="visitor-tab-line" />}
+      </button>)}
     </nav> : null}
     </div>
     {toolbarRef && <div className="visitor-toolbar-slot" ref={toolbarRef} />}

@@ -21,7 +21,7 @@ export default function ProfileOverview({ document: publication, section, accoun
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
   const works = section === 'Gallery', writing = section === 'Writing';
-  const snapshot = useMemo(() => writing ? null : publishedPresentationSnapshot(publication), [publication, writing]);
+  const snapshot = useMemo(() => publishedPresentationSnapshot(publication), [publication]);
   const landing = section === 'Profile' ? landingEntry(snapshot) : null;
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
@@ -35,7 +35,9 @@ export default function ProfileOverview({ document: publication, section, accoun
   const [fieldReady, setFieldReady] = useState(false);
   const [toolbarHost, setToolbarHost] = useState(null);
   const [cameraMemory] = useState(() => ({ cameras: new Map() }));
-  const entries = useMemo(() => galleryEntries(snapshot?.entries || []), [snapshot]);
+  const entries = useMemo(() => galleryEntries(snapshot.entries), [snapshot]);
+  // Writing cannot be published yet, so it is always empty.
+  const emptyTabs = entries.length ? ['Writing'] : ['Gallery', 'Writing'];
   const selectedId = gallery.selectedId;
   // Only the owner's own profile offers a way into Studio from an empty section.
   const studio = onReturnToSpace && ownerDestinations?.Studio;
@@ -43,7 +45,7 @@ export default function ProfileOverview({ document: publication, section, accoun
   const writeArticle = studio ? ownerDestinations.StudioWriting : undefined;
   return <div className="visitor-publication" data-section={writing ? 'writing' : works ? 'works' : 'profile'}>
     <VisitorLightField onSettled={setFieldReady} />
-    <PublicWorkspaceHeader model={model} account={account} current={section}
+    <PublicWorkspaceHeader model={model} account={account} current={section} emptyTabs={emptyTabs}
       toolbarRef={works ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
       onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
       onConnect={onConnect} onDisconnect={onDisconnect} />

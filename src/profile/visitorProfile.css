@@ -279,6 +279,19 @@
 .visitor-more .visitor-popover button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 40px; }
 @media (max-width: 700px) {
   .visitor-publication { --spread-tab-bar: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--spread-tab-bar); }
+  /* Without tabs there is no tab bar to leave room for. */
+  .visitor-publication:not(:has(.visitor-tabs)) { --spread-tab-bar: 0px; }
+  /* The page scrolls under the top bar, so the bar gets the tab bar's own
+     surface. It sits on a layer of its own: a blur on the header itself would
+     pin the fixed tab bar to the header instead of the screen. */
+  .visitor-publication > .visitor-header { z-index: 90; }
+  .visitor-publication > .visitor-header::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    border-bottom: 1px solid var(--spread-line, var(--interface-line));
+    background: color-mix(in srgb, var(--spread-panel, var(--interface-panel)) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
   .visitor-header .visitor-tabs {
     position: fixed; z-index: 90; left: 0; right: 0; bottom: 0;
     height: var(--spread-tab-bar); padding: 0 8px env(safe-area-inset-bottom, 0px);

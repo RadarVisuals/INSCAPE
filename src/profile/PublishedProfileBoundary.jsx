@@ -88,7 +88,8 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   const current = entry?.section || 'Profile';
   const unpublished = state?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE && !entry?.target;
   return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
-    <PublicWorkspaceHeader model={model} account={account} current={current} {...header} />
+    <PublicWorkspaceHeader model={model} account={account} current={current}
+      emptyTabs={['Gallery', 'Writing']} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
       {current === 'Profile' && <>
