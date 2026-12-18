@@ -2,7 +2,7 @@ import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
 import CompositionStrips from './CompositionStrips.jsx';
-import { slideCount, slideIndex, slideKey, slideOf, swipeOffset } from './cellSlides.js';
+import { slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
@@ -250,7 +250,7 @@ export default function CompositionDocumentCanvas({
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
-              <span aria-hidden="true" className="composition-swipe-glow" data-advance={cell.swipeDirection || 'left'}
+              <span aria-hidden="true" className="composition-swipe-glow" data-advance={playedSwipeDirection(cell)}
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
