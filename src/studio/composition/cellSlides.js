@@ -7,7 +7,16 @@ export const slideIndex = (cell, positions) => Math.min(positions[slideKey(cell)
 export const showingPageHolds = (cell, positions) => cell.members.some(id => slideOf(cell, id) === slideIndex(cell, positions));
 // Unit offset of the incoming slide when advancing in the authored direction.
 export const swipeOffsets = { left: [1, 0], right: [-1, 0], up: [0, 1], down: [0, -1] };
-export const swipeOffset = cell => swipeOffsets[cell.swipeDirection || 'left'];
+// On a touch screen an up/down swipe is how people scroll the page, so a cell
+// authored to swipe up or down plays sideways there: up turns into left and
+// down into right. The page keeps scrolling straight through the cell.
+const touchScreen = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+const sideways = { up: 'left', down: 'right' };
+export const playedSwipeDirection = cell => {
+  const direction = cell.swipeDirection || 'left';
+  return touchScreen?.matches && sideways[direction] || direction;
+};
+export const swipeOffset = cell => swipeOffsets[playedSwipeDirection(cell)];
 export function validSlides(cell) {
   if ('swipeDirection' in cell && (!cell.slides || !Object.hasOwn(swipeOffsets, cell.swipeDirection))) return false;
   if ('swipeLink' in cell && (!cell.slides || typeof cell.swipeLink !== 'string' || !/^swipe:[a-zA-Z0-9_-]{1,80}$/u.test(cell.swipeLink))) return false;
