@@ -113,7 +113,9 @@ function styleStarterCells(value, starter, roles) {
     const painted = hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
     return { ...shape, name, ...painted };
   });
-  return { ...value, ...starter.page, showFrame: false, cells, shapes };
+  // A template brings one page colour, so the grid takes it too.
+  const { bentoColor, ...page } = value;
+  return { ...page, ...starter.page, showFrame: false, cells, shapes };
 }
 
 function linkSwipeCells(value, roles) {

@@ -32,7 +32,7 @@ function publication() {
   bento.cells[1].tile = 'profile';
   bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'corner', nameSize: 140 };
   bento.cells[0].tile = 'elsewhere';
-  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', texture: { kind: 'concrete', strength: 0.3 } });
+  Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', bentoColor: '#445566', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
   bento.cells[2].captions = ['Doel, 2021'];
   const { version: _version, ...content } = bento;
@@ -70,6 +70,7 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(main.artworkLayers, undefined);
   assert.equal(main.canvas.font, 'cormorant', 'the maker\'s font is kept');
   assert.equal(main.canvas.background, '#112233');
+  assert.equal(main.canvas.bentoBackground, '#445566');
   assert.deepEqual(main.canvas.texture, { kind: 'concrete', strength: 0.3 });
   assert.equal(main.layers.filter(layer => layer.cell?.href === 'https://shop.example/prints').length, 1, 'a link tile is kept');
   assert.equal(main.layers.filter(layer => layer.cell?.captions?.[0] === 'Doel, 2021').length, 1, 'a caption is kept');

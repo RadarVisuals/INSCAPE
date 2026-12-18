@@ -181,7 +181,7 @@ export default function CompositionDocumentCanvas({
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
-        background: composition.backgroundColor || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
+        background: composition.bentoColor || composition.backgroundColor || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
       {layout && layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
@@ -235,7 +235,7 @@ export default function CompositionDocumentCanvas({
                 <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale, height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
-                    ink={profileTileInk(record(cell.id), composition.backgroundColor)} interactive={interactive}
+                    ink={profileTileInk(record(cell.id), composition.bentoColor || composition.backgroundColor)} interactive={interactive}
                     tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                     overPicture={ids.some(id => id.startsWith('image:'))} /></Suspense></div></div>}
               {cell.strips && <div className="composition-document-cell-profile">
@@ -246,7 +246,7 @@ export default function CompositionDocumentCanvas({
                 <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale,
                   height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
                   <NftDetailsCard asset={describedWork(cell)} font={composition.font}
-                    ink={profileTileInk(record(cell.id), composition.backgroundColor)} /></div></div>}
+                    ink={profileTileInk(record(cell.id), composition.bentoColor || composition.backgroundColor)} /></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
@@ -254,7 +254,7 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
-            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={composition.backgroundColor}
+            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={composition.bentoColor || composition.backgroundColor}
               font={composition.font} size={Math.max(11, 14 * paintScale)}
               style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}

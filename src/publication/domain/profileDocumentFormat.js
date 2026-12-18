@@ -92,6 +92,7 @@ function encodeCanvas(content) {
     Object.assign(canvas, { x: left, y: top, width, height });
   }
   if (has(content, 'backgroundColor')) canvas.background = content.backgroundColor;
+  if (has(content, 'bentoColor')) canvas.bentoBackground = content.bentoColor;
   if (has(content, 'font')) canvas.font = content.font;
   if (has(content, 'texture')) canvas.texture = clone(content.texture);
   const border = { ...(has(content, 'showFrame') && { visible: content.showFrame }), ...(has(content, 'frameColor') && { color: content.frameColor }),
@@ -107,6 +108,7 @@ function decodeCanvas(canvas, content) {
   object(canvas, 'canvas');
   if (has(canvas, 'width')) content.canvas.area = { left: canvas.x, top: canvas.y, width: canvas.width, height: canvas.height };
   if (has(canvas, 'background')) content.backgroundColor = canvas.background;
+  if (has(canvas, 'bentoBackground')) content.bentoColor = canvas.bentoBackground;
   if (has(canvas, 'font')) content.font = canvas.font;
   if (has(canvas, 'texture')) content.texture = clone(canvas.texture);
   if (canvas.frame) {

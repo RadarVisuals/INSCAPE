@@ -188,7 +188,8 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
       {error && <p role="alert">{error}</p>}
   </>;
 }
-// The maker's own page: the colour around the bento and the font of headings.
+// The maker's own page: the colour around the bento, the colour of the bento
+// itself (the page colour until it is given its own) and the font of headings.
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
   const color = settings.backgroundColor || (mode === 'light' ? '#dedbd3' : '#171717');
@@ -196,15 +197,27 @@ function PageStyle({ settings, change, blocked }) {
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
     onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
+  const gridColor = settings.bentoColor || color, gridHex = gridColor.slice(1).toUpperCase();
+  const gridControls = { color: gridColor, disabled: blocked, scopeKey: 'composition:bentoColor', getVersion: store.getGeneration,
+    onPreview: patch => previewAppearance(patch?.color ? { bentoColor: patch.color } : null),
+    onChange: patch => { if (patch.color) change({ bentoColor: patch.color }); } };
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    <FieldRow label="Color">
+    <FieldRow label="Page color">
       <EditorToolbarPopover label={`Page color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
         <strong>Page color</strong><CommittedColourControls {...controls} variant="inspector" />
         {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
+      </EditorToolbarPopover>
+    </FieldRow>
+    <FieldRow label="Grid color">
+      <EditorToolbarPopover label={`Grid color ${settings.bentoColor ? gridHex : 'same as page'}`} className="composition-bento-color" disabled={blocked}
+        trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: gridColor }} aria-hidden="true" />
+          <span>{settings.bentoColor ? gridHex : 'Same as page'}</span></>}>
+        <strong>Grid color</strong><CommittedColourControls {...gridControls} variant="inspector" />
+        {settings.bentoColor && <Control onClick={() => change({ bentoColor: null })}>Same as page</Control>}
       </EditorToolbarPopover>
     </FieldRow>
     <FieldRow label="Texture">
