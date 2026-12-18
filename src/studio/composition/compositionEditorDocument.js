@@ -1,6 +1,9 @@
 import { validSlides, pruneSwipeLinks, slideCount } from './cellSlides.js';
-import { compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH, responsiveCellImage, responsiveImageHeight, responsiveImageFrame,
-  responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames } from './compositionResponsiveImages.js';
+import {
+  compositionReadingOrder, progressiveCompositionFrames, COMPOSITION_READING_WIDTH,
+  responsiveCellImage, responsiveCellImages, responsiveImageHeight, responsiveImageFrame,
+  responsiveCellArtwork, responsiveArtworkHeight, responsiveArtworkFrames,
+} from './compositionResponsiveImages.js';
 import { MIN_COMPOSITION_CELL_SIZE, editorCellWindow, projectCompositionCellMembers, positionCompositionMembers, compositionMemberAnchor } from './editorCellGeometry.js';
 import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptyShape } from '../shape/shapes.js';
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
@@ -394,7 +397,8 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   }
   const cells = visible.map(cell => {
     const original = compositionModuleWindow(value, cell.id);
-    const image = responsiveCellImage(value, cell);
+    const images = responsiveCellImages(value, cell);
+    const image = images[0];
     const artwork = responsiveCellArtwork(value, cell);
     let window = windows[cell.id];
     if (progressive) {
@@ -428,8 +432,9 @@ export function compositionResponsiveLayout(value, viewportWidth) {
           width: override.width * overrideScale, height: override.height * overrideScale } : projected[id];
         // A desktop crop covering its cell remains cell-filling after reflow.
         // Position anchors must not shrink that viewport; explicit phone edits win.
-        if (!override && reflowed && image?.id === id && (image.fillsCell || !compositionMemberAnchor(cell, [id])))
-          frame = responsiveImageFrame(image, original, window);
+        const alone = images.find(item => item.id === id);
+        if (!override && reflowed && alone && (alone.fillsCell || !compositionMemberAnchor(cell, [id])))
+          frame = responsiveImageFrame(alone, original, window);
         if (!override && artworkFrames[id] && !compositionMemberAnchor(cell, [id])) frame = artworkFrames[id];
         if (!override && id.startsWith('text:') && !compositionMemberAnchor(cell, [id])) {
           const oldWidth = frame.width, source = frames[id], fitted = cell.fitText?.includes(id);

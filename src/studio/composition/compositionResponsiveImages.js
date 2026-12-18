@@ -4,6 +4,7 @@ import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle } from '../../artwork/mediaRectangle.js';
 import { compositionMemberAnchor, editorCellWindow } from './editorCellGeometry.js';
 import { inferCompositionTiling, tilingBounds } from './compositionTiling.js';
+import { slideOf } from './cellSlides.js';
 const frame = (value, id) => editorCellWindow(value.canvas, id, value);
 
 export const COMPOSITION_READING_WIDTH = 220;
@@ -83,6 +84,8 @@ export function progressiveCompositionFrames(value, cells, scale, gap, heightFor
 export function responsiveCellArtwork(value, cell) {
   if (cell.content || cell.mobile.placements?.length) return null;
   if (!cell.members.some(id => value.imageModules.some(item => item.id === id))) return null;
+  // Images alone on their pages are laid out one by one instead.
+  if (responsiveCellImages(value, cell).length) return null;
   const ids = cell.members.filter(id => !id.startsWith('text:')
     && [...value.canvas.imageModules, ...value.canvas.shapes].some(item => item.id === id && item.open));
   if (!ids.length || cell.members.length === 1) return null;
@@ -118,9 +121,25 @@ export function compositionReadingOrder(value, cells) {
   });
 }
 
+// The images of a cell whose every page holds one layer at most: a plain
+// image cell, or a cell that swipes from one image to the next. Each such
+// image keeps its own fill or fit when the cell changes shape.
+export function responsiveCellImages(value, cell) {
+  if (cell.content || cell.mobile.placements?.length) return [];
+  const pages = cell.members.map(id => slideOf(cell, id));
+  if (new Set(pages).size !== pages.length) return [];
+  const byPage = cell.members.map((id, index) => ({ id, page: pages[index] }))
+    .sort((a, b) => a.page - b.page);
+  return byPage.map(({ id }) => responsiveImageIn(value, cell, id)).filter(Boolean);
+}
+
+// The image on the cell's first page that holds one; it sets the cell's height.
 export function responsiveCellImage(value, cell) {
-  if (cell.content || cell.members.length !== 1 || cell.mobile.placements?.length) return null;
-  const image = value.imageModules.find(item => item.id === cell.members[0]);
+  return responsiveCellImages(value, cell)[0] || null;
+}
+
+function responsiveImageIn(value, cell, id) {
+  const image = value.imageModules.find(item => item.id === id);
   if (!image) return null;
   const source = frame(value, image.id), { asset: { media }, transform, crop } = image.artwork;
   const cellFrame = frame(value, cell.id);

@@ -402,6 +402,22 @@ test('a phone opens with the profile text unless the maker set the order by hand
   assert.deepEqual(manual.cells.map(cell => cell.id), value.cells.map(cell => cell.id));
 });
 
+test('a cell that swipes from image to image fills the phone cell with each image', () => {
+  let value = responsiveImages();
+  const cell = value.cells.find(item => item.id === 'shape:header');
+  const second = structuredClone(value.imageModules.find(item => item.id === 'image:header'));
+  second.id = 'image:header-next';
+  value.imageModules.push(second); value.artworkLayers.push(second.id);
+  cell.members = ['image:header', second.id]; cell.slides = [[second.id]];
+  for (const image of value.imageModules.filter(item => cell.members.includes(item.id))) {
+    image.artwork.asset.media.width = 1440; image.artwork.asset.media.height = 120;
+  }
+  for (const id of cell.members) value = withCompositionModuleWindow(value, id, { left: 0, top: 0, width: 1440, height: 120 });
+  const phone = compositionResponsiveLayout(value, 390);
+  const frame = phone.windows['shape:header'];
+  for (const id of ['image:header', second.id]) assert.deepEqual(phone.windows[id], frame);
+});
+
 test('single-line height does not apply the saved narrow reading order to a wide composition', () => {
   const value = responsiveImages();
   value.stackOrder = 'manual'; value.cells.find(c => c.id === 'shape:header').singleLine = true;
