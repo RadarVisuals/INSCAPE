@@ -118,14 +118,18 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     frame.title = 'Interactive artwork';
     frame.sandbox = 'allow-scripts';
     frame.referrerPolicy = 'no-referrer';
+    // Give the frame its size before the artwork starts: a work may read its
+    // window only once.
+    applyProjection();
+    document.body.append(frame);
+    frame.getBoundingClientRect();
+    // Only now listen: attaching an empty frame can report a load of its own.
     frame.addEventListener('load', () => {
       if (density) frame.contentWindow.postMessage(density, '*');
       frame.contentWindow.postMessage(visibility, '*');
       parent.postMessage({type:'inscape:artwork-loaded'}, '*');
     }, {once:true});
     frame.src = url;
-    applyProjection();
-    document.body.append(frame);
   });
   addEventListener('pagehide', () => { if (url) URL.revokeObjectURL(url); });
 })();

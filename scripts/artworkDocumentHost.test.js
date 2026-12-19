@@ -5,16 +5,18 @@ import { ARTWORK_DOCUMENT_HTML } from './artworkDocumentHost.js';
 
 function host() {
   const listeners = {}, forwarded = [], upward = [], loads = [];
-  const urls = [], revoked = [];
+  const urls = [], revoked = [], steps = [];
   const parent = { postMessage: data => upward.push(data) };
   const child = { postMessage: data => forwarded.push(JSON.parse(JSON.stringify(data))) };
   const frame = { contentWindow: child, style: {}, removeAttribute(name) {
     if (name === 'style') for (const key of Object.keys(this.style)) delete this.style[key];
-  }, addEventListener: (_, callback) => loads.push(callback) };
+  }, addEventListener: (_, callback) => { steps.push('listen'); loads.push(callback); },
+  getBoundingClientRect: () => { steps.push(`measure ${frame.style.width}`); },
+  set src(_) { steps.push('start'); } };
   const svg = { createElementNS: () => ({}), documentElement: { append() {} } };
   const context = {
     parent, addEventListener: (name, callback) => { listeners[name] = callback; },
-    document: { createElement: () => frame, body: { append() {} } },
+    document: { createElement: () => frame, body: { append() { steps.push('attach'); } } },
     DOMParser: class { parseFromString() { return svg; } },
     XMLSerializer: class { serializeToString() { return '<svg/>'; } },
     Blob, URL: {
@@ -25,7 +27,7 @@ function host() {
   vm.runInNewContext(ARTWORK_DOCUMENT_HTML.match(/<script>([\s\S]*)<\/script>/)[1], context);
   const send = (data, source = parent) => listeners.message({ source, data });
   const source = (visible, options = {}) => send({ type: 'inscape:artwork-source', svg: '<svg/>', visible, ...options });
-  return { send, source, frame, child, load: () => loads[0](), forwarded, upward, urls, revoked, unload: () => listeners.pagehide() };
+  return { send, source, frame, child, load: () => loads[0](), forwarded, upward, urls, revoked, steps, unload: () => listeners.pagehide() };
 }
 const visibility = visible => ({ type: 'inscape:html-artwork-visibility', visible });
 
@@ -44,6 +46,11 @@ test('only the current parent source can project the retained native document', 
   assert.equal(h.urls.length, 1);
   h.send(message); assert.deepEqual(h.frame.style, {});
   h.unload(); assert.deepEqual(h.revoked, h.urls);
+});
+test('an artwork starts in a frame that already has its size', () => {
+  const h = host();
+  h.source(true, { sourceId: 1, projection: { width: 96, height: 64, matrix: [1, 0, 0, 1, 0, 0] } });
+  assert.deepEqual(h.steps, ['attach', 'measure 96px', 'listen', 'start']);
 });
 test('the latest visibility survives source preparation and child navigation', () => {
   const h = host(); h.send(visibility(true)); h.source(true); h.send(visibility(false));

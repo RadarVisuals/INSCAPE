@@ -29,7 +29,7 @@ export function projectedSvgArtworkFor(source, src) {
 
 // Geometry belongs to the containing module. One SVG viewport clips the
 // artwork document after applying that module's existing media transform.
-export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, onReady, renderStatus, htmlViewport = false, inspecting = false, title }) {
+export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, onReady, onFollowsViewport, renderStatus, htmlViewport = false, inspecting = false, title }) {
   const root = useRef(null);
   const media = useRef(null);
   const host = useRef(null);
@@ -38,7 +38,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   });
   const [lift, setLift] = useState(null);
   const [sourceViewport, setSourceViewport] = useState(null);
-  const viewportRef = useRef(null);
+  const viewportRef = useRef(null), liftViewport = useRef(null);
   const mediaTransform = useRef(null);
   const loaded = useRef(false), liftReady = useRef(null);
   const documentControls = useRef(null);
@@ -149,6 +149,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
       project(projection) {
         if (!active || !target) return;
         setLift(projection.viewport);
+        viewportRef.current = liftViewport.current;
         // Map the inspection viewport into the unchanged containing block.
         // Both may be scaled (Zoom, Image density, Display zoom).
         // Measure only when geometry changes, never on animation frames.
@@ -178,7 +179,13 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   // Lift reflows SVG content/scripts instead of scaling the artwork as a unit.
   const fallbackViewport = dimensions?.width > 0 && dimensions?.height > 0 ? dimensions : rect;
   const native = sourceViewport?.src === src ? sourceViewport.viewport : null;
-  const viewport = native && Math.max(native.width, native.height) > Math.max(fallbackViewport.width, fallbackViewport.height) ? native : fallbackViewport;
+  const ownViewport = native && Math.max(native.width, native.height) > Math.max(fallbackViewport.width, fallbackViewport.height) ? native : fallbackViewport;
+  // A work that follows its viewport gets its place as one. Lifted out for
+  // inspection, it returns to its own proportions.
+  const follows = sourceViewport?.src === src && sourceViewport.follows;
+  const place = useMemo(() => ({ width: rect.width, height: rect.height }), [rect.width, rect.height]);
+  const viewport = follows && !lift ? place : ownViewport;
+  liftViewport.current = ownViewport;
   const firstPaint = useSvgFirstPaint(src, preparing && readySource !== src, viewport);
   viewportRef.current = viewport;
   const transform = projectionMatrix(rect, viewport);
@@ -195,7 +202,10 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const svgHeight = lift ? lift.height : height;
   useLayoutEffect(schedulePixelScale, [schedulePixelScale, transform, svgWidth, svgHeight, viewport.width, viewport.height]);
   const content = retained && <ArtworkSvgDocument key={src} src={src} title={title} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
-          onViewport={viewport => setSourceViewport({ src, viewport })} onReady={controls => {
+          onViewport={(viewport, follows) => {
+            setSourceViewport({ src, viewport, follows });
+            onFollowsViewport?.(follows);
+          }} onReady={controls => {
           documentControls.current = controls; loaded.current = true; setReadySource(src); schedulePixelScale();
           prepareInspection(); liftReady.current?.(); onReady?.();
         }} />;

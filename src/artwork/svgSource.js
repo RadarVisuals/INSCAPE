@@ -1,4 +1,5 @@
 import { inspectOnchainSvgDataUri } from '../library/data/onchainDataUri.js';
+import { svgFollowsViewport } from './svgDocumentViewport.js';
 
 const MAX_SVG_BYTES = 8 * 1024 * 1024;
 
@@ -84,7 +85,7 @@ export async function svgViewportSource(source, { width, height }, signal) {
   const svg = await readSvgArtwork(source, signal);
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
-  svg.setAttribute('preserveAspectRatio', 'none');
+  if (!svgFollowsViewport(svg)) svg.setAttribute('preserveAspectRatio', 'none');
   return new XMLSerializer().serializeToString(svg);
 }
 

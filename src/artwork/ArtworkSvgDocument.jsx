@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readSvgArtwork } from './svgSource.js';
-import { svgDocumentViewport } from './svgDocumentViewport.js';
+import { svgDocumentViewport, svgFollowsViewport } from './svgDocumentViewport.js';
 import { artworkDocumentProjection } from './artworkDocumentProjection.js';
 import './artworkSvg.css';
 
@@ -41,8 +41,13 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
     request.timer = setTimeout(fail, 15000);
     readSvgArtwork(src, controller.signal).then(svg => {
       if (loading.current !== request || request.failed) return;
-      viewportCallback.current?.(svgDocumentViewport(svg));
-      if (stretch) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('preserveAspectRatio', 'none'); }
+      const follows = svgFollowsViewport(svg);
+      viewportCallback.current?.(svgDocumentViewport(svg), follows);
+      if (stretch && !follows) {
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+        svg.setAttribute('preserveAspectRatio', 'none');
+      }
       setDocument({ src, text: new XMLSerializer().serializeToString(svg) });
     }).catch(fail);
     return () => {

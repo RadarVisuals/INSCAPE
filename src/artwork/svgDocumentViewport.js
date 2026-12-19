@@ -13,3 +13,12 @@ export function svgDocumentViewport(svg) {
   const scale = Math.min(1, 4096 / Math.max(box[2], box[3]));
   return { width: Math.max(1, Math.round(box[2] * scale)), height: Math.max(1, Math.round(box[3] * scale)) };
 }
+
+// A living SVG that fills its window and reads the window's size composes
+// itself for any shape: it gets the frame as its viewport instead of being
+// fitted into the frame as a picture.
+export function svgFollowsViewport(svg) {
+  if (!['width', 'height'].every(name => svg.getAttribute(name)?.trim().endsWith('%'))) return false;
+  return [...svg.getElementsByTagName('script')]
+    .some(script => /\binner(Width|Height)\b|\bResizeObserver\b/.test(script.textContent));
+}

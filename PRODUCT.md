@@ -72,6 +72,8 @@ assets from your library:
 - bento grids, groups and stacks, camera points, undo
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
+- *Living SVGs*: a work that adapts to its window gets the cell as its window,
+  so it fills the cell without a crop. Other works keep their own proportions
 - *Pages*: a grid scape can have several pages, like slides in a deck. Each
   page has its own cells; size, margins, colours and font are shared. Visitors
   turn the pages one by one; on a phone the Profile page shows them below each other

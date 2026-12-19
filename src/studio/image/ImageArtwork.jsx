@@ -57,7 +57,14 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
   }, [src, pending, svg]);
   const status = loadState.status;
-  const media = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
+  const native = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
+  // A living SVG that follows its viewport takes the shape of its frame, so
+  // neither Fit nor Fill leaves bars or cuts it off.
+  const [followsFrame, setFollowsFrame] = useState(false);
+  const turned = artwork.transform.quarterTurns % 2 === 1;
+  const media = !followsFrame ? native : turned
+    ? { width: rectangle.height, height: rectangle.width }
+    : { width: rectangle.width, height: rectangle.height };
   // Only a picture that had to wait for its source, with no preview shown
   // meanwhile, fades in; one already decoded in this page shows at once.
   const [waited] = useState(() => !decodedSources.has(src));
@@ -87,7 +94,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
     onKeyDown: event => event.stopPropagation(),
   }), recoveryHost) : null;
   if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
-    dimensions={media} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
+    dimensions={native} onFollowsViewport={setFollowsFrame} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
