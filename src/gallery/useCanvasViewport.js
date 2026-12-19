@@ -29,6 +29,21 @@ function motionTransform(rendered, live, canvas, base) {
   return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
 }
 
+// A scape rests on whole screen pixels. A camera that aims there from the start
+// lands without a last jump.
+function onScreenPixels({ scale, offset }, area, host) {
+  const density = globalThis.devicePixelRatio || 1, box = host.getBoundingClientRect();
+  const axis = (value, start, origin) => {
+    const at = origin + value + start * scale;
+    return value + Math.round(at * density) / density - at;
+  };
+  return { scale, offset: { x: axis(offset.x, area.left, box.left), y: axis(offset.y, area.top, box.top) } };
+}
+
+// On the way out the final drawing takes over just before the end, while the
+// camera still moves and the switch does not show.
+const LANDING = 1.02;
+
 // Drawn ahead of a camera that zooms in, so it redraws once per doubling.
 const ZOOM_HEADROOM = 2;
 function drawingAhead(camera, size, target) {
@@ -89,6 +104,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const zoomTarget = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, disabled, joystick, onCamera };
 
+  const align = useCallback(camera => onScreenPixels(camera, latest.current.area, hostRef.current), [hostRef]);
   const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
   const resting = useRef(null);
   const remember = useCallback(next => {
@@ -109,12 +125,16 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [layer]);
   const settle = useCallback(() => {
     clearTimeout(settleTimer.current); settleTimer.current = 0;
-    const next = live.current;
-    layer()?.removeAttribute('data-moving');
-    if (!next || next === settled.current) return;
-    settled.current = next;
-    draw(next, true);
-  }, [layer, draw]);
+    if (!live.current || live.current === settled.current) return;
+    const landed = rendered.current === live.current, node = layer();
+    live.current = settled.current = align(live.current);
+    draw(live.current, true);
+    if (!landed || !node) return;
+    // Drawn while still moving, the browser keeps the size it had then, slightly
+    // soft. Without its own layer for a moment it draws the scape anew.
+    node.style.willChange = 'auto';
+    requestAnimationFrame(() => requestAnimationFrame(() => { node.style.willChange = ''; }));
+  }, [layer, draw, align]);
   // Show a camera immediately by moving what is already drawn. A camera on its
   // way somewhere names its target, so the last drawing on the way is the final one.
   const show = useCallback((next, { rest = false, target } = {}) => {
@@ -122,11 +142,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     live.current = next; remember(next);
     latest.current.onCamera?.(next);
     if (!rendered.current) { settle(); return; }
-    if (!rest && next.scale > rendered.current.scale * 1.001) draw(drawingAhead(next, size.current, target), false);
+    const drawn = rendered.current;
+    if (!rest && drawn !== target) {
+      if (next.scale > drawn.scale * 1.001) draw(drawingAhead(next, size.current, target), false);
+      else if (target && target.scale < drawn.scale && next.scale <= target.scale * LANDING) draw(target, false);
+    }
     const node = layer();
     if (node) {
       if (resting.current === null) resting.current = node.style.transform;
-      node.dataset.moving = '';
       node.style.transform = motionTransform(rendered.current, next, node, resting.current);
     }
     clearTimeout(settleTimer.current);
@@ -138,9 +161,10 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
   const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
   const minimumScale = useCallback(() => Math.min(.05, fit(latest.current.area).scale / 4), [fit]);
-  const travel = useCallback((next, duration = 360) => {
+  const travel = useCallback((to, duration = 360) => {
     stop();
-    if (!next) return;
+    if (!to) return;
+    const next = align(to);
     if (!live.current || matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(next); return; }
     const start = live.current, started = performance.now();
     const tick = time => {
@@ -152,7 +176,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [commit, show, stop]);
+  }, [commit, show, stop, align]);
   useLayoutEffect(() => {
     const host = hostRef.current;
     const measure = () => {
@@ -287,11 +311,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const start = live.current, glide = start && spacePanCoast(start, velocity);
     if (!glide || matchMedia('(prefers-reduced-motion: reduce)').matches) { settle(); return; }
     stop();
+    const limit = (from, to) => keepTowardsWork(from, to, start.scale, latest.current.area, size.current);
+    const end = limit(start.offset, glide.end.offset), landing = align({ ...start, offset: end }).offset;
     const began = performance.now();
     let previous = start;
     const tick = time => {
-      const elapsed = time - began, wanted = glide.at(elapsed);
-      const offset = keepTowardsWork(previous.offset, wanted.offset, start.scale, latest.current.area, size.current);
+      const elapsed = time - began, wanted = glide.at(elapsed).offset, part = Math.min(1, elapsed / glide.duration);
+      const kept = limit(start.offset, wanted);
+      const offset = { x: kept.x + (landing.x - end.x) * part, y: kept.y + (landing.y - end.y) * part };
       const stalled = offset.x === previous.offset.x && offset.y === previous.offset.y;
       previous = { ...start, offset };
       const done = elapsed >= glide.duration || stalled;
@@ -299,7 +326,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
-  }, [settle, show, stop]);
+  }, [settle, show, stop, align]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, disabled,

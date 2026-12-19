@@ -93,7 +93,7 @@ export default function CanvasJourney({ journey, hostRef, surface, duration = 65
   if (!journey || landed) return null;
   const source = journey.source, { model, name } = source;
   const scale = plan?.scale || source.paint.scale;
-  return <div className="owner-canvas-journey" data-moving="" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
+  return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
     style={{
       ...(plan?.to || source).frame, borderRadius: (plan?.to || source).radius,
       boxShadow: (plan?.to || source).shadow, transformOrigin: '0 0', background: source.background,

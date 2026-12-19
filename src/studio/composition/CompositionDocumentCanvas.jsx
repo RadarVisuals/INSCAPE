@@ -173,7 +173,7 @@ export default function CompositionDocumentCanvas({
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
       ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0, textFit) : editorCellClip(parent, rect, corner)
       : undefined;
-    const seam = !clip && layout.seams[id];
+    const seam = layoutWidth != null && !clip && layout.seams[id];
     return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined} data-seam={seam ? '' : undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
