@@ -21,7 +21,7 @@ test('cell, layer and adjoining paint edges agree at fractional canvas origins a
   }
   assert.deepEqual(layout, saved);
   const gapped = { ...layout, gap: .2, cells: layout.cells.map((cell, index) => ({ ...cell, members: [index ? 'imageB' : 'imageA'] })) };
-  assert.deepEqual(compositionPaintLayout(gapped), gapped);
+  assert.deepEqual(compositionPaintLayout(gapped), { ...gapped, seams: {} });
 });
 
 test('two touching works outside the cells share one pixel edge, whatever the gap between cells', () => {
@@ -32,6 +32,20 @@ test('two touching works outside the cells share one pixel edge, whatever the ga
     const seam = (windows.right.left + .3) * density;
     assert.ok(Math.abs(windows.left.left + windows.left.width - windows.right.left) < 1e-9);
     assert.ok(Math.abs(seam - Math.round(seam)) < 1e-9);
+  }
+});
+
+test('images a hairline apart share one edge in both directions, and a real gap stays', () => {
+  const windows = { 'image:a': { left: 0, top: 0, width: 600.4, height: 350.2 },
+    'image:right': { left: 601, top: 0, width: 600, height: 350 }, 'image:below': { left: 0, top: 351, width: 600, height: 350 },
+    'image:apart': { left: 0, top: 705, width: 600, height: 350 } };
+  const world = { gap: 0, scale: 1, width: 1201, height: 1055, windows, cells: [] };
+  for (const scale of [.37, .6, .83, 1]) for (const density of [1, 1.25, 1.5]) {
+    const { windows: painted, seams } = compositionPaintLayout(projectCompositionLayout(world, scale), density);
+    const { 'image:a': a, 'image:right': right, 'image:below': below } = painted;
+    assert.ok(Math.abs(a.left + a.width - right.left) < 1e-9);
+    assert.ok(Math.abs(a.top + a.height - below.top) < 1e-9);
+    assert.deepEqual(seams, { 'image:a': { width: true, height: true } });
   }
 });
 
@@ -69,5 +83,5 @@ test('fitting a preview preserves responsive layout, source text metrics and aut
   const gapped = { ...world, gap: .25 };
   const projected = projectCompositionLayout(gapped, .37);
   assert.equal(projected.gap, .25 * .37);
-  assert.deepEqual(compositionPaintLayout(projected, 1.25), projected, 'positive gutters keep their fractional coverage');
+  assert.deepEqual(compositionPaintLayout(projected, 1.25), { ...projected, seams: {} }, 'positive gutters keep their fractional coverage');
 });

@@ -87,9 +87,9 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   // measures the new drawing, so this renders synchronously.
   const settle = useCallback(() => {
     clearTimeout(settleTimer.current); settleTimer.current = 0;
-    const next = live.current;
+    const next = live.current, node = layer();
+    node?.removeAttribute('data-moving');
     if (!next || next === rendered.current) return;
-    const node = layer();
     if (node && resting.current !== null) node.style.transform = resting.current;
     resting.current = null;
     rendered.current = next;
@@ -106,6 +106,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const node = layer();
     if (node) {
       if (resting.current === null) resting.current = node.style.transform;
+      node.dataset.moving = '';
       node.style.transform = motionTransform(rendered.current, next, node, resting.current);
     }
     clearTimeout(settleTimer.current);

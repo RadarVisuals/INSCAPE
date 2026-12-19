@@ -68,10 +68,12 @@ export default function CompositionDocumentCanvas({
   const [entered, setEntered] = useState(null);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
-    if (!canvas.current) return;
+    // A preview puts its canvas on a whole screen pixel itself. Measured while it
+    // flies or zooms, the origin would push every shared edge off its pixel.
+    if (!canvas.current || layoutWidth != null) return;
     const { left, top } = canvas.current.getBoundingClientRect();
     setOrigin(previous => previous.left === left && previous.top === top ? previous : { left, top });
-  }, []);
+  }, [layoutWidth]);
   useLayoutEffect(() => {
     const node = host.current;
     const measure = () => {
@@ -171,12 +173,14 @@ export default function CompositionDocumentCanvas({
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
       ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0, textFit) : editorCellClip(parent, rect, corner)
       : undefined;
+    const seam = !clip && layout.seams[id];
     return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
-      data-text={text || undefined}
+      data-text={text || undefined} data-seam={seam ? '' : undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
           transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})` }),
+        ...(seam && { '--seam-scale': `${seam.width ? 1 + 1 / rect.width : 1} ${seam.height ? 1 + 1 / rect.height : 1}` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
