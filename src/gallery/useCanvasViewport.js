@@ -14,8 +14,10 @@ const SETTLE_DELAY = 120;
 const MAX_SCALE = 4;
 
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
-// (one CSS transform). React draws the scape again once, when the camera rests.
-// Redrawing every artwork on each frame made zooming stutter, above all on phones.
+// (one CSS transform). Redrawing every artwork on each frame made zooming
+// stutter, above all on phones. React draws the scape again when the camera
+// rests, and on the way in each time the camera outgrows the drawing: enlarging
+// a drawing shows its pixels, shrinking one stays sharp.
 // The drawn canvas moves, not its frame: the frame clips, and scaling the
 // frame would shrink only the part that was in view.
 function motionTransform(rendered, live, canvas, base) {
@@ -25,6 +27,14 @@ function motionTransform(rendered, live, canvas, base) {
   const { e = 0, f = 0 } = base && base !== 'none' ? new DOMMatrix(base) : {};
   const left = canvas.offsetLeft + e, top = canvas.offsetTop + f;
   return `matrix(${ratio},0,0,${ratio},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
+}
+
+// Drawn ahead of a camera that zooms in, so it redraws once per doubling.
+const ZOOM_HEADROOM = 2;
+function drawingAhead(camera, size, target) {
+  if (target && target.scale >= camera.scale && target.scale <= camera.scale * ZOOM_HEADROOM) return target;
+  const middle = { x: size.width / 2, y: size.height / 2 };
+  return zoomSpaceCamera(camera.scale, camera.offset, camera.scale * ZOOM_HEADROOM, middle, { min: 0, max: camera.scale < MAX_SCALE ? MAX_SCALE : Infinity });
 }
 
 // The farther the thumb moves from where it landed, the faster the camera
@@ -70,8 +80,10 @@ const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
 export default function useCanvasViewport({ hostRef, area, destinations, memory, disabled, smoothZoom, coverOnOpen, joystick, onCamera }) {
-  const [camera, setCamera] = useState(null), [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
-  const live = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
+  // The camera as last come to rest, and the one the scape is drawn at.
+  const [{ camera, drawing }, setDrawn] = useState({ camera: null, drawing: null });
+  const [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
+  const live = useRef(null), settled = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
   const measuring = useRef(false), cancelPanRef = useRef(() => {});
   const fitTarget = useRef(memory.current ? memory.current.fitTarget : coverOnOpen ? galleryHome : 'all');
   const zoomTarget = useRef(null);
@@ -83,26 +95,34 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     memory.current = { camera: next, size: size.current, fitTarget: fitTarget.current,
       cameraPointId: fitTarget.current === 'all' || fitTarget.current === galleryHome ? null : fitTarget.current };
   }, [memory]);
-  // Draw the scape at the live camera. The transform must be gone before React
+  // Draw the scape at this camera. The transform must be gone before React
   // measures the new drawing, so this renders synchronously.
-  const settle = useCallback(() => {
-    clearTimeout(settleTimer.current); settleTimer.current = 0;
-    const next = live.current, node = layer();
-    node?.removeAttribute('data-moving');
-    if (!next || next === rendered.current) return;
+  const draw = useCallback((next, atRest) => {
+    const node = layer();
     if (node && resting.current !== null) node.style.transform = resting.current;
     resting.current = null;
     rendered.current = next;
+    const update = () => setDrawn(drawn => ({ camera: atRest ? next : drawn.camera, drawing: next }));
     // Inside a layout effect React already renders before paint, and refuses flushSync.
-    if (measuring.current) setCamera(next);
-    else flushSync(() => setCamera(next));
+    if (measuring.current) update();
+    else flushSync(update);
   }, [layer]);
-  // Show a camera immediately by moving what is already drawn.
-  const show = useCallback((next, { rest = false } = {}) => {
+  const settle = useCallback(() => {
+    clearTimeout(settleTimer.current); settleTimer.current = 0;
+    const next = live.current;
+    layer()?.removeAttribute('data-moving');
+    if (!next || next === settled.current) return;
+    settled.current = next;
+    draw(next, true);
+  }, [layer, draw]);
+  // Show a camera immediately by moving what is already drawn. A camera on its
+  // way somewhere names its target, so the last drawing on the way is the final one.
+  const show = useCallback((next, { rest = false, target } = {}) => {
     if (!next) return;
     live.current = next; remember(next);
     latest.current.onCamera?.(next);
     if (!rendered.current) { settle(); return; }
+    if (!rest && next.scale > rendered.current.scale * 1.001) draw(drawingAhead(next, size.current, target), false);
     const node = layer();
     if (node) {
       if (resting.current === null) resting.current = node.style.transform;
@@ -112,7 +132,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     clearTimeout(settleTimer.current);
     if (rest) settle();
     else settleTimer.current = setTimeout(settle, SETTLE_DELAY);
-  }, [layer, remember, settle]);
+  }, [layer, remember, settle, draw]);
   const commit = useCallback(next => show(next, { rest: true }), [show]);
 
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; zoomTarget.current = null; }, []);
@@ -128,7 +148,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       const done = progress >= 1;
       // A long move, such as a tour, eases in and out; a short one only out.
       const eased = duration > 600 ? (progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2) : 1 - (1 - progress) ** 3;
-      show(done ? next : interpolateSpaceCamera(start, next, eased), { rest: done });
+      show(done ? next : interpolateSpaceCamera(start, next, eased), { rest: done, target: next });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
@@ -361,5 +381,5 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         y: offset.y + (event.key === 'ArrowUp' ? amount : event.key === 'ArrowDown' ? -amount : 0) } });
     }
   };
-  return { camera, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, reveal, onKeyDown };
+  return { camera, drawing, cameraPointId, fitted: fitTarget.current === 'all', choose, zoom, reveal, onKeyDown };
 }

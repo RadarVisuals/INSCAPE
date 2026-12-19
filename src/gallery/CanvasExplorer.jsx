@@ -82,7 +82,7 @@ export default function CanvasExplorer({ selected, model, memory, artist, step, 
         aria-label={`${selected.name} canvas`} data-alone={alone || undefined} onKeyDown={navigation.onKeyDown}
         data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x}
         data-camera-y={navigation.camera?.offset.y}>
-        <CompositionOverviewPreview model={model} name={selected.name} camera={navigation.camera} emptyHint={null} presenting />
+        <CompositionOverviewPreview model={model} name={selected.name} camera={navigation.drawing} emptyHint={null} presenting />
       </div>
       {drawer && <WorkCard id={drawerId} close={closeInformation} stage={stage} host={host} camera={navigation.camera}
         watchers={cameraWatchers.current} selected={selected} model={model} artist={artist} sources={sources} />}
