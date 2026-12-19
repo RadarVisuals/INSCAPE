@@ -70,7 +70,8 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     if (!host) return null;
     const style = getComputedStyle(host);
     const size = name => parseFloat(style.getPropertyValue(name)) || 0;
-    const left = size('--space-left-dock-width'), right = size('--space-right-dock-width');
+    // A bento's page strip sits beside the left dock.
+    const left = size('--space-left-dock-width') + size('--space-page-strip-width'), right = size('--space-right-dock-width');
     // Return context uses the Space viewport, independent of selection-driven
     // toolbar wrapping. Only destination fitting reserves the camera controls.
     return { left, width: host.clientWidth - left - right, height: host.clientHeight - size('--workflow-dock-height'), top: size('--workspace-navigation-top') };

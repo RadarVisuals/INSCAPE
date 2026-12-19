@@ -215,6 +215,7 @@ function encodeComposition(entry, assets) {
   return {
     id: entry.id, name: entry.name, introduction: entry.introduction, thumbnailCrop: clone(entry.thumbnailCrop),
     canvas: encodeCanvas(content), layers,
+    ...(content.pages && { pages: clone(content.pages) }),
     ...(content.canvas.companions && { companions: content.canvas.companions.map(item => ({ id: item.id, ...point(item.position) })) }),
     ...(content.canvasGroups && { canvasGroups: content.canvasGroups.map(group => ({ id: group.id, name: group.name, members: clone(group.memberIds),
       ...(group.position && point(group.position)) })) }),
@@ -234,6 +235,7 @@ function decodeComposition(scape, assets) {
   content.artworkLayers = scape.layers.map(layer => layer.id);
   content.cells = cells.sort((a, b) => a.order - b.order).map(item => item.cell);
   if (links.length) content.links = links;
+  if (scape.pages) content.pages = list(scape.pages, 'pages').map(page => pick(object(page, 'page'), ['id', 'layers']));
   if (scape.companions) content.canvas.companions = list(scape.companions, 'companions').map(item => ({ id: item.id, position: position(item) }));
   if (scape.canvasGroups) content.canvasGroups = list(scape.canvasGroups, 'canvasGroups').map(group => ({ id: group.id, name: group.name, visibility: 'PUBLIC',
     memberIds: clone(group.members), ...(has(group, 'x') && { position: position(group) }) }));

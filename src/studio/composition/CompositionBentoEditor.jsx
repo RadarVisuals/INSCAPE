@@ -27,6 +27,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
+import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -51,18 +52,18 @@ const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geome
 const BENTO_ADD_OUTSET = 40; // The add buttons sit beyond the resize handles.
 const BENTO_ADD_LABELS = { left: 'Add a column on the left', right: 'Add a column on the right',
   top: 'Add a row at the top', bottom: 'Add a row at the bottom' };
-// A cell with pages steps through them; adding and linking pages lives in the Inspector.
-function CellPageNavigation({ cell, disabled, positions, showSlide, onRemove }) {
+// A cell with slides steps through them; adding and linking slides lives in the Inspector.
+function CellSlideNavigation({ cell, disabled, positions, showSlide, onRemove }) {
   if (!cell.slides) return null;
   const count = slideCount(cell), index = slideIndex(cell, positions);
   const button = (label, Icon, onClick) => <button className="editor-object-toolbar-button" type="button"
     data-icon-only="true" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
     <Icon aria-hidden="true" /></button>;
   return <>
-    {button('Previous page', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
+    {button('Previous slide', ChevronLeft, () => showSlide(wrapSlide(index - 1, count)))}
     <span className="composition-bento-slide-count" aria-live="polite">{index + 1}/{count}</span>
-    {button('Next page', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
-    {button(showingPageHolds(cell, positions) ? 'Remove this page and its works' : 'Remove this page', Trash2, () => onRemove(index))}
+    {button('Next slide', ChevronRight, () => showSlide(wrapSlide(index + 1, count)))}
+    {button(showingPageHolds(cell, positions) ? 'Remove this slide and its works' : 'Remove this slide', Trash2, () => onRemove(index))}
   </>;
 }
 // A box on whole screen pixels that holds this one with a pixel to spare
@@ -111,12 +112,12 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
     </form>
   </EditorToolbarPopover>;
 }
-// An empty work cell, or an empty page of one, says how to fill it.
+// An empty work cell, or an empty slide of one, says how to fill it.
 // "+ Add a work" opens the Library for this cell, like the toolbar's image button.
 function CellWorkHint({ composition, cell, positions, onAddWork }) {
   if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
-  const page = cell.slides ? `Page ${slideIndex(cell, positions) + 1} · ` : '';
+  const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
   const link = !cell.slides && isStarterLinkTile(name);
   const frame = compositionModuleWindow(composition, cell.id);
@@ -426,6 +427,13 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
     setFrameSelected(false);
     view.selectArtwork(id);
   });
+  // Another page brings its own cells: let go of the selection, then show the Grid whole.
+  const changePage = change => perform(() => {
+    cancelPreview(); flush(); closeImage();
+    context.leaveCell(false); view.setSelection([]); setFrameSelected(false);
+    change();
+    requestAnimationFrame(() => { if (store.isCurrent()) navigation.navigatorHome(); });
+  });
   const closeImage = () => { imageRequest.current = null; setImageCell(null); };
   const openImage = cellId => perform(() => {
     flush();
@@ -664,15 +672,15 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
             <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
               disabled={blocked || previewing || Boolean(selected.slides)}
-              title={selected.slides ? 'A cell with pages cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it, and its info mark shows its details'}
+              title={selected.slides ? 'A cell with slides cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it, and its info mark shows its details'}
               onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'cellStrips', selected.strips ? [selected.id, null] : [selected.id, true]))}>
               <Columns4 aria-hidden="true" />Strips</button>
-            <CellPageNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
+            <CellSlideNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
               onRemove={index => perform(() => context.removePage(selected.id, index))} />
             <CellTextAction key={`${selected.id}-caption-${slide}`} icon={Captions} disabled={blocked || previewing}
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
-              title={selected.slides ? `Caption for page ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
+              title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
@@ -682,6 +690,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
           </div>}
     </div>}
+    {cells.length > 0 || store.getScape()?.pages ? <div style={{ '--page-strip-top': `${view.navigationTop}px` }}>
+      <CompositionPageStrip store={store} host={hostRef} disabled={blocked || previewing || Boolean(dragging)}
+        onShow={index => changePage(() => store.showPage(index))}
+        onEdit={(action, args) => changePage(() => store.editPages(action, args, store.getGeneration()))} /></div> : null}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} avoid={project(compositionModuleWindow(composition, imageCell))} active />

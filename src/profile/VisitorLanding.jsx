@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
+import { useScapePages, ScapePageNavigation } from '../gallery/ScapePages.jsx';
+import { compositionPageDocument, compositionPages } from '../studio/composition/compositionPages.js';
+import useMediaQuery from '../ui/useMediaQuery.js';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
 import PageTexture from '../studio/composition/PageTexture.jsx';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
@@ -24,9 +27,17 @@ function useLogoFavicon(logo) {
   }, [url]);
 }
 
+// On a phone the pages of a scape follow each other down the screen.
+function StackedPages({ scape }) {
+  const pages = useMemo(() => compositionPages(scape).map((page, index) => ({ id: page.id, page: compositionPageDocument(scape, index) })), [scape]);
+  return pages.map(({ id, page }) => <NativeComposition key={id} composition={page} interactive fit />);
+}
+
 export default function VisitorLanding({ snapshot, entry, profile = null }) {
   useStartupDestinationReady(true);
   useLogoFavicon(profile?.brand?.logo);
+  const stacked = useMediaQuery('(max-width: 640px)');
+  const pages = useScapePages(entry.draft, { keyboard: !stacked }), paged = pages.count > 1;
   const area = entry.draft.canvas?.area;
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;
   // The maker's page colour covers the Inscape field under the header.
@@ -34,12 +45,14 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   const style = { ...(aspect && { '--landing-aspect': aspect }), ...(background && { background }) };
   // Without a margin the page has no frame of page colour around it.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
-  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
+  return <main tabIndex={-1} data-bleed={bleed || undefined} data-pages={!paged ? undefined : stacked ? 'stacked' : 'turning'} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot}>
-        <NativeComposition composition={entry.draft} interactive fit />
+        {paged && stacked ? <StackedPages scape={entry.draft} /> : <div key={pages.index} className={paged ? 'visitor-landing-page scape-page-arrives' : 'visitor-landing-page'}>
+          <NativeComposition composition={pages.page} interactive fit /></div>}
       </CompositionSources>
     </ProfileCardModel.Provider>
     <PageTexture texture={entry.draft.texture} />
+    {!stacked && <ScapePageNavigation pages={pages} background={background} />}
   </main>;
 }

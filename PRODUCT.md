@@ -70,6 +70,9 @@ assets from your library:
 - *Shape*: colour areas
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
+- *Pages*: a grid scape can have several pages, like slides in a deck. Each
+  page has its own cells; size, margins, colours and font are shared. Visitors
+  turn the pages one by one; on a phone the Profile page shows them below each other
 - *Manage scapes*: overview of published scapes and local drafts
 - *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
 

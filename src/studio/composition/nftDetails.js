@@ -76,7 +76,7 @@ export function setCompositionCellStrips(value, id, strips) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell) throw new Error('Select an available cell.');
   if (typeof strips !== 'boolean') throw new Error('Choose whether this cell shows strips.');
-  if (strips && cell.slides) throw new Error('Remove the extra pages of this cell first; strips show all its works at once.');
+  if (strips && cell.slides) throw new Error('Remove the extra slides of this cell first; strips show all its works at once.');
   return { ...value, cells: value.cells.map(item => {
     if (item.id !== id) return item;
     const rest = Object.fromEntries(Object.entries(item).filter(([key]) => ![...PROFILE_SETTINGS, 'details', 'strips'].includes(key)));

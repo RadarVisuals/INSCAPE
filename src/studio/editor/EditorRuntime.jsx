@@ -54,6 +54,12 @@ const pageGridInk = page => {
   return relativeLuminance(channels) > 0.4 ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.08)';
 };
 
+// Preview shows every page, with the page being edited as it is on screen.
+const previewedScape = (store, page, canvas) => {
+  const draft = canvas && store.getFullDraft ? store.getFullDraft({ ...page, canvas }) : page;
+  return { draft, canvas: canvas && draft.pages ? draft.canvas : canvas };
+};
+
 const CompositionPreview = lazy(() => import('../../gallery/CompositionPreview.jsx'));
 const StudioVisitorPreview = lazy(() => import('../StudioVisitorPreview.jsx'));
 
@@ -252,10 +258,9 @@ export function SpaceSession({
       current =>
         prepareSpacePreview({
           current,
-          draft: spaceController.draft,
+          ...previewedScape(sharedStore, spaceController.draft, canvas),
           store: sharedStore,
           profileAddress,
-          canvas: canvas,
           projectionError: spaceProjection.error,
           library,
           publicationProfile,

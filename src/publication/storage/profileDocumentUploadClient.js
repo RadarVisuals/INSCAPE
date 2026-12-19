@@ -27,7 +27,7 @@ async function requestJson(endpoint, init, { fetchImpl, timeoutMs, signal }) {
     if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
       throw new ProfileDocumentUploadError('The upload service timed out. It may have received the presentation; check the previous result before authorizing another upload.', 'UPLOAD_TIMEOUT');
     }
-    throw new ProfileDocumentUploadError('The IPFS upload service could not be reached', 'UPLOAD_UNAVAILABLE');
+    throw new ProfileDocumentUploadError('The IPFS upload service could not be reached', 'UPLOAD_UNREACHABLE');
   }
 
   let payload;

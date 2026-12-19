@@ -54,7 +54,7 @@ test('a details cell following a strips cell shows the picked work, the first un
 });
 
 test('strips exclude pages, a tile and details', () => {
-  assert.throws(() => setCompositionCellStrips(composition, 'shape:gallery', true), /pages/);
+  assert.throws(() => setCompositionCellStrips(composition, 'shape:gallery', true), /slides/);
   const plain = { ...composition, cells: [{ id: 'shape:gallery', members: ['image:a'] }, { id: 'shape:info', members: [], tile: 'profile' }] };
   assert.equal(setCompositionCellStrips(plain, 'shape:gallery', true).cells[0].strips, true);
   assert.deepEqual(setCompositionCellStrips(plain, 'shape:info', true).cells[1], { id: 'shape:info', members: [], strips: true });

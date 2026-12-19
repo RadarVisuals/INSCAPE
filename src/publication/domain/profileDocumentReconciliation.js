@@ -9,6 +9,7 @@ import {
   createBlankCompositionDraft,
   assertValidStudioDraft,
 } from '../../studio/saving/domain/studioDraft.js';
+import { reconcileCompositionPages } from '../../studio/composition/compositionPageRecords.js';
 import { assertValidCompositionDocument } from './profileDocumentValidation.js';
 import { restoreImageModules } from '../../studio/image/imageModule.js';
 import { restoreShapes } from '../../studio/shape/shapes.js';
@@ -137,5 +138,6 @@ export function reconcileStudioDraftFromProfileDocument(documentInput, currentDr
     restored.canvas ||= createDefaultCanvasLayout();
     restored.canvas.companions = structuredClone(currentDraftInput.canvas.companions);
   }
-  return currentStudioDraft(reconcileRemovedSpaceMembers(currentDraftInput, restored));
+  const complete = restored.cells ? reconcileCompositionPages(restored) : restored;
+  return currentStudioDraft(reconcileRemovedSpaceMembers(currentDraftInput, complete));
 }

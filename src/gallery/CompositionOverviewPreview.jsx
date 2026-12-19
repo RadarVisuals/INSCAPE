@@ -7,6 +7,7 @@ import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
 import { projectCroppedMediaRectangle } from '../artwork/focus/focusCrop.js';
+import { useScapePages, ScapePageNavigation } from './ScapePages.jsx';
 import { spacePaintGeometry } from '../canvas/spacePaintGeometry.js';
 
 const NativeComposition = lazy(() => import('./NativeComposition.jsx'));
@@ -59,7 +60,8 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
   const { scale, left, top } = camera ? { scale: camera.scale, left: camera.offset.x + area.left * camera.scale, top: camera.offset.y + area.top * camera.scale }
     : covered ? { ...covered, scale: covered.width / area.width }
     : fitCanvasRegion(area, region, size, presenting ? 0 : 16);
-  const native = model.composition;
+  // A thumbnail shows the first page; a work on show turns its pages.
+  const pages = useScapePages(model.composition), native = pages.page;
   // Fitting native Composition changes paint scale, never responsive layout.
   const density = globalThis.devicePixelRatio || 1, surfaceDensity = native ? 1 : density;
   const paintScale = scale * surfaceDensity;
@@ -90,7 +92,7 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
       left: native ? left : 0, top: native ? top : 0,
       transform: native ? 'none' : `matrix(${1 / surfaceDensity},0,0,${1 / surfaceDensity},${left},${top})`, background: 'var(--thumbnail-background, var(--interface-environment))' }}>
         {scale > 0 && native && <div className="space-native-preview" style={{ width: area.width * scale, height: area.height * scale }}>
-          <Suspense fallback={<span hidden data-artwork-module-pending />}><NativeComposition composition={native} interactive={interactive} layoutWidth={area.width} paintScale={scale} /></Suspense>
+          <Suspense fallback={<span hidden data-artwork-module-pending />}><NativeComposition key={pages.index} composition={native} interactive={interactive} layoutWidth={area.width} paintScale={scale} /></Suspense>
         </div>}
         {scale > 0 && !native && items.map(item => {
           const frame = projectFrame(item.frame, area, paintScale);
@@ -100,6 +102,7 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
         })}
         {scale > 0 && highlights.map((frame, index) => <div key={index} className="canvas-presentation-highlight" style={{ ...projectFrame(frame, area, paintScale), outlineWidth: 2 * surfaceDensity }} />)}
     </div>
+    {interactive && <ScapePageNavigation pages={pages} />}
     {!native && !items.length && !thumbnail && <p className="composition-overview-empty">Nothing on the canvas yet.{emptyHint && <><br /><span>{emptyHint}</span></>}</p>}
   </div>;
 }

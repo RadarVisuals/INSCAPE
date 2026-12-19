@@ -89,7 +89,7 @@ export function duplicateCompositionSlide(value, cellId, index) {
   const cell = value.cells.find(item => item.id === cellId);
   if (!cell || !Number.isInteger(index) || index < 0 || index >= slideCount(cell)) throw Error('Choose an available slide.');
   if (slideCount(cell) >= 32) throw Error('A cell can contain up to 32 slides.');
-  if (cell.strips) throw Error('A cell with strips shows all its works at once; it has no pages.');
+  if (cell.strips) throw Error('A cell with strips shows all its works at once; it has no slides.');
   const peers = value.cells.filter(item => slideKey(item) === slideKey(cell));
   const sources = peers.flatMap(item => item.members.filter(id => slideOf(item, id) === index));
   const result = sources.length

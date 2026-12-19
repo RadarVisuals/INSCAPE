@@ -1,0 +1,25 @@
+.scape-pages {
+  position: absolute; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%);
+  display: flex; align-items: center; color: var(--interface-ink); pointer-events: auto;
+}
+.scape-pages button {
+  display: grid; place-items: center; width: 28px; height: 36px; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer;
+}
+.scape-pages .scape-pages-step { width: 36px; opacity: .7; }
+.scape-pages .scape-pages-step:hover { opacity: 1; }
+.scape-pages .scape-pages-step:disabled { opacity: .2; cursor: default; }
+.scape-pages-dot::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .35;
+}
+.scape-pages-dot:hover::before { opacity: .7; }
+.scape-pages-dot[aria-current]::before { opacity: 1; }
+.scape-pages button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 8px; }
+/* Over a work that can zoom, the pages sit on their own small panel. */
+.composition-overview-preview .scape-pages { border-radius: 10px; background: color-mix(in srgb, var(--interface-panel) 88%, transparent); }
+/* A preview turns off the pointer for everything inside it; the pages still turn. */
+.composition-overview-preview .scape-pages, .composition-overview-preview .scape-pages button:not(:disabled) { pointer-events: auto !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .scape-page-arrives { animation: scape-page-arrives 260ms ease-out; }
+  @keyframes scape-page-arrives { from { opacity: 0; } }
+}

@@ -19,6 +19,8 @@ import { fitCompositionText, setCompositionTextFit } from './compositionTextFit.
 import { compositionModuleWindow, withCompositionModuleWindow, reconcileCompositionCells, compositionModuleLimits,
   COMPOSITION_CELL_LIMIT } from './compositionEditorDocument.js';
 
+import { createCompositionPageScope } from './compositionPageScope.js';
+import { compositionPages, addCompositionPage, duplicateCompositionPage, deleteCompositionPage, moveCompositionPage } from './compositionPages.js';
 import { changesLockedArtwork, withArtworkLocks } from '../saving/domain/artworkLayers.js';
 
 const lockedLayerError = () => Object.assign(new Error('Unlock this layer before changing it.'), { code: 'locked' });
@@ -32,12 +34,20 @@ const compositionSpace = (presentation, saved) => {
   }
   return next;
 };
+const PAGE_NOT_SAVED = 'The page change could not be saved; the scape may have become too large. Your saved work is unchanged.';
+const pageOperations = {
+  add: { make: addCompositionPage, label: 'Add page', shows: after => after + 1 },
+  duplicate: { make: duplicateCompositionPage, label: 'Duplicate page', shows: index => index + 1 },
+  remove: { make: deleteCompositionPage, label: 'Delete page', shows: index => Math.max(0, index - 1) },
+  move: { make: moveCompositionPage, label: 'Move page', shows: (_from, to) => to },
+};
 const recordIds = draft => moduleKeys.flatMap(key => (draft[key] || []).map(item => item.id));
 
 export function createCompositionEditorScope(rootStore, options = {}) {
   const documentId = options.documentId ?? rootStore.getCompositionId();
   if (documentId !== rootStore.getCompositionId()) throw new Error('Reopen the scape to edit it.');
-  const underlying = rootStore.getCompositionScope();
+  // The editor edits one page of the scape at a time.
+  const underlying = createCompositionPageScope(rootStore.getCompositionScope());
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
   let slidePositions = {}, pendingPage = null;
@@ -195,6 +205,29 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     },
     setArtworkLocks(ids, lock) {
       return mutate(value => withArtworkLocks(value, ids, lock), lock ? 'Lock artwork' : 'Unlock artwork');
+    },
+    // The whole scape: every page, or a draft of this page among the others.
+    getScape: () => current() ? underlying.getFullSnapshot() : null,
+    getFullDraft: draft => underlying.getFullDraft(draft),
+    getPage: () => current() ? underlying.getPage() : 0,
+    showPage(index) {
+      if (!current() || !compositionPages(underlying.getFullSnapshot())[index]) return;
+      editingCell = null;
+      underlying.setPage(index);
+    },
+    editPages(action, args, expectedGeneration) {
+      if (!writable()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      checkTransition();
+      const operation = pageOperations[action];
+      if (!operation) throw new Error('Choose an available page action.');
+      const next = operation.make(underlying.getFullSnapshot(), ...args);
+      const shown = operation.shows(...args);
+      if (!underlying.commitFullOperation(next, { expectedGeneration, historyLabel: operation.label }))
+        throw new Error(PAGE_NOT_SAVED);
+      editingCell = null;
+      underlying.setPage(Math.min(shown, compositionPages(underlying.getFullSnapshot()).length - 1));
     },
     getSlidePositions: () => slidePositions,
     showSlide(id, index) {
