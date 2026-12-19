@@ -12,6 +12,19 @@ const validCrop = (crop, minimumZoom) => crop === null || exact(crop, ['x', 'y',
 export const IMAGE_SIZE_LIMITS = Object.freeze({ minimumWidth: 32, minimumHeight: 32, maximumWidth: 4096, maximumHeight: 4096 });
 export const imageSizeLimits = inCell => inCell ? CELL_IMAGE_LIMITS : IMAGE_SIZE_LIMITS;
 export const imageSize = (v, min = IMAGE_SIZE_LIMITS.minimumWidth, max = IMAGE_SIZE_LIMITS.maximumWidth) => Number.isInteger(v) && number(v, min, max);
+// One canvas pixel for each pixel of the file, turned with the artwork. A file
+// beyond the Image limits keeps its proportions at the nearest size.
+export function originalImageSize({ width, height }, quarterTurns = 0) {
+  const turned = quarterTurns % 2 === 1;
+  const size = turned ? { width: height, height: width } : { width, height };
+  const { minimumWidth, minimumHeight, maximumWidth, maximumHeight } = IMAGE_SIZE_LIMITS;
+  const larger = Math.max(1, minimumWidth / size.width, minimumHeight / size.height);
+  const factor = Math.min(larger, maximumWidth / size.width, maximumHeight / size.height);
+  return {
+    width: Math.max(minimumWidth, Math.round(size.width * factor)),
+    height: Math.max(minimumHeight, Math.round(size.height * factor)),
+  };
+}
 export function validImageModules(items, published = false, { minimumCropZoom = MIN_CROP_PROJECTION_ZOOM, isCellMember, pages = 1 } = {}) {
   if (!Array.isArray(items) || items.length > MAX_IMAGE_MODULES * pages) return false;
   const ids = new Set();

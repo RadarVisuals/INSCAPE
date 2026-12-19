@@ -4,7 +4,7 @@ import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
 import { projectStudioTransform } from '../saving/studioTransform.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validImageModules, createImagePresentation, imageFocusEntry } from './imageModule.js';
+import { validImageModules, createImagePresentation, imageFocusEntry, originalImageSize } from './imageModule.js';
 import { addImageModule, saveImageModule, prepareImageResize, duplicateImageModule } from './imageModuleSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { createStudioDraftStore, studioDraftKey } from '../saving/studioDraftStore.js';
@@ -269,4 +269,11 @@ test('zoomed-out native Image survives save, history, reload, public projection 
   assert.equal(doc.imageModules[0].artwork.crop.zoom,.25);
   assert.equal(createStudioCropSession(next.artwork,media,mask,{minimumZoom:.1,fit:true}).previewCrop.zoom,.25);
   assert.equal(validImageModules([{...next,artwork:{...next.artwork,crop:{...crop,zoom:.09}}}]),false);
+});
+
+test('original size follows the file, turns with the artwork and keeps proportions beyond the limit', () => {
+  assert.deepEqual(originalImageSize({ width: 1200, height: 700 }), { width: 1200, height: 700 });
+  assert.deepEqual(originalImageSize({ width: 1200, height: 700 }, 3), { width: 700, height: 1200 });
+  assert.deepEqual(originalImageSize({ width: 8192, height: 2048 }), { width: 4096, height: 1024 });
+  assert.deepEqual(originalImageSize({ width: 16, height: 24 }), { width: 32, height: 48 });
 });

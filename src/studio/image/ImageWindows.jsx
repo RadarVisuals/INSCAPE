@@ -1,6 +1,6 @@
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { lazy, Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Crop, ChevronLeft, ZoomIn, Shrink, Expand, X } from 'lucide-react';
+import { Crop, ChevronLeft, ZoomIn, Shrink, Expand, Ruler, X } from 'lucide-react';
 import ImageWindow from './ImageWindow.jsx';
 import ImageArtwork from './ImageArtwork.jsx';
 import { useContextToolTarget } from '../editor/ContextToolbar.jsx';
@@ -8,7 +8,8 @@ import ArtworkTransformTools from '../editor/ArtworkTransformTools.jsx';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { createStudioCropSession, createStudioCropPanGesture, updateStudioCropPanGesture, setStudioCropZoom, nudgeStudioCrop } from '../saving/studioCrop.js';
 import { projectStudioTransform, unprojectStudioCrop, transformArtwork } from '../saving/studioTransform.js';
-import { createImagePresentation, imageFocusEntry, MAX_IMAGE_MODULES, IMAGE_FILL_CROP, imageSizeLimits } from './imageModule.js';
+import { createImagePresentation, imageFocusEntry, MAX_IMAGE_MODULES, IMAGE_FILL_CROP, imageSizeLimits, originalImageSize } from './imageModule.js';
+import { decodeEditorAssetDimensions } from '../editor/editorAssetDimensions.js';
 import { saveImageModule, prepareImageResize, duplicateImageModule } from './imageModuleSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
@@ -161,6 +162,19 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       layout(committed || position);
     }
   };
+  // The file itself decides its size: NFT metadata can declare another one. A
+  // living SVG has no pixels of its own and keeps its declared size.
+  const showOriginalSize = async () => {
+    if (!artwork || !editable) return;
+    const { src } = liftEntry.media;
+    const svg = projectedSvgArtworkFor(source.current, src);
+    const decoded = svg ? null : await decodeEditorAssetDimensions({ src });
+    if (!live.current || latest.current !== record) return;
+    const size = originalImageSize(decoded || artwork.asset.media, artwork.transform.quarterTurns);
+    // The frame has the file's shape, so Fill shows all of it. Fit would leave a
+    // hairline where the frame rounds to screen pixels, a seam between two halves.
+    save({ ...record, ...size, artwork: { ...artwork, crop: { ...IMAGE_FILL_CROP } } }, record);
+  };
   const duplicate = () => {
     if (!editable || !live.current || crop || !canDuplicate) return;
     const id = duplicateImageModule(store, profileAddress, record, { canvas: getPresentation?.(), position: presentation.position });
@@ -237,6 +251,11 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       title={ownerCell ? 'Fill this cell with a centred crop. Edges may be cropped.' : 'Fill the image frame with a centred crop. Edges may be cropped.'}
       onClick={() => fitImage({ ...IMAGE_FILL_CROP })}><Expand size={16} />Fill</button>
   </>;
+  // A cell decides the size of its works; only a free Image has one of its own.
+  const originalSizeButton = (compact = false) => !ownerCell && <button type="button"
+    className={compact ? 'editor-object-toolbar-button' : 'workflow-tactile-control'} disabled={!artwork}
+    title="Show the whole image at the size of its file, without stretching or cropping."
+    onClick={showOriginalSize}><Ruler size={16} />Original size</button>;
   const cropButton = <button className="editor-object-toolbar-button" type="button" data-image-crop-trigger aria-label="Crop" title="Crop" disabled={!artwork} onClick={beginCrop}><Crop size={16} />Crop</button>;
   const cropCompletion = (compact = false) => <>
     <button className={compact ? 'editor-object-toolbar-button' : 'workflow-tactile-control'} type="button" onKeyDown={cropKeyDown} onClick={cancelCrop}>Cancel</button>
@@ -270,6 +289,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
           <div className="space-inspector-actions">{cropCompletion()}</div>
         </section> : <>
           <div className="space-inspector-actions" role="group" aria-label="Image fit">{fitControls()}</div>
+          {!ownerCell && <div className="space-inspector-actions">{originalSizeButton()}</div>}
           <div className="space-inspector-actions"><button className="workflow-tactile-control" type="button" data-image-crop-trigger disabled={!artwork} onClick={beginCrop}><Crop />Crop</button>{replacementButton()}</div>
           {position}{transform}
           <div className="image-inspector-transforms" role="group" aria-label="Image transforms">
@@ -319,7 +339,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
       quickTools={editable && !inspect && (!ownerCell || cells.editingCellId === ownerCell.id) ? <>
         {crop ? <><span>Drag image to adjust crop</span>{cropZoom}{cropCompletion(true)}</> : <>
           <LayerNameInput compact label="Image layer name" name={record.name} onRename={name => save({ ...record, name }, record)} />
-          {fitControls(true)}{cropButton}{replacementButton(true)}<ArtworkInfoButton targetId={record.id} /></>}
+          {fitControls(true)}{originalSizeButton(true)}{cropButton}{replacementButton(true)}<ArtworkInfoButton targetId={record.id} /></>}
         {failure?.surface === 'actions' && <span role="alert" className="image-module__error">{error}</span>}
       </> : null}>
       {renderRectangle => <>
