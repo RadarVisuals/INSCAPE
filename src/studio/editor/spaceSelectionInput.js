@@ -185,7 +185,7 @@ export function attachSpaceSelectionInput({
     ) {
       event.preventDefault();
       event.stopPropagation();
-      moveByKey(event, [headerId], event.shiftKey ? 24 : 8);
+      moveByKey(event, [headerId], event.shiftKey ? 10 : 1);
       return;
     }
     if (

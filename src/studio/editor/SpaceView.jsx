@@ -46,8 +46,7 @@ const CompositionBentoEditor = lazy(() => import('../composition/CompositionBent
 export function SpaceViewControls({
   hostRef,
   bentoLibrary,
-  gridSnap,
-  gridSpacing,
+  snap,
   bentoLibraryPreferences,
   flushBentoLayout,
   onOpenInspector,
@@ -423,8 +422,7 @@ export function SpaceViewControls({
       {cells && (
         <Suspense fallback={null}>
           <CompositionBentoEditor
-            gridSnap={gridSnap}
-            gridSpacing={gridSpacing}
+            snap={snap}
             clusterDrag={clusterDrag}
             hostRef={hostRef}
             disabled={disabled || Boolean(historyBlocked)}
@@ -485,10 +483,7 @@ export function SpaceViewControls({
                     return;
                   event.preventDefault();
                   event.stopPropagation();
-                  const step =
-                    (event.altKey ? 1 : snapMovement.step(selected.map(id => entries.get(id)))) *
-                    (event.shiftKey ? 10 : 1);
-                  moveByKey(event, latest.current, selected, step);
+                  moveByKey(event, latest.current, selected, event.shiftKey ? 10 : 1);
                 }}
               >
                 {['nw', 'ne', 'sw', 'se'].map(corner => (

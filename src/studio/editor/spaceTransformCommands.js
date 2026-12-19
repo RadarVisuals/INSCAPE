@@ -325,13 +325,13 @@ export function createSpaceTransformCommands({
   const moveByKey = (event, current, ids, step) => {
     const operation = moveOperation(current, ids);
     if (!operation) return;
-    snap.begin(event, operation.nodes);
+    // Arrow keys move exactly one step; snapping would pull them back.
     operation.preview(
       {
         x: event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0,
         y: event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0,
       },
-      event.altKey
+      true
     );
     if (!operation.commit()) readView().setTransforms(operation.beforeTransforms);
   };
@@ -379,8 +379,7 @@ export function createSpaceTransformCommands({
       corner
     );
     if (!operation) return;
-    snap.begin(event, operation.nodes);
-    if (operation.previewByKey(event.key, event.shiftKey, event.altKey) && !operation.commit())
+    if (operation.previewByKey(event.key, event.shiftKey, true) && !operation.commit())
       readView().setTransforms(operation.beforeTransforms);
   };
   return { beginDuplicate, beginMove, moveByKey, beginResize, resizeByKey };

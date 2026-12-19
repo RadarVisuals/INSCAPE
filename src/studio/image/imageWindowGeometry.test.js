@@ -113,3 +113,18 @@ test('Image resize targets fit inside the viewport without moving their marks or
   assert.ok(offscreen.left + control.left + 28 < 0);
   assert.ok(offscreen.top + control.top + 28 < 0);
 });
+
+test('a proportional corner keeps the ratio and lands exactly on the edge that snaps', () => {
+  const position = { left: 400, top: 300 }, size = { width: 600, height: 300 };
+  const bounds = { left: -9000, top: -9000, right: 9000, bottom: 9000 };
+  for (const edge of ['nw', 'ne', 'sw', 'se']) {
+    const sx = edge.includes('w') ? -1 : 1, sy = edge.includes('n') ? -1 : 1;
+    const grow = snap => resizeImageGeometry(position, size, edge, { x: sx * 290, y: sy * 20 }, snap, bounds, undefined, true);
+    const free = grow(null);
+    assert.deepEqual(free.size, { width: 890, height: 445 });
+    assert.equal(free.position.left, sx < 0 ? 110 : 400);
+    assert.equal(free.position.top, sy < 0 ? 155 : 300);
+    const snapped = grow((axis, side, value) => axis === 'x' ? value + sx * 10 : null);
+    assert.deepEqual(snapped.size, { width: 900, height: 450 });
+  }
+});

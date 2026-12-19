@@ -24,30 +24,6 @@ function Switch({ checked, label, hint, onChange }) {
   );
 }
 
-function GuideSpacing({ value, onChange }) {
-  return (
-    <label className="studio-window-row">
-      <span>Guide spacing (px)</span>
-      <input
-        key={value}
-        aria-label="Guide spacing"
-        type="number"
-        min="8"
-        max="512"
-        step="any"
-        defaultValue={value}
-        onBlur={event => {
-          const gridSpacing = event.target.valueAsNumber;
-          const valid = Number.isFinite(gridSpacing) && gridSpacing >= 8 && gridSpacing <= 512;
-          if (valid) onChange(gridSpacing);
-          else event.target.value = value;
-        }}
-        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
-      />
-    </label>
-  );
-}
-
 function ElementGap({ gap, onChange }) {
   return (
     <>
@@ -84,10 +60,10 @@ function CanvasSettings({ preferences, onChange, canvasGuides }) {
         <p>Guides and snapping while you arrange a scape. Only on this device.</p>
       </header>
       <Switch
-        checked={preferences.shortcutSnap}
-        label="Snap to guides"
-        hint="Hold Alt while dragging to skip it once."
-        onChange={shortcutSnap => onChange({ shortcutSnap })}
+        checked={preferences.snap}
+        label="Snap"
+        hint="Works line up with the canvas, each other and the guides when you show them. Hold Alt to skip it once."
+        onChange={snap => onChange({ snap })}
       />
       {canvasGuides && <>
         <div className="studio-window-row">
@@ -124,13 +100,6 @@ function CanvasSettings({ preferences, onChange, canvasGuides }) {
             </button>
           </span>
         </div>
-        <GuideSpacing value={preferences.gridSpacing} onChange={gridSpacing => onChange({ gridSpacing })} />
-        <Switch
-          checked={preferences.edgeSnap}
-          label="Snap to other elements"
-          hint="Edges line up with the elements nearby."
-          onChange={edgeSnap => onChange({ edgeSnap })}
-        />
         <ElementGap gap={preferences.moduleGap} onChange={moduleGap => onChange({ moduleGap })} />
       </>}
     </section>

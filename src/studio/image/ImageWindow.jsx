@@ -42,11 +42,11 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   // A single selected Image delegates its corner geometry back to Image. The
   // Space still owns selection preview and the shared atomic commit.
   const registeredResizeTarget = useMemo(() => resizeTarget && { ...resizeTarget,
-    resizeCorner: (frame, edge, delta, bypass) => {
+    resizeCorner: (frame, edge, delta, bypass, free) => {
       const next = resizeImageGeometry(frame, frame, edge, delta,
         // Snap against the frame on screen now, as the Image's own resize does.
         (axis, side, value) => latest.current.placement.edge(axis, side, value, latest.current.currentPosition, bypass),
-        latest.current.areaBounds, resizeTarget);
+        latest.current.areaBounds, resizeTarget, !free);
       return { ...next.position, ...next.size };
     },
   }, [resizeTarget]);
@@ -99,8 +99,8 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
     const snapped = placementModule ? snapMovement(projected, [node.current], camera.scale, bypass) : projected;
     return clampSpacePosition(imageWindowPosition(snapped, camera, offset), { width, height }, areaBounds);
   };
-  const resizeTo = (start, edge, delta, bypass) => resizeImageGeometry(start.position, start.size, edge, delta,
-    (axis, side, value) => placement.edge(axis, side, value, currentPosition, bypass), areaBounds, resizeTarget);
+  const resizeTo = (start, edge, delta, bypass, free) => resizeImageGeometry(start.position, start.size, edge, delta,
+    (axis, side, value) => placement.edge(axis, side, value, currentPosition, bypass), areaBounds, resizeTarget, !free);
   const move = event => {
     const active = gesture.current;
     if (active?.id !== event.pointerId) return;
@@ -113,7 +113,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
       active.next = { size: active.size, position: placedPosition({ left: active.position.left + dx, top: active.position.top + dy }, event.altKey) };
       setPreview(active.next);
     } else {
-      active.next = resizeTo(active, active.edge, { x: dx, y: dy }, event.altKey);
+      active.next = resizeTo(active, active.edge, { x: dx, y: dy }, event.altKey, event.shiftKey);
       setPreview(active.next);
     }
   };
@@ -123,22 +123,17 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const key = (event, kind, edge) => {
     if (gesture.current || suspended || kind === 'move' && !movable || event.target !== event.currentTarget || !event.key.startsWith('Arrow')) return;
     event.preventDefault(); event.stopPropagation();
-    // With the grid on, a small nudge would snap straight back to the same
-    // line. Step one grid cell instead, as Text and Shape windows do.
-    const gridStep = placementModule && !event.altKey ? placement.step() : 0;
-    const step = gridStep || (event.shiftKey ? 10 : 1) / camera.scale;
-    const resizeStep = gridStep || (event.shiftKey ? 10 : 1);
+    // Arrow keys move exactly one step; snapping would pull them back.
+    const step = event.shiftKey ? 10 : 1;
     const direction = (forward, backward) => event.key === forward ? 1 : event.key === backward ? -1 : 0;
     const x = direction('ArrowRight', 'ArrowLeft'), y = direction('ArrowDown', 'ArrowUp');
-    placement.begin(event);
     if (kind === 'move') {
       const commitMove = onBeginMove();
-      commitMove(placedPosition({ left: position.left + x * step, top: position.top + y * step }, event.altKey));
+      commitMove(placedPosition({ left: position.left + x * step, top: position.top + y * step }, true));
     } else {
-      const next = resizeTo({ position, size }, edge, { x: x * resizeStep, y: y * resizeStep }, event.altKey);
+      const next = resizeTo({ position, size }, edge, { x: x * step, y: y * step }, true, true);
       onResize(next.size, next.position);
     }
-    placement.finish();
   };
   // Round shared edges once, only for painting. The composited 2D surface maps
   // physical pixels to CSS pixels without a second fractional layout rounding.

@@ -76,7 +76,6 @@ test('zoomed grid retains a little hysteresis without sticking through the next 
 });
 
 test('old preferences and malformed gaps normalize without changing grid preference', () => {
-  assert.equal(normalizeSpacePreferences({ shortcutSnap: false }).shortcutSnap, false);
   assert.equal(normalizeSpacePreferences({ moduleGap: -1 }).moduleGap, 0);
-  assert.equal(normalizeSpacePreferences({ edgeSnap: false, moduleGap: 12 }).edgeSnap, false);
+  assert.equal(normalizeSpacePreferences({ snap: false, moduleGap: 12 }).snap, false);
 });

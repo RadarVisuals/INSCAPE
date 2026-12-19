@@ -6,6 +6,7 @@ import { COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionBentoSettings } from './compositionBento.js';
 import { compositionCellResizableSides } from './compositionCellSizing.js';
+import { fitCompositionCanvas } from './compositionBentoGrid.js';
 import { addTextModule } from '../text/textSession.js';
 
 const profile = '0x' + '9'.repeat(40);
@@ -56,4 +57,16 @@ test('only shared sides can be dragged; an outer side explains itself', () => {
   assert.deepEqual(compositionCellResizableSides(scope.getComposition(), bottom), ['n']);
   assert.throws(() => edit('resizeCell', top, 'e', 40, 0), /outer edge/);
   scope.release();
+});
+
+test('fitting the canvas encloses the works exactly and leaves a grid with cells alone', () => {
+  const { scope } = fixture(), grid = scope.getComposition();
+  assert.equal(fitCompositionCanvas(grid), grid);
+  const free = { ...grid, cells: [] }, fitted = fitCompositionCanvas(free);
+  const frames = free.shapes.map(shape => compositionModuleWindow(fitted, shape.id)), { left, top, width, height } = fitted.canvas.area;
+  assert.equal(left, Math.min(...frames.map(r => r.left)));
+  assert.equal(top, Math.min(...frames.map(r => r.top)));
+  assert.equal(left + width, Math.max(...frames.map(r => r.left + r.width)));
+  assert.equal(top + height, Math.max(...frames.map(r => r.top + r.height)));
+  assert.equal(fitCompositionCanvas(fitted), fitted);
 });

@@ -39,7 +39,7 @@ function GridPaint({ record }) {
   </svg>;
 }
 
-function ShapeInstance({ record, records, index, initialPresentation, store, profileAddress, onPresentationChange, onActivate, suspended, windowSnap }) {
+function ShapeInstance({ record, records, index, initialPresentation, store, profileAddress, onPresentationChange, onActivate, suspended }) {
   const [presentation, setPresentation] = useState(() => initialPresentation || createShapePresentation(record.id, index));
   useArtworkOpener(record.id, () => setPresentation(current => ({ ...current, open: true })));
   const [committedFrame, setCommittedFrame] = useState(null), [failure, setFailure] = useState(null);
@@ -164,7 +164,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     </SharedDisplayToolContent>}
     <div className="shape-instance" data-shape-kind={kind} data-cell-owner={cell ? record.id : undefined} data-grid-selected={kind === 'grid' && view.selection?.includes(record.id) || undefined} data-space-select-on-pointer={editable || undefined} data-editable={editable || undefined} data-active={active || undefined}
       onPointerDownCapture={event => editable && event.button === 0 && onActivate?.(record.id)} onFocusCapture={() => editable && onActivate?.(record.id)}>
-      <ShapeArtworkWindow {...{ record, painted, cell, kind, toolbarVisible, editable, canvasHost, index, active, windowSnap, presentation, layout, resizeTarget, committedFrame }}
+      <ShapeArtworkWindow {...{ record, painted, cell, kind, toolbarVisible, editable, canvasHost, index, active, presentation, layout, resizeTarget, committedFrame }}
         controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)} hideOutline={Boolean(cell && cellContext.innerLines)} />
     </div>
   </>;
@@ -172,14 +172,14 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
 
 // Tool sources keep their live generation-bound callbacks; unchanged artwork can
 // retain its window while those controls are refreshed. No custom prop comparison.
-const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, windowSnap, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline }) {
+const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline }) {
   return <>
       {presentation.open && <SpaceWindow label="Shape" title={record.name} className="shape-window" chrome="bevel"
         objectToolbar={toolbarVisible} externalControls={toolbarVisible} cssPixelSurface={Boolean(cell)} subpixelEdges={Boolean(cell && continuousFill)}
         externalControlsHost={toolbarVisible ? canvasHost?.parentElement : null}
         titleContent={toolbarVisible ? <span className="editor-object-toolbar-label" title="Drag to move this shape"><GripVertical aria-hidden="true" /></span> : undefined}
         controls={controls}
-        viewId={record.id} active={active} placementModule={editable && !cell} snapToGrid={editable && !cell && windowSnap} moveFromContent={editable && !cell}
+        viewId={record.id} active={active} placementModule={editable && !cell} moveFromContent={editable && !cell}
         minimumWidth={8} minimumHeight={8} resizableWidth resizable={editable && !cell}
         width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top}
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
@@ -193,9 +193,9 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
   </>;
 });
 
-export default function ShapeWindows({ records, presentations, store, profileAddress, onPresentationChange, onActivate, suspended = false, windowSnap = false }) {
+export default function ShapeWindows({ records, presentations, store, profileAddress, onPresentationChange, onActivate, suspended = false }) {
   return <div className="shape-space" data-space-module="shape">
-    {records.map((record, index) => <ShapeInstance key={`${profileAddress}:${record.id}`} {...{ record, records, index, store, profileAddress, onPresentationChange, onActivate, suspended, windowSnap }}
+    {records.map((record, index) => <ShapeInstance key={`${profileAddress}:${record.id}`} {...{ record, records, index, store, profileAddress, onPresentationChange, onActivate, suspended }}
       initialPresentation={presentations?.find(item => item.id === record.id)} />)}
   </div>;
 }

@@ -347,10 +347,9 @@ export function SpaceSession({
             >
               <SpacePlacement
                 hostRef={workspaceRef}
-                enabled={spacePreferences.edgeSnap && !previewing}
+                enabled={spacePreferences.snap && !previewing}
                 editable={!previewing}
-                gridEnabled={spacePreferences.shortcutSnap && !previewing}
-                gridSpacing={spacePreferences.gridSpacing}
+                guides={spacePreferences.gridMode !== 'NONE'}
                 gap={spacePreferences.moduleGap}
               >
                 <main
@@ -388,8 +387,7 @@ export function SpaceSession({
                 >
                   <SpaceViewControls
                     bentoLibrary={{ ...library, libraryData: pickerLibraryData }}
-                    gridSnap={spacePreferences.shortcutSnap}
-                    gridSpacing={spacePreferences.gridSpacing}
+                    snap={spacePreferences.snap}
                     bentoLibraryPreferences={editorPreferences.section('library')}
                     flushBentoLayout={layoutPersistence.flush}
                     onOpenInspector={() => changeTool({ type: 'open', tab: 'Inspector' })}
@@ -495,7 +493,6 @@ export function SpaceSession({
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                   />
                   <SpaceAlignmentGrid
-                    spacing={spacePreferences.gridSpacing}
                     color={spacePreferences.gridColor || pageGridInk(canvasColor(spaceController.draft))}
                     mode={spacePreferences.gridMode}
                   />

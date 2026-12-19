@@ -5,7 +5,7 @@ import { applyCompositionStarter } from './compositionStarters.js';
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
-import { resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
+import { fitCompositionCanvas, resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
@@ -275,7 +275,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
-        fitFormat: value => fitBentoFormat(value, documentId), resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
+        fitFormat: value => fitBentoFormat(value, documentId), fitCanvas: fitCompositionCanvas, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
         swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
         addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
         fitText: (value, cellId, id, enabled) => {
@@ -292,7 +292,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
-      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
+      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',

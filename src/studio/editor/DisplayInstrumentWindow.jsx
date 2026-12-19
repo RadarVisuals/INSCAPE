@@ -9,13 +9,13 @@ import { spaceViewStyle } from '../../canvas/spaceViewScale.js';
 import { spacePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import EditorDetachedWindow from './EditorDetachedWindow.jsx';
-import { snapSpaceCoordinate, SPACE_GRID_STEP } from './spaceGrid.js';
+import { SPACE_GRID_STEP } from './spaceGrid.js';
 import { clampSpacePosition } from './spaceGeometry.js';
 import { clampEditorWindowPosition, resizeSpaceWindow, paintSpaceResizeControls, spaceResizeControl, SPACE_RESIZE_EDGES } from './editorWindowGeometry.js';
 
 // The host owns gestures and temporary geometry. A module's resize target owns
 // validation and persistence; companion tools retain only their screen layout.
-export function SpaceWindow({ avoidControls, children, background, compact, chrome, className = '', label, controls, title, titleContent, objectToolbar = false, width = 320, resizable = true, resizableWidth = false, initialHeight = 420, minimumHeight = 180, minimumWidth = 240, initialX = 18, initialY = 72, fitContent = false, fitContentFromTop = false, onLayoutChange, snapToGrid = false, placementModule = false, viewId, active, surfaceStyle, surfacePreviewFrame, resizeTarget, committedFrame, externalControls = false, frameControls, controlsGap = 28, cssPixelSurface = false, subpixelEdges = false, externalControlsHost: controlsHost, externalControlsClassName = '', moveFromContent = false, registerView = true, screenSized = false, preserveAuthoredLayout = false, onLayoutCommit, viewportBottom, viewportInsets }) {
+export function SpaceWindow({ avoidControls, children, background, compact, chrome, className = '', label, controls, title, titleContent, objectToolbar = false, width = 320, resizable = true, resizableWidth = false, initialHeight = 420, minimumHeight = 180, minimumWidth = 240, initialX = 18, initialY = 72, fitContent = false, fitContentFromTop = false, onLayoutChange, placementModule = false, viewId, active, surfaceStyle, surfacePreviewFrame, resizeTarget, committedFrame, externalControls = false, frameControls, controlsGap = 28, cssPixelSurface = false, subpixelEdges = false, externalControlsHost: controlsHost, externalControlsClassName = '', moveFromContent = false, registerView = true, screenSized = false, preserveAuthoredLayout = false, onLayoutCommit, viewportBottom, viewportInsets }) {
   const { editingBounds: areaBounds, area, showOutside, canvasHost } = useCanvasArea();
   const view = useSpaceHostView();
   // A hidden artwork's toolbar belongs with its inert window, outside the portal.
@@ -245,10 +245,7 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
       setFrame({ ...frame, left: next.left, top: next.top, height: next.height });
   }, [avoidControls, viewId, compact, bounds.left, bounds.top, bounds.right, bounds.bottom, minimumHeight, frame]);
   const positionFor = (candidate, altKey) => {
-    const snapping = snapToGrid && !altKey;
-    const placed = placement.position(candidate, current, {
-      left: snapSpaceCoordinate(candidate.left, snapping), top: snapSpaceCoordinate(candidate.top, snapping),
-    }, altKey);
+    const placed = placement.position(candidate, current, altKey);
     if (viewId) return { ...base, ...clampSpacePosition(placed, anchored ? { width: base.width / camera.scale, height: base.height / camera.scale } : base, areaBounds) };
     const size = contentFromTop ? { ...base, height: Math.min(base.height, minimumHeight) } : base;
     const position = clampEditorWindowPosition({ x: placed.left, y: placed.top }, size,
@@ -266,8 +263,7 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
     // Snapping converts between Space and screen with the frame that is on
     // screen now. The gesture's start frame would shift the grid once the
     // moving left or top edge has left its starting position.
-    const snap = (axis, side, value) => placement.edge(axis, side, value, current, altKey)
-      ?? snapSpaceCoordinate(value, snapToGrid && !altKey);
+    const snap = (axis, side, value) => placement.edge(axis, side, value, current, altKey) ?? Math.round(value);
     const next = resize(start, edge, delta, minimum, bounds, resizeTarget?.constrainFrame ? undefined : snap);
     if (preserveAuthoredLayout) {
       if (!delta.x) { next.left = frame.left; next.width = frame.width; }
@@ -297,14 +293,14 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
   };
   const key = (event, edge) => {
     if (camera.presented || event.target !== event.currentTarget || !event.key.startsWith('Arrow')) return;
-    event.preventDefault(); event.stopPropagation(); placement.begin(event);
+    event.preventDefault(); event.stopPropagation();
     const step = edge && resizeTarget?.resizeStep ? resizeTarget.resizeStep * (event.shiftKey ? 10 : 1)
-      : snapToGrid && !event.altKey ? placement.step() || SPACE_GRID_STEP : event.shiftKey ? SPACE_GRID_STEP : 8;
+      : placementModule ? event.shiftKey ? 10 : 1 : event.shiftKey ? SPACE_GRID_STEP : 8;
     const delta = { x: event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0,
       y: event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0 };
-    if (edge) commitResize(resizeTo(base, edge, anchored ? { x: delta.x / camera.scale, y: delta.y / camera.scale } : delta, event.altKey));
-    else { const next = positionFor({ left: base.left + delta.x, top: base.top + delta.y }, event.altKey); if (onLayoutCommit?.(next) !== false) setFrame(next); }
-    placement.finish();
+    // Arrow keys move exactly one step; snapping would pull them back.
+    if (edge) commitResize(resizeTo(base, edge, anchored ? { x: delta.x / camera.scale, y: delta.y / camera.scale } : delta, true));
+    else { const next = positionFor({ left: base.left + delta.x, top: base.top + delta.y }, true); if (onLayoutCommit?.(next) !== false) setFrame(next); }
   };
   const pointerProps = { onPointerMove: move, onPointerUp: () => finish(), onPointerCancel: () => finish(true), onLostPointerCapture: () => finish(true) };
   return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} spacePan={transformed && !anchored}

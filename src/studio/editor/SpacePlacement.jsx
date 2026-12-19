@@ -2,14 +2,15 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'rea
 import { moduleEdgeMatch, modulePositionMatch } from './spaceEdgeSnap.js';
 import SpaceSnapGuides from './SpaceSnapGuides.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
+import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSpaceView, spaceModuleTransform } from './SpaceViewContext.js';
 import { scaleSpaceRectangle, spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
-import { resolveSpaceGrid, spaceGridMatch, limitSpaceEdge } from './spacePatchSnap.js';
+import { resolveSpaceGrid, spaceGridMatch } from './spacePatchSnap.js';
 const Placement = createContext(null);
 function activeGrid(host, point, nodes, alt = false) {
   const options = host.options.current;
-  if (!options.editable || !options.gridEnabled || alt) return null;
+  if (!options.editable || !options.enabled || alt) return null;
   const origin = options.hostRef?.current?.getBoundingClientRect();
   const content = options.view.store?.getSnapshot() || options.view.groupContent;
   const patches = (content?.shapes || []).filter(record => record.kind === 'grid' && record.grid.snap !== false).flatMap(record => {
@@ -20,8 +21,9 @@ function activeGrid(host, point, nodes, alt = false) {
     return [{ ...rect, id: record.id, patch: true, cellSize: record.grid.spacing,
       step: record.grid.spacing * spaceModuleTransform(options.view, record.id).scale }];
   });
-  const fallback = { id: 'space', left: (origin?.left || 0) + options.offset.x,
-    top: (origin?.top || 0) + options.offset.y, step: options.gridSpacing * options.scale };
+  // The guides attract only while they are visible.
+  const fallback = options.guides ? { id: 'space', left: (origin?.left || 0) + options.offset.x,
+    top: (origin?.top || 0) + options.offset.y, step: SPACE_GRID_STEP * options.scale } : null;
   return resolveSpaceGrid(point, patches, fallback, host.active?.matches.x?.gridId || host.active?.matches.y?.gridId);
 }
 const rectangle = nodes => {
@@ -44,24 +46,31 @@ const exactRectangle = (host, node) => {
 };
 const movementRectangle = (host, nodes) => spaceSelectionBounds(nodes.filter(node => node?.isConnected)
   .map(node => exactRectangle(host, node) || node.getBoundingClientRect()));
-const targets = (host, excluded) => [...(host?.entries.values() || [])].map(ref => ref.current)
-  .filter(node => node?.isConnected && !excluded.includes(node) && !node.hasAttribute('data-canvas-group-hidden')).map(node => ({ id: node, ...(exactRectangle(host, node) || rectangle([node])) }));
+const canvasTarget = ({ area, scale, offset, hostRef }) => ({ id: hostRef?.current,
+  left: area.left * scale + offset.x, top: area.top * scale + offset.y, width: area.width * scale, height: area.height * scale });
+// What a work lines up with: the canvas and every other work.
+const targets = (host, excluded) => host ? [canvasTarget(host.options.current), ...[...host.entries.values()].map(ref => ref.current)
+  .filter(node => node?.isConnected && !excluded.includes(node) && !node.hasAttribute('data-canvas-group-hidden')).map(node => ({ id: node, ...(exactRectangle(host, node) || rectangle([node])) }))] : [];
 function positionMatch(host, rect, nodes, scale, bypass, edges = true) {
-  if (bypass) { host?.clearMatches(); return rect; }
   if (!host) return rect;
+  // Where nothing attracts it, a work still lands on a whole canvas pixel.
+  const { offset } = host.options.current;
+  const whole = { ...rect, left: Math.round((rect.left - offset.x) / scale) * scale + offset.x,
+    top: Math.round((rect.top - offset.y) / scale) * scale + offset.y };
+  if (bypass) { host.clearMatches(); return whole; }
   const previous = host.active?.matches || {};
-  const result = host.options.current.gridEnabled && host.options.current.enabled && edges
+  const result = host.options.current.enabled && edges
     ? modulePositionMatch(rect, targets(host, nodes), host.options.current.gap * scale, previous) : { position: {}, matches: {} };
   const grid = activeGrid(host, { x: rect.left, y: rect.top }, nodes, bypass);
   for (const [axis, side] of [['x', 'left'], ['y', 'top']]) {
-    if (grid?.patch || !limitSpaceEdge(result.matches[axis], grid)) {
+    if (grid?.patch || !result.matches[axis]) {
       delete result.matches[axis]; delete result.position[side];
       const match = spaceGridMatch(grid, axis, side, rect[side], previous[axis]);
       if (match) { result.position[side] = match.value; result.matches[axis] = match; }
     }
   }
   host.report(nodes, { x: result.matches.x || null, y: result.matches.y || null });
-  return { ...rect, ...result.position };
+  return { ...whole, ...result.position };
 }
 // Group and zoomed-window movement is already in screen coordinates. Reuse
 // the same registered targets and preference owner as ordinary window snapping.
@@ -70,10 +79,6 @@ export function useSpaceMovementSnap() {
   const snap = (rect, excluded, scale, bypass) => positionMatch(host, rect, excluded, scale, bypass);
   snap.begin = (event, nodes) => host?.begin(event, nodes);
   snap.finish = () => host?.clear();
-  snap.step = nodes => {
-    const rect = host && movementRectangle(host, nodes);
-    return rect ? activeGrid(host, { x: rect.left, y: rect.top }, nodes)?.step || 1 : 1;
-  };
   snap.rectangle = nodes => movementRectangle(host, nodes);
   // Snap the moving outer edges of a proportional selection. One match chooses
   // one factor for every member; selected modules never become snap targets.
@@ -87,7 +92,7 @@ export function useSpaceMovementSnap() {
     const others = targets(host, nodes), matches = [];
     for (const [axis, side] of [['x', corner.includes('w') ? 'left' : 'right'], ['y', corner.includes('n') ? 'top' : 'bottom']]) {
       const value = edgeValue(candidate, side);
-      const module = options.gridEnabled && options.enabled && !gridSource?.patch ? limitSpaceEdge(moduleEdgeMatch(candidate, others, axis, side, value, options.gap * scale, previous[axis]), gridSource) : null;
+      const module = options.enabled && !gridSource?.patch ? moduleEdgeMatch(candidate, others, axis, side, value, options.gap * scale, previous[axis]) : null;
       const grid = spaceGridMatch(gridSource, axis, side, value, previous[axis]);
       for (const match of [module, grid].filter(Boolean)) {
         const next = (match.value - anchor[axis]) / (edgeValue(rectangle, side) - anchor[axis]);
@@ -111,11 +116,11 @@ export function useSpaceMovementSnap() {
   };
   return snap;
 }
-export function SpacePlacement({ children, enabled, gap, editable = true, gridEnabled = false, gridSpacing = SPACE_GRID_STEP, hostRef }) {
-  const { offset } = useSpaceCamera();
+export function SpacePlacement({ children, enabled, gap, editable = true, guides = false, hostRef }) {
+  const { offset } = useSpaceCamera(), { area } = useCanvasArea();
   const view = useSpaceView(), { scale } = view;
-  const entries = useRef(new Map()), options = useRef({ editable, enabled, gap, gridEnabled, gridSpacing, hostRef });
-  options.current = { editable, enabled, gap, gridEnabled, gridSpacing, hostRef, offset, scale, view };
+  const entries = useRef(new Map()), options = useRef(null);
+  options.current = { area, editable, enabled, gap, guides, hostRef, offset, scale, view };
   const host = useMemo(() => {
     const listeners = new Set();
     const state = { entries: entries.current, geometry: new Map(), options, active: null, frame: null, guides: [],
@@ -160,7 +165,7 @@ export function SpacePlacement({ children, enabled, gap, editable = true, gridEn
     };
     return state;
   }, []);
-  useLayoutEffect(() => { host.clear(); }, [host, enabled, gap, gridEnabled, gridSpacing, scale, offset]);
+  useLayoutEffect(() => { host.clear(); }, [host, enabled, gap, guides, scale, offset]);
   useLayoutEffect(() => {
     const finish = event => {
       if (event.type === 'blur' && event.target !== globalThis) return;
@@ -204,26 +209,21 @@ export function useSpacePlacement(node, enabled = true, scale = 1, register = tr
     const screenValue = value * scale + delta;
     const grid = activeGrid(host, { x: axis === 'x' ? screenValue : bounds.left,
       y: axis === 'y' ? screenValue : bounds.top }, [node.current], bypass);
-    const match = (!grid?.patch && host.options.current.gridEnabled && host.options.current.enabled && register && edges
-      ? limitSpaceEdge(moduleEdgeMatch(bounds, targets(host, [node.current]), axis, side, screenValue, host.options.current.gap * scale, previous), grid) : null)
+    const match = (!grid?.patch && host.options.current.enabled && register && edges
+      ? moduleEdgeMatch(bounds, targets(host, [node.current]), axis, side, screenValue, host.options.current.gap * scale, previous) : null)
       || spaceGridMatch(grid, axis, side, screenValue, previous);
     host.report([node.current], { [axis]: match });
     return match ? { ...match, value: (match.value - delta) / scale } : null;
   };
   return {
-    step: () => {
-      const rect = host && exactRectangle(host, node.current);
-      return rect ? (activeGrid(host, { x: rect.left, y: rect.top }, [node.current])?.step || 0) / scale : 0;
-    },
     begin: event => { if (enabled) host?.begin(event, [node.current]); },
     finish: () => { if (host?.active?.nodes.includes(node.current)) host.clear(); },
-    position(candidate, current, fallback, bypass) {
+    position(candidate, current, bypass) {
       const bounds = exactRectangle(host, node.current) || node.current?.getBoundingClientRect();
-      if (!host || !enabled || !bounds) return fallback;
-      if (bypass) { host.clearMatches(); return fallback; }
+      if (!host || !enabled || !bounds) return candidate;
       const dx = bounds.left - current.left * scale, dy = bounds.top - current.top * scale;
       const match = positionMatch(host, { left: candidate.left * scale + dx, top: candidate.top * scale + dy, width: bounds.width, height: bounds.height }, [node.current], scale, bypass, register);
-      return { left: match.left === undefined ? fallback.left : (match.left - dx) / scale, top: match.top === undefined ? fallback.top : (match.top - dy) / scale };
+      return { left: (match.left - dx) / scale, top: (match.top - dy) / scale };
     },
     edgeMatch,
     edge: (...args) => edgeMatch(...args)?.value ?? null,

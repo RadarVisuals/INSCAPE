@@ -72,11 +72,16 @@
 .composition-bento-frame-name {
   position: absolute;
   display: flex;
+  gap: 6px;
+  transform: translateY(calc(-100% - 6px));
+}
+.composition-bento-frame-button {
+  display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 24px;
-  transform: translateY(calc(-100% - 6px));
-  padding: 0 8px;
+  min-height: 28px;
+  padding: 0 10px;
+  white-space: nowrap;
   border: 1px solid color-mix(in srgb, var(--page-ink, var(--editor-ink)) 40%, transparent);
   border-radius: 6px;
   background: var(--page-ground, var(--editor-panel));
@@ -85,10 +90,10 @@
   cursor: pointer;
   pointer-events: auto;
 }
-.composition-bento-frame-name svg { width: 14px; height: 14px; }
-.composition-bento-frame-name:hover { border-color: var(--page-ink, var(--editor-ink)); }
-.composition-bento-frame-name:focus-visible { outline: 2px solid var(--page-ink, var(--editor-ink)); outline-offset: 2px; }
-.composition-bento-frame-name[data-selected] { background: var(--page-ink, var(--editor-ink)); color: var(--page-ground, var(--editor-panel)); }
+.composition-bento-frame-button svg { width: 14px; height: 14px; }
+.composition-bento-frame-button:hover { border-color: var(--page-ink, var(--editor-ink)); }
+.composition-bento-frame-button:focus-visible { outline: 2px solid var(--page-ink, var(--editor-ink)); outline-offset: 2px; }
+.composition-bento-frame-button[data-selected] { background: var(--page-ink, var(--editor-ink)); color: var(--page-ground, var(--editor-panel)); }
 .composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--page-ink, var(--editor-accent)); pointer-events: none; }
 /* The page colour fills the workspace, so the size sits on a small panel label. */
 .composition-bento-dimensions {

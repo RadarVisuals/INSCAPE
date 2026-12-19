@@ -6,10 +6,8 @@ import { createLocalPreferencesStore } from './localPreferencesStore.js';
 export const DEFAULT_SPACE_PREFERENCES = Object.freeze({
   compositionLocked: false,
   gridColor: null,
-  gridSpacing: 24,
   gridMode: 'NONE',
-  shortcutSnap: true,
-  edgeSnap: true,
+  snap: true,
   moduleGap: 0,
   galleryCardSize: 2,
 });
@@ -25,13 +23,11 @@ export function normalizeSpacePreferences(value) {
   const source = value && typeof value === 'object' ? value : {};
   return Object.freeze({
     galleryCardSize: [1, 2, 3].includes(source.galleryCardSize) ? source.galleryCardSize : 2,
-    edgeSnap: typeof source.edgeSnap === 'boolean' ? source.edgeSnap : true,
+    snap: typeof source.snap === 'boolean' ? source.snap : true,
     moduleGap: Number.isFinite(source.moduleGap) && source.moduleGap >= 0 && source.moduleGap <= 128 ? source.moduleGap : 0,
     compositionLocked: typeof source.compositionLocked === 'boolean' ? source.compositionLocked : false,
-    gridSpacing: Number.isFinite(source.gridSpacing) && source.gridSpacing >= 8 && source.gridSpacing <= 512 ? source.gridSpacing : 24,
     gridColor: validHexColor(source.gridColor) ? source.gridColor.toLowerCase() : null,
     gridMode: STUDIO_GUIDE_MODES.includes(source.gridMode) ? source.gridMode : DEFAULT_SPACE_PREFERENCES.gridMode,
-    shortcutSnap: typeof source.shortcutSnap === 'boolean' ? source.shortcutSnap : DEFAULT_SPACE_PREFERENCES.shortcutSnap,
   });
 }
 

@@ -21,8 +21,3 @@ export function spaceGridMatch(grid, axis, side, value, previous) {
     gridId: grid.id, step: grid.step, origin,
     ...(grid.patch ? { patch: grid, cellSize: grid.cellSize } : {}) };
 }
-
-// Edge attraction must not cover several grid cells when zoomed out.
-export function limitSpaceEdge(match, grid) {
-  return match && (!grid || match.distance <= Math.min(10, grid.step * .35)) ? match : null;
-}

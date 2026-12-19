@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveSpaceGrid, spaceGridMatch, limitSpaceEdge } from './spacePatchSnap.js';
+import { resolveSpaceGrid, spaceGridMatch } from './spacePatchSnap.js';
 import { marqueeContains } from './spaceGrid.js';
 import { cameraPointCamera } from '../../canvas/spaceNavigation.js';
 
@@ -29,7 +29,6 @@ test('retention cannot keep a line from a different patch, spacing or origin', (
   assert.equal(spaceGridMatch({ ...grid, id: 'b', left: 9 }, 'x', 'left', 23, previous).value, 19);
   assert.equal(spaceGridMatch({ ...grid, step: 5 }, 'x', 'left', 23, previous).value, 22);
   assert.equal(spaceGridMatch({ ...grid, left: 9 }, 'x', 'left', 23, previous).value, 19);
-  assert.equal(limitSpaceEdge({ distance: 5 }, { step: 6 }), null);
 });
 test('marquee encloses small items without capturing an intersecting background of any module type', () => {
   const area = { left: 100, top: 100, width: 300, height: 200 };

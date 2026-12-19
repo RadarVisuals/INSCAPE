@@ -27,7 +27,7 @@ const ArticleEditor = lazy(() => import('./ArticleEditor.jsx'));
 const textValue = record => record;
 const saveText = (store, scope, expected, next, options) => saveTextModuleResult(store, scope.profile, expected, next, options);
 
-const TextInstance = memo(function TextInstance({ record, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, suspended, active, activateModule, toolsOpen, setToolsOpen, savedLayout, windowSnap, onViewChange, initiallyOpenId, canDuplicate }) {
+const TextInstance = memo(function TextInstance({ record, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, suspended, active, activateModule, toolsOpen, setToolsOpen, savedLayout, onViewChange, initiallyOpenId, canDuplicate }) {
   const onActivate = useCallback(() => activateModule(record.id), [activateModule, record.id]);
   const { canvasHost } = useCanvasArea();
   const spaceView = useSpaceHostView();
@@ -149,7 +149,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     color: colorTools(colourTarget) });
   return <div className="text-windows" hidden={suspended} data-space-module="text" data-text-id={record.id} data-text-tools-open={settings || undefined}
     style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={onActivate} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}>
-    {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{cell && 'Text'}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active} snapToGrid={Boolean(store) && windowSnap}
+    {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{cell && 'Text'}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active}
       frameControls={store && !cell && active && !editBlocked && !failed && <TextPaddingHandles article={baseArticle}
         frame={textFrame} preview={article.appearance?.padding} onPreview={setPaddingPreview}
         onCommit={padding => changeArticle({ ...baseArticle, appearance: { ...textAppearance(baseArticle), padding } })} />}
@@ -197,12 +197,12 @@ function IsolatedTextWindows(props) {
     <TextInstances {...props} />
   </SharedTextToolsProvider>;
 }
-function TextInstances({ records, presentations, store, profileAddress, registerTarget, onPresentationChange, suspended = false, windowSnap = false, onViewChange, initiallyOpenId }) {
+function TextInstances({ records, presentations, store, profileAddress, registerTarget, onPresentationChange, suspended = false, onViewChange, initiallyOpenId }) {
   const tools = useSharedTextTools();
   const [active, setActive] = useState(null);
   const draft = store?.getSnapshot();
   const activeId = tools ? tools.activeModuleId : active;
-  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended, windowSnap }}
+  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
     canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.canvas} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
     initiallyOpenId={initiallyOpenId} onViewChange={onViewChange} initialPresentation={presentations?.find(p => p.id === record.id)} active={activeId === record.id} />);
 }

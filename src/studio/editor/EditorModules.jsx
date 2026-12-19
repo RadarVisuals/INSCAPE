@@ -60,7 +60,6 @@ export default function EditorModules({
             presentations={modulePresentations('shapes')}
             onPresentationChange={registerShapePresentation}
             onActivate={selectionState.focusModule}
-            windowSnap={spacePreferences.shortcutSnap}
             suspended={suspended}
           />
         </Suspense>
@@ -88,7 +87,6 @@ export default function EditorModules({
             records={draft.texts}
             store={store}
             profileAddress={profileAddress}
-            windowSnap={spacePreferences.shortcutSnap}
             presentations={modulePresentations('texts')}
             onPresentationChange={registerTextPresentation}
             registerTarget={registerModuleAssetTarget}

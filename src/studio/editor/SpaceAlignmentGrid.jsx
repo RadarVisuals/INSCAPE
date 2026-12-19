@@ -7,10 +7,10 @@ import { SPACE_GRID_STEP } from './spaceGrid.js';
 import { projectSpaceBounds } from './spaceGeometry.js';
 import { spacePaintGeometry } from '../../canvas/spacePaintGeometry.js';
 
-export default function SpaceAlignmentGrid({ color, mode, spacing = SPACE_GRID_STEP }) {
+export default function SpaceAlignmentGrid({ color, mode }) {
   const { offset, subscribeCameraPaint } = useSpaceCamera();
   const { scale } = useSpaceView();
-  return <SpaceGridPattern cellSize={spacing} color={color} mode={mode} offset={offset} scale={scale} subscribeCameraPaint={subscribeCameraPaint} />;
+  return <SpaceGridPattern color={color} mode={mode} offset={offset} scale={scale} subscribeCameraPaint={subscribeCameraPaint} />;
 }
 
 export function SpaceGridPattern({ color, mode, offset, scale, subscribeCameraPaint, cellSize = SPACE_GRID_STEP }) {

@@ -1,4 +1,4 @@
-import { canvasArea, resizeCanvasArea } from '../saving/domain/canvasArea.js';
+import { canvasArea, fitCanvasArea, resizeCanvasArea } from '../saving/domain/canvasArea.js';
 import { compositionBentoSettings, compositionCellFrames, applyCompositionBentoFrames, scaleCompositionBento } from './compositionBento.js';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
@@ -9,6 +9,19 @@ export function resizeCompositionBentoFrame(value, edge, dx, dy) {
     throw new Error('Choose a Grid frame edge.');
   const { padding, gap } = compositionBentoSettings(value);
   return scaleCompositionBento(value, resizeCanvasArea(canvasArea(value.canvas), edge, { x: dx, y: dy }), padding, gap);
+}
+// The works a scape shows, where they lie on the canvas.
+export const scapeWorkFrames = value => [...value.imageModules, ...value.texts, ...value.shapes]
+  .map(item => compositionModuleWindow(value, item.id)).filter(Boolean);
+// The canvas that exactly encloses those works; null when there is nothing to fit.
+export function fittedCanvasArea(value) {
+  if (value.cells.length) return null;
+  const area = canvasArea(value.canvas), fitted = fitCanvasArea(scapeWorkFrames(value));
+  return fitted && Object.keys(fitted).some(key => fitted[key] !== area[key]) ? fitted : null;
+}
+export function fitCompositionCanvas(value) {
+  const area = fittedCanvasArea(value);
+  return area ? { ...value, canvas: { ...value.canvas, area } } : value;
 }
 // Two cells trade places; their contents travel with them.
 export function swapCompositionBentoCells(value, id, other) {

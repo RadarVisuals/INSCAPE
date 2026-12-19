@@ -351,7 +351,7 @@ export interface ResizeTargetCapabilities {
   maximumScale?: number;
   groupScaleLimits?: { minimum: number; maximum: number };
   resizeStep?: number;
-  resizeCorner?: (frame: Frame, corner: ResizeCorner, delta: Vector, bypass: boolean) => Frame;
+  resizeCorner?: (frame: Frame, corner: ResizeCorner, delta: Vector, bypass: boolean, free: boolean) => Frame;
   constrainFrame?: (frame: Frame, options: { edge: ResizeCorner; bounds: SpaceBounds }) => Frame;
 }
 export type SpaceResizeTarget = ResizeTargetCapabilities &

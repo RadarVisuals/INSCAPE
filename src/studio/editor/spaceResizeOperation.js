@@ -7,7 +7,7 @@ import {
 /** @typedef {import('../../types/studio.js').AuthoredResizeTarget} AuthoredResizeTarget */
 /** @typedef {AuthoredResizeTarget & {resizeCorner: NonNullable<AuthoredResizeTarget['resizeCorner']>}} CornerResizeTarget */
 /** @typedef {{commit(): boolean} & (
- * {applyDelta(delta: Vector, bypass: boolean): void, step: number, apply?: never} |
+ * {applyDelta(delta: Vector, bypass: boolean, free: boolean): void, step: number, apply?: never} |
  * {apply(requested: number, bypass: boolean): void, applyDelta?: never, step?: never}
  * )} ResizeAction */
 
@@ -71,9 +71,9 @@ export function createSpaceResizeOperation({
     /** @type {Frame | null} */ let next = null;
     resize = {
       step: editor.resizeStep ?? 1,
-      applyDelta(delta, bypass) {
+      applyDelta(delta, bypass, free) {
         next = editor.resizeCorner(original, corner,
-          { x: delta.x / geometry.scale, y: delta.y / geometry.scale }, bypass);
+          { x: delta.x / geometry.scale, y: delta.y / geometry.scale }, bypass, free);
         setTransforms({ ...transforms, [id]: { ...identitySpaceTransform, frame: next } });
       },
       commit() {
@@ -148,9 +148,9 @@ export function createSpaceResizeOperation({
   }
   return {
     ids, nodes, mode: authored ? 'authored' : 'visitor', beforeTransforms: transforms, valid,
-    preview(delta, bypass = false) {
+    preview(delta, bypass = false, free = false) {
       if (!valid()) return false;
-      if (resize.applyDelta) resize.applyDelta(delta, bypass);
+      if (resize.applyDelta) resize.applyDelta(delta, bypass, free);
       else resize.apply(proportionalCornerResize(vector, delta).factor, bypass);
       return true;
     },
@@ -159,7 +159,7 @@ export function createSpaceResizeOperation({
       if (resize.applyDelta) {
         const step = resize.step * (shift ? 10 : 1) * geometry.scale;
         resize.applyDelta({ x: key === 'ArrowRight' ? step : key === 'ArrowLeft' ? -step : 0,
-          y: key === 'ArrowDown' ? step : key === 'ArrowUp' ? -step : 0 }, bypass);
+          y: key === 'ArrowDown' ? step : key === 'ArrowUp' ? -step : 0 }, bypass, true);
       } else {
         const direction = ['ArrowUp', 'ArrowRight'].includes(key) ? 1 : -1;
         const nextScale = authored ? maximumScale * (1 + direction * (shift ? 0.25 : 0.1))
