@@ -4,6 +4,7 @@ import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplica
 import { applyCompositionStarter } from './compositionStarters.js';
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
+import { fitBentoFormat } from './bentoFormats.js';
 import { resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
@@ -51,6 +52,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const profile = underlying.getProfileAddress();
   let snapshot, released = false, editingCell = null, commitFailure = null;
   let slidePositions = {}, pendingPage = null;
+  // With its first cell a free canvas becomes a grid, and a grid has a fixed format.
+  const startGrid = (before, after) => before.cells.length ? after : fitBentoFormat(after, documentId);
   const guards = new Set(), listeners = new Set();
   const current = () => !released && underlying.isCurrent();
   const writable = () => current() && underlying.hasWriteAccess();
@@ -271,7 +274,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
-      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: drawCompositionBentoCell, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
+      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
+        fitFormat: value => fitBentoFormat(value, documentId), resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
         swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
         addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
         fitText: (value, cellId, id, enabled) => {
@@ -288,7 +292,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
-      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
+      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', resizeFrame: 'Resize Grid frame', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
@@ -305,7 +309,9 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         if (value.cells.some(cell => cell.id === id)) return value;
         if (value.cells.some(cell => cell.members.includes(id))) throw new Error('Remove this shape from its cell before turning it into a cell.');
         if (value.cells.length >= COMPOSITION_CELL_LIMIT) throw new Error(`A scape supports up to ${COMPOSITION_CELL_LIMIT} new cells.`);
-        return { ...value, cells: [...value.cells, { id, members: [], mobile: { columns: 2, height: Math.round(Math.max(80, Math.min(1200, compositionModuleWindow(value, id).height))) } }] };
+        const height = Math.round(Math.max(80, Math.min(1200, compositionModuleWindow(value, id).height)));
+        const cell = { id, members: [], mobile: { columns: 2, height } };
+        return startGrid(value, { ...value, cells: [...value.cells, cell] });
       }, 'Turn rectangle into cell', presentation);
       return id;
     },

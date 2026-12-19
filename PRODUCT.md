@@ -70,6 +70,8 @@ assets from your library:
 - *Shape*: colour areas
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
+- *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
+  Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Pages*: a grid scape can have several pages, like slides in a deck. Each
   page has its own cells; size, margins, colours and font are shared. Visitors
   turn the pages one by one; on a phone the Profile page shows them below each other

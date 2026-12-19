@@ -8,6 +8,7 @@ import CommittedColourControls, { CommittedOpacityControl } from '../colour/Comm
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
+import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
 import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
 
 // A small picture of a ready-made start: its page colour and its tiles.
@@ -88,17 +89,28 @@ function RangeField({ label, numberLabel, value, max, commit = false, preview, o
       title={title} preview={preview} onChange={onChange} />
   </div></FieldRow>;
 }
-const FORMATS = [['Landscape', 1920, 1080], ['Square', 1600, 1600], ['Portrait', 1080, 1920]];
-function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled, grid }) {
-  const format = FORMATS.find(([_, width, height]) => settings.width === width && settings.height === height)?.[0] || '';
+// The Profile page has one format, so there is nothing to choose.
+function FormatField({ settings, change, formats }) {
+  const name = format => `${format.label} ${format.ratio}`;
+  const format = bentoFormatOf(settings, formats);
+  if (formats.length === 1) return <FieldRow label="Format"><span>{name(formats[0])}</span></FieldRow>;
+  return <FieldRow label="Format">
+    <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format"
+      label="Format" value={format?.label || ''}
+      options={[...(!format ? [{ label: 'Custom', value: '' }] : []), ...formats.map(item => ({ label: name(item), value: item.label }))]}
+      onChange={value => {
+        const chosen = BENTO_FORMATS.find(item => item.label === value);
+        if (chosen) change({ width: chosen.width, height: chosen.height });
+      }} />
+  </FieldRow>;
+}
+function GeometryFields({ settings, change, commit = false, preview, getVersion, disabled, grid, formats }) {
   return <>
-    <FieldRow label="Format"><EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control composition-bento-format" label="Format" value={format}
-      options={[...(!format ? [{ label: 'Custom', value: '' }] : []), ...FORMATS.map(([label]) => ({ label, value: label }))]}
-      onChange={value => { const preset = FORMATS.find(([label]) => label === value); if (preset) change({ width: preset[1], height: preset[2] }); }} /></FieldRow>
-    <FieldRow label="Size">
+    <FormatField {...{ settings, change, formats }} />
+    {!grid && formats.length > 1 && <FieldRow label="Size">
       <Field label="Width (px)" prefix="W" min={320} max={16384} commit={commit} value={settings.width} onChange={width => change({ width })} />
       <Field label="Height (px)" prefix="H" min={320} max={16384} commit={commit} value={settings.height} onChange={height => change({ height })} />
-    </FieldRow>
+    </FieldRow>}
     {grid && <><RangeField label="Between cells" numberLabel="Gap between cells (px)" title={commit ? "Space between cells. The cells refit, so 0 closes every seam." : undefined} max={256} {...{ commit, getVersion, disabled }}
       preview={preview && (gap => preview('gap', gap))} value={settings.gap} onChange={gap => change({ gap })} />
     <RangeField label="Margin" numberLabel="Margin around the cells (px)" title={commit ? "Space around the cells. At 0 the published page runs edge to edge." : undefined} max={256} {...{ commit, getVersion, disabled }}
@@ -147,7 +159,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
   };
   return <>
       <fieldset disabled={blocked}><legend>Size</legend>
-        <GeometryFields {...{ settings, change, preview, grid }} commit getVersion={store.getGeneration} disabled={blocked} />
+        <GeometryFields {...{ settings, change, preview, grid }} formats={bentoFormatsFor(store.getCompositionId())} commit getVersion={store.getGeneration} disabled={blocked} />
       </fieldset>
       {grid && <fieldset disabled={blocked}><legend>Grid</legend>
         <RangeField label="Cell radius" numberLabel="Corner radius for all cells (px)" max={160} optional commit value={settings.radius}
