@@ -50,6 +50,7 @@ export function SpaceViewControls({
   gridSpacing,
   bentoLibraryPreferences,
   flushBentoLayout,
+  onOpenInspector,
   renderMenuBar,
   disabled = false,
   exiting = false,
@@ -431,6 +432,7 @@ export function SpaceViewControls({
             flushLayout={flushBentoLayout}
             library={bentoLibrary}
             libraryPreferences={bentoLibraryPreferences}
+            onOpenInspector={onOpenInspector}
           />
         </Suspense>
       )}

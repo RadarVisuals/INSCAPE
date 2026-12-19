@@ -120,9 +120,21 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 
 // The scape itself: what the Inspector shows when nothing is selected. Size,
 // the grid when there is one, the page around it, and the templates.
-export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview }) {
+export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview, light }) {
+  const element = useRef(null);
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
-  return <div className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
+  // Clicking the Grid name asks for the light, also while this panel is already
+  // open. Taking the request here keeps a later reopening quiet.
+  useLayoutEffect(() => {
+    if (!light.current) return;
+    light.current = false;
+    element.current.closest('.space-dock-pane')?.animate(
+      [{ outline: '2px solid var(--editor-accent)', outlineOffset: '-2px' },
+        { outline: '2px solid var(--editor-accent)', outlineOffset: '-2px', offset: .4 },
+        { outline: '2px solid transparent', outlineOffset: '-2px' }],
+      { duration: 1100, easing: 'ease-out' });
+  });
+  return <div ref={element} className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
     <Templates {...{ composition, blocked, applyStarter }} />
   </div>;

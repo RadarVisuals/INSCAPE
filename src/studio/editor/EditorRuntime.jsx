@@ -391,6 +391,7 @@ export function SpaceSession({
                     gridSpacing={spacePreferences.gridSpacing}
                     bentoLibraryPreferences={editorPreferences.section('library')}
                     flushBentoLayout={layoutPersistence.flush}
+                    onOpenInspector={() => changeTool({ type: 'open', tab: 'Inspector' })}
                     renderMenuBar={navigation => (
                       <OwnerEditorMenuBar
                         hostRef={workspaceRef}

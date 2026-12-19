@@ -1,8 +1,9 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Trash2, Plus, Link2, X }
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Grid2X2, Trash2, Plus, Link2, X }
   from 'lucide-react';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
+import { useSideDock } from '../editor/SpaceSideDock.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
@@ -227,7 +228,7 @@ function BentoSizeField({ width, height, disabled, onCommit }) {
   </span>;
 }
 
-function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpacing, disabled, navigation, flushLayout, library, libraryPreferences }) {
+function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpacing, disabled, navigation, flushLayout, library, libraryPreferences, onOpenInspector }) {
   const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
   const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
   const { area, setPreview: setAreaPreview } = useCanvasArea();
@@ -240,13 +241,23 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   // Like a frame in Figma: the Grid shows its handles and buttons only once
   // its name is clicked. Selecting artwork, clicking elsewhere or Esc lets go.
   const [frameSelected, setFrameSelected] = useState(false);
+  // Its settings are the Scape panel: clicking the name opens that panel and
+  // lights it up once, so the two read as one.
+  const sideDock = useSideDock(), lightScape = useRef(false);
+  const selectFrame = () => {
+    view.clearSelection();
+    setFrameSelected(true);
+    lightScape.current = true;
+    sideDock?.reveal('tools:inspector');
+    onOpenInspector?.();
+  };
   // The strip picked in each strips cell, so its details cell follows it here too.
   const [stripPicks, setStripPicks] = useState({}), stripPress = useRef(null);
   const hasSelection = view.selection.length > 0;
   useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
   useEffect(() => {
     if (!frameSelected) return undefined;
-    const away = event => { if (!event.target.closest?.('.composition-bento-frame-handles, .composition-bento-frame-name, .composition-bento-add-strips')) setFrameSelected(false); };
+    const away = event => { if (!event.target.closest?.('.composition-bento-frame-handles, .composition-bento-frame-name, .composition-bento-add-strips, .space-inspector, .editor-toolbar-popover, .studio__select-popover')) setFrameSelected(false); };
     const escape = event => { if (event.key === 'Escape') setFrameSelected(false); };
     window.addEventListener('pointerdown', away, true); window.addEventListener('keydown', escape);
     return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', escape); };
@@ -494,7 +505,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const blocked = disabled || camera.locked;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
-  scapeProps.current = { composition, run, previewSettings, cancelPreview, blocked,
+  scapeProps.current = { light: lightScape, composition, run, previewSettings, cancelPreview, blocked,
     applyStarter: id => replaceLayout(() => store.applyStarter(id, store.getGeneration())) };
   const [scapeSource] = useState(() => ({ scape: () => <ScapeSettings {...scapeProps.current} /> }));
   useSpaceToolSource('scape', scapeSource);
@@ -648,9 +659,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
             onPointerDown={event => start(event, line.owner, line.edge, true)} />;
         })}
       {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <button type="button" className="composition-bento-frame-name"
-        data-selected={frameSelected || undefined} aria-pressed={frameSelected} title={cells.length ? 'Select the Grid to add a column or row' : 'Select the canvas to resize it'}
+        data-selected={frameSelected || undefined} aria-pressed={frameSelected} title={cells.length ? 'Select the grid: add a column or row, and open its settings' : 'Select the canvas: resize it, and open its settings'}
         style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
-        onPointerDown={event => event.stopPropagation()} onClick={() => { view.clearSelection(); setFrameSelected(true); }}>Grid</button>}
+        onPointerDown={event => event.stopPropagation()} onClick={selectFrame}><Grid2X2 aria-hidden="true" />Grid</button>}
       {frameSelected && resizable && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
         <BentoSizeField width={Math.round(area.width)} height={Math.round(area.height)} disabled={blocked}
           onCommit={size => attempt(() => run('settings', [size]))} />
