@@ -9,6 +9,7 @@ import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
+import { canvasColor, isProfilePage, themeCanvasColor } from './scapeColors.js';
 import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
 
 // A small picture of a ready-made start: its page colour and its tiles.
@@ -212,15 +213,20 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
       {error && <p role="alert">{error}</p>}
   </>;
 }
-// The maker's own page: the colour around the bento, the colour of the bento
-// itself (the page colour until it is given its own) and the font of headings.
+// The maker's own page. The Profile page has a colour around its canvas and one for
+// the canvas itself (the page colour until it is given its own). Any other scape is
+// only its canvas, so it has one colour. Both choose the font of headings.
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
-  const color = settings.backgroundColor || (mode === 'light' ? '#dedbd3' : '#171717');
+  const profilePage = isProfilePage(store.getCompositionId()), label = profilePage ? 'Page color' : 'Canvas color';
+  const chosen = profilePage ? settings.backgroundColor : canvasColor(settings);
+  const color = chosen || themeCanvasColor(mode);
+  // One colour leaves no separate page colour behind.
+  const paint = backgroundColor => profilePage ? { backgroundColor } : { backgroundColor, bentoColor: null };
   const hex = color.slice(1).toUpperCase();
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
-    onPreview: patch => previewAppearance(patch?.color ? { backgroundColor: patch.color } : null),
-    onChange: patch => { if (patch.color) change({ backgroundColor: patch.color }); } };
+    onPreview: patch => previewAppearance(patch?.color ? paint(patch.color) : null),
+    onChange: patch => { if (patch.color) change(paint(patch.color)); } };
   const gridColor = settings.bentoColor || color, gridHex = gridColor.slice(1).toUpperCase();
   const gridControls = { color: gridColor, disabled: blocked, scopeKey: 'composition:bentoColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? { bentoColor: patch.color } : null),
@@ -228,22 +234,22 @@ function PageStyle({ settings, change, blocked }) {
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    <FieldRow label="Page color">
-      <EditorToolbarPopover label={`Page color ${hex}`} className="composition-bento-color" disabled={blocked}
+    <FieldRow label={label}>
+      <EditorToolbarPopover label={`${label} ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
-        <strong>Page color</strong><CommittedColourControls {...controls} variant="inspector" />
-        {settings.backgroundColor && <Control onClick={() => change({ backgroundColor: null })}>Use theme color</Control>}
+        <strong>{label}</strong><CommittedColourControls {...controls} variant="inspector" />
+        {chosen && <Control onClick={() => change(paint(null))}>Use theme color</Control>}
       </EditorToolbarPopover>
     </FieldRow>
-    <FieldRow label="Grid color">
-      <EditorToolbarPopover label={`Grid color ${settings.bentoColor ? gridHex : 'same as page'}`} className="composition-bento-color" disabled={blocked}
+    {profilePage && <FieldRow label="Canvas color">
+      <EditorToolbarPopover label={`Canvas color ${settings.bentoColor ? gridHex : 'same as page'}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: gridColor }} aria-hidden="true" />
           <span>{settings.bentoColor ? gridHex : 'Same as page'}</span></>}>
-        <strong>Grid color</strong><CommittedColourControls {...gridControls} variant="inspector" />
+        <strong>Canvas color</strong><CommittedColourControls {...gridControls} variant="inspector" />
         {settings.bentoColor && <Control onClick={() => change({ bentoColor: null })}>Same as page</Control>}
       </EditorToolbarPopover>
-    </FieldRow>
+    </FieldRow>}
     <FieldRow label="Texture">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
         value={settings.texture?.kind || ''} options={textures}

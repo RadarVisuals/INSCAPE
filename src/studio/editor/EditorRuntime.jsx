@@ -46,6 +46,7 @@ import EditorToolbar from './EditorToolbar.jsx';
 import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { relativeLuminance } from '../../ui/colorContrast.js';
+import { canvasColor } from '../composition/scapeColors.js';
 
 // A maker's own page colour keeps the alignment grid faint, light page or dark.
 const pageGridInk = page => {
@@ -495,7 +496,7 @@ export function SpaceSession({
                   />
                   <SpaceAlignmentGrid
                     spacing={spacePreferences.gridSpacing}
-                    color={spacePreferences.gridColor || pageGridInk(spaceController.draft.backgroundColor)}
+                    color={spacePreferences.gridColor || pageGridInk(canvasColor(spaceController.draft))}
                     mode={spacePreferences.gridMode}
                   />
                   <EditorModules

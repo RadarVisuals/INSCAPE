@@ -20,10 +20,13 @@ export function compositionPaintRectangle(rect, density = 1, origin = { left: 0,
 
 // Zero-gap cells and their contents share one set of physical paint edges.
 // Include the canvas origin: a vertically centred canvas can start on half a pixel.
-// Positive authored gaps retain their fractional coverage. Saved geometry is untouched.
+// Positive authored gaps retain their fractional coverage. Works outside the
+// cells know no gap: two that touch always share their edge, as in the Studio.
+// Saved geometry is untouched.
 export function compositionPaintLayout(layout, density = 1, origin = { left: 0, top: 0 }) {
-  if (!layout || layout.gap > 0) return layout;
-  const snap = rect => compositionPaintRectangle(rect, density, origin);
-  const windows = Object.fromEntries(Object.entries(layout.windows).map(([id, rect]) => [id, snap(rect)]));
+  if (!layout) return layout;
+  const inCells = new Set(layout.gap > 0 ? layout.cells.flatMap(cell => [cell.id, ...(cell.members || [])]) : []);
+  const windows = Object.fromEntries(Object.entries(layout.windows)
+    .map(([id, rect]) => [id, inCells.has(id) ? rect : compositionPaintRectangle(rect, density, origin)]));
   return { ...layout, windows, cells: layout.cells.map(cell => ({ ...cell, frame: windows[cell.id] })) };
 }

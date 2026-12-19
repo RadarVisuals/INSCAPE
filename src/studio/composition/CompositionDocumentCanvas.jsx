@@ -160,7 +160,12 @@ export default function CompositionDocumentCanvas({
       && rect.top + rect.height <= parent.top + parent.height - corner;
     const local = parent ? { ...rect, left: rect.left - parent.left, top: rect.top - parent.top } : rect;
     const localText = text && paintScale !== 1;
-    const contentRect = localText ? scaledRect(sourceRect, textFit) : rect;
+    // On a screen with a fractional density, CSS layout rounds an edge just off its
+    // pixel. A free image lays out in whole screen pixels instead, as in the
+    // Studio, so two that touch show no line between them.
+    const density = globalThis.devicePixelRatio || 1;
+    const onPixels = !parent && id.startsWith('image:') && !Number.isInteger(density);
+    const contentRect = localText ? scaledRect(sourceRect, textFit) : onPixels ? scaledRect(rect, density) : rect;
     const worldCell = worldCells.get(cell?.id);
     const textCell = worldCell && { ...worldCell, frame: scaledRect(worldCell.frame, textFit) };
     const clip = parent && !inside && (slide != null || cell.clipContent !== false)
@@ -170,6 +175,8 @@ export default function CompositionDocumentCanvas({
       data-text={text || undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
+        ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
+          transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}

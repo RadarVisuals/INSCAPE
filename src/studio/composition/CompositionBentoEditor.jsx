@@ -8,7 +8,8 @@ import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
-import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
+import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
+import { canvasColor, surroundColor, themeCanvasColor } from './scapeColors.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -44,8 +45,8 @@ import './compositionBento.css';
 
 const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
-// Grid and cell controls sit on the page colour, not on the editor panels, so
-// they take their ink from the page: dark ink on a light page and the reverse.
+// Grid and cell controls sit on the scape, not on the editor panels, so they
+// take their ink from the colour under them: dark on light and the reverse.
 const pageInk = page => {
   const ink = profileTileInk(null, page);
   return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
@@ -232,6 +233,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
   const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
   const { area, setPreview: setAreaPreview } = useCanvasArea();
+  const { mode } = useInterfaceTheme();
   const [dragging, setDragging] = useState(null), [error, setError] = useState(''), [imageCell, setImageCell] = useState(null);
   const imageTarget = useRef(null), preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
@@ -517,9 +519,10 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
   } : undefined;
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
-  // Cells sit on the grid's own colour when it has one, else on the page colour.
-  const pageGround = context.paintedAppearance?.backgroundColor || composition.backgroundColor;
-  const bentoGround = context.paintedAppearance?.bentoColor || composition.bentoColor || pageGround;
+  // Cells sit on the canvas; its name and resize handles on what lies around it.
+  const colors = { ...composition, ...context.paintedAppearance };
+  const bentoGround = canvasColor(colors) || themeCanvasColor(mode);
+  const surroundInk = pageInk(surroundColor(colors, store.getCompositionId()) || themeCanvasColor(mode));
   return <>
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />
@@ -583,7 +586,7 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
       </div>
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools
-      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(pageGround) }}>
+      style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)`, ...pageInk(bentoGround) }}>
       {view.interactionTool === 'select' && context.cells.filter(cell => cell.id !== context.editingCellId && !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
         const r = view.transforms[cell.id]?.frame || compositionModuleWindow(composition, cell.id), active = selected?.id === cell.id;
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
@@ -660,9 +663,9 @@ function BentoEditor({ context, hostRef, clusterDrag, gridSnap = true, gridSpaci
         })}
       {view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <button type="button" className="composition-bento-frame-name"
         data-selected={frameSelected || undefined} aria-pressed={frameSelected} title={cells.length ? 'Select the grid: add a column or row, and open its settings' : 'Select the canvas: resize it, and open its settings'}
-        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET }}
+        style={{ left: project(area).left, top: project(area).top - BENTO_RESIZE_OUTSET, ...surroundInk }}
         onPointerDown={event => event.stopPropagation()} onClick={selectFrame}><Grid2X2 aria-hidden="true" />Grid</button>}
-      {frameSelected && resizable && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={project(area, BENTO_RESIZE_OUTSET)}>
+      {frameSelected && resizable && view.interactionTool === 'select' && !context.editingCellId && !dragging && !previewing && <div className="composition-bento-frame-handles" style={{ ...project(area, BENTO_RESIZE_OUTSET), ...surroundInk }}>
         <BentoSizeField width={Math.round(area.width)} height={Math.round(area.height)} disabled={blocked}
           onCommit={size => attempt(() => run('settings', [size]))} />
         {['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(edge => <button key={edge} type="button" className="composition-bento-frame-handle" data-edge={edge}

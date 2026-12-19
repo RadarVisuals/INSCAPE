@@ -20,8 +20,19 @@ test('cell, layer and adjoining paint edges agree at fractional canvas origins a
     assert.deepEqual(result.cells.map(cell => cell.frame), [cellA, cellB]);
   }
   assert.deepEqual(layout, saved);
-  const gapped = { ...layout, gap: .2 };
-  assert.equal(compositionPaintLayout(gapped), gapped);
+  const gapped = { ...layout, gap: .2, cells: layout.cells.map((cell, index) => ({ ...cell, members: [index ? 'imageB' : 'imageA'] })) };
+  assert.deepEqual(compositionPaintLayout(gapped), gapped);
+});
+
+test('two touching works outside the cells share one pixel edge, whatever the gap between cells', () => {
+  const left = { left: 10.4, top: 7.3, width: 301.27, height: 168.37 };
+  const right = { ...left, left: left.left + left.width };
+  for (const density of [1, 1.25, 2]) {
+    const { windows } = compositionPaintLayout({ gap: 12.5, windows: { left, right }, cells: [] }, density, { left: .3, top: .5 });
+    const seam = (windows.right.left + .3) * density;
+    assert.ok(Math.abs(windows.left.left + windows.left.width - windows.right.left) < 1e-9);
+    assert.ok(Math.abs(seam - Math.round(seam)) < 1e-9);
+  }
 });
 
 test('fitting a preview preserves responsive layout, source text metrics and authored geometry', () => {
@@ -58,5 +69,5 @@ test('fitting a preview preserves responsive layout, source text metrics and aut
   const gapped = { ...world, gap: .25 };
   const projected = projectCompositionLayout(gapped, .37);
   assert.equal(projected.gap, .25 * .37);
-  assert.equal(compositionPaintLayout(projected, 1.25), projected, 'positive gutters keep their fractional coverage');
+  assert.deepEqual(compositionPaintLayout(projected, 1.25), projected, 'positive gutters keep their fractional coverage');
 });

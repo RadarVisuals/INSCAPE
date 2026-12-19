@@ -20,7 +20,7 @@
 .composition-bento-settings legend { max-width: 100%; padding: 0 8px 0 0; font-weight: 500; overflow-wrap: anywhere; }
 .composition-bento-settings p { margin: 0; color: var(--tactile-muted); font: var(--workflow-type-control); line-height: 1.5; }
 .composition-bento-settings [role=alert] { color: var(--tactile-ink); }
-.composition-bento-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: center; gap: 8px; min-width: 0; }
+.composition-bento-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px; min-width: 0; }
 .composition-bento-row > span { color: var(--tactile-muted); }
 .composition-bento-row > div { display: flex; gap: 6px; min-width: 0; }
 .composition-bento-range { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }

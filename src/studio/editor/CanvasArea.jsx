@@ -3,13 +3,15 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { canvasColor, surroundColor, themeCanvasColor } from '../composition/scapeColors.js';
+import { profileTileInk } from '../composition/profileTileInk.js';
 import './canvasArea.css';
 
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
   edge: getComputedStyle(canvas).color });
 
-// The surround outside a scape's canvas is a shade of its page colour: darker
-// on light colours, lighter on very dark ones, so the edge reads on any colour.
+// Around a canvas without a page colour lies a shade of the Studio's own surface:
+// darker on a light one, lighter on a very dark one, whatever the canvas colour.
 const surroundTint = (ctx, color) => {
   ctx.fillStyle = '#000'; ctx.fillStyle = color;
   const value = ctx.fillStyle, hex = value.startsWith('#') ? value.slice(1) : '';
@@ -27,7 +29,10 @@ export default function CanvasArea({ hostRef }) {
   const appearance = { ...composition, ...cells?.paintedAppearance };
   // The editor shows the grid outline only when the page shows it too.
   const showFrame = composition ? composition.showFrame === true : true;
-  const colors = useRef(null); colors.current = composition ? appearance : null;
+  const around = composition ? surroundColor(appearance, cells.store.getCompositionId()) : null;
+  const ground = canvasColor(appearance);
+  const guideInk = profileTileInk(null, around || themeCanvasColor(mode));
+  const colors = useRef(null); colors.current = composition ? { ...appearance, around, ground, guideInk } : null;
   const frameVisible = useRef(showFrame); frameVisible.current = showFrame;
   const outside = useRef(showOutside); outside.current = showOutside;
   const currentArea = useRef(area); currentArea.current = area;
@@ -37,9 +42,14 @@ export default function CanvasArea({ hostRef }) {
   // Canvas pixels do not inherit CSS. Resolve the shared palette only when its
   // preferences change; camera frames reuse these colours without style measurements.
   useLayoutEffect(() => {
-    if (!hostRef.current || !node.current) return;
-    palette.current = readPalette(hostRef.current, node.current);
-    repaint.current?.(getCamera());
+    const read = () => {
+      if (!hostRef.current || !node.current) return;
+      palette.current = readPalette(hostRef.current, node.current);
+      repaint.current?.(getCamera());
+    };
+    read();
+    // A switch between light and dark fades: its colours arrive a moment later.
+    document.activeViewTransition?.updateCallbackDone.then(read, () => {});
   }, [hostRef, getCamera, mode, paletteId]);
   useEffect(() => {
     const canvas = node.current, host = hostRef.current;
@@ -57,23 +67,22 @@ export default function CanvasArea({ hostRef }) {
       const radius = Math.min((colors.current?.frameRadius || 0) * scale, frameWidth / 2, frameHeight / 2);
       const framePath = context => context.roundRect(left, top, frameWidth, frameHeight, radius);
       ctx.setTransform(density, 0, 0, density, 0, 0); ctx.clearRect(0, 0, width, height);
-      // Without its own grid colour, a scape's page colour fills inside and outside
-      // the frame alike. One fill avoids the faint seam two anti-aliased fills
-      // leave along the edge.
-      const page = colors.current?.backgroundColor || palette.current.surface;
-      const bento = colors.current?.bentoColor || page;
-      ctx.fillStyle = page;
+      const { surface } = palette.current;
+      // Fills the current path as the area around the canvas.
+      const fillSurround = context => {
+        context.fillStyle = colors.current?.around || surface;
+        context.fill('evenodd');
+        if (!colors.current || colors.current.around) return;
+        context.fillStyle = surroundTint(context, surface);
+        context.fill('evenodd');
+      };
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       if (!colors.current) framePath(ctx);
-      ctx.fill('evenodd');
-      if (colors.current && bento !== page) {
-        // The grid has its own colour: paint it inside the frame, as the page shows it.
-        ctx.fillStyle = bento; ctx.beginPath(); framePath(ctx); ctx.fill();
-      } else if (colors.current) {
-        // Studio only: shade the surround so the canvas edge stays visible
-        // even when the scape's page colour fills both sides.
-        ctx.fillStyle = surroundTint(ctx, page);
-        ctx.beginPath(); ctx.rect(0, 0, width, height); framePath(ctx); ctx.fill('evenodd');
+      fillSurround(ctx);
+      if (colors.current) {
+        // Over the surround, so only one anti-aliased edge meets the eye.
+        ctx.fillStyle = colors.current.ground || surface;
+        ctx.beginPath(); framePath(ctx); ctx.fill();
       }
       if (frameVisible.current && !colors.current) {
         ctx.strokeStyle = palette.current.edge; ctx.lineWidth = 1 / density;
@@ -87,6 +96,7 @@ export default function CanvasArea({ hostRef }) {
       // With the page's frame line off, a faint dashed edge marks the canvas
       // in the studio only; the published page shows no line.
       outline.current?.classList.toggle('canvas-area-frame--guide', Boolean(colors.current) && !frameVisible.current);
+      outline.current?.style.setProperty('--guide-ink', colors.current?.guideInk || '');
       const ghost = shade.current;
       if (ghost) {
         if (!outside.current && !colors.current) { ghost.width = ghost.height = 0; return; }
@@ -94,20 +104,16 @@ export default function CanvasArea({ hostRef }) {
         if (ghost.height !== h) ghost.height = h;
         const dim = ghost.getContext('2d');
         dim.setTransform(density, 0, 0, density, 0, 0); dim.clearRect(0, 0, width, height);
-        dim.fillStyle = colors.current?.backgroundColor || palette.current.surface;
         if (outside.current) {
           dim.beginPath(); dim.rect(0, 0, width, height); framePath(dim);
-          dim.globalAlpha = .65; dim.fill('evenodd');
+          dim.globalAlpha = .65; fillSurround(dim);
         }
         dim.globalAlpha = 1;
         if (colors.current) {
           // Mask only the rounded corners; artwork outside the editing area
           // keeps its existing editor visibility and interaction.
           if (radius) {
-            dim.beginPath(); dim.rect(left, top, frameWidth, frameHeight); framePath(dim); dim.fill('evenodd');
-            if (!colors.current.bentoColor || colors.current.bentoColor === colors.current.backgroundColor) {
-              dim.fillStyle = surroundTint(dim, colors.current.backgroundColor || palette.current.surface); dim.fill('evenodd');
-            }
+            dim.beginPath(); dim.rect(left, top, frameWidth, frameHeight); framePath(dim); fillSurround(dim);
           }
         }
       }
@@ -118,7 +124,7 @@ export default function CanvasArea({ hostRef }) {
     const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); unsubscribe(); repaint.current = null; };
   }, [hostRef, getCamera, subscribeCameraPaint]);
-  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, appearance.backgroundColor, appearance.bentoColor, appearance.frameRadius]);
+  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, around, ground, guideInk, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
   return <><canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />

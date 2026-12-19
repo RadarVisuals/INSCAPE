@@ -1,2 +1,2 @@
 .canvas-area-frame { display: none; position: absolute; box-sizing: border-box; z-index: 71; pointer-events: none; border: 1px solid; }
-.canvas-area-frame--guide { border-style: dashed; border-color: rgba(255, 255, 255, 0.35) !important; }
+.canvas-area-frame--guide { border-style: dashed; border-color: color-mix(in srgb, var(--guide-ink, #fff) 40%, transparent) !important; }
