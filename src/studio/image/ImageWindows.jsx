@@ -179,8 +179,10 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     } catch (e) { if (live.current && imageRequest.current === request) setError(e.message); return false; }
   }, [editable, presentation.open, save, onActivate, record.id, setError, ownerCell]);
   useEffect(() => {
-    if (!editable || !presentation.open || !registerTarget || inspect || cropping) return;
-    registerTarget(record.id, { get node() { return source.current; }, label: artwork ? 'Replace image' : 'Use image', placeAsset: acceptImage });
+    // Only an empty Image takes a dropped work. A filled one is never replaced by
+    // a drop: the work becomes a new layer. Replacing has its own button.
+    if (artwork || !editable || !presentation.open || !registerTarget || inspect || cropping) return;
+    registerTarget(record.id, { get node() { return source.current; }, label: 'Use image', placeAsset: acceptImage });
     return () => registerTarget(record.id, null);
   }, [editable, presentation.open, registerTarget, record.id, acceptImage, inspect, cropping, artwork]);
   const closeReplacement = () => {

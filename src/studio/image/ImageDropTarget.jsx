@@ -19,6 +19,12 @@ function cellAt(hit, context) {
   return context?.cells.find(cell => cell.id === id || cell.members.includes(id))?.id || null;
 }
 
+// Work already on the canvas, or the selection frame lying over it. A drop there
+// adds a new layer on top, also when one Image covers the whole canvas.
+const onLayer = (hit, host) => host.contains(hit)
+  && !hit.closest('[data-space-selection-tools], [data-space-module="keeper"]')
+  && Boolean(hit.closest('[data-space-view-id], .space-selection'));
+
 // A scoped fallback destination. Existing module targets keep priority; the
 // Space supplies camera/layout inputs while Image owns creation and media.
 export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreated, onError }) {
@@ -40,7 +46,8 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
         if (!live || suspended || camera.locked || !host) return null;
         const stack = !cells && host.contains(hit) && hit?.closest('[data-space-stack][data-canvas-group-drop]');
         const group = stack && view.content?.canvasGroups?.find(item => item.position && item.id === stack.dataset.spaceStack);
-        if (editingCell ? cellId !== editingCell : !group && !cellId && !isSpaceBackground(hit, host)) return null;
+        const onCanvas = group || cellId || isSpaceBackground(hit, host) || onLayer(hit, host);
+        if (editingCell ? cellId !== editingCell : !onCanvas) return null;
         const generation = view.store.getGeneration();
         const current = () => live && !latest.current.suspended && !latest.current.camera.locked
           && view.store.getGeneration() === generation && editingCell === latest.current.cells?.editingCellId
@@ -48,7 +55,7 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
           && (!group || stack.isConnected && stack.dataset.spaceStack === group.id);
         const destinationTarget = {
           // At cell level an artwork-covered cell still receives a new layer.
-          // Inside a cell, registered Image/Text targets keep their own actions.
+          // Elsewhere, empty Images and Text being written keep their own actions.
           acceptsModuleSurface: Boolean(group || cellId && !editingCell),
           isCurrent: current,
           previewAt(point, dimensions) {
