@@ -5,7 +5,7 @@
   color: var(--editor-ink); background: var(--editor-default-panel); border: 1px solid var(--strip-outline);
   box-shadow: 0 3.4px 7.5px rgb(32 32 31 / 27%), 0 .9px 1.5px rgb(32 32 31 / 22%);
 }
-@media (min-width: 481px) {
+@media (min-width: 701px) {
   .strip-trigger .visitor-avatar { width: 28px; height: 28px; }
   :root[data-interface-theme='light'] .visitor-header .profile-strip:not([data-account]) .strip-trigger {
     background: #bbb; --strip-outline: rgb(248 248 248 / 87.5%);
@@ -26,7 +26,8 @@
 .strip-name { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .visitor-header .strip-account { padding: 0; gap: 2px; border: 0; background: transparent; box-shadow: none; }
 .strip-drawer {
-  position: fixed; inset: auto; margin: 0; width: min(242px,calc(100vw - 16px));
+  /* As tall as its content: iPhone stretches a popover's own fit-content height. */
+  position: fixed; inset: auto; margin: 0; width: min(242px,calc(100vw - 16px)); height: auto; align-content: start;
   padding: 4px; border-radius: var(--editor-control-radius); color: var(--tactile-ink);
   font: var(--workflow-type-control); overflow: auto; overscroll-behavior: contain;
 }
@@ -54,19 +55,29 @@
 .strip-links nav { display: grid; }
 .strip-drawer code { font: 12px/1.5 var(--font-technical); overflow-wrap: anywhere; user-select: all; }
 .strip-qr,.strip-drawer form,.strip-drawer label { display: grid; gap: 8px; }
-.strip-qr,.strip-drawer form,.strip-drawer > [role="status"],.strip-drawer > strong { padding: 6px 8px; }
+.strip-qr,.strip-drawer form,.strip-drawer > [role="status"],.strip-drawer > strong,.strip-note { padding: 6px 8px; }
+.strip-drawer .strip-note { line-height: 1.5; }
+.strip-note b { font-weight: 500; overflow-wrap: anywhere; }
 .strip-qr { justify-items: center; text-align: center; }
 .strip-qr img { width: min(100%,200px); height: auto; border-radius: 4px; }
 .strip-drawer input { box-sizing: border-box; width: 100%; padding: 7px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--spread-line,var(--interface-line)); border-radius: 5px; }
-@media(max-width:700px) {
+@media (max-width: 700px) {
   .visitor-header .strip-trigger { position: relative; gap: 3px; padding: 1px 3px; }
   .visitor-header .strip-account { padding: 0; }
+  .strip-account > svg { display: none; }
   /* A thumb needs a larger target than the chip shows. */
   .visitor-header .strip-trigger::after {
     content: ''; position: absolute; left: 50%; top: 50%;
     width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
+  /* Another artist's name is the title of the page; tapping it opens their card. */
+  .visitor-header .profile-strip:not([data-account]) .strip-trigger {
+    gap: 8px; padding: 0; border: 0; box-shadow: none; background: transparent; color: inherit;
+  }
+  .profile-strip:not([data-account]) .strip-trigger::before { display: none; }
+  .strip-name { font-size: 16px; font-weight: 500; }
+  .strip-drawer { width: min(280px, calc(100vw - 16px)); }
+  .strip-drawer :is(button, a, summary) { min-height: 44px; }
+  .strip-identity-row { grid-template-columns: 1fr 44px 44px; }
+  .strip-links summary { box-sizing: border-box; padding-block: 12px; }
 }
-@media(max-width:480px) { .strip-name,.strip-account > svg { display:none; } }
-
-@media(max-width:480px) { .visitor-header .profile-strip:not([data-account]) .strip-trigger { padding:0; border:0; box-shadow:none; background:transparent; } .strip-trigger > svg,.profile-strip:not([data-account]) .strip-trigger::before { display:none; } }

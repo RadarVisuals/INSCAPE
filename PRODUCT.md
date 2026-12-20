@@ -65,6 +65,10 @@ alone on the whole screen. On the Profile page a tap opens a work full screen,
 and it stays open when the phone is turned.
 A living SVG that listens to the arrow keys gets a joystick there, bottom left.
 
+The phone has one navigation: Profile, Gallery and Writing at the bottom, the
+artist's name at the top, and everything else in one menu. Studio is not in
+it: a phone is for showing, the computer is for making.
+
 **Studio** (owner only) — the editor. A canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping

@@ -1,13 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Settings } from 'lucide-react';
-import { changeInterfaceMode, useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
+import { shortProfileAddress } from './identity/domain/profileIdentity.js';
+import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
 import './visitorProfile.css';
+
+// On a phone the top bar names whose page this is.
+function PageName({ model }) {
+  const identity = useProfileIdentity(model.officialProfile?.name ? null : model.address);
+  const name = model.officialProfile?.name || identity?.name || shortProfileAddress(model.address);
+  return <span className="visitor-page-name" title={name}>{name}</span>;
+}
 
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
   emptyTabs = [], toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
+  const phone = useMediaQuery(PHONE_WIDTH);
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
   useLayoutEffect(() => {
@@ -25,8 +35,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
   }, [current, hasProfile]);
 
   const own = Boolean(account?.address && account.address.toLowerCase() === model?.address?.toLowerCase());
-  // The owner sees one more room: the Studio.
-  const studio = own && ownerDestinations?.Studio;
+  // The owner sees one more room, where there is space to work: the Studio.
+  const studio = !phone && own && ownerDestinations?.Studio;
   const tabs = { Profile: onProfile, Gallery: onWorks, Writing: onWriting, ...(studio && { Studio: ownerDestinations.Studio }) };
   const tabLabels = studio ? [...profileTabs, 'Studio'] : profileTabs;
   // A visitor never meets a room with nothing in it; the owner keeps every
@@ -34,12 +44,14 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const shownTabs = own ? tabLabels : tabLabels.filter(label => label === current || !emptyTabs.includes(label));
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
-    accountStrip onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
+    accountStrip phone={phone} canOpenStudio={Boolean(ownerDestinations?.Studio)}
+    onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   return <header className="workspace-header visitor-header">
     <div className="visitor-navigation">
     <div className="visitor-signature">
-      <WorkspaceBrand trigger={trigger} current={own ? current : null}
-        destinations={destinations} onPanel={onPanel} />
+      {phone && model?.address ? own && <PageName model={model} />
+        : <WorkspaceBrand trigger={trigger} current={own ? current : null}
+          destinations={phone ? undefined : destinations} onPanel={onPanel} />}
       {!own && model?.address && <ProfileStrip key={model.address} address={model.address} {...{ account, model, onProfile }} />}
     </div>
     {/* One room alone needs no tabs. */}
@@ -57,19 +69,17 @@ export default function VisitorHeader({ model, account, works, current = works ?
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
       {accountMenu || (onConnect && <button className="visitor-connect" type="button" onClick={onConnect}>Connect profile</button>)}
-      <VisitorMenu onSettings={!account?.address && onPanel ? trigger => onPanel('settings', trigger) : null}
-        onConnect={!account?.address ? onConnect : null} />
+      {!account?.address && <VisitorMenu onPanel={onPanel} onConnect={onConnect} />}
     </div>
   </header>;
 }
 
-// On a phone the theme, settings and sign-in buttons live in this one menu.
-function VisitorMenu({ onSettings, onConnect }) {
+// On a phone this is the one menu until a profile is connected; then the
+// avatar opens it (ProfileStrip).
+function VisitorMenu({ onPanel, onConnect }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const button = useRef(null);
-  const { mode } = useInterfaceTheme();
-  const dark = mode === 'dark';
   useEffect(() => {
     if (!open) return;
     const closeOutside = event => { if (!root.current?.contains(event.target)) setOpen(false); };
@@ -93,9 +103,10 @@ function VisitorMenu({ onSettings, onConnect }) {
     <button ref={button} type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
       onClick={() => setOpen(value => !value)}><Menu size={19} aria-hidden="true" /></button>
     {open && <div className="visitor-popover" role="menu">
-      <button type="button" role="menuitem" onClick={choose(() => changeInterfaceMode(dark ? 'light' : 'dark'))}>
-        {dark ? 'Light mode' : 'Dark mode'}</button>
-      {onSettings && <button type="button" role="menuitem" onClick={choose(() => onSettings(button.current))}>Settings</button>}
+      {onPanel && <>
+        <button type="button" role="menuitem" onClick={choose(() => onPanel('settings', button.current))}>Settings</button>
+        <button type="button" role="menuitem" onClick={choose(() => onPanel('help', button.current))}>Help & feedback</button>
+      </>}
       {onConnect && <button type="button" role="menuitem" onClick={choose(onConnect)}>Connect profile</button>}
     </div>}
   </div>;

@@ -247,7 +247,7 @@
   .visitor-signature { gap: 26px; }
 }
 @media (max-width: 700px) {
-  .visitor-header { grid-template-columns: fit-content(45%) minmax(0, 1fr) max-content; gap: 6px; }
+  .visitor-header { grid-template-columns: minmax(0, 1fr) auto max-content; gap: 6px; }
   .visitor-signature { gap: 4px; }
   .visitor-tools { gap: 4px; }
   .visitor-profile-body { display: flex; flex-direction: column; gap: 22px; }
@@ -261,10 +261,8 @@
 }
 
 @media (max-width: 480px) {
-  .visitor-header { grid-template-columns: fit-content(44%) minmax(0, 1fr) max-content; gap: 4px; }
+  .visitor-header { gap: 4px; }
   .visitor-tools { gap: 2px; }
-  .visitor-tools .visitor-account-avatar { width: 20px; height: 20px; }
-  .visitor-signature .visitor-avatar { width: 18px; height: 18px; }
   .visitor-menu > button { gap: 3px; }
   .visitor-breadcrumb { gap: 2px; }
 }
@@ -287,7 +285,12 @@
     backdrop-filter: blur(16px);
   }
 }
-/* Phone: the rooms move to a tab bar under the thumb; the small tools go in one menu. */
+/* Phone: the rooms move to a tab bar under the thumb; the small tools go in one
+   menu and the top bar names the artist. */
+.visitor-page-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 16px; font-weight: 500;
+}
 .visitor-more { display: none; }
 .visitor-more .visitor-popover { min-width: 180px; }
 .visitor-more .visitor-popover button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 40px; }
@@ -308,6 +311,7 @@
   .visitor-header .visitor-tabs > button:focus-visible { outline-offset: -4px; }
   .visitor-header .visitor-tab-line { top: -1px; bottom: auto; left: 28%; right: 28%; }
   .visitor-tools > :is(.workspace-theme-button, .visitor-connect) { display: none; }
+  .visitor-tools .visitor-account-avatar { width: 28px; height: 28px; }
   .visitor-more { display: block; }
   .visitor-more > button { display: grid; place-items: center; width: 44px; height: 44px; }
 }
