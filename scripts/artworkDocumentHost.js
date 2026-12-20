@@ -82,6 +82,17 @@ function prepareSvgInspection(prepareRasterArtwork) {
   });
 }
 
+// Safari paints a canvas inside a foreignObject in the wrong place and size
+// once the graphics card draws it (webkit.org/b/23113). Only Safari's software
+// canvas stays in place, and this option asks for it.
+export function keepCanvasInPlace(vendor, Canvas) {
+  if (!vendor.startsWith('Apple')) return;
+  const { getContext } = Canvas.prototype;
+  Canvas.prototype.getContext = function (type, options) {
+    return getContext.call(this, type, type === '2d' ? { ...options, willReadFrequently: true } : options);
+  };
+}
+
 // Some in-app browsers refuse to open a blob address in a frame. This page has
 // an ordinary address: it receives the artwork and becomes it.
 export const ARTWORK_SVG_PAGE = `<svg xmlns="http://www.w3.org/2000/svg"><script><![CDATA[
@@ -180,7 +191,8 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     preparation.textContent = ${JSON.stringify(`(${prepareSvgInspection.toString()})(${prepareRasterArtwork.toString()});`)};
     svg.documentElement.append(preparation);
     const start = svg.createElementNS('http://www.w3.org/2000/svg', 'script');
-    start.textContent = "document.currentScript.remove();parent.postMessage({type:'inscape:artwork-started'},'*')";
+    start.textContent = (event.data.svg.includes('foreignObject') ? ${JSON.stringify(`(${keepCanvasInPlace.toString()})(navigator.vendor, HTMLCanvasElement);`)} : '')
+      + "document.currentScript.remove();parent.postMessage({type:'inscape:artwork-started'},'*')";
     svg.documentElement.prepend(start);
     markup = new XMLSerializer().serializeToString(svg);
     url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml'}));

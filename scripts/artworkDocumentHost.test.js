@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { ARTWORK_DOCUMENT_HTML } from './artworkDocumentHost.js';
+import { ARTWORK_DOCUMENT_HTML, keepCanvasInPlace } from './artworkDocumentHost.js';
 
 function host() {
   const listeners = {}, timers = [], forwarded = [], upward = [], loads = [];
@@ -111,4 +111,14 @@ test('an artwork that started keeps its frame, however long it loads', () => {
 test('a browser that refused a blob frame before gets the ordinary address at once', () => {
   const h = host(); h.source(true, { direct: true });
   assert.equal(h.frame.address, '/artwork?svg'); assert.equal(h.loads.length, 1);
+});
+test('only Safari gets software canvases, and a WebGL canvas stays as it is', () => {
+  const options = (vendor, type) => {
+    class Canvas { getContext(_type, value) { return value; } }
+    keepCanvasInPlace(vendor, Canvas);
+    return new Canvas().getContext(type, { alpha: false });
+  };
+  assert.deepEqual(options('Apple Computer, Inc.', '2d'), { alpha: false, willReadFrequently: true });
+  assert.deepEqual(options('Apple Computer, Inc.', 'webgl'), { alpha: false });
+  assert.deepEqual(options('Google Inc.', '2d'), { alpha: false });
 });
