@@ -22,3 +22,7 @@ export function svgFollowsViewport(svg) {
   return [...svg.getElementsByTagName('script')]
     .some(script => /\binner(Width|Height)\b|\bResizeObserver\b/.test(script.textContent));
 }
+
+// A work that the arrow keys move can be steered with a joystick on a phone.
+export const svgReadsArrowKeys = svg => [...svg.getElementsByTagName('script')]
+  .some(script => /\bArrow(Left|Right|Up|Down)\b/.test(script.textContent));

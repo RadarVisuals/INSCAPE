@@ -23,6 +23,15 @@ function prepareSvgInspection(prepareRasterArtwork) {
     .filter(node => /^data:image\/(png|jpe?g|webp)[;,]/i.test(node.href.baseVal)).slice(0, 50)
     .map(node => ({ source: node.href.baseVal, paint: prepareRasterArtwork(node, node.href.baseVal, { scale: density }) }));
   addEventListener('pagehide', () => rasters.forEach(raster => raster.paint.dispose()), { once: true });
+  // The joystick of the page presses the arrow keys of the work.
+  let pressed = [];
+  const steer = keys => {
+    const send = (type, code) => document.documentElement.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
+    const released = pressed.filter(code => !keys.includes(code)), added = keys.filter(code => !pressed.includes(code));
+    pressed = keys;
+    released.forEach(code => send('keyup', code));
+    added.forEach(code => send('keydown', code));
+  };
   let request = null, pending = null;
   const retained = new Set();
   const prepare = () => {
@@ -49,6 +58,9 @@ function prepareSvgInspection(prepareRasterArtwork) {
   };
   addEventListener('message', async event => {
     if (event.source !== parent) return;
+    if (event.data?.type === 'inscape:steer-artwork' && Array.isArray(event.data.keys)) {
+      steer(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].filter(code => event.data.keys.includes(code))); return;
+    }
     if (event.data?.type === 'inscape:inspect-artwork') {
       inspecting = true; rasters.forEach(raster => raster.paint.setScale(Infinity)); return;
     }
@@ -149,7 +161,7 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
       && Number.isSafeInteger(event.data.requestId)) {
       parent.postMessage({ type: 'inscape:artwork-prepared', requestId: event.data.requestId }, '*'); return;
     }
-    if (event.source === parent && ['inscape:prepare-artwork', 'inscape:release-artwork', 'inscape:artwork-density', 'inscape:inspect-artwork'].includes(event.data?.type)) {
+    if (event.source === parent && ['inscape:prepare-artwork', 'inscape:release-artwork', 'inscape:artwork-density', 'inscape:inspect-artwork', 'inscape:steer-artwork'].includes(event.data?.type)) {
       if (event.data.type === 'inscape:artwork-density') density = event.data;
       frame?.contentWindow.postMessage(event.data, '*'); return;
     }

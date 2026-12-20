@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readSvgArtwork } from './svgSource.js';
-import { svgDocumentViewport, svgFollowsViewport } from './svgDocumentViewport.js';
+import { svgDocumentViewport, svgFollowsViewport, svgReadsArrowKeys } from './svgDocumentViewport.js';
 import { artworkDocumentProjection } from './artworkDocumentProjection.js';
 import './artworkSvg.css';
 
@@ -51,6 +51,7 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
       if (loading.current !== request || request.failed) return;
       wait();
       const follows = svgFollowsViewport(svg);
+      request.steerable = svgReadsArrowKeys(svg);
       viewportCallback.current?.(svgDocumentViewport(svg), follows);
       if (stretch && !follows) {
         svg.setAttribute('width', '100%');
@@ -83,6 +84,8 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
         readyCallback.current?.({
           releaseInspection,
           beginInspection() { window.postMessage({ type: 'inscape:inspect-artwork' }, '*'); },
+          // Only for a work that the arrow keys move.
+          steer: request.steerable ? keys => window.postMessage({ type: 'inscape:steer-artwork', keys }, '*') : null,
           setPixelScale(scale) { window.postMessage({ type: 'inscape:artwork-density', scale }, '*'); },
           prepareInspection() {
             if (frame.current?.contentWindow !== window) return Promise.resolve(false);

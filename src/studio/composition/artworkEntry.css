@@ -27,6 +27,21 @@
 }
 .artwork-entry__close:hover, .artwork-entry__close:focus-visible { opacity: 1; border-color: rgb(255 255 255 / .6); outline: none; }
 .artwork-entry[data-phase="closing"] .artwork-entry__close { opacity: 0; }
+/* The whole corner answers the thumb; the ring only shows where it is. */
+.artwork-joystick {
+  position: absolute; left: 0; bottom: 0; z-index: 1; width: 152px; height: 152px;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.artwork-joystick::before, .artwork-joystick::after { content: ""; position: absolute; border-radius: 50%; }
+.artwork-joystick::before {
+  inset: 28px; background: rgb(0 0 0 / .25);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.artwork-joystick::after {
+  inset: 56px; background: rgb(255 255 255 / .42);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
+.artwork-entry[data-phase="closing"] .artwork-joystick { opacity: 0; }
 /* A work that can be woken says so under the pointer. Awake, the work
    itself takes the pointer and the wheel inside its own cell. */
 .composition-artwork[data-enterable] { cursor: pointer; }

@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import ArtworkSvgDocument from '../../artwork/ArtworkSvgDocument.jsx';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
+import useMediaQuery from '../../ui/useMediaQuery.js';
+import ArtworkJoystick from './ArtworkJoystick.jsx';
 import { artworkEntryReturn, artworkEntryStage } from './artworkEntryStage.js';
 import './artworkEntry.css';
 
@@ -28,6 +30,7 @@ export default function ArtworkEntry({ entry, onClose }) {
   const [screen, setScreen] = useState(viewport), [followsWindow, setFollowsWindow] = useState(false);
   const stage = useMemo(() => artworkEntryStage(media, screen, followsWindow), [media, screen, followsWindow]);
   const [phase, setPhase] = useState('opening');
+  const [steer, setSteer] = useState(null), touch = useMediaQuery('(pointer: coarse)');
   const backdrop = useRef(null), figure = useRef(null), close = useRef(null);
   const closing = useRef(false);
   const closeRef = useRef(onClose);
@@ -97,7 +100,10 @@ export default function ArtworkEntry({ entry, onClose }) {
 
   const work = svg
     ? <ArtworkSvgDocument src={src} title={name} className="artwork-entry__document"
-      onViewport={(_size, follows) => setFollowsWindow(follows)} onReady={controls => controls.beginInspection?.()} />
+      onViewport={(_size, follows) => setFollowsWindow(follows)} onReady={controls => {
+        controls.beginInspection?.();
+        setSteer(() => controls.steer);
+      }} />
     : <img className="artwork-entry__image" src={src} alt={name} draggable={false}
       referrerPolicy="no-referrer" />;
   return createPortal(
@@ -107,6 +113,7 @@ export default function ArtworkEntry({ entry, onClose }) {
       <figure ref={figure} className="artwork-entry__work" data-fills-screen={followsWindow || undefined} style={stage}>
         {!pending && work}
       </figure>
+      {touch && steer && <ArtworkJoystick onSteer={steer} />}
       <button ref={close} type="button" className="artwork-entry__close" onClick={leave}
         aria-label="Back to the page">
         <X aria-hidden="true" />

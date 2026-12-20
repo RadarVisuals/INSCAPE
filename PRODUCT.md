@@ -63,6 +63,7 @@ On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
 alone on the whole screen. On the Profile page a tap opens a work full screen,
 and it stays open when the phone is turned.
+A living SVG that listens to the arrow keys gets a joystick there, bottom left.
 
 **Studio** (owner only) — the editor. A canvas on which you drag and arrange
 assets from your library:
