@@ -36,11 +36,17 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
       controller.abort(); clearTimeout(request.timer);
       setStatus('failed');
     };
-    // Bound the complete attempt, including a host iframe that never loads.
-    // Fetch completion alone does not mean the isolated artwork is ready.
-    request.timer = setTimeout(fail, 15000);
-    readSvgArtwork(src, controller.signal).then(svg => {
+    // Bound every step, including a host iframe that never loads. A large work
+    // on a slow phone connection may take long, as long as it keeps arriving.
+    const wait = () => {
       if (loading.current !== request || request.failed) return;
+      clearTimeout(request.timer);
+      request.timer = setTimeout(fail, 15000);
+    };
+    wait();
+    readSvgArtwork(src, controller.signal, wait).then(svg => {
+      if (loading.current !== request || request.failed) return;
+      wait();
       const follows = svgFollowsViewport(svg);
       viewportCallback.current?.(svgDocumentViewport(svg), follows);
       if (stretch && !follows) {

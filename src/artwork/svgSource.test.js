@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inlineSvgShape } from './svgSource.js';
+import { inlineSvgShape, readSvgArtwork } from './svgSource.js';
 
 const base64 = svg => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 
@@ -15,4 +15,15 @@ test('an SVG with its own size, or no SVG at all, keeps what the browser reports
   assert.equal(inlineSvgShape(base64('<svg width="40" height="20" viewBox="0 0 400 200"></svg>')), null);
   assert.equal(inlineSvgShape('https://example.com/art.svg'), null);
   assert.equal(inlineSvgShape(base64('<svg></svg>')), null);
+});
+
+test('every part of a download that arrives is reported, so a slow one is not given up', async t => {
+  let part = 0;
+  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream({
+    pull(stream) { if (part++ < 3) stream.enqueue(new TextEncoder().encode(' ')); else stream.close(); },
+  })));
+  const arrived = t.mock.fn();
+  // There is no DOMParser here: only the download matters.
+  await assert.rejects(readSvgArtwork('https://example.com/art.svg', undefined, arrived));
+  assert.equal(arrived.mock.callCount(), 3);
 });

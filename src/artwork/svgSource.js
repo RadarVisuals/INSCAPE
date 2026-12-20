@@ -3,7 +3,7 @@ import { svgFollowsViewport } from './svgDocumentViewport.js';
 
 const MAX_SVG_BYTES = 8 * 1024 * 1024;
 
-export async function readSvgArtwork(source, signal) {
+export async function readSvgArtwork(source, signal, onProgress) {
   if (signal?.aborted) throw new DOMException('Artwork read aborted', 'AbortError');
   // Canonical embedded artwork already contains its bytes. Other SVG sources,
   // including scripted data URLs, retain the ordinary isolated-document reader.
@@ -19,6 +19,7 @@ export async function readSvgArtwork(source, signal) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        onProgress?.();
         size += value.byteLength;
         if (size > MAX_SVG_BYTES) throw new Error('SVG too large');
         chunks.push(value);
