@@ -4,6 +4,9 @@ import { svgDocumentViewport, svgFollowsViewport } from './svgDocumentViewport.j
 import { artworkDocumentProjection } from './artworkDocumentProjection.js';
 import './artworkSvg.css';
 
+// Set once this browser refused a blob frame (see the artwork document host).
+let openDirectly = false;
+
 export default function ArtworkSvgDocument({ src, title = 'Interactive artwork', className = '', stretch = false, paintOnly = false, visible = true, onReady, onViewport, renderStatus, projection = null }) {
   const frame = useRef(null);
   const loading = useRef(null);
@@ -73,6 +76,7 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
         const request = loading.current;
         if (!request?.sent || request.failed) return;
         clearTimeout(request.timer);
+        openDirectly ||= event.data.direct === true;
         const window = event.source;
         window.postMessage({ type: 'inscape:html-artwork-visibility', visible: visibility.current }, '*');
         setStatus('ready');
@@ -104,7 +108,7 @@ export default function ArtworkSvgDocument({ src, title = 'Interactive artwork',
     if (!request || request.failed) return undefined;
     request.sent = true;
     frame.current.contentWindow.postMessage({ type: 'inscape:artwork-source', sourceId: request.id,
-      svg: document.text, visible: visibility.current, projection: artworkDocumentProjection(currentProjection.current) }, '*');
+      svg: document.text, direct: openDirectly, visible: visibility.current, projection: artworkDocumentProjection(currentProjection.current) }, '*');
   }, [hostLoad, document, src]);
   useEffect(() => {
     const request = loading.current, value = artworkDocumentProjection(projection);

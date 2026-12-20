@@ -600,3 +600,12 @@ test('a cell crop over an oversized Fit image survives reflow without revealing 
   }
   assert.deepEqual(value, saved);
 });
+
+test('a free image that hangs over the canvas does not stretch the page', () => {
+  const value = createCompositionEditorDocument(), area = { left: 2120, top: -678, width: 1941, height: 1092 };
+  value.canvas.area = area; value.cells = [];
+  value.shapes = [{ id: 'shape:free', name: 'Free shape', color: '#ffffff', opacity: 1, visibility: 'PUBLIC' }];
+  value.artworkLayers = ['shape:free'];
+  const hanging = withCompositionModuleWindow(value, 'shape:free', { left: 2120, top: -992, width: 1941, height: 1730 });
+  for (const width of [390, 1400]) assert.equal(compositionResponsiveLayout(hanging, width).height, 1092 * width / 1941);
+});

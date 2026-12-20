@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitNativeMediaRectangle, alignContainedMediaRectangle } from './mediaRectangle.js';
+import { fitNativeMediaRectangle, alignContainedMediaRectangle, visibleFramePart } from './mediaRectangle.js';
 
 test('native media stays whole and centred inside its frame', () => {
   const footprint = { left: 160, top: 180, width: 640, height: 360 };
@@ -30,4 +30,11 @@ test('crop letterboxing shares Fit alignment while overflowing axes retain their
   assert.deepEqual(alignContainedMediaRectangle(frame, cropped, { alignX: 'right', alignY: 'bottom' }),
     { left: -80, top: 180, width: 600, height: 150 });
   assert.deepEqual(cropped, before);
+});
+
+test('a frame that hangs over the canvas only counts where it is visible', () => {
+  const canvas = { left: 0, top: 0, width: 1941, height: 1092 };
+  assert.deepEqual(visibleFramePart({ left: 0, top: -314, width: 1941, height: 1730 }, canvas), { left: 0, top: 314, width: 1941, height: 1092 });
+  assert.deepEqual(visibleFramePart({ left: 100, top: 50, width: 300, height: 200 }, canvas), { left: 0, top: 0, width: 300, height: 200 });
+  assert.deepEqual(visibleFramePart({ left: 3000, top: 0, width: 300, height: 200 }, canvas), { left: 0, top: 0, width: 300, height: 200 });
 });

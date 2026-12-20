@@ -1,6 +1,9 @@
 // Where an entered work stands on the screen: the largest box of the work's
-// own proportions that fits the viewport inside a margin, centred.
-export function artworkEntryStage(media, viewport, margin = 32) {
+// own proportions that fits the viewport inside a margin, centred. A phone has
+// no room for a margin, and a work that follows its window gets all of it.
+export function artworkEntryStage(media, viewport, followsWindow = false) {
+  if (followsWindow) return { ...viewport, left: 0, top: 0 };
+  const margin = Math.min(viewport.width, viewport.height) < 500 ? 0 : 32;
   const width = Math.max(1, viewport.width - margin * 2), height = Math.max(1, viewport.height - margin * 2);
   const ratio = media?.width > 0 && media?.height > 0 ? media.width / media.height : width / height;
   const fitted = width / height > ratio ? { width: height * ratio, height } : { width, height: width / ratio };

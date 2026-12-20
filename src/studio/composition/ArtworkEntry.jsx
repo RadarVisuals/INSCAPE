@@ -1,4 +1,4 @@
-import { createContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import ArtworkSvgDocument from '../../artwork/ArtworkSvgDocument.jsx';
@@ -25,7 +25,8 @@ export default function ArtworkEntry({ entry, onClose }) {
   const src = resolvePublishedAssetUrl(media?.url);
   const { svg, pending } = useArtworkMediaType(src, media?.mimeType);
   const name = artwork.asset?.name || 'Artwork';
-  const [stage, setStage] = useState(() => artworkEntryStage(media, viewport()));
+  const [screen, setScreen] = useState(viewport), [followsWindow, setFollowsWindow] = useState(false);
+  const stage = useMemo(() => artworkEntryStage(media, screen, followsWindow), [media, screen, followsWindow]);
   const [phase, setPhase] = useState('opening');
   const backdrop = useRef(null), figure = useRef(null), close = useRef(null);
   const closing = useRef(false);
@@ -42,7 +43,6 @@ export default function ArtworkEntry({ entry, onClose }) {
   leaveRef.current = leave;
 
   useEffect(() => {
-    const resize = () => setStage(artworkEntryStage(media, viewport()));
     const key = event => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -51,18 +51,21 @@ export default function ArtworkEntry({ entry, onClose }) {
     // The page underneath stays where it was while a work is entered.
     const hold = event => event.preventDefault();
     const layer = backdrop.current;
-    window.addEventListener('resize', resize);
+    // The layer itself, not the window: a phone that is turned, or that hides
+    // its address bar, reports the new window size too early.
+    const resized = new ResizeObserver(() => setScreen({ width: layer.clientWidth, height: layer.clientHeight }));
+    resized.observe(layer);
     window.addEventListener('keydown', key);
-    layer?.addEventListener('wheel', hold, { passive: false });
+    layer.addEventListener('wheel', hold, { passive: false });
     const previous = document.activeElement;
     close.current?.focus({ preventScroll: true });
     return () => {
-      window.removeEventListener('resize', resize);
+      resized.disconnect();
       window.removeEventListener('keydown', key);
-      layer?.removeEventListener('wheel', hold);
+      layer.removeEventListener('wheel', hold);
       previous?.focus?.({ preventScroll: true });
     };
-  }, [media]);
+  }, []);
 
   // From the cell's place and size to the stage, and back on leaving. Only a
   // change of phase moves the work; a resize places it at once.
@@ -94,14 +97,14 @@ export default function ArtworkEntry({ entry, onClose }) {
 
   const work = svg
     ? <ArtworkSvgDocument src={src} title={name} className="artwork-entry__document"
-      onReady={controls => controls.beginInspection?.()} />
+      onViewport={(_size, follows) => setFollowsWindow(follows)} onReady={controls => controls.beginInspection?.()} />
     : <img className="artwork-entry__image" src={src} alt={name} draggable={false}
       referrerPolicy="no-referrer" />;
   return createPortal(
     <div ref={backdrop} className="artwork-entry" data-phase={phase}
       role="dialog" aria-modal="true" aria-label={name}
       onPointerDown={event => { if (event.target === event.currentTarget) leave(); }}>
-      <figure ref={figure} className="artwork-entry__work" style={stage}>
+      <figure ref={figure} className="artwork-entry__work" data-fills-screen={followsWindow || undefined} style={stage}>
         {!pending && work}
       </figure>
       <button ref={close} type="button" className="artwork-entry__close" onClick={leave}

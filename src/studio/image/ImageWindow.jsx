@@ -1,3 +1,4 @@
+import { visibleFramePart } from '../../artwork/mediaRectangle.js';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
@@ -13,7 +14,7 @@ import ImageEditingControls from './ImageEditingControls.jsx';
 // and snapping. No instrument-window sizing, chrome or content gutter is used.
 export default function ImageWindow({ id, title, position, size, viewport = { width: innerWidth, height: innerHeight }, editable, active, suspended, movable = true, placementModule,
   applyPosition, onBeginMove, onResize, resizeTarget, quickTools, children }) {
-  const { editingBounds: areaBounds, canvasHost } = useCanvasArea();
+  const { editingBounds: areaBounds, canvasHost, area } = useCanvasArea();
   const node = useRef(null), gesture = useRef(null), suppressClick = useRef(false);
   const [preview, setPreview] = useState(null);
   const view = useSpaceView();
@@ -30,7 +31,10 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   // event handlers only change when the module or authored rectangle changes.
   const contentRectangle = useMemo(() => ({ left: 0, top: 0, width: currentSize.width, height: currentSize.height }),
     [currentSize.width, currentSize.height]);
-  const content = useMemo(() => children(contentRectangle), [children, contentRectangle]);
+  // A drag only changes the visible part once it ends.
+  const visiblePart = useMemo(() => visibleFramePart({ left: position.left, top: position.top, width: currentSize.width, height: currentSize.height }, area),
+    [position.left, position.top, currentSize.width, currentSize.height, area]);
+  const content = useMemo(() => children(contentRectangle, visiblePart), [children, contentRectangle, visiblePart]);
   // Image dimensions are Space dimensions. Only the Space camera scales
   // them: fitting each Image to the viewport would cancel proportional resizing.
   const { width, height } = currentSize;

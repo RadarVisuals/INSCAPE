@@ -108,3 +108,7 @@ test('an artwork that started keeps its frame, however long it loads', () => {
   assert.equal(h.frame.address, h.urls[0]); assert.deepEqual(h.upward, []);
   h.loads[0](); assert.equal(h.upward.length, 1);
 });
+test('a browser that refused a blob frame before gets the ordinary address at once', () => {
+  const h = host(); h.source(true, { direct: true });
+  assert.equal(h.frame.address, '/artwork?svg'); assert.equal(h.loads.length, 1);
+});

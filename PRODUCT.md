@@ -61,7 +61,8 @@ It has three levels:
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
-alone on the whole screen.
+alone on the whole screen. On the Profile page a tap opens a work full screen,
+and it stays open when the phone is turned.
 
 **Studio** (owner only) — the editor. A canvas on which you drag and arrange
 assets from your library:
@@ -73,7 +74,8 @@ assets from your library:
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
-  so it fills the cell without a crop. Other works keep their own proportions
+  so it fills the cell without a crop. Without a cell it gets the part of its
+  frame that lies on the canvas. Other works keep their own proportions
 - *Pages*: a grid scape can have several pages, like slides in a deck. Each
   page has its own cells; size, margins, colours and font are shared. Visitors
   turn the pages one by one; on a phone the Profile page shows them below each other

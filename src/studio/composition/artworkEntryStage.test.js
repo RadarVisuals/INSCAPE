@@ -10,7 +10,13 @@ test('an entered work keeps its proportions and is centred on the screen', () =>
 });
 
 test('a work without known dimensions fills the space inside the margin', () => {
-  assert.deepEqual(artworkEntryStage(null, { width: 400, height: 300 }), { width: 336, height: 236, left: 32, top: 32 });
+  assert.deepEqual(artworkEntryStage(null, { width: 800, height: 600 }), { width: 736, height: 536, left: 32, top: 32 });
+});
+
+test('on a phone a work uses the screen to its edges, and one that follows its window fills it', () => {
+  const sideways = { width: 750, height: 340 }, media = { width: 2000, height: 1000 };
+  assert.deepEqual(artworkEntryStage(media, sideways), { width: 680, height: 340, left: 35, top: 0 });
+  assert.deepEqual(artworkEntryStage(media, sideways, true), { width: 750, height: 340, left: 0, top: 0 });
 });
 
 test('the return move lands the stage on its cell', () => {

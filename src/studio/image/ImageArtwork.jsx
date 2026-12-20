@@ -30,7 +30,7 @@ export default memo(function ImageArtwork(props) {
     onRetry={() => setAttempt(current => current === attempt ? current + 1 : current)} />;
 });
 
-function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
+function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
@@ -59,19 +59,21 @@ function ImageArtworkAttempt({ artwork, src, rectangle, alignment, crop = artwor
   const status = loadState.status;
   const native = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
   // A living SVG that follows its viewport takes the shape of its frame, so
-  // neither Fit nor Fill leaves bars or cuts it off.
+  // neither Fit nor Fill leaves bars or cuts it off. Where the canvas cuts the
+  // frame off, the visible part is its viewport.
   const [followsFrame, setFollowsFrame] = useState(false);
   const turned = artwork.transform.quarterTurns % 2 === 1;
   const media = !followsFrame ? native : turned
-    ? { width: rectangle.height, height: rectangle.width }
-    : { width: rectangle.width, height: rectangle.height };
+    ? { width: visible.height, height: visible.width }
+    : { width: visible.width, height: visible.height };
+  const place = followsFrame ? visible : rectangle;
   // Only a picture that had to wait for its source, with no preview shown
   // meanwhile, fades in; one already decoded in this page shows at once.
   const [waited] = useState(() => !decodedSources.has(src));
   const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
-  const fitted = crop ? alignContainedMediaRectangle(rectangle, projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop), alignment)
-    : fitNativeMediaRectangle(rectangle, projection.dimensions, alignment);
+  const fitted = crop ? alignContainedMediaRectangle(place, projectCroppedMediaRectangle(place, projection.dimensions, projection.crop), alignment)
+    : fitNativeMediaRectangle(place, projection.dimensions, alignment);
   const image = projectStudioImageRenderRectangle(fitted, projection);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.

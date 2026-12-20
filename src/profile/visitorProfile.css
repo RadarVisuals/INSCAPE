@@ -273,14 +273,8 @@
   .visitor-header:has(.studio-header-tools) :is(.visitor-breadcrumb > span:last-child, .visitor-tools .visitor-menu > button > svg) { display: none; }
 }
 
-/* Phone: the rooms move to a tab bar under the thumb; the small tools go in one menu. */
-.visitor-more { display: none; }
-.visitor-more .visitor-popover { min-width: 180px; }
-.visitor-more .visitor-popover button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 40px; }
-@media (max-width: 700px) {
-  .visitor-publication { --spread-tab-bar: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--spread-tab-bar); }
-  /* Without tabs there is no tab bar to leave room for. */
-  .visitor-publication:not(:has(.visitor-tabs)) { --spread-tab-bar: 0px; }
+/* A phone, upright or sideways. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* The page scrolls under the top bar, so the bar gets the tab bar's own
      surface. It sits on a layer of its own: a blur on the header itself would
      pin the fixed tab bar to the header instead of the screen. */
@@ -292,6 +286,15 @@
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
+}
+/* Phone: the rooms move to a tab bar under the thumb; the small tools go in one menu. */
+.visitor-more { display: none; }
+.visitor-more .visitor-popover { min-width: 180px; }
+.visitor-more .visitor-popover button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 40px; }
+@media (max-width: 700px) {
+  .visitor-publication { --spread-tab-bar: calc(56px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--spread-tab-bar); }
+  /* Without tabs there is no tab bar to leave room for. */
+  .visitor-publication:not(:has(.visitor-tabs)) { --spread-tab-bar: 0px; }
   .visitor-header .visitor-tabs {
     position: fixed; z-index: 90; left: 0; right: 0; bottom: 0;
     height: var(--spread-tab-bar); padding: 0 8px env(safe-area-inset-bottom, 0px);
@@ -336,3 +339,7 @@
 .visitor-landing[data-bleed][data-pages="stacked"] { gap: 0; }
 .visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
 .visitor-landing[data-bleed][data-pages="turning"] .composition-document-viewport { width: min(100%, calc((var(--landing-room) - 48px) * var(--landing-aspect, 1.6))); }
+/* A phone held sideways is too low to fit the page whole: it gets the full width and scrolls. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .visitor-landing.visitor-landing .composition-document-viewport { width: 100%; }
+}

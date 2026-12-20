@@ -15,6 +15,15 @@ export function fitNativeMediaRectangle(rectangle, media, alignment) {
   return alignContainedMediaRectangle(rectangle, { left: rectangle.left, top: rectangle.top, width, height }, alignment);
 }
 
+// The part of a frame that lies on the canvas, measured from the frame itself.
+// Without any overlap the whole frame counts.
+export function visibleFramePart(frame, canvas) {
+  const left = Math.max(0, canvas.left - frame.left), top = Math.max(0, canvas.top - frame.top);
+  const width = Math.min(frame.width, canvas.left + canvas.width - frame.left) - left;
+  const height = Math.min(frame.height, canvas.top + canvas.height - frame.top) - top;
+  return width > 0 && height > 0 ? { left, top, width, height } : { left: 0, top: 0, width: frame.width, height: frame.height };
+}
+
 // Only position letterboxed axes. Overflowing axes keep their authored crop.
 export function alignContainedMediaRectangle(frame, image, alignment) {
   return { ...image,

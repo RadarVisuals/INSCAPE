@@ -10,6 +10,7 @@ import { TextContentPage } from '../text/TextContentPage.jsx';
 import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
+import { visibleFramePart } from '../../artwork/mediaRectangle.js';
 import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
 import { CompositionImage } from './CompositionImage.jsx';
 import ArtworkEntry, { ArtworkEntryContext } from './ArtworkEntry.jsx';
@@ -35,13 +36,14 @@ const scaledRect = (rect, factor) => ({ ...rect, left: rect.left * factor, top: 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 
-const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, composition, reportOverflow, paintScale = 1 }) {
+const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, canvasWidth, canvasHeight, composition, reportOverflow, paintScale = 1 }) {
   if (!item) return null;
   if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
     hideOutline={Boolean(background && visibleCompositionInnerLines(composition.innerLines))} />;
   if (id.startsWith('image:')) {
     const anchor = compositionMemberAnchor(cell, [id]);
-    return <CompositionImage record={item} alignment={anchor?.members.length === 1 ? anchor : undefined} />;
+    const visible = cell ? undefined : visibleFramePart(rect, { left: 0, top: 0, width: canvasWidth, height: canvasHeight });
+    return <CompositionImage record={item} visible={visible} alignment={anchor?.members.length === 1 ? anchor : undefined} />;
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
@@ -185,6 +187,7 @@ export default function CompositionDocumentCanvas({
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={paintScale}
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
+          canvasWidth={layout.width * (onPixels ? density : 1)} canvasHeight={layout.height * (onPixels ? density : 1)}
           composition={composition} reportOverflow={reportOverflow} /></div>;
   };
   return <ArtworkEntryContext.Provider value={interactive ? setEntered : null}>

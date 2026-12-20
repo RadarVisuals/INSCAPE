@@ -52,7 +52,8 @@ const cellBox = node => {
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 };
 
-export function CompositionImage({ record, alignment, onRecoverFocus, decorative = false }) {
+// `visible` is the part of a free image that the canvas does not cut off.
+export function CompositionImage({ record, alignment, visible, onRecoverFocus, decorative = false }) {
   const node = useRef(null), size = useBounds(node), [recoveryHost, setRecoveryHost] = useState(null);
   const artwork = record?.artwork;
   // On a visitor's page a work can be entered. A click on a live SVG wakes
@@ -73,7 +74,10 @@ export function CompositionImage({ record, alignment, onRecoverFocus, decorative
     const travelled = pressTravelled(press.current, { x: event.clientX, y: event.clientY });
     press.current = null;
     if (live || travelled || event.defaultPrevented) return;
-    if (node.current.querySelector('[data-interactive-svg]')) setLive(true);
+    // On a phone a cell is too small to play in, and an awake work would hold
+    // the page still under the finger: there it opens full screen at once.
+    const phone = matchMedia('(pointer: coarse)').matches;
+    if (!phone && node.current.querySelector('[data-interactive-svg]')) setLive(true);
     else open();
   };
   const expand = event => {
@@ -82,13 +86,15 @@ export function CompositionImage({ record, alignment, onRecoverFocus, decorative
   };
   const label = decorative ? undefined : record?.name || artwork?.asset?.name || 'Artwork';
   const description = decorative ? undefined : artwork?.asset?.description || undefined;
-  return <div className="composition-image" ref={node} data-live={live || undefined}>
+  return <div className="composition-image" ref={node} data-live={live || undefined}
+    style={visible && { '--visible-top': `${visible.top}px`, '--visible-left': `${visible.left}px`,
+      '--visible-right': `${size.width - visible.left - visible.width}px`, '--visible-bottom': `${size.height - visible.top - visible.height}px` }}>
     <div className="composition-artwork" role={decorative ? undefined : 'img'} aria-hidden={decorative || undefined}
       aria-label={label} aria-description={description} data-enterable={enterable || undefined}
       onPointerDown={enterable ? event => { press.current = { x: event.clientX, y: event.clientY }; } : undefined}
       onClick={enterable ? click : undefined}>
       {artwork && size.width > 0 && <ImageArtwork artwork={artwork} alignment={alignment} crop={artwork.crop}
-        rectangle={{ left: 0, top: 0, ...size }} recoveryHost={recoveryHost} onRecoverFocus={onRecoverFocus} htmlSvgViewport />}
+        rectangle={{ left: 0, top: 0, ...size }} visible={visible} recoveryHost={recoveryHost} onRecoverFocus={onRecoverFocus} htmlSvgViewport />}
     </div>
     <div ref={setRecoveryHost} className="composition-media-status" />
     {live && <button type="button" className="composition-artwork-expand" onClick={expand} aria-label="Full screen">

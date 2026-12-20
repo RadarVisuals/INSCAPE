@@ -124,7 +124,7 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
   const ready = () => {
     if (density) frame.contentWindow.postMessage(density, '*');
     frame.contentWindow.postMessage(visibility, '*');
-    parent.postMessage({type:'inscape:artwork-loaded'}, '*');
+    parent.postMessage({type:'inscape:artwork-loaded', direct}, '*');
   };
   // A refused blob frame reports nothing, or loads an empty page.
   const openDirectly = () => {
@@ -172,6 +172,8 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     svg.documentElement.prepend(start);
     markup = new XMLSerializer().serializeToString(svg);
     url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml'}));
+    // Refused once in this visit: do not try and wait again.
+    if (event.data.direct === true) { openDirectly(); return; }
     open(url, () => { loaded = true; if (started) ready(); });
     setTimeout(openDirectly, 2000);
   });

@@ -342,7 +342,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
           {fitControls(true)}{originalSizeButton(true)}{cropButton}{replacementButton(true)}<ArtworkInfoButton targetId={record.id} /></>}
         {failure?.surface === 'actions' && <span role="alert" className="image-module__error">{error}</span>}
       </> : null}>
-      {renderRectangle => <>
+      {(renderRectangle, visiblePart) => <>
       <button type="button" ref={source} className="workflow-tactile-control image-module__canvas" aria-label={crop ? 'Drag to crop Image' : artwork ? `${focusModules ? 'Focus' : 'Inspect'} ${artwork.asset.name || 'Image'}` : store ? 'Drop Library artwork into Image' : 'Image is empty'}
         data-artwork-context-id={!inactive && !inspect && artwork ? `${record.id}:${artwork.id}:${artwork.asset.stableAssetId}` : undefined}
         data-artwork-context-title={artwork?.asset.name || 'Untitled artwork'}
@@ -388,7 +388,7 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
         }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { const start = drag.current; if (start) setCrop(c => c && ({ ...c, dirty: start.dirty, previewCrop: start.start })); drag.current = null; }}
         onLostPointerCapture={() => { drag.current = null; }}>
         {!artwork ? <span className="image-module__empty">{store ? 'Drop artwork from Library' : 'No artwork'}</span>
-          : <ImageArtwork artwork={artwork} rectangle={renderRectangle} alignment={cellAnchor?.members.length === 1 ? cellAnchor : undefined}
+          : <ImageArtwork artwork={artwork} rectangle={renderRectangle} visible={ownerCell ? undefined : visiblePart} alignment={cellAnchor?.members.length === 1 ? cellAnchor : undefined}
             recoveryHost={!inactive ? inspect ? inspectionRecoveryHost : recoveryHost : null} recoveryMode={inspect ? 'inspect' : undefined}
             onRecoverFocus={recoverArtworkFocus}
             crop={displayedCrop} />}

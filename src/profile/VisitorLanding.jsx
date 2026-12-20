@@ -27,6 +27,10 @@ function useLogoFavicon(logo) {
   }, [url]);
 }
 
+// Upright or sideways, so turning a phone keeps the page, and a work that is
+// open full screen stays open.
+const PHONE = '(max-width: 640px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+
 // On a phone the pages of a scape follow each other down the screen.
 function StackedPages({ scape }) {
   const pages = useMemo(() => compositionPages(scape).map((page, index) => ({ id: page.id, page: compositionPageDocument(scape, index) })), [scape]);
@@ -36,7 +40,7 @@ function StackedPages({ scape }) {
 export default function VisitorLanding({ snapshot, entry, profile = null }) {
   useStartupDestinationReady(true);
   useLogoFavicon(profile?.brand?.logo);
-  const stacked = useMediaQuery('(max-width: 640px)');
+  const stacked = useMediaQuery(PHONE);
   const pages = useScapePages(entry.draft, { keyboard: !stacked }), paged = pages.count > 1;
   const area = entry.draft.canvas?.area;
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;

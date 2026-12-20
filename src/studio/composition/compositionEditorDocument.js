@@ -472,5 +472,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
   });
   const contained = new Set(value.cells.flatMap(cell => [cell.id, ...cell.members]));
   const freeBottom = Math.max(0, ...Object.entries(windows).map(([id, r]) => contained.has(id) ? 0 : r.top + r.height));
-  return { viewportWidth, width, height: Math.max((mobile || progressive) && cells.length ? bottom : height, freeBottom), scale, gap, windows, cells, mobile, stacked };
+  // The canvas cuts off what hangs over its edge. Only cells stacked in a new
+  // order make room for free content below the last one.
+  return { viewportWidth, width, height: (mobile || progressive) && cells.length ? Math.max(bottom, freeBottom) : height, scale, gap, windows, cells, mobile, stacked };
 }
