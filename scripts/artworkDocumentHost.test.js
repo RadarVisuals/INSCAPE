@@ -4,21 +4,22 @@ import vm from 'node:vm';
 import { ARTWORK_DOCUMENT_HTML } from './artworkDocumentHost.js';
 
 function host() {
-  const listeners = {}, forwarded = [], upward = [], loads = [];
+  const listeners = {}, timers = [], forwarded = [], upward = [], loads = [];
   const urls = [], revoked = [], steps = [];
   const parent = { postMessage: data => upward.push(data) };
   const child = { postMessage: data => forwarded.push(JSON.parse(JSON.stringify(data))) };
-  const frame = { contentWindow: child, style: {}, removeAttribute(name) {
+  const frame = { contentWindow: child, style: {}, remove() {}, removeAttribute(name) {
     if (name === 'style') for (const key of Object.keys(this.style)) delete this.style[key];
   }, addEventListener: (_, callback) => { steps.push('listen'); loads.push(callback); },
   getBoundingClientRect: () => { steps.push(`measure ${frame.style.width}`); },
-  set src(_) { steps.push('start'); } };
-  const svg = { createElementNS: () => ({}), documentElement: { append() {} } };
+  set src(address) { steps.push('start'); frame.address = address; } };
+  const svg = { createElementNS: () => ({}), documentElement: { append() {}, prepend() {} } };
   const context = {
     parent, addEventListener: (name, callback) => { listeners[name] = callback; },
     document: { createElement: () => frame, body: { append() { steps.push('attach'); } } },
     DOMParser: class { parseFromString() { return svg; } },
     XMLSerializer: class { serializeToString() { return '<svg/>'; } },
+    setTimeout: callback => timers.push(callback), location: { pathname: '/artwork' },
     Blob, URL: {
       createObjectURL() { const url = `blob:test-${urls.length + 1}`; urls.push(url); return url; },
       revokeObjectURL: url => revoked.push(url),
@@ -27,7 +28,8 @@ function host() {
   vm.runInNewContext(ARTWORK_DOCUMENT_HTML.match(/<script>([\s\S]*)<\/script>/)[1], context);
   const send = (data, source = parent) => listeners.message({ source, data });
   const source = (visible, options = {}) => send({ type: 'inscape:artwork-source', svg: '<svg/>', visible, ...options });
-  return { send, source, frame, child, load: () => loads[0](), forwarded, upward, urls, revoked, steps, unload: () => listeners.pagehide() };
+  return { send, source, frame, child, wait: () => timers.forEach(callback => callback()), loads,
+    load: () => { send({ type: 'inscape:artwork-started' }, child); loads[0](); }, forwarded, upward, urls, revoked, steps, unload: () => listeners.pagehide() };
 }
 const visibility = visible => ({ type: 'inscape:html-artwork-visibility', visible });
 
@@ -89,4 +91,20 @@ test('one hundred artwork host lifetimes revoke their source URL without inspect
     h.unload();
     assert.deepEqual(h.revoked, h.urls, 'leaving the host releases its source URL');
   }
+});
+
+test('a browser that refuses a blob frame gets the artwork through an ordinary address', () => {
+  const h = host(); h.source(true);
+  h.loads[0](); // An empty error page is not the artwork.
+  assert.deepEqual(h.upward, []);
+  h.wait(); assert.equal(h.frame.address, '/artwork?svg');
+  h.loads[1](); assert.deepEqual(h.forwarded, [{ type: 'inscape:svg', svg: '<svg/>' }]);
+  h.send({ type: 'inscape:svg-shown' }, h.child);
+  assert.deepEqual(h.upward.map(message => message.type), ['inscape:artwork-loaded']);
+});
+test('an artwork that started keeps its frame, however long it loads', () => {
+  const h = host(); h.source(true);
+  h.send({ type: 'inscape:artwork-started' }, h.child); h.wait();
+  assert.equal(h.frame.address, h.urls[0]); assert.deepEqual(h.upward, []);
+  h.loads[0](); assert.equal(h.upward.length, 1);
 });

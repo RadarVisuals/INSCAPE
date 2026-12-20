@@ -7,7 +7,7 @@ import { artworkDocumentProjection } from '../src/artwork/artworkDocumentProject
 export const ARTWORK_DOCUMENT_PATH = '/.netlify/functions/artwork-document';
 export const ARTWORK_DOCUMENT_HEADERS = Object.freeze({
   'Content-Type': 'text/html; charset=utf-8',
-  'Content-Security-Policy': "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://rpc.mainnet.lukso.network https://42.rpc.thirdweb.com; img-src data: blob:; font-src data:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'",
+  'Content-Security-Policy': "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://rpc.mainnet.lukso.network https://42.rpc.thirdweb.com; img-src data: blob:; font-src data:; frame-src blob: 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'X-Content-Type-Options': 'nosniff',
@@ -70,12 +70,34 @@ function prepareSvgInspection(prepareRasterArtwork) {
   });
 }
 
+// Some in-app browsers refuse to open a blob address in a frame. This page has
+// an ordinary address: it receives the artwork and becomes it.
+export const ARTWORK_SVG_PAGE = `<svg xmlns="http://www.w3.org/2000/svg"><script><![CDATA[
+addEventListener('message', function receive(event) {
+  if (event.source !== parent || event.data?.type !== 'inscape:svg') return;
+  removeEventListener('message', receive);
+  const svg = document.adoptNode(new DOMParser().parseFromString(event.data.svg, 'image/svg+xml').documentElement);
+  document.replaceChild(svg, document.documentElement);
+  // A parsed script only runs once it is created again.
+  for (const parsed of svg.querySelectorAll('script')) {
+    const script = document.createElementNS(parsed.namespaceURI, 'script');
+    for (const { name, value } of parsed.attributes) script.setAttribute(name, value);
+    script.textContent = parsed.textContent;
+    parsed.replaceWith(script);
+  }
+  // The page itself loaded long ago; the artwork may still wait for this.
+  document.dispatchEvent(new Event('DOMContentLoaded'));
+  dispatchEvent(new Event('load'));
+  parent.postMessage({ type: 'inscape:svg-shown' }, '*');
+});
+]]></script></svg>`;
+
 export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><title>INSCAPE artwork</title>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent;color-scheme:normal}iframe{display:block}</style>
 </head><body><script>
 (() => {
-  let url, frame, density, visibility, sourceId, projection;
+  let url, frame, density, visibility, sourceId, projection, markup, started, loaded, direct;
   const readProjection = ${artworkDocumentProjection.toString()};
   const applyProjection = () => {
     if (!frame) return;
@@ -84,7 +106,39 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
       width: projection.width + 'px', height: projection.height + 'px',
       transformOrigin: '0 0', transform: 'matrix(' + projection.matrix.join(',') + ')' });
   };
+  const open = (address, onLoad) => {
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.title = 'Interactive artwork';
+    frame.sandbox = 'allow-scripts';
+    frame.referrerPolicy = 'no-referrer';
+    // Give the frame its size before the artwork starts: a work may read its
+    // window only once.
+    applyProjection();
+    document.body.append(frame);
+    frame.getBoundingClientRect();
+    // Only now listen: attaching an empty frame can report a load of its own.
+    frame.addEventListener('load', onLoad, {once:true});
+    frame.src = address;
+  };
+  const ready = () => {
+    if (density) frame.contentWindow.postMessage(density, '*');
+    frame.contentWindow.postMessage(visibility, '*');
+    parent.postMessage({type:'inscape:artwork-loaded'}, '*');
+  };
+  // A refused blob frame reports nothing, or loads an empty page.
+  const openDirectly = () => {
+    if (started) return;
+    direct = true;
+    open(location.pathname + '?svg', () => frame.contentWindow.postMessage({ type: 'inscape:svg', svg: markup }, '*'));
+  };
   addEventListener('message', event => {
+    if (event.source === frame?.contentWindow && event.data?.type === 'inscape:artwork-started' && !direct) {
+      started = true;
+      if (loaded) ready();
+      return;
+    }
+    if (event.source === frame?.contentWindow && event.data?.type === 'inscape:svg-shown' && direct) { ready(); return; }
     if (event.source === parent && event.data?.type === 'inscape:artwork-projection') {
       if (!Number.isSafeInteger(sourceId) || event.data.sourceId !== sourceId) return;
       const value = readProjection(event.data.projection);
@@ -113,34 +167,30 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     const preparation = svg.createElementNS('http://www.w3.org/2000/svg', 'script');
     preparation.textContent = ${JSON.stringify(`(${prepareSvgInspection.toString()})(${prepareRasterArtwork.toString()});`)};
     svg.documentElement.append(preparation);
-    url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type:'image/svg+xml'}));
-    frame = document.createElement('iframe');
-    frame.title = 'Interactive artwork';
-    frame.sandbox = 'allow-scripts';
-    frame.referrerPolicy = 'no-referrer';
-    // Give the frame its size before the artwork starts: a work may read its
-    // window only once.
-    applyProjection();
-    document.body.append(frame);
-    frame.getBoundingClientRect();
-    // Only now listen: attaching an empty frame can report a load of its own.
-    frame.addEventListener('load', () => {
-      if (density) frame.contentWindow.postMessage(density, '*');
-      frame.contentWindow.postMessage(visibility, '*');
-      parent.postMessage({type:'inscape:artwork-loaded'}, '*');
-    }, {once:true});
-    frame.src = url;
+    const start = svg.createElementNS('http://www.w3.org/2000/svg', 'script');
+    start.textContent = "document.currentScript.remove();parent.postMessage({type:'inscape:artwork-started'},'*')";
+    svg.documentElement.prepend(start);
+    markup = new XMLSerializer().serializeToString(svg);
+    url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml'}));
+    open(url, () => { loaded = true; if (started) ready(); });
+    setTimeout(openDirectly, 2000);
   });
   addEventListener('pagehide', () => { if (url) URL.revokeObjectURL(url); });
 })();
 </script></body></html>`;
 
+export const artworkDocumentResponse = query => query === 'svg'
+  ? { headers: { ...ARTWORK_DOCUMENT_HEADERS, 'Content-Type': 'image/svg+xml; charset=utf-8' }, body: ARTWORK_SVG_PAGE }
+  : { headers: ARTWORK_DOCUMENT_HEADERS, body: ARTWORK_DOCUMENT_HTML };
+
 export function artworkDocumentHostPlugin() {
   const install = server => {
     server.middlewares.use((request, response, next) => {
-      if (request.url?.split('?')[0] !== ARTWORK_DOCUMENT_PATH) return next();
-      for (const [name, value] of Object.entries(ARTWORK_DOCUMENT_HEADERS)) response.setHeader(name, value);
-      response.end(ARTWORK_DOCUMENT_HTML);
+      const [path, query] = request.url?.split('?') || [];
+      if (path !== ARTWORK_DOCUMENT_PATH) return next();
+      const { headers, body } = artworkDocumentResponse(query);
+      for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
+      response.end(body);
     });
   };
   return { name: 'artwork-document-host', configureServer: install, configurePreviewServer: install };
