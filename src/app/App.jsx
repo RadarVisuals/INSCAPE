@@ -18,6 +18,7 @@ import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
 import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
 import useStandaloneWallet from './useStandaloneWallet.js';
 import { normalizeProfileAddress } from '../library/config.js';
+import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 
 const CurationPage = lazy(() => import('../library/CurationPage.jsx'));
 const WritingRoom = lazy(() => import('../writing/WritingRoom.jsx'));
@@ -25,6 +26,7 @@ const PublishedProfileBoundary = lazy(() => import('../profile/PublishedProfileB
 const PublicationConfirmation = lazy(() => import('../publication/PublicationConfirmation.jsx'));
 
 function App() {
+  const phone = useMediaQuery(PHONE_WIDTH);
   const desktopContextMenuRef = useRef(null);
   const openingMenu = useRef(null);
   const [readyDestinationKey, setReadyDestinationKey] = useState(null);
@@ -182,7 +184,8 @@ function App() {
       >
       </div>
       {opening && <div className="destination-opening">
-        <header className="workspace-header"><WorkspaceBrand current={surface} destinations={ownerDestinations} trigger={openingMenu} />
+        <header className="workspace-header"><WorkspaceBrand current={surface}
+          destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
           <span role="status">Opening {surface}…</span></header>
       </div>}
       <div

@@ -25,7 +25,7 @@ function readCheckout(root = process.cwd()) {
   catch { return { branch, commit: read('packed-refs').split('\n').find(line => line.endsWith(' ' + ref))?.split(' ')[0] }; }
 }
 
-// The version a maker sees in the Inscape menu: branch and short commit, from
+// The version a maker sees in Help & feedback: branch and short commit, from
 // the deploy, or from the local checkout while developing.
 export function resolveVersionLabel(environment = process.env, checkout = readCheckout) {
   const commit = resolveReleaseCommit(environment);

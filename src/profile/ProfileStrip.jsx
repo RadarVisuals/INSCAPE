@@ -1,13 +1,28 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, ExternalLink, Gift, LogOut, QrCode, Settings, UserRound } from 'lucide-react';
+import {
+  Activity, ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleHelp, Copy, ExternalLink, Gift, LogOut, Monitor, QrCode,
+  Settings, UserRound,
+} from 'lucide-react';
 import { getOfficialProfileUrl, shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
+import useUpAppBrowser from '../wallet/useUpAppBrowser.js';
 import { VisitorPortrait } from './VisitorProfile.jsx';
-import { inscapeAvatarUrl } from './ProfileCardContent.jsx';
+import { inscapeAvatarUrl, profileCardName } from './ProfileCardContent.jsx';
 import './profileStrip.css';
 
-export default function ProfileStrip({ address, account, model, accountStrip, onPanel, onDisconnect, onProfile }) {
+function viewTitle(view, name) {
+  if (view === 'qr') return 'Address QR';
+  if (view === 'address') return 'UP address';
+  if (view === 'studio') return 'Studio';
+  return 'Tip ' + name;
+}
+
+// With `phone`, the account's menu is the only menu and holds every tool.
+export default function ProfileStrip({ address, account, model, accountStrip, phone, canOpenStudio,
+  onPanel, onDisconnect, onProfile }) {
+  // The UP app already shows the address, the QR code and the connection.
+  const appShowsAccount = useUpAppBrowser() && accountStrip;
   const id = useId(), trigger = useRef(null), drawer = useRef(null), back = useRef(null);
   const [open, setOpen] = useState(false), [view, setView] = useState('details');
   const [qr, setQr] = useState(null), [message, setMessage] = useState('');
@@ -19,10 +34,16 @@ export default function ProfileStrip({ address, account, model, accountStrip, on
   const identity = useProfileIdentity(!matching && (open || !account?.name) ? address : null);
   const official = matching?.officialProfile || identity;
   const shortAddress = shortProfileAddress(address);
-  const name = (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
+  // On a phone another artist's name is the page title, as their card shows it.
+  const cardName = phone && !accountStrip ? profileCardName(matching) : '';
+  const name = cardName || (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);
   const close = () => drawer.current?.hidePopover();
+  const openPanel = panel => {
+    close();
+    onPanel(panel, trigger.current);
+  };
   useEffect(() => {
     const panel = drawer.current;
     const toggle = () => {
@@ -84,22 +105,34 @@ export default function ProfileStrip({ address, account, model, accountStrip, on
     <section className="strip-drawer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" id={id} ref={drawer} popover="auto" aria-label={name + ' profile details'}>
       {view === 'details' ? <>
         {accountStrip && <strong>{name}</strong>}
-        <div className="strip-identity-row">
+        {!appShowsAccount && <div className="strip-identity-row">
           <div><small>UP address</small><code title={address}>{shortAddress}</code></div>
           <button type="button" onClick={copy} data-view="address" aria-label="Copy address" title="Copy address">{message === 'Address copied.' ? <Check size={15} /> : <Copy size={15} />}</button>
           <button type="button" data-view="qr" onClick={() => change('qr')} aria-label="QR code" title="QR code"><QrCode size={16} /></button>
-        </div>
+        </div>}
         <div className="strip-actions">
           {onProfile && <button type="button" onClick={() => { close(); onProfile(); }}><UserRound size={15} />{accountStrip ? 'My profile' : 'View profile'}</button>}
-          <a href={profileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />{own ? 'Universal Profile' : 'Follow on UP'}</a>
+          {!appShowsAccount && <a href={profileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />{own ? 'Universal Profile' : 'Follow on UP'}</a>}
           {canTip && <button type="button" data-view="tip" onClick={() => change('tip')}><Gift size={15} />Tip LYX</button>}
-          {accountStrip && <><button disabled={!onPanel} onClick={() => { close(); onPanel('settings', trigger.current); }}><Settings size={15} />Settings</button>
-            <button disabled={!onDisconnect} onClick={() => { close(); onDisconnect(); }}><LogOut size={15} />Disconnect</button></>}
+          {accountStrip && <>
+            {phone && <button type="button" disabled={!onPanel} onClick={() => openPanel('activity')}>
+              <Activity size={15} />Activity</button>}
+            <button type="button" disabled={!onPanel} onClick={() => openPanel('settings')}>
+              <Settings size={15} />Settings</button>
+            {phone && <button type="button" disabled={!onPanel} onClick={() => openPanel('help')}>
+              <CircleHelp size={15} />Help & feedback</button>}
+            {phone && canOpenStudio && <button type="button" data-view="studio" onClick={() => change('studio')}>
+              <Monitor size={15} />Open Studio on your computer</button>}
+            {!appShowsAccount && <button type="button" disabled={!onDisconnect} onClick={() => { close(); onDisconnect(); }}>
+              <LogOut size={15} />Disconnect</button>}
+          </>}
         </div>
         {links?.length > 0 && <details className="strip-links"><summary>Links</summary><nav aria-label="Official profile links">{links.map(link =>
           <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={12} /></a>)}</nav></details>}
       </> : <>
-        <header><button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button><strong>{view === 'qr' ? 'Address QR' : view === 'address' ? 'UP address' : 'Tip ' + name}</strong></header>
+        <header><button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button><strong>{viewTitle(view, name)}</strong></header>
+        {view === 'studio' && <p className="strip-note">Studio needs a larger screen. On your computer,
+          open <b>{window.location.host}</b> in Chrome or Edge and connect this profile.</p>}
         {view === 'qr' ? <div className="strip-qr">{qr ? <img src={qr} alt={'QR code for ' + name + '’s UP address'} /> : <span>Loading QR…</span>}<code title={address}>{shortAddress}</code></div>
           : view === 'address' ? <input ref={addressField} readOnly aria-label="Full UP address" value={address} />
           : canTip && <form onSubmit={tip}><code>{address}</code><label>Amount in LYX<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>
