@@ -273,17 +273,21 @@
 
 /* A phone, upright or sideways. */
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  /* The page scrolls under the top bar, so the bar gets the tab bar's own
-     surface. It sits on a layer of its own: a blur on the header itself would
-     pin the fixed tab bar to the header instead of the screen. */
+  /* The page scrolls under the top bar, so the bar gets a surface of its own,
+     on a layer of its own: on the header itself it would pin the fixed tab bar
+     to the header instead of the screen. It is solid: a blur leaves a light
+     seam along the rounded corners of the UP app's browser. */
   .visitor-publication > .visitor-header { z-index: 90; }
   .visitor-publication > .visitor-header::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     border-bottom: 1px solid var(--spread-line, var(--interface-line));
-    background: color-mix(in srgb, var(--spread-panel, var(--interface-panel)) 92%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    background: var(--spread-panel, var(--interface-panel));
   }
+}
+/* On a touch screen the page needs no scrollbar, and one would run over the top bar. */
+@media (max-width: 700px), (pointer: coarse) {
+  .visitor-publication { scrollbar-width: none; }
+  .visitor-publication::-webkit-scrollbar { display: none; }
 }
 /* Phone: the rooms move to a tab bar under the thumb; the small tools go in one
    menu and the top bar names the artist. */

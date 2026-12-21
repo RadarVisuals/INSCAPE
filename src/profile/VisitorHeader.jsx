@@ -1,11 +1,31 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Settings } from 'lucide-react';
+import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
 import './visitorProfile.css';
+
+// On a phone the browser's own bars and the page behind the edges take the
+// colour of the top bar, so no lighter seam shows around it.
+function useBrowserColour(header, active) {
+  const { mode, palette } = useInterfaceTheme();
+  useLayoutEffect(() => {
+    if (!active || !header.current) return undefined;
+    const colour = getComputedStyle(header.current, '::before').backgroundColor;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const surfaces = [document.documentElement, document.body];
+    const before = meta?.content;
+    meta?.setAttribute('content', colour);
+    for (const surface of surfaces) surface.style.backgroundColor = colour;
+    return () => {
+      if (before) meta.setAttribute('content', before);
+      for (const surface of surfaces) surface.style.removeProperty('background-color');
+    };
+  }, [header, active, mode, palette]);
+}
 
 // On a phone the top bar names whose page this is.
 function PageName({ model }) {
@@ -18,6 +38,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
   emptyTabs = [], toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const phone = useMediaQuery(PHONE_WIDTH);
+  const header = useRef(null);
+  useBrowserColour(header, phone);
   const tabList = useRef(null);
   const hasProfile = Boolean(model);
   useLayoutEffect(() => {
@@ -46,7 +68,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
     accountStrip phone={phone} canOpenStudio={Boolean(ownerDestinations?.Studio)}
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
-  return <header className="workspace-header visitor-header">
+  return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">
     <div className="visitor-signature">
       {phone && model?.address ? own && <PageName model={model} />
