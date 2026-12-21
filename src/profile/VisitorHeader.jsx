@@ -6,6 +6,7 @@ import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
+import { profileCardName } from './ProfileCardContent.jsx';
 import './visitorProfile.css';
 
 // On a phone the browser's own bars and the page behind the edges take the
@@ -29,8 +30,9 @@ function useBrowserColour(header, active) {
 
 // On a phone the top bar names whose page this is.
 function PageName({ model }) {
-  const identity = useProfileIdentity(model.officialProfile?.name ? null : model.address);
-  const name = model.officialProfile?.name || identity?.name || shortProfileAddress(model.address);
+  const cardName = profileCardName(model);
+  const identity = useProfileIdentity(cardName ? null : model.address);
+  const name = cardName || identity?.name || shortProfileAddress(model.address);
   return <span className="visitor-page-name" title={name}>{name}</span>;
 }
 
@@ -74,7 +76,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
       {phone && model?.address ? own && <PageName model={model} />
         : <WorkspaceBrand trigger={trigger} current={own ? current : null}
           destinations={phone ? undefined : destinations} onPanel={onPanel} />}
-      {!own && model?.address && <ProfileStrip key={model.address} address={model.address} {...{ account, model, onProfile }} />}
+      {!own && model?.address && <ProfileStrip key={model.address} address={model.address}
+        {...{ account, model, phone, onProfile }} />}
     </div>
     {/* One room alone needs no tabs. */}
     {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">

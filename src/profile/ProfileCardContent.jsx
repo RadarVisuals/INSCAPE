@@ -97,15 +97,20 @@ export function ProfileCardBack({ back, links }) {
   </section>;
 }
 
+// The name the maker gave their card in Inscape, else their Universal Profile's.
+export function profileCardName(model) {
+  return model?.brand?.displayName || model?.officialProfile?.name || '';
+}
+
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
 // With `flip`, the card's back holds the maker's links, and Also known as
 // is left out: the back lists the maker's linked profiles instead.
 // `founder` false leaves a founder's mark off.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
   flip = false, founder = true }) {
-  const { officialProfile, authoredProfile, profile } = model;
+  const { authoredProfile, profile } = model;
   const brand = model.brand;
-  const name = brand?.displayName || officialProfile.name;
+  const name = profileCardName(model);
   const role = brand?.role || authoredProfile.title;
   const paragraphs = (profile.description || '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const contacts = links ? model.links.filter(link => link.kind === 'AUTHORED') : [];

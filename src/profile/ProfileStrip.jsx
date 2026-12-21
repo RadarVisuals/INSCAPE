@@ -8,7 +8,7 @@ import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
 import useUpAppBrowser from '../wallet/useUpAppBrowser.js';
 import { VisitorPortrait } from './VisitorProfile.jsx';
-import { inscapeAvatarUrl } from './ProfileCardContent.jsx';
+import { inscapeAvatarUrl, profileCardName } from './ProfileCardContent.jsx';
 import './profileStrip.css';
 
 function viewTitle(view, name) {
@@ -34,7 +34,9 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   const identity = useProfileIdentity(!matching && (open || !account?.name) ? address : null);
   const official = matching?.officialProfile || identity;
   const shortAddress = shortProfileAddress(address);
-  const name = (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
+  // On a phone another artist's name is the page title, as their card shows it.
+  const cardName = phone && !accountStrip ? profileCardName(matching) : '';
+  const name = cardName || (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);
   const close = () => drawer.current?.hidePopover();
