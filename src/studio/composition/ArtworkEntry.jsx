@@ -60,12 +60,15 @@ export default function ArtworkEntry({ entry, onClose }) {
     resized.observe(layer);
     window.addEventListener('keydown', key);
     layer.addEventListener('wheel', hold, { passive: false });
+    // A pinch belongs to the work: Safari must not zoom the page with it.
+    for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, hold);
     const previous = document.activeElement;
     close.current?.focus({ preventScroll: true });
     return () => {
       resized.disconnect();
       window.removeEventListener('keydown', key);
       layer.removeEventListener('wheel', hold);
+      for (const type of ['gesturestart', 'gesturechange']) document.removeEventListener(type, hold);
       previous?.focus?.({ preventScroll: true });
     };
   }, []);

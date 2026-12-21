@@ -115,10 +115,15 @@ addEventListener('message', function receive(event) {
 });
 ]]></script></svg>`;
 
+// Safari on a phone zooms the whole page on a pinch, even inside a work that
+// handles its own pinch. Its gesture events say no to that; pointers still arrive.
+const KEEP_PAGE_ZOOM = "for(const type of ['gesturestart','gesturechange'])addEventListener(type,e=>e.preventDefault());";
+
 export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
 <html><head><meta charset="utf-8"><title>INSCAPE artwork</title>
 <style>html,body,iframe{margin:0;width:100%;height:100%;border:0;overflow:hidden;background:transparent;color-scheme:normal}iframe{display:block}</style>
 </head><body><script>
+${KEEP_PAGE_ZOOM}
 (() => {
   let url, frame, density, visibility, sourceId, projection, markup, started, loaded, direct;
   const readProjection = ${artworkDocumentProjection.toString()};
@@ -192,7 +197,7 @@ export const ARTWORK_DOCUMENT_HTML = `<!doctype html>
     svg.documentElement.append(preparation);
     const start = svg.createElementNS('http://www.w3.org/2000/svg', 'script');
     start.textContent = (event.data.svg.includes('foreignObject') ? ${JSON.stringify(`(${keepCanvasInPlace.toString()})(navigator.vendor, HTMLCanvasElement);`)} : '')
-      + "document.currentScript.remove();parent.postMessage({type:'inscape:artwork-started'},'*')";
+      + ${JSON.stringify(KEEP_PAGE_ZOOM)} + "document.currentScript.remove();parent.postMessage({type:'inscape:artwork-started'},'*')";
     svg.documentElement.prepend(start);
     markup = new XMLSerializer().serializeToString(svg);
     url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml'}));

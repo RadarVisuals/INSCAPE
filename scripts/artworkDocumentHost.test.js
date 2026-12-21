@@ -28,7 +28,8 @@ function host() {
   vm.runInNewContext(ARTWORK_DOCUMENT_HTML.match(/<script>([\s\S]*)<\/script>/)[1], context);
   const send = (data, source = parent) => listeners.message({ source, data });
   const source = (visible, options = {}) => send({ type: 'inscape:artwork-source', svg: '<svg/>', visible, ...options });
-  return { send, source, frame, child, wait: () => timers.forEach(callback => callback()), loads,
+  const pinch = () => { let stopped = false; listeners.gesturestart({ preventDefault: () => { stopped = true; } }); return stopped; };
+  return { pinch, send, source, frame, child, wait: () => timers.forEach(callback => callback()), loads,
     load: () => { send({ type: 'inscape:artwork-started' }, child); loads[0](); }, forwarded, upward, urls, revoked, steps, unload: () => listeners.pagehide() };
 }
 const visibility = visible => ({ type: 'inscape:html-artwork-visibility', visible });
@@ -121,4 +122,7 @@ test('only Safari gets software canvases, and a WebGL canvas stays as it is', ()
   assert.deepEqual(options('Apple Computer, Inc.', '2d'), { alpha: false, willReadFrequently: true });
   assert.deepEqual(options('Apple Computer, Inc.', 'webgl'), { alpha: false });
   assert.deepEqual(options('Google Inc.', '2d'), { alpha: false });
+});
+test('a pinch over a work never zooms the page around it', () => {
+  assert.equal(host().pinch(), true);
 });
