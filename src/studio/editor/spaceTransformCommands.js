@@ -14,6 +14,37 @@ import {
 } from './spaceInputTarget.js';
 import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 
+// An object's toolbar floats outside the object, so the pointer can be over a
+// neighbouring cell while the object is still inside its own. A drag by that
+// handle therefore drops at the centre of the object's visible part; a drag on
+// the object itself drops at the pointer.
+/**
+ * @param {Element} target
+ * @param {PointerEvent} event
+ * @param {readonly Element[]} nodes
+ * @param {Element | null | undefined} cell The cell that crops the object.
+ * @returns {(pointer: PointerEvent) => {clientX: number, clientY: number}}
+ */
+function dropPointFor(target, event, nodes, cell) {
+  const bounds = target.closest('header[data-space-selectable]')
+    && spaceSelectionBounds(nodes.map(node => node.getBoundingClientRect()));
+  if (!bounds) return pointer => pointer;
+  let left = bounds.left;
+  let top = bounds.top;
+  let right = left + bounds.width;
+  let bottom = top + bounds.height;
+  const crop = cell?.getBoundingClientRect();
+  if (crop && left < crop.right && right > crop.left && top < crop.bottom && bottom > crop.top) {
+    left = Math.max(left, crop.left);
+    top = Math.max(top, crop.top);
+    right = Math.min(right, crop.right);
+    bottom = Math.min(bottom, crop.bottom);
+  }
+  const x = (left + right) / 2 - event.clientX;
+  const y = (top + bottom) / 2 - event.clientY;
+  return pointer => ({ clientX: pointer.clientX + x, clientY: pointer.clientY + y });
+}
+
 // Translate a current canvas input into an existing move/resize transaction.
 // This boundary owns neither React state nor persistence. The host supplies live
 // reads, geometry and previews; gesture engines retain pointer and commit ownership.
@@ -80,6 +111,11 @@ export function createSpaceTransformCommands({
       reportError: reportError,
     });
   };
+  /** @param {import('../../types/studio.js').TransformCommandView} current @param {import('../../types/studio.js').WindowId[]} ids */
+  const cellNodeFor = (current, ids) => {
+    const cell = editorCellForModule(readCells()?.cells || [], ids[0]);
+    return cell && current.entries.get(cell.id);
+  };
   /** @type {import('../../types/studio.js').SpaceTransformCommands['beginDuplicate']} */
   const beginDuplicate = event => {
     const context = readCells(),
@@ -136,6 +172,7 @@ export function createSpaceTransformCommands({
         });
     const bounds = spaceSelectionBounds(nodes.map(node => node.getBoundingClientRect()));
     if (!bounds) return true;
+    const dropPoint = dropPointFor(target, event, nodes, cellNodeFor(current, ids));
     const camera = navigation.getCamera(),
       start = { x: event.clientX, y: event.clientY };
     /** @type {import('../../types/studio.js').Vector | null} */ let delta = null;
@@ -159,9 +196,10 @@ export function createSpaceTransformCommands({
             y: (pointer.clientY - start.y) / camera.scale,
           };
           const hostBounds = host.getBoundingClientRect();
+          const drop = dropPoint(pointer);
           const point = {
-            x: (pointer.clientX - hostBounds.left - camera.offset.x) / camera.scale,
-            y: (pointer.clientY - hostBounds.top - camera.offset.y) / camera.scale,
+            x: (drop.clientX - hostBounds.left - camera.offset.x) / camera.scale,
+            y: (drop.clientY - hostBounds.top - camera.offset.y) / camera.scale,
           };
           const owners = new Set(ids.map(id => editorCellForModule(context.cells, id)?.id));
           // A mixed selection keeps its individual memberships. A selection from
@@ -229,6 +267,7 @@ export function createSpaceTransformCommands({
     const valid = () => operation.valid() && (!current.store || current.store.getGeneration() === generation);
     /** @type {import('../../types/studio.js').WindowId[]} */
     const memberIds = operation.ids.map(id => id);
+    const dropPoint = dropPointFor(eventTarget, event, operation.nodes, cellNodeFor(current, memberIds));
     /** @param {Element[]} hit */
     const targetAt = hit => {
       if (!context) return null;
@@ -260,7 +299,8 @@ export function createSpaceTransformCommands({
         if (!valid()) return;
         readView().groupDrop.current?.preview(pointer, operation.ids);
         if (!context) return;
-        const target = targetAt(host.ownerDocument.elementsFromPoint(pointer.clientX, pointer.clientY));
+        const drop = dropPoint(pointer);
+        const target = targetAt(host.ownerDocument.elementsFromPoint(drop.clientX, drop.clientY));
         if (target !== dropTarget.current) {
           dropTarget.current?.removeAttribute('data-cell-drop');
           target?.setAttribute('data-cell-drop', '');
@@ -272,7 +312,8 @@ export function createSpaceTransformCommands({
         if (readView().groupDrop.current?.commit(pointer, operation.ids)) return true;
         if (!context || generation === null) return false;
         if (!previewTransforms) return false;
-        const hit = host.ownerDocument.elementsFromPoint(pointer.clientX, pointer.clientY);
+        const drop = dropPoint(pointer);
+        const hit = host.ownerDocument.elementsFromPoint(drop.clientX, drop.clientY);
         const targetId = targetAt(hit)?.getAttribute('data-editor-cell-surface');
         const target = context.cells.find(cell => cell.id === targetId)?.id ?? null;
         if (!target) {
@@ -288,8 +329,8 @@ export function createSpaceTransformCommands({
           const rect = host.getBoundingClientRect(),
             camera = navigation.getCamera();
           const point = {
-            x: (pointer.clientX - rect.left - camera.offset.x) / camera.scale,
-            y: (pointer.clientY - rect.top - camera.offset.y) / camera.scale,
+            x: (drop.clientX - rect.left - camera.offset.x) / camera.scale,
+            y: (drop.clientY - rect.top - camera.offset.y) / camera.scale,
           };
           const editingFrame = context.editingCellId
             ? readView().frames.get(context.editingCellId)?.current
