@@ -66,6 +66,8 @@ export function EditorCellsProvider({ store, selection, children }) {
     ? { ...innerLines, ...linePreview.patch } : innerLines, [store, generation, linePreview, innerLines]);
   const cells = useMemo(() => nativeCells.map(cell => transforms?.[cell.id]?.cellRadius === undefined ? cell
     : { ...cell, radius: transforms[cell.id].cellRadius }), [nativeCells, transforms]);
+  // The image being framed; its own window does the framing.
+  const [framedImageId, frameImage] = useState(null);
   const { setSelection, selectArtwork, selectLayers } = selection;
   const moveLayers = useCallback((ids, target, generation, presentation, { placement, offsets } = {}) => {
     store.editBento('moveMembers', [ids, target, placement, offsets], generation, presentation);
@@ -99,8 +101,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings,
-    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
+    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

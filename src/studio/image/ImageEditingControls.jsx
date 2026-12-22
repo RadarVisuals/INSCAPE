@@ -6,8 +6,8 @@ import { avoidSpaceControl } from '../editor/avoidSpaceControl.js';
 import '../editor/spaceWindowChrome.css';
 
 // Editing chrome belongs to the viewport, not the clipped artwork. Keep the
-// native Image resize handlers; only project their controls outside the crop.
-export default function ImageEditingControls({ host, source, id, frame, viewport, navigationTop = 0, editable, tools, moveHandle, handles }) {
+// native Image resize handlers; only project their controls outside the artwork.
+export default function ImageEditingControls({ host, source, id, frame, viewport, navigationTop = 0, editable, tools, moveHandle, handles, frameSurface }) {
   const root = useRef(null), toolbar = useRef(null), focused = useRef(null);
   const { getCamera, subscribeCameraPaint } = useSpaceCamera();
   useLayoutEffect(() => {
@@ -47,9 +47,10 @@ export default function ImageEditingControls({ host, source, id, frame, viewport
     measure(); const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); recoveryObserver.disconnect(); unsubscribe(); };
   }, [host, source, frame.left, frame.top, frame.width, frame.height, viewport, navigationTop, editable, tools, handles, getCamera, subscribeCameraPaint]);
-  return createPortal(<div ref={root} className="image-module__editing-controls" data-space-view-id={id} data-space-selection-tools
+  return createPortal(<div ref={root} className="image-module__editing-controls" data-space-view-id={id} data-space-selection-tools data-frame-mode={frameSurface ? '' : undefined}
     onFocusCapture={event => { focused.current = event.target; }}
     onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+    {frameSurface}
     {editable && <div className="image-module__bounds" aria-hidden="true" />}
     {handles}
     {tools && <div ref={toolbar} className="image-module__quick-tools editor-object-toolbar space-tool-controls" data-window-chrome="flat"

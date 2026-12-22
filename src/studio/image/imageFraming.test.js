@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isImageFill, panImageCrop, zoomImageCrop } from './imageFraming.js';
+import { IMAGE_FILL_CROP } from './imageModule.js';
+import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
+import { alignContainedMediaRectangle, fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
+import { projectStudioTransform } from '../saving/studioTransform.js';
+
+const size = { width: 400, height: 200 }, media = { width: 900, height: 1600 };
+const plain = { quarterTurns: 0, mirrorX: false, mirrorY: false };
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+// Where the image is painted, as ImageArtwork does it.
+function painted({ transform, media, size, alignment }, crop) {
+  const mask = { left: 0, top: 0, ...size }, { dimensions, crop: turned } = projectStudioTransform(transform, media, crop);
+  return turned ? alignContainedMediaRectangle(mask, projectCroppedMediaRectangle(mask, dimensions, turned), alignment)
+    : fitNativeMediaRectangle(mask, dimensions, alignment);
+}
+const transforms = [0, 1, 2, 3].flatMap(quarterTurns => [false, true].flatMap(mirrorX => [false, true].map(mirrorY => ({ quarterTurns, mirrorX, mirrorY }))));
+
+test('an image follows the pointer, however it is turned or mirrored', () => {
+  for (const transform of transforms) {
+    const image = { transform, media, size }, crop = { x: .5, y: .5, zoom: 3 };
+    const before = painted(image, crop), after = painted(image, panImageCrop(image, crop, { x: .1, y: -.2 }));
+    near(after.left - before.left, 40);
+    near(after.top - before.top, -40);
+  }
+});
+
+test('zooming keeps the point under the pointer, also from Fit in an aligned cell', () => {
+  const point = { x: .3, y: .6 };
+  const holds = (image, crop, factor) => {
+    const before = painted(image, crop), after = painted(image, zoomImageCrop(image, crop, factor, point));
+    near(after.width, before.width * factor);
+    near((point.x * size.width - after.left) / after.width, (point.x * size.width - before.left) / before.width);
+    near((point.y * size.height - after.top) / after.height, (point.y * size.height - before.top) / before.height);
+  };
+  for (const transform of transforms) {
+    holds({ transform, media, size }, { x: .5, y: .5, zoom: 2 }, 1.5);
+    if (transform.quarterTurns % 2 === 0)
+      holds({ transform, media: { width: 800, height: 500 }, size, alignment: { alignX: 'left', alignY: 'top' } }, null, 2);
+  }
+});
+
+test('Fit and Fill stay what they are when there is nothing to move', () => {
+  const image = { transform: plain, media: { width: 800, height: 400 }, size };
+  assert.equal(panImageCrop(image, null, { x: .3, y: .3 }), null);
+  const fill = { ...IMAGE_FILL_CROP };
+  assert.equal(panImageCrop(image, fill, { x: .3, y: .3 }), fill);
+  assert.equal(isImageFill(fill), true);
+  assert.equal(isImageFill({ ...fill, zoom: 1.5 }), false);
+  assert.equal(isImageFill({ ...fill, x: .4 }), false);
+  assert.equal(isImageFill(null), false);
+});
+
+test('zoom stops at its limits', () => {
+  const image = { transform: plain, media, size };
+  assert.equal(zoomImageCrop(image, null, 1e6).zoom, 4);
+  assert.equal(zoomImageCrop(image, { ...IMAGE_FILL_CROP }, 1e-6).zoom, .1);
+});

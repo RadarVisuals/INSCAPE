@@ -42,7 +42,7 @@ test('Fill covers a tile of any shape, and dragging goes on from what it shows',
 });
 
 test('zooming keeps the point under the pointer, also far into a huge scape', () => {
-  const point = { x: 60, y: 300 }, before = shownRegion(contentRegion({ area, items }), tile);
+  const point = { x: .2, y: .5 }, before = shownRegion(contentRegion({ area, items }), tile);
   const after = zoomRegion(before, tile, 40, area, point);
   near(after.width, before.width / 40);
   near(after.left + after.width * .2, before.left + before.width * .2);
@@ -51,7 +51,7 @@ test('zooming keeps the point under the pointer, also far into a huge scape', ()
 
 test('the scape follows the pointer and cannot be lost off the tile', () => {
   const region = zoomRegion(contentRegion({ area, items }), tile, 4, area);
-  const moved = panRegion(region, tile, { x: 30, y: -60 }, area);
+  const moved = panRegion(region, tile, { x: .1, y: -.1 }, area);
   near(moved.left, region.left - region.width * .1);
   near(moved.top, region.top + region.height * .1);
   const lost = panRegion(region, tile, { x: -1e6, y: 1e6 }, area);

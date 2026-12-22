@@ -2,12 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createStudioCropPanGesture,
-  createStudioCropSession,
-  finishStudioCropPanGesture,
-  nudgeStudioCrop,
-  reframeStudioCropForMask,
-  setStudioCropZoom,
-  studioCropMask,
   updateStudioCropPanGesture,
 } from './studioCrop.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
@@ -69,76 +63,14 @@ test('Image projects and reverses crop focus through artwork transforms', () => 
   }
 });
 
-test('crop pan, dead-zone, cancellation, nudging, and zoom limits produce bounded focus', () => {
-  const entry = placement('crop', 0, {
-    column: 4, row: 3, columnSpan: 8, rowSpan: 8,
-  });
-  const portrait = { stableAssetId: ASSET, width: 900, height: 1600 };
-  const session = createStudioCropSession(
-    entry,
-    portrait,
-    { left: 0, top: 0, width: 320, height: 320 },
-  );
-  const start = createStudioCropPanGesture(session, { x: 100, y: 100 });
-  const click = updateStudioCropPanGesture(start, { x: 106, y: 107 });
-  assert.equal(click.activated, false);
+test('a thumbnail pan starts after its dead zone and stays on the picture', () => {
+  const start = createStudioCropPanGesture({
+    mask: { left: 0, top: 0, width: 320, height: 320 }, media: { width: 900, height: 1600 }, previewCrop: { x: .5, y: .5, zoom: 1 },
+  }, { x: 100, y: 100 });
+  assert.equal(updateStudioCropPanGesture(start, { x: 106, y: 107 }).activated, false);
   const moved = updateStudioCropPanGesture(start, { x: 100, y: 180 });
   assert.equal(moved.activated, true);
   assert.equal(moved.previewCrop.y, 0.359375);
-  assert.deepEqual(finishStudioCropPanGesture(moved), {
-    changed: true, crop: moved.previewCrop,
-  });
-  assert.deepEqual(finishStudioCropPanGesture(moved, { cancelled: true }), {
-    changed: false, crop: start.startCrop,
-  });
   const bounded = updateStudioCropPanGesture(start, { x: -10000, y: 10000 });
   assert.ok(bounded.previewCrop.x <= 1 && bounded.previewCrop.y >= 0);
-
-  const nudged = nudgeStudioCrop(
-    session.previewCrop, session.media, session.mask, { x: 0.01, y: -0.05 },
-  );
-  assert.equal(nudged.x, 0.5);
-  assert.ok(nudged.y < 0.5);
-  assert.equal(setStudioCropZoom(nudged, session.media, session.mask, -1).zoom, 1);
-  assert.equal(setStudioCropZoom(nudged, session.media, session.mask, 99).zoom, 4);
-
-  const reframed = reframeStudioCropForMask(
-    { x: 0.5, y: 0.5, zoom: 2 },
-    { stableAssetId: ASSET, width: 100, height: 100 },
-    { left: 0, top: 0, width: 4, height: 4 },
-    { left: 0, top: 0, width: 6, height: 4 },
-    { renderedScale: 0.08 },
-  );
-  assert.ok(Math.abs(reframed.zoom - (4 / 3)) < 1e-12);
-  assert.equal(reframed.x, 0.625);
-  assert.equal(reframed.y, 0.5);
-
-  const previousRectangle = projectCroppedMediaRectangle(
-    { left: 0, top: 0, width: 4, height: 4 },
-    { width: 100, height: 100 },
-    { x: 0.5, y: 0.5, zoom: 2 },
-  );
-  const liveReframe = reframeStudioCropForMask(
-    { x: 0.5, y: 0.5, zoom: 2 },
-    { stableAssetId: ASSET, width: 100, height: 100 },
-    { left: 0, top: 0, width: 4, height: 4 },
-    { left: 0, top: 0, width: 6, height: 4 },
-    { originDelta: { x: -2, y: 0 }, renderedScale: 0.08 },
-  );
-  const liveRectangle = projectCroppedMediaRectangle(
-    { left: 0, top: 0, width: 6, height: 4 },
-    { width: 100, height: 100 },
-    liveReframe,
-  );
-  assert.deepEqual({
-    left: 10 + previousRectangle.left,
-    top: 3 + previousRectangle.top,
-    width: previousRectangle.width,
-    height: previousRectangle.height,
-  }, {
-    left: 8 + liveRectangle.left,
-    top: 3 + liveRectangle.top,
-    width: liveRectangle.width,
-    height: liveRectangle.height,
-  });
 });
