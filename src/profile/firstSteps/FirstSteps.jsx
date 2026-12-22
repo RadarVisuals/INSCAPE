@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import StudioWindow from '../../studio/StudioWindow.jsx';
+import StudioOnComputer from '../../studio/StudioOnComputer.jsx';
+import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
 import { hydrateWorkspace, subscribeWorkspace, workspaceSession } from '../../studio/saving/workspace/profileWorkspace.js';
 import { firstStepsProgress } from './firstSteps.js';
 import './firstSteps.css';
@@ -51,10 +53,25 @@ function Step({ number, title, hint, done, next, action, onAction }) {
 }
 
 // The owner's own Profile, before anything is published: what to do first.
+// A small screen cannot make a page, so there it points to a computer instead.
 export default function FirstSteps({ profileAddress, onLibrary, onProfilePage, onPublish }) {
   const [hidden, setHidden] = useState(false);
+  const small = useSmallScreen();
   const progress = useFirstStepsProgress(profileAddress);
   if (hidden) return null;
+  if (small) return (
+    <StudioWindow
+      as="section"
+      title="Make your page on a computer"
+      closeLabel="Hide this message"
+      className="first-steps"
+      onClose={() => setHidden(true)}
+    >
+      <div className="studio-window-body">
+        <StudioOnComputer>On your phone you can view your page once it is published.</StudioOnComputer>
+      </div>
+    </StudioWindow>
+  );
   const next = !progress.library ? 'library' : !progress.profilePage ? 'profilePage' : 'publish';
   return (
     <StudioWindow

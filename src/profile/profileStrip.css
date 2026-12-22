@@ -55,9 +55,12 @@
 .strip-links nav { display: grid; }
 .strip-drawer code { font: 12px/1.5 var(--font-technical); overflow-wrap: anywhere; user-select: all; }
 .strip-qr,.strip-drawer form,.strip-drawer label { display: grid; gap: 8px; }
-.strip-qr,.strip-drawer form,.strip-drawer > [role="status"],.strip-drawer > strong,.strip-note { padding: 6px 8px; }
-.strip-drawer .strip-note { line-height: 1.5; }
-.strip-note b { font-weight: 500; overflow-wrap: anywhere; }
+.strip-qr,.strip-drawer form,.strip-drawer > [role="status"],.strip-drawer > strong,.strip-studio { padding: 6px 8px; }
+.strip-studio { display: grid; gap: 8px; }
+/* The menu's own rows are bare; the main action keeps its accent. */
+.strip-drawer .strip-studio .studio-window-primary:is(button, :hover, :focus-visible) {
+  border-radius: 999px; background: var(--inscape-accent); color: var(--inscape-on-accent);
+}
 .strip-qr { justify-items: center; text-align: center; }
 .strip-qr img { width: min(100%,200px); height: auto; border-radius: 4px; }
 .strip-drawer input { box-sizing: border-box; width: 100%; padding: 7px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--spread-line,var(--interface-line)); border-radius: 5px; }

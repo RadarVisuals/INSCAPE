@@ -68,7 +68,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const shownTabs = own ? tabLabels : tabLabels.filter(label => label === current || !emptyTabs.includes(label));
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
-    accountStrip phone={phone} canOpenStudio={Boolean(ownerDestinations?.Studio)}
+    accountStrip phone={phone} onStudio={ownerDestinations?.Studio}
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">

@@ -1,5 +1,13 @@
 /* First steps sit in the corner of the owner's own Profile, beside the card. */
 .first-steps { --studio-window-width: 400px; z-index: 40; }
+/* On a phone it stands above the tab bar, or above the edge where there is none. */
+@media (max-width: 700px), (pointer: coarse) {
+  .studio-window.first-steps {
+    --first-steps-bottom: calc(8px + max(var(--spread-tab-bar), env(safe-area-inset-bottom, 0px)));
+    bottom: var(--first-steps-bottom);
+    max-height: calc(100dvh - var(--spread-height) - 8px - var(--first-steps-bottom));
+  }
+}
 
 .first-steps-list { display: grid; gap: 14px; padding: 0; list-style: none; }
 

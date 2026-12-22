@@ -8,6 +8,7 @@ import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
 import useUpAppBrowser from '../wallet/useUpAppBrowser.js';
 import { VisitorPortrait } from './VisitorProfile.jsx';
+import StudioOnComputer from '../studio/StudioOnComputer.jsx';
 import { inscapeAvatarUrl, profileCardName } from './ProfileCardContent.jsx';
 import './profileStrip.css';
 
@@ -19,7 +20,7 @@ function viewTitle(view, name) {
 }
 
 // With `phone`, the account's menu is the only menu and holds every tool.
-export default function ProfileStrip({ address, account, model, accountStrip, phone, canOpenStudio,
+export default function ProfileStrip({ address, account, model, accountStrip, phone, onStudio,
   onPanel, onDisconnect, onProfile }) {
   // The UP app already shows the address, the QR code and the connection.
   const appShowsAccount = useUpAppBrowser() && accountStrip;
@@ -121,7 +122,7 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
               <Settings size={15} />Settings</button>
             {phone && <button type="button" disabled={!onPanel} onClick={() => openPanel('help')}>
               <CircleHelp size={15} />Help & feedback</button>}
-            {phone && canOpenStudio && <button type="button" data-view="studio" onClick={() => change('studio')}>
+            {phone && onStudio && <button type="button" data-view="studio" onClick={() => change('studio')}>
               <Monitor size={15} />Open Studio on your computer</button>}
             {!appShowsAccount && <button type="button" disabled={!onDisconnect} onClick={() => { close(); onDisconnect(); }}>
               <LogOut size={15} />Disconnect</button>}
@@ -131,8 +132,10 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
           <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={12} /></a>)}</nav></details>}
       </> : <>
         <header><button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button><strong>{viewTitle(view, name)}</strong></header>
-        {view === 'studio' && <p className="strip-note">Studio needs a larger screen. On your computer,
-          open <b>{window.location.host}</b> in Chrome or Edge and connect this profile.</p>}
+        {view === 'studio' && <div className="strip-studio">
+          <StudioOnComputer />
+          <button type="button" onClick={() => { close(); onStudio(); }}>See work saved on this device</button>
+        </div>}
         {view === 'qr' ? <div className="strip-qr">{qr ? <img src={qr} alt={'QR code for ' + name + '’s UP address'} /> : <span>Loading QR…</span>}<code title={address}>{shortAddress}</code></div>
           : view === 'address' ? <input ref={addressField} readOnly aria-label="Full UP address" value={address} />
           : canTip && <form onSubmit={tip}><code>{address}</code><label>Amount in LYX<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>

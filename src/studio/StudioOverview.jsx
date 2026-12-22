@@ -15,6 +15,7 @@ import StudioRooms from './StudioRooms.jsx';
 import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
+import { StudioSmallScreenNotice } from './StudioOnComputer.jsx';
 
 
 const CompositionRemovalReview = lazy(() => import('./CompositionRemovalReview.jsx'));
@@ -105,7 +106,7 @@ export default function StudioOverview({
     }),
     [store, generation]
   );
-  const canCreate = !small && localSnapshot.entries.length < MAX_COMPOSITIONS;
+  const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
 
   // Every scape once: local drafts first, then scapes that only exist in the Gallery.
   const scapes = useMemo(() => {
@@ -171,7 +172,7 @@ export default function StudioOverview({
     details: scape => setDialog({ kind: 'details', scape }),
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
     view: scape => setDialog({ kind: scape.landing ? 'visitor' : 'view', id: scape.id, local: scape.draft }),
-    createLanding: () => {
+    createLanding: small ? undefined : () => {
       const id = store.createLanding();
       if (!id) throw compositionSaveError(store);
       openEditor(id);
@@ -199,8 +200,7 @@ export default function StudioOverview({
         <h1 className="studio-visually-hidden">Studio</h1>
         <StudioRooms current={room} onScapes={() => showRoom('scapes')} onProfile={() => showRoom('profile')}
           onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
-        {small && <p role="status" className="visitor-notice">
-          Studio works on a larger screen. Open it on a computer to make and edit scapes.</p>}
+        {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && (
@@ -232,14 +232,14 @@ export default function StudioOverview({
               scapes={scapes.filter(scape => !scape.landing)}
               actions={actions}
               canCreate={canCreate}
-              onNew={() => setDialog({ kind: 'new' })}
+              onNew={small ? undefined : () => setDialog({ kind: 'new' })}
               onReview={review}
             />
           )}
         </CompositionSources>
       </main>
 
-      {dialog?.kind === 'new' && (
+      {dialog?.kind === 'new' && !small && (
         <Dialog onClose={closeDialog}>
           <CompositionDetailsForm
             creating

@@ -3,6 +3,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
+import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
+import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
 import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
@@ -54,6 +56,7 @@ export default function WritingRoom(props) {
 
 function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinations, account, onDisconnect }) {
   useStartupDestinationReady();
+  const small = useSmallScreen();
   const { writing, error, update } = useWriting(profileAddress);
   const [actionError, setActionError] = useState('');
   const open = writing?.articles.find(entry => entry.id === articleId) || null;
@@ -82,12 +85,14 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
       : <main className="studio-overview writing-overview">
         <h1 className="studio-visually-hidden">Writing</h1>
         <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
+        {small && <StudioSmallScreenNotice />}
         {(error || actionError) && <p role="alert" className="visitor-notice">{error || actionError}</p>}
         {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
         {writing && <>
           <div className="studio-scapes-bar writing-bar">
             <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser` : 'Nothing written yet.'}</p>
-            <button type="button" className="studio-accent-button writing-new" onClick={create}><Plus size={16} aria-hidden="true" />New article</button>
+            {!small && <button type="button" className="studio-accent-button writing-new" onClick={create}>
+              <Plus size={16} aria-hidden="true" />New article</button>}
           </div>
           {writing.articles.length > 0 && <ul className="writing-cards">
             {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry}
