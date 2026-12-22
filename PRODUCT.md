@@ -81,9 +81,6 @@ assets from your library:
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions
-- *Pages*: a grid scape can have several pages, like slides in a deck. Each
-  page has its own cells; size, margins, colours and font are shared. Visitors
-  turn the pages one by one; on a phone the Profile page shows them below each other
 - *Manage scapes*: overview of published scapes and local drafts
 - *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
 

@@ -32,7 +32,6 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
-import CompositionPageStrip from './CompositionPageStrip.jsx';
 import { isStarterLinkTile } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -475,13 +474,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
-  // Another page brings its own cells: let go of the selection, then show the Grid whole.
-  const changePage = change => perform(() => {
-    cancelPreview(); flush(); closeImage();
-    context.leaveCell(false); view.setSelection([]); setFrameSelected(false);
-    change();
-    showWhole();
-  });
   const closeImage = () => { imageRequest.current = null; setImageCell(null); };
   const openImage = cellId => perform(() => {
     flush();
@@ -749,10 +741,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
           </div>}
     </div>}
-    {cells.length > 0 || store.getScape()?.pages ? <div style={{ '--page-strip-top': `${view.navigationTop}px` }}>
-      <CompositionPageStrip store={store} host={hostRef} disabled={blocked || previewing || Boolean(dragging)}
-        onShow={index => changePage(() => store.showPage(index))}
-        onEdit={(action, args) => changePage(() => store.editPages(action, args, store.getGeneration()))} /></div> : null}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} avoid={project(compositionModuleWindow(composition, imageCell))} active />

@@ -206,9 +206,9 @@ export function withoutStrayMarks(article) {
 export function createArticle(title = '') {
   return { documentType: ARTICLE_TYPE, version: 1, title, font: 'sora', content: { type: 'doc', content: [{ type: 'paragraph' }] }, appearance: defaultTextAppearance() };
 }
-export function validTextModules(items, published = false, pages = 1) {
+export function validTextModules(items, published = false) {
   try {
-    if (!Array.isArray(items) || items.length > MAX_TEXT_MODULES * pages) return false;
+    if (!Array.isArray(items) || items.length > MAX_TEXT_MODULES) return false;
     const ids = new Set();
     return items.every(item => {
       if (!exact(item, ['id', 'article', ...(!published ? ['visibility'] : [])]) || !TEXT_ID.test(item.id) || ids.has(item.id)) return false;

@@ -16,7 +16,6 @@ import { validCompositionArrangement, pruneCompositionArrangement } from './comp
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { isValidProfileTileLayout, isValidProfilePicture, PROFILE_TILES } from './profileTileLayout.js';
 import { validDetailsSource } from './nftDetails.js';
-import { pageCount, validCompositionPages, reconcileCompositionPages } from './compositionPageRecords.js';
 
 export const COMPOSITION_CELL_LIMIT = 16;
 export { MIN_COMPOSITION_CELL_SIZE };
@@ -97,7 +96,7 @@ export const visibleCompositionInnerLines = lines => lines?.hidden ? null : line
 // Cell layout is part of a Studio document, alongside the ordinary module
 // records. The public composition envelope adds its own exact key/version
 // boundary; authoring uses these same content rules inside the profile draft.
-export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'bentoColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder', 'pages'];
+export const COMPOSITION_LAYOUT_KEYS = ['cells', 'font', 'texture', 'frameOpacity', 'frameColor', 'backgroundColor', 'bentoColor', 'frameRadius', 'links', 'arrangement', 'bento', 'showFrame', 'innerLines', 'stackOrder'];
 const COMPOSITION_RECORD_KEYS = ['canvas', 'imageModules', 'texts', 'shapes', 'artworkLayers'];
 export function compositionDocumentFields(value) {
   return { version: 3, ...Object.fromEntries([...COMPOSITION_RECORD_KEYS, ...COMPOSITION_LAYOUT_KEYS]
@@ -110,15 +109,13 @@ export function validCompositionEditorDocument(value, published = false) {
     && validCompositionArtwork(value, published);
 }
 
-const CELLS_PER_PAGE = 32;
 export function validCompositionArtwork(value, published = false) {
-  const pages = pageCount(value);
   if (!value || Object.hasOwn(value, 'stackOrder') && value.stackOrder !== 'manual'
-    || !Array.isArray(value.cells) || value.cells.length > CELLS_PER_PAGE * pages
-    || !isValidCanvasLayout(value.canvas, value.cells, { published, pages })
-    || !validShapes(value.shapes, published, pages) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM, pages,
+    || !Array.isArray(value.cells) || value.cells.length > 32
+    || !isValidCanvasLayout(value.canvas, value.cells, { published })
+    || !validShapes(value.shapes, published) || !validImageModules(value.imageModules, published, { minimumCropZoom: MIN_CROP_PROJECTION_ZOOM,
       isCellMember: id => value.cells.some(cell => Array.isArray(cell?.members) && cell.members.includes(id)) })
-    || !validTextModules(value.texts, published, pages)
+    || !validTextModules(value.texts, published)
     || !validArtworkLayers(value.artworkLayers, value, published)
     || ['frameColor', 'backgroundColor', 'bentoColor'].some(key => Object.hasOwn(value, key) && value[key] !== null && (typeof value[key] !== 'string' || !/^#[0-9a-f]{6}$/iu.test(value[key])))
     || Object.hasOwn(value, 'links') && !validCompositionLinks(value.links)
@@ -187,7 +184,6 @@ export function validCompositionArtwork(value, published = false) {
     counts.set(cell.swipeLink, cell.slides.length);
   }
   if ([...cellIds].some(id => members.has(id))) return false;
-  if (Object.hasOwn(value, 'pages') && !validCompositionPages(value, CELLS_PER_PAGE)) return false;
   return !Object.hasOwn(value, 'arrangement') || validCompositionArrangement(value.arrangement, value.cells);
 }
 export function assertCompositionEditorDocument(value) {
@@ -214,11 +210,10 @@ export function projectCompositionEditorDocument(value) {
   const canvas = filterLayout(value.canvas, allowed);
   delete canvas.lockedLayerIds;
   delete canvas.companions;
-  const projected = { ...compositionDocumentFields(value), ...records, cells, canvas: canvas,
+  return structuredClone({ ...compositionDocumentFields(value), ...records, cells, canvas: canvas,
     artworkLayers: layerIds(artworkLayers(value)).filter(id => allowed.has(id)),
     ...(value.arrangement ? { arrangement: pruneCompositionArrangement(value.arrangement, cells.map(cell => cell.id)) } : {}),
-    ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) };
-  return structuredClone(reconcileCompositionPages(projected));
+    ...(value.links ? { links: value.links.filter(link => cells.some(cell => cell.content === link.id)) } : {}) });
 }
 export const restoreCompositionEditorDocument = value => ({ ...structuredClone(value),
   canvas: { ...createDefaultCanvasLayout(), ...structuredClone(value.canvas) }, shapes: restoreShapes(value.shapes),
@@ -296,7 +291,6 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
       }
     }
   }
-  next = reconcileCompositionPages(next);
   if (!validCompositionArtwork(next)) throw new Error('The cells or artwork are invalid. Your saved work is unchanged.');
   return next;
 }
@@ -332,24 +326,16 @@ export function fillCompositionHole(frames, hole, gap) {
   return null;
 }
 
-// The cells around a deleted one: those of its own page.
-function cellsOnPageOf(previous, next, id) {
-  const page = previous.pages?.find(item => item.layers.includes(id));
-  if (!page) return next.cells;
-  const { layers } = next.pages?.find(item => item.id === page.id) || page;
-  return next.cells.filter(cell => layers.includes(cell.id));
-}
-
 // Merges already cover the space of the cells they remove, so they are left alone.
 function closeDeletedCells(previous, next) {
   const gap = previous.bento.gap;
-  const around = id => cellsOnPageOf(previous, next, id).map(cell => ({ id: cell.id, ...compositionModuleWindow(next, cell.id) }));
+  const frames = () => next.cells.map(cell => ({ id: cell.id, ...compositionModuleWindow(next, cell.id) }));
   const overlaps = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
     && a.top < b.top + b.height && b.top < a.top + a.height;
   for (const gone of previous.cells.filter(cell => !next.cells.some(item => item.id === cell.id))) {
     const hole = compositionModuleWindow(previous, gone.id);
-    if (!hole || around(gone.id).some(frame => overlaps(frame, hole))) continue;
-    for (const { id, ...frame } of fillCompositionHole(around(gone.id), hole, gap) || []) {
+    if (!hole || frames().some(frame => overlaps(frame, hole))) continue;
+    for (const { id, ...frame } of fillCompositionHole(frames(), hole, gap) || []) {
       next = withCompositionModuleWindow(next, id, frame);
     }
   }

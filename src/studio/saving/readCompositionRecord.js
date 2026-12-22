@@ -4,6 +4,7 @@ import { currentStudioDraft } from './domain/studioComposition.js';
 import { FIRST_COMPOSITION_ID, isCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft } from './domain/compositionCollection.js';
 import { validateStudioDraft } from './domain/studioDraft.js';
+import { firstPageOnly } from './domain/firstPageOnly.js';
 
 /** @typedef {import('../../types/studio.js').WorkflowDraft} WorkflowDraft */
 /** @typedef {import('../../types/studio.js').CompositionCollection} CompositionCollection */
@@ -34,8 +35,6 @@ const RETIRED_TILES = { profileCard: 'profile', elsewhere: 'elsewhere' };
 function dropRetiredFields(content) {
   if (!content || typeof content !== 'object') return;
   delete content.surface; delete content.surfaceOpacity;
-  // A profile tile shows once per page.
-  const pageOf = id => Array.isArray(content.pages) ? content.pages.findIndex(page => page?.layers?.includes?.(id)) : 0;
   const tiles = new Set();
   for (const cell of Array.isArray(content.cells) ? content.cells : []) {
     if (!cell || typeof cell !== 'object') continue;
@@ -44,9 +43,8 @@ function dropRetiredFields(content) {
     delete cell.pictureShape;
     // An older editor could copy a profile tile. The first cell keeps it; a
     // copy becomes an ordinary cell the maker can delete.
-    const tile = cell.tile && `${cell.tile} ${pageOf(cell.id)}`;
-    if (tiles.has(tile)) { delete cell.tile; delete cell.profileLayout; delete cell.picture; }
-    else if (tile) tiles.add(tile);
+    if (tiles.has(cell.tile)) { delete cell.tile; delete cell.profileLayout; delete cell.picture; }
+    else if (cell.tile) tiles.add(cell.tile);
   }
   for (const text of Array.isArray(content.texts) ? content.texts : []) {
     delete text.pagination;
@@ -75,10 +73,13 @@ export function readCompositionRecord(raw, profile, readLayout) {
   let reason = 'invalid_json';
   /** @type {RecordState['issues']} */ let issues = [];
   try {
-    const candidate = JSON.parse(raw);
+    let candidate = JSON.parse(raw);
     reason = 'validation_failed';
     if (isCompositionCollection(candidate)) {
-      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => dropRetiredFields(item?.content));
+      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => {
+        if (item?.content?.pages) item.content = firstPageOnly(item.content);
+        dropRetiredFields(item?.content);
+      });
       let record = assertValidCompositionCollection(candidate);
       for (const item of record.compositions) record = replaceCompositionDraft(record, item.id, adopt(projectCompositionDraft(candidate, item.id), item.id));
       record = assertValidCompositionCollection(record);
@@ -86,6 +87,7 @@ export function readCompositionRecord(raw, profile, readLayout) {
       return { raw, record, draft: record.activeId === null ? null : projectCompositionDraft(record),
         state: Object.freeze({ status: STUDIO_RECORD_STATUS.VALID }) };
     }
+    if (candidate?.pages) candidate = firstPageOnly(candidate);
     // The removed Identity subtitle may exist in drafts written by the editor.
     // Discard only that obsolete property; all remaining data is still validated.
     const card = candidate?.identityPresentation?.card;

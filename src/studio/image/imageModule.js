@@ -25,8 +25,8 @@ export function originalImageSize({ width, height }, quarterTurns = 0) {
     height: Math.max(minimumHeight, Math.round(size.height * factor)),
   };
 }
-export function validImageModules(items, published = false, { minimumCropZoom = MIN_CROP_PROJECTION_ZOOM, isCellMember, pages = 1 } = {}) {
-  if (!Array.isArray(items) || items.length > MAX_IMAGE_MODULES * pages) return false;
+export function validImageModules(items, published = false, { minimumCropZoom = MIN_CROP_PROJECTION_ZOOM, isCellMember } = {}) {
+  if (!Array.isArray(items) || items.length > MAX_IMAGE_MODULES) return false;
   const ids = new Set();
   return items.every(item => {
     const limits = imageSizeLimits(isCellMember?.(item?.id));

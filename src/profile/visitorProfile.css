@@ -335,18 +335,10 @@
   isolation: isolate;
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
-.visitor-landing-page { display: grid; place-items: center; width: 100%; }
-/* A scape with pages keeps room under the page for turning them. */
-.visitor-landing[data-pages="turning"] { padding-block: 24px 52px; }
-.visitor-landing[data-pages="turning"] .composition-document-viewport { width: min(100%, calc((var(--landing-room) - 76px) * var(--landing-aspect, 1.6))); }
-.visitor-landing[data-pages="stacked"] { gap: 16px; }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
 /* Without a margin the page loses the frame around it, but still fits the screen whole. */
 .visitor-landing[data-bleed] { padding: 0; }
-.visitor-landing[data-bleed][data-pages="turning"] { padding: 0 0 48px; }
-.visitor-landing[data-bleed][data-pages="stacked"] { gap: 0; }
 .visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
-.visitor-landing[data-bleed][data-pages="turning"] .composition-document-viewport { width: min(100%, calc((var(--landing-room) - 48px) * var(--landing-aspect, 1.6))); }
 /* A phone held sideways is too low to fit the page whole: it gets the full width and scrolls. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .visitor-landing.visitor-landing .composition-document-viewport { width: 100%; }

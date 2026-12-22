@@ -47,20 +47,16 @@ test('every template has a fixed format', () => {
   assert.equal(BENTO_FORMATS.length, 3);
 });
 
-test('fitting reaches every page in one Undo', () => {
+test('fitting takes the cells along in one Undo', () => {
   const scope = editor(grid(1600, 1000));
-  scope.editPages('duplicate', [0], scope.getGeneration());
   scope.editBento('fitFormat', [], scope.getGeneration());
-  for (const page of [0, 1]) {
-    scope.showPage(page);
-    const value = scope.getComposition(), { padding } = value.bento;
-    const right = Math.max(...value.cells.map(cell => {
-      const frame = compositionModuleWindow(value, cell.id);
-      return frame.left + frame.width;
-    }));
-    assert.deepEqual(size(value), [1778, 1000]);
-    assert.equal(right, 1778 - padding);
-  }
+  const value = scope.getComposition(), { padding } = value.bento;
+  const right = Math.max(...value.cells.map(cell => {
+    const frame = compositionModuleWindow(value, cell.id);
+    return frame.left + frame.width;
+  }));
+  assert.deepEqual(size(value), [1778, 1000]);
+  assert.equal(right, 1778 - padding);
   assert.ok(scope.undo());
   assert.deepEqual(size(scope.getComposition()), [1600, 1000]);
 });
