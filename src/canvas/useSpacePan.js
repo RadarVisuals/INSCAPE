@@ -4,10 +4,17 @@ import { spacePanVelocity } from './spaceInertia.js';
 export const isSpaceBackground = (target, host) => target === host
   || Boolean(target?.matches?.('.studio__space, [data-space-pan-surface]'));
 
+// A control or dialog on or in front of the canvas keeps its own presses. One
+// around the canvas does not count: a scape can be opened inside a dialog.
+function belongsToControl(target, host, selector) {
+  const control = target?.closest?.(selector);
+  return Boolean(control) && !control.contains(host);
+}
+
 // Space-drag and the Hand tool share one camera gesture. Navigation owns the camera;
 // this gesture retains its cancellation offset and bounded release samples.
 export function isSpaceHandSurface(target, host) {
-  if (!host?.contains(target) || target?.closest?.('input, textarea, select, a, summary, [contenteditable="true"], [role="textbox"], [role="slider"], [role="menu"], [role="dialog"], [role="toolbar"], [data-space-toolbar], .space-view-controls, [data-canvas-group-tools], [data-space-selection-tools], [data-immersive], iframe')) return false;
+  if (!host?.contains(target) || belongsToControl(target, host, 'input, textarea, select, a, summary, [contenteditable="true"], [role="textbox"], [role="slider"], [role="menu"], [role="dialog"], [role="toolbar"], [data-space-toolbar], .space-view-controls, [data-canvas-group-tools], [data-space-selection-tools], [data-immersive], iframe')) return false;
   const button = target.closest?.('button');
   if (button && !button.matches('.image-module__canvas, [data-space-selectable], .space-selection__handle')) return false;
   if (target.closest?.('.studio__detached-window-titlebar, .studio__detached-window-resize')) return true;
@@ -21,7 +28,7 @@ export function isSpaceHandSurface(target, host) {
 export function spacePanIntent(event, host) {
   const target = event.target;
   if (event.code !== 'Space' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
-    || target?.isContentEditable || target?.closest?.('input, textarea, select, [role="textbox"], [role="slider"], [role="dialog"], [role="menu"]')) return null;
+    || target?.isContentEditable || belongsToControl(target, host, 'input, textarea, select, [role="textbox"], [role="slider"], [role="dialog"], [role="menu"]')) return null;
   const hovered = [...host.querySelectorAll(':hover')].at(-1) || (host.matches(':hover') ? host : null);
   const overCanvas = isSpaceHandSurface(hovered, host);
   if (!host.contains(target) && !overCanvas) return null;
