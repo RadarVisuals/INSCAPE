@@ -679,7 +679,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             const group = view.layers.find(layer => layer.children?.includes(cell.id));
             if (group && group.id !== view.editingBlockId) view.selectLayers([cell.id], false, group.id);
             else if (cellScape(composition, cell)) frameScape(cell);
-            else { context.enterCell(cell.id); hostRef.current?.focus({ preventScroll: true }); } }}
+            else { context.enterCellAt(cell.id, { x: event.clientX, y: event.clientY }); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
             if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }

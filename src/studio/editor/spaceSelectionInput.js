@@ -475,7 +475,7 @@ export function attachSpaceSelectionInput({
     if (context.editingCellId === cell.id || current.presentationTransforms[id]) return;
     event.preventDefault();
     event.stopPropagation();
-    context.enterCell(cell.id);
+    context.enterCellAt(cell.id, { x: event.clientX, y: event.clientY });
     host.focus({ preventScroll: true });
   };
   /** @param {Event} event */

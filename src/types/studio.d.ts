@@ -486,6 +486,7 @@ export interface SpaceCellSelection {
   cells: SpaceCell[];
   editingCellId: ShapeId | null;
   enterCell(id: ShapeId): void;
+  enterCellAt(id: ShapeId, point: Vector): void;
   leaveCell(select?: boolean): void;
 }
 export interface TransformCellStore extends MountedSpaceStore {
