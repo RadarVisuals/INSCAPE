@@ -4,7 +4,6 @@ import { currentStudioDraft } from './domain/studioComposition.js';
 import { FIRST_COMPOSITION_ID, isCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft } from './domain/compositionCollection.js';
 import { validateStudioDraft } from './domain/studioDraft.js';
-import { firstPageOnly } from './domain/firstPageOnly.js';
 
 /** @typedef {import('../../types/studio.js').WorkflowDraft} WorkflowDraft */
 /** @typedef {import('../../types/studio.js').CompositionCollection} CompositionCollection */
@@ -73,13 +72,10 @@ export function readCompositionRecord(raw, profile, readLayout) {
   let reason = 'invalid_json';
   /** @type {RecordState['issues']} */ let issues = [];
   try {
-    let candidate = JSON.parse(raw);
+    const candidate = JSON.parse(raw);
     reason = 'validation_failed';
     if (isCompositionCollection(candidate)) {
-      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => {
-        if (item?.content?.pages) item.content = firstPageOnly(item.content);
-        dropRetiredFields(item?.content);
-      });
+      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => dropRetiredFields(item?.content));
       let record = assertValidCompositionCollection(candidate);
       for (const item of record.compositions) record = replaceCompositionDraft(record, item.id, adopt(projectCompositionDraft(candidate, item.id), item.id));
       record = assertValidCompositionCollection(record);
@@ -87,7 +83,6 @@ export function readCompositionRecord(raw, profile, readLayout) {
       return { raw, record, draft: record.activeId === null ? null : projectCompositionDraft(record),
         state: Object.freeze({ status: STUDIO_RECORD_STATUS.VALID }) };
     }
-    if (candidate?.pages) candidate = firstPageOnly(candidate);
     // The removed Identity subtitle may exist in drafts written by the editor.
     // Discard only that obsolete property; all remaining data is still validated.
     const card = candidate?.identityPresentation?.card;
