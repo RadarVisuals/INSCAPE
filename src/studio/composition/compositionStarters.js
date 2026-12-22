@@ -1,6 +1,7 @@
+import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { editCellSlides, assignSlide, setCellCaption, slideCount, slideOf } from './cellSlides.js';
-import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, pruneCellMembers } from './compositionEditorDocument.js';
+import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, pruneCellMembers, cellIsFree } from './compositionEditorDocument.js';
 import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
@@ -88,7 +89,22 @@ export function applyCompositionStarter(value, id) {
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
   next = styleStarterCells(next, starter, roles);
   next = linkSwipeCells(next, roles);
+  const scapes = value.cells.filter(cell => cellScape(value, cell))
+    .map(({ content, scapeView }) => ({ content, ...(scapeView && { scapeView }) }));
+  next = placeScapes(next, scapes, roles);
   return worksInFront(value, placeWorks(next, works, roles));
+}
+
+// A scape takes a whole work cell, from the last one back, so the works on
+// the page keep the main place.
+function placeScapes(value, scapes, roles) {
+  if (!scapes.length) return value;
+  const room = value.cells.filter(cell => roles.get(cell.id) === 'image' && cellIsFree(cell)).reverse();
+  if (scapes.length > room.length) throw new Error('This template has no room for your scapes. Take some off the page first.');
+  const placed = new Map(scapes.map((scape, index) => [room[index].id, scape]));
+  for (const id of placed.keys()) roles.set(id, 'scape');
+  return { ...value, cells: value.cells.map(cell => placed.has(cell.id)
+    ? { ...cell, ...placed.get(cell.id) } : cell) };
 }
 
 // New cells join the layer order behind the works they hold.
@@ -137,7 +153,11 @@ function takeWorks(value) {
     .filter(image => !contained.has(image.id) && !locked.has(image.id))
     .map(image => ({ members: [image.id], frames: { [image.id]: compositionModuleWindow(value, image.id) } }))
     .filter(work => work.frames[work.members[0]]);
-  const cells = value.cells.map(emptyCell);
+  const cells = value.cells.map(cell => {
+    if (!cellScape(value, cell)) return emptyCell(cell);
+    const { scapeView: _view, ...rest } = emptyCell(cell);
+    return { ...rest, content: null };
+  });
   return { emptied: { ...value, cells }, works: [...fromCells, ...loose] };
 }
 

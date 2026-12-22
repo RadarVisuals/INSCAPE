@@ -125,7 +125,7 @@ test('a local Grid link to the canvas prevents deletion', () => {
   assert.ok(root.commitCompletedOperation(linked, { expectedGeneration: root.getGeneration() }));
   root.switchComposition(added);
   const saved = raw();
-  assert.throws(() => root.getCompositionScope().deleteComposition(added), /links to these drafts/);
+  assert.throws(() => root.getCompositionScope().deleteComposition(added), /“Linked canvas” is still placed on “Scape 1”/);
   assert.equal(raw(), saved);
 });
 

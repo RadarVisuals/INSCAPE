@@ -1,4 +1,5 @@
 import { editorDecodedAsset } from './editorAssetDimensions.js';
+import { placedScapeEntries } from '../composition/scapeTiles.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 
 async function projectCanvas({ current, draft, profileAddress, canvas: canvas, library, publicationProfile }) {
@@ -35,8 +36,15 @@ export default async function prepareSpacePreview(input) {
 
   const entry = { id: activeWork.id, name: activeWork.name, draft };
   const published = publishedDocument?.profile?.address === profileAddress ? publishedPresentationSnapshot(publishedDocument) : null;
-  // Only this work is being previewed. Links to other works use their public versions.
-  const snapshot = { kind: 'preview', profileAddress, revision: store.getGeneration(),
-    entries: [...(published?.entries || []).filter(item => item.id !== entry.id), entry] };
+  // The scapes placed on this one go along when it is published, so they show
+  // as they are on this device. Links to other works use their public versions.
+  const placed = await Promise.all(placedScapeEntries(draft, id => store.readComposition(id)).map(async item => {
+    const shown = await projectCanvas({ ...input, draft: item.draft, canvas: item.draft.canvas });
+    return { ...item, draft: shown };
+  }));
+  if (!current() || placed.some(item => !item.draft)) return null;
+  const local = [...placed, entry];
+  const others = (published?.entries || []).filter(item => !local.some(own => own.id === item.id));
+  const snapshot = { kind: 'preview', profileAddress, revision: store.getGeneration(), entries: [...others, ...local] };
   return { entry, snapshot };
 }

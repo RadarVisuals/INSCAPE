@@ -12,8 +12,9 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
+import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
@@ -87,7 +88,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   // scape, so there is nothing to choose.
   const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
   const publishShared = sharedRequired || sharedChanged;
-  const selectedChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
+  const chosenChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
+  // Scapes placed on a chosen page go along when they are new or changed.
+  const selectedChanges = useMemo(() => withPlacedScapes(candidates, chosenChanges)
+    .filter(id => changes.some(item => item.id === id && item.changed)), [candidates, chosenChanges, changes]);
+  const alongIds = useMemo(() => withPlacedScapes(candidates, candidates.flatMap(item => chosenChanges.includes(item.id)
+    ? placedScapes(item.content) : [])), [candidates, chosenChanges]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
 
@@ -124,7 +130,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
       {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
-        selectedChanges={selectedChanges} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} />}
+        selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} />}
       <details className="publish-explainer"><summary>What becomes public?</summary>
         <p>Public: the images, text and shapes you marked public, how your scapes are laid out, your Keeper and your profile details.</p>
         <p>Private: private layers, how you sort your Library, your activity and your settings.</p>
@@ -138,11 +144,13 @@ const SCAPE_STATE = { first: 'New', changed: 'Changed', published: 'Up to date' 
 
 // The scapes to publish. Only changed ones can be picked; profile details and
 // Keeper belong to every scape, so they go along on their own when changed.
-function PublishSelection({ changes, selectedIds, selectedChanges, publishShared, disabled, onChoose }) {
+function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, publishShared, disabled, onChoose }) {
   const changed = changes.filter(item => item.changed);
   const chosen = changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name);
   const summary = chosen.length ? `Publishing ${chosen.join(', ')}${publishShared ? ' and your profile details' : ''}.`
     : publishShared ? 'Publishing your profile details.' : 'Pick at least one scape.';
+  const along = changes.filter(item => item.changed && alongIds.includes(item.id));
+  const alongNames = along.map(item => `“${item.name}”`).join(', ');
   return <section className="studio-window-section">
     <header className="publish-heading">
       <h3>Scapes</h3>
@@ -152,13 +160,14 @@ function PublishSelection({ changes, selectedIds, selectedChanges, publishShared
     <fieldset className="publish-list" aria-label="Scapes to publish" disabled={disabled}>
       {changes.map(item => {
         const state = item.first ? 'first' : item.changed ? 'changed' : 'published';
+        const goesAlong = along.includes(item);
         return <div className="publish-item" role="group" aria-label={item.name} key={item.id}>
           <label>
-            <input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed}
+            <input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed || goesAlong}
               onChange={event => onChoose(event.target.checked
                 ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />
             <span className="publish-name">{item.name}</span>
-            <span className="publish-state" data-state={state}>{SCAPE_STATE[state]}</span>
+            <span className="publish-state" data-state={state}>{SCAPE_STATE[state]}{goesAlong && ' · goes along'}</span>
           </label>
           {/* A selected scape's problem shows once, in the message below. */}
           {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
@@ -171,6 +180,8 @@ function PublishSelection({ changes, selectedIds, selectedChanges, publishShared
       </div>
     </fieldset>
     <p role="status" className="studio-window-hint">{summary}</p>
+    {along.length > 0 && <p className="studio-window-hint">{alongNames} {along.length === 1 ? 'is' : 'are'} placed
+      on a page you are publishing, so {along.length === 1 ? 'it is' : 'they are'} published in the same transaction, also in your Gallery.</p>}
   </section>;
 }
 

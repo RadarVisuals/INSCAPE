@@ -1,3 +1,5 @@
+import { cellScape } from '../../publication/domain/compositionLinks.js';
+
 // Slide 1 contains all members without an explicit assignment.
 export const slideOf = (cell, id) => (cell.slides || []).findIndex(slide => slide.includes(id)) + 1;
 export const slideCount = cell => 1 + (cell.slides?.length || 0);
@@ -36,6 +38,10 @@ export function editCellSlides(value, id, action, argument, memberId) {
   const peers = value.cells.filter(item => slideKey(item) === slideKey(cell));
   if (['add', 'link'].includes(action) && [cell, ...value.cells.filter(item => item.id === argument)].some(item => item.strips)) {
     throw Error('A cell with strips shows all its works at once; it has no slides.');
+  }
+  const showsScape = item => cellScape(value, item);
+  if (['add', 'link'].includes(action) && (showsScape(cell) || value.cells.some(item => item.id === argument && showsScape(item)))) {
+    throw Error('A cell with a scape has no slides.');
   }
   let cells;
   if (action === 'direction') {

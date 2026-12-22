@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spacePanIntent } from '../../canvas/useSpacePan.js';
+import { isSpaceHandSurface, spacePanIntent } from '../../canvas/useSpacePan.js';
 
 function fixture() {
   const body = {}, control = { closest: () => null, matches: () => false };
@@ -28,7 +28,7 @@ test('canvas background retains Space navigation after the composition leaves th
 test('typing, sliders, dialogs, menus and modified Space never arm camera navigation', () => {
   const f = fixture();
   for (const blocked of ['input', 'textarea', 'select', '[role="textbox"]', '[role="slider"]', '[role="dialog"]', '[role="menu"]']) {
-    assert.equal(f.intent({ closest: selector => selector.includes(blocked) ? {} : null }), null, blocked);
+    assert.equal(f.intent({ closest: selector => selector.includes(blocked) ? { contains: () => false } : null }), null, blocked);
   }
   assert.equal(f.intent({ isContentEditable: true }), null);
   for (const key of ['ctrlKey', 'metaKey', 'altKey', 'isComposing']) assert.equal(f.intent(f.control, { [key]: true }), null);
@@ -41,4 +41,15 @@ test('Space on interface controls remains native when the pointer is outside the
   f.hover(null);
   assert.equal(f.intent(), null);
   assert.deepEqual(f.intent(f.host), { preventDefault: true });
+});
+
+test('a canvas inside a dialog can be dragged, by hand and with Space; a dialog on it cannot', () => {
+  const f = fixture();
+  const within = dialog => ({ ...f.canvas, closest: selector => selector.includes('[role="dialog"]') ? dialog : null });
+  const drags = dialog => {
+    const target = within(dialog), host = { ...f.host, contains: () => true, querySelectorAll: () => [target] };
+    return [isSpaceHandSurface(target, host), Boolean(spacePanIntent({ code: 'Space', target }, host))];
+  };
+  assert.deepEqual(drags({ contains: () => true }), [true, true]);
+  assert.deepEqual(drags({ contains: () => false }), [false, false]);
 });

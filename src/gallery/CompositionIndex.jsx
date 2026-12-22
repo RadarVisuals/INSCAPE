@@ -3,6 +3,10 @@ import CanvasExplorer from './CanvasExplorer.jsx';
 import './compositionIndex.css';
 import './visitorWorksList.css';
 
+// Where a scape's camera is remembered while the Gallery is open.
+export const cameraMemoryKey = (scape, model) =>
+  `${scape.draft.profileAddress}:${scape.id}:${JSON.stringify(model.area)}`;
+
 // One published work at a time. The Gallery has no list beside the work:
 // you step to the previous or next work, round and round.
 export default function CompositionIndex({ framing, items, selected, model, profile, onSelect, memory: workspaceMemory }) {
@@ -19,7 +23,7 @@ export default function CompositionIndex({ framing, items, selected, model, prof
   const localMemories = useRef(new Map());
   const memories = workspaceMemory?.cameras || localMemories.current;
   const profileAddress = selected.draft.profileAddress;
-  const key = `${profileAddress}:${selected.id}:${JSON.stringify(model.area)}`;
+  const key = cameraMemoryKey(selected, model);
   if (!memories.has(key)) memories.set(key, { current: null });
   const memory = memories.get(key);
   useEffect(() => {

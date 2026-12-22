@@ -76,6 +76,8 @@ assets from your library:
 - *Shape*: colour areas
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
+- *Scape tile*: a cell can show another of your scapes. Visitors click it and
+  the scape opens full screen; publishing the page publishes the scapes on it
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,

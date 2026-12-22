@@ -25,6 +25,7 @@ export function resolvePresentationSource(snapshot, reference) {
   const result = canvasSource(snapshot, reference);
   if (result.status !== 'ready') return result;
   const { draft } = result.entry, id = reference.moduleId;
+  if (!id) return { ...result, kind: 'scape' };
   const native = draft;
   const image = native.imageModules?.find(record => record.id === id);
   if (image) {

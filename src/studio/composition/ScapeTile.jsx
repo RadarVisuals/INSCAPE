@@ -1,0 +1,48 @@
+import { createContext, memo, useContext, useMemo } from 'react';
+import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview.jsx';
+import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
+import { resolvePresentationSource } from '../../gallery/presentationSources.js';
+import '../../gallery/compositionOverview.css';
+import { canvasColor } from './scapeColors.js';
+import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
+import { useCompositionPresentation } from './CompositionPresentation.jsx';
+
+// A scape on a tile can show tiles itself. Two deep is as far as the eye
+// reads; stopping there also keeps a page of pages light.
+const DEEPEST_TILE = 2;
+const TileDepth = createContext(0);
+
+// Everything on a scape, or the region its maker framed. Around it goes on the
+// scape itself and, beyond its canvas, the scape's own colour.
+export const ScapePicture = memo(function ScapePicture({ entry, view }) {
+  const { draft, name } = entry;
+  const model = useMemo(() => compositionOverviewModel(draft), [draft]);
+  const whole = useMemo(() => contentRegion(model), [model]);
+  const fill = view === SCAPE_FILL;
+  return <div className="composition-scape-picture" style={{ background: canvasColor(draft) || undefined }}>
+    <CompositionOverviewPreview model={model} name={name} region={fill || !view ? whole : view} thumbnail framed fill={fill} sidePreview />
+  </div>;
+});
+
+// Another scape in a cell.
+export default function ScapeTile({ link, view }) {
+  const presentation = useCompositionPresentation();
+  const depth = useContext(TileDepth);
+  const { entry } = resolvePresentationSource(presentation?.snapshot, link.source);
+  if (depth >= DEEPEST_TILE) return null;
+  if (!entry) return <p className="composition-scape-missing">This scape is not available.</p>;
+  return <TileDepth.Provider value={depth + 1}>
+    <div className="composition-scape-tile" data-scape-tile={entry.id}>
+      <ScapePicture entry={entry} view={view} />
+    </div>
+  </TileDepth.Provider>;
+}
+
+// The whole tile is the button that opens its scape.
+export function ScapeTileButton({ link, onOpen, style }) {
+  const { entry } = resolvePresentationSource(useCompositionPresentation()?.snapshot, link.source);
+  if (!entry) return null;
+  return <button type="button" className="composition-cell-link composition-scape-open" style={style}
+    aria-label={`Open ${entry.name}`} aria-haspopup="dialog"
+    onClick={event => onOpen(link.source, event.currentTarget)} />;
+}

@@ -225,6 +225,10 @@ export function SpaceSession({
   };
   // Every Library window in the editor can lead to the Library room.
   const pickerLibraryData = { ...libraryData, onOpenCuration: workspaceDestinations.Curation };
+  // Where a pick goes into a cell, the Library also offers the maker's scapes.
+  // The shelf starts over when another version of the publication arrives.
+  const publicationKey = [resolution?.status, resolution?.busy, publishedDocument?.documentId, publishedDocument?.revision].join();
+  const cellLibraryData = { ...pickerLibraryData, scapeShelf: { publication: publicationKey } };
   const activity = useEditorActivity({
     active: panel === 'activity',
     fixture: reviewActivity,
@@ -381,7 +385,7 @@ export function SpaceSession({
                   inert={previewing ? '' : undefined}
                 >
                   <SpaceViewControls
-                    bentoLibrary={{ ...library, libraryData: pickerLibraryData }}
+                    bentoLibrary={{ ...library, libraryData: cellLibraryData }}
                     snap={spacePreferences.snap}
                     bentoLibraryPreferences={editorPreferences.section('library')}
                     flushBentoLayout={layoutPersistence.flush}
@@ -477,7 +481,7 @@ export function SpaceSession({
                       workspaceRef,
                       placementScope: profileAddress,
                       categoryCommands: library.categoryCommands,
-                      data: pickerLibraryData,
+                      data: cellLibraryData,
                       resolveAssetDimensions,
                     }}
                     colourPreference={editorPreferences.section('colourPickers')}
