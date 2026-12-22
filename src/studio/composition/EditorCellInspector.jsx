@@ -13,6 +13,8 @@ import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 import { detailsSources } from './nftDetails.js';
+import { cellScape } from '../../publication/domain/compositionLinks.js';
+import { placeableScapes } from './scapeTiles.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
@@ -42,6 +44,12 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const cellName = id => composition.shapes.find(item => item.id === id)?.name || 'Cell';
   const showDetails = () => sources.length ? run('cellDetails', [cell.id, (sources.find(item => item.strips) || sources[0]).id])
     : setError('Put a work in another cell first; this cell then shows its details.');
+  const scape = cellScape(composition, cell);
+  const showScape = () => {
+    const [first] = placeableScapes(context.store).filter(item => !item.reason);
+    if (first) run('cellScape', [cell.id, first.id]);
+    else setError('Make another scape in Studio first; this cell can then show it.');
+  };
   const selectMember = id => { if (cell.slides) context.store.showSlide(cell.id, slideOf(cell, id)); context.store.setEditingCell(cell.id); view.selectLayers([id], false, null); };
   const members = <div className="space-inspector-members">{layerIds(view.layers).filter(id => cell.members.includes(id)).reverse().map(id => {
     const member = records.find(item => item.id === id), hidden = view.editorHiddenIds.includes(id), locked = cell.lockedMembers?.includes(id) || false;
@@ -62,17 +70,23 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
     <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
-      <select aria-label="Profile tile in this cell" value={cell.tile || (cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
-        onChange={event => event.target.value === 'details' ? showDetails()
+      <select aria-label="Profile tile in this cell" value={cell.tile || (scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
+        onChange={event => event.target.value === 'details' ? showDetails() : event.target.value === 'scape' ? showScape()
           : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
             : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
+        <option value="scape">A scape</option>
         <option value="strips">Works as strips</option>
         <option value="details">Work details</option>
         <option value="picture">Profile picture</option>
         <option value="profile">Profile text</option>
         <option value="elsewhere">Elsewhere</option>
       </select></div>
+    {scape && <div className="space-inspector-row" title="Visitors click the cell to open this scape full screen"><span>Scape</span>
+      <select aria-label="Scape in this cell" value={scape.source.compositionId} disabled={blocked}
+        onChange={event => run('cellScape', [cell.id, event.target.value])}>
+        {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
+      </select></div>}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}
@@ -113,7 +127,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
   const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Slide {i + 1}</option>);
   const contentsTab = <>
-    {!cell.strips && section('Slides', <fieldset disabled={blocked} className="cell-slide-settings">
+    {!cell.strips && !scape && section('Slides', <fieldset disabled={blocked} className="cell-slide-settings">
       {cell.slides && <label>Editing <select aria-label="Editing slide" value={slideIndex(cell, context.slidePositions)}
         onChange={event => context.store.showSlide(cell.id, Number(event.target.value))}>{choices}</select></label>}
       <div className="cell-slide-actions">
@@ -139,8 +153,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <button type="button" className="workflow-tactile-control" onClick={() => run('slides', [cell.id, 'unlink'])}>Unlink this cell</button></>}
     </fieldset>, 'Cell slides', true)}
     {section('Members', <>{members}<div className="space-inspector-actions">
-      <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(compositionModuleSizeReason('text:new', frame))} onClick={() => context.addText(cell.id)}><Type />Text</button>
-      <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(compositionModuleSizeReason('image:new', frame))} onClick={() => context.addImage(cell.id)}><Image />Image</button>
+      <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(scape) || Boolean(compositionModuleSizeReason('text:new', frame))} onClick={() => context.addText(cell.id)}><Type />Text</button>
+      <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(scape) || Boolean(compositionModuleSizeReason('image:new', frame))} onClick={() => context.addImage(cell.id)}><Image />Image</button>
     </div><button type="button" className="workflow-tactile-control space-inspector-full" disabled={!cell.members.length} onClick={() => { context.store.setEditingCell(cell.id); view.selectLayers(cell.members, false, null); }}><CornerDownRight />Select contents</button></>, 'Layers in this cell', true)}
   </>;
   return <>

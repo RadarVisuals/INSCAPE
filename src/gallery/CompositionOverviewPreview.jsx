@@ -34,7 +34,7 @@ function TextPreview({ item, scale, area }) {
   </div>;
 }
 
-export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, highlights = [], presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
+export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
   const host = useRef(null), canvas = useRef(null), [measured, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     // An animated preview supplies its paint viewport. Measuring its changing
@@ -98,7 +98,6 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
           : <SpaceMiniature key={item.id} item={{ ...item, scale: paintScale, frame }}
             paint={item.source.kind === 'image' ? spacePaintGeometry(frame) : undefined} />;
         })}
-        {scale > 0 && highlights.map((frame, index) => <div key={index} className="canvas-presentation-highlight" style={{ ...projectFrame(frame, area, paintScale), outlineWidth: 2 * surfaceDensity }} />)}
     </div>
     {!native && !items.length && !thumbnail && <p className="composition-overview-empty">Nothing on the canvas yet.{emptyHint && <><br /><span>{emptyHint}</span></>}</p>}
   </div>;

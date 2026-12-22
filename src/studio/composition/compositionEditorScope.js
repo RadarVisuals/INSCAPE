@@ -12,6 +12,7 @@ import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
+import { assertCellTakesWorks, placeableScapes, setCompositionCellScape } from './scapeTiles.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -64,6 +65,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     const added = recordIds(candidate).filter(id => !recordIds(before).includes(id));
     let page = null;
     if (targetCell && added.length) {
+      assertCellTakesWorks(before, targetCell);
       // A work dropped on a cell from outside it opens a new page when the page
       // showing already holds something, unless it is dropped as a layer.
       // A strips cell has no pages: every work joins the row.
@@ -178,6 +180,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     undo: () => writable() && underlying.undo(), redo: () => writable() && underlying.redo(),
     beginHistoryGroup: () => writable() && underlying.beginHistoryGroup(), endHistoryGroup: () => writable() && underlying.endHistoryGroup(),
     isCollection: underlying.isCollection, listCompositions: underlying.listCompositions,
+    // Reads another scape, to show it on a tile; only while this editor is open.
+    readComposition: id => current() ? rootStore.readComposition(id) : null,
     restoreBackup: underlying.restoreBackup,
     createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
     switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,
@@ -252,8 +256,15 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
         cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture,
         cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref,
+        cellScape: (value, id, scapeId) => {
+          const scape = placeableScapes(api).find(item => item.id === scapeId);
+          if (!scape) throw new Error('Choose one of your other scapes.');
+          if (scape.reason) throw new Error(scape.reason);
+          return setCompositionCellScape(value, id, { profileAddress: profile, compositionId: scapeId });
+        },
         cellDetails: setCompositionCellDetails, cellStrips: setCompositionCellStrips, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
+          assertCellTakesWorks(value, target);
           const next = moveCompositionMembers(value, ids, target, ...rest);
           const added = ids.filter(id => !value.cells.find(cell => cell.id === target)?.members.includes(id));
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
@@ -264,7 +275,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
-        cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips' };
+        cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
+        cellScape: 'Place scape' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });

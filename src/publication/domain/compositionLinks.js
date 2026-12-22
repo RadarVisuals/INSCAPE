@@ -2,14 +2,39 @@ import { isRecord as object } from '../../app/recordValidation.js';
 import { exact } from '../../studio/text/domain/article.js';
 
 const id = (value, prefix) => typeof value === 'string' && new RegExp(`^${prefix}:[A-Za-z0-9_-]{1,80}$`, 'u').test(value);
+// A source names one work or text in a scape, or, without a moduleId, the
+// whole scape: a scape tile.
 export function validPresentationReference(value, destination = false) {
-  const optional = destination ? ['cameraPointId'] : [];
-  const required = destination ? ['profileAddress', 'compositionId'] : ['profileAddress', 'compositionId', 'moduleId'];
-  return exact(value, required, optional)
-    && /^0x[0-9a-f]{40}$/u.test(value.profileAddress) && id(value.compositionId, 'composition')
-    && (destination ? !Object.hasOwn(value, 'cameraPointId') || id(value.cameraPointId, 'camera-point')
-      : id(value.moduleId, '(?:image|text)'));
+  const part = destination ? 'cameraPointId' : 'moduleId';
+  const prefix = destination ? 'camera-point' : '(?:image|text)';
+  return exact(value, ['profileAddress', 'compositionId'], [part])
+    && /^0x[0-9a-f]{40}$/u.test(value.profileAddress)
+    && id(value.compositionId, 'composition')
+    && (!Object.hasOwn(value, part) || id(value[part], prefix));
 }
+
+// The scape a cell shows as a tile, as a link, or null.
+export function cellScape(composition, cell) {
+  const link = cell.content && composition.links?.find(item => item.id === cell.content);
+  return link && !link.source.moduleId ? link : null;
+}
+// The ids of the scapes placed on this one.
+export function placedScapes(composition) {
+  const placed = (composition?.cells || []).map(cell => cellScape(composition, cell)).filter(Boolean);
+  return [...new Set(placed.map(link => link.source.compositionId))];
+}
+// Every scape reached from these through tiles, theirs included, each once.
+export function reachedScapes(ids, readComposition) {
+  const reached = new Set();
+  const visit = id => {
+    if (reached.has(id)) return;
+    reached.add(id);
+    placedScapes(readComposition(id)).forEach(visit);
+  };
+  ids.forEach(visit);
+  return [...reached];
+}
+
 export function validCompositionLinks(links) {
   if (!Array.isArray(links) || links.length > 32) return false;
   const ids = new Set();
@@ -34,7 +59,15 @@ export function compositionLinkProblems(composition, snapshot) {
     const text = native.texts?.find(item => item.id === ref.moduleId);
     return Boolean(text);
   };
-  return (composition?.links || []).filter(link => composition.cells.some(region => region.content === link.id)).flatMap(link => {
+  const draftOf = id => snapshot.entries.find(item => item.id === id)?.draft;
+  const containsItself = id => reachedScapes(placedScapes(draftOf(id)), draftOf).includes(id);
+  const used = (composition?.links || []).filter(link => composition.cells.some(region => region.content === link.id));
+  return used.flatMap(link => {
+    if (!link.source.moduleId) {
+      const { compositionId } = link.source;
+      if (!entry(link.source)) return [{ id: link.id, reason: 'A scape placed on this page is not in this publication.' }];
+      return containsItself(compositionId) ? [{ id: link.id, reason: 'A scape placed on this page contains itself.' }] : [];
+    }
     const destination = link.destination && entry(link.destination)?.draft;
     if (link.destination && (!destination || link.destination.cameraPointId && !destination.cameraPoints?.points.some(item => item.id === link.destination.cameraPointId)))
       return [{ id: link.id, reason: 'The linked canvas or camera point is not in this publication.' }];

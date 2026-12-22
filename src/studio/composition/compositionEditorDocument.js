@@ -9,7 +9,7 @@ import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptySh
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
-import { validCompositionLinks } from '../../publication/domain/compositionLinks.js';
+import { cellScape, validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { validCompositionArrangement, pruneCompositionArrangement } from './compositionArrangement.js';
@@ -152,6 +152,7 @@ export function validCompositionArtwork(value, published = false) {
       || Object.hasOwn(cell.mobile, 'referenceWidth') && !number(cell.mobile.referenceWidth, 1, 16384)
       || !Number.isInteger(cell.mobile.height) || !number(cell.mobile.height, 80, 1200)) return false;
     if (!validSlides(cell)) return false;
+    if (cellScape(value, cell) && !cellIsFree({ ...cell, content: null })) return false;
     cellIds.add(cell.id);
     if (Object.hasOwn(cell, 'contentLayout') && (!exact(cell.contentLayout, ['padding', 'alignX', 'alignY'])
       || !number(cell.contentLayout.padding, 0, 128) || !['left', 'center', 'right'].includes(cell.contentLayout.alignX)
@@ -226,6 +227,15 @@ export function createCompositionEditorDocument() {
   return { version: 3, canvas: canvas, imageModules: [], texts: [], shapes: [], artworkLayers: [], cells: [] };
 }
 
+// A link goes with the last cell that shows it.
+function pruneUnusedLinks(value) {
+  if (!value.links) return value;
+  const { links, ...rest } = value;
+  const used = links.filter(link => value.cells.some(cell => cell.content === link.id));
+  if (used.length === links.length) return value;
+  return used.length ? { ...rest, links: used } : rest;
+}
+
 // Deleting content prunes membership; changing a cell rect carries untouched
 // children once. Explicit child transforms from a group gesture win unchanged.
 export function reconcileCompositionCells(previous, candidate, { resizeContents = true, preserveMemberAnchors = false, moveContents = false } = {}) {
@@ -254,6 +264,7 @@ export function reconcileCompositionCells(previous, candidate, { resizeContents 
   }
   if (previous.bento) next = closeDeletedCells(previous, next);
   if (next.arrangement) next.arrangement = pruneCompositionArrangement(next.arrangement, next.cells.map(cell => cell.id));
+  next = pruneUnusedLinks(next);
   for (const cell of next.cells) {
     const before = compositionModuleWindow(previous, cell.id), after = compositionModuleWindow(next, cell.id);
     if (!before || !after) continue;
@@ -353,6 +364,11 @@ export const PAGE_TEXTURES = ['film', 'concrete'];
 export const validPageTexture = texture => exact(texture, ['kind', 'strength'])
   && PAGE_TEXTURES.includes(texture.kind) && number(texture.strength, 0.02, 1);
 
+// Whether a cell shows nothing yet, so a scape can take the whole of it.
+export function cellIsFree(cell) {
+  return !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.slides && !cell.href;
+}
+
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.href);
@@ -365,6 +381,10 @@ function profileFirst(value, cells) {
   const rest = cells.filter(cell => cell.tile !== 'profile');
   return [...profile, ...rest];
 }
+
+// A scape tile keeps its cell's proportions, but on a phone never a sliver
+// and never taller than the screen shows.
+const scapeTileHeight = (cell, width) => width * Math.min(1.5, Math.max(0.5, cell.height / cell.width));
 
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
@@ -410,6 +430,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
       const cellWidth = columns === 2 ? width : (width - gap) / 2;
       const baseHeight = cell.singleLine ? original.height : image && cell.mobile.autoHeight !== false ? responsiveImageHeight(image, cellWidth)
         : artwork && cell.mobile.autoHeight !== false ? responsiveArtworkHeight(artwork, cellWidth)
+        : cellScape(value, cell) && cell.mobile.autoHeight !== false ? scapeTileHeight(original, cellWidth)
         : mobile || cell.mobile.autoHeight === false ? cell.mobile.height : Math.max(80, original.height * scale);
       window = { left: column * (width + gap) / 2, top: rowTop, width: cellWidth,
         height: baseHeight };

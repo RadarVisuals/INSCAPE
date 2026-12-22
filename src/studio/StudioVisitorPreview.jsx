@@ -20,7 +20,12 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, bac
   useEffect(() => { back.current?.focus(); }, []);
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
     aria-label="Your Profile page as visitors see it"
-    onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
+    onKeyDown={event => {
+      // A work or scape opened from the page closes itself first.
+      if (event.key !== 'Escape' || event.target.closest('dialog, [role="dialog"]') !== event.currentTarget) return;
+      event.preventDefault();
+      onClose();
+    }}>
     <VisitorLightField />
     <div className="studio-visitor-bar">
       <button ref={back} type="button" className="studio-quiet-button" onClick={onClose}>

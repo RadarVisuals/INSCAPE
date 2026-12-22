@@ -6,6 +6,7 @@ import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 import { imageDropGeometry } from './imageDropGeometry.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { addImageModule } from './imageModuleSession.js';
+import { assertCellTakesWorks } from '../composition/scapeTiles.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { showingPageHolds } from '../composition/cellSlides.js';
 
@@ -81,6 +82,7 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
             const active = () => request === token && current() && isCurrent();
             if (!destination || !active()) return false;
             try {
+              if (cellId) assertCellTakesWorks(view.content, cellId);
               const artwork = await resolveImageLibraryArtwork(input, dimensions, Boolean(cellId));
               if (!active()) return false;
               const id = addImageModule(view.store, view.profileAddress, { ...destination, cellId, groupId: group?.id, artwork, canvas: view.getPresentation() });

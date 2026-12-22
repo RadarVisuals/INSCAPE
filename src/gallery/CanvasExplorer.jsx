@@ -40,7 +40,7 @@ export default function CanvasExplorer({ selected, model, memory, artist, step, 
     setDrawer(false);
   }, []);
   const toggleInformation = () => { if (drawer) closeInformation(); else showInformation(); };
-  useGalleryKeys({ step, drawer, close: closeInformation, toggle: toggleInformation });
+  useGalleryKeys({ stage, step, drawer, close: closeInformation, toggle: framing ? null : toggleInformation });
   useClickOnWork({ host, camera: navigation.camera, area: model.area, open: drawer, onClick: showInformation, enabled: !framing });
   const tour = useCameraTour({ host, navigation, destinations, tour: selected.draft.cameraPoints?.tour });
   // The way to ask for the information on every screen; on a phone the only one.
@@ -407,21 +407,23 @@ function useClickOnWork({ host, camera, area, open, onClick, enabled }) {
 // I opens and closes the drawer, Escape closes it, and the left and right
 // arrows step between works unless the work itself has the keyboard (there
 // the arrows move the camera).
-function useGalleryKeys({ step, drawer, close, toggle }) {
+const windowAround = node => node?.closest?.('[role="dialog"], dialog') || null;
+function useGalleryKeys({ stage, step, drawer, close, toggle }) {
   useEffect(() => {
     const key = event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
-      // An open work window owns the keyboard; the Gallery behind it waits.
-      if (target?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], dialog')
-        || document.querySelector('dialog:modal')) return;
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      // The window in front owns the keyboard; a scape behind it waits.
+      const own = windowAround(stage.current), front = [...document.querySelectorAll('dialog:modal')].at(-1);
+      if (windowAround(target) !== own || front && front !== own) return;
       if (event.key === 'Escape' && drawer) { event.preventDefault(); close(); return; }
-      if (event.key === 'i' || event.key === 'I') { event.preventDefault(); toggle(); return; }
+      if (toggle && (event.key === 'i' || event.key === 'I')) { event.preventDefault(); toggle(); return; }
       if (!step || target?.closest?.('.composition-explorer-viewport')) return;
       if (event.key === 'ArrowLeft') { event.preventDefault(); step(-1); }
       if (event.key === 'ArrowRight') { event.preventDefault(); step(1); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [step, drawer, close, toggle]);
+  }, [stage, step, drawer, close, toggle]);
 }

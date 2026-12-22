@@ -1,6 +1,10 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
+import { cellScape, placedScapes } from '../../publication/domain/compositionLinks.js';
+import { placedScapeEntries } from './scapeTiles.js';
+import ScapeTile from './ScapeTile.jsx';
+import CompositionPresentation from './CompositionPresentation.jsx';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useSideDock } from '../editor/SpaceSideDock.jsx';
@@ -506,6 +510,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...canvas,
     shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
+  // The scapes on this page, as they are in Studio now.
+  const placedIds = placedScapes(composition).join();
+  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress,
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition) : [] }), [store, view.profileAddress, placedIds]);
+  // A scape picked in the cell's Library is the pick; the picker is done.
+  const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
+  useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
   const settings = compositionBentoSettings(composition);
   // A grid has a fixed format; only a canvas without cells takes any size.
   const resizable = !cells.length && bentoFormatsFor(store.getCompositionId()).length > 1;
@@ -519,6 +530,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
+  const selectedScape = selected && cellScape(composition, selected);
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
@@ -543,7 +555,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
-      <div ref={cardLayer} className="composition-camera-follow">
+      <CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
         {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
           const transform = view.presentationTransforms?.[cell.id] || view.transforms[cell.id];
           const r = transform?.frame || compositionModuleWindow(composition, cell.id);
@@ -556,6 +568,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           // exactly on the cell.
           const cover = coverPixels(left, top, frame.width * factor, frame.height * factor);
           const inset = { left: left - cover.left, top: top - cover.top };
+          const scape = cellScape(composition, cell);
           return <Fragment key={cell.id}>
             {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               {/* Laid out at the tile's own size and scaled to the zoom, so zooming
@@ -568,6 +581,11 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                   overPicture={cell.members.some(id => id.startsWith('image:'))}
                   showBack={cell.tile === 'profile' ? cardBacks.has(cell.id) : undefined} /></Suspense>
+              </div>
+            </div>}
+            {scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+              <div className="composition-bento-scape" style={{ ...inset, width: frame.width * factor, height: frame.height * factor }}>
+                <ScapeTile link={scape} />
               </div>
             </div>}
             {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
@@ -593,7 +611,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                 borderRadius: (cell.radius || 0) * view.scale * factor }} />
           </Fragment>;
         })}
-      </div>
+      </div></CompositionPresentation>
     </div>
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <div ref={lineLayer} className="composition-camera-follow">
@@ -721,11 +739,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
-            <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
+            {selectedScape && <button className="editor-object-toolbar-button" type="button" disabled={blocked || previewing}
+              title="Take this scape off the page; the scape itself stays in Studio"
+              onClick={() => attempt(() => run('cellTile', [selected.id, null]))}><Trash2 aria-hidden="true" />Remove scape</button>}
+            {!selectedScape && <button className="editor-object-toolbar-button" type="button" aria-pressed={Boolean(selected.strips)}
               disabled={blocked || previewing || Boolean(selected.slides)}
               title={selected.slides ? 'A cell with slides cannot show strips' : selected.strips ? 'Show the works as placed again' : 'Show this cell\'s works as thin strips; visitors open one by pointing at it, and its info mark shows its details'}
               onClick={() => attempt(() => run(selected.strips ? 'cellTile' : 'cellStrips', selected.strips ? [selected.id, null] : [selected.id, true]))}>
-              <Columns4 aria-hidden="true" />Strips</button>
+              <Columns4 aria-hidden="true" />Strips</button>}
             <CellSlideNavigation cell={selected} disabled={blocked || previewing} positions={context.slidePositions}
               showSlide={index => store.showSlide(selected.id, index)}
               onRemove={index => perform(() => context.removePage(selected.id, index))} />
@@ -733,12 +754,14 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               label={selected.captions?.[slide] ? `Caption: ${selected.captions[slide]}` : 'Add a caption'}
               title={selected.slides ? `Caption for slide ${slide + 1}` : 'Caption'} value={selected.captions?.[slide]}
               placeholder="Location, year…" maxLength={CAPTION_LIMIT} onSave={text => attempt(() => run('cellCaption', [selected.id, slide, text]))} />
+            {!selectedScape && <>
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
               value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
+            </>}
           </div>}
     </div>}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}

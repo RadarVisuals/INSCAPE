@@ -99,11 +99,15 @@ export function removeCompositions(collection, ids) {
     || ids.some(id => !collection.compositions.some(item => item.id === id)))
     throw new Error('The selected drafts have changed. Review the collection again.');
   const compositions = collection.compositions.filter(item => !selected.has(item.id));
-  const refersToRemoved = ref => ref?.profileAddress === collection.profileAddress && selected.has(ref.compositionId);
+  const shownLinks = content => (content.links || [])
+    .filter(link => content.cells?.some(cell => cell.content === link.id));
+  const removedBy = link => [link.source, link.destination]
+    .find(ref => ref?.profileAddress === collection.profileAddress && selected.has(ref.compositionId));
   for (const item of compositions) {
-    const links = item.content.links || [];
-    if (links.some(link => [link.destination, link.source, link.controller, ...Object.values(link.sources || {})].some(refersToRemoved)))
-      throw new Error('Remove the links to these drafts first, or select the linked drafts together.');
+    const ref = shownLinks(item.content).map(removedBy).find(Boolean);
+    if (!ref) continue;
+    const removed = collection.compositions.find(other => other.id === ref.compositionId);
+    throw new Error(`“${removed.name}” is still placed on “${item.name}”. Take it off there first, or delete them together.`);
   }
   const index = collection.compositions.findIndex(item => item.id === collection.activeId);
   return { ...collection, compositions, activeId: selected.has(collection.activeId)

@@ -171,6 +171,7 @@
 .composition-bento-add-strip[data-edge=top] { left: 50%; top: 0; }
 .composition-bento-add-strip[data-edge=bottom] { left: 50%; top: 100%; }
 .composition-bento-profile-card { position: absolute; overflow: hidden; }
+.composition-bento-scape { position: absolute; overflow: hidden; }
 .composition-bento-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 /* A founder's moving background reaches the card's spare pixel all round. */
 .composition-bento-profile-card .composition-profile-card:has(> .founder-veil) { overflow: visible; }

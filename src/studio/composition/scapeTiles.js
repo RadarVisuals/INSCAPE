@@ -1,0 +1,45 @@
+import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { cellIsFree } from './compositionEditorDocument.js';
+
+const CELL_HOLDS_SCAPE = 'This cell shows a scape. Choose another cell, or take the scape off first.';
+
+// A scape fills its whole cell; a work or text dropped there would hide it.
+export function assertCellTakesWorks(value, id) {
+  const cell = value.cells.find(item => item.id === id);
+  if (cell && cellScape(value, cell)) throw new Error(CELL_HOLDS_SCAPE);
+}
+
+// Shows a whole scape in a cell. It replaces another scape there, never works.
+export function setCompositionCellScape(value, id, source) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell) throw new Error('Select an available cell.');
+  const current = cellScape(value, cell);
+  if (current?.source.compositionId === source.compositionId) return value;
+  if (!current && !cellIsFree(cell))
+    throw new Error('This cell already shows something. Choose an empty cell, or empty this one first.');
+  const link = { id: `link:${crypto.randomUUID()}`, kind: 'source', source, destination: null };
+  const cells = value.cells.map(item => item === cell ? { ...item, content: link.id } : item);
+  const used = (value.links || []).filter(item => cells.some(other => other.content === item.id));
+  return { ...value, links: [...used, link], cells };
+}
+
+// The scapes a maker can place on the one being edited, each with the reason
+// it cannot go there, if any: a scape never shows itself, directly or through
+// another. The Profile page is a page, not a scape to place.
+export function placeableScapes(store) {
+  const current = store.getCompositionId();
+  const draft = id => store.readComposition(id)?.draft;
+  return otherScapes(store).map(item => {
+    const loops = reachedScapes([item.id], draft).includes(current);
+    return { ...item, reason: loops ? `“${item.name}” already shows this scape, so it cannot go on it.` : null };
+  });
+}
+export const otherScapes = store => store.listCompositions()
+  .filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId());
+
+// Every scape shown on this one, directly or through another, to paint them.
+export function placedScapeEntries(composition, readComposition) {
+  const ids = reachedScapes(placedScapes(composition), id => readComposition(id)?.draft);
+  return ids.map(readComposition).filter(Boolean);
+}
