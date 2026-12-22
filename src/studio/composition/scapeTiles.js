@@ -24,7 +24,8 @@ export function setCompositionCellScape(value, id, source) {
   return { ...value, links: [...used, link], cells };
 }
 
-// The scapes a maker can place on the one being edited, each with the reason
+// The scapes a maker can place on the one being edited, those that are only
+// published included, each with the reason
 // it cannot go there, if any: a scape never shows itself, directly or through
 // another. The Profile page is a page, not a scape to place.
 export function placeableScapes(store) {
@@ -35,7 +36,7 @@ export function placeableScapes(store) {
     return { ...item, reason: loops ? `“${item.name}” already shows this scape, so it cannot go on it.` : null };
   });
 }
-export const otherScapes = store => store.listCompositions()
+export const otherScapes = store => store.listScapes()
   .filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId());
 
 // Every scape shown on this one, directly or through another, to paint them.

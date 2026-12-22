@@ -81,8 +81,11 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   // Observe accepted saves for menu labels; activation alone owns editor remounts.
   useSyncExternalStore(store.subscribe, store.getGeneration);
   const activation = store.getActivation();
+  // The publication can arrive after the editor opened, so it is read when needed.
+  const publication = useRef(null);
+  publication.current = props.publishedResolution;
   const openEditor = useCallback(id => createCompositionEditorScope(store, {
-    ...createCompositionTextMeasure(), documentId: id,
+    ...createCompositionTextMeasure(), documentId: id, publication: () => publication.current,
   }), [store]);
   const updateEditorRoute = id => {
     localNavigation.current = id;

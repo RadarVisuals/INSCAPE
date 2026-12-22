@@ -36,11 +36,35 @@ export function publishedCompositionCollection(document) {
   return collection;
 }
 
+const publicationOf = (resolution, profileAddress) => ['RESOLVED', 'STALE'].includes(resolution?.status)
+  ? matchingDocument(resolution.document, profileAddress) : null;
+
+// The published scapes as drafts, to show ones this device does not hold.
+// `status` tells an empty publication from one that is not (yet) readable.
+export function readPublishedScapes(resolution, profileAddress) {
+  const document = publicationOf(resolution, profileAddress);
+  if (document) return { status: 'ready', scapes: publishedCompositions(document).map(entry => ({
+    id: entry.id, name: entry.name, introduction: entry.introduction || '',
+    thumbnailCrop: entry.thumbnailCrop || null, draft: restoreCompositionDraft(document, entry) })) };
+  if (resolution?.busy || resolution?.status === 'LOADING') return { status: 'loading', scapes: [] };
+  const nothingPublished = resolution?.status === 'UNAVAILABLE' && resolution.address === normalizeProfileAddress(profileAddress);
+  return { status: nothingPublished ? 'ready' : 'failed', scapes: [] };
+}
+
 export function openStudioSpace(store, id, resolution) {
+  if (store.listCompositions().some(item => item.id === id)) return store.switchComposition(id);
+  return store.switchComposition(id, { recovered: missingScapes(store, id, resolution) });
+}
+
+// Brings a published scape onto this device beside the open one, which stays
+// open with its history: a page can then show it, also offline and in a backup.
+export function recoverPublishedScape(store, id, resolution) {
+  return store.addRecoveredScapes(missingScapes(store, id, resolution));
+}
+
+function missingScapes(store, id, resolution) {
   const localIds = new Set(store.listCompositions().map(item => item.id));
-  if (localIds.has(id)) return store.switchComposition(id);
-  const document = ['RESOLVED', 'STALE'].includes(resolution?.status)
-    && matchingDocument(resolution.document, store.getProfileAddress());
+  const document = publicationOf(resolution, store.getProfileAddress());
   const published = new Map(document ? publishedCompositions(document).map(entry => [entry.id, entry]) : []);
   if (!published.has(id)) throw new Error('This scape cannot be opened for editing here.');
 
@@ -58,5 +82,5 @@ export function openStudioSpace(store, id, resolution) {
       }
     }
   }
-  return store.switchComposition(id, { recovered });
+  return recovered;
 }

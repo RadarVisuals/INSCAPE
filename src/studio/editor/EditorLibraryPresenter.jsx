@@ -631,7 +631,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       {compact && foldersOpen && <div className="library-folder-drop-picker" role="dialog" aria-label="File artwork into folder" style={dropPickerBounds} onKeyDown={navigationKeys}>
         {folderTree}
       </div>}
-      {showsScapes ? <main aria-label="Scapes" className="library-browser-results"><ScapeShelf /></main>
+      {showsScapes ? <main aria-label="Scapes" className="library-browser-results"><ScapeShelf key={data.scapeShelf.publication} /></main>
       : <main data-curation-folder={data.curationRole === 'destination' ? workspace.selectedCategory?.id || '' : undefined} aria-label={viewLabel} className="library-browser-results" ref={resultsRef} onScroll={event => {
         const node = event.currentTarget;
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters

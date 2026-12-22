@@ -28,6 +28,8 @@ import {
 /** @typedef {{changes: HistoryChange[], label: string}} HistoryEntry */
 /** @typedef {{undo: HistoryEntry[], redo: HistoryEntry[], acceptedRaw?: string | null}} History */
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
+/** @typedef {{id: string, name: string, draft: import('../../types/studio.js').WorkflowDraft, introduction: string,
+ * thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null}} RecoveredScape */
 /** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
 export const STUDIO_DRAFT_STORAGE_VERSION = 2;
@@ -331,7 +333,7 @@ export function createStudioDraftStore({
         ? LANDING_ID : false;
     },
     /** @param {import('../../types/studio.js').CompositionId} id @param {{canvas?: import('../../types/studio.js').CanvasLayout,
-     * recovered?: { id: string, name: string, draft: WorkflowDraft, introduction: string, thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null }[]}} [options] */
+     * recovered?: RecoveredScape[]}} [options] */
     switchComposition(id, { canvas: canvas, recovered = [] } = {}) {
       if (!id) return false;
       if (id === compositionId()) return true;
@@ -340,13 +342,17 @@ export function createStudioDraftStore({
       // of its own: the recovered publication supplies them.
       if (recovered.length && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT)
         collection = adoptSharedProfile(collection, recovered[0].draft);
-      for (const item of recovered) {
-        if (item.draft.profileAddress !== activeProfileAddress) return reject('invalid');
-        collection = appendComposition(collection, item.id, item.name, item.draft,
-          { introduction: item.introduction, thumbnailCrop: item.thumbnailCrop });
-      }
+      if (recovered.some(item => item.draft.profileAddress !== activeProfileAddress)) return reject('invalid');
+      collection = withRecovered(collection, recovered);
       if (!collection.compositions.some(item => item.id === id)) return false;
       return persistCollection({ ...collection, activeId: id }, { changeContext: true });
+    },
+    // Adds published scapes beside the open one, which stays open.
+    /** @param {RecoveredScape[]} recovered */
+    addRecoveredScapes(recovered) {
+      if (recovered.some(item => item.draft.profileAddress !== activeProfileAddress)) return reject('invalid');
+      const collection = withCurrentLayout();
+      return persistCollection({ ...withRecovered(collection, recovered), activeId: collection.activeId });
     },
     /** @param {import('../../types/studio.js').CompositionId} id */
     deleteComposition(id, { fromManager = false } = {}) {
@@ -546,6 +552,11 @@ export function createStudioDraftStore({
     if (!validated) throw new Error('The current canvas layout is not ready. Finish the edit and try again.');
     return isCompositionCollection(currentRecord)
       ? replaceCompositionDraft(currentRecord, compositionId(), validated) : /** @type {CompositionCollection} */ (createCompositionCollection(validated));
+  }
+  /** @param {CompositionCollection} collection @param {RecoveredScape[]} recovered @returns {CompositionCollection} */
+  function withRecovered(collection, recovered) {
+    return recovered.reduce((next, { id, name, draft, introduction, thumbnailCrop }) =>
+      appendComposition(next, id, name, draft, { introduction, thumbnailCrop }), collection);
   }
   /** @param {string} reason */
   function reject(reason) {

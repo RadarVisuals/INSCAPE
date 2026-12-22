@@ -12,6 +12,7 @@ import { setCompositionBentoSettings,
   setCompositionCellRadius, setCompositionCellClip, setCompositionCellGrain, setCompositionCellMemberAnchor, setCompositionCellSingleLine,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
+import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape } from './scapeTiles.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
@@ -48,6 +49,22 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const guards = new Set(), listeners = new Set();
   const current = () => !released && underlying.isCurrent();
   const writable = () => current() && underlying.hasWriteAccess();
+  // Scapes that are published but not on this device, read once per publication.
+  let publishedRead = null;
+  const published = () => {
+    const resolution = options.publication?.();
+    if (!publishedRead || publishedRead.resolution !== resolution)
+      publishedRead = { resolution, ...readPublishedScapes(resolution, profile) };
+    return publishedRead;
+  };
+  const isLocal = id => rootStore.listCompositions().some(item => item.id === id);
+  // Placing a published scape first brings it onto this device.
+  const bringScapeHere = (cellId, id) => {
+    if (isLocal(id) || !published().scapes.some(item => item.id === id)) return;
+    setCompositionCellScape(underlying.getSnapshot(), cellId, { profileAddress: profile, compositionId: id });
+    if (!recoverPublishedScape(rootStore, id, options.publication()))
+      throw new Error('The scape could not be saved on this device. Your saved work is unchanged.');
+  };
   const read = () => {
     if (!current()) return snapshot;
     const next = underlying.getSnapshot();
@@ -181,7 +198,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     beginHistoryGroup: () => writable() && underlying.beginHistoryGroup(), endHistoryGroup: () => writable() && underlying.endHistoryGroup(),
     isCollection: underlying.isCollection, listCompositions: underlying.listCompositions,
     // Reads another scape, to show it on a tile; only while this editor is open.
-    readComposition: id => current() ? rootStore.readComposition(id) : null,
+    readComposition: id => !current() ? null : rootStore.readComposition(id)
+      || published().scapes.find(item => item.id === id) || null,
+    // Every scape once: the drafts on this device, then those only published.
+    listScapes: () => [...rootStore.listCompositions(),
+      ...published().scapes.filter(item => !isLocal(item.id)).map(({ id, name }) => ({ id, name }))],
+    getPublishedStatus: () => published().status,
     restoreBackup: underlying.restoreBackup,
     createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
     switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,
@@ -245,6 +267,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!current()) throw new Error('This scape is no longer active.');
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      if (action === 'cellScape' && !placeableScapes(api).find(item => item.id === args[1])?.reason) bringScapeHere(...args);
       const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
         fitFormat: value => fitBentoFormat(value, documentId), fitCanvas: fitCompositionCanvas, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
         swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,

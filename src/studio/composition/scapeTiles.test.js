@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
-import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { FIRST_COMPOSITION_ID, LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { serializeStudioBackup, parseStudioBackup } from '../saving/studioBackup.js';
 import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates,
   withPlacedScapes } from '../../publication/domain/compositionPublication.js';
@@ -110,6 +110,79 @@ test('a scape still on a page cannot be deleted, and the message names both', ()
   placeOn(root, LANDING_ID, waves);
   assert.throws(() => root.deleteCompositions([waves]), /“Waves” is still placed on “Profile page”/);
   assert.ok(root.listCompositions().some(item => item.id === waves));
+});
+
+// A second device: its own Profile page, and a publication with Waves on Night.
+function otherDevice() {
+  const first = fixture();
+  placeOn(first.root, first.night, first.waves);
+  const resolution = { status: 'RESOLVED', document: publish(first.root, [LANDING_ID, first.night]) };
+  const second = fixture();
+  second.root.deleteCompositions([second.waves, second.night, FIRST_COMPOSITION_ID]);
+  second.root.switchComposition(LANDING_ID);
+  const scope = createCompositionEditorScope(second.root, { publication: () => resolution });
+  return { ...first, root: second.root, storage: second.storage, resolution, scope };
+}
+
+test('a scape that is only published is offered once, and placing it keeps the page open with its history', () => {
+  const { root, storage, scope, night, waves } = otherDevice();
+  assert.deepEqual(placeableScapes(scope).map(item => item.id).sort(), [night, waves].sort());
+  const cell = freeCell(scope);
+  scope.editBento('settings', [{ gap: 30 }], scope.getGeneration());
+  place(scope, cell, night);
+  assert.ok(scope.isCurrent());
+  assert.equal(root.getCompositionId(), LANDING_ID);
+  assert.deepEqual(placedScapes(scope.getComposition()), [night]);
+  assert.deepEqual(placeableScapes(scope).map(item => item.id).sort(), [night, waves].sort());
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage });
+  assert.deepEqual(placedScapes(reopened.readComposition(LANDING_ID).draft), [night]);
+  assert.equal(reopened.readComposition(waves).name, 'Waves');
+  assert.ok(parseStudioBackup(serializeStudioBackup(root.getBackupSnapshot()), profile));
+  assert.ok(publish(root, [LANDING_ID]).compositions.some(item => item.id === waves));
+  assert.ok(scope.undo());
+  assert.deepEqual(placedScapes(scope.getComposition()), []);
+  assert.equal(scope.getComposition().bento.gap, 30);
+  assert.ok(scope.undo());
+  assert.notEqual(scope.getComposition().bento.gap, 30);
+  assert.ok(scope.redo());
+  assert.ok(scope.redo());
+  assert.deepEqual(placedScapes(scope.getComposition()), [night]);
+});
+
+test('a refused published scape leaves nothing behind on this device', () => {
+  const { root, scope, night, resolution } = otherDevice();
+  const card = scope.getCells().find(cell => cell.tile);
+  assert.throws(() => place(scope, card.id, night), /already shows something/);
+  assert.equal(root.listCompositions().length, 1);
+  while (root.listCompositions().length < MAX_COMPOSITIONS) root.createComposition('Study');
+  scope.release();
+  root.switchComposition(LANDING_ID);
+  const full = createCompositionEditorScope(root, { publication: () => resolution });
+  assert.throws(() => place(full, freeCell(full), night), /up to 30/);
+  assert.equal(root.listCompositions().length, MAX_COMPOSITIONS);
+});
+
+test('loops through scapes that are only published are refused, and a draft wins from its published version', () => {
+  const { root, waves, night } = fixture();
+  placeOn(root, night, waves);
+  const resolution = { status: 'RESOLVED', document: publish(root, [LANDING_ID, night]) };
+  root.deleteCompositions([night]);
+  root.switchComposition(waves);
+  root.renameComposition('Waves again');
+  const scope = createCompositionEditorScope(root, { publication: () => resolution });
+  assert.match(placeableScapes(scope).find(item => item.id === night).reason, /already shows this scape/);
+  assert.throws(() => place(scope, freeCell(scope), night), /already shows this scape/);
+  assert.deepEqual(scope.listScapes().filter(item => item.id === waves), [{ id: waves, name: 'Waves again' }]);
+});
+
+test('the shelf can tell an empty publication from one that is loading or unreadable', () => {
+  const { root } = fixture();
+  let resolution;
+  const scope = createCompositionEditorScope(root, { publication: () => resolution });
+  const statusOf = value => { resolution = value; return scope.getPublishedStatus(); };
+  assert.equal(statusOf({ status: 'LOADING' }), 'loading');
+  assert.equal(statusOf({ status: 'INVALID' }), 'failed');
+  assert.equal(statusOf({ status: 'UNAVAILABLE', address: profile }), 'ready');
 });
 
 test('View as visitor shows placed scapes as they are on this device', async () => {

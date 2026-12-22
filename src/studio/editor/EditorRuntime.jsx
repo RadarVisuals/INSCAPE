@@ -226,7 +226,9 @@ export function SpaceSession({
   // Every Library window in the editor can lead to the Library room.
   const pickerLibraryData = { ...libraryData, onOpenCuration: workspaceDestinations.Curation };
   // Where a pick goes into a cell, the Library also offers the maker's scapes.
-  const cellLibraryData = { ...pickerLibraryData, scapeShelf: true };
+  // The shelf starts over when another version of the publication arrives.
+  const publicationKey = [resolution?.status, resolution?.busy, publishedDocument?.documentId, publishedDocument?.revision].join();
+  const cellLibraryData = { ...pickerLibraryData, scapeShelf: { publication: publicationKey } };
   const activity = useEditorActivity({
     active: panel === 'activity',
     fixture: reviewActivity,
