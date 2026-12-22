@@ -7,6 +7,7 @@ import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAsse
 import useMediaQuery from '../../ui/useMediaQuery.js';
 import ArtworkJoystick from './ArtworkJoystick.jsx';
 import { artworkEntryReturn, artworkEntryStage } from './artworkEntryStage.js';
+import useArtworkZoom from './useArtworkZoom.js';
 import './artworkEntry.css';
 
 // A visitor's bento hands its works in this way: { artwork, from } opens one.
@@ -18,7 +19,8 @@ const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-mo
 
 // One work entered from the bento: it grows out of its cell to fill the
 // screen, and there it is the work itself, not a picture of it. A live SVG
-// runs in its own sandbox and takes the pointer, the wheel and the keys.
+// runs in its own sandbox and takes the pointer, the wheel and the keys; a
+// still work can be zoomed into and looked around in.
 // Escape, the close button or a press beside the work takes it back into
 // its cell.
 export default function ArtworkEntry({ entry, onClose }) {
@@ -44,6 +46,10 @@ export default function ArtworkEntry({ entry, onClose }) {
   };
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
+  const still = !pending && !svg;
+  const [naturalWidth, setNaturalWidth] = useState(0);
+  const { place, draggable, eased } = useArtworkZoom({ layer: backdrop, still, enabled: still && phase !== 'closing',
+    stage, screen, naturalWidth, onClose: leave });
 
   useEffect(() => {
     const key = event => {
@@ -76,14 +82,14 @@ export default function ArtworkEntry({ entry, onClose }) {
   // From the cell's place and size to the stage, and back on leaving. Only a
   // change of phase moves the work; a resize places it at once.
   const places = useRef(null);
-  places.current = { from, stage };
+  places.current = { from, place };
   useLayoutEffect(() => {
     const node = figure.current;
     if (!node || reducedMotion()) {
       setPhase(current => current === 'opening' ? 'open' : current);
       return undefined;
     }
-    const inCell = artworkEntryReturn(places.current.from, places.current.stage);
+    const inCell = artworkEntryReturn(places.current.from, places.current.place);
     if (phase === 'opening') {
       const motion = node.animate(
         [{ transform: inCell, opacity: .6 }, { transform: 'none', opacity: 1 }],
@@ -108,12 +114,14 @@ export default function ArtworkEntry({ entry, onClose }) {
         setSteer(() => controls.steer);
       }} />
     : <img className="artwork-entry__image" src={src} alt={name} draggable={false}
+      onLoad={event => setNaturalWidth(event.currentTarget.naturalWidth)}
       referrerPolicy="no-referrer" />;
   return createPortal(
-    <div ref={backdrop} className="artwork-entry" data-phase={phase}
+    <div ref={backdrop} className="artwork-entry" data-phase={phase} data-draggable={draggable || undefined}
       role="dialog" aria-modal="true" aria-label={name}
-      onPointerDown={event => { if (event.target === event.currentTarget) leave(); }}>
-      <figure ref={figure} className="artwork-entry__work" data-fills-screen={followsWindow || undefined} style={stage}>
+      onPointerDown={event => { if (!still && event.target === event.currentTarget) leave(); }}>
+      <figure ref={figure} className="artwork-entry__work" data-fills-screen={followsWindow || undefined}
+        data-still={still || undefined} data-eased={eased || undefined} style={place}>
         {!pending && work}
       </figure>
       {touch && steer && <ArtworkJoystick onSteer={steer} />}

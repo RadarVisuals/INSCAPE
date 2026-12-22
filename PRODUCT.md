@@ -62,7 +62,8 @@ It has three levels:
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
 alone on the whole screen. On the Profile page a tap opens a work full screen,
-and it stays open when the phone is turned.
+and it stays open when the phone is turned. An image opened there can be zoomed
+into and dragged around, on a phone and on a computer.
 A living SVG that listens to the arrow keys gets a joystick there, bottom left.
 
 The phone has one navigation: Profile, Gallery and Writing at the bottom, the
