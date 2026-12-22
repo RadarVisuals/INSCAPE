@@ -1,3 +1,4 @@
+import { wheelInput } from '../../canvas/wheelInput.js';
 import { pressTravelled } from './artworkEntryStage.js';
 
 const KEY_STEP = 1.25, KEY_PAN = 80, DOUBLE_TAP_MS = 320, DOUBLE_TAP_SLOP = 24;
@@ -45,10 +46,9 @@ export function listenToArtworkZoom(layer, { pan, zoom, toggle, whole, close }, 
     } else tap = { time: event.timeStamp, point };
   };
   const wheel = event => {
-    // A pinch on a trackpad arrives as a wheel with Ctrl, in small steps.
-    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1);
-    const notch = Math.abs(delta) >= 40;
-    if (delta) zoom(Math.exp(-delta / (event.ctrlKey && !notch ? 100 : 400)), at(event), notch);
+    const { sideways, factor, stepped } = wheelInput(event);
+    if (sideways) pan({ x: -sideways, y: 0 });
+    else if (factor !== 1) zoom(factor, at(event), stepped);
   };
   const key = event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;

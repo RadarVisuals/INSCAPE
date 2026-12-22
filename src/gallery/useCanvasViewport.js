@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import useSpacePan from '../canvas/useSpacePan.js';
+import { wheelInput } from '../canvas/wheelInput.js';
 import { zoomSpaceCamera } from '../canvas/spaceViewScale.js';
 import { interpolateSpaceCamera, restoreSpaceCamera, cameraPointCamera } from '../canvas/spaceNavigation.js';
 import { spacePanCoast } from '../canvas/spaceInertia.js';
@@ -380,19 +381,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (!live.current || host.closest('[inert]')) return;
       event.preventDefault(); releaseAbandonedGesture();
       if (panActive.current) return;
-      if (event.ctrlKey || event.metaKey) {
-        if (!event.deltaY) return;
-        const rect = host.getBoundingClientRect();
-        // Pixel-mode pinches usually arrive as small continuous deltas.
-        const stepped = event.deltaMode !== 0 || Math.abs(event.deltaY) >= 40;
-        zoom(Math.exp(-event.deltaY * .002), { x: event.clientX - rect.left, y: event.clientY - rect.top }, stepped);
-      } else {
-        stop(); const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1;
-        // Shift turns a mouse wheel sideways; some systems already do so themselves.
-        const sideways = event.shiftKey && !event.deltaX;
-        const dx = sideways ? event.deltaY : event.deltaX, dy = sideways ? 0 : event.deltaY;
+      const { sideways, factor, stepped } = wheelInput(event);
+      if (sideways) {
+        stop();
         const { offset } = live.current;
-        free({ ...live.current, offset: { x: offset.x - dx * unit, y: offset.y - dy * unit } });
+        free({ ...live.current, offset: { ...offset, x: offset.x - sideways } });
+      } else if (factor !== 1) {
+        const rect = host.getBoundingClientRect();
+        zoom(factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }, stepped);
       }
     };
     host.addEventListener('wheel', wheel, { passive: false });

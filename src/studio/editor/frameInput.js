@@ -1,3 +1,5 @@
+import { wheelInput } from '../../canvas/wheelInput.js';
+
 const NUDGE = 20; // Screen pixels per arrow key.
 export const FRAME_ZOOM_STEP = 1.25;
 const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -12,8 +14,8 @@ export function listenToFrame(host, latest, events = window) {
     if (event.target !== host) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const { value, zoom, onChange } = latest(), box = host.getBoundingClientRect();
-    onChange(zoom(value, Math.exp(-event.deltaY / 500),
+    const { value, zoom, onChange } = latest(), box = host.getBoundingClientRect(), { factor } = wheelInput(event);
+    if (factor !== 1) onChange(zoom(value, factor,
       { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }));
   };
   const key = event => {
