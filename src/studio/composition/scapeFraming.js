@@ -1,6 +1,12 @@
-// Which part of a scape a tile shows: a region in the scape's own coordinates,
-// like a camera point's view. The whole region always stays in the tile, so it
-// holds when the cell gets another shape.
+import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
+
+// Which part of a scape a tile shows. Nothing chosen is Fit: everything on the
+// scape. Fill covers the tile with it, whatever shape the cell gets. Otherwise
+// a region in the scape's own coordinates, like a camera point's view, which
+// always stays whole in the tile.
+export const SCAPE_FILL = 'fill';
+export const validScapeView = view => view === SCAPE_FILL || validSpaceViewRegion(view);
+
 const CLOSEST = 4; // Scape pixels across a tile; close enough for one detail.
 const FURTHEST = 3; // Times the size at which the whole canvas shows.
 
@@ -17,12 +23,20 @@ export function contentRegion({ area, items }) {
     height: Math.max(...boxes.map(box => box.bottom)) - top };
 }
 
+function regionAt(region, size, scale) {
+  const width = size.width / scale, height = size.height / scale;
+  return { left: region.left + (region.width - width) / 2, top: region.top + (region.height - height) / 2, width, height };
+}
+
 // What a tile of this size really shows of a region: the region itself and,
 // where the shapes differ, the scape on either side of it.
 export function shownRegion(region, size) {
-  const scale = Math.min(size.width / region.width, size.height / region.height);
-  const width = size.width / scale, height = size.height / scale;
-  return { left: region.left + (region.width - width) / 2, top: region.top + (region.height - height) / 2, width, height };
+  return regionAt(region, size, Math.min(size.width / region.width, size.height / region.height));
+}
+
+// The part of a region that covers a tile of this size, centred.
+export function fillRegion(region, size) {
+  return regionAt(region, size, Math.max(size.width / region.width, size.height / region.height));
 }
 
 // Keeps some of the canvas in the tile, so a scape cannot be lost off its edge.

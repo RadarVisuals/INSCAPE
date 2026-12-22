@@ -5,7 +5,7 @@ import { cellScape, placedScapes } from '../../publication/domain/compositionLin
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import ScapeTile from './ScapeTile.jsx';
 import { ScapeFrameControls, ScapeFrameSurface } from './ScapeFrameMode.jsx';
-import { contentRegion } from './scapeFraming.js';
+import { contentRegion, fillRegion, SCAPE_FILL } from './scapeFraming.js';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import CompositionPresentation from './CompositionPresentation.jsx';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
@@ -333,10 +333,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const finishFraming = () => {
     if (!framing) return;
     setFraming(null);
-    if (framing.changed) perform(() => run('cellScapeView', [framing.id, framing.region]));
+    if (framing.changed) perform(() => run('cellScapeView', [framing.id, framing.view]));
   };
-  const frameScape = cell => setFraming({ id: cell.id, region: cell.scapeView || null });
-  const changeFrame = region => setFraming(current => current && { ...current, region, changed: true });
+  const frameScape = cell => setFraming({ id: cell.id, view: cell.scapeView || null });
+  const changeFrame = view => setFraming(current => current && { ...current, view, changed: true });
   const attempt = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const cancel = useCallback(() => gestures.cancel(), [gestures]);
   useEffect(() => {
@@ -560,8 +560,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     left: screen.left, '--toolbar-screen-x': `${screen.left}px`,
     top: Math.max(view.navigationTop + 8, Math.min(screen.top >= view.navigationTop + 52 ? screen.top - 44 : screen.top + screen.height + 8, innerHeight - 48)),
   } : undefined;
+  const framedWhole = useMemo(() => framedModel && contentRegion(framedModel), [framedModel]);
   const frameControls = framedModel && screen && {
-    region: framing.region || contentRegion(framedModel), area: framedModel.area, onChange: changeFrame, onFinish: finishFraming };
+    region: framing.view === SCAPE_FILL ? fillRegion(framedWhole, screen) : framing.view || framedWhole, area: framedModel.area, onChange: changeFrame, onFinish: finishFraming };
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   // Cells sit on the canvas; its name and resize handles on what lies around it.
@@ -602,7 +603,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </div>}
             {scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               <div className="composition-bento-scape" style={{ ...inset, width: frame.width * factor, height: frame.height * factor }}>
-                <ScapeTile link={scape} view={framing?.id === cell.id ? framing.region : cell.scapeView} />
+                <ScapeTile link={scape} view={framing?.id === cell.id ? framing.view : cell.scapeView} />
               </div>
             </div>}
             {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
@@ -751,7 +752,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Frame the scape"
               style={actionPosition} onPointerDown={event => event.stopPropagation()}>
               <span className="editor-object-toolbar-label">Frame</span>
-              <ScapeFrameControls {...frameControls} draft={store.readComposition(framedEntry.id).draft} size={{ width: screen.width, height: screen.height }} />
+              <ScapeFrameControls {...frameControls} view={framing.view} draft={store.readComposition(framedEntry.id).draft} size={{ width: screen.width, height: screen.height }} />
             </div>
           </>}
           {!frameControls && view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>

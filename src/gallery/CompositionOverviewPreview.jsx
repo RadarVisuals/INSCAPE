@@ -34,7 +34,7 @@ function TextPreview({ item, scale, area }) {
   </div>;
 }
 
-export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
+export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, fill = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
   const host = useRef(null), canvas = useRef(null), [measured, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     // An animated preview supplies its paint viewport. Measuring its changing
@@ -58,7 +58,7 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
     ? projectCroppedMediaRectangle({ left: 0, top: 0, ...size }, area, crop || { x: .5, y: .5, zoom: 1 }) : null;
   const { scale, left, top } = camera ? { scale: camera.scale, left: camera.offset.x + area.left * camera.scale, top: camera.offset.y + area.top * camera.scale }
     : covered ? { ...covered, scale: covered.width / area.width }
-    : fitCanvasRegion(area, region, size, presenting || framed ? 0 : 16);
+    : fitCanvasRegion(area, region, size, presenting || framed ? 0 : 16, fill);
   const native = model.composition;
   // Fitting native Composition changes paint scale, never responsive layout.
   const density = globalThis.devicePixelRatio || 1, surfaceDensity = native ? 1 : density;

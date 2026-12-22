@@ -73,6 +73,7 @@ test('a tile keeps its own part of the scape through undo, a reload, a backup an
     assert.throws(() => frame(view), /Place a scape/);
     place(scope, cell, waves);
     assert.throws(() => frame({ ...view, width: 0 }));
+    assert.throws(() => frame('cover'));
     const scape = root.readComposition(waves).draft;
     frame(view);
     assert.deepEqual(root.readComposition(waves).draft, scape);
@@ -93,6 +94,22 @@ test('a tile keeps its own part of the scape through undo, a reload, a backup an
     scope.editBento('cellTile', [cell, null], scope.getGeneration());
     assert.equal(viewOf(scope.getComposition(), cell), undefined);
   });
+});
+
+test('Fill stays a fill when its cell changes shape, and is saved and published as one', () => {
+  const { root, storage, waves } = fixture();
+  let cell;
+  edit(root, LANDING_ID, scope => {
+    cell = freeCell(scope);
+    place(scope, cell, waves);
+    scope.editBento('cellScapeView', [cell, 'fill'], scope.getGeneration());
+    scope.editBento('settings', [{ gap: 60, padding: 60 }], scope.getGeneration());
+    assert.equal(scope.getCells().find(item => item.id === cell).scapeView, 'fill');
+  });
+  const reopened = createStudioDraftStore({ profileAddress: profile, storage }).readComposition(LANDING_ID).draft;
+  assert.equal(reopened.cells.find(item => item.id === cell).scapeView, 'fill');
+  const document = assertValidProfileDocument(JSON.parse(JSON.stringify(publish(root, [LANDING_ID]))));
+  assert.equal(document.compositions.find(item => item.id === LANDING_ID).content.cells.find(item => item.id === cell).scapeView, 'fill');
 });
 
 test('a scape never replaces what a cell already shows', () => {

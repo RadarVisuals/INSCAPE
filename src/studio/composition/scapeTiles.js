@@ -1,6 +1,6 @@
 import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
-import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
+import { validScapeView } from './scapeFraming.js';
 import { cellIsFree, projectCompositionEditorDocument } from './compositionEditorDocument.js';
 
 const CELL_HOLDS_SCAPE = 'This cell shows a scape. Choose another cell, or take the scape off first.';
@@ -26,11 +26,11 @@ export function setCompositionCellScape(value, id, source) {
   return { ...value, links: [...used, link], cells };
 }
 
-// The part of its scape this tile shows; null shows everything on it.
+// The part of its scape this tile shows; null fits everything on it.
 export function setCompositionCellScapeView(value, id, view) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
-  if (view && !validSpaceViewRegion(view)) throw new Error('This part of the scape cannot be shown.');
+  if (view && !validScapeView(view)) throw new Error('This part of the scape cannot be shown.');
   const { scapeView: _previous, ...rest } = cell;
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(view && { scapeView: view }) } : item) };
 }

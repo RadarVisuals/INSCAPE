@@ -4,7 +4,7 @@ import { compositionOverviewModel } from '../../gallery/compositionOverviewModel
 import { resolvePresentationSource } from '../../gallery/presentationSources.js';
 import '../../gallery/compositionOverview.css';
 import { canvasColor } from './scapeColors.js';
-import { contentRegion } from './scapeFraming.js';
+import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
 
 // A scape on a tile can show tiles itself. Two deep is as far as the eye
@@ -18,8 +18,9 @@ export const ScapePicture = memo(function ScapePicture({ entry, view }) {
   const { draft, name } = entry;
   const model = useMemo(() => compositionOverviewModel(draft), [draft]);
   const whole = useMemo(() => contentRegion(model), [model]);
+  const fill = view === SCAPE_FILL;
   return <div className="composition-scape-picture" style={{ background: canvasColor(draft) || undefined }}>
-    <CompositionOverviewPreview model={model} name={name} region={view || whole} thumbnail framed sidePreview />
+    <CompositionOverviewPreview model={model} name={name} region={fill || !view ? whole : view} thumbnail framed fill={fill} sidePreview />
   </div>;
 });
 

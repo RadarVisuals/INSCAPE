@@ -9,7 +9,7 @@ import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptySh
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
-import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
+import { validScapeView } from './scapeFraming.js';
 import { cellScape, validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
@@ -153,7 +153,7 @@ export function validCompositionArtwork(value, published = false) {
       || Object.hasOwn(cell.mobile, 'referenceWidth') && !number(cell.mobile.referenceWidth, 1, 16384)
       || !Number.isInteger(cell.mobile.height) || !number(cell.mobile.height, 80, 1200)) return false;
     if (!validSlides(cell)) return false;
-    if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validSpaceViewRegion(cell.scapeView))) return false;
+    if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validScapeView(cell.scapeView))) return false;
     if (cellScape(value, cell) && !cellIsFree({ ...cell, content: null })) return false;
     cellIds.add(cell.id);
     if (Object.hasOwn(cell, 'contentLayout') && (!exact(cell.contentLayout, ['padding', 'alignX', 'alignY'])

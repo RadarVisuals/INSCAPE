@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contentRegion, panRegion, shownRegion, zoomRegion } from './scapeFraming.js';
+import { fitCanvasRegion } from '../../gallery/fitCanvasRegion.js';
+import { contentRegion, fillRegion, panRegion, shownRegion, zoomRegion } from './scapeFraming.js';
 
 // A huge canvas whose works fill one band near the bottom.
 const area = { left: 0, top: -4766, width: 5120, height: 8298 };
@@ -21,6 +22,22 @@ test('a region stays whole and centred in a tile of any shape', () => {
     assert.ok(shown.width >= region.width - 1e-6 && shown.height >= region.height - 1e-6);
     near(shown.left + shown.width / 2, region.left + region.width / 2);
     near(shown.top + shown.height / 2, region.top + region.height / 2);
+  }
+});
+
+test('Fill covers a tile of any shape, and dragging goes on from what it shows', () => {
+  const region = contentRegion({ area, items });
+  for (const size of [tile, { width: 600, height: 200 }, { width: 358, height: 505 }]) {
+    const { scale, left, top } = fitCanvasRegion(area, region, size, 0, true);
+    const works = { left: left + (region.left - area.left) * scale, top: top + (region.top - area.top) * scale };
+    assert.ok(works.left <= 1e-6 && works.left + region.width * scale >= size.width - 1e-6);
+    assert.ok(works.top <= 1e-6 && works.top + region.height * scale >= size.height - 1e-6);
+    // The same picture as a region, which is where a drag starts.
+    const shown = fillRegion(region, size), same = panRegion(shown, size, { x: 0, y: 0 }, area);
+    near(size.width / shown.width, scale);
+    near(area.left - left / scale, shown.left);
+    near(area.top - top / scale, shown.top);
+    for (const key of Object.keys(shown)) near(same[key], shown[key]);
   }
 });
 

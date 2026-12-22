@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Check, Expand, Minus, Plus } from 'lucide-react';
+import { Check, Expand, Minus, Plus, Shrink } from 'lucide-react';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
-import { panRegion, zoomRegion } from './scapeFraming.js';
+import { panRegion, SCAPE_FILL, zoomRegion } from './scapeFraming.js';
 
 const ZOOM_STEP = 1.25;
 const NUDGE = 20;
@@ -67,15 +67,17 @@ export function ScapeFrameSurface({ style, region, area, onChange, onFinish }) {
     onDoubleClick={event => event.stopPropagation()} />;
 }
 
-export function ScapeFrameControls({ draft, size, region, area, onChange, onFinish }) {
+export function ScapeFrameControls({ draft, view, size, region, area, onChange, onFinish }) {
   const points = draft.cameraPoints?.points || [];
   const button = (label, Icon, onClick) => <button className="editor-object-toolbar-button" type="button" data-icon-only="true"
     aria-label={label} title={label} onClick={onClick}><Icon aria-hidden="true" /></button>;
   return <>
     {button('Zoom out', Minus, () => onChange(zoomRegion(region, size, 1 / ZOOM_STEP, area)))}
     {button('Zoom in', Plus, () => onChange(zoomRegion(region, size, ZOOM_STEP, area)))}
-    <button className="editor-object-toolbar-button" type="button" title="Show everything on the scape"
-      onClick={() => onChange(null)}><Expand aria-hidden="true" />Show all</button>
+    <button className="editor-object-toolbar-button" type="button" aria-pressed={!view} aria-label="Fit cell"
+      title="Show everything on the scape." onClick={() => onChange(null)}><Shrink aria-hidden="true" />Fit</button>
+    <button className="editor-object-toolbar-button" type="button" aria-pressed={view === SCAPE_FILL} aria-label="Fill cell"
+      title="Fill this cell with the scape. Edges may be cropped." onClick={() => onChange(SCAPE_FILL)}><Expand aria-hidden="true" />Fill</button>
     {points.length > 0 && <select className="editor-object-toolbar-button" aria-label="Frame a camera point" value=""
       onChange={event => onChange({ ...resolveCameraPoint(points.find(point => point.id === event.target.value), draft) })}>
       <option value="" disabled>Camera point</option>
