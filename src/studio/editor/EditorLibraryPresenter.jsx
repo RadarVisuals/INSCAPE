@@ -239,9 +239,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const presenterRef = useRef(null), narrow = useNarrowPanel(presenterRef);
   // A narrow panel shows folders as icons, so the works keep their room.
   const compact = workspace.navigationMode === 'icons' || narrow;
-  // A page with cells can also show the maker's own scapes.
+  // In the editor the Library also offers the maker's own scapes.
   const editor = useEditorCells();
-  const scapeStore = data.scapeShelf && editor?.cells.length ? editor.store : null;
+  const scapeStore = data.scapeShelf && editor ? editor.store : null;
   const [scapesChosen, setScapesChosen] = useState(false), showsScapes = Boolean(scapeStore) && scapesChosen;
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };

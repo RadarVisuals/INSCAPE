@@ -28,7 +28,7 @@ function refusal(composition, cellId, scape) {
 // The maker's own scapes, to put on the page being edited: drag one onto a
 // cell, or select a cell and click one. They are read from Studio, not copied.
 export default function ScapeShelf() {
-  const { store } = useEditorCells(), view = useSpaceView(), { canvasHost } = useCanvasArea();
+  const { store, cells } = useEditorCells(), view = useSpaceView(), { canvasHost } = useCanvasArea();
   const [message, setMessage] = useState(null);
   const [drag, setDrag] = useState(null);
   const active = useRef(null), dragged = useRef(false);
@@ -100,6 +100,8 @@ export default function ScapeShelf() {
 
   return <>
     {message && <p className="library-browser-notice" data-error role="status">{message}</p>}
+    {scapes.length > 0 && !cells.length && <p className="library-browser-status">
+      A scape goes in a cell, and there are none here yet. Draw one with the Cell tool, or choose a template in the Inspector.</p>}
     {!scapes.length && <p className="library-browser-status">
       You have no other scapes yet. Make one in Studio, Scapes, and it shows up here.</p>}
     <div className="scape-shelf">
