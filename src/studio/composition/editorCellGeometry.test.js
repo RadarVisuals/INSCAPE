@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { cellWorkAt } from './editorCellGeometry.js';
 import { editorCellPreviewTransforms, editorCellClip, transformedCellWindow, projectCompositionCellMembers } from './editorCellGeometry.js';
 
 const cells = [{ id: 'shape:cell', members: ['image:child', 'shape:child'] }];
@@ -79,4 +80,15 @@ test('an individually aligned Text frame keeps horizontal and vertical edits ind
   assert.deepEqual(moved, { ...text, top: 50 }, 'moving upward cannot add sideways movement or scale');
   const responsive = projectCompositionCellMembers(before, { ...before, width: 300, height: 400 }, { 'text:body': text }, cell, { responsive: true })['text:body'];
   assert.equal(responsive.width, 200); assert.equal(responsive.height, 200, 'read-only viewport projection remains proportional');
+});
+
+test('a double-click in a cell picks the top work under it, or its only work', () => {
+  const frames = { 'image:a': { left: 0, top: 0, right: 100, bottom: 100 }, 'text:b': { left: 20, top: 20, right: 60, bottom: 40 } };
+  const at = (ids, x, y) => cellWorkAt(ids, id => frames[id], { x, y });
+  assert.equal(at(['image:a', 'text:b'], 30, 30), 'text:b');
+  assert.equal(at(['text:b', 'image:a'], 30, 30), 'image:a');
+  assert.equal(at(['image:a', 'text:b'], 80, 80), 'image:a');
+  assert.equal(at(['image:a', 'text:b'], 200, 30), null, 'empty space beside several works picks none');
+  assert.equal(at(['text:b'], 200, 30), 'text:b', 'the only work needs no aim');
+  assert.equal(at([], 30, 30), null);
 });

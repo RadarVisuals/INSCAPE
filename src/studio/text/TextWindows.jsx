@@ -83,6 +83,14 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
     editor.current = value; setColourEditor(value);
     if (canFocusEmptyText && !article.title && value?.isEmpty && value.isEditable) value.commands.focus();
   }, [canFocusEmptyText, article.title]);
+  // A double-click on a text in a cell puts the caret where it pointed.
+  useEffect(() => {
+    const point = cells?.caretPoint.current;
+    if (mode !== 'write' || point?.id !== record.id || !colourEditor || colourEditor.isDestroyed) return;
+    cells.caretPoint.current = null;
+    const place = colourEditor.view.posAtCoords(point);
+    if (place) colourEditor.commands.focus(place.pos, { scrollIntoView: false });
+  }, [cells, mode, record.id, colourEditor]);
   useEffect(() => {
     if (!colourEditor || colourEditor.isDestroyed) return;
     const selectBody = () => setColourTarget('body');
@@ -147,8 +155,15 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
       run: () => { const id = duplicateTextModule(store, profileAddress, edit.getSnapshot().value, spaceView.getPresentation()); spaceView.setSelection([id]); } } },
     text: hostTools => textControls(hostTools),
     color: colorTools(colourTarget) });
-  return <div className="text-windows" hidden={suspended} data-space-module="text" data-text-id={record.id} data-text-tools-open={settings || undefined}
-    style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={onActivate} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}>
+  return <div className="text-windows" hidden={suspended} data-space-module="text" data-text-id={record.id} data-text-tools-open={settings || undefined} data-in-cell={cell ? '' : undefined}
+    style={{ '--text-z': active ? 49 : 46 }} onPointerDownCapture={onActivate} onFocusCapture={event => { onActivate(); if (event.target.matches('.text-document-title')) setColourTarget('title'); }}
+    onKeyDownCapture={event => {
+      // Escape first leaves the typing; the text stays selected, and the next Escape goes back to its cell.
+      // Captured, because the text editor swallows Escape.
+      if (!editingCell || event.key !== 'Escape' || event.nativeEvent.isComposing || !event.target.closest('[contenteditable=true]')) return;
+      event.preventDefault(); event.stopPropagation();
+      event.target.closest('.studio')?.focus({ preventScroll: true });
+    }}>
     {presentation.open && <SpaceWindow label="Text" title={name} titleContent={<span className="editor-object-toolbar-label" title="Drag to move this text box"><GripVertical aria-hidden="true" />{cell && 'Text'}</span>} chrome="bevel" objectToolbar externalControls controlsGap={cell ? 28 : 8} minimumWidth={limits.minimumWidth} minimumHeight={limits.minimumHeight} resizableWidth viewId={record.id} active={active}
       frameControls={store && !cell && active && !editBlocked && !failed && <TextPaddingHandles article={baseArticle}
         frame={textFrame} preview={article.appearance?.padding} onPreview={setPaddingPreview}
