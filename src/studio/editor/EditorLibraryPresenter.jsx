@@ -1,7 +1,10 @@
-import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, Layers3 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Folder, FolderPlus, ImageOff, Images, LayoutDashboard, Layers3 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BROWSER_ASSET_SIZE, BROWSER_VIEW_KINDS, categoryMembershipState } from '../../library/browser/browserWorkspaceModel.js';
+import ScapeShelf from './ScapeShelf.jsx';
+import { otherScapes } from '../composition/scapeTiles.js';
+import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { clearEditorDocumentSelection } from './editorSelection.js';
@@ -236,6 +239,10 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const presenterRef = useRef(null), narrow = useNarrowPanel(presenterRef);
   // A narrow panel shows folders as icons, so the works keep their room.
   const compact = workspace.navigationMode === 'icons' || narrow;
+  // In the editor the Library also offers the maker's own scapes.
+  const editor = useEditorCells();
+  const scapeStore = data.scapeShelf && editor ? editor.store : null;
+  const [scapesChosen, setScapesChosen] = useState(false), showsScapes = Boolean(scapeStore) && scapesChosen;
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };
   useEffect(() => { if (!open || !compact) setFoldersOpen(false); }, [open, compact]);
@@ -426,7 +433,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     publish();
     return () => { pending?.(); mutations.disconnect(); observer.disconnect(); demand([]); };
   }, [open, demand, selectedKey, assetKey]);
-  const selectBuiltIn = (view) => { setRelationshipView('all'); workspace.selectView(view); closeFolders(); };
+  const selectBuiltIn = (view) => { setScapesChosen(false); setRelationshipView('all'); workspace.selectView(view); closeFolders(); };
   const beginTreeDrag = (event, payload) => {
     event.stopPropagation(); event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('application/x-inscape-library-tree', JSON.stringify(payload));
@@ -442,7 +449,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     const category = categoriesById.get(categoryId); if (!category) return null;
     const editing = workspace.dialog?.type === 'rename-category' && workspace.dialog.category?.id === category.id;
     const deleting = workspace.dialog?.type === 'delete' && workspace.dialog.category?.id === category.id;
-    const active = relationshipView === 'all' && workspace.view.kind === BROWSER_VIEW_KINDS.CATEGORY
+    const active = !showsScapes && relationshipView === 'all' && workspace.view.kind === BROWSER_VIEW_KINDS.CATEGORY
       && workspace.view.id === category.id;
     const children = categories.filter(folder => folder.parentId === categoryId);
     const collapsed = collapsedSections.has('folder:' + categoryId);
@@ -592,10 +599,12 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       <LibraryNavigationButton showTooltip={!foldersOpen} count={null} icon={ArrowLeft} label="Back to all assets" onClick={() => { setRelationshipView('all'); data.onCloseCollection?.(); }} />
       <LibraryNavigationButton showTooltip={!foldersOpen} active count={data.collectionContext.total ?? assets.length} icon={Images} label={data.collectionContext.name || 'Collection'} onClick={() => {}} />
     </> : <>
-      <LibraryNavigationButton showTooltip={!foldersOpen} active={relationshipView === 'all' && workspace.view.kind === BROWSER_VIEW_KINDS.ALL}
+      <LibraryNavigationButton showTooltip={!foldersOpen} active={!showsScapes && relationshipView === 'all' && workspace.view.kind === BROWSER_VIEW_KINDS.ALL}
         count={data.curatedCount ?? (assets.length + (data.hasMore ? '+' : ''))} icon={Layers3} label="All Assets" onClick={() => selectBuiltIn({ kind: BROWSER_VIEW_KINDS.ALL, id: null })} />
+      {scapeStore && <LibraryNavigationButton showTooltip={!foldersOpen} active={showsScapes} count={otherScapes(scapeStore).length}
+        icon={LayoutDashboard} label="Scapes" onClick={() => { setScapesChosen(true); closeFolders(); }} />}
       <button type="button" ref={foldersButton} className="library-folders-destination" aria-label="Folders" title={foldersOpen ? undefined : 'Folders'}
-        data-active={folderHome || workspace.view.kind === BROWSER_VIEW_KINDS.CATEGORY || undefined}
+        data-active={!showsScapes && (folderHome || workspace.view.kind === BROWSER_VIEW_KINDS.CATEGORY) || undefined}
         onClick={() => selectBuiltIn({ kind: BROWSER_VIEW_KINDS.FOLDERS, id: null })}>
         <span><Folder size={14} strokeWidth={1.5} /><b>Folders</b></span><i>{categories.length}</i>
       </button>
@@ -610,8 +619,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     else if (foldersOpen) { event.stopPropagation(); closeFolders(true); }
     else if (workspace.selectedAssetIds.length) { event.stopPropagation(); workspace.clearSelection(); }
   }}>
-    <LibraryBrowseControls curationRole={data.curationRole} workspace={workspace} onCreate={openCreateDialog}
-      canCreateFolder={Boolean(categoryCommands?.createCategory)} canCreateSection={Boolean(categoryCommands?.createSection)} />
+    {!showsScapes && <LibraryBrowseControls curationRole={data.curationRole} workspace={workspace} onCreate={openCreateDialog}
+      canCreateFolder={Boolean(categoryCommands?.createCategory)} canCreateSection={Boolean(categoryCommands?.createSection)} />}
     <div className="library-browser-panel" ref={panelRef} style={{ '--library-browser-sidebar-width': `${workspace.sidebarWidth}px` }}>
       {data.curationRole !== 'source' && <>{navigation}
       <button aria-label="Resize Browser navigation" className="library-browser-sidebar-resize"
@@ -622,7 +631,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       {compact && foldersOpen && <div className="library-folder-drop-picker" role="dialog" aria-label="File artwork into folder" style={dropPickerBounds} onKeyDown={navigationKeys}>
         {folderTree}
       </div>}
-      <main data-curation-folder={data.curationRole === 'destination' ? workspace.selectedCategory?.id || '' : undefined} aria-label={viewLabel} className="library-browser-results" ref={resultsRef} onScroll={event => {
+      {showsScapes ? <main aria-label="Scapes" className="library-browser-results"><ScapeShelf key={data.scapeShelf.publication} /></main>
+      : <main data-curation-folder={data.curationRole === 'destination' ? workspace.selectedCategory?.id || '' : undefined} aria-label={viewLabel} className="library-browser-results" ref={resultsRef} onScroll={event => {
         const node = event.currentTarget;
         if (open && data.hasMore && !data.loadingMore && !workspace.hasActiveFilters
           && node.scrollHeight - node.scrollTop - node.clientHeight < node.clientHeight * .75) data.onLoadMore?.();
@@ -678,7 +688,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           workspace={workspace} /></>}
         {data.hasMore && data.curationRole !== 'source' && <button className="workflow-tactile-control" type="button" disabled={data.loadingMore}
           onClick={data.onLoadMore}>{data.loadingMore ? 'Loading more assets' : 'Load more assets'}</button>}
-      </main>
+      </main>}
     </div>
     {contextMenu && createPortal(<RackMenu className="studio__token-scope workspace-command-menu" palette="editor" preferredWidth={220} anchor={contextMenu.anchor}
       commands={contextMenu.kind === 'category' ? categoryMenuCommands : contextMenu.kind === 'section' ? sectionMenuCommands : membershipCommands}

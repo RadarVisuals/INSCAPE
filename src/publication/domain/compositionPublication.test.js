@@ -223,7 +223,7 @@ test('named Grid sources resolve against selected and retained named works, incl
   const first = publish(record, ['composition:second']);
   const document = publish(record, ['composition:main'], first);
   assert.deepEqual(document.compositions.find(entry => entry.id === 'composition:main').content.links, [link]);
-  assert.throws(() => buildGalleryRemoval(document, 'composition:second'), /break published links in .*First canvas/);
+  assert.throws(() => buildGalleryRemoval(document, 'composition:second'), /Still placed on .*First canvas/);
   const empty = buildGalleryRemoval(document, ['composition:main', 'composition:second']);
   assert.deepEqual(publishedCompositions(empty), []);
   source.texts[0].visibility = 'PRIVATE';
@@ -324,8 +324,8 @@ test('mutually linked Gallery works can be removed together, and only surviving 
   setComposition(record.compositions[0], linkedTo(second));
   setComposition(record.compositions[1], linkedTo(first));
   const both = publish(record, [first, second]);
-  assert.throws(() => buildGalleryRemoval(both, first), /break published links in .*Second canvas/);
-  assert.throws(() => buildGalleryRemoval(both, second), /break published links in .*First canvas/);
+  assert.throws(() => buildGalleryRemoval(both, first), /Still placed on .*Second canvas/);
+  assert.throws(() => buildGalleryRemoval(both, second), /Still placed on .*First canvas/);
   const empty = buildGalleryRemoval(both, [second, first]);
   assert.deepEqual(publishedCompositions(empty), []);
   assert.equal(empty.revision, both.revision + 1);

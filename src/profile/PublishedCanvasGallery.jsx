@@ -24,7 +24,7 @@ export default function PublishedCanvasGallery({ toolbarHost, entries, snapshot,
     {onCreate && !small && <button type="button" className="studio-window-primary" onClick={onCreate}>
       Make a scape in Studio</button>}
   </main>;
-  return <CompositionSources snapshot={snapshot} profile={persona}>
+  return <CompositionSources snapshot={snapshot} artist={persona.profile.displayName}>
     <CompositionOverview toolbarHost={toolbarHost} items={previews} selected={selected} model={selected.model}
       profile={{ name: persona.profile.displayName, avatarUrl: persona.profile.avatarUrl }}
       onSelect={onSelect} view={view} onViewChange={onViewChange} cardSize={cardSize} cameraMemory={cameraMemory} />

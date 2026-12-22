@@ -1,3 +1,4 @@
+import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
 import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
@@ -183,7 +184,7 @@ export function setCompositionCellClip(value, id, clipContent) {
 // A cell can show one profile tile: the profile picture, the profile text or
 // Elsewhere. Each tile shows in one cell at most. Its settings stay with it.
 // A cell shows a profile tile or a work's details (nftDetails.js), not both.
-const TILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'details', 'strips'];
+const TILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'details', 'strips', 'content', 'contentLayout', 'scapeView'];
 const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter(([key]) => !keys.includes(key)));
 
 export function setCompositionCellTile(value, id, tile) {
@@ -225,6 +226,7 @@ function completeLink(text) {
 export function setCompositionCellHref(value, id, href) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   const link = completeLink(href.trim());
+  if (link && cellScape(value, value.cells.find(cell => cell.id === id))) throw new Error('This cell already opens its scape.');
   if (link && !safeArticleLink(link)) throw new Error('Use a web address such as https://your-site.com, or an email address.');
   return { ...value, cells: value.cells.map(cell => {
     if (cell.id !== id) return cell;

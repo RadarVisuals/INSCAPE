@@ -2,6 +2,7 @@ import { createTextPresentation } from '../../publication/domain/canvasLayout.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
+import { createStudioComposition } from './domain/studioComposition.js';
 import { FIRST_COMPOSITION_ID, projectCompositionDraft, assertValidCompositionCollection } from './domain/compositionCollection.js';
 import { STUDIO_LIMITS, validateStudioDraft } from './domain/studioDraft.js';
 import { createArticle } from '../text/domain/article.js';
@@ -27,6 +28,10 @@ function fixture() {
   };
   const store = createStudioDraftStore({ profileAddress: profile, storage });
   return { store, storage, records, faults, raw: () => records.get(studioDraftKey(profile)) };
+}
+function gridContent() {
+  const { version, ...content } = createStudioComposition('grid');
+  return content;
 }
 function edit(store, change) {
   const draft = store.getDraft(); change(draft);
@@ -671,10 +676,14 @@ test('bulk deletion removes linked drafts together but protects links owned by s
   const first = store.getCompositionId();
   const second = store.createComposition('Second', { generateId: () => 'second' });
   store.switchComposition(first);
-  edit(store, draft => { draft.links = [{ id: 'link:second', kind: 'source', destination: null,
-    source: { profileAddress: profile, compositionId: second, moduleId: 'text:source' } }]; });
+  edit(store, draft => {
+    Object.assign(draft, gridContent());
+    draft.cells[0].content = 'link:second';
+    draft.links = [{ id: 'link:second', kind: 'source', destination: null,
+      source: { profileAddress: profile, compositionId: second, moduleId: 'text:source' } }];
+  });
   const before = raw();
-  assert.throws(() => store.deleteCompositions([second]), /linked drafts together/);
+  assert.throws(() => store.deleteCompositions([second]), /“Second” is still placed on/);
   assert.equal(raw(), before);
   assert.equal(store.getCompositionScope().deleteCompositions, undefined);
   assert.ok(store.deleteCompositions([first, second]));

@@ -1,5 +1,6 @@
+import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { compositionBentoSettings, compositionBentoDividers, resizeCompositionBento } from './compositionBento.js';
-import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, reconcileCompositionCells } from './compositionEditorDocument.js';
+import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, reconcileCompositionCells, cellIsFree } from './compositionEditorDocument.js';
 
 const near = (a, b) => Math.abs(a - b) < 0.001;
 const directions = { above: ['top', 'height', 'left', 'width', -1], below: ['top', 'height', 'left', 'width', 1],
@@ -40,6 +41,8 @@ export function compositionCellMerge(value, id, direction) {
     return { reason: 'Add slides to the linked cell before merging the longer sequence.' };
   if (cells.filter(cell => cell.content).length > 1)
     return { reason: 'These cells contain separate linked content. Keep them in separate cells.' };
+  if (cells.some(item => cellScape(value, item) && cells.some(other => other !== item && !cellIsFree(other))))
+    return { reason: 'A scape fills its whole cell, so it can only merge with an empty cell.' };
   let aligned = value;
   const edges = [[neighbours[0], false], [neighbours.at(-1), true]].map(([neighbour, trailing]) => {
     const position = neighbour.frame[cross] + (trailing ? neighbour.frame[crossSize] + gap : 0);
@@ -95,7 +98,8 @@ export function mergeCompositionCells(original, id, direction) {
     ...(locked.length ? { lockedMembers: locked } : {}),
     ...(anchors.length ? { memberAnchors: anchors } : {}),
     ...(fitText.length ? { fitText } : {}),
-    ...(content ? { content: content.content, ...(content.contentLayout ? { contentLayout: content.contentLayout } : {}) } : {}),
+    ...(content ? { content: content.content, ...(content.contentLayout ? { contentLayout: content.contentLayout } : {}),
+      ...(content.scapeView ? { scapeView: content.scapeView } : {}) } : {}),
     mobile: { ...selected.mobile, ...(placements.length ? { placements, referenceWidth } : {}) } };
   // Put the surviving background at the backmost merged background's position
   // so it cannot newly cover a neighbour's artwork. Artwork order stays intact.

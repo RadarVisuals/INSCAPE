@@ -5,6 +5,7 @@ import { compositionContent, compositionDetails, publishedCompositions, sharedPr
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
 import { withCurrentAssetFacts } from './currentAssetFacts.js';
+import { reachedScapes } from './compositionLinks.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
@@ -80,12 +81,19 @@ export function sharedProfileChanged(candidates, previous) {
 // not the artist's design: the Library's current facts replace them in every
 // scape, and an NFT the Library no longer holds takes the facts of its first use.
 
+// The scapes to publish with these: every scape placed on them, and on those.
+export function withPlacedScapes(candidates, ids) {
+  const content = id => candidates.find(item => item.id === id)?.content;
+  return reachedScapes(ids, content).filter(id => candidates.some(item => item.id === id));
+}
+
 export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, assetRecords, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
   if (!selectedIds.length && !includeShared && !articles) throw new Error('Select at least one changed scape, article or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
     throw new Error('The selected scape is unavailable.');
-  const selected = candidates.filter(item => selectedIds.includes(item.id));
+  const publishedIds = withPlacedScapes(candidates, selectedIds);
+  const selected = candidates.filter(item => publishedIds.includes(item.id));
   const invalid = selected.find(item => item.error);
   if (invalid) throw new Error(invalid.name + ': ' + invalid.error);
   const current = candidates.find(item => item.document)?.document;
@@ -122,7 +130,7 @@ export function buildGalleryRemoval(previousVerifiedDocument, compositionIds, ex
     const blockers = error.errors?.filter(issue => issue.code === 'unavailable_composition_link');
     if (blockers?.length) {
       const names = [...new Set(blockers.map(issue => issue.compositionName))].map(name => '“' + name + '”').join(', ');
-      throw new Error('Removing this selection would break published links in ' + names + '. Remove those linked works together, or update their links first.');
+      throw new Error(`Still placed on ${names}. Take it off there and publish that page first, or remove them together.`);
     }
     throw error;
   }

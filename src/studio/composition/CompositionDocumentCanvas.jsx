@@ -1,3 +1,5 @@
+import { cellScape } from '../../publication/domain/compositionLinks.js';
+import ScapeTile, { ScapeTileButton } from './ScapeTile.jsx';
 import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
@@ -224,7 +226,8 @@ export default function CompositionDocumentCanvas({
         // Positions are already in CSS layout pixels. A camera matrix here
         // would add an unnecessary transformed ancestor to live SVG documents
         // and create a stacking context for otherwise independent cell layers.
-        const link = composition.links?.find(item => item.id === cell.content);
+        const scape = cellScape(composition, cell);
+        const link = !scape && composition.links?.find(item => item.id === cell.content);
         // Neighbouring slides overlap by one pixel: two soft edges side by
         // side would let a thin line of the page through between them.
         const step = (direction, size) => direction * Math.max(0, size - 1) + 'px';
@@ -233,8 +236,10 @@ export default function CompositionDocumentCanvas({
             {...(cell.slides && { ...swipeEvents(cell), tabIndex: 0, role: 'group', 'aria-label': record(cell.id)?.name || 'Cell', 'data-slide': active + 1 })}>
             <section className="composition-document-cell" data-cell-id={cell.id}
               style={{ left: 0, top: 0, width: '100%', height: '100%', zIndex: layerOrder.get(cell.id) ?? -1, borderRadius: cell.radius || 0 }}>
-              <div className="composition-document-cell-surface" style={surfaceStyle}><LayerContent paintScale={paintScale}
-                id={cell.id} item={record(cell.id)} cell={paintScale === 1 ? cell : worldCells.get(cell.id)} rect={frame} background composition={composition} /></div>
+              {/* A scape tile covers the cell; its fill underneath would show as a line along the edges. */}
+              {!scape && <div className="composition-document-cell-surface" style={surfaceStyle}><LayerContent paintScale={paintScale}
+                id={cell.id} item={record(cell.id)} cell={paintScale === 1 ? cell : worldCells.get(cell.id)} rect={frame}
+                background composition={composition} /></div>}
               {visible(0) && link && <div inert={active !== 0 ? '' : undefined} className="composition-document-cell-content" style={{
                 ...(textScale !== 1 && { width: frame.width / textScale, height: frame.height / textScale,
                   right: 'auto', bottom: 'auto', borderRadius: (worldCells.get(cell.id).radius || 0) * textFit,
@@ -242,6 +247,7 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
+              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} /></div>}
               {cell.tile && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the
                     editor does; a visitor's page at its real size, so the tile's
@@ -275,6 +281,8 @@ export default function CompositionDocumentCanvas({
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
               aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
+            {scape && onOpenSource && <ScapeTileButton link={scape} onOpen={onOpenSource}
+              style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
               style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
                 ...(textScale !== 1 && { right: 16 * textScale, bottom: 16 * textScale, transformOrigin: 'bottom right', transform: `scale(${textScale})` }) }}

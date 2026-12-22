@@ -26,4 +26,3 @@
   .composition-index { --index-gutter: 16px; }
   .composition-index-body { grid-template-columns: minmax(0, 1fr); }
 }
-.composition-explorer-viewport .canvas-presentation-highlight { outline: 2px solid var(--tactile-ink); }
