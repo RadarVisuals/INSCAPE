@@ -10,7 +10,7 @@ import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
-import { placeableScapes, placedScapeEntries } from './scapeTiles.js';
+import { asVisitorsSeeIt, placeableScapes, placedScapeEntries } from './scapeTiles.js';
 import prepareSpacePreview from '../editor/prepareSpacePreview.js';
 
 const profile = '0x' + '6'.repeat(40);
@@ -60,6 +60,39 @@ test('a scape is placed in a cell, replaced, removed and undone, and survives a 
   assert.deepEqual(placedScapes(reopened.readComposition(LANDING_ID).draft), [waves]);
   const backup = parseStudioBackup(serializeStudioBackup(root.getBackupSnapshot()), profile).draft;
   assert.deepEqual(placedScapes(backup.compositions.find(item => item.id === LANDING_ID).content), [waves]);
+});
+
+test('a tile keeps its own part of the scape through undo, a reload, a backup and a publication', () => {
+  const { root, storage, waves, night } = fixture();
+  const view = { left: 1200.5, top: -4766, width: 640, height: 360 };
+  const viewOf = (draft, id) => draft.cells.find(cell => cell.id === id).scapeView;
+  let cell;
+  edit(root, LANDING_ID, scope => {
+    cell = freeCell(scope);
+    const frame = value => scope.editBento('cellScapeView', [cell, value], scope.getGeneration());
+    assert.throws(() => frame(view), /Place a scape/);
+    place(scope, cell, waves);
+    assert.throws(() => frame({ ...view, width: 0 }));
+    const scape = root.readComposition(waves).draft;
+    frame(view);
+    assert.deepEqual(root.readComposition(waves).draft, scape);
+    scope.undo();
+    assert.equal(viewOf(scope.getComposition(), cell), undefined);
+    scope.redo();
+    // Another scape starts with its own whole picture.
+    place(scope, cell, night);
+    assert.equal(viewOf(scope.getComposition(), cell), undefined);
+    scope.undo();
+  });
+  assert.deepEqual(viewOf(createStudioDraftStore({ profileAddress: profile, storage }).readComposition(LANDING_ID).draft, cell), view);
+  const backup = parseStudioBackup(serializeStudioBackup(root.getBackupSnapshot()), profile).draft;
+  assert.deepEqual(viewOf(backup.compositions.find(item => item.id === LANDING_ID).content, cell), view);
+  const document = assertValidProfileDocument(JSON.parse(JSON.stringify(publish(root, [LANDING_ID]))));
+  assert.deepEqual(viewOf(document.compositions.find(item => item.id === LANDING_ID).content, cell), view);
+  edit(root, LANDING_ID, scope => {
+    scope.editBento('cellTile', [cell, null], scope.getGeneration());
+    assert.equal(viewOf(scope.getComposition(), cell), undefined);
+  });
 });
 
 test('a scape never replaces what a cell already shows', () => {
@@ -206,4 +239,11 @@ test('on a phone a scape tile keeps its shape, but never becomes a sliver or a t
   const id = draft.cells.find(cell => cell.content).id;
   const { frame } = compositionResponsiveLayout(draft, 390).cells.find(cell => cell.id === id);
   assert.ok(frame.height >= frame.width * 0.5 && frame.height <= frame.width * 1.5);
+});
+
+test('a tile in Studio leaves out private works, like the published page', () => {
+  const { root, waves } = fixture();
+  const scape = root.readComposition(waves), [hidden, ...shown] = scape.draft.shapes;
+  const draft = { ...scape.draft, shapes: [{ ...hidden, visibility: 'PRIVATE' }, ...shown] };
+  assert.deepEqual(asVisitorsSeeIt({ ...scape, draft }).draft.shapes.map(item => item.id), shown.map(item => item.id));
 });

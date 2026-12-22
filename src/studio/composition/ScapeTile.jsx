@@ -1,8 +1,10 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, memo, useContext, useMemo } from 'react';
 import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import { resolvePresentationSource } from '../../gallery/presentationSources.js';
 import '../../gallery/compositionOverview.css';
+import { canvasColor } from './scapeColors.js';
+import { contentRegion } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
 
 // A scape on a tile can show tiles itself. Two deep is as far as the eye
@@ -10,19 +12,27 @@ import { useCompositionPresentation } from './CompositionPresentation.jsx';
 const DEEPEST_TILE = 2;
 const TileDepth = createContext(0);
 
-// Another scape filling a cell, cut to the cell's shape around the thumbnail
-// crop its maker set.
-export default function ScapeTile({ link }) {
+// Everything on a scape, or the region its maker framed. Around it goes on the
+// scape itself and, beyond its canvas, the scape's own colour.
+export const ScapePicture = memo(function ScapePicture({ entry, view }) {
+  const { draft, name } = entry;
+  const model = useMemo(() => compositionOverviewModel(draft), [draft]);
+  const whole = useMemo(() => contentRegion(model), [model]);
+  return <div className="composition-scape-picture" style={{ background: canvasColor(draft) || undefined }}>
+    <CompositionOverviewPreview model={model} name={name} region={view || whole} thumbnail framed sidePreview />
+  </div>;
+});
+
+// Another scape in a cell.
+export default function ScapeTile({ link, view }) {
   const presentation = useCompositionPresentation();
   const depth = useContext(TileDepth);
   const { entry } = resolvePresentationSource(presentation?.snapshot, link.source);
-  const draft = entry?.draft;
-  const model = useMemo(() => draft && compositionOverviewModel(draft), [draft]);
   if (depth >= DEEPEST_TILE) return null;
-  if (!model) return <p className="composition-scape-missing">This scape is not available.</p>;
+  if (!entry) return <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      <CompositionOverviewPreview model={model} name={entry.name} thumbnail crop={entry.thumbnailCrop} sidePreview />
+      <ScapePicture entry={entry} view={view} />
     </div>
   </TileDepth.Provider>;
 }

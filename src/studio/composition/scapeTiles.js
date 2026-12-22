@@ -1,6 +1,7 @@
 import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
-import { cellIsFree } from './compositionEditorDocument.js';
+import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
+import { cellIsFree, projectCompositionEditorDocument } from './compositionEditorDocument.js';
 
 const CELL_HOLDS_SCAPE = 'This cell shows a scape. Choose another cell, or take the scape off first.';
 
@@ -19,9 +20,19 @@ export function setCompositionCellScape(value, id, source) {
   if (!current && !cellIsFree(cell))
     throw new Error('This cell already shows something. Choose an empty cell, or empty this one first.');
   const link = { id: `link:${crypto.randomUUID()}`, kind: 'source', source, destination: null };
-  const cells = value.cells.map(item => item === cell ? { ...item, content: link.id } : item);
+  const { scapeView: _previousView, ...rest } = cell;
+  const cells = value.cells.map(item => item === cell ? { ...rest, content: link.id } : item);
   const used = (value.links || []).filter(item => cells.some(other => other.content === item.id));
   return { ...value, links: [...used, link], cells };
+}
+
+// The part of its scape this tile shows; null shows everything on it.
+export function setCompositionCellScapeView(value, id, view) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
+  if (view && !validSpaceViewRegion(view)) throw new Error('This part of the scape cannot be shown.');
+  const { scapeView: _previous, ...rest } = cell;
+  return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(view && { scapeView: view }) } : item) };
 }
 
 // The scapes a maker can place on the one being edited, those that are only
@@ -38,6 +49,9 @@ export function placeableScapes(store) {
 }
 export const otherScapes = store => store.listScapes()
   .filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId());
+
+// A scape as visitors get it: without the works kept private.
+export const asVisitorsSeeIt = scape => ({ ...scape, draft: projectCompositionEditorDocument(scape.draft) });
 
 // Every scape shown on this one, directly or through another, to paint them.
 export function placedScapeEntries(composition, readComposition) {

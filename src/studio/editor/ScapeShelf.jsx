@@ -1,20 +1,13 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview.jsx';
-import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
-import '../../gallery/compositionOverview.css';
-import { placeableScapes, setCompositionCellScape } from '../composition/scapeTiles.js';
+import { ScapePicture } from '../composition/ScapeTile.jsx';
+import { asVisitorsSeeIt, placeableScapes, setCompositionCellScape } from '../composition/scapeTiles.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
 import './scapeShelf.css';
 
 const DRAG_THRESHOLD = 6;
-
-const ScapeThumbnail = memo(function ScapeThumbnail({ scape }) {
-  return <CompositionOverviewPreview model={scape.model} name={scape.name}
-    thumbnail crop={scape.thumbnailCrop} sidePreview />;
-});
 
 // Why this scape cannot fill that cell, or null when it can.
 function refusal(composition, cellId, scape) {
@@ -33,10 +26,8 @@ export default function ScapeShelf() {
   const [message, setMessage] = useState(null);
   const [drag, setDrag] = useState(null);
   const active = useRef(null), dragged = useRef(false);
-  const scapes = useMemo(() => placeableScapes(store).map(item => {
-    const saved = store.readComposition(item.id);
-    return { ...item, thumbnailCrop: saved.thumbnailCrop, model: compositionOverviewModel(saved.draft) };
-  }), [store]);
+  const scapes = useMemo(() => placeableScapes(store).map(item =>
+    ({ ...item, draft: asVisitorsSeeIt(store.readComposition(item.id)).draft })), [store]);
   const published = store.getPublishedStatus();
   useEffect(() => () => active.current?.stop(), []);
 
@@ -114,7 +105,7 @@ export default function ScapeShelf() {
         data-shelf-scape={scape.id} aria-label={scape.name} aria-disabled={Boolean(scape.reason) || undefined}
         title={scape.reason || 'Drag onto a cell, or select a cell and click'}
         onPointerDown={event => begin(event, scape)} onClick={() => click(scape)}>
-        <span className="scape-shelf-thumbnail"><ScapeThumbnail scape={scape} /></span>
+        <span className="scape-shelf-thumbnail"><ScapePicture entry={scape} /></span>
         <strong>{scape.name}</strong>
       </button>)}
     </div>
@@ -127,7 +118,7 @@ function DragPreview({ drag }) {
   const { scape, point, rectangle, reason } = drag;
   if (point) return <div aria-hidden="true" className="studio__library-drag-ghost" style={point}>{scape.name}</div>;
   return <div aria-hidden="true" className="studio__placement-preview scape-shelf-drop" style={rectangle}>
-    {!reason && <ScapeThumbnail scape={scape} />}
+    {!reason && <ScapePicture entry={scape} />}
     <span>{reason || 'Release to place this scape'}</span>
   </div>;
 }

@@ -89,7 +89,8 @@ export function applyCompositionStarter(value, id) {
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
   next = styleStarterCells(next, starter, roles);
   next = linkSwipeCells(next, roles);
-  const scapes = value.cells.filter(cell => cellScape(value, cell)).map(cell => cell.content);
+  const scapes = value.cells.filter(cell => cellScape(value, cell))
+    .map(({ content, scapeView }) => ({ content, ...(scapeView && { scapeView }) }));
   next = placeScapes(next, scapes, roles);
   return worksInFront(value, placeWorks(next, works, roles));
 }
@@ -100,10 +101,10 @@ function placeScapes(value, scapes, roles) {
   if (!scapes.length) return value;
   const room = value.cells.filter(cell => roles.get(cell.id) === 'image' && cellIsFree(cell)).reverse();
   if (scapes.length > room.length) throw new Error('This template has no room for your scapes. Take some off the page first.');
-  const placed = new Map(scapes.map((content, index) => [room[index].id, content]));
+  const placed = new Map(scapes.map((scape, index) => [room[index].id, scape]));
   for (const id of placed.keys()) roles.set(id, 'scape');
   return { ...value, cells: value.cells.map(cell => placed.has(cell.id)
-    ? { ...cell, content: placed.get(cell.id) } : cell) };
+    ? { ...cell, ...placed.get(cell.id) } : cell) };
 }
 
 // New cells join the layer order behind the works they hold.
@@ -152,7 +153,11 @@ function takeWorks(value) {
     .filter(image => !contained.has(image.id) && !locked.has(image.id))
     .map(image => ({ members: [image.id], frames: { [image.id]: compositionModuleWindow(value, image.id) } }))
     .filter(work => work.frames[work.members[0]]);
-  const cells = value.cells.map(cell => cellScape(value, cell) ? { ...emptyCell(cell), content: null } : emptyCell(cell));
+  const cells = value.cells.map(cell => {
+    if (!cellScape(value, cell)) return emptyCell(cell);
+    const { scapeView: _view, ...rest } = emptyCell(cell);
+    return { ...rest, content: null };
+  });
   return { emptied: { ...value, cells }, works: [...fromCells, ...loose] };
 }
 

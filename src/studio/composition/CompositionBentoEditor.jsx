@@ -1,9 +1,12 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
+import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Scan, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
 import { cellScape, placedScapes } from '../../publication/domain/compositionLinks.js';
-import { placedScapeEntries } from './scapeTiles.js';
+import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import ScapeTile from './ScapeTile.jsx';
+import { ScapeFrameControls, ScapeFrameSurface } from './ScapeFrameMode.jsx';
+import { contentRegion } from './scapeFraming.js';
+import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import CompositionPresentation from './CompositionPresentation.jsx';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
@@ -325,6 +328,15 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     } catch { /* Too large to grow: the scape keeps its shape. */ }
   });
   const perform = action => { try { action(); setError(''); } catch (failure) { setError(failure.message); } };
+  // Framing the scape on a tile previews here; leaving it is one saved step.
+  const [framing, setFraming] = useState(null);
+  const finishFraming = () => {
+    if (!framing) return;
+    setFraming(null);
+    if (framing.changed) perform(() => run('cellScapeView', [framing.id, framing.region]));
+  };
+  const frameScape = cell => setFraming({ id: cell.id, region: cell.scapeView || null });
+  const changeFrame = region => setFraming(current => current && { ...current, region, changed: true });
   const attempt = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const cancel = useCallback(() => gestures.cancel(), [gestures]);
   useEffect(() => {
@@ -513,7 +525,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // The scapes on this page, as they are in Studio now.
   const placedIds = placedScapes(composition).join();
   const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress,
-    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition) : [] }), [store, view.profileAddress, placedIds]);
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, view.profileAddress, placedIds]);
   // A scape picked in the cell's Library is the pick; the picker is done.
   const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
   useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
@@ -531,6 +543,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
   const selectedScape = selected && cellScape(composition, selected);
+  const framedEntry = framing && selected?.id === framing.id && selectedScape
+    && scapeSnapshot.entries.find(item => item.id === selectedScape.source.compositionId);
+  const framedModel = useMemo(() => framedEntry && compositionOverviewModel(framedEntry.draft), [framedEntry]);
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
@@ -545,6 +560,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     left: screen.left, '--toolbar-screen-x': `${screen.left}px`,
     top: Math.max(view.navigationTop + 8, Math.min(screen.top >= view.navigationTop + 52 ? screen.top - 44 : screen.top + screen.height + 8, innerHeight - 48)),
   } : undefined;
+  const frameControls = framedModel && screen && {
+    region: framing.region || contentRegion(framedModel), area: framedModel.area, onChange: changeFrame, onFinish: finishFraming };
   const textReason = selectedFrame && compositionModuleSizeReason('text:new', selectedFrame);
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   // Cells sit on the canvas; its name and resize handles on what lies around it.
@@ -585,7 +602,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </div>}
             {scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               <div className="composition-bento-scape" style={{ ...inset, width: frame.width * factor, height: frame.height * factor }}>
-                <ScapeTile link={scape} />
+                <ScapeTile link={scape} view={framing?.id === cell.id ? framing.region : cell.scapeView} />
               </div>
             </div>}
             {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
@@ -646,6 +663,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           onDoubleClick={event => { if (event.target !== event.currentTarget || previewing) return;
             const group = view.layers.find(layer => layer.children?.includes(cell.id));
             if (group && group.id !== view.editingBlockId) view.selectLayers([cell.id], false, group.id);
+            else if (cellScape(composition, cell)) frameScape(cell);
             else { context.enterCell(cell.id); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
@@ -727,7 +745,16 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
       <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
-          {view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+          {frameControls && <>
+            <ScapeFrameSurface {...frameControls} style={{ ...screen, borderRadius: (selected.radius || 0) * view.scale }} />
+            <div className="composition-bento-cell-actions editor-object-toolbar" data-scape-framing data-workflow-material="tactile"
+              data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Frame the scape"
+              style={actionPosition} onPointerDown={event => event.stopPropagation()}>
+              <span className="editor-object-toolbar-label">Frame</span>
+              <ScapeFrameControls {...frameControls} draft={store.readComposition(framedEntry.id).draft} size={{ width: screen.width, height: screen.height }} />
+            </div>
+          </>}
+          {!frameControls && view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
             <span className="editor-object-toolbar-label">Cell</span>
             {!blocked && !previewing && <CellFillAction key={selected.id} id={selected.id} />}
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
@@ -739,6 +766,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
+            {selectedScape && <button className="editor-object-toolbar-button" type="button" disabled={blocked || previewing}
+              title="Choose which part of the scape this tile shows"
+              onClick={() => frameScape(selected)}><Scan aria-hidden="true" />Frame</button>}
             {selectedScape && <button className="editor-object-toolbar-button" type="button" disabled={blocked || previewing}
               title="Take this scape off the page; the scape itself stays in Studio"
               onClick={() => attempt(() => run('cellTile', [selected.id, null]))}><Trash2 aria-hidden="true" />Remove scape</button>}

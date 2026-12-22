@@ -2,7 +2,5 @@
 .scape-shelf-item { cursor: grab; touch-action: none; }
 .scape-shelf-item[aria-disabled] { opacity: .5; cursor: not-allowed; }
 .scape-shelf-thumbnail { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--control-radius, 5px); }
-.scape-shelf-thumbnail > .composition-overview-preview { height: 100%; margin: 0; pointer-events: none; }
 .scape-shelf-drop { overflow: hidden; pointer-events: none; }
-.scape-shelf-drop > .composition-overview-preview { width: 100%; height: 100%; margin: 0; }
 .studio__placement-preview.scape-shelf-drop > span { right: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; }
