@@ -281,7 +281,7 @@ test('duplicate preview is invalidated when the canvas host is replaced', () => 
   f.scope.release();
 });
 
-function moveFixture({ group = false } = {}) {
+function moveFixture({ group = false, target, elementsAt } = {}) {
   const f = fixture(),
     calls = [];
   const cellId = addShape(f.scope, profile, {
@@ -305,7 +305,7 @@ function moveFixture({ group = false } = {}) {
   };
   const host = f.options.getHost();
   host.contains = () => true;
-  host.ownerDocument.elementsFromPoint = () => [surface];
+  host.ownerDocument.elementsFromPoint = (x, y) => (!elementsAt || elementsAt(x, y) ? [surface] : []);
   f.view.groupDrop = {
     current: {
       preview: () => calls.push('preview group'),
@@ -338,7 +338,7 @@ function moveFixture({ group = false } = {}) {
       },
     },
   });
-  commands.beginMove({ ...f.event, ctrlKey: false }, [f.id]);
+  commands.beginMove({ ...f.event, ...(target && { target, clientY: 60 }), ctrlKey: false }, [f.id]);
   return { ...f, calls, cellId, groupId, operation };
 }
 
@@ -365,6 +365,22 @@ for (const group of [true, false])
     assert.deepEqual(f.scope.getDraft(), before);
     f.scope.release();
   });
+
+test('dragging the toolbar above an object enters a cell only once the object itself is over it', () => {
+  const header = {
+    matches: () => false,
+    closest: selector => (selector === 'header[data-space-selectable]' ? header : null),
+  };
+  // The object spans y 120 to 300 with its toolbar at 60; the other cell ends at y 100.
+  const f = moveFixture({ target: header, elementsAt: (_x, y) => y < 100 });
+  f.operation.preview({ x: 0, y: -30 });
+  assert.equal(f.operation.commitDrop({ clientX: 120, clientY: 30 }), false, 'the pointer alone changes no cell');
+  assert.ok(!f.calls.includes('commit cell'));
+  f.operation.preview({ x: 0, y: -120 });
+  assert.equal(f.operation.commitDrop({ clientX: 120, clientY: -60 }), true);
+  assert.deepEqual(f.scope.getDraft().cells.find(item => item.id === f.cellId).members, [f.id]);
+  f.scope.release();
+});
 
 for (const invalidation of ['generation', 'released scope'])
   test(`${invalidation} rejects both group and cell drop ports before authoring`, () => {
