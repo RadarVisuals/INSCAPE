@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ToolPanel from '../ui/ToolPanel.jsx';
 import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
+import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
+import StudioOnComputer from '../studio/StudioOnComputer.jsx';
 import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
@@ -41,12 +43,30 @@ function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
   </ToolPanel>;
 }
 
+// The Library shares the Studio's room: same field, same header, same rooms.
+function LibraryRoom({ profileAddress, destinations, account, onDisconnect, children }) {
+  useStartupDestinationReady();
+  return <div className="curation-page visitor-publication studio__token-scope">
+    <VisitorLightField />
+    <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
+      onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
+      ownerDestinations={destinations} onDisconnect={onDisconnect} />
+    <div className="curation-rooms"><StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} /></div>
+    {children}
+  </div>;
+}
+
+// Picking works means dragging between two panels, which needs a larger screen.
 export default function CurationPage(props) {
+  const small = useSmallScreen();
+  if (small) return <LibraryRoom {...props}>
+    <main className="curation-on-computer"><StudioOnComputer /></main>
+  </LibraryRoom>;
   return <WorkspaceBoundary profile={props.profileAddress}><CurationWorkspace {...props} /></WorkspaceBoundary>;
 }
 
-function CurationWorkspace({ profileAddress, destinations, account, onDisconnect }) {
-  useStartupDestinationReady();
+function CurationWorkspace(props) {
+  const { profileAddress } = props;
   const bounds = useRef(null);
   const [active, setActive] = useState('source');
   useLayoutEffect(() => { useLibraryStore.getState().setProfileAddress(profileAddress); }, [profileAddress]);
@@ -100,16 +120,10 @@ function CurationWorkspace({ profileAddress, destinations, account, onDisconnect
     status: workspace ? 'ready' : 'loading', persistenceError,
     curationRole: 'destination', curatedCount: ids.length,
     curatedImages: images, onCurationAction: (items, folder, url, urls) => change('remove', items, null, url, urls), onReorder: (items, before) => change('reorder', items, before) };
-  // The Library shares the Studio's room: same field, same header, same rooms.
-  return <div className="curation-page visitor-publication studio__token-scope">
-    <VisitorLightField />
-    <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
-      onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
-      ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    <div className="curation-rooms"><StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} /></div>
+  return <LibraryRoom {...props}>
     <main ref={bounds} className="curation-panels">
       <LibraryPane role="source" boundsRef={bounds} data={source} active={active === 'source'} onActivate={() => setActive('source')} />
       <LibraryPane role="destination" boundsRef={bounds} data={destination} commands={commands} active={active === 'destination'} onActivate={() => setActive('destination')} />
     </main>
-  </div>;
+  </LibraryRoom>;
 }

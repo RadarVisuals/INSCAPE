@@ -31,10 +31,12 @@ export default function StudioProfileRoom({ landing, actions, canCreate, details
         </div>
       ) : (
         <div className="studio-scapes-empty">
-          <p>You have no Profile page yet. It starts as a grid with your profile tile.</p>
-          <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={actions.createLanding}>
-            Make your Profile page
-          </button>
+          <p>You have no Profile page yet.{actions.createLanding && ' It starts as a grid with your profile tile.'}</p>
+          {actions.createLanding && (
+            <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={actions.createLanding}>
+              Make your Profile page
+            </button>
+          )}
         </div>
       )}
     </section>

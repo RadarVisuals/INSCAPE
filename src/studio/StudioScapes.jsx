@@ -138,6 +138,7 @@ export function ScapeCard({ scape, actions, selecting, selected, onToggle }) {
 }
 
 // The Scapes room of the Studio: every scape once, drafts and published together.
+// Without `onNew` (a small screen) it only shows what is there.
 const filters = [
   { key: 'all', label: 'All', test: () => true },
   { key: 'gallery', label: 'In Gallery', test: scape => scape.published },
@@ -184,10 +185,12 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
               Publish
             </button>
           )}
-          <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
-            <Plus size={16} aria-hidden="true" />
-            New scape
-          </button>
+          {onNew && (
+            <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={onNew}>
+              <Plus size={16} aria-hidden="true" />
+              New scape
+            </button>
+          )}
         </div>
       </div>
       {scapes.length ? (
@@ -201,7 +204,7 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
         <div className="studio-scapes-empty">
           <p>
             {filter === 'all'
-              ? 'Nothing here yet. A scape starts as an empty canvas you fill from your library.'
+              ? 'Nothing here yet.' + (onNew ? ' A scape starts as an empty canvas you fill from your library.' : '')
               : filter === 'drafts'
                 ? 'No drafts on this device. Everything you made is in your Gallery.'
                 : 'Nothing in your Gallery yet. Publish a draft to show it here.'}

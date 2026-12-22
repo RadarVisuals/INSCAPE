@@ -1,0 +1,22 @@
+/* The way to a computer: shown in First steps, the Library and the account menu. */
+.studio-on-computer {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font: 400 15px/1.5 'Visitor Google Sans', Arial, sans-serif;
+}
+.studio-on-computer p { margin: 0; }
+.studio-on-computer b { font-weight: 500; overflow-wrap: anywhere; user-select: all; }
+.studio-on-computer input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.studio-on-computer .studio-window-primary { min-height: 44px; color: var(--inscape-on-accent); }
