@@ -176,7 +176,7 @@ test('inspection focus does not navigate to an ID absent from the mounted regist
 });
 
 test('host-retargeted double-click focuses free artwork while native and cell handlers keep ownership', () => {
-  const cells = { cells: [], editingCellId: null, enterCell: id => calls.push(['cell', id]) };
+  const cells = { cells: [], editingCellId: null, enterCellAt: (id, point) => calls.push(['cell', id, point]) };
   const f = fixture({ cells }),
     calls = f.calls,
     source = target();
@@ -203,6 +203,6 @@ test('host-retargeted double-click focuses free artwork while native and cell ha
   assert.equal(retargeted.defaultPrevented, true);
   cells.cells.push({ id: 'shape:one', members: [] });
   f.host.dispatch('dblclick', doubleClick(f.host), true);
-  assert.deepEqual(calls, [['shape:one'], ['cell', 'shape:one']], 'a cell still enters content editing');
+  assert.deepEqual(calls, [['shape:one'], ['cell', 'shape:one', { x: 30, y: 40 }]], 'a cell still enters content editing');
   f.release();
 });

@@ -1,0 +1,2 @@
+.frame-mode-surface { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; outline: 2px solid var(--editor-accent); }
+.frame-mode-surface:active { cursor: grabbing; }

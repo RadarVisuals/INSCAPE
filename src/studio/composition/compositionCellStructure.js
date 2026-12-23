@@ -99,7 +99,8 @@ export function mergeCompositionCells(original, id, direction) {
     ...(anchors.length ? { memberAnchors: anchors } : {}),
     ...(fitText.length ? { fitText } : {}),
     ...(content ? { content: content.content, ...(content.contentLayout ? { contentLayout: content.contentLayout } : {}),
-      ...(content.scapeView ? { scapeView: content.scapeView } : {}) } : {}),
+      ...(content.scapeView ? { scapeView: content.scapeView } : {}),
+      ...(content.scapeColor ? { scapeColor: content.scapeColor } : {}) } : {}),
     mobile: { ...selected.mobile, ...(placements.length ? { placements, referenceWidth } : {}) } };
   // Put the surviving background at the backmost merged background's position
   // so it cannot newly cover a neighbour's artwork. Artwork order stays intact.

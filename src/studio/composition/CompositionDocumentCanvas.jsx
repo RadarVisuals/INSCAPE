@@ -247,7 +247,7 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} /></div>}
+              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor} /></div>}
               {cell.tile && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the
                     editor does; a visitor's page at its real size, so the tile's

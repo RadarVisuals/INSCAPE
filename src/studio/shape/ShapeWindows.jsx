@@ -120,11 +120,12 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       scopeKey={`${profileAddress}:${record.id}:outline`} getVersion={() => store.getGeneration()} onChange={patch => change({ outline: { ...outline, ...patch } }, 'color')}
       onPreview={patch => setColorPreview(patch ? { record, patch: { outline: { ...outline, ...patch } } } : null)} />}
     {cell && cellContext.innerLines && <p className="space-inspector-muted">Shared inner lines replace this outline.</p>}
-    {(failure?.surface === 'color' || cell && failure?.surface === 'shape') && <p role="alert">{failure.message}</p>}
+    {!cell && failure?.surface === 'color' && <p role="alert">{failure.message}</p>}
   </>;
   const appearance = <>{fillControl}{outlook}</>;
   useSpaceToolSource(record.id, { cellFill: cell ? fillButton : undefined, cell: cell ? tools => <EditorCellInspector key={record.id} {...tools} record={record} change={change}
     disabled={disabled} fill={fillControl} appearance={outlook} effects={effects}
+    failure={['color', 'shape'].includes(failure?.surface) && failure.message}
     innerLines={cellContext.innerLines && <ShapeOutlineControls label="Inner lines" outline={cellContext.innerLines} disabled={disabled}
       scopeKey={`${profileAddress}:${record.id}:inner-lines`} getVersion={() => store.getGeneration()}
       onChange={patch => run(() => cellContext.changeInnerLines(patch), 'color')} onPreview={cellContext.previewInnerLines} />} /> : undefined, actions: {

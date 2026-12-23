@@ -13,7 +13,7 @@ import ImageEditingControls from './ImageEditingControls.jsx';
 // Image owns a borderless surface. Space owns the camera, placement bounds
 // and snapping. No instrument-window sizing, chrome or content gutter is used.
 export default function ImageWindow({ id, title, position, size, viewport = { width: innerWidth, height: innerHeight }, editable, active, suspended, movable = true, placementModule,
-  applyPosition, onBeginMove, onResize, resizeTarget, quickTools, children }) {
+  applyPosition, onBeginMove, onResize, resizeTarget, quickTools, frameSurface, children }) {
   const { editingBounds: areaBounds, canvasHost, area } = useCanvasArea();
   const node = useRef(null), gesture = useRef(null), suppressClick = useRef(false);
   const [preview, setPreview] = useState(null);
@@ -155,7 +155,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
   const recoveryTop = controlsAbove ? controlsTop - recoveryHeight - 8
     : screen.top + belowRecovery + recoveryHeight <= viewport.height - 8 ? belowRecovery : -recoveryHeight - 16;
   const recoveryLeft = Math.max(8, Math.min(viewport.width - recoveryWidth - 8, paint.left / density)) - paint.left / density;
-  const controlsHost = active && !suspended && !camera.presented && !view.editorHiddenIds?.includes(id)
+  const controlsHost = (active || frameSurface) && !suspended && !camera.presented && !view.editorHiddenIds?.includes(id)
     && view.interactionTool === 'select' ? canvasHost?.parentElement : null;
   const handles = editable && SPACE_RESIZE_EDGES.filter(([edge]) => gesture.current?.edge === edge || (edge.length === 2
     ? !edge.includes('w') || screen.width >= 56
@@ -184,7 +184,7 @@ export default function ImageWindow({ id, title, position, size, viewport = { wi
     {controlsHost ? <ImageEditingControls host={controlsHost} source={node} id={id} viewport={viewport} navigationTop={view.navigationTop}
       frame={{ left: (currentPosition.left * camera.scale + camera.x) / view.scale, top: (currentPosition.top * camera.scale + camera.y) / view.scale,
         width: currentSize.width * camera.scale / view.scale, height: currentSize.height * camera.scale / view.scale }}
-      editable={editable} tools={quickTools} moveHandle={movable && <button type="button"
+      editable={editable} tools={quickTools} frameSurface={frameSurface} moveHandle={movable && <button type="button"
         className="editor-object-toolbar-button editor-object-toolbar-label image-module__move" aria-label="Move Image" title="Drag to move image; arrow keys to nudge"
         {...pointer('move')} onKeyDown={event => key(event, 'move')}><GripVertical aria-hidden="true" /></button>} handles={handles} /> : handles}
   </section>;

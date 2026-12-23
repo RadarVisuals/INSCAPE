@@ -1,6 +1,6 @@
 import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
-import { validScapeView } from './scapeFraming.js';
+import { validScapeColor, validScapeView } from './scapeFraming.js';
 import { cellIsFree, projectCompositionEditorDocument } from './compositionEditorDocument.js';
 
 const CELL_HOLDS_SCAPE = 'This cell shows a scape. Choose another cell, or take the scape off first.';
@@ -20,7 +20,7 @@ export function setCompositionCellScape(value, id, source) {
   if (!current && !cellIsFree(cell))
     throw new Error('This cell already shows something. Choose an empty cell, or empty this one first.');
   const link = { id: `link:${crypto.randomUUID()}`, kind: 'source', source, destination: null };
-  const { scapeView: _previousView, ...rest } = cell;
+  const { scapeView: _view, scapeColor: _color, ...rest } = cell;
   const cells = value.cells.map(item => item === cell ? { ...rest, content: link.id } : item);
   const used = (value.links || []).filter(item => cells.some(other => other.content === item.id));
   return { ...value, links: [...used, link], cells };
@@ -33,6 +33,15 @@ export function setCompositionCellScapeView(value, id, view) {
   if (view && !validScapeView(view)) throw new Error('This part of the scape cannot be shown.');
   const { scapeView: _previous, ...rest } = cell;
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(view && { scapeView: view }) } : item) };
+}
+
+// The tile's own colour behind the works of its scape; null shows the scape's own.
+export function setCompositionCellScapeColor(value, id, color) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
+  if (color && !validScapeColor(color)) throw new Error('Choose a valid color.');
+  const { scapeColor: _previous, ...rest } = cell;
+  return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(color && { scapeColor: color }) } : item) };
 }
 
 // The scapes a maker can place on the one being edited, those that are only

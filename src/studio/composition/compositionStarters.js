@@ -90,7 +90,7 @@ export function applyCompositionStarter(value, id) {
   next = styleStarterCells(next, starter, roles);
   next = linkSwipeCells(next, roles);
   const scapes = value.cells.filter(cell => cellScape(value, cell))
-    .map(({ content, scapeView }) => ({ content, ...(scapeView && { scapeView }) }));
+    .map(({ content, scapeView, scapeColor }) => ({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) }));
   next = placeScapes(next, scapes, roles);
   return worksInFront(value, placeWorks(next, works, roles));
 }
@@ -155,7 +155,7 @@ function takeWorks(value) {
     .filter(work => work.frames[work.members[0]]);
   const cells = value.cells.map(cell => {
     if (!cellScape(value, cell)) return emptyCell(cell);
-    const { scapeView: _view, ...rest } = emptyCell(cell);
+    const { scapeView: _view, scapeColor: _color, ...rest } = emptyCell(cell);
     return { ...rest, content: null };
   });
   return { emptied: { ...value, cells }, works: [...fromCells, ...loose] };

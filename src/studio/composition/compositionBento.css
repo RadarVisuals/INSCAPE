@@ -67,6 +67,7 @@
 
 
 .composition-bento-color { flex: 1; justify-content: flex-start; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
+.scape-tile-color-reset { min-height: 28px; }
 .composition-bento-color > span:last-child { margin-left: auto; }
 
 .composition-bento-frame-name {
@@ -171,8 +172,6 @@
 .composition-bento-add-strip[data-edge=top] { left: 50%; top: 0; }
 .composition-bento-add-strip[data-edge=bottom] { left: 50%; top: 100%; }
 .composition-bento-profile-card { position: absolute; overflow: hidden; }
-.composition-scape-framing { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; outline: 2px solid var(--editor-accent); }
-.composition-scape-framing:active { cursor: grabbing; }
 .composition-bento-scape { position: absolute; overflow: hidden; }
 .composition-bento-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 /* A founder's moving background reaches the card's spare pixel all round. */

@@ -46,6 +46,8 @@
 .space-inspector-tabs > button[aria-selected='true'] { color: var(--tactile-ink); border-bottom-color: var(--tactile-ink); }
 .space-inspector-cell-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .space-inspector-check { display: flex; align-items: center; gap: 8px; min-height: var(--tool-control-height); }
+/* Stays in view, however far down the setting that failed is. */
+.space-inspector-cell-errors { position: sticky; bottom: 0; z-index: 1; padding: 8px; background: var(--workflow-panel); }
 .space-inspector-full { width: 100%; justify-content: flex-start; }
 .space-inspector .space-inspector-full { justify-content: flex-start; }
 .space-inspector-muted { color: var(--tactile-muted); }

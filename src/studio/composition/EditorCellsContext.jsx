@@ -3,7 +3,10 @@ import { COMPOSITION_CELL_LIMIT, visibleCompositionInnerLines } from './composit
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { compositionCellStructureActions } from './compositionCellStructure.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
-import { slideKey, slideOf } from './cellSlides.js';
+import { slideIndex, slideKey, slideOf } from './cellSlides.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
+import { cellWorkAt } from './editorCellGeometry.js';
+import { stripAt } from './CompositionStrips.jsx';
 import './editorCells.css';
 
 const EditorCellsContext = createContext(null);
@@ -54,6 +57,9 @@ export function EditorCellsProvider({ store, selection, children }) {
     ? current?.id === id && current.store === store ? null : current
     : { store, generation, id, grain }), [store, generation]);
   const paintedCellGrain = cellGrainPreview?.store === store && cellGrainPreview?.generation === generation ? cellGrainPreview : null;
+  const [tileColorPreview, setTileColorPreview] = useState(null);
+  const previewTileColor = useCallback((id, color) => setTileColorPreview(color ? { store, generation, id, color } : null), [store, generation]);
+  const paintedTileColor = tileColorPreview?.store === store && tileColorPreview?.generation === generation ? tileColorPreview : null;
   const [appearancePreview, setAppearancePreview] = useState(null);
   const previewAppearance = useCallback(patch => setAppearancePreview(patch ? { store, generation, patch } : null), [store, generation]);
   const paintedAppearance = appearancePreview && appearancePreview.store === store && appearancePreview.generation === generation ? appearancePreview.patch : null;
@@ -66,6 +72,8 @@ export function EditorCellsProvider({ store, selection, children }) {
     ? { ...innerLines, ...linePreview.patch } : innerLines, [store, generation, linePreview, innerLines]);
   const cells = useMemo(() => nativeCells.map(cell => transforms?.[cell.id]?.cellRadius === undefined ? cell
     : { ...cell, radius: transforms[cell.id].cellRadius }), [nativeCells, transforms]);
+  // The image being framed; its own window does the framing.
+  const [framedImageId, frameImage] = useState(null);
   const { setSelection, selectArtwork, selectLayers } = selection;
   const moveLayers = useCallback((ids, target, generation, presentation, { placement, offsets } = {}) => {
     store.editBento('moveMembers', [ids, target, placement, offsets], generation, presentation);
@@ -75,6 +83,20 @@ export function EditorCellsProvider({ store, selection, children }) {
   const enterCell = useCallback(id => {
     if (store?.setEditingCell?.(id)) setSelection([]);
   }, [store, setSelection]);
+  // A double-click goes into the cell and picks the work it points at. A text
+  // reads the point once its editor is there, to put the caret under it.
+  const caretPoint = useRef(null);
+  const enterCellAt = useCallback((id, point) => {
+    const cell = cells.find(item => item.id === id);
+    if (!cell) return;
+    const shown = layerIds(view.layers).filter(work => cell.members.includes(work) && !view.editorHiddenIds.includes(work)
+      && slideOf(cell, work) === slideIndex(cell, slidePositions));
+    const work = cell.strips && stripAt(point.x, point.y)
+      || cellWorkAt(shown, work => view.entries.get(work)?.getBoundingClientRect(), point);
+    enterCell(id);
+    caretPoint.current = work && { id: work, left: point.x, top: point.y };
+    if (work) selectArtwork(work);
+  }, [cells, view, slidePositions, enterCell, selectArtwork]);
   // A work picked straight from the page, not from inside its cell, names
   // the cell to go back to.
   const leaveCell = useCallback((select = true, ownerId = null) => {
@@ -98,10 +120,10 @@ export function EditorCellsProvider({ store, selection, children }) {
     store.showSlide(id, Math.max(0, index - 1));
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
-  const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings,
-    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage]);
-  const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell } : null,
+  const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
+    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
+  const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>
     {children}

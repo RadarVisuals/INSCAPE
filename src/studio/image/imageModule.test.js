@@ -1,7 +1,4 @@
-import { createStudioCropSession, setStudioCropZoom } from '../saving/studioCrop.js';
-import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
-import { fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
-import { projectStudioTransform } from '../saving/studioTransform.js';
+import { zoomImageCrop } from './imageFraming.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validImageModules, createImagePresentation, imageFocusEntry, originalImageSize } from './imageModule.js';
@@ -237,28 +234,11 @@ test('bounds reject malformed content and inspection preserves authored data', (
   }
 });
 
-test('native Image crop opens at its fitted size for rotated, mirrored and mismatched frames', () => {
-  for (const quarterTurns of [0,1,2,3]) for (const mirrorX of [false,true]) {
-    const image = artwork('fit'); image.crop = null; image.transform = { quarterTurns, mirrorX, mirrorY: true };
-    const media = { stableAssetId: image.asset.stableAssetId, width: 800, height: 400 };
-    const mask = { left: 0, top: 0, width: 400, height: 400 };
-    const before = structuredClone(image);
-    const session = createStudioCropSession(image,media,mask,{ minimumZoom: .1, fit: true });
-    const projected = projectStudioTransform(image.transform,media,session.previewCrop);
-    assert.deepEqual(projectCroppedMediaRectangle(mask,projected.dimensions,projected.crop),fitNativeMediaRectangle(mask,projected.dimensions));
-    assert.equal(session.previewCrop.zoom,.5);
-    assert.deepEqual(image,before);
-    assert.equal(createStudioCropSession(image,media,mask).previewCrop.zoom,1,'Display default retains its fill baseline');
-  }
-});
-test('zoomed-out native Image survives save, history, reload, public projection and reopening crop', () => {
+test('zoomed-out native Image survives save, history, reload, and public projection', () => {
   const f=fixture(); addImageModule(f.store,profile,{artwork:artwork('out'),position:{left:100,top:100},size:{width:400,height:300}});
   const original=f.store.getDraft().imageModules[0], before=f.store.getDraft();
-  const media={stableAssetId:original.artwork.asset.stableAssetId,width:original.artwork.asset.media.width,height:original.artwork.asset.media.height};
-  const mask={left:0,top:0,width:original.width,height:original.height};
-  const crop=setStudioCropZoom({x:.5,y:.5,zoom:1},media,mask,.25,.1);
-  assert.equal(crop.zoom,.25); assert.equal(setStudioCropZoom(crop,media,mask,0,.1).zoom,.1);
-  assert.equal(setStudioCropZoom(crop,media,mask,.25).zoom,1,'Display retains its minimum');
+  const crop=zoomImageCrop({transform:original.artwork.transform,media:original.artwork.asset.media,size:original},{x:.5,y:.5,zoom:1},.25);
+  assert.equal(crop.zoom,.25);
   const next={...original,artwork:{...original.artwork,crop}};
   assert.ok(saveImageModule(f.store,profile,original,next));
   const after=f.store.getDraft();
@@ -267,7 +247,6 @@ test('zoomed-out native Image survives save, history, reload, public projection 
   assert.deepEqual(createStudioDraftStore({profileAddress:profile,storage:f.storage}).getDraft(),after);
   const doc=documentFor(after);assertValidCompositionDocument(doc);
   assert.equal(doc.imageModules[0].artwork.crop.zoom,.25);
-  assert.equal(createStudioCropSession(next.artwork,media,mask,{minimumZoom:.1,fit:true}).previewCrop.zoom,.25);
   assert.equal(validImageModules([{...next,artwork:{...next.artwork,crop:{...crop,zoom:.09}}}]),false);
 });
 

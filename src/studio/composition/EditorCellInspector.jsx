@@ -14,10 +14,11 @@ import CompositionCellReadingControls from './CompositionCellReadingControls.jsx
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 import { detailsSources } from './nftDetails.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
+import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
-export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, innerLines, requestedSection, request }) {
+export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
   const [tab, setTab] = useState('Cell'), [ratio, setRatio] = useState(null), [error, setError] = useState('');
   useEffect(() => { if (['Cell', 'Contents', 'Color', 'FX'].includes(requestedSection)) setTab(requestedSection === 'Contents' ? 'Contents' : 'Cell'); }, [requestedSection, request]);
@@ -45,6 +46,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const showDetails = () => sources.length ? run('cellDetails', [cell.id, (sources.find(item => item.strips) || sources[0]).id])
     : setError('Put a work in another cell first; this cell then shows its details.');
   const scape = cellScape(composition, cell);
+  // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
+  const colour = scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
+  const outlook = !scape && appearance;
   const showScape = () => {
     const [first] = placeableScapes(context.store).filter(item => !item.reason);
     if (first) run('cellScape', [cell.id, first.id]);
@@ -101,7 +105,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
       founder={Boolean(inscapeDesignation(view.profileAddress))}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
-    {fill}
+    {colour}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     {section('More', <>
     <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
@@ -112,7 +116,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
     <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
-      {appearance}
+      {outlook}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}
@@ -163,8 +167,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     <div key={tab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
       {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={tab === 'Contents'} />}
       {tab === 'Cell' ? cellTab : contentsTab}
-      {tab === 'Contents' && <>{section('Color', <>{fill}{appearance}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
-      {error && <p role="alert">{error}</p>}
+      {tab === 'Contents' && <>{section('Color', <>{colour}{outlook}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
+      {(error || failure) && <div className="space-inspector-cell-errors">
+        {[error, failure].filter(Boolean).map(message => <p key={message} role="alert">{message}</p>)}</div>}
     </div>
   </>;
 }

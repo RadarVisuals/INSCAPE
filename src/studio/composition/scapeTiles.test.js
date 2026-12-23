@@ -96,6 +96,45 @@ test('a tile keeps its own part of the scape through undo, a reload, a backup an
   });
 });
 
+test('a tile keeps its own color through undo, a reload, a backup and a publication, and the scape keeps its own', () => {
+  const { root, storage, waves, night } = fixture();
+  const colorOf = (draft, id) => draft.cells.find(cell => cell.id === id).scapeColor;
+  const scape = root.readComposition(waves).draft;
+  let cell;
+  edit(root, LANDING_ID, scope => {
+    cell = freeCell(scope);
+    const paint = value => scope.editBento('cellScapeColor', [cell, value], scope.getGeneration());
+    assert.throws(() => paint('#112233'), /Place a scape/);
+    place(scope, cell, waves);
+    assert.throws(() => paint('red'), /valid color/);
+    paint('#112233');
+    paint('#445566');
+    scope.undo();
+    assert.equal(colorOf(scope.getComposition(), cell), '#112233');
+    paint(null);
+    assert.equal(colorOf(scope.getComposition(), cell), undefined);
+    scope.undo();
+    place(scope, cell, night);
+    assert.equal(colorOf(scope.getComposition(), cell), undefined, 'another scape starts with its own color');
+    scope.undo();
+  });
+  assert.deepEqual(root.readComposition(waves).draft, scape);
+  assert.equal(colorOf(createStudioDraftStore({ profileAddress: profile, storage }).readComposition(LANDING_ID).draft, cell), '#112233');
+  const backup = parseStudioBackup(serializeStudioBackup(root.getBackupSnapshot()), profile).draft;
+  assert.equal(colorOf(backup.compositions.find(item => item.id === LANDING_ID).content, cell), '#112233');
+  const document = assertValidProfileDocument(JSON.parse(JSON.stringify(publish(root, [LANDING_ID]))));
+  const contentOf = id => document.compositions.find(item => item.id === id).content;
+  assert.equal(colorOf(contentOf(LANDING_ID), cell), '#112233');
+  assert.deepEqual(contentOf(waves).backgroundColor, scape.backgroundColor);
+  const onEmptyCell = structuredClone(document);
+  onEmptyCell.compositions.find(item => item.id === LANDING_ID).content.cells.find(item => !item.content).scapeColor = '#112233';
+  assert.throws(() => assertValidProfileDocument(onEmptyCell));
+  edit(root, LANDING_ID, scope => {
+    scope.editBento('cellTile', [cell, null], scope.getGeneration());
+    assert.equal(colorOf(scope.getComposition(), cell), undefined);
+  });
+});
+
 test('Fill stays a fill when its cell changes shape, and is saved and published as one', () => {
   const { root, storage, waves } = fixture();
   let cell;

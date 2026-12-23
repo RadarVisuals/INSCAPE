@@ -6,6 +6,8 @@ import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
 // always stays whole in the tile.
 export const SCAPE_FILL = 'fill';
 export const validScapeView = view => view === SCAPE_FILL || validSpaceViewRegion(view);
+// A scape on a tile may get another colour there; the scape itself keeps its own.
+export const validScapeColor = color => typeof color === 'string' && /^#[0-9a-f]{6}$/iu.test(color);
 
 const CLOSEST = 4; // Scape pixels across a tile; close enough for one detail.
 const FURTHEST = 3; // Times the size at which the whole canvas shows.
@@ -46,18 +48,17 @@ function heldOnCanvas(region, area) {
     top: hold(region.top, region.height, area.top, area.height) };
 }
 
-// The scape follows the pointer: `move` is in the tile's own pixels.
+// The scape follows the pointer: `move` is a part of the tile's size.
 export function panRegion(region, size, move, area) {
-  const shown = shownRegion(region, size), scale = size.width / shown.width;
-  return heldOnCanvas({ ...shown, left: shown.left - move.x / scale, top: shown.top - move.y / scale }, area);
+  const shown = shownRegion(region, size);
+  return heldOnCanvas({ ...shown, left: shown.left - move.x * shown.width, top: shown.top - move.y * shown.height }, area);
 }
 
 // Zooms around a point of the tile, its middle if none is given.
-export function zoomRegion(region, size, factor, area, point = { x: size.width / 2, y: size.height / 2 }) {
+export function zoomRegion(region, size, factor, area, point = { x: .5, y: .5 }) {
   const shown = shownRegion(region, size);
   const widest = shownRegion(area, size).width * FURTHEST;
   const width = Math.min(widest, Math.max(CLOSEST, shown.width / factor)), ratio = width / shown.width;
-  const at = { x: point.x / size.width, y: point.y / size.height };
-  return heldOnCanvas({ left: shown.left + shown.width * at.x * (1 - ratio), top: shown.top + shown.height * at.y * (1 - ratio),
+  return heldOnCanvas({ left: shown.left + shown.width * point.x * (1 - ratio), top: shown.top + shown.height * point.y * (1 - ratio),
     width, height: shown.height * ratio }, area);
 }

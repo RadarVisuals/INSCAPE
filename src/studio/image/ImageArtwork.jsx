@@ -20,6 +20,10 @@ function rememberDecoded(src, size) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
 }
 
+// The size an artwork is painted from: the decoded file's shape once known.
+export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
+  decodedSources.get(resolvePublishedAssetUrl(artwork.asset.media.url)));
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);

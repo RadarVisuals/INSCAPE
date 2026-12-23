@@ -79,6 +79,16 @@ export function projectCompositionCellMembers(before, after, frames, cell,
 
 // Cells reuse native Editor windows. These are temporary interaction/paint
 // projections; persisted geometry remains in the Composition document's canvas.
+// The work a double-click in a cell means: the top one under the pointer, or
+// the only one it shows. `ids` are the works it shows, from the bottom up;
+// `frameOf` gives where a work stands on the screen.
+export function cellWorkAt(ids, frameOf, point) {
+  const under = ids.findLast(id => {
+    const frame = frameOf(id);
+    return frame && point.x >= frame.left && point.x <= frame.right && point.y >= frame.top && point.y <= frame.bottom;
+  });
+  return under || (ids.length === 1 ? ids[0] : null);
+}
 export const editorCellForModule = (cells, id) => cells.find(cell => cell.id === id || cell.members.includes(id));
 
 export function editorCellWindow(presentation, id, content) {
