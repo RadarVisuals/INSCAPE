@@ -22,7 +22,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
       // The editor row and shell inset are styled by the shared compact recipe.
       // Measure them so its flyouts follow that recipe rather than legacy heights.
       const row = ref.current.querySelector(':scope > button')?.getBoundingClientRect();
-      if (editor && row) setMetrics({ width: rect.width, rowHeight: row.height, inset: row.top - rect.top });
+      if (editor && row) setMetrics({ width: rect.width, rowHeight: row.height + (parseFloat(getComputedStyle(ref.current).rowGap) || 0), inset: row.top - rect.top });
     }
     const buttons = ref.current?.querySelectorAll('button:not(:disabled)');
     (buttons?.[focusLast ? buttons.length - 1 : 0] || ref.current)?.focus();
@@ -106,7 +106,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
           {command.section && <div className="desktop-menu-section" role="presentation">{command.section}</div>}
           <button ref={node => { if (node) rows.current.set(`${depth}:${command.id}`, node); else rows.current.delete(`${depth}:${command.id}`); }} data-command-id={command.id} type="button" role={command.checkable ? 'menuitemcheckbox' : 'menuitem'} disabled={command.disabled} title={command.reason} data-submenu={hasSubmenu || undefined} data-selected={selected || undefined} data-mixed={mixed || undefined} aria-checked={command.checkable ? mixed ? 'mixed' : selected : undefined} aria-haspopup={hasSubmenu ? 'menu' : undefined} aria-expanded={hasSubmenu ? openId === command.id : undefined}
           onPointerEnter={() => openSubmenu(depth, command)} onFocus={() => { if (depth > 0) openSubmenu(depth, command, true); }}
-          onClick={() => { if (hasSubmenu) { openSubmenu(depth, command, true); return; } onPreviewCommand?.(null); onCommand(command.id); }}><i aria-hidden="true" /><span>{displayLabel}</span><b aria-hidden="true">{hasSubmenu ? '›' : mixed ? '−' : selected ? (editor ? '✓' : '·') : ''}</b></button>
+          onClick={() => { if (hasSubmenu) { openSubmenu(depth, command, true); return; } onPreviewCommand?.(null); onCommand(command.id); }}><i aria-hidden="true" /><span>{displayLabel}</span><b aria-hidden="true">{hasSubmenu ? '›' : mixed ? '−' : selected ? '✓' : ''}</b></button>
         </Fragment>;
       })}
       {submenu.length > 0 && <div className={`desktop-menu desktop-menu--flyout${panelClassName ? ` ${panelClassName}` : ''}`}
