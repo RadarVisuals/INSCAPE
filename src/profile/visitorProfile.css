@@ -193,6 +193,7 @@
 .visitor-popover :is(button,a):hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .visitor-notice { position: relative; z-index: 2; font-size: 14px; text-align: center; color: var(--spread-body); }
 .visitor-profile-stage { position: relative; }
+.visitor-profile-stage > .persona-avatars { justify-content: center; margin-top: 18px; }
 .visitor-profile-body { display: grid; }
 .visitor-portrait { position: relative; aspect-ratio: 1; width: 100%; display: grid; overflow: hidden; place-items: center; border-radius: 3px; color: var(--spread-muted); }
 .visitor-portrait img { position: absolute; inset: 0; object-position: center 32%; }

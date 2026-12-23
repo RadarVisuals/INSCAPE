@@ -1,0 +1,24 @@
+.persona-avatars { display: flex; align-items: center; min-width: 0; pointer-events: none; }
+.persona-avatars-label {
+  min-width: 0; margin-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--small, 13px); line-height: 1.5; opacity: .6;
+}
+.persona-avatar, .persona-avatars-more {
+  position: relative; flex: none; padding: 0 3px; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; pointer-events: auto;
+}
+.persona-avatar > span {
+  position: relative; display: grid; place-items: center; width: 24px; height: 24px; overflow: hidden;
+  border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent);
+  transition: box-shadow 160ms ease;
+}
+.persona-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.persona-avatar:is(:hover, :focus-visible) > span { box-shadow: 0 0 0 1.5px currentColor; }
+.persona-avatars button:focus-visible { outline: none; }
+.persona-avatars-more { font-size: var(--small, 13px); opacity: .7; }
+.persona-avatars-more:is(:hover, :focus-visible) { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: none) {
+  .persona-avatars-name { display: none; }
+  /* A thumb needs a larger target than the picture shows. */
+  .persona-avatars button::after { content: ''; position: absolute; inset: -10px 0; }
+}

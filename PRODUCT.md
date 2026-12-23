@@ -46,9 +46,10 @@ bars, menus, panels, dialogs and the viewer, beneath their words. A tile has onl
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
-claim someone else's profile. The header then names the
-other profile beside this one, and a press there, a swipe over the profile
-card or a dot on it goes to it as a whole: the card stays and takes the shape
+claim someone else's profile. The header names only the profile on show. The
+profile card shows the others as small pictures after "Also", three at most;
+the rest are on its back. A press on one, or a swipe over the card, goes to
+that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in.
 Studio's Preview does the same without leaving Preview. It shows the maker's own

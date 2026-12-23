@@ -4,7 +4,8 @@ import { useProfileIdentity } from '../../profile/identity/state/useProfileIdent
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack }
   from '../../profile/ProfileCardContent.jsx';
-import PersonaSwipe, { PersonaDots } from '../../profile/linkedProfiles/PersonaSwipe.jsx';
+import PersonaAvatars from '../../profile/linkedProfiles/PersonaAvatars.jsx';
+import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
 import CardContours from '../../profile/CardContours.jsx';
 import FounderMark from '../../profile/founder/FounderMark.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
@@ -142,10 +143,10 @@ export default function CompositionProfileCard({ address, identityPresentation, 
       : tile === 'elsewhere' ? <ElsewhereContent model={model} links={interactive} />
         : linked ? <PersonaSwipe personas={linked.personas} onVisit={linked.visit}>{card}</PersonaSwipe> : card}
     {/* One line along the bottom, on both sides of the card: whose mark it
-        carries, the maker's profiles and the way to the back. */}
+        carries, the maker's other profiles and the way to the back. */}
     {tile === 'profile' && <footer className="profile-card-foot">
       {founder && showsFounderMark(layout) && <FounderMark title={founder.title} />}
-      {linked && <PersonaDots personas={linked.personas} address={linked.personas[0]} onVisit={linked.visit} />}
+      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={turn} />}
       {/* A preview sits inside a button, and the editor draws its own; neither shows this one. */}
       {back && interactive && !editing && <button type="button" className="profile-card-turn" onClick={turn}
         aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>

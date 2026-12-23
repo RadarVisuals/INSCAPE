@@ -1,27 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePersona } from './usePersona.js';
 import './personaSwipe.css';
 
 const SWIPE_DISTANCE = 56;
 // A quick flick goes to the other profile too, even when it travels less far.
 const FLICK_DISTANCE = 16;
 const FLICK_SPEED = 0.45; // px per ms
-
-function PersonaDot({ address, current, onSelect }) {
-  const { name } = usePersona(address);
-  return <button type="button" className="persona-dot" aria-current={current || undefined}
-    aria-label={current ? `${name}, shown now` : `Go to ${name}`} title={name}
-    onClick={current ? undefined : onSelect} />;
-}
-
-// One dot for each of the maker's linked profiles, always in the same order,
-// so the lit dot moves when the page does.
-export function PersonaDots({ personas, address, onVisit }) {
-  return <nav className="persona-dots" aria-label="This maker's profiles">
-    {[...personas].sort().map(persona => <PersonaDot key={persona} address={persona}
-      current={persona === address} onSelect={() => onVisit(persona)} />)}
-  </nav>;
-}
 
 // The profile tile of a maker with linked profiles: swipe it sideways, or use
 // the arrow keys, to go to the same person's other profile. The whole page

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { linkedProfilesRepository } from './linkedProfilesRepository.js';
-import { confirmedLinksOf, rememberConfirmedLinks } from './confirmedLinks.js';
+import { confirmedLinksOf, rememberConfirmedLinks, swipeOrder } from './confirmedLinks.js';
 
 // The confirmed personas of the profile a visitor is looking at, and how to
 // open one of them. A published page provides it, and Studio's Preview, which
@@ -30,9 +30,9 @@ export function LinkedProfilesProvider({ address, onVisit, children }) {
   return <LinkedProfiles.Provider value={value}>{children}</LinkedProfiles.Provider>;
 }
 
-// The personas in swipe order: this profile first, then its confirmed links.
+// The personas in swipe order, this profile first.
 export function useLinkedPersonas(address) {
   const context = useContext(LinkedProfiles);
   if (!context || context.address !== normalizeProfileAddress(address)) return null;
-  return { personas: [context.address, ...context.links], visit: context.onVisit };
+  return { personas: swipeOrder(context.address, context.links), visit: context.onVisit };
 }

@@ -9,18 +9,6 @@
   transition: translate 220ms cubic-bezier(.2, .8, .2, 1);
 }
 .persona-swipe[data-dragging] .persona-swipe-card { transition: none; }
-.persona-dots { display: flex; pointer-events: none; }
-.persona-dot {
-  display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0; border: 0;
-  background: none; cursor: pointer; pointer-events: auto;
-}
-.persona-dot::before {
-  content: ''; width: 6px; height: 6px; border-radius: 999px;
-  background: var(--ink, currentColor); opacity: .4; transition: opacity 160ms ease;
-}
-.persona-dot[aria-current]::before { width: 16px; opacity: .95; }
-.persona-dot:hover::before { opacity: .7; }
-.persona-dot:focus-visible { outline: 1px solid var(--ink, currentColor); border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) {
   .persona-swipe-card { transition: none; }
 }

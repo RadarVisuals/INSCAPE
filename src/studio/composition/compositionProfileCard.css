@@ -40,12 +40,14 @@
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%;
 }
 .composition-profile-card .visitor-portrait > svg { width: 30%; height: auto; stroke-width: 1; }
-/* The words stop above the line along the bottom (.profile-card-foot). */
+/* The words stop above the line along the bottom (.profile-card-foot): a
+   border, because words may still run into padding. */
 .composition-profile-card .visitor-copy {
   min-width: 0;
   max-width: 620px;
   max-height: 100%;
-  padding: var(--pad) var(--pad) var(--foot);
+  padding: var(--pad) var(--pad) 0;
+  border-bottom: var(--foot) solid transparent;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -211,10 +213,18 @@
   position: absolute; z-index: 3; inset: auto calc(var(--pad) - 6px) var(--foot-gap) var(--pad);
   display: flex; align-items: center; height: 24px; pointer-events: none;
 }
-.profile-card-foot > .inscape-founder { margin-right: auto; font-size: var(--small); }
-.profile-card-foot > :nth-child(1 of .persona-dots, .profile-card-turn) { margin-left: auto; }
+.profile-card-foot > .inscape-founder { flex: none; margin-right: auto; font-size: var(--small); }
+.profile-card-foot > :nth-child(1 of .persona-avatars, .profile-card-turn) { margin-left: auto; }
+.profile-card-foot > .persona-avatars { padding-left: 16px; color: var(--ink); }
+/* A narrow card keeps the pictures and leaves out the word beside them.
+   Several lie partly over each other, and the seal stands without its word. */
+@container (max-width: 279px) {
+  .profile-card-foot .persona-avatars-label { display: none; }
+  .profile-card-foot .persona-avatar + .persona-avatar { margin-left: -10px; }
+  .profile-card-foot:has(.persona-avatar + .persona-avatar) .inscape-founder-label { display: none; }
+}
 .composition-profile-card .profile-card-turn {
-  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
   border: 0; border-radius: 50%; background: none; color: color-mix(in srgb, var(--ink) 60%, transparent);
   cursor: pointer; pointer-events: auto; transition: color 160ms ease, background-color 160ms ease;
 }
@@ -224,7 +234,7 @@
 .composition-profile-card .profile-card-turn svg { width: 16px; height: 16px; }
 .composition-profile-card .visitor-card-back {
   position: relative; display: flex; flex-direction: column; gap: 14px;
-  height: 100%; padding: var(--pad) var(--pad) var(--foot); overflow: auto; scrollbar-width: none;
+  height: 100%; padding: var(--pad) var(--pad) 0; border-bottom: var(--foot) solid transparent; overflow: auto; scrollbar-width: none;
 }
 /* In the middle while it fits; a longer back scrolls from its first line. */
 .composition-profile-card .visitor-card-back > :first-child { margin-top: auto; }
@@ -236,6 +246,9 @@
   margin: 0; padding: 0; list-style: none; font-size: var(--text); line-height: 1.5;
 }
 .composition-profile-card .visitor-card-back li + li { margin-top: .35em; }
+/* A longer list runs on beside itself, so more of it shows at once. */
+.composition-profile-card .visitor-card-back ul:has(> :nth-child(4)) { display: flex; flex-wrap: wrap; gap: .35em 1.6em; }
+.composition-profile-card .visitor-card-back ul:has(> :nth-child(4)) li { margin: 0; }
 .composition-profile-card .visitor-card-back-empty { max-width: 28ch; color: color-mix(in srgb, var(--ink) 55%, transparent); }
 .composition-profile-card .visitor-card-back :is(li > *, p a) {
   display: inline-flex; align-items: center; gap: .55em; color: var(--ink); text-decoration: none; pointer-events: auto;
