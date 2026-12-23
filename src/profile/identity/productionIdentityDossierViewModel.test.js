@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createProfileContractFacts, errorContractFact, resolvedContractFact } from './domain/profileContractFacts.js';
 import { normalizeLsp3Identity } from './domain/profileIdentity.js';
+import { emptyBrand } from './domain/profileBrand.js';
 import { createProductionIdentityDossierViewModel } from './productionIdentityDossierViewModel.js';
 
 const ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
@@ -36,6 +37,17 @@ test('INSCAPE founder designation is bound to its mainnet profile, never authore
     });
     assert.equal(model.designation?.label || null, expected);
   }
+});
+
+test('an own logo and wordmark show for a founder only; the typed name shows for every maker', () => {
+  const mark = { url: 'https://example.com/mark.png', width: 64, height: 64 };
+  const brand = { ...emptyBrand(), displayName: 'Maker', logo: mark, wordmark: mark };
+  const brandOf = address => createProductionIdentityDossierViewModel({
+    identity: normalizeLsp3Identity(address, { name: 'maker' }),
+    identityPresentation: { ...createIdentityPresentation(), brand },
+  }).brand;
+  assert.deepEqual(brandOf('0x001048331cd14cef40dd5da644a738e7324fe691'), brand);
+  assert.deepEqual(brandOf(ADDRESS), { ...brand, logo: null, wordmark: null });
 });
 
 test('projects authoritative identity, canonical URLs, exact counts, and no social verification claim', () => {

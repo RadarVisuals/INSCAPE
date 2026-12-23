@@ -20,8 +20,11 @@ const FOUNDER = Object.freeze({ label: 'Founder', title: 'INSCAPE founder' });
 // sets it: nothing a maker writes or uploads can.
 export const inscapeDesignation = address => INSCAPE_FOUNDER_PROFILES.has(normalizeProfileAddress(address)) ? FOUNDER : null;
 
-// Whether a maker's pages leave Inscape's name off. Premium comes here once it exists.
-export const hidesInscape = address => Boolean(inscapeDesignation(address));
+// Whether a maker's pages carry only their own branding: their logo and
+// wordmark, and no Inscape name. Premium comes here once it exists.
+export const hasOwnBranding = address => Boolean(inscapeDesignation(address));
+// A logo and wordmark saved without that right stay saved, but don't show.
+const shownBrand = (address, brand) => hasOwnBranding(address) ? brand : { ...brand, logo: null, wordmark: null };
 
 function selectUrlCandidate(candidates, minimumWidth = 0) {
   const urls = (Array.isArray(candidates) ? candidates : [])
@@ -135,7 +138,7 @@ export function createProductionIdentityDossierViewModel({
     designation: resolved(contractFacts?.chain) && contractFacts.chain.value === LUKSO_CHAIN_ID
       ? inscapeDesignation(address) : null,
     card: resolveIdentityCard(presentation),
-    brand: isValidBrand(presentation.brand) ? presentation.brand : null,
+    brand: isValidBrand(presentation.brand) ? shownBrand(address, presentation.brand) : null,
     cardConfigured: Object.hasOwn(presentation, 'card'),
     officialProfile: Object.freeze({
       name: officialName || shortProfileAddress(address),
