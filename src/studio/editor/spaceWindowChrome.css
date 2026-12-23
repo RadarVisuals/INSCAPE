@@ -23,7 +23,7 @@
   max-width: max(0px, calc(var(--toolbar-right) - var(--toolbar-left)));
   flex-wrap: wrap;
   /* Percentages follow the actual toolbar, including touch targets and crop controls. */
-  translate: clamp(calc(var(--toolbar-left) - var(--toolbar-screen-x)), 0px, calc(var(--toolbar-right) - var(--toolbar-screen-x) - 100%)) 0;
+  translate: round(clamp(calc(var(--toolbar-left) - var(--toolbar-screen-x)), 0px, calc(var(--toolbar-right) - var(--toolbar-screen-x) - 100%)), var(--device-pixel)) 0;
 }
 .editor-object-toolbar-label {
   display: inline-flex; align-items: center; flex-shrink: 0; gap: 4px;

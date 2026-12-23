@@ -11,10 +11,10 @@ function cardStyle(item) {
   return { '--card-aspect': width / height };
 }
 
-// A Gallery card only shows its scape: View, and About when there is text.
-export default function CompositionOverviewCard({ item, selected, visible, onOpen, revealed, onReveal }) {
+// A Gallery card only shows its scape and its name: a click anywhere opens it.
+// The scape's own page tells what it is about.
+export default function CompositionOverviewCard({ item, selected, visible, onOpen }) {
   const host = useRef(null);
-  const [information, setInformation] = useState(false);
   const [recoveryHost, setRecoveryHost] = useState(null);
   const preparationStatus = useCallback((node, status, retry, title) => recoveryHost && createPortal(
     <span className="composition-overview-artwork-status" role="status" data-artwork-loading={status === 'loading' || undefined}
@@ -25,34 +25,13 @@ export default function CompositionOverviewCard({ item, selected, visible, onOpe
         retry();
       }}>Retry artwork</button></>}
     </span>, recoveryHost), [recoveryHost]);
-  const hideInformation = event => {
-    if (event.pointerType === 'mouse' && !host.current.matches(':has(:focus-visible)')) setInformation(false);
-  };
-  const open = event => {
-    if (event.nativeEvent.pointerType === 'touch' && !revealed) {
-      onReveal();
-      return;
-    }
-    onOpen(item.id, event.currentTarget);
-  };
-  return <article className="composition-overview-card" ref={host} data-revealed={revealed || undefined} data-card-id={item.id}
-    style={cardStyle(item)} onPointerLeave={hideInformation}
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setInformation(false); }}>
+  return <article className="composition-overview-card" ref={host} data-card-id={item.id}
+    style={cardStyle(item)}>
     {visible && <ArtworkPreparation.Provider value={preparationStatus}>
       <CompositionOverviewPreview model={item.model} name={item.name} thumbnail crop={item.thumbnailCrop} />
     </ArtworkPreparation.Provider>}
     <button type="button" className="composition-overview-card-open" data-space-id={item.id} data-previewed={selected}
-      onClick={open} aria-label={`Open ${item.name}`} />
-    <div className="composition-overview-card-reveal">
-      <span className="composition-overview-card-title">{item.name}</span>
-      <div className="composition-overview-card-actions">
-        <button type="button" className="composition-overview-card-view"
-          onClick={event => onOpen(item.id, event.currentTarget)}>View</button>
-        {item.introduction && <button type="button" aria-expanded={information} onClick={() => setInformation(!information)}
-          aria-label={`About ${item.name}`}>About</button>}
-      </div>
-      {information && item.introduction && <div className="composition-overview-card-information"><p>{item.introduction}</p></div>}
-    </div>
+      onClick={event => onOpen(item.id, event.currentTarget)} aria-label={`Open ${item.name}`} />
     <div className="composition-overview-artwork-recovery" ref={setRecoveryHost} />
     <p className="composition-overview-card-caption" aria-hidden="true">{item.name}</p>
   </article>;

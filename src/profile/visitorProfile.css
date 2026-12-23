@@ -111,8 +111,7 @@
 .visitor-menu { position: relative; }
 .visitor-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .visitor-signature, .visitor-breadcrumb, .visitor-tools { display: flex; align-items: center; min-width: 0; }
-.visitor-signature { gap: 32px; }
-.visitor-signature .strip-name { max-width: 190px; }
+.visitor-navigation .strip-name { max-width: 190px; }
 .visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 400; }
 .visitor-breadcrumb > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .visitor-avatar, .visitor-account-avatar { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; overflow: hidden; background: var(--spread-panel, var(--interface-panel)); }
@@ -270,8 +269,7 @@
 }
 @media (max-width: 800px) {
   .visitor-navigation { gap: 20px; }
-  .visitor-signature { gap: 20px; }
-  .visitor-signature .strip-name { max-width: 128px; }
+  .visitor-navigation .strip-name { max-width: 128px; }
   .visitor-tabs { gap: 14px; }
 }
 @media (max-width: 700px) {

@@ -29,8 +29,10 @@ test('owner entry opens local drafts without restoring published scapes automati
   assert.doesNotMatch(appSource, /GridWalkerCanvas|KeeperDock|residentHandoff|keeperReactions|selectResidentActorVisible/u);
 });
 
-test('publication preparation remains explicit and CID verification is snapshot-bound', () => {
-  assert.match(publicationSource, /if \(step === 1\) return 'Prepare';/u);
+test('publishing starts with a press, the transaction has its own, and CID verification is snapshot-bound', () => {
+  assert.match(publicationSource, /if \(step === 1\) return startLabel;/u);
+  assert.match(publicationSource, /if \(step === 3\) return 'Confirm in wallet';/u);
+  assert.equal(publicationSource.match(/[^.]\bpublish\(\)/gu), null, 'nothing calls the transaction but its button');
   assert.match(publicationSource, /cidRef\.current = uploaded\.cid;[\s\S]*publication\.verifyCid\(snapshot, cidRef\.current/u);
   assert.match(publicationSource, /publication\.publish\(\)/u);
   assert.match(publicationSource, /What becomes public\?/u);

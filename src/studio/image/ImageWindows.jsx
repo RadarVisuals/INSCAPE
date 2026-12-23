@@ -1,4 +1,4 @@
-import { lazy, Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ZoomIn, Shrink, Expand, Ruler, X } from 'lucide-react';
 import ImageWindow from './ImageWindow.jsx';
 import ImageArtwork, { paintedArtworkMedia } from './ImageArtwork.jsx';
@@ -14,6 +14,7 @@ import { saveImageModule, prepareImageResize, duplicateImageModule } from './ima
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { useSpaceActions, useSpaceView, useSpaceInspectionAction, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
+import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
 import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
@@ -26,17 +27,16 @@ import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { compositionMemberAnchor } from '../composition/editorCellGeometry.js';
 import './imageModule.css';
 
-const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 
-const ImageInstance = memo(function ImageInstance({ record, index, store, profileAddress, library, registerTarget, initialPresentation, onPresentationChange, onActivate, suspended, viewport, reducedMotion, canDuplicate, onDuplicated, focusOnMount = false, initiallyOpenId, savedLayout }) {
+const ImageInstance = memo(function ImageInstance({ record, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, onActivate, suspended, viewport, reducedMotion, canDuplicate, onDuplicated, focusOnMount = false, initiallyOpenId, savedLayout }) {
   const [presentation, setPresentation] = useState(() => ({ ...(initialPresentation || createImagePresentation(record.id, index)), ...(initiallyOpenId === record.id ? { open: true } : {}) }));
   useArtworkOpener(record.id, () => setPresentation(current => ({ ...current, open: true })));
   useClosedArtworkLayout(presentation, setPresentation, savedLayout?.imageModules?.find(item => item.id === record.id));
   const [frame, setFrame] = useState(null), [inspect, setInspect] = useState(false), [failure, setFailure] = useState(null);
   const error = failure?.message || '';
   const setError = useCallback((message, surface = 'actions') => setFailure(message ? { message, surface } : null), []);
-  const [replacement, setReplacement] = useState(null);
-  const replacementRef = useRef(null), replacementTarget = useRef(null);
+  const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
+  const replacement = choice?.imageId === record.id ? choice : null;
   const [recoveryHost, setRecoveryHost] = useState(null);
   const [inspectionRecoveryHost, setInspectionRecoveryHost] = useState(null);
   useLayoutEffect(() => {
@@ -102,8 +102,12 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   useEffect(() => { imageRequest.current += 1; }, [inactive, artwork?.id, editable]);
   const replacementActive = Boolean(replacement && replacement.expected === record && replacement.artworkId === artwork?.id
     && editable && !inactive && !framing && !inspect && activeTarget === record.id);
-  replacementRef.current = replacementActive ? replacement : null;
-  useEffect(() => { if (replacement && !replacementActive) setReplacement(null); }, [replacement, replacementActive]);
+  // Another selection or any change to this image ends the choice, so a work
+  // never lands somewhere else.
+  useEffect(() => { if (replacement && !replacementActive) choices.end(replacement); }, [choices, replacement, replacementActive]);
+  const ownChoice = useRef(null);
+  ownChoice.current = replacement;
+  useEffect(() => () => { if (ownChoice.current) choices.end(ownChoice.current); }, [choices]);
   useEffect(() => { onPresentationChange?.(record.id, presentation); }, [record.id, presentation, onPresentationChange]);
   useEffect(() => () => onPresentationChange?.(record.id, null), [record.id, onPresentationChange]);
   const layout = useCallback(({ left, top }) => setPresentation(current => current.position.left === left && current.position.top === top ? current : { ...current, position: { left, top } }), []);
@@ -222,26 +226,21 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     registerTarget(record.id, { get node() { return source.current; }, label: 'Use image', placeAsset: acceptImage });
     return () => registerTarget(record.id, null);
   }, [editable, presentation.open, registerTarget, record.id, acceptImage, inspect, artwork]);
-  const closeReplacement = () => {
-    const trigger = replacementRef.current?.trigger;
-    replacementRef.current = null; setReplacement(null);
-    requestAnimationFrame(() => (trigger?.isConnected ? trigger : source.current)?.focus({ preventScroll: true }));
+  const openReplacement = () => {
+    if (!editable || inactive || inspect) return;
+    const request = { label: artwork ? 'Choose a work to replace this image' : 'Choose a work for this image',
+      imageId: record.id, expected: record, artworkId: artwork?.id,
+      captureTarget: () => ({
+        async placeAsset(input, dimensions) {
+          const current = () => choices.getSnapshot() === request && live.current && latest.current === request.expected;
+          const saved = await acceptImage(input, dimensions, current);
+          if (saved) requestAnimationFrame(() => source.current?.focus({ preventScroll: true }));
+          return saved;
+        },
+      }) };
+    choices.begin(request);
   };
-  const openReplacement = event => {
-    if (!library || !editable || inactive || inspect) return;
-    const request = { expected: record, artworkId: artwork?.id, trigger: event.currentTarget };
-    replacementRef.current = request; setReplacement(request);
-    replacementTarget.current = { captureTarget: () => ({
-      async placeAsset(input, dimensions) {
-        const current = () => replacementRef.current === request && live.current && latest.current === request.expected;
-        if (!current()) return false;
-        const saved = await acceptImage(input, dimensions, current);
-        if (saved) closeReplacement();
-        return saved;
-      },
-    }) };
-  };
-  const replacementButton = (compact = false) => library && <button type="button"
+  const replacementButton = (compact = false) => choices && <button type="button"
     className={compact ? 'editor-object-toolbar-button' : 'workflow-tactile-control'}
     disabled={!editable || inspect} onClick={openReplacement}>{artwork ? 'Replace image' : 'Choose image'}</button>;
   const frameButton = className => <FrameButton className={className} disabled={!artwork}
@@ -372,9 +371,6 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
         onPointerEnter={prepareInspection} onFocus={prepareInspection} onPointerLeave={releaseInspection} onBlur={releaseInspection}><ZoomIn size={14} /></button>}
       </>}
     </ImageWindow>}
-    {replacementActive && <Suspense fallback={<p role="status">Opening Library…</p>}><LibraryPicker library={library}
-      label="Choose replacement image" placementScope={replacement}
-      placementTargetRef={replacementTarget} onClose={closeReplacement} /></Suspense>}
     {error && activeTarget !== record.id && <button type="button" className="workflow-tactile-control studio__notice" role="alert" onClick={() => onActivate?.(record.id)}>{error}</button>}
     {inspect && artwork && !inactive && <ImageLift source={source.current} entry={liftEntry} reducedMotion={reducedMotion} onClose={() => setInspect(false)}
       status={<span ref={setInspectionRecoveryHost} />} />}

@@ -5,6 +5,10 @@ export const slideOf = (cell, id) => (cell.slides || []).findIndex(slide => slid
 export const slideCount = cell => 1 + (cell.slides?.length || 0);
 export const slideKey = cell => cell.swipeLink || cell.id;
 export const slideIndex = (cell, positions) => Math.min(positions[slideKey(cell)] || 0, slideCount(cell) - 1);
+// Whether a work in this cell is on screen: on the slide showing now, and not
+// painted by the cell itself as one of its strips.
+export const memberShows = (cell, id, positions) => slideOf(cell, id) === slideIndex(cell, positions)
+  && !(cell.strips && id.startsWith('image:'));
 // Whether the slide showing already holds work; a work dropped there then opens a new slide.
 export const showingPageHolds = (cell, positions) => cell.members.some(id => slideOf(cell, id) === slideIndex(cell, positions));
 // Unit offset of the incoming slide when advancing in the authored direction.

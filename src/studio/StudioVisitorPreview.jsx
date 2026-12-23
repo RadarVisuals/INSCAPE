@@ -46,7 +46,7 @@ function OtherPageNote({ address }) {
 // "View as visitor" for the landing: the Profile page as published (with its
 // publication), or as it will look once this device's draft is published. A
 // swipe to the maker's other profile shows that page here too.
-export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Scapes', onClose }) {
+export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Profile', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const ownAddress = snapshot.profileAddress;
   const [address, visit] = usePreviewedProfile(ownAddress);

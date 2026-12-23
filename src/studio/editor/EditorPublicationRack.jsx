@@ -1,5 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
 import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
@@ -34,19 +33,20 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     if (document.profile.address !== props.profileAddress) throw new Error('This publication belongs to a different profile.');
     return buildGalleryRemoval(document, ids, exportedAt);
   }, [document, ids, props.profileAddress]);
-  return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}>
+  return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}
+    startLabel="Remove from Gallery">
     {() => <section className="studio-window-section">
       <p className="studio-window-lead">{entries.length === 1 ? 'This scape leaves your Gallery.'
         : `These ${entries.length} scapes leave your Gallery together.`}</p>
       <ul aria-label="Selected scapes" className="publish-list">{entries.map(entry =>
-        <li key={entry.id}><span className="publish-name">{entry.name}</span><span className="publish-state">Leaves Gallery</span></li>)}</ul>
+        <li key={entry.id}><span className="publish-name">{entry.name}</span></li>)}</ul>
       <p className="studio-window-hint">The drafts stay on this device. You can delete them separately.</p>
     </section>}
   </PublicationDelivery>;
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, initialSelectedIds,
+  preparationError, store, initialSelectedIds, renderPicture,
   readLatest = address => publishedProfileResolutionStore.repository.resolve(address), ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
@@ -116,7 +116,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
+  const nothingChosen = store && !baseline.error && !recordState.error && !publishShared && !selectedChanges.length;
+  const emptyNote = !nothingChosen ? null
+    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
+  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
+    startLabel={startLabel} emptyNote={emptyNote}
     verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
       {store && replacementAvailable && <section className="studio-window-section publish-warning">
@@ -130,7 +135,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
       {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
-        selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} />}
+        selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} renderPicture={renderPicture} />}
       <details className="publish-explainer"><summary>What becomes public?</summary>
         <p>Public: the images, text and shapes you marked public, how your scapes are laid out, your Keeper and your profile details.</p>
         <p>Private: private layers, how you sort your Library, your activity and your settings.</p>
@@ -140,72 +145,64 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   </PublicationDelivery>;
 }
 
-const SCAPE_STATE = { first: 'New', changed: 'Changed', published: 'Up to date' };
+// What this publication holds, in the words of its button.
+function publishLabel(chosen, publishShared) {
+  if (chosen.length === 1) return `Publish ${chosen[0].name}`;
+  if (chosen.length > 1) return `Publish ${chosen.length} scapes`;
+  return publishShared ? 'Publish profile details' : 'Publish';
+}
 
-// The scapes to publish. Only changed ones can be picked; profile details and
-// Keeper belong to every scape, so they go along on their own when changed.
-function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, publishShared, disabled, onChoose }) {
+function changeNote(item, goesAlong) {
+  if (goesAlong) return 'Placed on a page you publish, so it goes along, also to your Gallery';
+  return item.first ? 'Not online yet' : 'Changed since you last published';
+}
+
+// The scapes that changed, each with its picture; what is online already takes
+// one line. Profile details and Keeper belong to every scape, so they go along
+// on their own when changed.
+function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, publishShared, disabled, onChoose, renderPicture }) {
   const changed = changes.filter(item => item.changed);
-  const chosen = changes.filter(item => selectedChanges.includes(item.id)).map(item => item.name);
-  const summary = chosen.length ? `Publishing ${chosen.join(', ')}${publishShared ? ' and your profile details' : ''}.`
-    : publishShared ? 'Publishing your profile details.' : 'Pick at least one scape.';
-  const along = changes.filter(item => item.changed && alongIds.includes(item.id));
-  const alongNames = along.map(item => `“${item.name}”`).join(', ');
+  const online = changes.filter(item => !item.changed).map(item => item.name);
   return <section className="studio-window-section">
-    <header className="publish-heading">
-      <h3>Scapes</h3>
-      {changed.length > 1 && <button type="button" className="studio-window-link" disabled={disabled}
-        onClick={() => onChoose(changed.map(item => item.id))}>Select all changes</button>}
-    </header>
-    <fieldset className="publish-list" aria-label="Scapes to publish" disabled={disabled}>
-      {changes.map(item => {
-        const state = item.first ? 'first' : item.changed ? 'changed' : 'published';
-        const goesAlong = along.includes(item);
-        return <div className="publish-item" role="group" aria-label={item.name} key={item.id}>
+    {changed.length > 0 && <fieldset className="publish-works" aria-label="Scapes to publish" disabled={disabled}
+      data-single={changed.length === 1 || undefined}>
+      {changed.map(item => {
+        const goesAlong = alongIds.includes(item.id);
+        const chosen = selectedChanges.includes(item.id);
+        return <div className="publish-work" role="group" aria-label={item.name} key={item.id}>
           <label>
-            <input type="checkbox" checked={selectedChanges.includes(item.id)} disabled={!item.changed || goesAlong}
+            <span className="publish-picture" aria-hidden="true">{renderPicture?.(item.id)}</span>
+            <input type="checkbox" checked={chosen} disabled={goesAlong}
               onChange={event => onChoose(event.target.checked
                 ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />
-            <span className="publish-name">{item.name}</span>
-            <span className="publish-state" data-state={state}>{SCAPE_STATE[state]}{goesAlong && ' · goes along'}</span>
+            <span className="publish-work-text">
+              <span className="publish-name">{item.name}</span>
+              <small>{changeNote(item, goesAlong)}</small>
+            </span>
           </label>
           {/* A selected scape's problem shows once, in the message below. */}
-          {item.error && !selectedChanges.includes(item.id) && <small>{item.error}</small>}
+          {item.error && !chosen && <small className="publish-problem">{item.error}</small>}
         </div>;
       })}
-      <div className="publish-item publish-shared">
-        <span className="publish-name">Profile details and Keeper</span>
-        <span className="publish-state" data-state={publishShared ? 'changed' : 'published'}>
-          {publishShared ? 'Goes along' : 'Up to date'}</span>
-      </div>
-    </fieldset>
-    <p role="status" className="studio-window-hint">{summary}</p>
-    {along.length > 0 && <p className="studio-window-hint">{alongNames} {along.length === 1 ? 'is' : 'are'} placed
-      on a page you are publishing, so {along.length === 1 ? 'it is' : 'they are'} published in the same transaction, also in your Gallery.</p>}
+    </fieldset>}
+    {publishShared && <p>Your profile details and Keeper go along.</p>}
+    {online.length > 0 && <p>Already online: {online.join(', ')}.</p>}
   </section>;
 }
 
-const STEPS = [
-  { title: 'Prepare', note: 'Inscape saves your work and puts it together.' },
-  { title: 'Upload', note: 'Your wallet asks for a signature. This is not a transaction.' },
-  { title: 'Confirm', note: 'Your wallet asks you to confirm a transaction on LUKSO.' },
-];
+const STEP_COUNT = 3;
 
-function PublishSteps({ current }) {
-  return <ol className="publish-steps" aria-label="Steps">
-    {STEPS.map((step, index) => {
-      const number = index + 1;
-      const state = number < current ? 'done' : number === current ? 'current' : 'next';
-      return <li key={step.title} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
-        <span className="publish-step-mark" aria-hidden="true">{state === 'done' ? <Check /> : number}</span>
-        <span><strong>{step.title}</strong><small>{step.note}</small></span>
-      </li>;
-    })}
-  </ol>;
+// How far the publication is: prepared, uploaded, confirmed. The words beside
+// it say what is happening now.
+function PublishProgress({ done }) {
+  return <div className="publish-progress" role="progressbar" aria-label="Publishing"
+    aria-valuemin={0} aria-valuemax={STEP_COUNT} aria-valuenow={done}>
+    <span style={{ width: `${100 * done / STEP_COUNT}%` }} />
+  </div>;
 }
 
 function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -249,6 +246,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const uploadControllerRef = useRef(null);
   const mounted = useRef(false);
   const publishing = useRef(false);
+  const uploadNext = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; uploadControllerRef.current?.abort(); };
@@ -277,7 +275,8 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       cidRef.current = '';
       publication.invalidate('A new snapshot was prepared; verify its CID before publication.');
       setOperationPhase('PREPARED');
-      setMessage('Prepared. Next, upload it.');
+      setMessage('Prepared.');
+      uploadNext.current = true;
     } catch (error) {
       const nextMessage = error?.message || 'This could not be prepared. Try again.';
       setMessage(nextMessage);
@@ -330,6 +329,14 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     }
   }, [publication, snapshot, stale]);
 
+  // Preparing touches nothing outside this device, so the same press goes on to
+  // the upload. The transaction always waits for a press of its own.
+  useEffect(() => {
+    if (!uploadNext.current || !snapshot) return;
+    uploadNext.current = false;
+    uploadSnapshot();
+  }, [snapshot, uploadSnapshot]);
+
   const publish = useCallback(async () => {
     if (publishing.current || uploadControllerRef.current) return;
     publishing.current = true;
@@ -374,7 +381,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const step = published ? 4 : !snapshot || stale ? 1
     : verifiedReady || publication.transactionHash || ['BASELINE', 'WALLET'].includes(operationPhase) ? 3 : 2;
   const buttonLabel = publishButtonLabel({ operationPhase, publicationStatus: publication.status, published,
-    galleryRemoval, step, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
+    galleryRemoval, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
   const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication below first.'
@@ -394,15 +401,16 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     }}>
     <div className="studio-window-body">
     {children(busy || operationPhase === 'PUBLISHED')}
-    {draftState.error && <p role="alert">{draftState.error}</p>}
+    {draftState.error && (emptyNote ? <p role="status">{emptyNote}</p> : <p role="alert">{draftState.error}</p>)}
     {!busy && recovery.blocked && <PublicationRecovery recovery={recovery} publication={publication}
       onSettled={nextMessage => { setOperationPhase(null); setMessage(nextMessage); }} onPublished={onPublished} />}
     <section className="studio-window-section">
-      <PublishSteps current={step} />
+      {(busy || step > 1) && <PublishProgress done={step - 1} />}
       {statusMessage && <p role="status" className="publish-status">{statusMessage}</p>}
       <p className="studio-window-hint">{galleryRemoval
         ? 'Earlier versions can stay findable online, even after they leave your Gallery.'
-        : 'Once uploaded, this version stays public, also after you change it later.'}</p>
+        : 'Once uploaded, this version stays public, also after you change it later.'}
+        {step === 1 && ' Your wallet asks twice: once to upload, once to confirm.'}</p>
     </section>
     {showSupport && <details className="publish-support"><summary>Get help with this problem</summary><AlphaSupportPanel compact
         code={supportIssue?.code || publication.supportCode || ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST}
@@ -422,7 +430,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
 }
 
 // The main button names the step it takes, or what it is waiting for.
-function publishButtonLabel({ operationPhase, publicationStatus, published, galleryRemoval, step, rejectedSnapshot, uploaded, supportCode }) {
+function publishButtonLabel({ operationPhase, publicationStatus, published, galleryRemoval, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
   const waiting = {
     BASELINE: 'Checking Gallery…',
     PREPARING: 'Preparing…',
@@ -438,7 +446,7 @@ function publishButtonLabel({ operationPhase, publicationStatus, published, gall
     return 'Confirm in your wallet…';
   }
   if (published) return galleryRemoval ? 'Removed' : 'Published';
-  if (step === 1) return 'Prepare';
+  if (step === 1) return startLabel;
   if (rejectedSnapshot) return 'This cannot be published';
   if (step === 3) return 'Confirm in wallet';
   if (uploaded) return 'Check upload again';

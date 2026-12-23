@@ -21,7 +21,7 @@
 .text-module-content > .text-document:not(.text-document--compact), .text-module-content .text-editor-page:not(.text-document--compact) { padding-bottom: var(--text-viewport-bottom-padding, var(--text-automatic-padding)); }
 .text-module-scroll, .text-windows :is(.text-settings, textarea) { scrollbar-width: none; }
 :is(.text-module-scroll, .text-windows :is(.text-settings, textarea))::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.text-module-scroll:focus-visible { outline: 1px solid var(--workflow-border); outline-offset: -1px; }
+.text-module-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .text-module-body :is(button, input, select, textarea) { font: var(--workflow-type-control); color: inherit; background: var(--workflow-panel); border: 1px solid var(--workflow-border); border-radius: 0; min-height: 30px; padding: 5px 8px; max-width: 100%; }
 .text-windows button { cursor: pointer; }
 .text-windows button:disabled { opacity: .5; cursor: default; }
@@ -76,6 +76,8 @@
 .text-windows[data-in-cell] .text-window:not([data-window-active])[data-window-chrome] > .studio__detached-window-titlebar { opacity: 0; pointer-events: none; }
 .text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
 .text-window[data-window-active] > .text-window-bounds { opacity: 1; }
+/* The caret at the start of a line stands exactly on the side of the box, so writing hides the sides. */
+.text-window:has(.text-editor-content:focus) > .text-window-bounds { border-inline-color: transparent; }
 /* Text owns this selection finish; the shared window keeps all resize hit areas. */
 .text-window > .studio__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
 .text-window > .studio__detached-window-resize:focus-visible::after { background: var(--editor-accent); outline: 2px solid var(--workflow-panel); outline-offset: 1px; }

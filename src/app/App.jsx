@@ -1,6 +1,5 @@
 // src/app/App.jsx
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { focusQuietly } from './focus/quietFocus.js';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
@@ -115,9 +114,7 @@ function App() {
       && !document.activeElement.closest('[inert]')) return;
     const focusTarget = [...node.querySelectorAll('[data-published-focus-fallback], .visitor-grid-world, .workspace-header .workspace-brand')]
       .find((target) => !target.closest('[inert]') && target.getClientRects().length && !target.disabled);
-    // Focus moves for keyboard and screen-reader users, without drawing a ring
-    // around the brand on every load.
-    focusQuietly(focusTarget || node);
+    (focusTarget || node).focus({ preventScroll: true });
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
 
   const ownerDestinations = connectedProfileAddress ? {
