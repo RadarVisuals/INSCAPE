@@ -217,7 +217,7 @@ summary.work-information-source { cursor: pointer; }
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
 .camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
-.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
   min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
   background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
@@ -225,11 +225,17 @@ summary.work-information-source { cursor: pointer; }
 .camera-framing button { cursor: pointer; }
 .camera-framing button:disabled { opacity: .5; cursor: default; }
 .camera-framing-actions button { display: inline-flex; align-items: center; }
-.camera-framing-actions input { width: 9em; }
+.camera-framing-actions input { flex: 0 1 9em; width: 9em; min-width: 5em; }
 .camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
 .camera-framing-settings input { width: 4.8em; padding-inline: 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1200px) {
+  .camera-framing, .camera-framing-actions, .camera-framing .work-controls-tools { gap: 4px; }
+  .camera-framing-actions input { width: 5em; }
+  .camera-framing-settings input { width: 3.8em; appearance: textfield; }
+}
 .camera-framing :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--work-ground); }
-.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+/* Above the bar, so a message never pushes the controls away. */
+.camera-framing-actions [role='alert'] { position: absolute; left: 12px; bottom: 100%; color: var(--spread-muted); font-size: 12px; }
 
 /* An upright phone: the information rises from the bottom, with the work above. */
 @media (max-width: 700px) and (orientation: portrait) {

@@ -3,6 +3,7 @@ import SpaceMiniature from '../artwork/SpaceMiniature.jsx';
 import TextViewport from '../studio/text/TextViewport.jsx';
 import ArticleView from '../studio/text/ArticleView.jsx';
 import { textWindowStyle } from '../studio/text/domain/article.js';
+import './compositionOverview.css';
 import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
