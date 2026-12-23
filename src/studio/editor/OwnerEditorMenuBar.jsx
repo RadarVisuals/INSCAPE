@@ -7,7 +7,7 @@ import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
-import { MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
+import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
@@ -49,6 +49,12 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const [start, setStart] = useState('empty');
   const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
+  // One way back, to where the maker came from. For a scape opened in Studio that
+  // is all scapes; the Profile page has a room of its own there.
+  const fromStudio = returnLabel === 'Studio' || returnLabel === 'Scapes';
+  const back = fromStudio && onManageCompositions && activeId !== LANDING_ID
+    ? { label: 'All scapes', open: onManageCompositions }
+    : { label: fromStudio ? 'Studio' : returnLabel, open: onReturnToWorks };
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   const reason = historyBlocked || (busy ? 'The preview is opening.' : camera.locked ? 'Close the work you are viewing first.' : undefined);
@@ -128,12 +134,11 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       <div className="editor-menu-start">
         {!hidden && <WorkspaceBrand key={activeId} {...menu} trigger={trigger} onError={setError}
           onOpen={() => { setForm(null); setError(''); }} />}
-        {onReturnToWorks && <button className="editor-return-link" type="button" aria-label={'Back to ' + returnLabel}
-          disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}
+        {back.open && <button className="editor-return-link" type="button" aria-label={'Back to ' + back.label}
+          disabled={blocked} onClick={() => perform(back.open)}><ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span></button>}
         <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
       </div>
       <EditorHeaderActions key={activeId}
-        onScapes={onManageCompositions && (() => perform(onManageCompositions))}
         onPublish={onPublish && (() => perform(onPublish))}
         {...{ saveState, publicationState, dirty, onPreview, blocked }} />
     </header>

@@ -17,10 +17,8 @@ export function HeaderThemeButton() {
     {error && <span className="workspace-header-error" role="alert">{error}</span>}</>;
 }
 
-export function StudioHeaderTools({ onStudio, studioMenu, children }) {
+export function StudioHeaderTools({ children }) {
   return <div className="studio-header-tools">
-    {studioMenu || (onStudio ? <button type="button" className="studio-header-label" onClick={onStudio}>Studio</button>
-      : <span className="studio-header-label" aria-current="page">Studio</span>)}
     <HeaderThemeButton />
     {children}
   </div>;
