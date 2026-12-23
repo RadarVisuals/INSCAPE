@@ -129,12 +129,17 @@ const PANEL_MS = 260;
 // drawn at its new place, glides there from where it was.
 function useRoomGlide(host, open) {
   const before = useRef(null), first = useRef(true);
-  useLayoutEffect(() => {
+  // Observers run in the order they were made: an effect, not a layout effect,
+  // so that the camera has placed the work before it is measured here.
+  useEffect(() => {
     const observer = new ResizeObserver(() => {
       const from = before.current, node = drawnWork(host.current);
       before.current = null;
       if (!from || !node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const to = node.getBoundingClientRect(), room = host.current.getBoundingClientRect(), ratio = from.width / to.width;
+      const to = node.getBoundingClientRect(), room = host.current.getBoundingClientRect();
+      // Not drawn yet: nothing to glide from or to.
+      if (!from.width || !to.width) return;
+      const ratio = from.width / to.width;
       node.parentElement.animate([{ transformOrigin: '0 0', transform:
         `translate(${from.left - room.left - (to.left - room.left) * ratio}px, ${from.top - room.top - (to.top - room.top) * ratio}px) scale(${ratio})` },
       { transformOrigin: '0 0', transform: 'none' }], { duration: PANEL_MS, easing: 'cubic-bezier(.4, 0, .2, 1)' });
