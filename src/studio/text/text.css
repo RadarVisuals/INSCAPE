@@ -74,7 +74,8 @@
 .text-windows[data-text-tools-open] > .text-window > .studio__detached-window-titlebar { opacity: 1; pointer-events: auto; }
 /* In a cell a text that is not selected has no controls to show, only a bare handle. */
 .text-windows[data-in-cell] .text-window:not([data-window-active])[data-window-chrome] > .studio__detached-window-titlebar { opacity: 0; pointer-events: none; }
-.text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
+/* Just outside the box: on the box it would cover the caret of an empty text. */
+.text-window-bounds { position: absolute; inset: -1px; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
 .text-window[data-window-active] > .text-window-bounds { opacity: 1; }
 /* Text owns this selection finish; the shared window keeps all resize hit areas. */
 .text-window > .studio__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
