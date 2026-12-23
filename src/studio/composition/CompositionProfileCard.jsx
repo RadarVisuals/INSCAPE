@@ -20,6 +20,7 @@ import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
 
 const TURN = { duration: 240, fill: 'forwards' };
+const GRAIN_TURNED = 1.3;
 // In the editor the card always has a back, so the maker can see it; with
 // nothing on it yet, it says where to add links.
 const EMPTY_BACK = Object.freeze({ personas: [], aliases: [], contacts: [], elsewhere: [] });
@@ -57,8 +58,12 @@ function useCardTurn(card) {
     const parts = [cell, cell.parentElement.querySelector(`:scope > [data-cell-grain="${cell.dataset.cellId}"]`)].filter(Boolean);
     const layers = parts.map(part => part.style.zIndex);
     parts.forEach((part, index) => { part.style.zIndex = 60 + index; });
-    const swing = (from, to, timing) => parts.map(part => part.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` },
-      { transform: `perspective(1600px) rotateY(${to}deg)` }], { ...TURN, ...timing }));
+    const strengths = parts.map(part => Number(getComputedStyle(part).opacity));
+    // At an angle the browser smooths the grain, which would look duller:
+    // it lies on a little stronger there.
+    const swing = (from, to, timing) => parts.map((part, index) => part.animate([from, from + (to - from) * (from ? .8 : .2), to]
+      .map(angle => ({ transform: `perspective(1600px) rotateY(${angle}deg)`, opacity: strengths[index] * (index && angle ? GRAIN_TURNED : 1),
+        ...(angle && Math.abs(angle) < 90 && { offset: from ? .8 : .2 }) })), { ...TURN, ...timing }));
     const away = swing(0, 90, { easing: 'cubic-bezier(.5, 0, .9, .6)' });
     const finished = moves => Promise.all(moves.map(move => move.finished));
     finished(away).then(() => {
