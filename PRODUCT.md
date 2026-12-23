@@ -81,7 +81,11 @@ There is one viewer. A photo, a living SVG or a scape opens the same way from
 the Profile page and from the Gallery: it grows out of the place where it was
 shown and goes back into it. Its name is always bottom left and opens the
 information; zoom is bottom right, camera points in the middle, and the way back
-top right.
+top right. A camera point can carry a short note: a small dot marks its spot on the work,
+and coming close, by the dot or by zooming, opens the note there as a small balloon, in one
+colour per scape. The way back then first leads to the whole work. A dot that would lie on
+another one appears once you are nearer. The maker clicks the work in Studio and writes in
+the balloon itself; visitors come as close as the maker was.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
