@@ -20,6 +20,9 @@ const FOUNDER = Object.freeze({ label: 'Founder', title: 'INSCAPE founder' });
 // sets it: nothing a maker writes or uploads can.
 export const inscapeDesignation = address => INSCAPE_FOUNDER_PROFILES.has(normalizeProfileAddress(address)) ? FOUNDER : null;
 
+// Whether a maker's pages leave Inscape's name off. Premium comes here once it exists.
+export const hidesInscape = address => Boolean(inscapeDesignation(address));
+
 function selectUrlCandidate(candidates, minimumWidth = 0) {
   const urls = (Array.isArray(candidates) ? candidates : [])
     .filter((candidate) => candidate?.kind === 'URL' && candidate.url)

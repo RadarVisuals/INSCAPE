@@ -69,6 +69,7 @@ html, body {
   background: var(--interface-environment);
   color: var(--interface-ink);
 }
+.destination-opening[data-visiting] { top: var(--workspace-header-height); padding: 12px 16px; font-size: 13px; }
 .destination-opening .workspace-header {
   display: flex;
   gap: 16px;

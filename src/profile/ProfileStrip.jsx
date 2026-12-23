@@ -20,8 +20,8 @@ function viewTitle(view, name) {
   return 'Tip ' + name;
 }
 
-// With `phone`, the account's menu is the only menu and holds every tool.
-export default function ProfileStrip({ address, account, model, accountStrip, phone, onStudio,
+// With `onlyMenu`, the header has no Inscape menu, so this one holds every tool.
+export default function ProfileStrip({ address, account, model, accountStrip, phone, onlyMenu, onStudio,
   onPanel, onDisconnect, onProfile }) {
   // The UP app already shows the address, the QR code and the connection.
   const appShowsAccount = useUpAppBrowser() && accountStrip;
@@ -117,14 +117,16 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
           {!appShowsAccount && <a href={profileUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />{own ? 'Universal Profile' : 'Follow on UP'}</a>}
           {canTip && <button type="button" data-view="tip" onClick={() => change('tip')}><Gift size={15} />Tip LYX</button>}
           {accountStrip && <>
-            {phone && <button type="button" disabled={!onPanel} onClick={() => openPanel('activity')}>
+            {onlyMenu && <button type="button" disabled={!onPanel} onClick={() => openPanel('activity')}>
               <Activity size={15} />Activity</button>}
             <button type="button" disabled={!onPanel} onClick={() => openPanel('settings')}>
               <Settings size={15} />Settings</button>
-            {phone && <button type="button" disabled={!onPanel} onClick={() => openPanel('help')}>
+            {onlyMenu && <button type="button" disabled={!onPanel} onClick={() => openPanel('help')}>
               <CircleHelp size={15} />Help & feedback</button>}
             {phone && onStudio && <button type="button" data-view="studio" onClick={() => change('studio')}>
               <Monitor size={15} />Open Studio on your computer</button>}
+            {onlyMenu && !phone && onStudio && <button type="button" onClick={() => { close(); onStudio(); }}>
+              <Monitor size={15} />Studio</button>}
             {!appShowsAccount && <button type="button" disabled={!onDisconnect} onClick={() => { close(); onDisconnect(); }}>
               <LogOut size={15} />Disconnect</button>}
           </>}
