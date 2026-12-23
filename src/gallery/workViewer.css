@@ -7,6 +7,12 @@
 .work-window::backdrop { background: none; }
 .work-window > .visitor-publication { overflow: hidden; }
 .work-window > .visitor-publication[data-over] { background: none; }
+/* The grain of the page lies over the whole window, and only once: the page, or
+   a window behind, puts its own away in the same frame. The bars of the page
+   have no grain, so there it waits until the work has arrived. */
+.work-window > .page-texture { z-index: 100; background-position: var(--page-texture-origin, 0 0); }
+.work-window:has(.work-viewer:not([data-phase='open'])) > .page-texture { clip-path: inset(var(--spread-height, 0px) 0 var(--spread-tab-bar, 0px)); }
+:is(.visitor-landing, .work-window):has(.work-window[open]) > .page-texture { visibility: hidden; }
 
 .work-viewer {
   /* How soft the page behind an opened work is, and how far it sinks into black. */

@@ -26,7 +26,8 @@ function tileOrigin(button) {
 }
 
 // Opens a work or scape full screen from a page, and comes back to it.
-export default function CompositionSources({ snapshot, artist, children }) {
+// `texture`: the grain over that page, which then lies over the work too.
+export default function CompositionSources({ snapshot, artist, texture, children }) {
   const [opened, setOpened] = useState(null);
   const trigger = useRef(null);
   const { restoreFocus } = useDeferredFocusReturn();
@@ -45,7 +46,7 @@ export default function CompositionSources({ snapshot, artist, children }) {
   const close = () => { setOpened(null); restoreFocus(trigger.current); };
   return <CompositionPresentation snapshot={snapshot} onOpenSource={openSource} onOpenArtwork={openArtwork}>
     <ArtworkPaused.Provider value={Boolean(entry)}>{children}</ArtworkPaused.Provider>
-    {entry && <Suspense fallback={null}><CompositionPreview key={entry.id} entry={entry} snapshot={snapshot} artist={artist}
+    {entry && <Suspense fallback={null}><CompositionPreview key={entry.id} entry={entry} snapshot={snapshot} artist={artist} texture={texture}
       cameraPointId={opened.link?.cameraPointId} over origin={opened.origin} back="Back" onClose={close} /></Suspense>}
     {opened && !entry && <p role="alert" className="visitor-notice"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
