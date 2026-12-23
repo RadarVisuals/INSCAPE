@@ -327,8 +327,14 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [settle, show, stop, align]);
   // Reuse the Space's Space/Hand gesture, Escape cancellation and capture
   // cleanup. The artwork surface itself has no editing hit targets.
+  // It keeps the press to itself, so whoever must know of it sets `onGrab`.
+  const onGrab = useRef(null);
+  const grab = () => {
+    stop();
+    onGrab.current?.();
+  };
   const { active: panActive, cancel: cancelPan, releaseAbandonedGesture } = useSpacePan(hostRef, false,
-    { getOffset, update: updateOffset, onBegin: stop, onEnd: coast, hand: true, touch: false });
+    { getOffset, update: updateOffset, onBegin: grab, onEnd: coast, hand: true, touch: false });
   cancelPanRef.current = cancelPan;
   const ready = useCallback(() => {
     if (!live.current || !size.current) return false;
@@ -405,5 +411,5 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
         y: offset.y + (event.key === 'ArrowUp' ? amount : event.key === 'ArrowDown' ? -amount : 0) } });
     }
   };
-  return { camera, drawing, cameraPointId, fitted: fitTarget.current === 'all' || fitTarget.current === galleryHome && !fills(), choose, zoom, toggle, onKeyDown, informationMoved };
+  return { camera, drawing, cameraPointId, fitted: fitTarget.current === 'all' || fitTarget.current === galleryHome && !fills(), choose, zoom, toggle, onKeyDown, informationMoved, onGrab };
 }

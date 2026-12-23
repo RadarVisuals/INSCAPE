@@ -21,6 +21,7 @@ function groupTile(contractAddress, tokens) {
     title: name,
     collection: null,
     groupCount: tokens.length,
+    groupAssetIds: tokens.map(token => token.stableAssetId),
     mediaType: 'image',
     previewCandidates,
     previewSrc: previewCandidates[0] || null,
@@ -52,6 +53,24 @@ export function groupOwnedCollections(assets) {
     result.push(groupTile(contract, tokens));
   }
   return result;
+}
+
+// A tile stands for its tokens: adding it to the Library adds each of them.
+export function ungroupedAssetIds(assets, ids) {
+  const groups = new Map(assets.filter(asset => asset.groupAssetIds).map(asset => [asset.stableAssetId, asset.groupAssetIds]));
+  return [...new Set(ids.flatMap(id => groups.get(id) || [id]))];
+}
+
+// The tile's mark: a tick once every token is in the Library, otherwise how
+// many of them are.
+export function groupImageSelections(assets, selections) {
+  const marks = new Map(selections);
+  for (const { stableAssetId, groupAssetIds } of assets) {
+    const included = (groupAssetIds || []).filter(id => selections.has(id));
+    if (!included.length) continue;
+    marks.set(stableAssetId, included.length === groupAssetIds.length ? [] : included);
+  }
+  return marks;
 }
 
 export function ownedCollectionTokens(assets, contractAddress) {

@@ -7,6 +7,7 @@ import { otherScapes } from '../composition/scapeTiles.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
+import { ungroupedAssetIds } from '../../library/browser/ownedCollectionGroups.js';
 import { clearEditorDocumentSelection } from './editorSelection.js';
 import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
@@ -161,7 +162,7 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
       return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={isSelected}
         className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
-        draggable={!opensCollection} key={id}
+        draggable={!opensCollection || workspace.curationRole === 'source'} key={id}
         onClick={(event) => opensCollection ? onActivate?.(event, asset)
           : workspace.pick ? workspace.pick(event, asset) : workspace.selectAsset(id, event)}
         onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContext?.(event, asset); }}
@@ -226,7 +227,7 @@ function useNarrowPanel(ref) {
 }
 
 export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, open = true,
-  onAssetActivate, onAssetPointerDown, onImageActivate, navigationTargetRef, workspace }) {
+  onAssetActivate, onAssetPointerDown, onCurate, reportCuration, onImageActivate, navigationTargetRef, workspace }) {
   // Temporary browsing state, retained across filtering and closing the drawer.
   // The workspace keys this presenter by profile; no authored data is changed.
   const [expandedImageIds, setExpandedImageIds] = useState(() => new Set());
@@ -243,6 +244,14 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const editor = useEditorCells();
   const scapeStore = data.scapeShelf && editor ? editor.store : null;
   const [scapesChosen, setScapesChosen] = useState(false), showsScapes = Boolean(scapeStore) && scapesChosen;
+  // Choosing for a scape cell shows the scapes, and puts back what was open.
+  const scapesFirst = Boolean(data.scapeShelf?.first);
+  useEffect(() => {
+    if (!scapesFirst) return undefined;
+    let before = false;
+    setScapesChosen(chosen => { before = chosen; return true; });
+    return () => setScapesChosen(before);
+  }, [scapesFirst]);
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };
   useEffect(() => { if (!open || !compact) setFoldersOpen(false); }, [open, compact]);
@@ -286,7 +295,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const openAssetContext = (event, asset) => {
     if (data.curatedPicker) return;
     cancelFocusReturn();
-    const imageUrl = libraryCategoryImage(asset);
+    // Several works selected: the menu is about all of them, not about this one image.
+    const several = workspace.selectedAssetIds.length > 1 && workspace.selectedAssetIds.includes(assetId(asset));
+    const imageUrl = several && !asset.selectedMedia ? null : libraryCategoryImage(asset);
     const ids = imageUrl ? [assetId(asset)] : workspace.selectForContext(assetId(asset));
     setContextMenu({ anchor: contextAnchor(event), assetIds: ids, imageUrl, imageReady: Boolean(asset.selectedMedia), imageUrls: libraryImageChoices(asset).map(choice => choice.sources[0]), kind: 'membership', trigger: event.currentTarget });
   };
@@ -312,7 +323,9 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   }) : [{ id: 'no-categories', label: 'No categories yet', disabled: true }];
   const hiddenNow = Boolean(membershipIds?.length) && membershipIds.every(id => workspace.isHidden(id));
   const hideCommand = { id: hiddenNow ? 'unhide' : 'hide', label: hiddenNow ? 'Show in Library again' : 'Hide from Library' };
-  const membershipCommands = [...(data.curationRole === 'source' ? [{ id: 'curate', label: 'Add to your library' }]
+  const curateCount = membershipIds?.length ? ungroupedAssetIds(data.assets || [], membershipIds).length : 0;
+  const curateLabel = curateCount > 1 ? `Add all ${curateCount} works` : 'Add to your library';
+  const membershipCommands = [...(data.curationRole === 'source' ? [{ id: 'curate', label: curateLabel }]
     : data.curationRole === 'destination' ? [...folderMembershipCommands, { id: 'uncurate', label: 'Remove from your library' }] : folderMembershipCommands),
   hideCommand];
   const handleContextCommand = (commandId) => {
@@ -320,7 +333,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
       workspace.setWorksHidden(membershipIds, commandId === 'hide'); workspace.clearSelection(); closeContextMenu(); return;
     }
     if (commandId === 'curate' || commandId === 'uncurate') {
-      data.onCurationAction(membershipIds, null, contextMenu.imageReady ? contextMenu.imageUrl : null, contextMenu.imageUrls); closeContextMenu(); return;
+      onCurate(membershipIds, null, contextMenu.imageReady ? contextMenu.imageUrl : null, contextMenu.imageUrls); closeContextMenu(); return;
     }
     if (contextMenu?.kind === 'section') {
       const section = data.categoryOrganization?.sections?.find(({ id }) => id === contextMenu.sectionId);
@@ -361,7 +374,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     closeContextMenu();
   };
   const beginOrganizationDrag = (event, asset, mediaWorkspace = workspace) => {
-    if (asset.isCollection && asset.collectionRole !== 'cover') return;
+    if (asset.isCollection && asset.collectionRole !== 'cover' && data.curationRole !== 'source') return;
     const id = assetId(asset); const selectedIds = !asset.selectedMedia && workspace.selectedAssetIds.includes(id) ? [...workspace.selectedAssetIds] : [id];
     onAssetPointerDown?.(event, asset, mediaWorkspace, { placementPreset: 'compact', assetIds: selectedIds, sourceFolderId: workspace.selectedCategory?.id });
   };
@@ -650,6 +663,11 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
           </p>}
         {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
         {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
+        {data.manyWorks && <div className="library-browser-notice" role="alertdialog" aria-label="Add many works">
+          <span>Add {data.manyWorks.count} works to your library?</span>
+          <button type="button" autoFocus onClick={() => reportCuration(data.manyWorks.confirm())}>Add all</button>
+          <button type="button" onClick={data.manyWorks.cancel}>Cancel</button>
+        </div>}
         {data.persistenceError && <div className="library-browser-notice" data-error role="alert">{data.persistenceError}</div>}
         {data.curationRole === 'source' && data.collectionContext && <button type="button" className="library-browser-back"
           onClick={data.onCloseCollection}><ArrowLeft aria-hidden="true" size={14} />All assets</button>}

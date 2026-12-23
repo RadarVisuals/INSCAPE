@@ -9,27 +9,16 @@
   margin: 0; padding: 0; color: inherit; border: 0; background: transparent; cursor: pointer;
   text-decoration: none;
 }
+/* Room for the arrow a signed-in maker has here, so signing in moves nothing. */
+@media (min-width: 701px) { a.workspace-brand { margin-right: 17px; } }
 .studio-header-tools {
   --studio-end-width: 41px; --studio-tools-gap: 12px;
   display: grid; grid-template-columns: auto auto var(--studio-end-width); align-items: center; gap: var(--studio-tools-gap);
 }
-.workspace-header .studio-header-label {
-  display: inline-flex; justify-content: center; align-items: center; padding: 0 2px; height: 32px;
-  font: 500 14px/1.4 var(--font-interface); color: inherit; border: 0; background: transparent;
-}
-@media (min-width: 901px) {
-  .studio-header-label[aria-haspopup] { position: relative; }
-  .studio-header-label[aria-haspopup]::after {
-    content: ''; position: absolute; right: -5px; top: calc(50% - 2px); width: 3px; height: 3px;
-    border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
-  }
-}
-.studio-header-label[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
 @media (max-width: 900px) { .studio-header-tools { --studio-tools-gap: 8px; } }
 @media (max-width: 700px) { .studio-header-tools { --studio-tools-gap: 4px; } }
 @media (max-width: 480px) {
   .studio-header-tools { --studio-end-width: 35px; --studio-tools-gap: 2px; }
-  .workspace-header .studio-header-label { font-size: 11px; }
 }
 @media (max-width: 360px) {
   .studio-header-tools { --studio-end-width: 24px; }

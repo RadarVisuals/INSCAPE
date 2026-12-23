@@ -65,6 +65,7 @@
   /* Drag and pinch are the viewer's own (useCanvasViewport). */
   touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.composition-explorer-viewport:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
 .composition-explorer-viewport:has([data-living]) { cursor: default; }
 /* The whole viewer is one surface to drag; nothing inside a scape takes the
@@ -87,11 +88,14 @@
 }
 /* An enlarged work can lie under this one, so it brings some ground. */
 .work-viewer-back {
-  position: absolute; z-index: 4; top: 10px; right: 12px; width: 40px; height: 40px;
+  position: absolute; z-index: 4; top: 10px; left: calc(12px + env(safe-area-inset-left)); width: 40px; height: 40px; transition: translate 260ms cubic-bezier(.4, 0, .2, 1);
   --button-ground: color-mix(in srgb, var(--work-ground) 60%, transparent); background: var(--button-ground);
 }
 .work-viewer-back svg { width: 20px; height: 20px; }
-.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 16px 0 12px; }
+.work-viewer-back[data-finish] { left: auto; right: 12px; }
+/* The information takes the left side, so it moves along with its edge. */
+.composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: var(--work-panel-width); }
 
 /* The sides keep room for the caption, or the information, and the tools; many camera points scroll
    in the middle instead of sliding over them. */
@@ -121,7 +125,7 @@
 @media (hover: hover) {
   .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease, color 260ms; }
   .gallery-step { opacity: 0; transition: opacity .3s ease; }
-  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
+  .composition-explorer-stage:is([data-pointer-active], :root[data-keyboard-focus] :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
   .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .gallery-step { display: none; } }
@@ -216,7 +220,7 @@ summary.work-information-source { cursor: pointer; }
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
 .camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
-.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
   min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
   background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
@@ -224,11 +228,17 @@ summary.work-information-source { cursor: pointer; }
 .camera-framing button { cursor: pointer; }
 .camera-framing button:disabled { opacity: .5; cursor: default; }
 .camera-framing-actions button { display: inline-flex; align-items: center; }
-.camera-framing-actions input { width: 9em; }
+.camera-framing-actions input { flex: 0 1 9em; width: 9em; min-width: 5em; }
 .camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
 .camera-framing-settings input { width: 4.8em; padding-inline: 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1200px) {
+  .camera-framing, .camera-framing-actions, .camera-framing .work-controls-tools { gap: 4px; }
+  .camera-framing-actions input { width: 5em; }
+  .camera-framing-settings input { width: 3.8em; appearance: textfield; }
+}
 .camera-framing :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--work-ground); }
-.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+/* Above the bar, so a message never pushes the controls away. */
+.camera-framing-actions [role='alert'] { position: absolute; left: 12px; bottom: 100%; color: var(--spread-muted); font-size: 12px; }
 
 /* An upright phone: the information rises from the bottom, with the work above. */
 @media (max-width: 700px) and (orientation: portrait) {
@@ -236,6 +246,7 @@ summary.work-information-source { cursor: pointer; }
   .composition-explorer-stage[data-panel] .gallery-step { top: calc(25% - 32px); }
   .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: 0; }
   .work-information { inset: 50% 0 0; width: auto; --panel-from: 0, 100%; }
+  .composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: none; }
   .work-information-text { padding: 24px 16px 24px; }
   .work-information-body { max-width: none; }
 }
@@ -252,7 +263,8 @@ summary.work-information-source { cursor: pointer; }
   .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
   .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
   .work-button { min-width: 44px; height: 44px; }
-  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); right: 4px; width: 44px; height: 44px; }
+  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); left: 4px; width: 44px; height: 44px; }
+  .work-viewer-back[data-finish] { right: 4px; }
 }
 /* One tap shows the work alone on the whole screen; another tap brings
    everything back. Sideways a phone starts that way (useTaps). */

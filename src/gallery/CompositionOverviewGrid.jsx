@@ -5,7 +5,6 @@ import './compositionOverviewGrid.css';
 // One accessible collection of cards. Only cards near the viewport paint a preview.
 export default function CompositionOverviewGrid({ items, onOpen, selectedId, hostRef: root, cardSize, memory }) {
   const cycle = useRef(null);
-  const [revealed, setRevealed] = useState(null);
   const [visibleIds, setVisibleIds] = useState(() => new Set());
   const [preparationSize, setPreparationSize] = useState(0);
   const initialSelection = useRef(selectedId);
@@ -52,12 +51,10 @@ export default function CompositionOverviewGrid({ items, onOpen, selectedId, hos
     if (memory) memory.scroll = { ...memory.scroll, grid: root.current.scrollTop };
   };
   return <section className="composition-overview-gallery" aria-label="Scapes" ref={root}
-    style={{ '--gallery-count': items.length }} data-card-size={cardSize} onScroll={rememberScroll}
-    onWheel={() => setRevealed(null)} onTouchMove={() => setRevealed(null)}>
+    style={{ '--gallery-count': items.length }} data-card-size={cardSize} onScroll={rememberScroll}>
     <div ref={cycle} className="composition-overview-cycle">
       {items.map(item => <GridCard key={item.id} item={item} visible={visibleIds.has(item.id)}
-        selected={selectedId === item.id} onOpen={onOpen}
-        revealed={revealed === item.id} onReveal={() => setRevealed(item.id)} />)}
+        selected={selectedId === item.id} onOpen={onOpen} />)}
     </div>
   </section>;
 }

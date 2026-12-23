@@ -10,7 +10,7 @@ import './studioScapes.css';
 
 // "View as visitor" for the landing: the Profile page as published (with its
 // publication), or as it will look once this device's draft is published.
-export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Scapes', onClose }) {
+export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Profile', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const identity = useProfileIdentity(snapshot.profileAddress);
   // The editor previews a publication document: its profile tiles read it as

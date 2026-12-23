@@ -19,7 +19,7 @@ export function addShape(store, profile, placed, source = null) {
   if (!source && !['rectangle', 'grid'].includes(kind)) throw new Error('Choose Rectangle or Grid.');
   const appearance = kind === 'grid' ? { kind, grid: { spacing: 24, lineWidth: 1 }, color: '#b8b8b8', opacity: .4 }
     : kind === 'texture' ? { kind, texture: { scale: 1 }, color: '#ffffff', opacity: .25 }
-      : { color: '#101111', opacity: 1 };
+      : { color: '#808080', opacity: 1 };
   const name = kind === 'grid' ? 'Lines' : kind === 'texture' ? 'Texture' : 'Shape';
   const record = { ...(source || { name: `${name} ${(draft.shapes?.length || 0) + 1}`, ...appearance, visibility: 'PUBLIC' }), id: `shape:${crypto.randomUUID()}` };
   if (source) record.name = `${source.name.slice(0, 43)} copy`;

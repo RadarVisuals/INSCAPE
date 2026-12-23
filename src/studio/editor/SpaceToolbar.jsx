@@ -1,22 +1,16 @@
 import { createElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Hand, Image, Layers, MousePointer2, Search, Square, Type, Zap } from 'lucide-react';
+import { Check, ChevronDown, Hand, Image, MousePointer2, Search, Square, Type, Zap } from 'lucide-react';
+import { searchActions } from './editorActions.js';
 import './workflowTactile.css';
 import './workflowFlat.css';
 import './spaceToolbar.css';
 
 const EMPTY_COMMANDS = [];
+export const POINTERS = [
+  { id: 'select', label: 'Select', icon: MousePointer2, shortcut: 'V' },
+  { id: 'hand', label: 'Hand', icon: Hand, shortcut: 'H' },
+];
 const POPUP_LABELS = { commands: 'Search commands', pointer: 'Pointer tools', shapes: 'Shapes' };
-
-function searchCommands(commands, words, parents = [], unavailable = null) {
-  return commands.flatMap(command => {
-    const ancestry = [...parents, command.label];
-    const reason = unavailable || (command.disabled ? command.reason || 'Unavailable' : null);
-    if (command.children?.length) return searchCommands(command.children, words, ancestry, reason);
-    const terms = `${command.group || ''} ${ancestry.join(' ')}`.toLocaleLowerCase();
-    return words.every(word => terms.includes(word))
-      ? [{ ...command, ...(reason ? { disabled: true, reason } : {}), group: parents.join(' / ') || command.group }] : [];
-  });
-}
 
 function CommandIcon({ icon }) {
   return isValidElement(icon) ? icon : icon ? createElement(icon, { 'aria-hidden': true }) : null;
@@ -26,22 +20,19 @@ function CommandIcon({ icon }) {
 // tool/selection state and commands; module actions retain their existing owners.
 export default function SpaceToolbar({
   activeTool = 'select', onToolChange, onOpenCommandSearch, onOpenLibrary, libraryOpen = false,
-  actions = EMPTY_COMMANDS, addCommands = EMPTY_COMMANDS, shapeCommands = EMPTY_COMMANDS, shapePreference,
-  layers, hidden = false, searchRequest = null, searchScopeRef, searchEnabled = true,
+  getActions, addCommands = EMPTY_COMMANDS, shapeCommands = EMPTY_COMMANDS, shapePreference,
+  hidden = false, searchRequest = null, searchScopeRef, searchEnabled = true,
 }) {
   const rootRef = useRef(null), barRef = useRef(null), popupRef = useRef(null), searchRef = useRef(null);
   const triggerRef = useRef(null), requestRef = useRef(searchRequest);
-  const [popup, setPopup] = useState(null), [path, setPath] = useState([]), [query, setQuery] = useState('');
+  const [popup, setPopup] = useState(null), [query, setQuery] = useState('');
   const popupId = useId();
   const [lastShape, setLastShape] = useState(() => shapePreference?.getSnapshot());
   const [lastPointer, setLastPointer] = useState('select');
   const activeShape = shapeCommands.find(item => item.id === activeTool);
   const activeShapeId = activeShape?.id;
   const shape = activeShape || shapeCommands.find(item => item.id === lastShape) || shapeCommands[0];
-  const pointerCommands = [
-    { id: 'select', label: 'Select', icon: MousePointer2, shortcut: 'V' },
-    { id: 'hand', label: 'Hand', icon: Hand, shortcut: 'H' },
-  ].map(item => ({ ...item, selected: item.id === activeTool, onSelect: () => onToolChange?.(item.id) }));
+  const pointerCommands = POINTERS.map(item => ({ ...item, selected: item.id === activeTool, onSelect: () => onToolChange?.(item.id) }));
   const pointer = pointerCommands.find(item => item.selected) || pointerCommands.find(item => item.id === lastPointer);
   const cellTool = addCommands.find(item => item.id === 'cell');
   const textTool = addCommands.find(item => item.id === 'text');
@@ -52,33 +43,21 @@ export default function SpaceToolbar({
     }
     if (activeTool === 'select' || activeTool === 'hand') setLastPointer(activeTool);
   }, [activeTool, activeShapeId, shapePreference]);
-  const roots = popup === 'pointer' ? pointerCommands : popup === 'shapes'
-    ? shapeCommands.map(item => ({ ...item, selected: item.id === shape?.id }))
-    : [
-      ...addCommands.map(item => ({ ...item, group: 'Add' })),
-      ...shapeCommands.filter(item => !addCommands.some(command => command.id === item.id)),
-      ...(layers ? [{ id: 'layers', label: 'Layers', icon: Layers, group: 'Selection', disabled: !layers.enabled, selected: layers.open, reason: layers.reason, onSelect: layers.onToggle }] : []),
-      ...actions,
-    ];
-  let commands = roots, title = POPUP_LABELS[popup], parentTitle = title;
-  for (const id of path) {
-    const parent = commands.find(command => command.id === id);
-    if (!parent?.children) break;
-    commands = parent.children;
-    parentTitle = title;
-    title = parent.label;
-  }
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visibleCommands = normalizedQuery ? searchCommands(roots, normalizedQuery.split(/\s+/)) : commands;
+  const searching = popup === 'commands' && Boolean(query.trim());
+  const visibleCommands = !popup ? EMPTY_COMMANDS : popup === 'pointer' ? pointerCommands
+    : popup === 'shapes' ? shapeCommands.map(item => ({ ...item, selected: item.id === shape?.id }))
+      : searching ? searchActions(getActions().all, query) : getActions().short;
+  // What Enter runs, so it stands out while typing.
+  const first = searching ? visibleCommands.find(command => !command.disabled) : null;
 
   const close = (restoreFocus = false) => {
-    setPopup(null); setPath([]); setQuery('');
+    setPopup(null); setQuery('');
     if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
   };
   const open = useCallback((name, trigger) => {
     if (name === 'commands') onOpenCommandSearch?.();
     triggerRef.current = trigger;
-    setPopup(name); setPath([]); setQuery('');
+    setPopup(name); setQuery('');
   }, [onOpenCommandSearch]);
   const toggle = (name, event) => popup === name ? close() : open(name, event.currentTarget);
 
@@ -111,10 +90,10 @@ export default function SpaceToolbar({
     if (searchEnabled && searchRequest) open('commands', searchRequest.trigger);
   }, [searchRequest, searchEnabled, open]);
   useEffect(() => {
-    if (hidden) { setPopup(current => current === 'commands' ? current : null); setPath([]); setQuery(''); }
+    if (hidden) { setPopup(current => current === 'commands' ? current : null); setQuery(''); }
   }, [hidden]);
   useEffect(() => {
-    if (!searchEnabled) { setPopup(null); setPath([]); setQuery(''); }
+    if (!searchEnabled) { setPopup(null); setQuery(''); }
   }, [searchEnabled]);
   useEffect(() => {
     if (!searchEnabled) return;
@@ -132,18 +111,18 @@ export default function SpaceToolbar({
   useLayoutEffect(() => {
     if (!popup) return;
     if (popup === 'commands') searchRef.current?.focus({ preventScroll: true });
-    else popupRef.current?.querySelector('[data-toolbar-command]:not(:disabled), [data-toolbar-back]')?.focus({ preventScroll: true });
-  }, [popup, path]);
+    else popupRef.current?.querySelector('[data-toolbar-command]:not(:disabled)')?.focus({ preventScroll: true });
+  }, [popup]);
 
   useEffect(() => {
     if (!popup) return;
     const outside = event => {
-      if (!rootRef.current?.contains(event.target)) { setPopup(null); setPath([]); setQuery(''); }
+      if (!rootRef.current?.contains(event.target)) { setPopup(null); setQuery(''); }
     };
     const escape = event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault(); event.stopPropagation();
-      setPopup(null); setPath([]); setQuery('');
+      setPopup(null); setQuery('');
       triggerRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', outside, true);
@@ -158,20 +137,16 @@ export default function SpaceToolbar({
 
   const choose = command => {
     if (command.disabled) return;
-    if (command.children?.length) { setPath(current => [...current, command.id]); return; }
     if (shapeCommands.some(item => item.id === command.id)) setLastShape(command.id);
     close(true);
-    command.onSelect?.();
+    (command.run || command.onSelect)?.(triggerRef.current);
   };
   const navigatePopup = event => {
     if (event.defaultPrevented) return;
-    if (event.key === 'ArrowLeft' && path.length && event.target.tagName !== 'INPUT') {
-      event.preventDefault(); event.stopPropagation(); setPath(current => current.slice(0, -1)); return;
-    }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     if (event.target.tagName === 'INPUT' && ['Home', 'End'].includes(event.key)) return;
     event.preventDefault(); event.stopPropagation();
-    const buttons = [...popupRef.current.querySelectorAll('[data-toolbar-command]:not(:disabled), [data-toolbar-back]')];
+    const buttons = [...popupRef.current.querySelectorAll('[data-toolbar-command]:not(:disabled)')];
     if (!buttons.length) return;
     const current = buttons.indexOf(document.activeElement);
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
@@ -203,30 +178,27 @@ export default function SpaceToolbar({
   if (hidden && popup !== 'commands') return null;
   return <div ref={rootRef} className="space-toolbar" data-space-toolbar data-studio-overlay
     data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
-    {popup && <section ref={popupRef} id={popupId} className="space-toolbar__popup" data-popup={popup} role="dialog" aria-label={title} onKeyDown={navigatePopup}>
+    {popup && <section ref={popupRef} id={popupId} className="space-toolbar__popup" data-popup={popup} role="dialog" aria-label={POPUP_LABELS[popup]} onKeyDown={navigatePopup}
+      tabIndex={-1} /* pressing the scrollbar keeps focus here, so the popup stays open */>
       {popup === 'commands' && <div className="space-toolbar__search">
         <Search aria-hidden="true" /><input ref={searchRef} aria-label="Search commands" placeholder="Search commands…" value={query}
           autoComplete="off" spellCheck={false} onChange={event => setQuery(event.target.value)}
-          onKeyDown={event => { if (event.key === 'Enter') { const command = visibleCommands.find(item => !item.disabled); if (command) { event.preventDefault(); choose(command); } } }} />
+          onKeyDown={event => { if (event.key === 'Enter' && first) { event.preventDefault(); choose(first); } }} />
       </div>}
       <div className="space-toolbar__commands">
-        {path.length > 0 && <button type="button" data-toolbar-back
-          className="space-toolbar__back workflow-tactile-control workflow-tactile-control--quiet"
-          aria-label={`Back to ${parentTitle}`} onClick={() => { setPath(current => current.slice(0, -1)); setQuery(''); }}>
-          <ArrowLeft aria-hidden="true" /><span>{parentTitle}</span>
-        </button>}
         {visibleCommands.map((command, index) => <div key={command.id}>
-          {command.group && command.group !== visibleCommands[index - 1]?.group && <div className="space-toolbar__group">{command.group}</div>}
-          <button type="button" data-toolbar-command className="space-toolbar__command workflow-tactile-control workflow-tactile-control--quiet" disabled={command.disabled}
+          {!searching && command.group && command.group !== visibleCommands[index - 1]?.group && <div className="space-toolbar__group">{command.group}</div>}
+          <button type="button" data-toolbar-command data-first={command === first || undefined} className="space-toolbar__command workflow-tactile-control workflow-tactile-control--quiet" disabled={command.disabled}
             title={command.reason || undefined} aria-pressed={typeof command.selected === 'boolean' ? command.selected : undefined}
             onClick={() => choose(command)}>
             <span className="space-toolbar__command-icon"><CommandIcon icon={command.icon} /></span>
             <span className="space-toolbar__command-copy"><span>{command.label}</span>{command.disabled && command.reason && <small>{command.reason}</small>}</span>
             {command.selected && <Check aria-hidden="true" />}
-            {command.children?.length ? <ChevronRight aria-hidden="true" /> : command.shortcut ? <kbd>{command.shortcut}</kbd> : null}
+            {searching && command.group && <small>{command.group}</small>}
+            {command.shortcut && <kbd>{command.shortcut}</kbd>}
           </button>
         </div>)}
-        {!visibleCommands.length && <p className="space-toolbar__empty">{normalizedQuery ? 'No matching commands.' : 'No commands available.'}</p>}
+        {!visibleCommands.length && <p className="space-toolbar__empty">No matching commands.</p>}
       </div>
     </section>}
     <div hidden={hidden} ref={barRef} className="space-toolbar__bar" role="toolbar" aria-label="Creation tools" onKeyDown={navigateToolbar}>

@@ -66,7 +66,7 @@ function useWithAttributes(asset) {
 const PART = { heading: Heading, stats: Stats, description: Description, traits: Traits };
 
 // The details of the work another cell shows. A new work fades in.
-export default function NftDetailsCard({ asset: placed, font = null, ink = '#ecebe6', parts = DETAILS_PARTS }) {
+export default function NftDetailsCard({ asset: placed, font = null, ink = '#ecebe6', parts = DETAILS_PARTS, empty = 'No work on this page.' }) {
   const asset = useWithAttributes(placed);
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const style = { '--tile-ink': ink, ...(family && { '--card-heading-font': `'${family}'` }) };
@@ -76,6 +76,6 @@ export default function NftDetailsCard({ asset: placed, font = null, ink = '#ece
         const Part = PART[part];
         return Part ? <Part key={part} asset={asset} /> : null;
       })}
-    </div> : <p className="nft-details-empty">No work on this page.</p>}
+    </div> : <p className="nft-details-empty">{empty}</p>}
   </div>;
 }
