@@ -42,6 +42,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
+import ProfilePages from './ProfilePages.jsx';
 import { isStarterLinkTile } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -496,6 +497,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
+  // Another page brings its own cells: let go of the selection, then show the page whole.
+  const changePage = change => attempt(() => {
+    cancelPreview(); flush(); closeImage();
+    context.leaveCell(false); view.setSelection([]); setFrameSelected(false);
+    change();
+    showWhole();
+  });
   const closeImage = () => { imageRequest.current = null; setImageCell(null); };
   const openImage = cellId => perform(() => {
     flush();
@@ -821,6 +829,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </>}
           </div>}
     </div>}
+    {profilePage && cells.length > 0 && <ProfilePages store={store} mode={mode} disabled={blocked || previewing || Boolean(dragging)}
+      frame={() => { const box = hostRef.current?.getBoundingClientRect(), page = project(area); return box && { left: box.left + page.left, top: box.top + page.top, width: page.width }; }}
+      snapshot={scapeSnapshot} onShow={index => changePage(() => store.showPage(index))}
+      onEdit={(action, args) => changePage(() => store.editPages(action, args, store.getGeneration()))} />}
     {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} avoid={project(compositionModuleWindow(composition, imageCell))} active />

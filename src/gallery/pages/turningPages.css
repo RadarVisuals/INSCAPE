@@ -1,0 +1,8 @@
+.turning-pages { position: relative; height: 100%; outline: none; }
+/* The page itself waits behind its small picture. */
+.turning-pages[data-overview] .page-stage { visibility: hidden; }
+/* On a narrower window the bar above has no room left: turning pages moves below them. */
+@media (max-width: 1100px) {
+  .turning-pages { padding-bottom: 44px; box-sizing: border-box; }
+  .turning-pages .page-navigation { top: auto; bottom: 0; height: 44px; }
+}

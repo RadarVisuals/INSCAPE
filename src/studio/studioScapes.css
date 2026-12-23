@@ -322,6 +322,7 @@
   background: var(--interface-environment); color: var(--interface-ink); font: 13px/1.4 'Visitor Google Sans', Arial, sans-serif;
 }
 .studio-visitor-bar span { color: color-mix(in srgb, var(--interface-ink) 60%, transparent); }
+.studio-visitor-preview .page-navigation { height: 52px; }
 .studio-visitor-scroll { flex: 1; min-height: 0; overflow: auto; }
 .studio-visitor-preview .visitor-landing { min-height: 100%; }
 .studio-visitor-bar button {

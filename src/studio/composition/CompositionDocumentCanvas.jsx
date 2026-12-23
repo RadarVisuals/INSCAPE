@@ -100,7 +100,8 @@ export default function CompositionDocumentCanvas({
   // 100%, and shrinks as a whole only on a smaller screen; a phone still gets
   // the reading column.
   const authoredWidth = canvasArea(composition.canvas).width;
-  const fitted = fit && layoutWidth == null && measured >= FIT_MINIMUM_WIDTH && measured < authoredWidth;
+  // One page among several (`fit="whole"`) keeps its proportions at every size.
+  const fitted = fit && layoutWidth == null && measured >= (fit === 'whole' ? 1 : FIT_MINIMUM_WIDTH) && measured < authoredWidth;
   const viewportWidth = layoutWidth ?? (fitted ? authoredWidth : measured);
   const paintScale = fitted ? measured / authoredWidth : requestedPaintScale;
   const textScale = fitted ? Math.max(paintScale, TEXT_SCALE_FLOOR) : paintScale;
