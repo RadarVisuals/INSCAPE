@@ -48,7 +48,7 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
-import { cardTurnPlace, showsFounderCard } from './profileTileLayout.js';
+import { cardTurnPlace, hasFounderVeil } from './profileTileLayout.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { describedWork, stripWorks } from './nftDetails.js';
@@ -701,7 +701,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
             onAddWork={blocked || previewing ? undefined : addWork} />
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
-            ink={inscapeDesignation(view.profileAddress) && showsFounderCard(cell.profileLayout) ? LIGHT_INK
+            ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']

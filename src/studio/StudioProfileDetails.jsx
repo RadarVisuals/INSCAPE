@@ -163,8 +163,8 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
 
         <h3>Your card</h3>
         {founderCard
-          ? <p className="studio-brand-note">Your founder card has its own moving background. Choose its look and colours on the
-            profile tile in the editor.</p>
+          ? <p className="studio-brand-note">Your founder background is on. Choose its look, contour lines included, and its
+            colours on the profile tile in the editor.</p>
           : <>
             <p className="studio-brand-note">One colour, one quiet movement behind your words.</p>
             <Choice label="Movement" value={card.look} onChange={look => setCard({ look })}

@@ -1,5 +1,5 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
-import { PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard } from './profileTileLayout.js';
+import { PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard, showsFounderMark } from './profileTileLayout.js';
 
 const VERTICAL = [
   { value: 'top', label: 'Top' },
@@ -15,6 +15,7 @@ const FOUNDER_LOOKS = [
   { value: 'plasma', label: 'Plasma' },
   { value: 'lava', label: 'Lava' },
   { value: 'picture', label: 'Picture' },
+  { value: 'contours', label: 'Contour lines' },
 ];
 const FOUNDER_COLOURS = [
   { value: 'picture', label: 'From picture' },
@@ -31,6 +32,9 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
   const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...profileTileLayout(cell) };
   const set = change => onChange(change);
+  // The contour lines have one colour and one pace.
+  const lines = layout.founderLook === 'contours';
+  const ownColours = [['founderAccent', 'Main colour'], ...(lines ? [] : [['founderSecond', 'Second colour']])];
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
       value={layout[key]} options={options} disabled={disabled} onChange={value => set({ [key]: value })} /></div>;
@@ -48,21 +52,26 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
     {select('Text', 'alignY', VERTICAL)}
     {select('Align', 'alignX', HORIZONTAL)}
-    {founder && <label className="space-inspector-check">
-      <input type="checkbox" checked={showsFounderCard(layout)} disabled={disabled}
-        onChange={event => set({ founderCard: event.target.checked })} />Founder card</label>}
+    {founder && <>
+      <label className="space-inspector-check">
+        <input type="checkbox" checked={showsFounderMark(layout)} disabled={disabled}
+          onChange={event => set({ founderMark: event.target.checked })} />Founder emblem</label>
+      <label className="space-inspector-check">
+        <input type="checkbox" checked={showsFounderCard(layout)} disabled={disabled}
+          onChange={event => set({ founderCard: event.target.checked })} />Founder background</label>
+    </>}
     {founder && showsFounderCard(layout) && <>
-      {select('Founder background', 'founderLook', FOUNDER_LOOKS)}
+      {select('Background', 'founderLook', FOUNDER_LOOKS)}
       {select('Colours', 'founderColours', FOUNDER_COLOURS)}
       {layout.founderColours === 'custom' && <div className="space-inspector-row"><span>Own colours</span>
         <div className="space-inspector-fields">
-          {[['founderAccent', 'Main colour'], ['founderSecond', 'Second colour']].map(([key, label]) =>
+          {ownColours.map(([key, label]) =>
             <input key={key} type="color" aria-label={label} title={label} value={layout[key]} disabled={disabled}
               onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
               onChange={event => set({ [key]: event.target.value })} />)}
         </div></div>}
-      {slider('Background strength', 'founderStrength')}
-      {slider('Tempo', 'founderTempo')}
+      {!lines && slider('Background strength', 'founderStrength')}
+      {!lines && slider('Tempo', 'founderTempo')}
     </>}
   </div>;
 }

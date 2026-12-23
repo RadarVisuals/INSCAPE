@@ -31,24 +31,29 @@ export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
 const RETIRED = ['logo', 'logoSize', 'nameSize', 'textSize', 'aliases', 'founderEdge', 'founderScale', 'founderTwist'];
 
 // Under a founder's card: ink and ripples, a plasma globe, a lava lamp, or
-// their picture turned to smoke. Left out, ink.
-export const FOUNDER_LOOKS = ['ink', 'plasma', 'lava', 'picture'];
+// their picture turned to smoke, or the contour lines every
+// maker can have. Left out, ink.
+export const FOUNDER_LOOKS = ['ink', 'plasma', 'lava', 'picture', 'contours'];
 // Its colours: the picture's, or the founder's own two. Left out, the picture's.
 export const FOUNDER_COLOURS = ['picture', 'custom'];
 const FOUNDER_HUES = ['founderAccent', 'founderSecond'];
 const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
 // How strongly the founder's smoke shows and how fast it moves, 0 to 100.
 export const FOUNDER_LEVELS = ['founderStrength', 'founderTempo'];
-// A founder may show a plain card instead: false turns the founder mark and
-// its moving background off. Left out, they show.
+// A founder may have a card like everyone's: false turns the founder's
+// background off. The founder mark stays, until founderMark turns it off.
 export const showsFounderCard = layout => layout?.founderCard !== false;
+export const showsFounderMark = layout => layout?.founderMark !== false;
+// The founder's own backgrounds are dark whatever the cell's colour is. The
+// contour lines lie on the cell itself.
+export const hasFounderVeil = layout => showsFounderCard(layout) && layout?.founderLook !== 'contours';
 const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 
 export function isValidProfileTileLayout(value) {
-  return hasAllowedKeys(value, KEYS, ['founderCard', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES, ...RETIRED])
-    && (!Object.hasOwn(value, 'founderCard') || typeof value.founderCard === 'boolean')
+  return hasAllowedKeys(value, KEYS, ['founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES, ...RETIRED])
+    && ['founderCard', 'founderMark'].every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
     && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
     && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
     && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))

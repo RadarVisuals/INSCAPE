@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_PROFILE_TILE_LAYOUT, isValidProfileTileLayout, profileTileLayout, showsFounderCard } from './profileTileLayout.js';
+import { DEFAULT_PROFILE_TILE_LAYOUT, hasFounderVeil, isValidProfileTileLayout, profileTileLayout, showsFounderCard,
+  showsFounderMark } from './profileTileLayout.js';
 
 test('a page published with settings the card no longer has still opens, and drops them on its next save', () => {
   const old = { ...DEFAULT_PROFILE_TILE_LAYOUT, alignY: 'bottom', logo: 'corner', logoSize: 100, nameSize: 140, textSize: 100,
@@ -32,6 +33,17 @@ test('a founder can choose plasma or lava, and their own two colours', () => {
   assert.equal(isValidProfileTileLayout({ ...own, founderLook: 'lava' }), true);
   assert.equal(isValidProfileTileLayout({ ...own, founderColours: 'rainbow' }), false);
   assert.equal(isValidProfileTileLayout({ ...own, founderAccent: 'purple' }), false);
+});
+
+test('a founder keeps the founder mark on a card like everyone\'s, until they turn it off', () => {
+  const like = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderCard: false };
+  assert.equal(showsFounderMark(like), true);
+  assert.equal(showsFounderMark({ ...like, founderMark: false }), false);
+  assert.equal(isValidProfileTileLayout({ ...like, founderMark: false }), true);
+  assert.equal(isValidProfileTileLayout({ ...like, founderMark: 'no' }), false);
+  const lines = { ...DEFAULT_PROFILE_TILE_LAYOUT, founderLook: 'contours' };
+  assert.equal(isValidProfileTileLayout(lines), true);
+  assert.deepEqual([undefined, lines, like].map(hasFounderVeil), [true, false, false]);
 });
 
 test('a founder can turn the founder card off, and it shows when left out', () => {

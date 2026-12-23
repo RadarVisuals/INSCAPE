@@ -8,11 +8,11 @@ import PersonaSwipe, { PersonaDots } from '../../profile/linkedProfiles/PersonaS
 import CardContours from '../../profile/CardContours.jsx';
 import FounderMark from '../../profile/founder/FounderMark.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
-import { DEFAULT_CARD } from '../../profile/identity/domain/profileBrand.js';
+import { DEFAULT_CARD, PICTURE_COLOUR } from '../../profile/identity/domain/profileBrand.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import { useLinkedPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
-import { profileTileData, DEFAULT_PROFILE_PICTURE, showsFounderCard } from './profileTileLayout.js';
+import { profileTileData, DEFAULT_PROFILE_PICTURE, hasFounderVeil, showsFounderCard, showsFounderMark } from './profileTileLayout.js';
 import { DARK_INK, LIGHT_INK } from './profileTileInk.js';
 import { useProfileFit } from './profileTileFit.js';
 import './compositionProfileCard.css';
@@ -75,15 +75,18 @@ function useCardTurn(card) {
 }
 
 // What moves behind the words: the founder's own background, or the quiet
-// contour lines every maker has. A founder who turned their card off, and a
-// card on a picture, stay plain until the maker chooses the lines.
+// contour lines every maker has, which a founder may choose too. A founder
+// who turned their background off, and a card on a picture, stay plain until
+// the maker chooses the lines.
 function CardGround({ model, identity, layout, founder, plain, ink }) {
-  if (founder) {
+  if (founder && hasFounderVeil(layout)) {
     return <FounderVeil model={model} identity={identity} look={layout?.founderLook}
       strength={layout?.founderStrength} tempo={layout?.founderTempo} colours={layout?.founderColours}
       accent={layout?.founderAccent} second={layout?.founderSecond} />;
   }
-  const card = model.brand?.card || (plain ? null : DEFAULT_CARD);
+  const chosen = founder && showsFounderCard(layout)
+    ? { look: 'contours', colour: layout?.founderColours === 'custom' && layout.founderAccent || PICTURE_COLOUR } : model.brand?.card;
+  const card = chosen || (plain ? null : DEFAULT_CARD);
   if (card?.look !== 'contours') return null;
   return <CardContours model={model} identity={identity} card={card} dark={ink === DARK_INK} />;
 }
@@ -120,9 +123,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
-  const founder = tile === 'profile' && showsFounderCard(layout) && (model.designation || inscapeDesignation(model.address));
-  // The founder's background is dark whatever the cell's colour is.
-  const ink = founder ? LIGHT_INK : cellInk;
+  const founder = tile === 'profile' && (model.designation || inscapeDesignation(model.address));
+  const ink = founder && hasFounderVeil(layout) ? LIGHT_INK : cellInk;
   // Over a picture, a soft glow in the opposite of the ink keeps the text readable.
   const halo = ink === DARK_INK ? 'rgb(255 255 255 / .7)' : 'rgb(0 0 0 / .75)';
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...(family && { '--card-heading-font': `'${family}'` }) };
@@ -142,7 +144,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {/* One line along the bottom, on both sides of the card: whose mark it
         carries, the maker's profiles and the way to the back. */}
     {tile === 'profile' && <footer className="profile-card-foot">
-      {founder && <FounderMark title={founder.title} />}
+      {founder && showsFounderMark(layout) && <FounderMark title={founder.title} />}
       {linked && <PersonaDots personas={linked.personas} address={linked.personas[0]} onVisit={linked.visit} />}
       {/* A preview sits inside a button, and the editor draws its own; neither shows this one. */}
       {back && interactive && !editing && <button type="button" className="profile-card-turn" onClick={turn}

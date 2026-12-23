@@ -55,8 +55,8 @@ The profile card picks its own text sizes, in fixed steps by the size of its
 tile, and lets go of the least important line where the words do not fit. On a
 phone it is always a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
-A founder's card has its own moving background and a small mark at its bottom
-left. Studio, Profile shows the card live beside the fields that make it.
+A founder's card can have a moving background of its own instead, and carries
+a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
