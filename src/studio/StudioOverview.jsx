@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
+import { compositionPageDocument } from './composition/compositionPages.js';
 import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from './saving/domain/compositionCollection.js';
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
@@ -120,7 +121,8 @@ export default function StudioOverview({
       name: entry.name,
       introduction: entry.introduction || '',
       thumbnailCrop: entry.thumbnailCrop || null,
-      model: compositionOverviewModel(entry.id === LANDING_ID ? profilePageView(entry.draft, mode) : entry.draft),
+      // The Profile page shows its first page here.
+      model: compositionOverviewModel(entry.id === LANDING_ID ? profilePageView(compositionPageDocument(entry.draft, 0), mode) : entry.draft),
       draft,
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,

@@ -10,8 +10,8 @@ export const validShapeOutline = outline => Boolean(exact(outline, ['width', 'co
 
 // Shape records own their appearance. Space artworkLayers owns their paint
 // order alongside Images and Text, independently of tool focus.
-export function validShapes(items, published = false) {
-  if (!Array.isArray(items) || items.length > MAX_SHAPES) return false;
+export function validShapes(items, published = false, pages = 1) {
+  if (!Array.isArray(items) || items.length > MAX_SHAPES * pages) return false;
   const ids = new Set();
   return items.every(item => {
     const kind = item?.kind ?? 'rectangle';
