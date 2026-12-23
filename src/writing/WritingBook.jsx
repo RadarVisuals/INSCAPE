@@ -21,7 +21,7 @@ function useRoom(ref) {
 // Loose pages, one at a time. The article is one text in columns as wide as a
 // page, so the browser breaks the pages and the writer simply writes on.
 export default function WritingBook({ editor, entry, back, tools, children }) {
-  const room = useRef(null), flow = useRef(null);
+  const room = useRef(null), flow = useRef(null), cursorPage = useRef(0);
   const size = useRoom(room);
   const [page, setPage] = useState(0);
   const [count, setCount] = useState(1);
@@ -48,7 +48,8 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
     if (!editor.view.hasFocus() && !selection.node) return;
     const cursor = selection.node ? editor.view.nodeDOM(selection.from).getBoundingClientRect()
       : editor.view.coordsAtPos(selection.head);
-    setPage(pageAt(cursor.left - flow.current.getBoundingClientRect().left, size.step));
+    cursorPage.current = pageAt(cursor.left - flow.current.getBoundingClientRect().left, size.step);
+    setPage(cursorPage.current);
   }, [editor, size]);
   useEffect(() => {
     if (!editor) return undefined;
@@ -58,6 +59,13 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
     editor.on('selectionUpdate', followCursor);
     return () => { editor.off('update', changed); editor.off('selectionUpdate', followCursor); };
   }, [editor, measure, followCursor]);
+
+  // A work gets its height once its image is in, and can then move to another
+  // page. Go along, unless the writer has turned to another page meanwhile.
+  const imageLoaded = () => {
+    measure();
+    if (page === cursorPage.current) followCursor();
+  };
 
   const turn = direction => setPage(Math.max(0, Math.min(count - 1, current + direction)));
 
@@ -84,7 +92,7 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
             {size && Array.from({ length: count }, (_, index) => <div key={index} className="writing-page" aria-hidden="true"
               style={{ left: index * size.step, width: size.width, height: size.height }} />)}
             <div className="writing-flow" ref={flow} style={size ? flowStyle(size) : undefined}
-              onLoadCapture={measure}
+              onLoadCapture={imageLoaded}
               onFocus={event => { if (event.target.tagName === 'TEXTAREA') setPage(0); }}>{children}</div>
           </div>
         </article>

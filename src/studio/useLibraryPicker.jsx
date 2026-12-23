@@ -6,8 +6,9 @@ const LibraryPicker = lazy(() => import('../library/ProfileLibraryPicker.jsx'));
 
 // Choose one image from the Library outside the editor. open(label, use)
 // shows the Library; use(asset, input) receives the chosen image and may
-// throw to keep the Library open with the problem shown.
-export default function useLibraryPicker({ profileAddress, reviewAssets, reviewCategories, onError }) {
+// throw to keep the Library open with the problem shown. side says where the
+// window opens: 'left' (default) or 'right'.
+export default function useLibraryPicker({ profileAddress, reviewAssets, reviewCategories, side, onError }) {
   const [request, setRequest] = useState(null);
   const target = useRef(null);
   const library = useProfileLibrary({ profileAddress, libraryOpen: Boolean(request), curatedPicker: true, reviewAssets, reviewCategories });
@@ -29,7 +30,7 @@ export default function useLibraryPicker({ profileAddress, reviewAssets, reviewC
     }) };
   };
   const element = request && <Suspense fallback={<p role="status">Opening Library…</p>}>
-    <LibraryPicker library={library} label={request.label} placementScope={request.scope}
+    <LibraryPicker library={library} side={side} label={request.label} placementScope={request.scope}
       placementTargetRef={target} onClose={() => setRequest(null)} />
   </Suspense>;
   return { open, element };

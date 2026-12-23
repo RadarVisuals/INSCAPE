@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { moveArticleArtwork } from '../studio/text/articleArtworkEditing.js';
 import { changeArtwork } from './writingExtensions.js';
@@ -7,7 +6,6 @@ const LAYOUTS = [{ value: null, label: 'In the text' }, { value: 'page', label: 
 
 // These take the place of the text tools while a work is selected.
 export default function WritingArtworkTools({ editor, artwork }) {
-  const [caption, setCaption] = useState(artwork.attrs.caption);
   const change = values => changeArtwork(editor.state, editor.view.dispatch, values);
   const move = direction => {
     moveArticleArtwork(direction)({ state: editor.state, dispatch: editor.view.dispatch });
@@ -21,10 +19,8 @@ export default function WritingArtworkTools({ editor, artwork }) {
     {LAYOUTS.map(({ value, label }) => <button key={label} type="button" className="writing-artwork-choice"
       aria-pressed={(artwork.attrs.layout || null) === value} onMouseDown={event => event.preventDefault()}
       onClick={() => { change({ layout: value }); editor.view.focus(); }}>{label}</button>)}
-    <input aria-label="Caption" placeholder="Caption" value={caption} maxLength={2000} onChange={event => {
-      setCaption(event.target.value);
-      change({ caption: event.target.value });
-    }} />
+    <input aria-label="Caption" placeholder="Caption" value={artwork.attrs.caption} maxLength={2000}
+      onChange={event => change({ caption: event.target.value })} />
     {action('Move up', ArrowUp, () => move(-1), index === 0)}
     {action('Move down', ArrowDown, () => move(1), index >= editor.state.doc.childCount - 1)}
     {action('Remove', Trash2, () => editor.chain().focus().deleteSelection().run())}

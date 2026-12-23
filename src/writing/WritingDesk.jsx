@@ -63,7 +63,7 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
     : 'This article is too long to save. Split it into two articles.';
   const message = unsavedBody ? unsavedMessage : error;
 
-  const picker = useLibraryPicker({ profileAddress, onError: setError });
+  const picker = useLibraryPicker({ profileAddress, side: 'right', onError: setError });
   const pickArtwork = () => picker.open('Choose a work for your article', asset => {
     const attrs = { asset, alt: asset.name, caption: '', layout: null };
     // A work that is stored whole on the blockchain comes along whole.
