@@ -11,7 +11,7 @@ import FounderMark from '../../profile/founder/FounderMark.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
 import { DEFAULT_CARD, PICTURE_COLOUR } from '../../profile/identity/domain/profileBrand.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import { useLinkedPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
+import { useLinkedPersonas, useOtherPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileData, DEFAULT_PROFILE_PICTURE, hasFounderVeil, showsFounderCard, showsFounderMark } from './profileTileLayout.js';
 import { DARK_INK, LIGHT_INK } from './profileTileInk.js';
@@ -109,11 +109,13 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const model = provided || built;
   // On a published page, the profile tile leads to the maker's other profiles.
   const linked = useLinkedPersonas(interactive && tile === 'profile' ? address : null);
+  // In the Studio it only shows them, so the maker sees the card as it will be.
+  const shown = useOtherPersonas(!interactive && tile === 'profile' ? address : null);
   const tileRef = useRef(null);
   const [turned, turn] = useCardTurn(tileRef);
-  const others = linked ? linked.personas.slice(1).map(other => ({
-    address: other, onVisit: () => linked.visit(other),
-  })) : [];
+  const others = (linked ? linked.personas.slice(1) : shown).map(other => ({
+    address: other, onVisit: () => linked?.visit(other),
+  }));
   const editing = showBack !== undefined;
   const back = tile === 'profile' && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // The side the editor asks for. A turn still under way ends first; the
@@ -147,7 +149,10 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {tile === 'profile' && <footer className="profile-card-foot">
       {founder && showsFounderMark(layout) && <FounderMark title={founder.title} />}
       {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={turn} />}
-      {/* A preview sits inside a button, and the editor draws its own; neither shows this one. */}
+      {shown.length > 0 && !turned && <PersonaAvatars others={shown} />}
+      {/* A preview sits inside a button, and the editor lays its own in this
+          one's place; neither shows this one. */}
+      {editing && <span className="profile-card-turn" aria-hidden="true" />}
       {back && interactive && !editing && <button type="button" className="profile-card-turn" onClick={turn}
         aria-pressed={turned} aria-label={turned ? 'Show the front of the card' : 'Show also known as and links'}>
         {turned ? <X aria-hidden="true" /> : <Link2 aria-hidden="true" />}

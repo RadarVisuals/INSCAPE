@@ -30,6 +30,13 @@ export function LinkedProfilesProvider({ address, onVisit, children }) {
   return <LinkedProfiles.Provider value={value}>{children}</LinkedProfiles.Provider>;
 }
 
+// The maker's other profiles where the card only shows them, as in the
+// Studio, and nothing leads to them.
+export function useOtherPersonas(address) {
+  const links = useConfirmedLinkedProfiles(address);
+  return links.length ? swipeOrder(normalizeProfileAddress(address), links).slice(1) : links;
+}
+
 // The personas in swipe order, this profile first.
 export function useLinkedPersonas(address) {
   const context = useContext(LinkedProfiles);

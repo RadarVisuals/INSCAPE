@@ -215,11 +215,11 @@
 }
 .profile-card-foot > .inscape-founder { flex: none; margin-right: auto; font-size: var(--small); }
 .profile-card-foot > :nth-child(1 of .persona-avatars, .profile-card-turn) { margin-left: auto; }
-.profile-card-foot > .persona-avatars { padding-left: 16px; color: var(--ink); }
-/* A narrow card keeps the pictures and leaves out the word beside them.
+.profile-card-foot > .persona-avatars { padding-left: 16px; margin-right: 6px; color: var(--ink); }
+/* A narrow card keeps the pictures and leaves out the name beside them.
    Several lie partly over each other, and the seal stands without its word. */
 @container (max-width: 279px) {
-  .profile-card-foot .persona-avatars-label { display: none; }
+  .profile-card-foot .persona-avatars-name { display: none; }
   .profile-card-foot .persona-avatar + .persona-avatar { margin-left: -10px; }
   .profile-card-foot:has(.persona-avatar + .persona-avatar) .inscape-founder-label { display: none; }
 }

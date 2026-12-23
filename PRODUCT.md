@@ -47,7 +47,7 @@ shows a scape with a grain of its own, and an opened work keeps the grain of its
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. The header names only the profile on show. The
-profile card shows the others as small pictures after "Also", three at most;
+profile card shows the others as small pictures, three at most;
 the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
