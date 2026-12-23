@@ -10,14 +10,16 @@
   position: fixed;
   /* Above tool windows and Library's panel-presence layer (90). */
   z-index: 91;
-  /* Centred between the side panels, so it never runs under the Inspector. */
+  /* Centred between the side panels, so it never runs under the Inspector.
+     In steps of 4px, which are whole screen pixels at 100, 125 and 150%:
+     between two pixels the icons turn blurry. */
   --toolbar-room: calc(100dvw - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px));
-  left: calc(var(--space-left-dock-width, 0px) + var(--toolbar-room) / 2);
-  bottom: calc(var(--workflow-dock-height, 42px) + var(--space-toolbar-offset, 0px) + 8px);
+  left: round(calc(var(--space-left-dock-width, 0px) + var(--toolbar-room) / 2), 4px);
+  translate: round(-50%, 4px) 0;
+  bottom: round(calc(var(--workflow-dock-height, 42px) + var(--space-toolbar-offset, 0px) + 8px), 4px);
   width: max-content;
   min-width: min(232px, calc(var(--toolbar-room) - 16px));
   max-width: calc(var(--toolbar-room) - 16px);
-  transform: translateX(-50%);
   font: var(--workflow-type-control);
   --toolbar-popup-border: 1px;
   --toolbar-popup-padding-block: calc(var(--toolbar-padding-block) - var(--toolbar-popup-border));
@@ -87,8 +89,8 @@
 .space-toolbar__popup {
   position: absolute;
   bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: -100vw;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   width: min(244px, calc(100dvw - 16px));
@@ -207,10 +209,10 @@
 }
 .space-toolbar__popup[data-popup='pointer'], .space-toolbar__popup[data-popup='shapes'] {
   width: 168px;
-  left: 0;
-  transform: none;
+  inset-inline: 0 auto;
+  margin-inline: 0;
 }
-.space-toolbar__popup[data-popup='shapes'] { left: 52px; }
+.space-toolbar__popup[data-popup='shapes'] { inset-inline-start: 52px; }
 .space-toolbar .space-toolbar__commands .workflow-tactile-control:focus-visible {
   outline-offset: 1px;
 }
