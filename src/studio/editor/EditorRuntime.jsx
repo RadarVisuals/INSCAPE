@@ -105,6 +105,7 @@ export function SpaceSession({
   const { restoredWorkspace, sharedTools, setSharedTools, initialTextTools } = layoutSession;
   const pendingText = useTextRecovery(sharedStore, profileAddress);
   const [commandSearchRequest, setCommandSearchRequest] = useState(null);
+  const commandSource = useRef(null);
   const requestCommandSearch = trigger => setCommandSearchRequest({ trigger });
   const textPreference = editorPreferences.section('textOpen');
   const textToolsOpen =
@@ -394,6 +395,7 @@ export function SpaceSession({
                     renderMenuBar={navigation => (
                       <OwnerEditorMenuBar
                         hostRef={workspaceRef}
+                        commandSource={commandSource}
                         navigation={navigation}
                         editorPreferences={editorPreferences}
                         artworkLayersOpen={artworkLayersOpen}
@@ -444,19 +446,12 @@ export function SpaceSession({
                     }}
                     onOpenSharedTool={section => changeTool({ type: 'open', tab: 'Inspector', section })}
                     hostRef={workspaceRef}
-                    artworkLayersOpen={artworkLayersOpen}
-                    onToggleArtworkLayers={toggleArtworkLayers}
+                    commandSource={commandSource}
                     commands={addCommands}
                     onCommand={runCommand}
                     onOpenLibrary={openLibrary}
                     libraryOpen={libraryOpen}
-                    preferences={spacePreferences}
-                    onPreferencesChange={change =>
-                      setSpacePreferences(current => ({ ...current, ...change }))
-                    }
                     hidden={toolbarHidden}
-                    onHistory={performHistory}
-                    history={sharedStore.getHistory()}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                     onNotice={setNotice}
                   />

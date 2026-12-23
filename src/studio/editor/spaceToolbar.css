@@ -93,13 +93,11 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  width: min(244px, calc(100dvw - 16px));
-  max-height: min(
-    320px,
-    calc(
-      100dvh - var(--workflow-dock-height, 42px) - var(--space-toolbar-offset, 0px) -
-        var(--space-toolbar-clearance, 60px) - var(--workspace-navigation-top, 0px) - 32px
-    )
+  width: min(272px, calc(100dvw - 16px));
+  outline: none;
+  max-height: calc(
+    100dvh - var(--workflow-dock-height, 42px) - var(--space-toolbar-offset, 0px) -
+      var(--space-toolbar-clearance, 60px) - var(--workspace-navigation-top, 0px) - 32px
   );
   overflow: hidden;
   border-radius: var(--toolbar-popup-radius);
@@ -170,6 +168,8 @@
   text-align: left;
   scroll-margin-block: 5px;
 }
+/* While typing, Enter runs this one. */
+.space-toolbar__search:focus-within + .space-toolbar__commands [data-first] { background: var(--tactile-hover); }
 /* A chosen command has a check; only the row being used is filled. */
 .space-toolbar .space-toolbar__command[aria-pressed='true']:not(:hover, :active) {
   color: inherit;
@@ -188,7 +188,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.space-toolbar__command-copy small,
+.space-toolbar__command small,
 .space-toolbar kbd {
   color: var(--tactile-muted);
   font: var(--workflow-type-micro);
@@ -215,16 +215,6 @@
 .space-toolbar__popup[data-popup='shapes'] { inset-inline-start: 52px; }
 .space-toolbar .space-toolbar__commands .workflow-tactile-control:focus-visible {
   outline-offset: 1px;
-}
-.space-toolbar .space-toolbar__back {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: var(--toolbar-target);
-  padding: 7px var(--space-3);
-  color: var(--tactile-muted);
-  text-align: left;
 }
 @media (pointer: coarse) {
   .space-toolbar {

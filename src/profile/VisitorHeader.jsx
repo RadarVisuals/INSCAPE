@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Settings } from 'lucide-react';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
-import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import { HeaderThemeButton, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import { profileTabs } from '../app/menus/workspaceMenu.js';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';

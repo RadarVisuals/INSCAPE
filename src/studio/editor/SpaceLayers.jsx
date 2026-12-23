@@ -2,7 +2,7 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { createPortal } from 'react-dom';
 import { clampSpacePosition } from './spaceGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
 import { artworkLocked, artworkRecords, layerMembers } from '../saving/domain/artworkLayers.js';
@@ -115,6 +115,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open);
     return true;
   };
+  useImperativeHandle(view.deleteSelectionRef, () => () => deletion.current(), []);
   const select = (ids, additive = false, part = null, cellId = null) => {
     if (view.hiddenModuleIds.includes(ids[0])) {
       const workspaceGroup = groupOwners.get(ids[0]);

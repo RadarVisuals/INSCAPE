@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { focusQuietly } from '../../app/focus/quietFocus.js';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
+import { workspaceMenu, workspaceMenuCommands } from '../../app/menus/workspaceMenu.js';
+import { changeInterfaceMode, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
+import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
@@ -17,8 +20,9 @@ import './editorMenuBar.css';
 // composition changes and guards every transition.
 export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish,
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
-  preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels }) {
+  preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels, commandSource }) {
   const cells = useEditorCells();
+  const { mode } = useInterfaceTheme();
   const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
@@ -45,6 +49,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const { items, activeId } = documentNavigation;
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
+  const reason = historyBlocked || (busy ? 'The preview is opening.' : camera.locked ? 'Close the work you are viewing first.' : undefined);
   useLayoutEffect(() => { if (focusOnMount) focusQuietly(trigger.current); }, [focusOnMount]);
   useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
   useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
@@ -60,14 +65,16 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const check = (id, label, selected, run, state = {}) => command(id, label, run, { checkable: true, selected, ...state });
   const change = patch => onPreferencesChange(current => ({ ...current, ...patch }));
   const historyCommands = ['undo', 'redo'].map(id => command(id, id === 'undo' ? 'Undo' : 'Redo',
-    () => onHistory(id), { disabled: blocked || !history[id] }));
+    () => onHistory(id), { disabled: blocked || !history[id], reason: reason || (history[id] ? undefined : `Nothing to ${id}.`),
+      shortcut: id === 'undo' ? withCtrl('Z') : withCtrlShift('Z') }));
   const zoomCommands = [
     command('zoom-in', 'Zoom in', () => navigation.navigatorZoom(Math.min(300, camera.getCamera().scale * 125)), { disabled: camera.locked }),
     command('zoom-out', 'Zoom out', () => navigation.navigatorZoom(Math.max(10, camera.getCamera().scale * 80)), { disabled: camera.locked }),
     command('fit-canvas', 'Fit canvas in view', navigation.navigatorHome, { disabled: camera.locked }),
-    command('actual-size', 'Actual size · 100%', navigation.resetZoom, { disabled: camera.locked }),
+    command('actual-size', 'Actual size · 100%', navigation.resetZoom, { disabled: camera.locked, shortcut: withCtrl('0') }),
   ];
-  const newScape = command('new', '+ New scape', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS });
+  const newScape = command('new', '+ New scape', source => startForm('new', source), { disabled: blocked || items.length >= MAX_COMPOSITIONS,
+    reason: reason || (items.length >= MAX_COMPOSITIONS ? `You have ${MAX_COMPOSITIONS} scapes, the most there can be.` : undefined) });
   const commands = {
     Canvas: [
       newScape,
@@ -84,8 +91,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     Edit: historyCommands,
     View: [
       ...zoomCommands,
-      command('focus', 'Focus selection', navigation.focusSelection, { disabled: camera.locked || !navigation.canFocusSelection }),
-      command('back', 'Previous view', navigation.goBack, { disabled: camera.locked || !navigation.canGoBack }),
+      command('focus', 'Focus selection', navigation.focusSelection, { disabled: camera.locked || !navigation.canFocusSelection, shortcut: 'F', reason: navigation.canFocusSelection ? undefined : 'Select something first.' }),
+      command('back', 'Previous view', navigation.goBack, { disabled: camera.locked || !navigation.canGoBack, reason: navigation.canGoBack ? undefined : 'There is no earlier view.' }),
       check('snap', 'Snap', preferences.snap, () => change({ snap: !preferences.snap })),
       check('grid', 'Guides', preferences.gridMode !== 'NONE', () => change({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' })),
       check('outside', 'Show outside canvas', canvas.showOutside, () => canvas.setShowOutside(value => !value)),
@@ -100,13 +107,23 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       check('navigator', 'Navigator', navigatorOpen, () => navigatorPreference.update(!navigatorOpen)),
     ],
   };
+  const menu = { current: 'Studio', groups: commands, destinations: workspaceDestinations, blocked, onPanel: onOpenPanel,
+    onSearch: !camera.locked && onSearchCommands,
+    editorActions: onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : [] };
+  // The Actions popup searches this same menu, and the buttons beside it.
+  useLayoutEffect(() => {
+    commandSource.current = () => [
+      ...workspaceMenuCommands(workspaceMenu(menu)),
+      ...(onPublish ? [command('publish', 'Publish…', onPublish, { disabled: blocked, group: 'Page' })] : []),
+      command('theme', mode === 'dark' ? 'Light mode' : 'Dark mode', () => changeInterfaceMode(mode === 'dark' ? 'light' : 'dark'),
+        { group: 'View', keywords: 'theme' }),
+    ].map(item => ({ ...item, reason: item.disabled ? item.reason || reason : undefined, run: source => perform(() => item.run(source)) }));
+    return () => { commandSource.current = null; };
+  });
   return <><div hidden={hidden} inert={hidden ? '' : undefined} className="editor-menu-shell" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" data-studio-overlay data-space-selection-tools>
     <header className="workspace-header editor-menu-bar" data-document={activeId} ref={node => { bar.current = node; navigationRef.current = node; }}>
       <div className="editor-menu-start">
-        {!hidden && <WorkspaceBrand key={activeId} current="Studio" trigger={trigger} groups={commands}
-          editorActions={onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : []}
-          destinations={workspaceDestinations}
-          blocked={blocked} onPanel={onOpenPanel} onError={setError} onSearch={!camera.locked && onSearchCommands}
+        {!hidden && <WorkspaceBrand key={activeId} {...menu} trigger={trigger} onError={setError}
           onOpen={() => { setForm(null); setError(''); }} />}
         {onReturnToWorks && <button className="editor-return-link" type="button" aria-label={'Back to ' + returnLabel}
           disabled={blocked} onClick={() => perform(onReturnToWorks)}><ArrowLeft size={15} aria-hidden="true" /><span>{returnLabel}</span></button>}

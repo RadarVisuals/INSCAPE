@@ -1,19 +1,39 @@
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Grid2X2, Grid3X3, Image, Info, Redo2, Settings2, RectangleHorizontal, SquarePlus, Type, Undo2 } from 'lucide-react';
-import SpaceToolbar from './SpaceToolbar.jsx';
+import { Activity, Archive, ArrowLeft, CircleHelp, Contrast, Copy, FilePlus2, Focus, Frame, Grid2X2, Grid3X3, Group, Image, Images, Info, Layers, LayoutGrid,
+  LogOut, Magnet, Map, Maximize, Palette, PanelRight, PenLine, PencilRuler, Play, Proportions, RectangleHorizontal, Redo2, Scaling, Settings, SlidersHorizontal,
+  Sparkles, SquarePlus, SquareStack, Trash2, Type, Undo2, Upload, UserRound, ZoomIn, ZoomOut } from 'lucide-react';
+import SpaceToolbar, { POINTERS } from './SpaceToolbar.jsx';
+import { editorActions } from './editorActions.js';
 import './spaceCreation.css';
 import { useSpaceView } from './SpaceViewContext.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { sameCreationCamera, spaceCreationPlacement } from './spaceCreationGeometry.js';
 import { isSpaceBackground } from '../../canvas/useSpacePan.js';
-import { artworkRecords } from '../saving/domain/artworkLayers.js';
+import { artworkLocked, artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
 import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
 
 const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
+// Icons of the Inscape menu's commands in the Actions popup.
+const MENU_ICONS = {
+  'destination:Profile': UserRound, 'destination:Gallery': Images, 'destination:Writing': PenLine, 'destination:Studio:library': Images, 'destination:Studio:writing': PenLine,
+  'Canvas:new': FilePlus2, 'Canvas:delete': Trash2, 'Canvas:settings': SlidersHorizontal, 'Canvas:preview': Play, 'Edit:undo': Undo2, 'Edit:redo': Redo2,
+  'View:zoom-in': ZoomIn, 'View:zoom-out': ZoomOut, 'View:fit-canvas': Maximize, 'View:actual-size': Proportions, 'View:focus': Focus, 'View:back': ArrowLeft,
+  'View:snap': Magnet, 'View:grid': Grid3X3, 'View:outside': Frame, 'Tools:library': Images, 'Tools:groups': Group, 'Tools:drawing': PencilRuler,
+  'Tools:Layers': Layers, 'Tools:Inspector': PanelRight, 'Tools:navigator': Map,
+  manage: LayoutGrid, activity: Activity, settings: Settings, backup: Archive, help: CircleHelp, disconnect: LogOut, publish: Upload, theme: Contrast,
+};
+// Sections of the Inspector per kind of work, as the Actions popup names them.
+const SECTIONS = {
+  cell: [['Cell', 'Cell settings', LayoutGrid], ['Contents', 'Contents of this cell', SquareStack], ['Color', 'Color', Palette], ['FX', 'Effects', Sparkles]],
+  texts: [['Text', 'Text settings', Type], ['Transform', 'Position and size', Scaling], ['Color', 'Color', Palette]],
+  imageModules: [['Image', 'Image settings', Image], ['Transform', 'Position and size', Scaling]],
+  shapes: [['Shape', 'Shape settings', RectangleHorizontal], ['Transform', 'Position and size', Scaling], ['Color', 'Color', Palette], ['FX', 'Effects', Sparkles]],
+};
+const SHORTCUTS = { cell: 'C', text: 'T', shape: 'R' };
 const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
   'shape-grid': 'Lines' };
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
@@ -23,14 +43,14 @@ const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 
 // Adapts Studio commands to the toolbar. It does not own module content,
 // camera state, tool windows, or a second command/persistence implementation.
-export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onOpenLibrary, libraryOpen,
-  preferences, onPreferencesChange, hidden, onRevealCreationTools, exiting = false, onHistory, history, historyBlocked, onNotice, artworkLayersOpen, onToggleArtworkLayers, onOpenSharedTool, searchRequest, searchEnabled = true }) {
+export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onOpenLibrary, libraryOpen, commandSource,
+  hidden, onRevealCreationTools, exiting = false, historyBlocked, onNotice, onOpenSharedTool, searchRequest, searchEnabled = true }) {
   const { bounds: areaBounds } = useCanvasArea();
   const view = useSpaceView(), camera = useSpaceCamera(), tools = useSharedDisplayTools();
   const cells = useEditorCells();
   const [ghost, setGhost] = useState(null);
   const gesture = useRef(null), space = useRef(false), latest = useRef(null), suppressedPointer = useRef(null);
-  latest.current = { view, camera, hidden, onCommand, onNotice, areaBounds, cells, preferences, historyBlocked };
+  latest.current = { view, camera, hidden, onCommand, onNotice, areaBounds, cells, historyBlocked };
   const cancel = useCallback(() => {
     const active = gesture.current;
     gesture.current = null;
@@ -136,46 +156,46 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
     };
   }, [hostRef, hidden, cancel]);
 
-  const inspector = (id, reason) => ({ enabled: tools.isAvailable(id), open: tools.isAvailable(id) && Boolean(tools.state[id]), reason: tools.isAvailable(id) ? undefined : reason,
-    onToggle: () => tools.command(id, undefined, document.activeElement) });
-  const layers = onToggleArtworkLayers ? { enabled: true, open: artworkLayersOpen, onToggle: onToggleArtworkLayers }
-    : inspector('layers', 'Select a scape to see its layers.');
-  const info = inspector('metadata', 'Select an artwork to see its information.');
   // A command's own reason says best why it is unavailable.
   const disabledReason = command => command.reason || 'There is no room for more on this page.';
-  const adapt = command => ({ ...command, label: LABELS[command.id] || command.label, icon: ICONS[command.id],
-    reason: command.disabled ? disabledReason(command) : undefined,
-    children: command.children?.map(adapt), onSelect: () => {
+  const adapt = command => ({ ...command, label: LABELS[command.id] || command.label, icon: ICONS[command.id], shortcut: SHORTCUTS[command.id],
+    reason: command.disabled ? disabledReason(command) : undefined, onSelect: () => {
       if (isCreationTool(command.id)) chooseTool(command.id);
       else { chooseTool('select'); onCommand(command.id); }
     } });
-  const addCommands = [...(cells ? [{ id: 'cell', label: 'Cell', shortcut: 'C',
+  const addCommands = [...(cells ? [{ id: 'cell', label: 'Cell',
     // A grid grows by splitting cells; drawing only starts the first one.
     disabled: cells.cells.length > 0 || cells.cells.length >= compositionLayoutCountRange(cells.store.getComposition()).max
       || Boolean(historyBlocked), reason: cells.cells.length > 0 ? 'Split a cell to add one' : undefined }] : []), ...commands].map(adapt);
-  const shapeCommands = addCommands.filter(command => isShapeCommand(command.id))
-    .map(command => command.id === 'shape' ? { ...command, shortcut: 'R' } : command);
+  const shapeCommands = addCommands.filter(command => isShapeCommand(command.id));
   const selectedId = view.selection.length === 1 ? view.selection[0] : null;
   const selectedKind = selectedId && (cells?.cells.some(cell => cell.id === selectedId) ? 'cell'
     : artworkRecords(view.content).find(item => item.id === selectedId)?.key);
-  const sections = { cell: ['Cell', 'Contents', 'Color', 'FX'], texts: ['Text', 'Transform', 'Color'],
-    imageModules: ['Image', 'Transform'], shapes: ['Shape', 'Transform', 'Color', 'FX'] };
-  const actions = [
-    ...(onOpenSharedTool ? (sections[selectedKind] || []).map(section => ({
-      id: `inspector-${section}`, label: ['Image', 'Shape', 'Text', 'Cell'].includes(section) ? `${section} settings` : section,
-      icon: Settings2, group: 'Selection', onSelect: () => onOpenSharedTool(section),
-    })) : []),
-    { id: 'metadata', label: 'Artwork info', icon: Info, group: 'Selection', disabled: !info.enabled, reason: info.reason, selected: info.open, onSelect: info.onToggle },
-    ...['undo', 'redo'].map(id => ({ id, label: id === 'undo' ? 'Undo' : 'Redo', icon: id === 'undo' ? Undo2 : Redo2, group: 'Editing',
-      shortcut: id === 'undo' ? 'Ctrl / ⌘ Z' : 'Ctrl / ⌘ ⇧ Z', disabled: Boolean(historyBlocked || !history[id]), reason: historyBlocked || `Nothing to ${id}.`, onSelect: () => onHistory(id) })),
-    ...(cells ? [{ id: 'bento', label: 'Scape settings', icon: Grid3X3, group: 'View', onSelect: cells.openSettings }] : [{ id: 'grid', label: 'Guides', icon: Grid3X3, group: 'View', selected: preferences.gridMode !== 'NONE',
-      onSelect: () => onPreferencesChange({ gridMode: preferences.gridMode === 'NONE' ? 'DOTS' : 'NONE' }) }]),
-    { id: 'library', label: 'Library', icon: Image, group: 'Open', onSelect: () => onOpenLibrary(hostRef.current) },
-  ];
+  // Asked for when the popup opens, so the canvas does not pay for it.
+  const getActions = () => {
+    const artwork = view.toolSources?.get(selectedId)?.current.actions;
+    const locked = view.selection.some(id => artworkLocked(view.content, id, cells?.cells));
+    const blocked = historyBlocked || (!view.selection.length ? 'Select something first.' : locked ? 'This layer is locked.' : undefined);
+    const duplicate = blocked || (!selectedId ? 'Select one layer to duplicate it.'
+      : !artwork || artwork.disabled ? 'This layer cannot be duplicated now.' : artwork.duplicate.disabled ? artwork.duplicate.reason : undefined);
+    const info = tools.isAvailable('metadata');
+    const selection = [
+      ...(SECTIONS[selectedKind] || []).map(([section, label, icon]) => ({ id: `inspector-${section}`, label, icon, keywords: section, run: () => onOpenSharedTool(section) })),
+      { id: 'metadata', label: 'Artwork info', icon: Info, disabled: !info, reason: info ? undefined : 'Select an artwork to see its information.',
+        run: source => tools.command('metadata', true, source) },
+      { id: 'duplicate', label: 'Duplicate', icon: Copy, disabled: Boolean(duplicate), reason: duplicate, run: () => {
+        try { artwork.duplicate.run(); } catch (error) { onNotice(error.message); }
+      } },
+      { id: 'delete', label: 'Delete', icon: Trash2, shortcut: 'Del', disabled: Boolean(blocked), reason: blocked, run: () => view.deleteSelectionRef.current?.() },
+    ];
+    const menu = (commandSource.current?.() || []).map(command => ({ ...command, label: command.label.replace(/^\+ /, ''),
+      icon: MENU_ICONS[command.id] || (command.group === 'Scapes' ? LayoutGrid : undefined) }));
+    return editorActions({ menu, selection, tools: [...POINTERS.map(item => ({ ...item, onSelect: () => chooseTool(item.id) })), ...addCommands] });
+  };
   const creating = isCreationTool(view.interactionTool);
   return <>
-    <SpaceToolbar shapePreference={shapePreference} activeTool={view.interactionTool} onToolChange={chooseTool} onOpenCommandSearch={openCommandSearch} actions={actions} addCommands={addCommands}
-      shapeCommands={shapeCommands} layers={layers} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
+    <SpaceToolbar shapePreference={shapePreference} activeTool={view.interactionTool} onToolChange={chooseTool} onOpenCommandSearch={openCommandSearch} getActions={getActions} addCommands={addCommands}
+      shapeCommands={shapeCommands} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
       onOpenLibrary={trigger => { chooseTool('select'); onOpenLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
     {!hidden && creating && <p className="space-creation-hint" role="status" data-studio-overlay>
       {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
