@@ -14,6 +14,7 @@ import CompositionCellReadingControls from './CompositionCellReadingControls.jsx
 import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
 import { detailsSources } from './nftDetails.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
+import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
@@ -101,7 +102,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
       founder={Boolean(inscapeDesignation(view.profileAddress))}
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
-    {fill}
+    {scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     {section('More', <>
     <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
@@ -112,7 +113,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         disabled={blocked || !compositionCellSizeControl(composition, cell.id, 'x') || !compositionCellSizeControl(composition, cell.id, 'y')} onClick={() => setRatio(ratio ? null : frame.width / frame.height)}><Link2 /></button>{size('y', 'H')}</div></div>
     <p className="space-inspector-muted">Resizing moves a shared line: the neighbour gives or takes the space.</p>
     <label className="space-inspector-check"><input type="checkbox" checked={cell.clipContent !== false} disabled={blocked} onChange={event => run('cellClip', [cell.id, event.target.checked])} />Clip content</label>
-      {appearance}
+      {!scape && appearance}
     {section('Structure', <div className="space-inspector-actions">{editorCellStructureActions(context.store, cell.id, view).map(action =>
       <EditorSelectMenu key={action.id} flat compact palette="editor" className="workflow-tactile-control" label={action.label} triggerPrefix="Merge" defaultValue="" value=""
         disabled={blocked} options={action.children.map(item => ({ value: item.id, label: item.label, disabled: item.disabled, reason: item.reason }))}

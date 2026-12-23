@@ -6,6 +6,8 @@ import { validSpaceViewRegion } from '../saving/domain/cameraPoints.js';
 // always stays whole in the tile.
 export const SCAPE_FILL = 'fill';
 export const validScapeView = view => view === SCAPE_FILL || validSpaceViewRegion(view);
+// A scape on a tile may get another colour there; the scape itself keeps its own.
+export const validScapeColor = color => typeof color === 'string' && /^#[0-9a-f]{6}$/iu.test(color);
 
 const CLOSEST = 4; // Scape pixels across a tile; close enough for one detail.
 const FURTHEST = 3; // Times the size at which the whole canvas shows.

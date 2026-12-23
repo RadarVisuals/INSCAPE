@@ -4,6 +4,7 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Exte
 import { cellScape, placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import ScapeTile from './ScapeTile.jsx';
+import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
 import { contentRegion, fillRegion, panRegion, SCAPE_FILL, zoomRegion } from './scapeFraming.js';
@@ -617,7 +618,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </div>}
             {scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               <div className="composition-bento-scape" style={{ ...inset, width: frame.width * factor, height: frame.height * factor }}>
-                <ScapeTile link={scape} view={framing?.id === cell.id ? framing.view : cell.scapeView} />
+                <ScapeTile link={scape} view={framing?.id === cell.id ? framing.view : cell.scapeView}
+                  color={context.paintedTileColor?.id === cell.id ? context.paintedTileColor.color : cell.scapeColor} />
               </div>
             </div>}
             {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
@@ -776,7 +778,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           </>}
           {!scapeFrame && !context.framedImageId && view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
             <span className="editor-object-toolbar-label">Cell</span>
-            {!blocked && !previewing && <CellFillAction key={selected.id} id={selected.id} />}
+            {!blocked && !previewing && (selectedScape
+              ? <ScapeTileColor key={selected.id} cell={selected} change={color => attempt(() => run('cellScapeColor', [selected.id, color]))} />
+              : <CellFillAction key={selected.id} id={selected.id} />)}
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
             {[['x', 'Split into columns', Columns2], ['y', 'Split into rows', Rows2]].map(([axis, label, Icon]) =>
               <button key={axis} className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label={label} title={label}

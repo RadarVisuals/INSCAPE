@@ -9,7 +9,7 @@ import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptySh
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
-import { validScapeView } from './scapeFraming.js';
+import { validScapeColor, validScapeView } from './scapeFraming.js';
 import { cellScape, validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { canvasArea } from '../saving/domain/canvasArea.js';
@@ -133,7 +133,7 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView', 'scapeColor'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
@@ -154,6 +154,7 @@ export function validCompositionArtwork(value, published = false) {
       || !Number.isInteger(cell.mobile.height) || !number(cell.mobile.height, 80, 1200)) return false;
     if (!validSlides(cell)) return false;
     if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validScapeView(cell.scapeView))) return false;
+    if (Object.hasOwn(cell, 'scapeColor') && (!cellScape(value, cell) || !validScapeColor(cell.scapeColor))) return false;
     if (cellScape(value, cell) && !cellIsFree({ ...cell, content: null })) return false;
     cellIds.add(cell.id);
     if (Object.hasOwn(cell, 'contentLayout') && (!exact(cell.contentLayout, ['padding', 'alignX', 'alignY'])

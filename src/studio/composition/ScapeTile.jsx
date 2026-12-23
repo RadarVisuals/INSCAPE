@@ -13,9 +13,10 @@ const DEEPEST_TILE = 2;
 const TileDepth = createContext(0);
 
 // Everything on a scape, or the region its maker framed. Around it goes on the
-// scape itself and, beyond its canvas, the scape's own colour.
-export const ScapePicture = memo(function ScapePicture({ entry, view }) {
-  const { draft, name } = entry;
+// scape itself and, beyond its canvas, the scape's own colour, or the tile's.
+export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
+  const { name } = entry;
+  const draft = useMemo(() => color ? { ...entry.draft, backgroundColor: color, bentoColor: null } : entry.draft, [entry.draft, color]);
   const model = useMemo(() => compositionOverviewModel(draft), [draft]);
   const whole = useMemo(() => contentRegion(model), [model]);
   const fill = view === SCAPE_FILL;
@@ -25,7 +26,7 @@ export const ScapePicture = memo(function ScapePicture({ entry, view }) {
 });
 
 // Another scape in a cell.
-export default function ScapeTile({ link, view }) {
+export default function ScapeTile({ link, view, color }) {
   const presentation = useCompositionPresentation();
   const depth = useContext(TileDepth);
   const { entry } = resolvePresentationSource(presentation?.snapshot, link.source);
@@ -33,7 +34,7 @@ export default function ScapeTile({ link, view }) {
   if (!entry) return <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      <ScapePicture entry={entry} view={view} />
+      <ScapePicture entry={entry} view={view} color={color} />
     </div>
   </TileDepth.Provider>;
 }

@@ -67,6 +67,7 @@
 
 
 .composition-bento-color { flex: 1; justify-content: flex-start; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
+.scape-tile-color-reset { min-height: 28px; }
 .composition-bento-color > span:last-child { margin-left: auto; }
 
 .composition-bento-frame-name {

@@ -57,6 +57,9 @@ export function EditorCellsProvider({ store, selection, children }) {
     ? current?.id === id && current.store === store ? null : current
     : { store, generation, id, grain }), [store, generation]);
   const paintedCellGrain = cellGrainPreview?.store === store && cellGrainPreview?.generation === generation ? cellGrainPreview : null;
+  const [tileColorPreview, setTileColorPreview] = useState(null);
+  const previewTileColor = useCallback((id, color) => setTileColorPreview(color ? { store, generation, id, color } : null), [store, generation]);
+  const paintedTileColor = tileColorPreview?.store === store && tileColorPreview?.generation === generation ? tileColorPreview : null;
   const [appearancePreview, setAppearancePreview] = useState(null);
   const previewAppearance = useCallback(patch => setAppearancePreview(patch ? { store, generation, patch } : null), [store, generation]);
   const paintedAppearance = appearancePreview && appearancePreview.store === store && appearancePreview.generation === generation ? appearancePreview.patch : null;
@@ -118,8 +121,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
-    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, registerContentActions, addText, addImage, framedImageId]);
+    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>
