@@ -4,8 +4,8 @@ import { linkedProfilesRepository } from './linkedProfilesRepository.js';
 import { confirmedLinksOf, rememberConfirmedLinks } from './confirmedLinks.js';
 
 // The confirmed personas of the profile a visitor is looking at, and how to
-// open one of them. Only a published page provides it, so the Studio's own
-// tile never swipes away.
+// open one of them. A published page provides it, and Studio's Preview, which
+// shows the other profile without leaving Studio.
 const LinkedProfiles = createContext(null);
 
 function useConfirmedLinkedProfiles(address) {

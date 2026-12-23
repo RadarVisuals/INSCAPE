@@ -1,5 +1,6 @@
 import { createContext, startTransition, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { areLinkedProfiles, startPersonaSlide } from '../../profile/linkedProfiles/personaSlide.js';
+import { supportsTypedSnapshots } from './typedSnapshots.js';
 import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
 
 export const PageTransition = createContext(null);
@@ -7,11 +8,6 @@ const PROFILE_WAIT = 2500;
 
 // Every page with Inscape's tabs above it: the public ones and the studio's overview.
 const hasTabs = page => !page.target && !page.worksEditorId && !page.newComposition;
-
-function supportsTypedSnapshots() {
-  return Boolean(document.startViewTransition && globalThis.ViewTransition?.prototype
-    && 'types' in ViewTransition.prototype);
-}
 
 // Moving between two pages of the same profile dissolves the old page into the
 // new one with a browser snapshot; so does going from one profile's public

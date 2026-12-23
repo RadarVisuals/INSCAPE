@@ -42,7 +42,9 @@ const box = element => {
 // Names the card and the tiles on the page now shown, and says how each tile
 // leaves it. Null where there is no Profile page with a profile card in view.
 function nameTiles(prefix) {
-  const landing = document.querySelector('.visitor-landing');
+  // Studio's Preview lies over the page it was opened from.
+  const page = document.querySelector('.studio-visitor-preview') || document;
+  const landing = page.querySelector('.visitor-landing');
   if (!landing) return null;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => overlaps(box(cell), view));
@@ -56,7 +58,7 @@ function nameTiles(prefix) {
   const foot = card.querySelector('.profile-card-foot');
   if (words) words.style.viewTransitionName = WORDS;
   if (foot) foot.style.viewTransitionName = FOOT;
-  const header = document.querySelector('.visitor-header');
+  const header = page.querySelector('.visitor-header, .studio-visitor-bar');
   if (header) header.style.viewTransitionName = HEADER;
   const tiles = cells.filter(cell => cell !== card).map((cell, index) => {
     const name = `${prefix}-${index}`;

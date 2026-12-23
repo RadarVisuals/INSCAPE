@@ -8,7 +8,6 @@ import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
-import { LinkedProfilesProvider } from '../profile/linkedProfiles/LinkedProfiles.jsx';
 import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
@@ -138,9 +137,7 @@ function App() {
     desktopContextMenuRef.current = handler;
   }, []);
 
-  // The Studio's previews show the maker's linked profiles too.
-  const ownerWorkspace = localOwnerRoute ? <LinkedProfilesProvider address={viewedProfileAddress}
-    onVisit={navigation.visitProfile}><OwnerRuntimeBoundary
+  const ownerWorkspace = localOwnerRoute ? <OwnerRuntimeBoundary
             requestedWorkId={destination.worksEditorId}
             departureGuard={navigation.departureGuard}
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
@@ -173,7 +170,7 @@ function App() {
             onRetryPublication={retryPublishedProfile}
             publishedResolution={publishedResolution}
             onPublicationConfirmed={onPublicationConfirmed}
-          /></LinkedProfilesProvider> : null;
+          /> : null;
 
   return (
     <PageTransition.Provider value={navigation.transition}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>

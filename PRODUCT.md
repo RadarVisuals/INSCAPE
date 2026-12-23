@@ -51,6 +51,8 @@ other profile beside this one, and a press there, a swipe over the profile
 card or a dot on it goes to it as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in.
+Studio's Preview does the same without leaving Preview. It shows the maker's own
+draft, and the other profile as it is published.
 The profile card picks its own text sizes, in fixed steps by the size of its
 tile, and lets go of the least important line where the words do not fit. On a
 phone it is always a square. Every card may have one quiet movement: slow
