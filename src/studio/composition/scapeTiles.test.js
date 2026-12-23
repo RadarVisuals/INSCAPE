@@ -7,6 +7,8 @@ import { serializeStudioBackup, parseStudioBackup } from '../saving/studioBackup
 import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates,
   withPlacedScapes } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
+import { publishedPresentationSnapshot, resolvePresentationSource, studioPresentationSnapshot } from '../../gallery/presentationSources.js';
+import { openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout } from './compositionEditorDocument.js';
 import { addTextModule } from '../text/textSession.js';
@@ -307,6 +309,48 @@ test('a scape that is only published shows once the publication arrives', () => 
   arrived = resolution;
   assert.notEqual(scope.getPublished(), before);
   assert.equal(scope.readComposition(night).name, 'Night');
+});
+
+// A new device, or a cleared browser: the publication has a page with a scape on it, this device has neither.
+function emptyDevice() {
+  const first = fixture();
+  placeOn(first.root, LANDING_ID, first.waves);
+  const document = publish(first.root, [LANDING_ID]);
+  const data = new Map();
+  const root = createStudioDraftStore({ profileAddress: profile, storage: { getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) } });
+  return { ...first, root, document, resolution: { status: 'RESOLVED', document } };
+}
+const local = root => ({ kind: 'local', profileAddress: profile,
+  entries: root.listCompositions().map(item => root.readComposition(item.id)) });
+
+test('the Studio overview finds a scape on a page also when it is only published, and its draft wins', () => {
+  const { root, document, waves } = emptyDevice();
+  const published = publishedPresentationSnapshot(document);
+  const tile = published.entries.find(item => item.id === LANDING_ID).draft.links[0].source;
+  assert.equal(resolvePresentationSource(local(root), tile).status, 'unavailable');
+  assert.equal(resolvePresentationSource(studioPresentationSnapshot(local(root), published), tile).entry.name, 'Waves');
+  const draft = { id: waves, name: 'Waves again', draft: {} };
+  const both = studioPresentationSnapshot({ ...local(root), entries: [draft] }, published);
+  assert.equal(resolvePresentationSource(both, tile).entry, draft);
+  assert.equal(both.entries.filter(item => item.id === waves).length, 1);
+});
+
+test('publishing a page from a new device keeps the scape on it, also without a draft of that scape', () => {
+  const { root, document, resolution, waves } = emptyDevice();
+  openStudioSpace(root, LANDING_ID, resolution);
+  assert.ok(root.listCompositions().some(item => item.id === waves), 'opening the page brings its scape along');
+  const candidates = candidatesOf(root).map(item => item.id === LANDING_ID ? { ...item, name: 'Changed' } : item);
+  for (const available of [candidates, candidates.filter(item => item.id !== waves)]) {
+    const next = buildCompositionPublication({ candidates: available, selectedIds: [LANDING_ID], previousDocument: document });
+    const page = next.compositions.find(item => item.id === LANDING_ID);
+    assert.equal(page.name, 'Changed');
+    assert.deepEqual(placedScapes(publishedPresentationSnapshot(next).entries.find(item => item.id === LANDING_ID).draft), [waves]);
+    assert.deepEqual(next.compositions.find(item => item.id === waves), document.compositions.find(item => item.id === waves));
+  }
+  const withoutScape = { ...document, compositions: document.compositions.filter(item => ![waves, LANDING_ID].includes(item.id)) };
+  assert.throws(() => buildCompositionPublication({ candidates: candidates.filter(item => item.id !== waves),
+    selectedIds: [LANDING_ID], previousDocument: withoutScape }), /not in this publication/, 'a page is refused rather than published without its scape');
 });
 
 test('View as visitor shows placed scapes as they are on this device', async () => {

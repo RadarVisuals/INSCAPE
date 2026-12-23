@@ -12,6 +12,14 @@ export function publishedPresentationSnapshot(document) {
   });
 }
 
+// What Studio shows: every scape once, the drafts on this device first, then
+// those that are only published. A page can show a scape of either kind.
+export function studioPresentationSnapshot(local, published, loading = false) {
+  const localIds = new Set(local.entries.map(entry => entry.id));
+  return { ...local, loading,
+    entries: [...local.entries, ...(published?.entries || []).filter(entry => !localIds.has(entry.id))] };
+}
+
 const unavailable = reason => ({ status: 'unavailable', reason });
 function canvasSource(snapshot, reference) {
   if (!snapshot || !reference || reference.profileAddress?.toLowerCase() !== snapshot.profileAddress?.toLowerCase())
