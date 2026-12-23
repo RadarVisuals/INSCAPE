@@ -9,16 +9,18 @@
 .work-window > .visitor-publication[data-over] { background: none; }
 
 .work-viewer {
-  /* How soft the page behind an opened work is, and how far it steps back. */
+  /* How soft the page behind an opened work is, and how far it sinks into black. */
   --work-viewer-blur: 14px;
-  --work-viewer-dim: 50%;
+  --work-viewer-dim: 60%;
   --work-ground: var(--interface-environment);
   --work-controls-height: 44px;
-  --work-panel-width: min(360px, 46vw);
+  --work-panel-width: clamp(300px, 30vw, 440px);
+  --work-caption-width: min(300px, 30vw);
   position: absolute; inset: 0; z-index: 2; overflow: hidden; overscroll-behavior: contain;
   color: var(--spread-heading); font: 400 14px/1.6 'Visitor Google Sans', Arial, sans-serif;
 }
-.visitor-publication[data-over] .work-viewer { --work-ground: var(--work-page, var(--interface-environment)); }
+/* Over a page the light goes down, whatever the colour of that page. */
+.work-viewer[data-over] { --work-ground: #000; --spread-heading: #f6f4ef; --spread-body: #dedbd4; --spread-muted: #aaa79f; color-scheme: dark; }
 .work-viewer, .work-viewer *, .work-viewer *::before, .work-viewer *::after { box-sizing: border-box; }
 .work-viewer-ground {
   position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) var(--work-viewer-dim), transparent);
@@ -31,17 +33,17 @@
 /* The work travels alone; everything around it only fades, over the same time. */
 @keyframes work-viewer-in { from { opacity: 0; } }
 @keyframes work-viewer-out { to { opacity: 0; } }
-.work-viewer :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+.work-viewer :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
 .work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
 .work-viewer[data-phase='fading'] .composition-explorer-viewport { animation: work-viewer-out 200ms ease forwards; }
 .work-viewer[data-phase='open']:not([data-arrived]) .composition-explorer-viewport { animation: work-viewer-in 200ms ease backwards; }
-.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
 .work-viewer[data-waiting] .work-journey { visibility: hidden; }
@@ -52,8 +54,10 @@
 /* A scape's canvas has no colour of its own, unless its maker gave it one. */
 .work-journey, .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 
+/* The canvas of a scape ends a pixel before the works that reach its edge, or it
+   shows as a thin line around them where a screen pixel is only half covered. */
+:is(.work-journey, .composition-explorer-viewport) .composition-document-canvas { box-sizing: border-box; padding: 0 1px 1px 0; background-clip: content-box !important; }
 .composition-explorer-stage, .work-room { position: absolute; inset: 0; }
-.composition-explorer-stage[data-panel] .work-room { right: var(--work-panel-width); }
 .composition-explorer-viewport {
   position: absolute; inset: 0 0 var(--work-controls-height); overflow: hidden; outline: none; cursor: grab;
   /* Drag and pinch are the viewer's own (useCanvasViewport). */
@@ -86,23 +90,20 @@
 }
 .work-viewer-back svg { width: 20px; height: 20px; }
 .work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
-/* Beside the information it lies over the title, so only its icon stays. */
-.composition-explorer-stage[data-panel] ~ .work-viewer-back span { display: none; }
 
-/* The sides keep room for Info and the tools; many camera points scroll in the
-   middle instead of sliding over them. */
+/* The sides keep room for the caption, or the information, and the tools; many camera points scroll
+   in the middle instead of sliding over them. */
 .work-controls {
-  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--work-controls-height); padding: 0 12px 6px;
-  display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr); column-gap: 8px; align-items: center;
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--work-controls-height); padding: 0 12px 6px;
+  display: grid; grid-template-columns: minmax(var(--work-panel-width), 1fr) minmax(0, max-content) minmax(min-content, 1fr); column-gap: 8px; align-items: center;
 }
-.work-controls-information { justify-self: start; display: flex; }
-.work-controls-points { justify-self: center; min-width: 0; max-width: 100%; display: flex; }
+.work-controls.camera-framing { grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr); }
+.work-controls-points { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; display: flex; }
 .work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 12px; }
 .work-controls-position, .work-zoom-fit { font-variant-numeric: tabular-nums; }
 .work-controls-position { font-size: 13px; }
 .work-zoom { display: flex; align-items: center; gap: 2px; }
 .work-zoom-fit { min-width: 54px; }
-.work-button[aria-expanded='true'] { background: color-mix(in srgb, currentColor 16%, transparent); }
 .composition-camera-points { display: flex; min-width: 0; align-items: center; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .composition-camera-point svg { fill: none; stroke: currentColor; stroke-width: 2; }
 .composition-camera-point[aria-pressed='true'] svg { fill: currentColor; }
@@ -111,51 +112,85 @@
 
 /* Previous and next sit at the edges of the room. */
 .gallery-step { position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); width: 44px; height: 64px; }
+.composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: var(--work-panel-width); }
 .gallery-step[data-direction='previous'] { left: 4px; }
 .gallery-step[data-direction='next'] { right: 4px; }
 /* With a mouse the controls rest quietly, readable, and wake when it moves. */
 @media (hover: hover) {
-  .work-controls > * { opacity: .78; transition: opacity .3s ease; }
+  .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease; }
   .gallery-step { opacity: 0; transition: opacity .3s ease; }
-  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .gallery-step),
-  .work-controls:hover > *, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
+  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
+  .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .gallery-step { display: none; } }
 
-/* The information beside the work, with its own scroll. */
+/* The caption of the work, bottom left: its name opens the information
+   and closes it again. Only its sign turns. */
+.work-caption {
+  position: absolute; z-index: 4; left: 0; bottom: 6px; height: 38px; max-width: var(--work-caption-width); padding: 0 12px 0 24px;
+  display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--spread-heading);
+  font: inherit; font-size: 15px; font-weight: 500; line-height: 24px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.work-caption-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-caption svg { width: 14px; height: 14px; flex: none; stroke-width: 1.5; transition: transform 260ms cubic-bezier(.4, 0, .2, 1); }
+.work-caption[aria-expanded='true'] svg { transform: rotate(45deg); }
+.work-caption:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 6px; }
+
+/* The information beside the work reads like the text on the wall: one even,
+   dark surface that slides in; the text on it stays in place. */
 .work-information {
-  position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: var(--work-panel-width); overflow: auto; overscroll-behavior: contain;
-  padding: 0 24px calc(24px + env(safe-area-inset-bottom)); outline: none; color: var(--spread-body);
-  background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
-  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+  position: absolute; z-index: 3; inset: 0 auto 0 0; width: var(--work-panel-width); outline: none; color: var(--spread-body);
 }
-.work-viewer .work-information { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
-.work-viewer .work-information[data-leaving] { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
-@keyframes work-information-in { from { transform: translate(var(--panel-from, 100%, 0)); } }
-@keyframes work-information-out { to { transform: translate(var(--panel-from, 100%, 0)); } }
-/* The close button of the viewer stays where it was, above this corner. */
-.work-information > header {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: 6px; margin: 0 -24px; padding: 12px 60px 12px 12px;
-  background: inherit;
+.work-information::before {
+  content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
+  animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1);
 }
-.work-information > header > div { order: 1; min-width: 0; padding-top: 3px; }
-.work-information h2 { margin: 0; color: var(--spread-heading); font: 400 20px/1.3 'Inscape Article Literata', Georgia, serif; overflow-wrap: anywhere; }
-.work-information > header p { margin: 2px 0 0; color: var(--spread-muted); font-size: 13px; }
-.work-information-description { margin: 4px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.work-information h3, .work-information .artwork-info h4 { margin: 0 0 6px; color: var(--spread-muted); font: inherit; font-size: 12px; font-weight: 500; }
-.work-information-sources details + details { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-.work-information-sources summary { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none; color: var(--spread-heading); }
-.work-information-sources summary::-webkit-details-marker { display: none; }
-.work-information-sources summary img { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 3px; }
-.work-information-sources summary span { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.work-information-sources summary small { color: var(--spread-muted); font-size: 12px; }
+.work-information-text {
+  animation: work-information-text 320ms 80ms cubic-bezier(.2, 0, .2, 1) backwards;
+  position: absolute; inset: 0 0 var(--work-controls-height); padding: 72px 48px 32px 24px; overflow: auto; overscroll-behavior: contain;
+  font-size: 15px; line-height: 1.6; scrollbar-width: none;
+}
+.work-information[data-leaving]::before { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
+.work-information[data-leaving] .work-information-text { animation: work-viewer-out 140ms ease forwards; }
+@keyframes work-information-in { from { transform: translate(var(--panel-from, -100%, 0)); } }
+@keyframes work-information-out { to { transform: translate(var(--panel-from, -100%, 0)); } }
+.work-information h2 { margin: 0; color: var(--spread-heading); font: inherit; font-size: 28px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.work-information-body { display: grid; gap: 28px; margin-top: 8px; max-width: 42ch; }
+@keyframes work-information-picture { 0%, 99% { visibility: hidden; } }
+@keyframes work-information-text { from { opacity: 0; } }
+.work-information p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-information-subtitle { color: var(--spread-muted); }
+.work-information-body > :not(.work-information-subtitle):first-child { margin-top: 20px; }
+/* A work on a scape: its picture and its name. */
+.work-information-body > details + details { margin-top: 16px; }
+.work-information-source { display: flex; align-items: center; gap: 16px; list-style: none; color: var(--spread-heading); }
+.work-information-source::-webkit-details-marker { display: none; }
+summary.work-information-source { cursor: pointer; }
+/* Painting a large picture this small takes a moment: only once the work has
+   stepped aside, or that movement stutters. */
+.work-information-source img { animation: work-information-picture 340ms; width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 2px; }
+.work-information-source span { display: grid; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.work-information-source small { color: var(--spread-muted); font-size: 13px; font-weight: 400; }
+/* The shared metadata (EditorMetadataContent), set as running text: the maker,
+   the description, the traits on one grid, and the sources last. */
 .work-information .artwork-info {
-  --tactile-ink: var(--spread-body); --tactile-muted: var(--spread-muted); --tactile-edge: color-mix(in srgb, var(--spread-heading) 14%, transparent);
-  display: flex; flex-direction: column; font: inherit;
+  --tactile-ink: var(--spread-body); --tactile-muted: var(--spread-muted); --tactile-edge: transparent;
+  display: grid; gap: 20px; font: inherit;
 }
-.work-information .artwork-info :is(dt, dd small, .artwork-info-creators small) { font: inherit; font-size: 12px; }
-.work-information .artwork-info > .artwork-info-creators { order: -1; border-top: 0; }
-.work-information .artwork-info dl[aria-label='Traits'] { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.work-information-source + .artwork-info { margin-top: 20px; }
+.work-information .artwork-info > :is(section, details) { padding: 0; border: 0; }
+.work-information .artwork-info h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.work-information .artwork-info-creators { order: -1; }
+.work-information .artwork-info-creators > :is(a, div) { gap: 12px; padding: 0; color: var(--spread-heading); }
+.work-information .artwork-info-creators i { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); }
+.work-information .artwork-info-creators :is(small, a > svg) { display: none; }
+.work-information .artwork-info-creators a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; }
+.work-information .artwork-info dl { gap: 6px; }
+.work-information .artwork-info dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.work-information .artwork-info :is(dt, dd small) { color: var(--spread-muted); font: inherit; }
+.work-information :is(.artwork-info-sources, .artwork-info-notice) { color: var(--spread-muted); font-size: 13px; }
+.work-information .artwork-info-notice button { padding: 0; border: 0; background: none; color: var(--spread-heading); font: inherit; text-decoration: underline; cursor: pointer; }
+.work-information .artwork-info-sources summary { font-weight: 400; }
 
 /* While setting camera points the bottom of the frame is a workspace. */
 .camera-framing .work-controls-tools { gap: 14px; }
@@ -181,13 +216,20 @@
 
 /* An upright phone: the information rises from the bottom, with the work above. */
 @media (max-width: 700px) and (orientation: portrait) {
-  .composition-explorer-stage[data-panel] .work-room { right: 0; bottom: 50%; }
-  .work-information { --panel-from: 0, 100%; top: 50%; left: 0; width: auto; border-radius: 14px 14px 0 0; }
-  .work-information > header { padding-right: 12px; justify-content: space-between; }
-  .work-information > header > div { order: -1; padding-left: 12px; }
+  .work-controls:not(.camera-framing) { grid-template-columns: var(--work-caption-width) minmax(0, 1fr); }
+  .composition-explorer-stage[data-panel] .gallery-step { top: calc(25% - 32px); }
+  .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: 0; }
+  .work-information { inset: 50% 0 0; width: auto; --panel-from: 0, 100%; }
+  .work-information-text { padding: 24px 16px 24px; }
+  .work-information-body { max-width: none; }
 }
 /* On a phone two fingers and two taps zoom, so only the points and Info remain. */
 @media (max-width: 700px) {
+  .work-viewer { --work-caption-width: 42vw; }
+  .composition-camera-points .work-button { min-width: 36px; }
+  .work-caption { height: 44px; padding: 0 8px 0 16px; gap: 6px; bottom: env(safe-area-inset-bottom); }
+  .composition-overview .work-caption { bottom: 0; }
+  .work-information-text { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
   .work-controls { height: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
   .composition-explorer-viewport { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
   .composition-overview .composition-explorer-viewport { bottom: var(--work-controls-height); }
@@ -201,7 +243,7 @@
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .composition-explorer-viewport[data-alone] { position: fixed; inset: 0; z-index: 95; }
   .composition-overview .composition-explorer-viewport[data-alone] { background: var(--work-ground); }
-  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-viewer-back) { visibility: hidden; }
+  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back) { visibility: hidden; }
 }
 /* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
 .canvas-joystick {

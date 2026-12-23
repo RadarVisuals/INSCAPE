@@ -36,7 +36,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
     <ProfileCardModel.Provider value={profile}>
-      <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName} page={background}>
+      <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName}>
         <NativeComposition composition={entry.draft} interactive fit />
       </CompositionSources>
     </ProfileCardModel.Provider>

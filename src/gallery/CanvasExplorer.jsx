@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, ChevronLeft, ChevronRight, Play, Pause, Info } from 'lucide-react';
+import { Minus, Plus, ChevronLeft, ChevronRight, Play, Pause } from 'lucide-react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import CameraFraming from './CameraFraming.jsx';
 import LiveArtwork from './LiveArtwork.jsx';
@@ -23,7 +23,7 @@ function LivingWork({ onReady, ...props }) {
   const [steer, setSteer] = useState(null);
   return <WorkRoom {...props} host={host} extra={touch && steer && <ArtworkJoystick onSteer={steer} />}>
     <div ref={host} className="composition-explorer-viewport" tabIndex={-1}>
-      <LiveArtwork entry={props.entry} onReady={controls => { setSteer(() => controls.steer); onReady(); }} />
+      <LiveArtwork entry={props.entry} beside={props.panel === 'open'} onReady={controls => { setSteer(() => controls.steer); onReady(); }} />
     </div>
   </WorkRoom>;
 }
@@ -33,6 +33,8 @@ function StillWork(props) {
   const host = useRef(null);
   const destinations = useMemo(() => canvasDestinations(entry.draft).filter(item => item.view), [entry.draft]);
   const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, whole: Boolean(entry.artwork) });
+  const { informationMoved } = navigation;
+  useLayoutEffect(informationMoved, [informationMoved, panel === 'open']);
   const look = event => {
     const box = host.current.getBoundingClientRect();
     navigation.toggle({ x: event.clientX - box.left, y: event.clientY - box.top });
@@ -80,14 +82,13 @@ const overWork = (host, { clientX: x, clientY: y }) => {
   return Boolean(box) && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 };
 
-// The room of the work, with the information (`panel`: 'open' or 'leaving')
-// taking its own part of the screen.
+// The room of the work, with the information (`panel`: 'open' or 'leaving') over
+// it. The room keeps its size, so the work never changes with the information.
 function WorkRoom({ entry, artist, step, position, host, panel, setPanel, onBeside, points, zoom, controls, extra, children }) {
   const stage = useRef(null), information = useRef(null), panelId = useId();
   usePointerActivity(stage);
-  useRoomGlide(host, panel === 'open');
-  const closePanel = () => setPanel('leaving');
-  const toggle = controls ? null : () => { if (panel === 'open') closePanel(); else setPanel('open'); };
+  const open = panel === 'open';
+  const toggle = controls ? null : () => setPanel(open ? 'leaving' : 'open');
   useEffect(() => {
     if (panel !== 'leaving') return undefined;
     // Closed with the keyboard inside, focus returns to the button that opens it.
@@ -108,10 +109,6 @@ function WorkRoom({ entry, artist, step, position, host, panel, setPanel, onBesi
       </>}
       {extra}
       {controls || <div className="work-controls">
-        <div className="work-controls-information">
-          <button ref={information} type="button" className="work-button" aria-label={`About ${entry.name}`} title="About this work (I)"
-            aria-expanded={panel === 'open'} aria-controls={panel ? panelId : undefined} onClick={toggle}><Info aria-hidden="true" /></button>
-        </div>
         <div className="work-controls-points">{points}</div>
         <div className="work-controls-tools">
           {position && <span className="work-controls-position">{position}</span>}
@@ -119,39 +116,16 @@ function WorkRoom({ entry, artist, step, position, host, panel, setPanel, onBesi
         </div>
       </div>}
     </div>
-    {panel && <WorkInformation id={panelId} entry={entry} artist={artist} leaving={panel === 'leaving'} onClose={closePanel} />}
+    {panel && <WorkInformation id={panelId} entry={entry} artist={artist} leaving={panel === 'leaving'} />}
+    {/* The label beside the work: its name opens the information and closes it again. */}
+    {toggle && <button ref={information} type="button" className="work-caption" aria-label={open ? `Close information about ${entry.name}` : `About ${entry.name}`}
+      title={open ? undefined : 'About this work (I)'} aria-expanded={open} aria-controls={panel ? panelId : undefined} onClick={toggle}>
+      <span className="work-caption-title">{entry.name}</span><Plus aria-hidden="true" />
+    </button>}
   </section>;
 }
 
 const PANEL_MS = 260;
-
-// The room changes at once when the information comes or goes. The work, already
-// drawn at its new place, glides there from where it was.
-function useRoomGlide(host, open) {
-  const before = useRef(null), first = useRef(true);
-  // Observers run in the order they were made: an effect, not a layout effect,
-  // so that the camera has placed the work before it is measured here.
-  useEffect(() => {
-    const observer = new ResizeObserver(() => {
-      const from = before.current, node = drawnWork(host.current);
-      before.current = null;
-      if (!from || !node || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const to = node.getBoundingClientRect(), room = host.current.getBoundingClientRect();
-      // Not drawn yet: nothing to glide from or to.
-      if (!from.width || !to.width) return;
-      const ratio = from.width / to.width;
-      node.parentElement.animate([{ transformOrigin: '0 0', transform:
-        `translate(${from.left - room.left - (to.left - room.left) * ratio}px, ${from.top - room.top - (to.top - room.top) * ratio}px) scale(${ratio})` },
-      { transformOrigin: '0 0', transform: 'none' }], { duration: PANEL_MS, easing: 'cubic-bezier(.4, 0, .2, 1)' });
-    });
-    observer.observe(host.current);
-    return () => observer.disconnect();
-  }, [host]);
-  useLayoutEffect(() => {
-    if (first.current) { first.current = false; return; }
-    before.current = drawnWork(host.current)?.getBoundingClientRect() || null;
-  }, [open, host]);
-}
 
 // Marks the stage while the pointer moves over it, and for a moment after.
 function usePointerActivity(stage) {

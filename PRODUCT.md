@@ -54,14 +54,15 @@ It has three levels:
   their texts, and the artist's own decor (wall, plinth, lights) around them.
   Without decor it is a calm, bare wall that still looks good.
 - *Work*: step into a work and it fills the screen, uncropped, over the grid,
-  softened. Its information opens beside it, never over it: artist and title,
-  description, attachments (a Writing text, later music and more),
+  softened into black. Its information opens at the left and never changes the
+  size of the work: title, maker, description, attachments (a Writing text, later music and more),
   attributes, and the technical details folded away.
 
 There is one viewer. A photo, a living SVG or a scape opens the same way from
 the Profile page and from the Gallery: it grows out of the place where it was
-shown and goes back into it. The information is always bottom left, zoom
-bottom right, camera points in the middle, and the way back top right.
+shown and goes back into it. Its name is always bottom left and opens the
+information; zoom is bottom right, camera points in the middle, and the way back
+top right.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work

@@ -21,12 +21,12 @@ function tileOrigin(button) {
     const place = captureOverviewCanvas(node, model, '');
     return place && { ...place, radius: parseFloat(getComputedStyle(node.closest('.composition-document-cell')).borderTopLeftRadius) || 0 };
   };
-  return node ? () => onScreen(node) && { node, capture } : undefined;
+  // Only the scape leaves; the tile keeps its own ground.
+  return node ? () => onScreen(node) && { node: node.firstElementChild, capture } : undefined;
 }
 
-// Opens a work or scape full screen from a page, and comes back to it. `page`
-// is that page's own colour.
-export default function CompositionSources({ snapshot, artist, page, children }) {
+// Opens a work or scape full screen from a page, and comes back to it.
+export default function CompositionSources({ snapshot, artist, children }) {
   const [opened, setOpened] = useState(null);
   const trigger = useRef(null);
   const { restoreFocus } = useDeferredFocusReturn();
@@ -46,7 +46,7 @@ export default function CompositionSources({ snapshot, artist, page, children })
   return <CompositionPresentation snapshot={snapshot} onOpenSource={openSource} onOpenArtwork={openArtwork}>
     <ArtworkPaused.Provider value={Boolean(entry)}>{children}</ArtworkPaused.Provider>
     {entry && <Suspense fallback={null}><CompositionPreview key={entry.id} entry={entry} snapshot={snapshot} artist={artist}
-      cameraPointId={opened.link?.cameraPointId} over origin={opened.origin} page={page} back="Back" onClose={close} /></Suspense>}
+      cameraPointId={opened.link?.cameraPointId} over origin={opened.origin} back="Back" onClose={close} /></Suspense>}
     {opened && !entry && <p role="alert" className="visitor-notice"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>
       This linked work is unavailable. <button autoFocus type="button" onClick={close}>Close</button>

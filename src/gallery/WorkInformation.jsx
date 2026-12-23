@@ -1,38 +1,43 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import useMediaQuery from '../ui/useMediaQuery.js';
 import { canvasArtworkSources } from './canvasPresentationModel.js';
+import { useCompositionPresentation } from '../studio/composition/CompositionPresentation.jsx';
 import { EditorMetadataContent } from '../artwork/EditorMetadataModule.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
-import '../studio/text/fonts.css';
 
-// The information of a work, beside it: at the right, or from the bottom on an
-// upright phone (workViewer.css). It never lies over the work.
-export default function WorkInformation({ id, entry, artist, leaving, onClose }) {
-  const panel = useRef(null), Tuck = useMediaQuery('(max-width: 700px) and (orientation: portrait)') ? ChevronDown : ChevronRight;
+const same = (a, b) => a?.trim().toLowerCase() === b?.trim().toLowerCase();
+
+// The information of a work, like the text on the wall beside it: at the left,
+// or from the bottom on an upright phone (workViewer.css).
+export default function WorkInformation({ id, entry, artist, leaving }) {
+  const panel = useRef(null);
   const sources = useMemo(() => canvasArtworkSources(entry.model), [entry.model]);
+  const maker = useCompositionPresentation()?.snapshot?.profileAddress;
   const work = entry.artwork ? sources[0] : null;
-  const subtitle = work ? work.dossier?.collection : artist;
+  // The maker of a scape is named here only when no work below names them.
+  const named = sources.some(source => source.dossier?.creators?.some(creator => same(creator.address, maker) || same(creator.name, artist)));
+  const subtitle = work ? work.dossier?.collection : !named && artist;
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
   return <aside ref={panel} id={id} className="work-information" data-leaving={leaving || undefined} tabIndex={-1} aria-label={`About ${entry.name}`}>
-    <header>
-      <div><h2>{entry.name}</h2>{subtitle && subtitle !== entry.name && <p>{subtitle}</p>}</div>
-      <button type="button" className="work-button" aria-label="Close information" onClick={onClose}><Tuck aria-hidden="true" /></button>
-    </header>
-    {work ? <SourceDetails source={work} /> : <>
-      {entry.introduction?.trim() && <p className="work-information-description">{entry.introduction}</p>}
-      {sources.length > 0 && <section className="work-information-sources"><h3>{sources.length === 1 ? 'Work' : 'Works'}</h3>
-        {sources.map(source => <details key={source.id}>
-          <summary>
-            {source.media && <img src={resolvePublishedAssetUrl(source.media)} alt="" loading="lazy" />}
-            <span>{source.name}{source.dossier?.collection && <small>{source.dossier.collection}</small>}</span>
-          </summary>
-          <SourceDetails source={source} />
-        </details>)}
-      </section>}
-    </>}
+    <div className="work-information-text">
+      <h2>{entry.name}</h2>
+      <div className="work-information-body">
+        {subtitle && !same(subtitle, entry.name) && <p className="work-information-subtitle">{subtitle}</p>}
+        {!work && entry.introduction?.trim() && <p className="work-information-introduction">{entry.introduction}</p>}
+        {work ? <SourceDetails source={work} />
+          : sources.length === 1 ? <section><div className="work-information-source"><SourceName source={sources[0]} /></div><SourceDetails source={sources[0]} /></section>
+          : sources.map((source, index) => <details key={source.id} name={id} open={index === 0}>
+            <summary className="work-information-source"><SourceName source={source} /></summary>
+            <SourceDetails source={source} />
+          </details>)}
+      </div>
+    </div>
   </aside>;
 }
+
+const SourceName = ({ source: { name, media, dossier } }) => <>
+  {media && <img src={resolvePublishedAssetUrl(media)} alt="" loading="lazy" />}
+  <span>{name}{dossier?.collection && !same(dossier.collection, name) && <small>{dossier.collection}</small>}</span>
+</>;
 
 const SourceDetails = ({ source }) => source.dossier
   ? <EditorMetadataContent dossier={source.dossier} titled={false} /> : <p>Source information is unavailable.</p>;

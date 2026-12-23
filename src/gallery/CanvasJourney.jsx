@@ -3,7 +3,6 @@ import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { CANVAS_GROUND } from './workPlaces.js';
 import { journeyFrames } from './journeyFrames.js';
 
-const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
 export const JOURNEY_MS = 340;
 // How many frames a place may take to settle before the work simply appears.
 const PATIENCE = 120;
@@ -19,14 +18,8 @@ function play(node, canvas, { from, to, rest, base }, finish) {
   pose(0);
   const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
   if (from.radius || to.radius) animations.push(node.animate(corners, linear));
-  const move = (target, read) => {
-    if (JSON.stringify(read(from)) === JSON.stringify(read(to))) return;
-    animations.push(target.animate([{ ...read(from), easing: 'cubic-bezier(.4,0,.2,1)' }, read(to)], options));
-  };
-  move(node, value => ({ backgroundColor: value.background }));
-  const ground = from.ground && to.ground && canvas.querySelector(CANVAS_GROUND);
-  if (ground) move(ground, value => ({ backgroundColor: value.ground }));
-  move(canvas.parentElement, value => value.mount || bareMount);
+  const ground = from.ground && to.ground && from.ground !== to.ground && canvas.querySelector(CANVAS_GROUND);
+  if (ground) animations.push(ground.animate([{ backgroundColor: from.ground, easing: 'cubic-bezier(.4,0,.2,1)' }, { backgroundColor: to.ground }], options));
   let current = true;
   const land = () => { if (current) { current = false; pose(-1); finish(); } };
   Promise.all(animations.map(animation => animation.finished)).then(land, () => {});
@@ -76,8 +69,8 @@ export default function CanvasJourney({ source, live, resolve, onDepart, onLand 
   if (live || landed) return null;
   const { model, name, paint } = source, scale = plan?.scale || paint.scale, { frame, radius } = plan?.to || source;
   return <div className="work-journey" ref={surface} aria-hidden="true" inert=""
-    style={{ ...frame, borderRadius: radius, background: source.background }}>
-    <CompositionOverviewPreview model={model} name={name} viewport={frame} mountStyle={source.mount}
+    style={{ ...frame, borderRadius: radius }}>
+    <CompositionOverviewPreview model={model} name={name} viewport={frame}
       camera={{ scale, offset: { x: paint.left - model.area.left * scale, y: paint.top - model.area.top * scale } }} presenting />
   </div>;
 }

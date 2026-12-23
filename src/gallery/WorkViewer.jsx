@@ -3,6 +3,8 @@ import { LayoutGrid, X } from 'lucide-react';
 import CanvasExplorer, { ownsKeys } from './CanvasExplorer.jsx';
 import CanvasJourney from './CanvasJourney.jsx';
 import { captureOverviewCanvas, samePlace } from './workPlaces.js';
+import { canvasArtworkSources } from './canvasPresentationModel.js';
+import { readTokenMetadata } from '../library/TokenMetadataDetails.jsx';
 import './compositionOverview.css';
 import './workViewer.css';
 
@@ -87,6 +89,8 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     else if (arrived) finish();
     else { setFlight(null); setPhase('fading'); }
   };
+  // Read ahead, so that the information opens with its final text.
+  useEffect(() => { for (const { dossier } of canvasArtworkSources(entry.model)) readTokenMetadata(dossier); }, [entry.model]);
   // One step back: first the information, then the work.
   const stepBack = useCallback(() => {
     if (latest.current.panel === 'open') setPanel('leaving'); else close();
@@ -137,7 +141,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   const Icon = windowed ? X : LayoutGrid, label = back || 'All scapes';
   const labelled = windowed && back !== 'Back';
   return <div ref={root} className="work-viewer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
-    data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
+    data-over={over || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
     {over && <div className="work-viewer-ground" />}
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
       memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
