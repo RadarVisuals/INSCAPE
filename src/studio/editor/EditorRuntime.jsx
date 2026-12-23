@@ -73,6 +73,7 @@ export function SpaceSession({
   returnLabel = 'Gallery',
   onOpenCompositionOverview,
   onPublishScapes,
+  onDisconnect,
   profileAddress,
   publishedResolution,
   reviewStorage,
@@ -419,6 +420,7 @@ export function SpaceSession({
                         onReturnToWorks={afterSave(onReturnToWorks) || showCompositionOverview}
                         onManageCompositions={showCompositionOverview}
                         onPublish={publishScapes}
+                        onDisconnect={afterSave(onDisconnect)}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
                         saveState={saveState}

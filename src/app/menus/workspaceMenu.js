@@ -1,7 +1,7 @@
 export const profileTabs = ['Profile', 'Gallery', 'Writing'];
 
 // The Inscape menu as data: its rows, and per row the rows of its submenu.
-export function workspaceMenu({ current, destinations, groups, editorActions = [], onPanel, onSearch, blocked }) {
+export function workspaceMenu({ current, destinations, groups, editorActions = [], onPanel, onSearch, onDisconnect, blocked }) {
   const sections = {};
   function registerGroup(id, entries) {
     sections[id] = entries.map(({ children, ...entry }) => {
@@ -27,6 +27,7 @@ export function workspaceMenu({ current, destinations, groups, editorActions = [
       help: 'Help & feedback' })
       .map(([id, label], index) => ({ id, label, section: index === 0 ? 'More' : undefined,
         disabled: !onPanel, run: source => onPanel(id, source) })),
+    ...(onDisconnect ? [{ id: 'disconnect', label: 'Disconnect', disabled: blocked, run: onDisconnect }] : []),
   ];
   return { commands, sections };
 }

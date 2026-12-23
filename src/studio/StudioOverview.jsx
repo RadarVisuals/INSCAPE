@@ -43,6 +43,7 @@ export default function StudioOverview({
   store,
   profileAddress,
   account,
+  onDisconnect,
   resolution,
   onRetryPublication,
   getWalletPublicationContext,
@@ -193,6 +194,7 @@ export default function StudioOverview({
       <PublicWorkspaceHeader
         model={{ address: profileAddress }}
         account={account}
+        onDisconnect={onDisconnect}
         current="Studio"
         onProfile={onOpenProfile}
         onWorks={onOpenGallery}

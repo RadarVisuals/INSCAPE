@@ -3,6 +3,7 @@ import { focusQuietly } from '../../app/focus/quietFocus.js';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import { workspaceMenu, workspaceMenuCommands } from '../../app/menus/workspaceMenu.js';
 import { changeInterfaceMode, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
+import useUpAppBrowser from '../../wallet/useUpAppBrowser.js';
 import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
@@ -18,11 +19,13 @@ import './editorMenuBar.css';
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
-export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish,
+export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish, onDisconnect,
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels, commandSource }) {
   const cells = useEditorCells();
   const { mode } = useInterfaceTheme();
+  // The UP app already shows the connection.
+  const appShowsAccount = useUpAppBrowser();
   const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
   const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
@@ -108,6 +111,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     ],
   };
   const menu = { current: 'Studio', groups: commands, destinations: workspaceDestinations, blocked, onPanel: onOpenPanel,
+    onDisconnect: appShowsAccount ? undefined : onDisconnect,
     onSearch: !camera.locked && onSearchCommands,
     editorActions: onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : [] };
   // The Actions popup searches this same menu, and the buttons beside it.

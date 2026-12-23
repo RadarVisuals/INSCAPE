@@ -176,6 +176,7 @@ function ReconciliationSession(props) {
           getWalletPublicationContext={props.getWalletPublicationContext}
           onPublicationConfirmed={props.onPublicationConfirmed}
           account={props.connectedProfile}
+          onDisconnect={props.onDisconnect}
           ownerDestinations={props.ownerDestinations}
           initialNew={props.initialNew}
           onNewOpened={props.onNewOpened}

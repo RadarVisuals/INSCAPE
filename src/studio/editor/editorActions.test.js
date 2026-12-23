@@ -24,6 +24,12 @@ test('every command of the Inscape menu can be searched, submenus included', () 
   assert.equal(new Set(all.map(command => command.id)).size, all.length);
 });
 
+test('Disconnect stands last, under More, only where the app can disconnect', () => {
+  const of = more => workspaceMenu({ destinations: {}, onPanel: run, ...more }).commands.map(command => command.id);
+  assert.equal(of({ onDisconnect: run }).at(-1), 'disconnect');
+  assert.ok(!of({}).includes('disconnect'));
+});
+
 test('the short list leaves out tools and what cannot be used now', () => {
   assert.deepEqual(labels(editorActions({ menu, selection, tools }).short), ['Duplicate', 'Focus selection', 'Delete', 'Preview', 'Snap']);
   const none = selection.map(command => ({ ...command, disabled: true }));
