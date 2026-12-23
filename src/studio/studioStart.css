@@ -1,0 +1,125 @@
+/* The Start room: four cards, each with one picture and one sentence. */
+.studio-start h2 { margin: 28px 0 18px; font-size: 26px; font-weight: 400; line-height: 1.2; }
+.studio-start ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.studio-start button {
+  display: grid;
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: 26px;
+  width: 100%;
+  height: 290px;
+  padding: 20px;
+  border: 1px solid var(--studio-line);
+  border-radius: 14px;
+  background: var(--studio-well);
+  color: var(--studio-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+.studio-start button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--interface-ink) 45%, transparent); }
+.studio-start-picture { grid-row: 1 / -1; min-height: 0; overflow: hidden; border-radius: 8px; }
+.studio-start-picture > span { box-sizing: border-box; width: 100%; height: 100%; }
+.studio-start-name { grid-row: 2; font-size: 27px; line-height: 1.2; }
+.studio-start-text {
+  grid-row: 3;
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--interface-ink) 78%, transparent);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.studio-start-work { position: relative; display: block; min-width: 0; min-height: 0; overflow: hidden; border-radius: 5px; }
+.studio-start-work[data-empty] { background: color-mix(in srgb, var(--interface-ink) 8%, transparent); }
+/* Drawn examples: a sun over water, waves and a ring. */
+.studio-start-work[data-example='0'] {
+  background: radial-gradient(circle at 50% 46%, #f0c27b 0 21%, transparent 22%), linear-gradient(#8f5a6b 0 62%, #3d4a66 62%);
+}
+.studio-start-work[data-example='1'] { background: repeating-radial-gradient(circle at 0 100%, #d8d3c8 0 7px, #30484a 7px 19px); }
+.studio-start-work[data-example='2'] { background: radial-gradient(circle, #1f1f24 0 23%, #a9b8d6 24% 40%, #1f1f24 41%); }
+.studio-start-work img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.studio-start-page {
+  display: grid;
+  grid-template: 70px minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.studio-start-page > span:first-child {
+  grid-column: 1 / -1;
+  padding: 0 16px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--interface-ink) 12%, transparent);
+  font-size: 18px;
+  line-height: 70px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A small composition: a work, a shape and a title on a canvas. */
+.studio-start-scape { position: relative; display: block; background: #0b0b0b; }
+.studio-start-scape .studio-start-work { position: absolute; inset: 0 0 0 40%; border-radius: 0; }
+.studio-start-scape > i { position: absolute; inset: 66% 60% 0 0; background: var(--inscape-accent); }
+.studio-start-scape > span:last-child {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  max-width: calc(100% - 32px);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 70%);
+}
+
+.studio-start-article {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 24px 22px;
+  background: #f1eee7;
+  color: #23211e;
+}
+.studio-start-article > span { margin-bottom: 6px; font-family: Georgia, serif; font-size: 23px; line-height: 1.2; }
+.studio-start-article > i { height: 5px; border-radius: 3px; background: rgb(35 33 30 / 28%); }
+
+.studio-start-shelf { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 8px; }
+.studio-start-shelf b {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--inscape-accent);
+  color: var(--inscape-on-accent);
+}
+
+@media (max-width: 1000px) {
+  .studio-start ul { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .studio-start button { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); column-gap: 16px; height: 170px; padding: 14px; }
+  .studio-start-name { font-size: 21px; }
+  .studio-start-text { font-size: 15px; }
+  .studio-start-page { grid-template-rows: 40px minmax(0, 1fr); }
+  .studio-start-page > span:first-child { padding: 0 10px; font-size: 14px; line-height: 40px; }
+  .studio-start-scape > span:last-child { top: 10px; left: 10px; font-size: 14px; }
+  .studio-start-article { gap: 9px; padding: 14px; }
+  .studio-start-article > span { font-size: 17px; }
+  .studio-start-shelf { gap: 5px; }
+  .studio-start-shelf b { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-start button { transition: none; }
+}

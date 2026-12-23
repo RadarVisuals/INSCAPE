@@ -85,7 +85,7 @@ export function ProfileCardBack({ back, links }) {
   const empty = !back.personas.length && !back.contacts.length && !back.elsewhere.length;
   return <section className="visitor-card-back" aria-label="Also known as and links">
     {empty && <p className="visitor-card-back-empty">Your links and other places show here.
-      Add them in Studio, Profile.</p>}
+      Add them in Studio, Profile page.</p>}
     {back.personas.length > 0 && <div><h3>Also known as</h3><ul>{back.personas.map(persona =>
       <PersonaRow key={persona.address} {...persona} links={links} />)}</ul></div>}
     {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
@@ -154,6 +154,6 @@ export function ElsewhereContent({ model, links = true }) {
       const body = <>{item.image ? <BrandImage media={item.image} className="visitor-elsewhere-image" />
         : <span className="visitor-elsewhere-image" aria-hidden="true"><Link2 /></span>}<span>{item.name}</span></>;
       return <li key={index}>{links ? <a href={item.url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>}</li>;
-    })}</ul> : <p>Add your other places in Studio, Profile.</p>}
+    })}</ul> : <p>Add your other places in Studio, Profile page.</p>}
   </section>;
 }
