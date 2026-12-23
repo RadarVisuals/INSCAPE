@@ -31,6 +31,8 @@ function renderText(node, key) {
 function renderNode(node, key) {
   if (node.type === 'text') return renderText(node, key);
   if (node.type === 'artwork') return <ArticleArtwork key={key} attrs={node.attrs} />;
+  // Only Writing has pages; a text in a scape runs on.
+  if (node.type === 'pageBreak') return null;
   const tag = node.type === 'heading' ? `h${node.attrs?.level}` : TAGS[node.type];
   const props = { key };
   if (node.type === 'doc') props.className = 'text-document-body';

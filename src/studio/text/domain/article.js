@@ -165,7 +165,7 @@ export function assertArticle(article) {
     if (++count > 6000 || depth > 16 || !exact(node, ['type'], ['attrs', 'content', 'text', 'marks'])) throw new Error('Article structure exceeds supported limits.');
     const type = node.type;
     const allowed = parent === null ? ['doc'] : ['paragraph', 'heading'].includes(parent) ? ['text', 'hardBreak']
-      : ['bulletList', 'orderedList'].includes(parent) ? ['listItem'] : blocks;
+      : ['bulletList', 'orderedList'].includes(parent) ? ['listItem'] : parent === 'doc' ? [...blocks, 'pageBreak'] : blocks;
     if (!allowed.includes(type)) throw new Error(`Unsupported article block: ${String(type).slice(0, 40)}.`);
     if (type === 'text') {
       if (!string(node.text, ARTICLE_MAX_BYTES) || !node.text.length || node.content || node.attrs
@@ -187,7 +187,7 @@ export function assertArticle(article) {
         || node.attrs.asset.media.type !== 'image' || typeof node.attrs.asset.media.url !== 'string'
         || !string(node.attrs.alt, 1000) || !string(node.attrs.caption, 2000)) throw new Error('Invalid artwork reference.');
     } else if (node.attrs && Object.keys(node.attrs).length) throw new Error('Unsupported block attributes.');
-    if (['hardBreak', 'horizontalRule', 'artwork'].includes(type)) { if (node.content !== undefined) throw new Error('Invalid leaf block.'); return; }
+    if (['hardBreak', 'horizontalRule', 'pageBreak', 'artwork'].includes(type)) { if (node.content !== undefined) throw new Error('Invalid leaf block.'); return; }
     if (node.content !== undefined && !Array.isArray(node.content)) throw new Error('Invalid article content.');
     if (['doc', 'blockquote', 'listItem', 'bulletList', 'orderedList'].includes(type) && !node.content?.length) throw new Error('Empty article structure.');
     if (type === 'listItem' && node.content[0].type !== 'paragraph') throw new Error('A list item must start with a paragraph.');
