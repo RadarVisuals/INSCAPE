@@ -142,7 +142,7 @@
 .work-information {
   position: absolute; z-index: 3; inset: 0 auto 0 0; width: var(--work-panel-width); outline: none; color: var(--spread-body);
 }
-.work-information::before, .work-information::after { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
+.work-information::before { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
 .work-information::before {
   content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
 }
@@ -151,7 +151,7 @@
   position: absolute; inset: 0 0 var(--work-controls-height); padding: 72px 48px 32px 24px; overflow: auto; overscroll-behavior: contain;
   font-size: 15px; line-height: 1.6; scrollbar-width: none;
 }
-.work-information[data-leaving]::before, .work-information[data-leaving]::after { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
+.work-information[data-leaving]::before { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
 .work-information[data-leaving] .work-information-text { animation: work-viewer-out 140ms ease forwards; }
 @keyframes work-information-in { from { transform: translate(var(--panel-from, -100%, 0)); } }
 @keyframes work-information-out { to { transform: translate(var(--panel-from, -100%, 0)); } }

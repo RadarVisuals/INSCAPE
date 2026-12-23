@@ -13,6 +13,10 @@ import './canvasArea.css';
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
   edge: getComputedStyle(canvas).color });
 
+// Inscape's own grain (inscapeGrain.css), for the surround drawn here.
+const grain = new Image();
+grain.src = '/assets/noise-samples/grain-inscape.png';
+
 // Around a canvas lies a shade of the Studio's own surface:
 // darker on a light one, lighter on a very dark one, whatever the canvas colour.
 const surroundTint = (ctx, color) => {
@@ -80,6 +84,12 @@ export default function CanvasArea({ hostRef }) {
         if (!colors.current) return;
         context.fillStyle = surroundTint(context, surface);
         context.fill('evenodd');
+        if (!grain.naturalWidth) return;
+        context.save();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.fillStyle = context.createPattern(grain, 'repeat');
+        context.fill('evenodd');
+        context.restore();
       };
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       if (!colors.current) framePath(ctx);
@@ -125,6 +135,7 @@ export default function CanvasArea({ hostRef }) {
       }
     };
     repaint.current = paint;
+    grain.decode().then(() => repaint.current?.(getCamera()), () => {});
     const observer = new ResizeObserver(() => { width = host.clientWidth; height = host.clientHeight; paint(getCamera()); });
     observer.observe(host); paint(getCamera());
     const unsubscribe = subscribeCameraPaint(paint);

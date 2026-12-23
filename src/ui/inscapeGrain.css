@@ -1,20 +1,32 @@
-/* Inscape's own film grain, on what belongs to Inscape: the background, the bars
-   of a phone, and the ground and drawer of the viewer. Tiles have only the grain
-   their maker gives them. One grain to a screen pixel, counted from the corner
-   of the window. */
-.inscape-grain, .work-viewer-ground::after, .work-information::after,
-.visitor-publication > .visitor-header::after, .visitor-header .visitor-tabs::before {
-  position: absolute; inset: 0; pointer-events: none; opacity: var(--inscape-grain);
-  background: url('/assets/noise-samples/grain-mono.png') 0 0 / calc(128 * var(--device-pixel, 1px)); image-rendering: pixelated;
+/* Inscape's own film grain, on everything that belongs to Inscape: the background,
+   the bars, menus, panels and dialogs, and the ground and drawer of the viewer.
+   It is part of a surface's fill, so words, icons and works on it stay clean.
+   Tiles have only the grain their maker gives them. The picture is grain-mono
+   at 10%, the same for everyone; one grain to a screen pixel. */
+.inscape-grain,
+.work-viewer-ground, .work-information::before,
+.visitor-publication > .visitor-header::before, .visitor-header .visitor-tabs,
+.visitor-popover, .strip-drawer, .visitor-header .strip-trigger, .strip-trigger::before, .visitor-grid-world__dock,
+.published-profile-status, .published-profile-status__card, .published-status-page,
+.composition-text-reader, .composition-overview, .keeper-conversation, .startveil, .profile-sign-in,
+.workspace-header.editor-menu-bar, .destination-opening .workspace-header, .workspace-header-error,
+.rack-menu-surface, .editor-menu-form, .editor-menu-error, [data-workflow-menu],
+.studio__select-popover, .studio__filter-popover, .editor-toolbar-popover, .editor-object-toolbar,
+.studio-scape-menu, .studio-selection-bar, .studio-dialog > *, .studio-window,
+.space-tool-panel, .space-tool-panel-header, .space-toolbar__bar, .space-toolbar__popup, .space-view-controls,
+.space-layers, .space-layer-floating-confirm, .space-inspector-cell-errors, .text-isolated-inspector,
+.studio__detached-window-surface, .studio__detached-window[data-window-chrome], .studio__instrument-content,
+.studio__workspace-window, .studio__local-rail, .studio__library-section > header,
+.studio__browser-workspace :is(.library-browser-sidebar, .library-browser-results, .library-browser-asset__record),
+.library-folder-drop-picker, .canvas-group-browsing, .editor-cell-editing, .composition-bento-error,
+.studio__notice, .studio__recovery-notice, .studio__layout-notice, .space-move-error, .space-creation-hint {
+  background-image: url('/assets/noise-samples/grain-inscape.png') !important;
+  background-position: 0 0 !important; background-repeat: repeat !important; background-size: calc(128 * var(--device-pixel, 1px)) !important;
 }
-.inscape-grain { position: fixed; z-index: -1; }
-.work-viewer-ground::after, .work-information::after { content: ''; }
+.inscape-grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 /* On a wide screen the background shows through the header. */
-@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  .visitor-publication > .visitor-header::after { content: ''; z-index: -1; }
-}
-@media (max-width: 700px) { .visitor-header .visitor-tabs::before { content: ''; z-index: -1; } }
+@media (min-width: 701px) { .visitor-header .visitor-tabs { background-image: none !important; } }
 /* Grain a maker laid over a tile lies over its opened work and all around it, under the drawer. */
 .work-viewer > .composition-cell-grain { z-index: 2; }
 .work-viewer:has([data-alone]) > .composition-cell-grain { position: fixed; z-index: 95; }
-.work-viewer[data-work-grain] .work-viewer-ground::after { display: none; }
+.work-viewer[data-work-grain] .work-viewer-ground { background-image: none !important; }

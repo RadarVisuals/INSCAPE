@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom/client';
 import App from './app/App.jsx';
 import './app/theme/index.css';
 import './app/theme/interfaceTheme.js';
-import './ui/inscapeGrain.js';
+import './ui/inscapeGrain.css';
 
 // Grain draws one dot per screen pixel, at every zoom and on every display.
 const setDevicePixel = () => document.documentElement.style.setProperty('--device-pixel', `${1 / window.devicePixelRatio}px`);
