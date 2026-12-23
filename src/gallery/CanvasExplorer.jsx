@@ -22,7 +22,7 @@ function LivingWork({ onReady, ...props }) {
   const host = useRef(null), touch = useMediaQuery('(pointer: coarse)');
   const [steer, setSteer] = useState(null);
   return <WorkRoom {...props} host={host} extra={touch && steer && <ArtworkJoystick onSteer={steer} />}>
-    <div ref={host} className="composition-explorer-viewport">
+    <div ref={host} className="composition-explorer-viewport" tabIndex={-1}>
       <LiveArtwork entry={props.entry} onReady={controls => { setSteer(() => controls.steer); onReady(); }} />
     </div>
   </WorkRoom>;

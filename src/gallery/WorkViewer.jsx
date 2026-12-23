@@ -99,15 +99,24 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     };
     // The visitor does not have to wait for the work to arrive.
     const arrive = () => { if (latest.current.phase === 'opening' && !latest.current.entry.live) { setFlight(null); setAway(1); setPhase('open'); } };
-    // The back gesture of a phone closes the window in front.
-    const dialog = root.current.closest('dialog');
-    const cancel = event => { if (event.target === dialog) { event.preventDefault(); stepBack(); } };
+    // The back gesture of a phone closes the window in front, and Escape in a
+    // field only leaves that field.
+    const node = root.current, dialog = node.closest('dialog');
+    const cancel = event => {
+      if (event.target !== dialog) return;
+      event.preventDefault();
+      if (document.activeElement?.matches('input')) document.activeElement.blur(); else stepBack();
+    };
+    // Safari on a phone would zoom the whole page with a pinch.
+    const keepPage = event => event.preventDefault();
+    for (const type of ['gesturestart', 'gesturechange']) node.addEventListener(type, keepPage);
     dialog?.addEventListener('cancel', cancel);
     window.addEventListener('keydown', escape);
     window.addEventListener('pointerdown', arrive, true);
     window.addEventListener('wheel', arrive, { capture: true, passive: true });
     return () => {
       dialog?.removeEventListener('cancel', cancel);
+      for (const type of ['gesturestart', 'gesturechange']) node.removeEventListener(type, keepPage);
       window.removeEventListener('keydown', escape);
       window.removeEventListener('pointerdown', arrive, true);
       window.removeEventListener('wheel', arrive, { capture: true });

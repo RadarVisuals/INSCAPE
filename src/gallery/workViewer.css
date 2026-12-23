@@ -61,7 +61,7 @@
 }
 .composition-explorer-viewport:focus-visible { outline: 2px solid var(--spread-heading); outline-offset: -3px; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
-.composition-explorer-viewport:has([data-living]) { cursor: default; }
+.composition-explorer-viewport:has([data-living]) { cursor: default; outline: none; }
 /* The whole viewer is one surface to drag; nothing inside a scape takes the
    press, except the scape's own controls: a link, Open canvas, Read full text. */
 .composition-explorer-viewport > .composition-overview-preview:not([data-living]),
@@ -87,6 +87,8 @@
 }
 .work-viewer-back svg { width: 20px; height: 20px; }
 .work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+/* Beside the information it lies over the title, so only its icon stays. */
+.composition-explorer-stage[data-panel] ~ .work-viewer-back span { display: none; }
 
 /* The sides keep room for Info and the tools; many camera points scroll in the
    middle instead of sliding over them. */
@@ -141,7 +143,7 @@
 .work-information h2 { margin: 0; color: var(--spread-heading); font: 400 20px/1.3 'Inscape Article Literata', Georgia, serif; overflow-wrap: anywhere; }
 .work-information > header p { margin: 2px 0 0; color: var(--spread-muted); font-size: 13px; }
 .work-information-description { margin: 4px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.work-information h3, .work-information .artwork-info h4 { margin: 0 0 6px; color: var(--spread-muted); font: 500 12px/1.5 inherit; font-family: inherit; }
+.work-information h3, .work-information .artwork-info h4 { margin: 0 0 6px; color: var(--spread-muted); font: inherit; font-size: 12px; font-weight: 500; }
 .work-information-sources details + details { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .work-information-sources summary { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none; color: var(--spread-heading); }
 .work-information-sources summary::-webkit-details-marker { display: none; }
