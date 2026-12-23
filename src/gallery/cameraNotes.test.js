@@ -48,12 +48,20 @@ test('of two notes placed from the same view, the one nearest to the middle open
   assert.deepEqual([...dots.keys()], ['left']);
 });
 
-test('a balloon stays on the screen, above its spot or below it near the top, and keeps pointing at it', () => {
-  const balloon = { width: 200, height: 60 };
-  const middle = balloonPlace({ x: 500, y: 300 }, balloon, size);
+test('a balloon stays in sight, above its spot or below it near the top, and keeps pointing at it', () => {
+  const balloon = { width: 200, height: 60 }, free = { left: 0, right: size.width, bottom: size.height };
+  const middle = balloonPlace({ x: 500, y: 300 }, balloon, free);
   assert.deepEqual([middle.x, middle.above, middle.tail], [400, true, 100]);
-  const corner = balloonPlace({ x: 30, y: 20 }, balloon, size);
+  const corner = balloonPlace({ x: 30, y: 20 }, balloon, free);
   assert.deepEqual([corner.x, corner.above, corner.tail], [8, false, 22]);
+  assert.equal(balloonPlace({ x: 500, y: 129 }, balloon, free).above, false, 'the back button lies there');
+});
+
+test('a balloon keeps clear of open information, and goes when that covers its spot', () => {
+  const balloon = { width: 200, height: 60 }, free = { left: 400, right: size.width, bottom: size.height };
+  assert.equal(balloonPlace({ x: 430, y: 300 }, balloon, free).x, 408);
+  assert.equal(balloonPlace({ x: 390, y: 300 }, balloon, free), null);
+  assert.equal(balloonPlace({ x: 500, y: 450 }, balloon, { left: 0, right: size.width, bottom: 400 }), null);
 });
 
 test('a visitor who zooms in on a dot at the side of the screen gets its note', () => {

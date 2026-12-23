@@ -92,7 +92,7 @@ function StillWork(props) {
       data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
       <CompositionOverviewPreview model={model} name={name} camera={navigation.drawing} emptyHint={null} presenting />
       <WorkNotes ref={dots} host={host} area={model.area} points={editor?.points || destinations} color={entry.draft.cameraPoints?.color}
-        chosenId={cameraPointId} hereId={hereId} onChoose={choose} onHere={setHereId} editor={editor} />
+        chosenId={cameraPointId} hereId={hereId} onChoose={choose} onHere={setHereId} editor={editor} panel={panel} />
     </div>
   </WorkRoom>;
 }

@@ -7,11 +7,21 @@ import { relativeLuminance } from '../ui/colorContrast.js';
 const channels = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
 const inkOn = color => relativeLuminance(channels(color)) > .18 ? '#111111' : '#ffffff';
 
+// The part of the work that open information leaves in sight: it covers the
+// left side, or the bottom on a phone.
+function freeRoom(host, { width, height }) {
+  const free = { left: 0, right: width, bottom: height };
+  const cover = host.closest('.composition-explorer-stage')?.querySelector('.work-information:not([data-leaving])')?.getBoundingClientRect();
+  if (!cover) return free;
+  const box = host.getBoundingClientRect();
+  return cover.right < box.right ? { ...free, left: cover.right - box.left } : { ...free, bottom: cover.top - box.top };
+}
+
 // Small dots on the work where its maker wrote something, and the balloon at
 // the one you look at. They follow the camera without React, like the drawn
 // work itself (useCanvasViewport). With an `editor` (useNoteEditor) every point
 // has its dot, to open, write in and drag.
-const WorkNotes = forwardRef(function WorkNotes({ host, area, points, chosenId, hereId, color = DEFAULT_NOTE_COLOR, onChoose, onHere, editor }, ref) {
+const WorkNotes = forwardRef(function WorkNotes({ host, area, points, chosenId, hereId, color = DEFAULT_NOTE_COLOR, onChoose, onHere, editor, panel }, ref) {
   const nodes = useRef(new Map()), balloon = useRef(null), camera = useRef(null), dragged = useRef(null);
   const openId = editor ? editor.openId : hereId, open = points.find(point => point.id === openId);
   const latest = useRef(null);
@@ -32,15 +42,18 @@ const WorkNotes = forwardRef(function WorkNotes({ host, area, points, chosenId, 
     }
     const node = balloon.current;
     if (open && node) {
-      const { x, y, above, tail } = balloonPlace(placeOf(open), { width: node.offsetWidth, height: node.offsetHeight }, size);
-      node.style.transform = `translate(${x}px, ${y}px)`;
-      node.style.setProperty('--tail', `${tail}px`);
-      node.dataset.side = above ? 'above' : 'below';
+      const at = balloonPlace(placeOf(open), { width: node.offsetWidth, height: node.offsetHeight }, freeRoom(host.current, size));
+      node.toggleAttribute('data-away', !at);
+      if (at) {
+        node.style.transform = `translate(${at.x}px, ${at.y}px)`;
+        node.style.setProperty('--tail', `${at.tail}px`);
+        node.dataset.side = at.above ? 'above' : 'below';
+      }
     }
     if (!editing) onHere(here);
   };
   useImperativeHandle(ref, () => ({ follow: next => { camera.current = next; place(); } }));
-  useLayoutEffect(place, [host, points, chosenId, openId, area]);
+  useLayoutEffect(place, [host, points, chosenId, openId, area, panel]);
   const spotAt = event => {
     const box = host.current.getBoundingClientRect();
     return onWork({ x: event.clientX - box.left, y: event.clientY - box.top }, camera.current);

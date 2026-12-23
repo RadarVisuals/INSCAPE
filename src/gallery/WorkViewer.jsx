@@ -148,7 +148,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   const current = Math.max(0, items.findIndex(item => item.id === entry.id));
   const step = items.length > 1 ? offset => onSelect(items[(current + offset + items.length) % items.length].id) : undefined;
   // The one way back: out of a detail first, then out of the work.
-  const toWhole = detail?.toWhole && !panel;
+  const toWhole = detail?.toWhole;
   const Icon = toWhole ? ArrowLeft : windowed ? X : LayoutGrid, label = toWhole ? 'Whole work' : back || 'All scapes';
   const labelled = toWhole || windowed && back !== 'Back';
   return <div ref={root} className="work-viewer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"

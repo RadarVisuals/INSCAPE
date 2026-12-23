@@ -67,11 +67,15 @@ export function notesInView(points, camera, size, { chosenId = null, area }) {
 }
 
 const BALLOON_GAP = 12, BALLOON_EDGE = 8, TAIL_EDGE = 18;
+// The back button of the viewer lies above this line.
+const BALLOON_TOP = 58;
 // A balloon stands above its spot, or below it where there is no room, and
-// moves sideways to stay on the screen; `tail` is where it points from.
-export function balloonPlace(at, balloon, size) {
-  const above = at.y - BALLOON_GAP - balloon.height >= BALLOON_EDGE || at.y > size.height / 2;
-  const x = Math.max(BALLOON_EDGE, Math.min(size.width - balloon.width - BALLOON_EDGE, at.x - balloon.width / 2));
+// moves sideways to stay in the part of the screen that is `free`; `tail` is
+// where it points from. Null when its spot itself is covered.
+export function balloonPlace(at, balloon, free) {
+  if (at.x < free.left || at.y > free.bottom) return null;
+  const above = at.y - BALLOON_GAP - balloon.height >= BALLOON_TOP || at.y > free.bottom / 2;
+  const x = Math.max(free.left + BALLOON_EDGE, Math.min(free.right - balloon.width - BALLOON_EDGE, at.x - balloon.width / 2));
   return { x, y: above ? at.y - BALLOON_GAP - balloon.height : at.y + BALLOON_GAP, above,
     tail: Math.max(TAIL_EDGE, Math.min(balloon.width - TAIL_EDGE, at.x - x)) };
 }
