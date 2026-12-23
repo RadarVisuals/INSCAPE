@@ -12,7 +12,7 @@ import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
 import { startersFor } from './compositionStarters.js';
-import StarterSketch from './StarterSketch.jsx';
+import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
 const Field = ({ label, prefix, value, onChange, min, max, placeholder, optional = false, title, commit = false, preview }) => {
@@ -252,7 +252,7 @@ function Templates({ composition, profilePage, blocked, applyStarter }) {
       <div className="composition-bento-starters">{starters.map(item => <button key={item.id} type="button"
         className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
-        <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
+        <StarterSketch starter={item} /><span>{item.label}</span><StarterMark starter={item} /></button>)}</div>
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
         ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>}
       {error && <p role="alert">{error}</p>}

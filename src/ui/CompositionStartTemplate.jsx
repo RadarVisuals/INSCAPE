@@ -1,5 +1,5 @@
 import { startersFor } from '../studio/composition/compositionStarters.js';
-import StarterSketch from '../studio/composition/StarterSketch.jsx';
+import StarterSketch, { StarterMark } from '../studio/composition/StarterSketch.jsx';
 import './compositionStartTemplate.css';
 
 const cell = (column, row, columns, rows) => [column, row, columns, rows, 'empty'];
@@ -21,7 +21,7 @@ export default function CompositionStartTemplate({ value, onChange }) {
     <div>{STARTS.map(start => <label key={start.id}>
       <input type="radio" name="composition-start" value={start.id} checked={start.id === value}
         onChange={() => onChange(start.id)} />
-      <StarterSketch starter={start} /><span>{start.label}</span>
+      <StarterSketch starter={start} /><span>{start.label}</span><StarterMark starter={start} />
     </label>)}</div>
     <p>{chosen.description}</p>
   </fieldset>;

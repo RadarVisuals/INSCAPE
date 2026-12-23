@@ -13,6 +13,9 @@ const MARKS = {
 };
 const LARGEST_MARK = 200;
 
+// Says which templates do something for a visitor. The others stand still.
+export const StarterMark = ({ starter }) => starter.live ? <em className="starter-mark">{starter.live}</em> : null;
+
 // A small picture of a template: its cells, each with a mark for what goes in.
 export default function StarterSketch({ starter }) {
   const { rectangles } = starterLayout(starter);

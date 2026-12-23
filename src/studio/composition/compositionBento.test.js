@@ -955,7 +955,7 @@ test('a template moves every work into a work cell, never onto the profile card'
     }
     return value;
   };
-  scope.applyStarter('look-closer', scope.getGeneration());
+  scope.applyStarter('work-and-close-ups', scope.getGeneration());
   check();
   works.push(loose(), loose(), loose());
   scope.applyStarter('wide-cover', scope.getGeneration());
@@ -977,7 +977,7 @@ test('a link, its words and a scape keep a tile of their own through every templ
   const linked = setCompositionCellHref(start, tile, 'https://example.com');
   const value = setCompositionCellScape(linked, start.cells[2].id, { profileAddress: profile, compositionId: 'composition:waves' });
   assert.ok(validCompositionArtwork(value));
-  for (const id of ['big-work', 'wide-cover', 'contents', 'open-spread', 'look-closer', 'big-work']) {
+  for (const id of ['big-work', 'wide-cover', 'contents', 'open-spread', 'work-and-close-ups', 'big-work']) {
     if (id === 'contents') {
       const full = applyCompositionStarter(linked, 'big-work');
       assert.throws(() => applyCompositionStarter(full, id), /no room for your links/);

@@ -12,6 +12,7 @@ import { backgroundsBehindContents } from './compositionLayerOrder.js';
 // The name says what belongs there, so a maker reads it in the empty cell.
 // Roles: card (the profile card), image, text, link, scape, strips (a series
 // side by side), details (of the first cell's work) and open (deliberate space).
+// `live` marks what moves or opens for a visitor; without it the page stands still.
 // A template only sets the layout: colours and font stay the maker's own.
 const COLUMNS = 12, ROWS = 8;
 const LANDSCAPE = { width: 1920, height: 1080 }, PORTRAIT = { width: 1080, height: 1920 };
@@ -55,8 +56,8 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
-    id: 'contents', place: 'profile', label: 'Contents',
-    description: 'Your page as a table of contents: every tile opens one of your scapes.',
+    id: 'contents', place: 'profile', label: 'Contents', live: 'Visitors open scapes',
+    description: 'Your page as a table of contents. Visitors click a tile and that scape opens.',
     ...LANDSCAPE, ...SPACED,
     cells: [
       [0, 0, 4, 8, 'card', 'Profile card'],
@@ -78,8 +79,8 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
-    id: 'look-closer', place: 'scape', label: 'Look closer',
-    description: 'One work with room for three close-ups of it. Made for very detailed work.',
+    id: 'work-and-close-ups', place: 'scape', label: 'Work and close-ups',
+    description: 'One large work with three smaller images beside it that you crop yourself.',
     ...LANDSCAPE, ...SPACED,
     cells: [
       [0, 0, 8, 8, 'image', 'Main work'],
@@ -90,8 +91,8 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
-    id: 'picture-and-words', place: 'scape', label: 'Picture and words',
-    description: 'A picture and its words turn together, three times. For a story or a process.',
+    id: 'story-in-slides', place: 'scape', label: 'Story in slides', live: 'Visitors swipe',
+    description: 'Three pictures, each with its own words. Visitors swipe, and picture and words change together.',
     ...LANDSCAPE, ...EDGE_TO_EDGE,
     cells: [
       [0, 0, 7, 8, 'image', 'Picture', true],
@@ -99,8 +100,8 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
-    id: 'whole-series', place: 'scape', label: 'Whole series',
-    description: 'All your works as thin strips. Visitors point at one and read its details beside it.',
+    id: 'whole-series', place: 'scape', label: 'Whole series', live: 'Visitors open works',
+    description: 'All your works as thin strips. Visitors point at one to open it, and click it for its details.',
     ...LANDSCAPE, ...EDGE_TO_EDGE,
     cells: [
       [0, 0, 9, 8, 'strips', 'Your series'],
