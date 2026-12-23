@@ -1,9 +1,12 @@
 /* First steps sit in the corner, beside the card on the Profile and on the
    canvas in Studio, above its toolbar when a panel is docked at the left.
-   They step aside for a window or form that opens there and while a work is chosen. */
+   They step aside for a menu, window or form that opens there and while a work
+   is chosen. */
 .first-steps { --studio-window-width: 340px; z-index: 81; pointer-events: auto; }
-body:has(.studio__panel-presence, .studio-dialog, .editor-menu-form, .composition-library-window, .library-choice) .first-steps { display: none; }
+body:has([role='menu'], .studio__panel-presence, .studio-dialog, .editor-menu-form, .composition-library-window, .library-choice) .first-steps { display: none; }
 .studio-window.first-steps { left: calc(var(--space-left-dock-width, 0px) + 16px); }
+/* The rooms of Studio scroll far enough to bring their last row above it. */
+body:has(.first-steps) .studio-overview { padding-bottom: 300px; }
 body:has(.space-side-dock[data-dock-side='left']:not([data-collapsed])) .studio-window.first-steps { bottom: 80px; }
 /* On a phone it stands above the tab bar. */
 @media (max-width: 700px) {
