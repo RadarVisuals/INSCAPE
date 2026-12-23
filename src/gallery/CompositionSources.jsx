@@ -26,19 +26,19 @@ function tileOrigin(button) {
 }
 
 // Opens a work or scape full screen from a page, and comes back to it.
-// `texture`: the grain over that page, which then lies over the work too.
-export default function CompositionSources({ snapshot, artist, texture, children }) {
+export default function CompositionSources({ snapshot, artist, children }) {
   const [opened, setOpened] = useState(null);
   const trigger = useRef(null);
   const { restoreFocus } = useDeferredFocusReturn();
-  const openSource = useCallback((link, button) => {
+  const openSource = useCallback((link, button, grain) => {
     trigger.current = button;
-    setOpened({ link, origin: tileOrigin(button) });
+    setOpened({ link, grain, origin: tileOrigin(button) });
   }, []);
-  // `place` measures the work in its cell: see CompositionImage.
-  const openArtwork = useCallback(({ artwork, media, live, node, place }) => {
+  // `place` measures the work in its cell: see CompositionImage. `grain` is what
+  // its maker laid over it there, and stays over it here.
+  const openArtwork = useCallback(({ artwork, media, live, node, place, grain }) => {
     trigger.current = document.activeElement;
-    setOpened({ entry: artworkEntry(artwork, media, live),
+    setOpened({ entry: artworkEntry(artwork, media, live), grain,
       origin: () => onScreen(node) && { node, capture: (model, area) => artworkPlace(place(), model, '', area) } });
   }, []);
   const result = opened?.link && resolvePresentationDestination(snapshot, opened.link);
@@ -46,7 +46,7 @@ export default function CompositionSources({ snapshot, artist, texture, children
   const close = () => { setOpened(null); restoreFocus(trigger.current); };
   return <CompositionPresentation snapshot={snapshot} onOpenSource={openSource} onOpenArtwork={openArtwork}>
     <ArtworkPaused.Provider value={Boolean(entry)}>{children}</ArtworkPaused.Provider>
-    {entry && <Suspense fallback={null}><CompositionPreview key={entry.id} entry={entry} snapshot={snapshot} artist={artist} texture={texture}
+    {entry && <Suspense fallback={null}><CompositionPreview key={entry.id} entry={entry} snapshot={snapshot} artist={artist} grain={opened.grain}
       cameraPointId={opened.link?.cameraPointId} over origin={opened.origin} back="Back" onClose={close} /></Suspense>}
     {opened && !entry && <p role="alert" className="visitor-notice"
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } }}>

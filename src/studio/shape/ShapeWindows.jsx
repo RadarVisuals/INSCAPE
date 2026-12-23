@@ -12,6 +12,7 @@ import { GripVertical } from 'lucide-react';
 import { EditorCellTools, useEditorCells, editorCellStructureActions } from '../composition/EditorCellsContext.jsx';
 import { COMPOSITION_CELL_LIMIT } from '../composition/compositionEditorDocument.js';
 import ShapeSurface from './ShapeSurface.jsx';
+import { isProfilePage, workGrain } from '../composition/profilePage.js';
 import { SpaceWindow } from '../editor/DisplayInstrumentWindow.jsx';
 import { resizeSpaceWindow } from '../editor/editorWindowGeometry.js';
 import { useContextToolTarget } from '../editor/ContextToolbar.jsx';
@@ -104,14 +105,18 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     </>}
     {failure?.surface === 'shape' && <p role="alert">{failure.message}</p>}
   </section>;
-  const effects = <section key={record.id} aria-label={`${record.name} effects`}>
-    <ShapeEffectsControls record={record} store={store} disabled={!editable || !presentation.open}
+  // On the Profile page the grain is Inscape's; a maker only sets it over a work.
+  const profilePage = isProfilePage(cellContext?.store?.getCompositionId?.());
+  const grainOver = holder => profilePage && workGrain(holder, holder === cell ? painted.grain : records.find(item => item.id === holder?.id)?.grain) > 0;
+  const effectControls = only => <section key={only} aria-label={`${record.name} effects`}>
+    <ShapeEffectsControls record={record} store={store} disabled={!editable || !presentation.open} only={only}
       onPreview={patch => {
         setFxPreview(patch ? { record, patch } : null);
         if (cell) cellContext.previewCellGrain(record.id, patch?.grain);
       }} onChange={patch => change(patch, 'fx')} />
     {failure?.surface === 'fx' && <p role="alert">{failure.message}</p>}
   </section>;
+  const effects = effectControls(profilePage ? 'blur' : undefined);
   const fillControl = <InspectorColourControls label="Fill" {...fill} />;
   // A cell shows its fill first and keeps the rest of its look under More.
   const outlook = <>
@@ -124,7 +129,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
   </>;
   const appearance = <>{fillControl}{outlook}</>;
   useSpaceToolSource(record.id, { cellFill: cell ? fillButton : undefined, cell: cell ? tools => <EditorCellInspector key={record.id} {...tools} record={record} change={change}
-    disabled={disabled} fill={fillControl} appearance={outlook} effects={effects}
+    disabled={disabled} fill={fillControl} appearance={outlook} effects={effects} workGrain={profilePage && effectControls('grain')}
     failure={['color', 'shape'].includes(failure?.surface) && failure.message}
     innerLines={cellContext.innerLines && <ShapeOutlineControls label="Inner lines" outline={cellContext.innerLines} disabled={disabled}
       scopeKey={`${profileAddress}:${record.id}:inner-lines`} getVersion={() => store.getGeneration()}
@@ -166,14 +171,15 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     <div className="shape-instance" data-shape-kind={kind} data-cell-owner={cell ? record.id : undefined} data-grid-selected={kind === 'grid' && view.selection?.includes(record.id) || undefined} data-space-select-on-pointer={editable || undefined} data-editable={editable || undefined} data-active={active || undefined}
       onPointerDownCapture={event => editable && event.button === 0 && onActivate?.(record.id)} onFocusCapture={() => editable && onActivate?.(record.id)}>
       <ShapeArtworkWindow {...{ record, painted, cell, kind, toolbarVisible, editable, canvasHost, index, active, presentation, layout, resizeTarget, committedFrame }}
-        controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)} hideOutline={Boolean(cell && cellContext.innerLines)} />
+        controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)}
+        inscapeGrain={profilePage && (!grainOver(cell || cellParent) || Boolean(cell) && 'over')} ownGrain={!profilePage} hideOutline={Boolean(cell && cellContext.innerLines)} />
     </div>
   </>;
 }
 
 // Tool sources keep their live generation-bound callbacks; unchanged artwork can
 // retain its window while those controls are refreshed. No custom prop comparison.
-const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline }) {
+const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline, inscapeGrain, ownGrain }) {
   return <>
       {presentation.open && <SpaceWindow label="Shape" title={record.name} className="shape-window" chrome="bevel"
         objectToolbar={toolbarVisible} externalControls={toolbarVisible} cssPixelSurface={Boolean(cell)} subpixelEdges={Boolean(cell && continuousFill)}
@@ -185,7 +191,7 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
         width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top}
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
         surfaceStyle={{ zIndex: index + 1 }}>
-        <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>
+        <ShapeSurface record={painted} inscapeGrain={inscapeGrain} hideGrain={!ownGrain || Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>
         {cell?.content && <span className="editor-cell-content-note">{cell.content.startsWith('link:') ? 'Linked canvas content' : 'Profile content'} · visible in Preview</span>}
         {kind === 'grid' && editable && <div className="shape-grid-border" aria-hidden="true">
           {['n', 'e', 's', 'w'].map(edge => <span key={edge} className={`is-${edge}`} />)}

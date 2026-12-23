@@ -40,7 +40,10 @@ their own Profile page: a scape that starts as a grid with the profile
 tile, a card based on the LSP3 data of the Universal Profile. Until a
 Profile page is published, visitors see that profile card on its own.
 The page has no colour of its own: Inscape's background lies around and between
-its tiles, light or dark as the visitor chose.
+its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
+own, equally strong for everyone, lies over that background, the bars and the
+tiles; menus have none. Works stay clean, unless the maker lays grain over a
+work: that tile then has one strength of its own, also when the work is opened.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. On a visitor's page, the profile card then

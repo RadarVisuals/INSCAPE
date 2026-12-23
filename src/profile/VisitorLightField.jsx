@@ -226,5 +226,8 @@ export default function VisitorLightField({ paused = false, onSettled }) {
       context?.getExtension('WEBGL_lose_context')?.loseContext();
     };
   }, [onSettled]);
-  return <canvas ref={ref} className="visitor-light-field" aria-hidden="true" />;
+  return <>
+    <canvas ref={ref} className="visitor-light-field" aria-hidden="true" />
+    <span className="inscape-grain" aria-hidden="true" />
+  </>;
 }

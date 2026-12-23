@@ -65,7 +65,7 @@ function screenPlace(node, { width, height }, visible, fitted) {
 }
 
 // `visible` is the part of a free image that the canvas does not cut off.
-export function CompositionImage({ record, alignment, visible, onRecoverFocus, decorative = false }) {
+export function CompositionImage({ record, alignment, visible, grain, onRecoverFocus, decorative = false }) {
   const node = useRef(null), size = useBounds(node), [recoveryHost, setRecoveryHost] = useState(null);
   const artwork = record?.artwork;
   // On a visitor's page a work can be entered. A click on a live SVG wakes
@@ -85,7 +85,7 @@ export function CompositionImage({ record, alignment, visible, onRecoverFocus, d
       const box = getComputedStyle(node.current), frame = { left: 0, top: 0, width: parseFloat(box.width), height: parseFloat(box.height) };
       return screenPlace(node.current, frame, visible, placedArtwork(artwork, media, frame, artwork.crop, alignment).fitted);
     };
-    enter({ artwork, media, live: living, node: node.current, place });
+    enter({ artwork, media, live: living, node: node.current, place, grain });
   };
   const click = event => {
     const travelled = pressTravelled(press.current, { x: event.clientX, y: event.clientY });

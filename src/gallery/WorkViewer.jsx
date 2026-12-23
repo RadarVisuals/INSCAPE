@@ -20,7 +20,7 @@ export const cameraMemoryKey = entry => `${entry.id}:${JSON.stringify(entry.mode
 //
 // origin(id) gives { node, capture } of the work's place on the page now: null
 // while that place is not on screen yet, false when it is gone.
-export default function WorkViewer({ entry, items = [entry], onSelect, artist, cameras, framing, origin, over = false, back, onLeave, onClose }) {
+export default function WorkViewer({ entry, items = [entry], onSelect, artist, cameras, framing, origin, over = false, grain, back, onLeave, onClose }) {
   const root = useRef(null);
   const [localCameras] = useState(() => new Map());
   const memories = cameras || localCameras, key = cameraMemoryKey(entry);
@@ -141,11 +141,12 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   const Icon = windowed ? X : LayoutGrid, label = back || 'All scapes';
   const labelled = windowed && back !== 'Back';
   return <div ref={root} className="work-viewer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
-    data-over={over || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
+    data-over={over || undefined} data-work-grain={grain > 0 || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
     {over && <div className="work-viewer-ground" />}
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
       memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
+    {grain > 0 && <span aria-hidden="true" className="inscape-grain" style={{ opacity: grain }} />}
     {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
       aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}
     {flight && <CanvasJourney key={phase} source={flight.source} live={entry.live ? viewport : undefined}

@@ -54,8 +54,15 @@ export function profilePageTextInk(page, text, mode) {
 export const withTextInk = (article, ink) => !ink || ink === article.appearance?.color ? article
   : { ...article, appearance: { ...article.appearance, color: ink } };
 
+// The Profile page lies under Inscape's own grain, and its works do not. A maker
+// can lay grain over the work in a cell; that cell then has only that strength.
+export const holdsWork = cell => Boolean(cell.content || cell.strips || cell.tile === 'picture'
+  || cell.members.some(id => id.startsWith('image:')));
+export const workGrain = (cell, grain) => cell && holdsWork(cell) && cell.grainOverContent !== false && grain || 0;
+
 // The Profile page as it is painted. Only for showing, never saved.
-export const profilePageView = (page, mode) => ({ ...page, backgroundColor: null, bentoColor: null,
+export const profilePageView = (page, mode) => ({ ...page, backgroundColor: null, bentoColor: null, texture: null, inscapeGrain: true,
+  shapes: page.shapes.map(shape => ({ ...shape, grain: workGrain(page.cells.find(cell => cell.id === shape.id), shape.grain) })),
   innerLines: profilePageLines(page.innerLines, mode),
   texts: page.texts.map(text => {
     const article = withTextInk(text.article, profilePageTextInk(page, text, mode));

@@ -8,12 +8,6 @@
 .work-window > .visitor-publication { overflow: hidden; }
 /* Whatever the colour theme paints there, or it would cover the page behind. */
 .work-window > .visitor-publication[data-over] { background: none !important; }
-/* The grain of the page lies over the whole window, and only once: the page, or
-   a window behind, puts its own away in the same frame. The bars of the page
-   have no grain, so there it waits until the work has arrived. */
-.work-window > .page-texture { z-index: 100; background-position: var(--page-texture-origin, 0 0); }
-.work-window:has(.work-viewer:not([data-phase='open'])) > .page-texture { clip-path: inset(var(--spread-height, 0px) 0 var(--spread-tab-bar, 0px)); }
-:is(.visitor-landing, .work-window):has(.work-window[open]) > .page-texture { visibility: hidden; }
 
 .work-viewer {
   /* How soft the page behind an opened work is, and how far it sinks into black. */
@@ -40,24 +34,24 @@
 /* The work travels alone; everything around it only fades, over the same time. */
 @keyframes work-viewer-in { from { opacity: 0; } }
 @keyframes work-viewer-out { to { opacity: 0; } }
-.work-viewer :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
+.work-viewer :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
-.work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
+.work-viewer[data-phase='closing'] :is(.work-viewer-ground, .inscape-grain) { animation-duration: 340ms; }
 .work-viewer[data-phase='fading'] .composition-explorer-viewport { animation: work-viewer-out 200ms ease forwards; }
 .work-viewer[data-phase='open']:not([data-arrived]) .composition-explorer-viewport { animation: work-viewer-in 200ms ease backwards; }
-.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+.work-viewer[data-waiting] :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
 .work-viewer[data-waiting] .work-journey { visibility: hidden; }
 .work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 /* Its place on the page is empty while a work is away. */
 [data-work-away], [data-work-away] * { visibility: hidden !important; }
-.work-journey { position: fixed; z-index: 3; overflow: hidden; pointer-events: none; }
+.work-journey { position: fixed; z-index: 2; overflow: hidden; pointer-events: none; }
 /* A scape's canvas has no colour of its own, unless its maker gave it one. */
 .work-journey, .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 
@@ -148,16 +142,16 @@
 .work-information {
   position: absolute; z-index: 3; inset: 0 auto 0 0; width: var(--work-panel-width); outline: none; color: var(--spread-body);
 }
+.work-information::before, .work-information::after { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
 .work-information::before {
   content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
-  animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1);
 }
 .work-information-text {
   animation: work-information-text 320ms 80ms cubic-bezier(.2, 0, .2, 1) backwards;
   position: absolute; inset: 0 0 var(--work-controls-height); padding: 72px 48px 32px 24px; overflow: auto; overscroll-behavior: contain;
   font-size: 15px; line-height: 1.6; scrollbar-width: none;
 }
-.work-information[data-leaving]::before { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
+.work-information[data-leaving]::before, .work-information[data-leaving]::after { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
 .work-information[data-leaving] .work-information-text { animation: work-viewer-out 140ms ease forwards; }
 @keyframes work-information-in { from { transform: translate(var(--panel-from, -100%, 0)); } }
 @keyframes work-information-out { to { transform: translate(var(--panel-from, -100%, 0)); } }

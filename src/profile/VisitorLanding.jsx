@@ -4,7 +4,6 @@ import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
-import PageTexture from '../studio/composition/PageTexture.jsx';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
 import { profilePageView } from '../studio/composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
@@ -37,10 +36,9 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}>
-      <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName} texture={entry.draft.texture}>
+      <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName}>
         <NativeComposition composition={page} interactive fit />
       </CompositionSources>
     </ProfileCardModel.Provider>
-    <PageTexture texture={entry.draft.texture} />
   </main>;
 }

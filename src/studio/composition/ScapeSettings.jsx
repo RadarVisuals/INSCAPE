@@ -215,9 +215,10 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
   </>;
 }
 // The maker's own canvas: its colour, its grain and the font of its headings.
-// The Profile page has no colour: Inscape's background shows between its tiles.
+// The Profile page has only the font: Inscape's background and grain show there.
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
+  const profilePage = isProfilePage(store.getCompositionId());
   const chosen = canvasColor(settings), color = chosen || themeCanvasColor(mode), hex = color.slice(1).toUpperCase();
   const paint = backgroundColor => ({ backgroundColor, bentoColor: null });
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
@@ -226,7 +227,7 @@ function PageStyle({ settings, change, blocked }) {
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    {!isProfilePage(store.getCompositionId()) && <FieldRow label="Canvas color">
+    {!profilePage && <FieldRow label="Canvas color">
       <EditorToolbarPopover label={`Canvas color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
@@ -234,12 +235,12 @@ function PageStyle({ settings, change, blocked }) {
         {chosen && <Control onClick={() => change(paint(null))}>Use theme color</Control>}
       </EditorToolbarPopover>
     </FieldRow>}
-    <FieldRow label="Texture">
+    {!profilePage && <FieldRow label="Texture">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
         value={settings.texture?.kind || ''} options={textures}
         onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
-    </FieldRow>
-    {settings.texture && <FieldRow label="Strength">
+    </FieldRow>}
+    {!profilePage && settings.texture && <FieldRow label="Strength">
       <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
         key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
         onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
