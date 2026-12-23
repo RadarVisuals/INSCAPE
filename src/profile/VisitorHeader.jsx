@@ -37,7 +37,7 @@ function PageName({ model }) {
 }
 
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
-  emptyTabs = [], toolbarRef, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
+  emptyTabs = [], onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const phone = useMediaQuery(PHONE_WIDTH);
   const header = useRef(null);
@@ -88,7 +88,6 @@ export default function VisitorHeader({ model, account, works, current = works ?
       </button>)}
     </nav> : null}
     </div>
-    {toolbarRef && <div className="visitor-toolbar-slot" ref={toolbarRef} />}
     <div className="visitor-tools">
       <HeaderThemeButton />
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"

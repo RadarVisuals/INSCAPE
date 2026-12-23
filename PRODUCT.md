@@ -53,18 +53,21 @@ It has three levels:
   Shift + wheel, or on a phone the thumb joystick. Works hang on it with
   their texts, and the artist's own decor (wall, plinth, lights) around them.
   Without decor it is a calm, bare wall that still looks good.
-- *Work*: step into a work and it fills the screen, uncropped. A drawer
-  slides up with everything about it: artist and title, description,
-  attachments (a Writing text, later music and more), attributes, and the
-  technical details folded away. At the top of the drawer, a short summary
-  of the collaboration: layers, creators, and which assets come from whom.
+- *Work*: step into a work and it fills the screen, uncropped, over the grid,
+  softened. Its information opens beside it, never over it: artist and title,
+  description, attachments (a Writing text, later music and more),
+  attributes, and the technical details folded away.
+
+There is one viewer. A photo, a living SVG or a scape opens the same way from
+the Profile page and from the Gallery: it grows out of the place where it was
+shown and goes back into it. The information is always bottom left, zoom
+bottom right, camera points in the middle, and the way back top right.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
-alone on the whole screen. On the Profile page a tap opens a work full screen,
-and it stays open when the phone is turned. An image opened there can be zoomed
-into and dragged around, on a phone and on a computer.
-A living SVG that listens to the arrow keys gets a joystick there, bottom left.
+alone on the whole screen, two taps look closer. The information comes up from
+the bottom, with the work above it.
+A living SVG that listens to the arrow keys gets a joystick, bottom left.
 
 The phone has one navigation: Profile, Gallery and Writing at the bottom, the
 artist's name at the top, and everything else in one menu. Studio is not in
@@ -112,7 +115,7 @@ canvas. Published means: it is in Writing.
   phrase that belongs to it.
 - Beside a work, an article shows as a small note or as an editorial block
   in the free space next to the work. The artist chooses whether it opens
-  with the work or on request. On a phone it opens in the drawer.
+  with the work or on request. On a phone it opens below the work.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 

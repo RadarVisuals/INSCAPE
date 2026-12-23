@@ -5,5 +5,5 @@ export default function NativeComposition({ composition, interactive, layoutWidt
   const context = useCompositionPresentation();
   return <CompositionDocumentCanvas composition={composition} layoutWidth={layoutWidth} paintScale={paintScale}
     profileAddress={context?.snapshot?.profileAddress} interactive={interactive} fit={fit}
-    onOpenSource={interactive ? context?.onOpenSource : undefined} />;
+    onOpenSource={interactive ? context?.onOpenSource : undefined} onOpenArtwork={interactive ? context?.onOpenArtwork : undefined} />;
 }

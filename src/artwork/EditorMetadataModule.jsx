@@ -19,13 +19,14 @@ export function MetadataCreator({ creator }) {
   if (!href) return <div>{body}</div>;
   return <a aria-label={`Open creator ${name}`} href={href} rel="noopener" target="_blank">{body}</a>;
 }
-// Read-only presentation shared by the dock, detached Info and Visitor host.
-export function EditorMetadataContent({ dossier }) {
+// Read-only presentation shared by the dock, detached Info and the viewer,
+// which already shows the title.
+export function EditorMetadataContent({ dossier, titled = true }) {
   if (!dossier) return <p className="space-tools-empty">Select one artwork with source information.</p>;
   return <article className="artwork-info" aria-label="Artwork metadata">
-    <header><h3>{dossier.title || 'Untitled artwork'}</h3>
+    {titled && <header><h3>{dossier.title || 'Untitled artwork'}</h3>
       {dossier.collection && <p>{dossier.collection}</p>}
-    </header>
+    </header>}
     <TokenMetadataDetails key={dossier.stableAssetId} id={dossier.stableAssetId} standard={dossier.standard}
       description={dossier.description} traits={dossier.traits} />
     <section className="artwork-info-creators" aria-label="Creators"><h4>{dossier.creators?.length > 1 ? 'Creators' : 'Creator'}</h4>

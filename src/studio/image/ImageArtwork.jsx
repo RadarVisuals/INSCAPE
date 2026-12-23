@@ -24,6 +24,14 @@ function rememberDecoded(src, size) {
 export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
   decodedSources.get(resolvePublishedAssetUrl(artwork.asset.media.url)));
 
+// Where the whole artwork, turned as placed, lies around the frame that crops it.
+export function placedArtwork(artwork, media, frame, crop = artwork.crop, alignment) {
+  const projection = projectStudioTransform(artwork.transform, media, crop);
+  const fitted = crop ? alignContainedMediaRectangle(frame, projectCroppedMediaRectangle(frame, projection.dimensions, projection.crop), alignment)
+    : fitNativeMediaRectangle(frame, projection.dimensions, alignment);
+  return { projection, fitted };
+}
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);
@@ -74,10 +82,8 @@ function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, ali
   // Only a picture that had to wait for its source, with no preview shown
   // meanwhile, fades in; one already decoded in this page shows at once.
   const [waited] = useState(() => !decodedSources.has(src));
-  const projection = projectStudioTransform(artwork.transform, media, crop);
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
-  const fitted = crop ? alignContainedMediaRectangle(place, projectCroppedMediaRectangle(place, projection.dimensions, projection.crop), alignment)
-    : fitNativeMediaRectangle(place, projection.dimensions, alignment);
+  const { projection, fitted } = placedArtwork(artwork, media, place, crop, alignment);
   const image = projectStudioImageRenderRectangle(fitted, projection);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.

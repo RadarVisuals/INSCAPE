@@ -1,0 +1,229 @@
+/* One viewer for every work: a photo, a living SVG or a scape, over the page or
+   the Gallery grid it was opened from. */
+.work-window {
+  inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; background: none; pointer-events: auto;
+}
+.work-window::backdrop { background: none; }
+.work-window > .visitor-publication { overflow: hidden; }
+.work-window > .visitor-publication[data-over] { background: none; }
+
+.work-viewer {
+  /* How soft the page behind an opened work is, and how far it steps back. */
+  --work-viewer-blur: 14px;
+  --work-viewer-dim: 50%;
+  --work-ground: var(--interface-environment);
+  --work-controls-height: 44px;
+  --work-panel-width: min(360px, 46vw);
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; overscroll-behavior: contain;
+  color: var(--spread-heading); font: 400 14px/1.6 'Visitor Google Sans', Arial, sans-serif;
+}
+.visitor-publication[data-over] .work-viewer { --work-ground: var(--work-page, var(--interface-environment)); }
+.work-viewer, .work-viewer *, .work-viewer *::before, .work-viewer *::after { box-sizing: border-box; }
+.work-viewer-ground {
+  position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) var(--work-viewer-dim), transparent);
+  -webkit-backdrop-filter: blur(var(--work-viewer-blur)); backdrop-filter: blur(var(--work-viewer-blur));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .work-viewer-ground { background: var(--work-ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* The work travels alone; everything around it only fades, over the same time. */
+@keyframes work-viewer-in { from { opacity: 0; } }
+@keyframes work-viewer-out { to { opacity: 0; } }
+.work-viewer :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  animation: work-viewer-in 340ms ease backwards;
+}
+.work-viewer:is([data-phase='closing'], [data-phase='fading'])
+  :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  animation: work-viewer-out 200ms ease forwards; pointer-events: none;
+}
+.work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
+.work-viewer[data-phase='fading'] .composition-explorer-viewport { animation: work-viewer-out 200ms ease forwards; }
+.work-viewer[data-phase='open']:not([data-arrived]) .composition-explorer-viewport { animation: work-viewer-in 200ms ease backwards; }
+.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+  animation: none; opacity: 0;
+}
+.work-viewer[data-waiting] .work-journey { visibility: hidden; }
+.work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
+/* Its place on the page is empty while a work is away. */
+[data-work-away], [data-work-away] * { visibility: hidden !important; }
+.work-journey { position: fixed; z-index: 3; overflow: hidden; pointer-events: none; }
+/* A scape's canvas has no colour of its own, unless its maker gave it one. */
+.work-journey, .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
+
+.composition-explorer-stage, .work-room { position: absolute; inset: 0; }
+.composition-explorer-stage[data-panel] .work-room { right: var(--work-panel-width); }
+.composition-explorer-viewport {
+  position: absolute; inset: 0 0 var(--work-controls-height); overflow: hidden; outline: none; cursor: grab;
+  /* Drag and pinch are the viewer's own (useCanvasViewport). */
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.composition-explorer-viewport:focus-visible { outline: 2px solid var(--spread-heading); outline-offset: -3px; }
+.composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
+.composition-explorer-viewport:has([data-living]) { cursor: default; }
+/* The whole viewer is one surface to drag; nothing inside a scape takes the
+   press, except the scape's own controls: a link, Open canvas, Read full text. */
+.composition-explorer-viewport > .composition-overview-preview:not([data-living]),
+.composition-explorer-viewport > .composition-overview-preview:not([data-living]) * { pointer-events: none !important; }
+.composition-explorer-viewport > .composition-overview-preview [data-native-interactive]
+  :is(a[href], button, summary, input, select, textarea, [role='button']) { pointer-events: auto !important; }
+.composition-overview-preview[data-living] .composition-overview-canvas { pointer-events: auto; }
+.living-artwork { position: absolute; left: 50%; top: 50%; }
+
+.work-button {
+  display: grid; place-items: center; flex: none; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.work-button svg { width: 18px; height: 18px; }
+.work-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (hover: hover) {
+  .work-button:hover:not(.gallery-step) { background: color-mix(in srgb, currentColor 14%, var(--button-ground, transparent)); }
+}
+/* An enlarged work can lie under this one, so it brings some ground. */
+.work-viewer-back {
+  position: absolute; z-index: 4; top: 10px; right: 12px; width: 40px; height: 40px;
+  --button-ground: color-mix(in srgb, var(--work-ground) 60%, transparent); background: var(--button-ground);
+}
+.work-viewer-back svg { width: 20px; height: 20px; }
+.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+
+/* The sides keep room for Info and the tools; many camera points scroll in the
+   middle instead of sliding over them. */
+.work-controls {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: var(--work-controls-height); padding: 0 12px 6px;
+  display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr); column-gap: 8px; align-items: center;
+}
+.work-controls-information { justify-self: start; display: flex; }
+.work-controls-points { justify-self: center; min-width: 0; max-width: 100%; display: flex; }
+.work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.work-controls-position, .work-zoom-fit { font-variant-numeric: tabular-nums; }
+.work-controls-position { font-size: 13px; }
+.work-zoom { display: flex; align-items: center; gap: 2px; }
+.work-zoom-fit { min-width: 54px; }
+.work-button[aria-expanded='true'] { background: color-mix(in srgb, currentColor 16%, transparent); }
+.composition-camera-points { display: flex; min-width: 0; align-items: center; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.composition-camera-point svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.composition-camera-point[aria-pressed='true'] svg { fill: currentColor; }
+/* Play leads the points and stays small beside them. */
+.composition-camera-tour svg { width: 13px; height: 13px; }
+
+/* Previous and next sit at the edges of the room. */
+.gallery-step { position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); width: 44px; height: 64px; }
+.gallery-step[data-direction='previous'] { left: 4px; }
+.gallery-step[data-direction='next'] { right: 4px; }
+/* With a mouse the controls rest quietly, readable, and wake when it moves. */
+@media (hover: hover) {
+  .work-controls > * { opacity: .78; transition: opacity .3s ease; }
+  .gallery-step { opacity: 0; transition: opacity .3s ease; }
+  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .gallery-step),
+  .work-controls:hover > *, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
+}
+@media (hover: none) { .gallery-step { display: none; } }
+
+/* The information beside the work, with its own scroll. */
+.work-information {
+  position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: var(--work-panel-width); overflow: auto; overscroll-behavior: contain;
+  padding: 0 24px calc(24px + env(safe-area-inset-bottom)); outline: none; color: var(--spread-body);
+  background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
+}
+.work-viewer .work-information { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
+.work-viewer .work-information[data-leaving] { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes work-information-in { from { transform: translate(var(--panel-from, 100%, 0)); } }
+@keyframes work-information-out { to { transform: translate(var(--panel-from, 100%, 0)); } }
+/* The close button of the viewer stays where it was, above this corner. */
+.work-information > header {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: flex-start; gap: 6px; margin: 0 -24px; padding: 12px 60px 12px 12px;
+  background: inherit;
+}
+.work-information > header > div { order: 1; min-width: 0; padding-top: 3px; }
+.work-information h2 { margin: 0; color: var(--spread-heading); font: 400 20px/1.3 'Inscape Article Literata', Georgia, serif; overflow-wrap: anywhere; }
+.work-information > header p { margin: 2px 0 0; color: var(--spread-muted); font-size: 13px; }
+.work-information-description { margin: 4px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-information h3, .work-information .artwork-info h4 { margin: 0 0 6px; color: var(--spread-muted); font: 500 12px/1.5 inherit; font-family: inherit; }
+.work-information-sources details + details { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.work-information-sources summary { display: flex; align-items: center; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none; color: var(--spread-heading); }
+.work-information-sources summary::-webkit-details-marker { display: none; }
+.work-information-sources summary img { width: 44px; height: 44px; flex: none; object-fit: cover; border-radius: 3px; }
+.work-information-sources summary span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.work-information-sources summary small { color: var(--spread-muted); font-size: 12px; }
+.work-information .artwork-info {
+  --tactile-ink: var(--spread-body); --tactile-muted: var(--spread-muted); --tactile-edge: color-mix(in srgb, var(--spread-heading) 14%, transparent);
+  display: flex; flex-direction: column; font: inherit;
+}
+.work-information .artwork-info :is(dt, dd small, .artwork-info-creators small) { font: inherit; font-size: 12px; }
+.work-information .artwork-info > .artwork-info-creators { order: -1; border-top: 0; }
+.work-information .artwork-info dl[aria-label='Traits'] { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+
+/* While setting camera points the bottom of the frame is a workspace. */
+.camera-framing .work-controls-tools { gap: 14px; }
+/* The frame shows what a point keeps in view. */
+.camera-framing-frame {
+  position: absolute; z-index: 2; inset: 24px 24px calc(var(--work-controls-height) + 24px); pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
+}
+.camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
+  min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
+  background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
+}
+.camera-framing button { cursor: pointer; }
+.camera-framing button:disabled { opacity: .5; cursor: default; }
+.camera-framing-actions button { display: inline-flex; align-items: center; }
+.camera-framing-actions input { width: 9em; }
+.camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
+.camera-framing-settings input { width: 4.8em; padding-inline: 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.camera-framing :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--work-ground); }
+.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+
+/* An upright phone: the information rises from the bottom, with the work above. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .composition-explorer-stage[data-panel] .work-room { right: 0; bottom: 50%; }
+  .work-information { --panel-from: 0, 100%; top: 50%; left: 0; width: auto; border-radius: 14px 14px 0 0; }
+  .work-information > header { padding-right: 12px; justify-content: space-between; }
+  .work-information > header > div { order: -1; padding-left: 12px; }
+}
+/* On a phone two fingers and two taps zoom, so only the points and Info remain. */
+@media (max-width: 700px) {
+  .work-controls { height: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .composition-explorer-viewport { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
+  .composition-overview .composition-explorer-viewport { bottom: var(--work-controls-height); }
+  .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
+  .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
+  .work-button { min-width: 44px; height: 44px; }
+  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); right: 4px; width: 44px; height: 44px; }
+}
+/* One tap shows the work alone on the whole screen; another tap brings
+   everything back. Sideways a phone starts that way (useTaps). */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .composition-explorer-viewport[data-alone] { position: fixed; inset: 0; z-index: 95; }
+  .composition-overview .composition-explorer-viewport[data-alone] { background: var(--work-ground); }
+  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-viewer-back) { visibility: hidden; }
+}
+/* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
+.canvas-joystick {
+  position: absolute; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.canvas-joystick::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: rgb(255 255 255 / .42); transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
+/* The joystick of a living work: the whole corner answers the thumb, the ring
+   only shows where it is. It stays above the information button. */
+.artwork-joystick {
+  position: absolute; left: 0; bottom: var(--work-controls-height); z-index: 2; width: 152px; height: 152px;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.artwork-joystick::before, .artwork-joystick::after { content: ''; position: absolute; border-radius: 50%; }
+.artwork-joystick::before {
+  inset: 28px; background: rgb(0 0 0 / .25);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.artwork-joystick::after {
+  inset: 56px; background: rgb(255 255 255 / .42);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
+@media (prefers-reduced-motion: reduce) { .work-viewer * { animation: none !important; transition: none !important; } }

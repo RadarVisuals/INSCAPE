@@ -96,12 +96,6 @@
 .visitor-navigation { display: flex; align-items: center; gap: clamp(16px, 3vw, 64px); min-width: 0; }
 .visitor-navigation .visitor-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .visitor-navigation .visitor-tabs > button { flex: none; }
-.visitor-toolbar-slot { grid-column: 2; grid-row: 1; justify-self: center; }
-@media (min-width: 1251px) {
-  .visitor-header:has(.visitor-toolbar-slot:not(:empty)) {
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
-  }
-}
 @media (min-width: 1251px) and (max-width: 1500px) {
   .visitor-header .visitor-navigation { gap: 16px; }
   .visitor-header .visitor-signature { gap: 14px; }
@@ -111,10 +105,6 @@
 }
 @media (max-width: 700px) {
   .visitor-navigation { display: contents; }
-  /* The tabs sit at the bottom, so page tools share the brand's row. */
-  .visitor-publication:has(.visitor-toolbar-slot:not(:empty)) { --spread-height: var(--workspace-header-height); }
-  .visitor-header:has(.visitor-toolbar-slot:not(:empty)) { grid-template-rows: var(--workspace-header-height); }
-  .visitor-toolbar-slot { grid-row: 1; grid-column: 2; justify-self: end; }
 }
 .visitor-header :where(button:not([role^="menuitem"]), a) {
   appearance: none; color: inherit; background: none; font: inherit; border: 0; margin: 0; padding: 0; cursor: pointer; text-decoration: none;
@@ -321,6 +311,8 @@
 }
 /* A scape with the profile card replaces the plain card as the landing. */
 /* The landing fits the screen whole, centred, at the scape's own proportions. */
+/* The page itself only holds focus for its keys; a ring around it says nothing. */
+.visitor-landing:focus-visible { outline: none; }
 .visitor-landing {
   --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
   position: relative; min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
