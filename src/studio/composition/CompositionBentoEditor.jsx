@@ -509,9 +509,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         if (!current()) return false;
         const r = compositionModuleWindow(store.getComposition(), cellId);
         if (!r) return false;
-        const id = addImageModule(store, view.profileAddress, { cellId, artwork,
+        addImageModule(store, view.profileAddress, { cellId, artwork,
           position: { left: r.left, top: r.top }, size: { width: Math.round(r.width), height: Math.round(r.height) } });
-        closeImage(); live.current.context.enterCell(cellId); live.current.view.selectArtwork(id); return true;
+        closeImage();
+        // The cell stays selected: ready for its next step, and so is the next cell.
+        live.current.view.selectArtwork(cellId);
+        hostRef.current?.focus({ preventScroll: true });
+        return true;
       },
     }) };
     setImageCell(cellId);
