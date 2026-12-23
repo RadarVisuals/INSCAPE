@@ -69,10 +69,9 @@ export function usePageTransition(authority) {
       commit();
       return slide ? mounted.then(() => slide.arrived()) : mounted;
     } });
-    if (slide) transition.ready.then(() => slide.play()).catch(() => {});
     // A superseding navigation legitimately skips the snapshot before it is ready.
     transition.ready.catch(() => {});
-    ticket.cancel = () => { ready(); transition.skipTransition(); };
+    ticket.cancel = () => { ready(); slide?.end(); transition.skipTransition(); };
     chrome.current = ticket;
     transition.finished.finally(() => {
       slide?.end();

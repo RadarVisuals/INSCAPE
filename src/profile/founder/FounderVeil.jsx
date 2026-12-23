@@ -1,3 +1,4 @@
+import { releaseCanvas } from '../releaseCanvas.js';
 import { useEffect, useRef, useState } from 'react';
 import { NO_PICTURE, profilePictureUrl, readPicture, readPictures } from '../profilePicture.js';
 
@@ -469,6 +470,7 @@ function startSmoke(canvas, host) {
       seen.disconnect(); changes.disconnect(); placed.disconnect(); resized.disconnect();
       window.removeEventListener('resize', move);
       motion?.removeEventListener?.('change', motionChanged);
+      releaseCanvas(canvas, gl);
     },
   };
 }

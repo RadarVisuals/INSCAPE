@@ -13,7 +13,6 @@ const HEADER = 'persona-header';
 // How long the new page may hold up the slide while its pictures load.
 const PICTURE_WAIT = 700;
 const LEAVE = { duration: 480, stagger: 50, easing: 'cubic-bezier(.6, 0, .8, .4)' };
-const ROUND = { duration: 200, delay: 120, easing: 'ease' };
 const ARRIVE = { duration: 640, delay: 290, stagger: 80, easing: 'cubic-bezier(.15, .7, .2, 1)' };
 
 export function areLinkedProfiles(from, to) {
@@ -77,9 +76,12 @@ function nameTiles(prefix) {
 const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 const pictures = landing => Promise.allSettled([...landing.querySelectorAll('[data-cell-group] img')].map(image => image.decode()));
 
-function move(name, state, frames, timing) {
-  document.documentElement.animate(frames, { fill: 'both', ...timing, pseudoElement: `::view-transition-${state}(${name})` });
-}
+// Each tile's way in or out as a CSS animation, which the browser itself ends
+// with the page change. Script animations on these snapshots outlive a change
+// that is cut short, and could crash the browser tab.
+const tileRule = (state, { name, x, y }, index, keyframes, { duration, delay = 0, stagger, easing }) =>
+  `:root:active-view-transition-type(persona-slide)::view-transition-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
+    animation: ${keyframes} ${duration}ms ${delay + index * stagger}ms ${easing} both; }`;
 
 // Prepares a slide from the page now shown, or null when it cannot slide.
 export function startPersonaSlide() {
@@ -87,26 +89,31 @@ export function startPersonaSlide() {
   const before = nameTiles('persona-from');
   if (!before) return null;
   let after = null;
+  let ended = false;
+  const moves = document.createElement('style');
   return {
     // The other page is laid out: name its tiles, once their pictures are in.
     async arrived() {
       before.clear();
+      if (ended) return;
       after = nameTiles('persona-to');
+      moves.textContent = [
+        ...before.tiles.map((tile, index) => tileRule('old', tile, index, 'persona-tile-leave', LEAVE)),
+        ...(after?.tiles || []).map((tile, index) => tileRule('new', tile, index, 'persona-tile-arrive', ARRIVE)),
+        // The box rounds its corners as soon as the other card starts to show.
+        `:root { --persona-corners-from: ${before.corners}; --persona-corners-to: ${(after || before).corners}; }`,
+      ].join('\n');
+      document.head.append(moves);
       if (after) await Promise.race([pictures(after.landing), wait(PICTURE_WAIT)]);
     },
-    play() {
-      // The box rounds its corners as soon as the other card starts to show.
-      if (after) move(CARD, 'group', [{ borderRadius: before.corners }, { borderRadius: after.corners }], ROUND);
-      const still = { transform: 'none' };
-      const away = tile => ({ transform: `translate(${tile.x}px, ${tile.y}px)` });
-      before.tiles.forEach((tile, index) => move(tile.name, 'old', [still, away(tile)],
-        { duration: LEAVE.duration, delay: index * LEAVE.stagger, easing: LEAVE.easing }));
-      after?.tiles.forEach((tile, index) => move(tile.name, 'new', [away(tile), still],
-        { duration: ARRIVE.duration, delay: ARRIVE.delay + index * ARRIVE.stagger, easing: ARRIVE.easing }));
-    },
+    // Finished, or cut short by the next page change, which may name the same
+    // tiles again right away.
     end() {
+      if (ended) return;
+      ended = true;
       before.clear();
       after?.clear();
+      moves.remove();
     },
   };
 }

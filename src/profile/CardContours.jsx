@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { profilePictureUrl, readPicture, readPictures } from './profilePicture.js';
+import { releaseCanvas } from './releaseCanvas.js';
 import { DEFAULT_CARD, PICTURE_COLOUR } from './identity/domain/profileBrand.js';
 import './cardContours.css';
 
@@ -138,6 +139,7 @@ function startContours(canvas) {
       seen.disconnect();
       resized.disconnect();
       motion?.removeEventListener?.('change', wake);
+      releaseCanvas(canvas, gl);
     },
   };
 }

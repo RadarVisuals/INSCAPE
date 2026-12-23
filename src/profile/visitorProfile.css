@@ -147,12 +147,13 @@
     &::view-transition-old(root) { animation: visitor-page-leave 300ms ease both; z-index: 1; }
     &::view-transition-group(persona-header) { animation: none; z-index: 4; }
     &::view-transition-old(persona-header) { display: none; }
-    &::view-transition-group(persona-card) { z-index: 2; overflow: clip; }
+    &::view-transition-group(persona-card) { z-index: 2; }
     &::view-transition-group(persona-words), &::view-transition-group(persona-foot) { z-index: 3; overflow: clip; }
     &::view-transition-group(persona-card), &::view-transition-group(persona-words), &::view-transition-group(persona-foot) {
       animation-duration: 560ms; animation-delay: 120ms; animation-timing-function: cubic-bezier(.65, 0, .2, 1);
       animation-fill-mode: both;
     }
+    &::view-transition-image-pair(persona-card) { overflow: clip; animation: persona-corners 200ms 120ms ease both; }
     /* The card itself, rim and corners included, fills the box all along. The
        old one leaves only once the new one covers it. */
     &::view-transition-old(persona-card), &::view-transition-new(persona-card) {
@@ -170,6 +171,9 @@
   }
 }
 @keyframes persona-card-arrive { from { opacity: 0; } }
+@keyframes persona-corners { from { border-radius: var(--persona-corners-from); } to { border-radius: var(--persona-corners-to); } }
+@keyframes persona-tile-leave { to { transform: translate(var(--slide-x), var(--slide-y)); } }
+@keyframes persona-tile-arrive { from { transform: translate(var(--slide-x), var(--slide-y)); } }
 /* From one profile to another: the old page settles
    back and fades while the new one rises gently into its place. */
 @media (prefers-reduced-motion: no-preference) {
