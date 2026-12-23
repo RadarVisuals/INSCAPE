@@ -1,5 +1,4 @@
 import { browserStorage } from '../saving/workspace/profileWorkspace.js';
-import { onLibraryPickerOpened } from '../../library/libraryPickerSignal.js';
 import { useWorkspaceSaveLabel } from '../saving/workspace/WorkspaceBoundary.jsx';
 import './editor.css';
 import './displayInstruments.css';
@@ -19,6 +18,7 @@ import OwnerEditorMenuBar from './OwnerEditorMenuBar.jsx';
 import StudioEntryReady from './StudioEntryReady.jsx';
 import useEditorDeparture from './useEditorDeparture.js';
 import SpaceToolDocks from './SpaceToolDocks.jsx';
+import { LibraryChoiceProvider } from './LibraryChoice.jsx';
 import { createPortal } from 'react-dom';
 import {
   SharedDisplayToolsProvider,
@@ -129,9 +129,6 @@ export function SpaceSession({
   const inspectorVisible = useSyncExternalStore(toolDocks.subscribe, toolDocks.infoVisible);
   const libraryOpen = useSyncExternalStore(toolDocks.subscribe, toolDocks.libraryVisible);
   const changeTool = toolDocks.change;
-  useEffect(() => onLibraryPickerOpened(() => {
-    if (toolDocks.libraryVisible()) toolDocks.change({ type: 'close', tab: 'Library' });
-  }), [toolDocks]);
   const selectionState = useSpaceSelection(spaceController.draft, {
     initialTargetId: spaceController.draft.texts?.some(text => text.id === sharedTools.targetId)
       ? sharedTools.targetId
@@ -226,12 +223,10 @@ export function SpaceSession({
     Gallery: afterSave(onOpenGallery),
     Writing: afterSave(onOpenWriting),
   };
-  // Every Library window in the editor can lead to the Library room.
-  const pickerLibraryData = { ...libraryData, onOpenCuration: workspaceDestinations.Curation };
-  // Where a pick goes into a cell, the Library also offers the maker's scapes.
-  // The shelf starts over when another version of the publication arrives.
+  // The shelf of the maker's scapes starts over when another version of the
+  // publication arrives.
   const publicationKey = [resolution?.status, resolution?.busy, publishedDocument?.documentId, publishedDocument?.revision].join();
-  const cellLibraryData = { ...pickerLibraryData, scapeShelf: { publication: publicationKey } };
+  const dockedLibraryData = { ...libraryData, onOpenCuration: workspaceDestinations.Curation, scapeShelf: { publication: publicationKey } };
   const activity = useEditorActivity({
     active: panel === 'activity',
     fixture: reviewActivity,
@@ -347,6 +342,7 @@ export function SpaceSession({
               content={spaceController.draft}
               selectionState={selectionState}
             >
+              <LibraryChoiceProvider docks={toolDocks}>
               <SpacePlacement
                 hostRef={workspaceRef}
                 enabled={spacePreferences.snap && !previewing}
@@ -388,9 +384,7 @@ export function SpaceSession({
                   inert={previewing ? '' : undefined}
                 >
                   <SpaceViewControls
-                    bentoLibrary={{ ...library, libraryData: cellLibraryData }}
                     snap={spacePreferences.snap}
-                    bentoLibraryPreferences={editorPreferences.section('library')}
                     flushBentoLayout={layoutPersistence.flush}
                     onOpenInspector={() => changeTool({ type: 'open', tab: 'Inspector' })}
                     renderMenuBar={navigation => (
@@ -479,7 +473,7 @@ export function SpaceSession({
                       workspaceRef,
                       placementScope: profileAddress,
                       categoryCommands: library.categoryCommands,
-                      data: cellLibraryData,
+                      data: dockedLibraryData,
                       resolveAssetDimensions,
                     }}
                     colourPreference={editorPreferences.section('colourPickers')}
@@ -502,7 +496,6 @@ export function SpaceSession({
                     restoredWorkspace={restoredWorkspace}
                     preferences={spacePreferences}
                     selectionState={selectionState}
-                    library={library}
                     workspaceRef={workspaceRef}
                     spaceNavigationRef={spaceNavigationRef}
                     companionPositions={companionPositions}
@@ -581,6 +574,7 @@ export function SpaceSession({
                   />
                 </main>
               </SpacePlacement>
+              </LibraryChoiceProvider>
             </SpaceViewProvider>
           </SharedTextToolsProvider>
         </SharedDisplayToolsProvider>

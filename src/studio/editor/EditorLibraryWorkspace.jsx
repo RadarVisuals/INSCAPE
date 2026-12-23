@@ -45,7 +45,7 @@ function DragOverlay({ overlay, host }) {
 }
 
 export default function EditorLibraryWorkspace({ authoringLocked = false, categoryCommands, placementScope, data, onClose, phase, open = phase !== 'closing' && phase !== 'closed',
-  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, overlayPlacement = false, pickOnClick = false, onPlacingChange, header, embedded = false }) {
+  preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, pickOnClick = false, onPlacingChange, header, embedded = false }) {
   // Host closure invalidates pending drops immediately, before exit animation.
   const libraryClosed = !open;
   const workspace = useBrowserWorkspace(data, previewRecords, preferences, preferenceStore, !libraryClosed);

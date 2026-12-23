@@ -47,6 +47,7 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
+import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { describedWork, stripWorks } from './nftDetails.js';
 import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
@@ -54,7 +55,6 @@ import CellCaption from './CellCaption.jsx';
 import './compositionBento.css';
 
 const scaledFrame = (frame, scale) => ({ left: frame.left * scale, top: frame.top * scale, width: frame.width * scale, height: frame.height * scale });
-const LibraryPicker = lazy(() => import('../../library/ProfileLibraryPicker.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 // Grid and cell controls sit on the scape, not on the editor panels, so they
 // take their ink from the colour under them: dark on light and the reverse.
@@ -240,13 +240,14 @@ function BentoSizeField({ width, height, disabled, onCommit }) {
   </span>;
 }
 
-function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, navigation, flushLayout, library, libraryPreferences, onOpenInspector }) {
+function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, navigation, flushLayout, onOpenInspector }) {
   const view = useSpaceView(), camera = useSpaceCamera(), store = context.store;
-  const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null), imageRequest = useRef(null);
+  const composition = store.getComposition(), gestureHost = useRef(null), live = useRef(null);
+  const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
   const { area, setPreview: setAreaPreview } = useCanvasArea();
   const { mode } = useInterfaceTheme();
-  const [dragging, setDragging] = useState(null), [error, setError] = useState(''), [imageCell, setImageCell] = useState(null);
-  const imageTarget = useRef(null), preview = useRef(null);
+  const [dragging, setDragging] = useState(null), [error, setError] = useState('');
+  const preview = useRef(null);
   const [previewing, setPreviewing] = useState(false), [drawingFrame, setDrawingFrame] = useState(null);
   // Cell whose swiping is being linked: the next cell clicked joins it.
   const snapHost = useRef(null), [snapGuides, setSnapGuides] = useState([]);
@@ -343,6 +344,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const changeFrame = view => setFraming(current => current && { ...current, view, changed: true });
   const attempt = action => { try { action(); setError(''); return true; } catch (failure) { setError(failure.message); return false; } };
   const cancel = useCallback(() => gestures.cancel(), [gestures]);
+  const endCellChoice = useCallback(() => { if (choices.getSnapshot()?.cellId) choices.end(); }, [choices]);
   useEffect(() => {
     const blur = cancelPreview, visibility = () => { if (document.hidden) blur(); };
     window.addEventListener('blur', blur); document.addEventListener('visibilitychange', visibility);
@@ -351,9 +353,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       if (preview.current?.generation !== store.getGeneration()) cancelPreview();
     });
     const unguard = store.guardSpaceTransition(() => { cancelPreview(); return gestures.isActive() ? 'Finish or cancel the grid gesture before leaving Studio.' : null; });
-    return () => { cancel(); cancelPreview(); imageRequest.current = null; unsubscribe(); unguard(); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility); };
-  }, [store, cancelPreview, gestures, cancel]);
-  useEffect(() => { if (disabled) { cancel(); cancelPreview(); imageRequest.current = null; setImageCell(null); } }, [disabled, cancelPreview, cancel]);
+    return () => { cancel(); cancelPreview(); endCellChoice(); unsubscribe(); unguard(); window.removeEventListener('blur', blur); document.removeEventListener('visibilitychange', visibility); };
+  }, [store, cancelPreview, gestures, cancel, endCellChoice]);
+  useEffect(() => { if (disabled) { cancel(); cancelPreview(); endCellChoice(); } }, [disabled, cancelPreview, cancel, endCellChoice]);
   // The cells that changed place glide from where they were to where they land.
   const slideNeighbours = (origin, next, cellId) => {
     const neighbourIds = origin.cells.filter(cell => {
@@ -494,31 +496,29 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
-  const closeImage = () => { imageRequest.current = null; setImageCell(null); };
+  // The work for this cell is chosen in the docked Library.
   const openImage = cellId => perform(() => {
     flush();
-    const request = { cellId, store, generation: store.getGeneration() }; imageRequest.current = request;
-    const current = () => imageRequest.current === request && store.isCurrent() && store.hasWriteAccess()
-      && request.generation === store.getGeneration() && !live.current.disabled;
-    imageTarget.current = { captureTarget: () => ({
-      async placeAsset(input, dimensions) {
-        if (!current()) return false;
-        const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
-        if (!current()) return false;
-        const r = compositionModuleWindow(store.getComposition(), cellId);
-        if (!r) return false;
-        const id = addImageModule(store, view.profileAddress, { cellId, artwork,
-          position: { left: r.left, top: r.top }, size: { width: Math.round(r.width), height: Math.round(r.height) } });
-        closeImage(); live.current.context.enterCell(cellId); live.current.view.selectArtwork(id); return true;
-      },
-    }) };
-    setImageCell(cellId);
+    view.setSelection([cellId]);
+    const request = { label: 'Choose a work for this cell', cellId, captureTarget: () => {
+      const generation = store.getGeneration();
+      const current = () => choices.getSnapshot() === request && store.isCurrent() && store.hasWriteAccess()
+        && generation === store.getGeneration() && !live.current.disabled;
+      return {
+        async placeAsset(input, dimensions) {
+          const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
+          if (!current()) return false;
+          const r = compositionModuleWindow(store.getComposition(), cellId);
+          if (!r) return false;
+          const id = addImageModule(store, view.profileAddress, { cellId, artwork,
+            position: { left: r.left, top: r.top }, size: { width: Math.round(r.width), height: Math.round(r.height) } });
+          choices.end(request); live.current.context.enterCell(cellId); live.current.view.selectArtwork(id); return true;
+        },
+      };
+    } };
+    choices.begin(request);
   });
   useEffect(() => context.registerContentActions({ addText, addImage: openImage }));
-  const addWork = cellId => {
-    view.setSelection([cellId]);
-    openImage(cellId);
-  };
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
   // Native geometry and previews use the same frames. Empty shape presentation is
@@ -527,9 +527,15 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
   const { scapeSnapshot, stripPicks, setStripPicks } = context;
-  // A scape picked in the cell's Library is the pick; the picker is done.
-  const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
-  useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
+  // Another selection, or a scape picked for the cell, ends its choice.
+  const choosingCell = choice?.cellId && cells.find(cell => cell.id === choice.cellId);
+  const open = Boolean(choosingCell && !choosingCell.content), aimed = open && view.selection.join() === choosingCell.id;
+  const aimedChoice = useRef(null);
+  useEffect(() => {
+    if (!choice?.cellId) return;
+    if (aimed) aimedChoice.current = choice;
+    else if (!open || aimedChoice.current === choice) choices.end(choice);
+  }, [choices, choice, open, aimed]);
   const settings = compositionBentoSettings(composition);
   // A grid has a fixed format; only a canvas without cells takes any size.
   const resizable = !cells.length && bentoFormatsFor(store.getCompositionId()).length > 1;
@@ -692,7 +698,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             }
           }}>
           <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
-            onAddWork={blocked || previewing ? undefined : addWork} />
+            onAddWork={blocked || previewing ? undefined : openImage} />
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
             ink={profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
@@ -816,10 +822,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </>}
           </div>}
     </div>}
-    {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
-      placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
-      initialTop={view.navigationTop + 16} avoid={project(compositionModuleWindow(composition, imageCell))} active />
-    </Suspense>}
     {error && <p className="composition-bento-error" role="alert" data-space-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
   </>;
 }

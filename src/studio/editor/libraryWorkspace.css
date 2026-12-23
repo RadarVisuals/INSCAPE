@@ -218,6 +218,9 @@
 .studio__library[data-library-rail] { grid-template-rows: minmax(0, 1fr) auto; }
 .studio__library[data-library-header] { grid-template-rows: auto minmax(0, 1fr); }
 .studio__library[data-library-header][data-library-rail] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.library-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; background: var(--tactile-selected); color: var(--tactile-ink); font: 500 12px/1.35 var(--font-interface); }
+.library-choice > button { flex: none; min-height: 24px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.library-choice > button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .studio__library-header > span { flex: 1; padding: 8px 10px; font: inherit; }
 .studio__library[data-library-chrome] .studio__local-rail { height: auto; }
 @media (max-width: 520px), (pointer: coarse) {
