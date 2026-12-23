@@ -86,6 +86,11 @@ export default function PersonaSwipe({ personas, onVisit, children }) {
     setOffset(0);
     if (event.type !== 'pointercancel' && (Math.abs(dx) >= SWIPE_DISTANCE || flick)) step(dx < 0 ? 1 : -1);
   };
+  // A finger's press is first held by the words under it, and they lose it
+  // when the card takes over. Only the card's own loss ends the gesture.
+  const onCaptureLost = event => {
+    if (event.target === event.currentTarget && start.current?.id === event.pointerId) drop();
+  };
   const onKeyDown = event => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     event.preventDefault();
@@ -104,7 +109,7 @@ export default function PersonaSwipe({ personas, onVisit, children }) {
     aria-label="Swipe for the maker's other profiles"
     onPointerDown={onPointerDown} onPointerMove={onPointerMove}
     onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
-    onLostPointerCapture={event => { if (start.current?.id === event.pointerId) drop(); }}
+    onLostPointerCapture={onCaptureLost}
     onClickCapture={onClickCapture} onKeyDown={onKeyDown}
     onDragStart={event => event.preventDefault()}>
     <div className="persona-swipe-card">{children}</div>
