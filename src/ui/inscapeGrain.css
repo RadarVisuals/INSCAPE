@@ -15,7 +15,8 @@
 .studio-scape-menu, .studio-selection-bar, .studio-dialog > *, .studio-window,
 .space-tool-panel, .space-tool-panel-header, .space-toolbar__bar, .space-toolbar__popup, .space-view-controls,
 .space-layers, .space-layer-floating-confirm, .space-inspector-cell-errors, .text-isolated-inspector,
-.studio__detached-window-surface, .studio__detached-window[data-window-chrome], .studio__instrument-content,
+/* A text or work on the canvas stands in such a window too, but is the maker's. */
+:is(.studio__detached-window, .studio__detached-window-surface, .studio__instrument-content):not(.space-window--external-controls, .space-window--external-controls *),
 .studio__workspace-window, .studio__local-rail, .studio__library-section > header,
 .studio__browser-workspace :is(.library-browser-sidebar, .library-browser-results, .library-browser-asset__record),
 .library-folder-drop-picker, .canvas-group-browsing, .editor-cell-editing, .composition-bento-error,

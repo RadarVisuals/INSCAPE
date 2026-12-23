@@ -172,7 +172,7 @@ const TextInstance = memo(function TextInstance({ record, ink, index, store, pro
         onCommit={padding => changeArticle({ ...baseArticle, appearance: { ...textAppearance(baseArticle), padding } })} />}
       externalControlsHost={(!cell || editingCell) && active && !suspended && !view.presented ? canvasHost?.parentElement : null} externalControlsClassName="text-windows"
       surfaceStyle={textWindowStyle(article, paintScale)} placementModule={Boolean(store)} className="text-window text-window--read"
-      background={<><span aria-hidden="true" className="text-window-bounds" />{appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
+      background={<><span aria-hidden="true" className="text-window-bounds" />
         {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 ${paintScale}px ${article.appearance ? appearance.color : 'var(--workflow-border)'}` }} />}</>}
       width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top} onLayoutChange={layout}
       resizeTarget={resizeTarget} committedFrame={committedFrame} surfacePreviewFrame={fontPreviewFrame}

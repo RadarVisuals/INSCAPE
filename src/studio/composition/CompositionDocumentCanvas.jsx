@@ -57,7 +57,6 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
   const appearance = textAppearance(article);
   const excerpt = Boolean(cell);
   return <>
-    {appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 1px ${appearance.color}` }} />}
     {excerpt ? <CompositionTextPreview article={article} id={id} singleLine={cell.singleLine} onOverflow={reportOverflow}
       clipBounds={cell.clipContent === false ? undefined : { left: cell.frame.left - rect.left, top: cell.frame.top - rect.top,

@@ -42,8 +42,8 @@ Profile page is published, visitors see that profile card on its own.
 The page has no colour of its own: Inscape's background lies around and between
 its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
 own, equally strong for everyone, lies on all that is Inscape's: that background,
-bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, and an opened work keeps
-the grain of its tile.
+bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, also when it
+shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. On a visitor's page, the profile card then

@@ -15,9 +15,10 @@ const TileDepth = createContext(0);
 
 // Everything on a scape, or the region its maker framed. Around it goes on the
 // scape itself and, beyond its canvas, the scape's own colour, or the tile's.
+// The grain is the tile's, so it is even with the tiles beside it.
 export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   const { name } = entry;
-  const draft = useMemo(() => color ? { ...entry.draft, backgroundColor: color, bentoColor: null } : entry.draft, [entry.draft, color]);
+  const draft = useMemo(() => ({ ...entry.draft, texture: null, ...(color && { backgroundColor: color, bentoColor: null }) }), [entry.draft, color]);
   const model = useMemo(() => compositionOverviewModel(draft), [draft]);
   const whole = useMemo(() => contentRegion(model), [model]);
   const fill = view === SCAPE_FILL;
