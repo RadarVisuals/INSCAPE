@@ -57,6 +57,13 @@ export function openStudioSpace(store, id, resolution) {
   return store.switchComposition(id, { recovered: missingScapes(store, id, resolution) });
 }
 
+// Whether there is a Profile page, on this device or published. Only to say so
+// on screen: it reads the publication without checking all of it.
+export const hasProfilePage = (store, resolution) => store.listCompositions().some(item => item.id === LANDING_ID)
+  || ['RESOLVED', 'STALE'].includes(resolution?.status)
+    && resolution.document?.profile.address === normalizeProfileAddress(store.getProfileAddress())
+    && resolution.document.compositions.some(item => item.id === LANDING_ID);
+
 // The id of the maker's Profile page, made here only when there is none yet.
 // While the publication is unknown a new one could later replace a published page.
 export function ensureProfilePage(store, resolution) {

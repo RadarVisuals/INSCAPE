@@ -23,7 +23,7 @@ export const isForProfilePage = (start, place) => asksPlace(start) && place === 
 // The template sets the format; it can be changed later in the scape settings.
 // A plain grid looks just like a Profile page, so with `onPlace` it asks which
 // of the two the maker means.
-export default function CompositionStartTemplate({ value, onChange, place, onPlace }) {
+export default function CompositionStartTemplate({ value, onChange, place, onPlace, hasProfilePage }) {
   const chosen = STARTS.find(start => start.id === value);
   return <fieldset className="composition-starts">
     <legend>Start from</legend>
@@ -38,7 +38,7 @@ export default function CompositionStartTemplate({ value, onChange, place, onPla
       {PLACES.map(item => <label key={item.id}>
         <input type="radio" name="composition-place" value={item.id} required checked={item.id === place}
           onChange={() => onPlace(item.id)} />
-        <span><strong>{item.label}</strong>{item.description}</span>
+        <span><strong>{item.label}</strong>{item.id === 'profile' && hasProfilePage ? 'Opens the one you have.' : item.description}</span>
       </label>)}
     </fieldset>}
   </fieldset>;

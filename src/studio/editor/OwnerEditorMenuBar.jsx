@@ -160,7 +160,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           if (forProfilePage) documentNavigation.openProfilePage();
           else documentNavigation.create(name.trim(), start);
         })) closeForm(); }}>
-        <CompositionStartTemplate value={start} onChange={setStart} place={place} onPlace={asksPlace ? setPlace : undefined} />
+        <CompositionStartTemplate value={start} onChange={setStart} place={place} onPlace={asksPlace ? setPlace : undefined}
+          hasProfilePage={documentNavigation.hasProfilePage} />
         <label>Name<input ref={input} value={name} maxLength={64} required disabled={forProfilePage} onChange={event => setName(event.target.value)} /></label>
         <div><button type="submit">{forProfilePage ? 'Open Profile page' : 'Create scape'}</button><button type="button" onClick={closeForm}>Cancel</button></div>
       </form>}

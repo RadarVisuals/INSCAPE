@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
 import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
-import { createOwnerDraftFromPublishedProfile, ensureProfilePage } from './ownerDraftReconciliation.js';
+import { createOwnerDraftFromPublishedProfile, ensureProfilePage, hasProfilePage } from './ownerDraftReconciliation.js';
 import { compositionDocument } from '../domain/publishedCompositions.js';
 const first = doc => compositionDocument(doc, doc.compositions[0]);
 
@@ -57,9 +57,11 @@ test('the Profile page is opened when there is one, made when there is none, and
   document.compositions[0].id = landing;
   const elsewhere = studio([]);
   assert.equal(ensureProfilePage(elsewhere, { status: 'RESOLVED', document }), landing);
+  assert.equal(hasProfilePage(elsewhere, { status: 'RESOLVED', document }), true);
   assert.equal(elsewhere.made(), 0, 'the published page is recovered, not replaced');
 
   const fresh = studio([]);
+  assert.equal(hasProfilePage(fresh, { status: 'RESOLVED', document: publication() }), false);
   assert.equal(ensureProfilePage(fresh, { status: 'UNAVAILABLE', address: PROFILE }), landing);
   assert.equal(fresh.made(), 1);
 

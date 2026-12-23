@@ -9,7 +9,7 @@ import { createCompositionTextMeasure } from '../composition/measureCompositionT
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { compositionSaveError } from './compositionActions.js';
-import { ensureProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
+import { ensureProfilePage, hasProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 
 // Replacing a profile, restored backup or active composition remounts its editor.
 export default function EditorSession({ component: Session, ...props }) {
@@ -175,7 +175,8 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
-        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage, remove: removeDocument }}
+        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage,
+          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}

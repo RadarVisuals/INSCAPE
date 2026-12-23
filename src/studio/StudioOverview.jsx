@@ -261,6 +261,7 @@ export default function StudioOverview({
             creating
             defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
             onCancel={closeDialog}
+            hasProfilePage={scapes.some(scape => scape.landing)}
             onProfilePage={() => openEditor(ensureProfilePage(store, resolution))}
             onSave={({ name, start }) => {
               const id = store.createComposition(name, { start });
