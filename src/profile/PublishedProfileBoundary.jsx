@@ -9,9 +9,10 @@ import { LinkedProfilesProvider } from './linkedProfiles/LinkedProfiles.jsx';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
 import './publishedProfileStatus.css';
 import '../studio/editor/workflowTactile.css';
+import MadeWithInscape from './MadeWithInscape.jsx';
 import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
-import { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
@@ -99,16 +100,17 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
         onCreate={own ? header.ownerDestinations?.StudioWriting : undefined} />}
     </Suspense> : <PublishedStatusSurface state={state} own={own} onRetry={onRetry}
       onReviewReplacement={onReviewReplacement} />}
+    {unpublished && current === 'Profile' && <MadeWithInscape address={address} />}
   </div>;
 }
 
 // The browser tab names the profile that is open.
-function useProfileTabTitle(address) {
+function useProfileTabTitle(address, displayName) {
   const identity = useProfileIdentity(address);
-  const name = address ? identity?.name || shortProfileAddress(address) : null;
+  const name = address ? displayName || identity?.name || shortProfileAddress(address) : null;
   useEffect(() => {
     if (!name) return undefined;
-    document.title = `${name} — Inscape`;
+    document.title = name;
     return () => { document.title = 'Inscape'; };
   }, [name]);
 }
@@ -119,8 +121,8 @@ export default function PublishedProfileBoundary({
   onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
-  useProfileTabTitle(address);
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
+  useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;
   const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;
@@ -135,12 +137,14 @@ export default function PublishedProfileBoundary({
     onReturnToSpace: returnToSpace,
   };
   const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
-  if (!visibleDocument) return <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
-    state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement}
+  const pageWithout = state => <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
+    state={state} onRetry={onRetry} onReviewReplacement={reviewReplacement}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
+  if (!visibleDocument) return pageWithout(resolution);
   return <><LinkedProfilesProvider address={address} onVisit={onVisitProfile}>
-    <PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
+    <PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome}
+      fallback={pageWithout({ status: PUBLISHED_PROFILE_STATUS.LOADING, address })} />
   </LinkedProfilesProvider>
     {resolution.status === PUBLISHED_PROFILE_STATUS.STALE && <div className="published-profile-stale" role="status" aria-busy={resolution.busy}>Showing the last verified document while {resolution.busy ? 'checking the network.' : 'the network is unavailable.'} <RetryButton state={resolution} onRetry={onRetry} /></div>}
   </>;

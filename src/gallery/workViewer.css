@@ -39,7 +39,7 @@
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information, .work-notes) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
 .work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
@@ -48,6 +48,7 @@
 .work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
+.work-viewer:not([data-phase='open']) .work-notes > * { visibility: hidden; }
 .work-viewer[data-waiting] :is(.work-journey, .composition-cell-grain) { visibility: hidden; }
 .work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 /* Its place on the page is empty while a work is away. */
@@ -65,6 +66,7 @@
   /* Drag and pinch are the viewer's own (useCanvasViewport). */
   touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.composition-explorer-viewport:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
 .composition-explorer-viewport:has([data-living]) { cursor: default; }
 /* The whole viewer is one surface to drag; nothing inside a scape takes the
@@ -87,11 +89,14 @@
 }
 /* An enlarged work can lie under this one, so it brings some ground. */
 .work-viewer-back {
-  position: absolute; z-index: 4; top: 10px; right: 12px; width: 40px; height: 40px;
+  position: absolute; z-index: 4; top: 10px; left: calc(12px + env(safe-area-inset-left)); width: 40px; height: 40px; transition: translate 260ms cubic-bezier(.4, 0, .2, 1);
   --button-ground: color-mix(in srgb, var(--work-ground) 60%, transparent); background: var(--button-ground);
 }
 .work-viewer-back svg { width: 20px; height: 20px; }
-.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 16px 0 12px; }
+.work-viewer-back[data-finish] { left: auto; right: 12px; }
+/* The information takes the left side, so it moves along with its edge. */
+.composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: var(--work-panel-width); }
 
 /* The sides keep room for the caption, or the information, and the tools; many camera points scroll
    in the middle instead of sliding over them. */
@@ -112,6 +117,57 @@
 /* Play leads the points and stays small beside them. */
 .composition-camera-tour svg { width: 13px; height: 13px; }
 
+/* Dots on the work where its maker wrote something: small, on any colour, with
+   room around them to press. */
+.work-notes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.work-note-dot {
+  position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+.work-note-dot::before {
+  content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--note-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55), 0 0 6px rgb(0 0 0 / .45); transition: transform 160ms ease;
+}
+.work-note-dot[data-empty]::before { background: none; border: 2px solid var(--note-color); }
+.work-note-dot[data-away] { opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s 200ms; }
+.work-note-dot:focus-visible { outline: none; }
+.work-note-dot:focus-visible::before { outline: 2px solid #fff; outline-offset: 4px; }
+@media (hover: hover) { .work-note-dot:hover::before { transform: scale(1.5); } }
+@media (pointer: coarse) { .work-note-dot { width: 44px; height: 44px; margin: -22px; } }
+/* The note as a small balloon that points at its spot. */
+.work-balloon {
+  position: absolute; left: 0; top: 0; width: max-content; max-width: min(250px, calc(100% - 16px)); padding: 9px 13px; border-radius: 14px;
+  background: var(--note-color); color: var(--note-ink); font-size: 14px; line-height: 1.4; filter: drop-shadow(0 2px 8px rgb(0 0 0 / .35));
+  animation: work-viewer-in 180ms ease;
+}
+.work-balloon::after {
+  content: ''; position: absolute; left: var(--tail); width: 14px; height: 8px; margin-left: -7px; background: var(--note-color);
+}
+.work-balloon[data-away] { visibility: hidden; }
+.work-balloon[data-side='above']::after { top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.work-balloon[data-side='below']::after { bottom: calc(100% - 1px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.work-balloon p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+/* Written in the balloon itself. */
+.work-balloon:has(textarea) { width: 250px; pointer-events: auto; cursor: default; }
+.work-balloon textarea {
+  display: block; width: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: inherit; resize: none; overflow: hidden;
+  -webkit-user-select: text; user-select: text;
+}
+.work-balloon textarea::placeholder { color: inherit; opacity: .6; }
+.work-balloon-tools { display: flex; align-items: center; gap: 4px; margin: 8px -5px -2px; }
+.work-balloon-tools button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 8px; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; font-size: 12px; cursor: pointer;
+}
+.work-balloon-tools button:last-child { margin-left: auto; }
+.work-balloon-tools svg { width: 14px; height: 14px; }
+.work-balloon-tools input { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.work-balloon-tools input::-webkit-color-swatch-wrapper { padding: 4px; }
+.work-balloon-tools input::-webkit-color-swatch { border: 1.5px solid var(--note-ink); border-radius: 50%; }
+.work-balloon-tools :is(button, input):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+@media (hover: hover) { .work-balloon-tools button:hover { background: color-mix(in srgb, currentColor 20%, transparent); } }
+
 /* Previous and next sit at the edges of the room. */
 .gallery-step { position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); width: 44px; height: 64px; }
 .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: var(--work-panel-width); }
@@ -121,7 +177,7 @@
 @media (hover: hover) {
   .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease, color 260ms; }
   .gallery-step { opacity: 0; transition: opacity .3s ease; }
-  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
+  .composition-explorer-stage:is([data-pointer-active], :root[data-keyboard-focus] :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
   .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .gallery-step { display: none; } }
@@ -216,19 +272,26 @@ summary.work-information-source { cursor: pointer; }
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
 .camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
-.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
   min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
   background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
 }
+.camera-framing-hint { color: var(--spread-muted); font-size: 13px; }
 .camera-framing button { cursor: pointer; }
 .camera-framing button:disabled { opacity: .5; cursor: default; }
 .camera-framing-actions button { display: inline-flex; align-items: center; }
-.camera-framing-actions input { width: 9em; }
+.camera-framing-actions input { flex: 0 1 9em; width: 9em; min-width: 5em; }
 .camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
 .camera-framing-settings input { width: 4.8em; padding-inline: 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1200px) {
+  .camera-framing, .camera-framing-actions, .camera-framing .work-controls-tools { gap: 4px; }
+  .camera-framing-actions input { width: 5em; }
+  .camera-framing-settings input { width: 3.8em; appearance: textfield; }
+}
 .camera-framing :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--work-ground); }
-.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+/* Above the bar, so a message never pushes the controls away. */
+.camera-framing-actions [role='alert'] { position: absolute; left: 12px; bottom: 100%; color: var(--spread-muted); font-size: 12px; }
 
 /* An upright phone: the information rises from the bottom, with the work above. */
 @media (max-width: 700px) and (orientation: portrait) {
@@ -236,6 +299,7 @@ summary.work-information-source { cursor: pointer; }
   .composition-explorer-stage[data-panel] .gallery-step { top: calc(25% - 32px); }
   .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: 0; }
   .work-information { inset: 50% 0 0; width: auto; --panel-from: 0, 100%; }
+  .composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: none; }
   .work-information-text { padding: 24px 16px 24px; }
   .work-information-body { max-width: none; }
 }
@@ -252,14 +316,15 @@ summary.work-information-source { cursor: pointer; }
   .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
   .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
   .work-button { min-width: 44px; height: 44px; }
-  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); right: 4px; width: 44px; height: 44px; }
+  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); left: 4px; width: 44px; height: 44px; }
+  .work-viewer-back[data-finish] { right: 4px; }
 }
 /* One tap shows the work alone on the whole screen; another tap brings
    everything back. Sideways a phone starts that way (useTaps). */
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .composition-explorer-viewport[data-alone] { position: fixed; inset: 0; z-index: 95; }
   .composition-overview .composition-explorer-viewport[data-alone] { background: var(--work-ground); }
-  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back) { visibility: hidden; }
+  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back, .work-notes, .work-notes *) { visibility: hidden; }
 }
 /* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
 .canvas-joystick {

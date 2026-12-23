@@ -1,4 +1,5 @@
-import { overviewRoomOpeners } from '../../studio/StudioRooms.jsx';
+import { useSyncExternalStore } from 'react';
+import { defaultStudioRoom, overviewRoomOpeners, studioOverviewRoom, subscribeStudioRoom } from '../../studio/studioRoom.js';
 import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
 import { LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
 import FirstSteps from './FirstSteps.jsx';
@@ -14,8 +15,12 @@ const placeOf = destination => {
 export default function FirstStepsGuide({ destination, section, unpublished, navigation, ownerDestinations, onPublish }) {
   const { hidden, asked } = useFirstStepsState();
   const small = useSmallScreen();
+  const room = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const onProfile = section === 'Profile' && !destination.target;
-  const inStudio = destination.kind === 'studio' && !small;
+  // The Start page of Studio already says where to begin.
+  const onStart = placeOf(destination) === 'studio' && !destination.worksEditorId
+    && defaultStudioRoom(room, !unpublished) === 'start';
+  const inStudio = destination.kind === 'studio' && !small && !onStart;
   if (!asked && (hidden || !unpublished || !(onProfile || inStudio))) return null;
 
   // The editor saves its last changes before the maker leaves it.

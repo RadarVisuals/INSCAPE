@@ -117,6 +117,7 @@ function SpaceViewStateProvider({
   const groupScene = useRef(null);
   const groupDrop = useRef(null);
   const cancelInteractionRef = useRef(null);
+  const deleteSelectionRef = useRef(null);
   const inspections = useRef(new Map());
   const registerInspection = useCallback((id, action) => {
     inspections.current.set(id, action);
@@ -209,6 +210,7 @@ function SpaceViewStateProvider({
       groupScene,
       groupDrop,
       cancelInteractionRef,
+      deleteSelectionRef,
       inspections: inspections.current,
       entries: entries.current,
       frames: frames.current,

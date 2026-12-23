@@ -1,0 +1,21 @@
+.library-picks-library { display: contents; }
+.library-picks-library[hidden] { display: none; }
+/* The works on the profile have no folders beside them. */
+.library-picks-profile .library-browser-panel { display: block; }
+.library-picks-profile .library-browser-results { height: 100%; }
+.library-picks-profile .library-breadcrumbs { display: none; }
+.library-picker-sources {
+  --studio-ink: var(--interface-ink);
+  --studio-muted: color-mix(in srgb, var(--interface-ink) 58%, transparent);
+  --studio-line: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  --studio-well: color-mix(in srgb, var(--interface-ink) 6%, transparent);
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  background: var(--workflow-panel, var(--interface-panel));
+  color: var(--studio-ink);
+  font: 400 13px/1.4 'Visitor Google Sans', Arial, sans-serif;
+}
+.library-picker-sources p { margin: 0; color: var(--studio-muted); }
+.library-picker-sources .studio-window-segments button { font-size: 13px; }

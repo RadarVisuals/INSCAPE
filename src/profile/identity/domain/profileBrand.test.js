@@ -18,3 +18,13 @@ test('profile details are trimmed, empty rows drop out, and links are checked', 
   assert.throws(() => cleanBrand({ ...emptyBrand(), aliases: [{ name: '', url: 'https://x.com' }] }), /name/);
   assert.equal(isValidBrand({ ...emptyBrand(), extra: 1 }), false);
 });
+
+test('a card has contours or stays still, in the colour of the picture or one of its own', () => {
+  const withCard = card => ({ ...emptyBrand(), card });
+  assert.equal(isValidBrand(withCard({ look: 'contours', colour: 'picture' })), true);
+  assert.equal(isValidBrand(withCard({ look: 'still', colour: '#7a2cff' })), true);
+  assert.equal(isValidBrand(withCard({ look: 'plasma', colour: 'picture' })), false);
+  assert.equal(isValidBrand(withCard({ look: 'contours', colour: 'purple' })), false);
+  assert.deepEqual(cleanBrand(withCard({ look: 'still', colour: 'picture' })).card, { look: 'still', colour: 'picture' });
+  assert.equal(Object.hasOwn(cleanBrand(emptyBrand()), 'card'), false);
+});

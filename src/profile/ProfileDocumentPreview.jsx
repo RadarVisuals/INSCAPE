@@ -11,7 +11,7 @@ const ProfileDocumentVisitor = lazy(() => import('./ProfileDocumentVisitor.jsx')
 
 export default function ProfileDocumentPreview({ document: input, entry, account, ownerDestinations,
   onReturnToSpace, onExit, onReturn, onConnect,
-  onDisconnect, onOpenOverview, onOpenCanvas, onOpenWriting }) {
+  onDisconnect, onOpenOverview, onOpenCanvas, onOpenWriting, fallback }) {
   const document = useMemo(() => assertValidProfileDocument(input), [input]);
   const target = useMemo(() => resolvePublicCanvasTarget(document, entry?.target), [document, entry?.target]);
   const unavailableTarget = Boolean(entry?.target && !target);
@@ -24,7 +24,7 @@ export default function ProfileDocumentPreview({ document: input, entry, account
   // A Gallery deep link opens its composition in the visitor view instead.
   const section = entry?.section === 'Gallery' && entry.target ? 'Profile' : entry?.section || 'Profile';
   const overview = !shown || entry && (section !== 'Profile' || !target);
-  return <Suspense fallback={<main className="public-shell" role="status">Opening publication…</main>}>
+  return <Suspense fallback={fallback}>
     {overview
       ? <ProfileOverview key={document.profile.address} document={document}
           section={section}

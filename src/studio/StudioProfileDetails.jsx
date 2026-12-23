@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
-import { BRAND_LIMITS, emptyBrand } from '../profile/identity/domain/profileBrand.js';
+import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
+import { inscapeDesignation } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
+import { useLightPicture } from '../profile/brandImageTrim.js';
 import { BrandImage } from '../profile/ProfileCardContent.jsx';
+import { profileTileLayout, showsFounderCard } from './composition/profileTileLayout.js';
+import StudioCardPreview, { profileTileOf } from './StudioCardPreview.jsx';
 import useLibraryPicker from './useLibraryPicker.jsx';
 
+const OWN_COLOUR = '#7a5cff';
+
 function ImageChoice({ label, media, onPick, onClear }) {
+  // A white logo would be lost on a light thumbnail.
+  const light = useLightPicture(media?.url);
   return <div className="studio-brand-image">
-    <button type="button" className="studio-brand-thumb" onClick={onPick} aria-label={`${media ? 'Change' : 'Choose'} ${label}`}>
+    <button type="button" className="studio-brand-thumb" data-dark={light || undefined} onClick={onPick}
+      aria-label={`${media ? 'Change' : 'Choose'} ${label}`}>
       {media ? <BrandImage media={media} /> : <ImagePlus aria-hidden="true" />}
     </button>
     {media && <button type="button" className="studio-brand-remove" onClick={onClear} aria-label={`Remove ${label}`}>
@@ -14,13 +24,33 @@ function ImageChoice({ label, media, onPick, onClear }) {
   </div>;
 }
 
-const mediaOf = asset => ({ url: asset.media.url, width: asset.media.width, height: asset.media.height });
+function Choice({ label, value, options, onChange }) {
+  return <div className="studio-brand-choice" role="group" aria-label={label}>
+    {options.map(option => <button key={option.value} type="button" className="studio-quiet-button"
+      aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>)}
+  </div>;
+}
 
-// Step 1, "You": the picture, name, lines and marks visitors see on the
-// profile tile, the other names the maker goes by and their other places.
+const mediaOf = asset => ({ url: asset.media.url, width: asset.media.width, height: asset.media.height });
+const tagList = typed => typed.split(',').map(tag => tag.trim()).filter(Boolean);
+const wordsOf = presentation => ({
+  about: presentation.bio.mode === 'inscape' ? presentation.bio.customText : '',
+  tags: presentation.tags.additional.join(', '),
+});
+
+// The Profile tab: the card as it stands on the page beside everything that
+// makes it: who you are, its colour and movement, and what is on its back.
 // Every change is kept as soon as a field is left or a picture chosen.
-export default function StudioProfileDetails({ store, profileAddress, saved, avatar, reviewAssets, reviewCategories }) {
+// `side` stands under the card, `children` under the fields.
+export default function StudioProfileDetails({ store, profileAddress, page, saved: presentation, reviewAssets, reviewCategories,
+  side, children }) {
+  const saved = presentation.brand;
+  const avatar = presentation.avatar.selectedMedia || null;
+  const official = useProfileIdentity(profileAddress);
   const [brand, setBrand] = useState(() => structuredClone(saved || emptyBrand()));
+  const [words, setWords] = useState(() => wordsOf(presentation));
+  // The wordmark put aside for the typed name, to come back to.
+  const [lastWordmark, setLastWordmark] = useState(brand.wordmark);
   const [status, setStatus] = useState(''), [error, setError] = useState('');
   const picker = useLibraryPicker({ profileAddress, reviewAssets, reviewCategories, onError: setError });
   const report = (work, done) => {
@@ -28,10 +58,15 @@ export default function StudioProfileDetails({ store, profileAddress, saved, ava
   };
   const keep = next => report(() => {
     if (store.updateProfileBrand(next) === false) throw new Error('Your profile details could not be saved.');
+    const before = wordsOf(presentation);
+    if (words.about === before.about && words.tags === before.tags) return;
+    if (store.updateProfileWords({ about: words.about, tags: tagList(words.tags) }) === false) {
+      throw new Error('Your text could not be saved.');
+    }
   }, 'Saved on this device. Publish to show it to visitors.');
   // Typing changes the form; leaving a field keeps it.
   const edit = change => setBrand(current => ({ ...current, ...change(current) }));
-  // Pictures and removed rows are kept at once.
+  // Pictures, choices and removed rows are kept at once.
   const change = changeOf => {
     const next = { ...brand, ...changeOf(brand) };
     setBrand(next);
@@ -46,68 +81,143 @@ export default function StudioProfileDetails({ store, profileAddress, saved, ava
   }, 'Profile picture saved on this device. Publish to show it to visitors.');
   const pickAvatar = () => picker.open('Choose your profile picture', (asset, input) =>
     saveAvatar({ stableAssetId: asset.stableAssetId || input.stableAssetId || input.id, media: mediaOf(asset) }));
+  const pickWordmark = () => pickImage('Choose your wordmark', wordmark => {
+    setLastWordmark(wordmark);
+    return { wordmark };
+  });
+  const showName = kind => {
+    if (kind === 'typed') change(() => ({ wordmark: null }));
+    else if (lastWordmark) change(() => ({ wordmark: lastWordmark }));
+    else pickWordmark();
+  };
+
+  // The card as typed so far. A row that is not finished yet stays off it.
+  const shown = useMemo(() => {
+    const tags = tagList(words.tags);
+    let typed = saved;
+    try { typed = cleanBrand(brand); } catch { /* not finished */ }
+    return {
+      ...presentation,
+      ...(typed && { brand: typed }),
+      bio: words.about.trim() ? { mode: 'inscape', customText: words.about.replace(/\s+/gu, ' ') } : { mode: 'official', customText: '' },
+      tags: { includeOfficial: !tags.length, additional: tags },
+    };
+  }, [presentation, saved, brand, words]);
+
+  const tile = profileTileOf(page);
+  const plain = !showsFounderCard(tile ? profileTileLayout(tile) : undefined);
+  const founderCard = Boolean(inscapeDesignation(profileAddress)) && !plain;
+  const card = brand.card || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
+  const setCard = values => change(() => ({ card: { ...card, ...values } }));
+
   const text = (key, label, max, hint) => <label className="studio-brand-field">
     <span>{label}</span>
     <input value={brand[key]} maxLength={max} placeholder={hint}
       onChange={event => { const value = event.target.value; edit(() => ({ [key]: value })); }} />
   </label>;
-  return <form className="studio-brand" aria-labelledby="studio-brand-heading"
-    onSubmit={event => { event.preventDefault(); keep(brand); }}
-    onBlur={event => { if (event.target.matches('input')) keep(brand); }}>
-    <h3 id="studio-brand-heading">Your profile</h3>
-    <div className="studio-brand-marks">
-      <div><span>Picture</span>
-        <ImageChoice label="profile picture" media={avatar} onPick={pickAvatar} onClear={() => saveAvatar(null)} />
-        <small>{avatar ? 'Only in Inscape.' : 'From your Universal Profile.'}</small></div>
-      <div><span>Logo</span>
-        <ImageChoice label="logo" media={brand.logo} onPick={() => pickImage('Choose your logo', logo => ({ logo }))}
-          onClear={() => change(() => ({ logo: null }))} />
-        <small>Also the browser tab icon.</small></div>
-      <div><span>Wordmark</span>
-        <ImageChoice label="wordmark" media={brand.wordmark} onPick={() => pickImage('Choose your wordmark', wordmark => ({ wordmark }))}
-          onClear={() => change(() => ({ wordmark: null }))} />
-        <small>Replaces your typed name.</small></div>
+  const editWords = values => setWords(current => ({ ...current, ...values }));
+
+  return <div className="studio-profile-layout">
+    <div className="studio-profile-side">
+      <StudioCardPreview page={page} profileAddress={profileAddress} identityPresentation={shown} />
+      {side}
     </div>
-    {text('displayName', 'Name', BRAND_LIMITS.name, 'Your Universal Profile name')}
-    {text('role', 'Role', BRAND_LIMITS.role, 'Artist · Founder')}
-    {text('title', 'One line', BRAND_LIMITS.title, 'What you make, in one line')}
-    <details className="studio-brand-more">
-      <summary>Other names and places</summary>
-      <fieldset className="studio-brand-list">
-        <legend>Also known as</legend>
-        {brand.aliases.map((alias, index) => <div key={index} className="studio-brand-row">
-          <input aria-label={`Alias ${index + 1} name`} placeholder="Name" value={alias.name} maxLength={BRAND_LIMITS.label}
-            onChange={event => editRow('aliases', index, { name: event.target.value })} />
-          <input aria-label={`Alias ${index + 1} link`} placeholder="Link (optional)" value={alias.url}
-            onChange={event => editRow('aliases', index, { url: event.target.value })} />
-          <button type="button" className="studio-brand-remove" aria-label={`Remove alias ${index + 1}`}
-            onClick={() => removeRow('aliases', index)}><X aria-hidden="true" /></button>
-        </div>)}
-        {brand.aliases.length < BRAND_LIMITS.items && <button type="button" className="studio-quiet-button"
-          onClick={() => edit(current => ({ aliases: [...current.aliases, { name: '', url: '' }] }))}>
-          <Plus size={14} aria-hidden="true" />Add a name</button>}
-      </fieldset>
-      <fieldset className="studio-brand-list">
-        <legend>Elsewhere</legend>
-        <p className="studio-brand-note">Your other apps, works and collections, for an Elsewhere tile.</p>
-        {brand.elsewhere.map((place, index) => <div key={index} className="studio-brand-row" data-image="">
-          <ImageChoice label={`picture for place ${index + 1}`} media={place.image}
-            onPick={() => pickImage('Choose a picture', image => setRow('elsewhere', index, { image }))}
-            onClear={() => change(() => setRow('elsewhere', index, { image: null }))} />
-          <input aria-label={`Place ${index + 1} name`} placeholder="Name" value={place.name} maxLength={BRAND_LIMITS.label}
-            onChange={event => editRow('elsewhere', index, { name: event.target.value })} />
-          <input aria-label={`Place ${index + 1} link`} placeholder="Link" value={place.url}
-            onChange={event => editRow('elsewhere', index, { url: event.target.value })} />
-          <button type="button" className="studio-brand-remove" aria-label={`Remove place ${index + 1}`}
-            onClick={() => removeRow('elsewhere', index)}><X aria-hidden="true" /></button>
-        </div>)}
-        {brand.elsewhere.length < BRAND_LIMITS.items && <button type="button" className="studio-quiet-button"
-          onClick={() => edit(current => ({ elsewhere: [...current.elsewhere, { name: '', url: '', image: null }] }))}>
-          <Plus size={14} aria-hidden="true" />Add a place</button>}
-      </fieldset>
-    </details>
-    {error && <p role="alert" className="studio-brand-error">{error}</p>}
-    {status && <p role="status" className="studio-brand-note">{status}</p>}
-    {picker.element}
-  </form>;
+    <div className="studio-profile-panels">
+      <form className="studio-brand" aria-label="Your profile"
+        onSubmit={event => { event.preventDefault(); keep(brand); }}
+        onBlur={event => { if (event.target.matches('input, textarea')) keep(brand); }}>
+        <h3>You</h3>
+        <div className="studio-brand-marks">
+          <div><span>Picture</span>
+            <ImageChoice label="profile picture" media={avatar} onPick={pickAvatar} onClear={() => saveAvatar(null)} />
+            <small>{avatar ? 'Only in Inscape.' : 'From your Universal Profile.'}</small></div>
+          <div><span>Logo</span>
+            <ImageChoice label="logo" media={brand.logo} onPick={() => pickImage('Choose your logo', logo => ({ logo }))}
+              onClear={() => change(() => ({ logo: null }))} />
+            <small>Above your name, and the browser tab icon.</small></div>
+        </div>
+        <div className="studio-brand-field">
+          <span>Your name on the card</span>
+          <Choice label="Your name on the card" value={brand.wordmark ? 'wordmark' : 'typed'} onChange={showName}
+            options={[{ value: 'typed', label: 'Typed name' }, { value: 'wordmark', label: 'Wordmark picture' }]} />
+        </div>
+        {brand.wordmark && <div className="studio-brand-wordmark">
+          <ImageChoice label="wordmark" media={brand.wordmark} onPick={pickWordmark} onClear={() => showName('typed')} />
+          <small>Your card shows this picture. The name below is still used in the header and for people who listen to the page.</small>
+        </div>}
+        {text('displayName', 'Name', BRAND_LIMITS.name, official?.name || 'Your Universal Profile name')}
+        {text('role', 'Role', BRAND_LIMITS.role, 'Artist · Founder')}
+        {text('title', 'One line', BRAND_LIMITS.title, 'What you make, in one line')}
+        <label className="studio-brand-field">
+          <span>About</span>
+          <textarea rows={4} maxLength={480} value={words.about} placeholder={official?.description || 'A few sentences about you'}
+            onChange={event => editWords({ about: event.target.value })} />
+          {!words.about && official?.description && <small>Now the text of your Universal Profile. Type here to use your own.</small>}
+        </label>
+        <label className="studio-brand-field">
+          <span>Tags</span>
+          <input value={words.tags} placeholder={official?.tags?.join(', ') || 'Painting, Sound, Code'}
+            onChange={event => editWords({ tags: event.target.value })} />
+          <small>{!words.tags && official?.tags?.length ? 'Now the tags of your Universal Profile. ' : ''}Put a comma between them.</small>
+        </label>
+
+        <h3>Your card</h3>
+        {founderCard
+          ? <p className="studio-brand-note">Your founder background is on. Choose its look, contour lines included, and its
+            colours on the profile tile in the editor.</p>
+          : <>
+            <p className="studio-brand-note">One colour, one quiet movement behind your words.</p>
+            <Choice label="Movement" value={card.look} onChange={look => setCard({ look })}
+              options={[{ value: 'contours', label: 'Contours' }, { value: 'still', label: 'Still' }]} />
+            {card.look === 'contours' && <div className="studio-brand-colour">
+              <Choice label="Colour" value={card.colour === PICTURE_COLOUR ? 'picture' : 'own'}
+                onChange={kind => setCard({ colour: kind === 'picture' ? PICTURE_COLOUR : OWN_COLOUR })}
+                options={[{ value: 'picture', label: 'From your picture' }, { value: 'own', label: 'Own colour' }]} />
+              {card.colour !== PICTURE_COLOUR && <input type="color" aria-label="Card colour" value={card.colour}
+                onChange={event => { const colour = event.target.value; edit(() => ({ card: { ...card, colour } })); }} />}
+            </div>}
+          </>}
+        <details className="studio-brand-more">
+          <summary>On the back: other names and places</summary>
+          <fieldset className="studio-brand-list">
+            <legend>Also known as</legend>
+            <p className="studio-brand-note">Names without a Universal Profile of their own.</p>
+            {brand.aliases.map((alias, index) => <div key={index} className="studio-brand-row">
+              <input aria-label={`Alias ${index + 1} name`} placeholder="Name" value={alias.name} maxLength={BRAND_LIMITS.label}
+                onChange={event => editRow('aliases', index, { name: event.target.value })} />
+              <input aria-label={`Alias ${index + 1} link`} placeholder="Link (optional)" value={alias.url}
+                onChange={event => editRow('aliases', index, { url: event.target.value })} />
+              <button type="button" className="studio-brand-remove" aria-label={`Remove alias ${index + 1}`}
+                onClick={() => removeRow('aliases', index)}><X aria-hidden="true" /></button>
+            </div>)}
+            {brand.aliases.length < BRAND_LIMITS.items && <button type="button" className="studio-quiet-button"
+              onClick={() => edit(current => ({ aliases: [...current.aliases, { name: '', url: '' }] }))}>
+              <Plus size={14} aria-hidden="true" />Add a name</button>}
+          </fieldset>
+          <fieldset className="studio-brand-list">
+            <legend>Elsewhere</legend>
+            <p className="studio-brand-note">Your other apps, works and collections. An Elsewhere tile shows them too.</p>
+            {brand.elsewhere.map((place, index) => <div key={index} className="studio-brand-row" data-image="">
+              <ImageChoice label={`picture for place ${index + 1}`} media={place.image}
+                onPick={() => pickImage('Choose a picture', image => setRow('elsewhere', index, { image }))}
+                onClear={() => change(() => setRow('elsewhere', index, { image: null }))} />
+              <input aria-label={`Place ${index + 1} name`} placeholder="Name" value={place.name} maxLength={BRAND_LIMITS.label}
+                onChange={event => editRow('elsewhere', index, { name: event.target.value })} />
+              <input aria-label={`Place ${index + 1} link`} placeholder="Link" value={place.url}
+                onChange={event => editRow('elsewhere', index, { url: event.target.value })} />
+              <button type="button" className="studio-brand-remove" aria-label={`Remove place ${index + 1}`}
+                onClick={() => removeRow('elsewhere', index)}><X aria-hidden="true" /></button>
+            </div>)}
+            {brand.elsewhere.length < BRAND_LIMITS.items && <button type="button" className="studio-quiet-button"
+              onClick={() => edit(current => ({ elsewhere: [...current.elsewhere, { name: '', url: '', image: null }] }))}>
+              <Plus size={14} aria-hidden="true" />Add a place</button>}
+          </fieldset>
+        </details>
+        {error && <p role="alert" className="studio-brand-error">{error}</p>}
+        {status && <p role="status" className="studio-brand-note">{status}</p>}
+        {picker.element}
+      </form>
+      {children}
+    </div>
+  </div>;
 }

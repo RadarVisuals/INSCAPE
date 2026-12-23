@@ -5,10 +5,11 @@ import { publishedPresentationSnapshot } from '../gallery/presentationSources.js
 import { createPublishedIdentityRackViewModel } from './publishedIdentityRackViewModel.js';
 import { readGalleryView, rememberGalleryView } from '../app/navigation/galleryViewMemory.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
+import MadeWithInscape from './MadeWithInscape.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
 import { galleryEntries, landingEntry } from './landingEntry.js';
-import { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
@@ -58,6 +59,7 @@ export default function ProfileOverview({ document: publication, section, accoun
             view={{ layout: gallery.layout }} onViewChange={changeGallery}
             cardSize={gallery.cardSize} cameraMemory={cameraMemory} onCreate={makeScape}
           />}</>}
+      {!works && !writing && <MadeWithInscape address={address} />}
     </Suspense>
   </div>;
 }

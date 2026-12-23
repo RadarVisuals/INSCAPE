@@ -7,15 +7,20 @@ import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import StudioOnComputer from '../studio/StudioOnComputer.jsx';
-import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useProfileSource from './useProfileSource.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
+import { ungroupedAssetIds } from './browser/ownedCollectionGroups.js';
 import { curatedDisplayAssets, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
+
+// Adding more works than this at once is asked first.
+const MANY_WORKS = 50;
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
   const title = role === 'source' ? 'On your profile' : 'In your library';
@@ -69,7 +74,7 @@ function CurationWorkspace(props) {
   const [active, setActive] = useState('source');
   useLayoutEffect(() => { useLibraryStore.getState().setProfileAddress(profileAddress); }, [profileAddress]);
   const persistenceError = useLibraryStore(state => state.profileAddress === profileAddress.toLowerCase() ? state.persistenceError : null);
-  const { data: source, records, change, workspace, ids, images, missing } = useProfileSource(profileAddress);
+  const { data: profileSource, records, change, workspace, ids, images, missing } = useProfileSource(profileAddress);
   useEffect(() => {
     const state = useLibraryStore.getState();
     if (!missing.length || state.workspace !== workspace || state.persistenceError) return;
@@ -83,6 +88,17 @@ function CurationWorkspace(props) {
       setCategoryImage: (folder, id, url, value) => base.setCategoryImage(folder, id, url, value, ids),
     };
   }, [profileAddress, ids]);
+  const [manyWorks, setManyWorks] = useState(null);
+  const add = (selected, folder, url) => {
+    const items = ungroupedAssetIds(profileSource.assets, selected);
+    if (items.length <= MANY_WORKS) return change('add', items, folder, url);
+    setManyWorks({ count: items.length, cancel: () => setManyWorks(null), confirm: () => {
+      setManyWorks(null);
+      return change('add', items, folder, url);
+    } });
+    return true;
+  };
+  const source = { ...profileSource, onCurationAction: add, manyWorks };
   const assets = useMemo(() => workspace
     ? curatedDisplayAssets(workspace, ids).map(asset => withLivePreview(asset, records)) : [],
   [workspace, ids, records]);

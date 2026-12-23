@@ -3,6 +3,7 @@ import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
+import { groupImageSelections } from './browser/ownedCollectionGroups.js';
 import { saveMissingSnapshots } from './curatedSnapshots.js';
 import { changeCuratedAssets, curatedAssetIds, curatedImages, snapshotHasImage } from './curationStore.js';
 
@@ -63,8 +64,8 @@ export default function useProfileSource(profileAddress) {
       onLoadMore: search.loadMore,
     }),
     curationRole: 'source',
-    curatedImages: images,
-    onCurationAction: (items, folder, url) => change('add', items, folder, url),
   };
+  // A tile that stands for a whole collection shows how much of it is added.
+  data.curatedImages = groupImageSelections(data.assets, images);
   return { data, records, change, workspace, ids, images, missing };
 }

@@ -27,11 +27,11 @@
     color-mix(in srgb, var(--foil-ink) 40%, transparent),
     color-mix(in srgb, var(--foil-ink) 72%, transparent) 50%,
     color-mix(in srgb, var(--foil-ink) 40%, transparent));
-  display: inline-flex; align-items: center; gap: .6em;
-  margin: 0; height: 1.9em;
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: 0; height: 18px;
   /* One unbroken mark: a column beside it makes room for all of it. */
   white-space: nowrap; overflow-wrap: normal;
-  font-size: 1em; line-height: 1;
+  font-size: 12px; line-height: 18px;
 }
 .inscape-founder > * {
   flex: none;
@@ -42,7 +42,7 @@
   background-blend-mode: overlay, normal, normal;
 }
 .inscape-founder-label {
-  font-size: .86em; font-weight: 600; letter-spacing: .24em; text-transform: uppercase;
+  font-weight: 500;
   color: transparent; -webkit-background-clip: text; background-clip: text;
 }
 .inscape-founder-seal {
@@ -62,8 +62,8 @@
   position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0;
 }
 .founder-veil-smoke { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.founder-veil ~ * { z-index: 1; }
-.founder-veil ~ :not(.persona-swipe) { position: relative; }
+:is(.founder-veil, .card-contours) ~ * { z-index: 1; }
+:is(.founder-veil, .card-contours) ~ .visitor-profile-body { position: relative; }
 /* Without WebGL or where the picture may not be read: the same picture,
    blurred, turning slowly. */
 .founder-veil-picture {

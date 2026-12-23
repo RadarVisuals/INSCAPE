@@ -1,35 +1,43 @@
-/* Studio rooms: the same quiet tabs as the profile navigation, one step down. */
+/* Studio rooms: one bar of buttons, so it is clear that they can be clicked. */
 .studio-rooms {
-  display: flex;
-  gap: 28px;
+  --rooms-line: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--rooms-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--interface-ink) 5%, transparent);
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
-.studio-rooms > * {
-  position: relative;
-  padding: 6px 0 10px;
+.studio-rooms > i { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--rooms-line); }
+.studio-rooms > button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 18px;
   border: 0;
+  border-radius: 999px;
   background: none;
-  color: color-mix(in srgb, var(--interface-ink) 56%, transparent);
+  color: color-mix(in srgb, var(--interface-ink) 78%, transparent);
   font: inherit;
-  font-size: 20px;
-  line-height: 1.2;
+  font-size: 16px;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.studio-rooms > button { cursor: pointer; }
-.studio-rooms > button:hover:not([aria-current]) { color: var(--interface-ink); }
-.studio-rooms > [aria-current='page'] { color: var(--interface-ink); cursor: default; }
-.studio-rooms > [aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--inscape-accent);
+.studio-rooms > button:hover:not([aria-current], :disabled) {
+  background: color-mix(in srgb, var(--interface-ink) 7%, transparent);
+  color: var(--interface-ink);
 }
-.studio-rooms > [aria-disabled='true'] { cursor: default; opacity: .45; }
-.studio-rooms > :focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 4px; border-radius: 2px; }
+.studio-rooms > button[aria-current='page'] {
+  background: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  color: var(--interface-ink);
+  cursor: default;
+}
+.studio-rooms > button:disabled { opacity: .45; cursor: default; }
+.studio-rooms > button:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: -2px; }
 @media (max-width: 700px) {
-  .studio-rooms { gap: 20px; overflow-x: auto; }
-  .studio-rooms > * { font-size: 17px; white-space: nowrap; }
+  .studio-rooms > button { padding: 0 14px; font-size: 15px; }
 }

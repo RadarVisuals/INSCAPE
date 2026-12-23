@@ -33,6 +33,6 @@ export default memo(function SpaceMiniature({ item, paint }) {
     content = <div className="text-module-body" style={{ ...textWindowStyle(article),
       '--space-content-scale': 1, '--space-content-width': `${frame.width}px`, '--space-paint-width': `${frame.width}px`, '--space-paint-height': `${frame.height}px` }}><ArticleView article={article} /></div>;
   } else content = <span>{source?.name || item.name || 'Content'}</span>;
-  return <div data-navigator-object={id} className={`navigator-object${source ? '' : ' navigator-object--missing'}`} style={{ ...item.frame, ...paint, '--space-content-scale': 1, '--space-density': 1 }}>
+  return <div data-navigator-object={id} className={`navigator-object${source ? '' : ' navigator-object--missing'}`} style={{ ...item.frame, ...paint, clipPath: item.clip, '--space-content-scale': 1, '--space-density': 1 }}>
     <div className="navigator-object-content" style={{ width: paint?.width ?? frame.width, height: paint?.height ?? frame.height, transform: paint ? undefined : `scale(${scale})` }}>{content}</div></div>;
-}, (a, b) => a.item.source === b.item.source && a.item.scale === b.item.scale && sameGeometry(a.item.frame, b.item.frame) && a.item.name === b.item.name && sameGeometry(a.paint, b.paint));
+}, (a, b) => a.item.source === b.item.source && a.item.scale === b.item.scale && sameGeometry(a.item.frame, b.item.frame) && a.item.name === b.item.name && a.item.clip === b.item.clip && sameGeometry(a.paint, b.paint));

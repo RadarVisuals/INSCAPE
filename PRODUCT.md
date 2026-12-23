@@ -44,11 +44,25 @@ its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
 own, equally strong for everyone, lies on all that is Inscape's: that background,
 bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, also when it
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
-A maker with several profiles (personas) can link them in Studio, Profile:
+A maker with several profiles (personas) can link them in Studio, Profile page:
 each profile confirms the link with its own transaction, so nobody can
-claim someone else's profile. On a visitor's page, the profile card then
-swipes (or the dots below it switch) to the card of the other persona,
-in place; a small arrow on that card goes to that persona's page.
+claim someone else's profile. The header names only the profile on show. The
+profile card shows the others as small pictures, three at most;
+the rest are on its back. A press on one, or a swipe over the card, goes to
+that profile as a whole: the card stays and takes the shape
+of the other card, while the works slide away as tiles and the other
+profile's works slide in.
+Studio's Preview does the same without leaving Preview. It shows the maker's own
+draft, and the other profile as it is published.
+The profile card arranges itself, in one of two forms: who the maker is above
+what they say, or beside it on a wide tile. Both stand on the card's bottom
+line. It picks its own text sizes, in fixed steps by the size of its tile, and lets go of the least important line where the words do not fit. On a
+phone it is always a square. Every card may have one quiet movement: slow
+contour lines in one colour, from the profile picture or chosen by the maker.
+A founder's card can have a moving background of its own instead, and carries
+a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
+Studio always lays the card out at the size the page gives it in the maker's own
+window, so the editor and the page show the same card.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
@@ -67,7 +81,11 @@ There is one viewer. A photo, a living SVG or a scape opens the same way from
 the Profile page and from the Gallery: it grows out of the place where it was
 shown and goes back into it. Its name is always bottom left and opens the
 information; zoom is bottom right, camera points in the middle, and the way back
-top right.
+top right. A camera point can carry a short note: a small dot marks its spot on the work,
+and coming close, by the dot or by zooming, opens the note there as a small balloon, in one
+colour per scape. The way back then first leads to the whole work. A dot that would lie on
+another one appears once you are nearer. The maker clicks the work in Studio and writes in
+the balloon itself; visitors come as close as the maker was.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
 look through, turned sideways the whole work shows. One tap shows the work
@@ -79,7 +97,10 @@ The phone has one navigation: Profile, Gallery and Writing at the bottom, the
 artist's name at the top, and everything else in one menu. Studio is not in
 it: a phone is for showing, the computer is for making.
 
-**Studio** (owner only) — the editor. A canvas on which you drag and arrange
+**Studio** (owner only) — where the maker works. It has a Start page with one
+card for each room: Profile page, Scapes, Writing and Library. Studio opens on
+Start until the Profile page is published, and after that on the room of the
+last visit. Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames
@@ -90,6 +111,9 @@ assets from your library:
   the scape opens full screen; publishing the page publishes the scapes on it
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
+- *Templates*: ready-made layouts named after what you get, four for the Profile
+  page and five for a scape. A template sets the layout only, never colours or
+  font; every empty cell says what belongs in it, and what is on the page moves along
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions
@@ -123,6 +147,11 @@ page: title, short introduction and text, with images from your library
 between the text. In the Studio, Writing has its own room where you write
 large and without distraction; an article never sits in a frame or on a
 canvas. Published means: it is in Writing.
+- You write on, and the words fall into loose pages by themselves: one page at
+  a time, its tools above it, with every page small on the left. The maker can
+  start a new page anywhere. Pages follow the screen, so they break at other
+  places on a phone.
+- Sizes and faces of text are fixed, so every article reads well everywhere.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and
   the camera flies to that point; at a camera point the text turns to the
@@ -133,8 +162,8 @@ canvas. Published means: it is in Writing.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 
-Done: the Writing room in the Studio (writing and saving locally). Still to
-do: images in the text, publishing, the reading view and the links.
+Done: the Writing room in the Studio (writing in pages and saving locally).
+Still to do: images in the text, publishing, the reading view and the links.
 
 ## Storage and publication
 

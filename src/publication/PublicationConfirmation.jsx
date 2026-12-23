@@ -17,7 +17,7 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
   const transactionLink = transactionUrl
     && <a className="studio-window-button" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>;
   return createPortal(<StudioWindow title={removed ? 'Removed from Gallery' : 'Your page is live'} onClose={onClose} closeLabel="Dismiss publication confirmation"
-    className="publication-confirmation" data-menu-surface
+    className="publication-confirmation" data-corner data-menu-surface
     aria-label="Publication complete">
     <div className="studio-window-body">
     <div role="status" aria-live="polite" aria-atomic="true">

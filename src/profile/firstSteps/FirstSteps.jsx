@@ -68,7 +68,7 @@ function FillStep({ tiles, place, onOpenPage }) {
   if (!tiles) return (
     <Step title="Make your Profile page" action="Go to your Profile page" onAction={place === 'studio' ? undefined : onOpenPage}>
       {place === 'studio'
-        ? 'Open Profile above and click “Make your Profile page”. It starts as a grid of tiles.'
+        ? 'Open Profile page above and click “Make your Profile page”. It starts as a grid of tiles.'
         : 'It is the first thing visitors see. You fill it, look at it and put it online.'}
     </Step>
   );
@@ -117,7 +117,7 @@ export default function FirstSteps({ profileAddress, place, onOpenPage, onPublis
   const { looked } = useFirstStepsState();
   if (small) return (
     <StudioWindow as="section" title="Make your page on a computer" closeLabel="Hide this message"
-      className="first-steps" onClose={hideFirstSteps}>
+      className="first-steps" data-corner onClose={hideFirstSteps}>
       <div className="studio-window-body">
         <StudioOnComputer>On your phone you can view your page once it is published.</StudioOnComputer>
       </div>
@@ -126,7 +126,7 @@ export default function FirstSteps({ profileAddress, place, onOpenPage, onPublis
   const step = currentFirstStep({ tiles, looked });
   return (
     <StudioWindow as="section" title="Your first page" closeLabel="Hide first steps"
-      className="first-steps" onClose={hideFirstSteps}>
+      className="first-steps" data-corner onClose={hideFirstSteps}>
       <div className="studio-window-body">
         <Progress step={step} />
         {step === 'fill' && <FillStep tiles={tiles} place={place} onOpenPage={() => onOpenPage(Boolean(tiles))} />}

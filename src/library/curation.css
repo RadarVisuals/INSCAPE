@@ -15,6 +15,7 @@
 .curation-new button:hover { background: var(--editor-selection); }
 .curation-new button { display: inline-flex; align-items: center; gap: 6px; }
 .curation-included { position: absolute; z-index: 1; top: 4px; left: 4px; border-radius: 50%; display: grid; place-items: center; width: 16px; height: 16px; color: #fff; background: rgb(18 18 18 / 85%); pointer-events: none; }
+.curation-included svg { color: #fff; stroke: #fff; }
 .curation-fallback { display: grid; gap: 2px; padding: 4px; min-width: 0; overflow-wrap: anywhere; }
 
 

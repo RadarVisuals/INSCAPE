@@ -69,6 +69,7 @@ html, body {
   background: var(--interface-environment);
   color: var(--interface-ink);
 }
+.destination-opening[data-visiting] { top: var(--workspace-header-height); padding: 12px 16px; font-size: 13px; }
 .destination-opening .workspace-header {
   display: flex;
   gap: 16px;
@@ -97,5 +98,11 @@ html, body {
   .application-interface { transition-duration: 160ms; }
 }
 
-/* Focus placed on load stays quiet until the first key press (see quietFocus.js). */
-[data-quiet-focus]:focus-visible { outline: none !important; box-shadow: none !important; }
+/* Focus rings are for the keyboard (see keyboardFocus.js). A text field in use
+   keeps a thin line. Forced colors always show where the focus is. */
+@media (forced-colors: none) {
+  :root:not([data-keyboard-focus]) :focus-visible:where(:not(textarea, [contenteditable='true'], input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='button'], [type='submit'], [type='file']))) {
+    outline: none !important;
+  }
+  :root:not([data-keyboard-focus]) :is(textarea, input):focus-visible { outline-width: 1px !important; }
+}

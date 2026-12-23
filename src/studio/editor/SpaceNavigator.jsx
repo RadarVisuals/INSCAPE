@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import SpaceToolPanel from './SpaceToolPanel.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
@@ -7,6 +7,12 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { NavigatorHome, NavigatorMap, NavigatorZoom } from './NavigatorContent.jsx';
 import SpaceMiniature from '../../artwork/SpaceMiniature.jsx';
+import { ArtworkPaused } from '../../artwork/ArtworkPaused.js';
+import CellMiniature from '../composition/CellMiniature.jsx';
+import CompositionPresentation from '../composition/CompositionPresentation.jsx';
+import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { editorCellClip } from '../composition/editorCellGeometry.js';
+import { memberShows } from '../composition/cellSlides.js';
 import { navigatorBounds, navigatorCentre, navigatorFrame, navigatorViewport } from './spaceNavigatorGeometry.js';
 import useSpaceUtilityWindow from './useSpaceUtilityWindow.js';
 
@@ -20,19 +26,28 @@ export default function SpaceNavigator({ hostRef, navigation }) {
   const current = useRef(null), resizeObserver = useRef(null), chromeNodes = useRef(new Set());
   const utility = useSpaceUtilityWindow(view.content?.companions?.length ? 1 : 0, view.navigatorPosition.current,
     position => { view.navigatorPosition.current = position; });
+  const context = useEditorCells(), cells = context?.cells, slidePositions = context?.slidePositions, composition = context?.store.getComposition();
   const { items } = useMemo(() => {
+    const cellsById = new Map((cells || []).map(cell => [cell.id, cell]));
+    const owners = new Map((cells || []).flatMap(cell => cell.members.map(id => [id, cell])));
     const order = layerIds(view.layers || []), hidden = new Set(view.editorHiddenIds);
-    return { revision, mediaRevision, items: [...view.frames].flatMap(([id, ref]) => {
+    const place = id => {
+      const transform = view.presentationTransforms?.[id] || view.transforms[id] || { scale: 1, x: 0, y: 0 };
+      const base = transform.frame || view.frames.get(id)?.current;
+      return base && { scale: transform.scale, frame: { left: base.left * transform.scale + transform.x, top: base.top * transform.scale + transform.y,
+        width: base.width * transform.scale, height: base.height * transform.scale } };
+    };
+    return { revision, mediaRevision, items: [...view.frames.keys()].flatMap(id => {
+      const owner = owners.get(id);
+      if (owner && !memberShows(owner, id, slidePositions)) return [];
       const node = view.entries.get(id);
       if (!node?.closest('.space-canvas-content') || node.hasAttribute('data-canvas-group-hidden') || hidden.has(id)) return [];
-      const transform = view.presentationTransforms?.[id] || view.transforms[id] || { scale: 1, x: 0, y: 0 };
-      const base = transform.frame || ref.current;
-      if (!base) return [];
-      const frame = { left: base.left * transform.scale + transform.x, top: base.top * transform.scale + transform.y,
-        width: base.width * transform.scale, height: base.height * transform.scale };
-      return [{ id, frame, scale: transform.scale, source: view.miniatures.sources.get(id)?.current, name: node.getAttribute('aria-label'), order: order.indexOf(id) }];
+      const placed = place(id);
+      if (!placed) return [];
+      const parent = owner && owner.clipContent !== false && place(owner.id)?.frame;
+      return [{ id, ...placed, cell: cellsById.get(id), clip: parent ? editorCellClip(parent, placed.frame, owner.radius) : undefined, source: view.miniatures.sources.get(id)?.current, name: node.getAttribute('aria-label'), order: order.indexOf(id) }];
     }).sort((a, b) => a.order - b.order) };
-  }, [revision, mediaRevision, view.layers, view.editorHiddenIds, view.transforms, view.presentationTransforms, view.frames, view.entries, view.miniatures]);
+  }, [revision, mediaRevision, cells, slidePositions, view.layers, view.editorHiddenIds, view.transforms, view.presentationTransforms, view.frames, view.entries, view.miniatures]);
   current.current = { navigation, area, showOutside, items };
   // Content still updates the miniatures, but only geometry can change the map
   // projection. Compare coordinates rather than freshly allocated item objects.
@@ -100,7 +115,12 @@ export default function SpaceNavigator({ hostRef, navigation }) {
             <div className="navigator-canvas" style={area} />
             <div style={showOutside ? undefined : { position: 'absolute', left: area.left, top: area.top, width: area.width, height: area.height, overflow: 'hidden' }}>
               <div style={showOutside ? undefined : { position: 'absolute', left: -area.left, top: -area.top }}>
-                {items.map(item => <SpaceMiniature key={item.id} item={item} />)}
+                <ArtworkPaused.Provider value><CompositionPresentation snapshot={context?.scapeSnapshot}>
+                  {items.map(({ cell, ...item }) => <Fragment key={item.id}><SpaceMiniature item={item} />
+                    {cell && <CellMiniature composition={composition} cell={cell} frame={item.frame} profileAddress={view.profileAddress}
+                      scapeColor={context.paintedTileColor?.id === cell.id ? context.paintedTileColor.color : undefined}
+                      slidePositions={slidePositions} stripPicks={context.stripPicks} />}</Fragment>)}
+                </CompositionPresentation></ArtworkPaused.Provider>
               </div>
             </div>
           </div>

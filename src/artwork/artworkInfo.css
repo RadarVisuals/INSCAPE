@@ -11,7 +11,6 @@
 .artwork-info dd small { display: block; color: var(--tactile-muted); font: 11px/1.5 var(--font-technical); }
 .artwork-info a { color: inherit; text-underline-offset: 3px; }
 .artwork-info a:focus-visible, .artwork-info summary:focus-visible { outline: 1px solid var(--tactile-ink); outline-offset: 2px; }
-.artwork-info :focus:not(:focus-visible) { outline: none; }
 .artwork-info-creators > :is(a, div) { display: flex; align-items: center; gap: 8px; padding-block: 4px; text-decoration: none; }
 .artwork-info-creators i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--tactile-edge); border-radius: var(--control-radius); overflow: hidden; }
 .artwork-info-creators i img { width: 100%; height: 100%; object-fit: cover; }
