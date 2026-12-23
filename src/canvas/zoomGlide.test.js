@@ -3,22 +3,28 @@ import assert from 'node:assert/strict';
 import { glideStep, glideTarget } from './zoomGlide.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-const run = (left, frames) => frames.reduce((rest, elapsed) => rest - glideStep(rest, elapsed), left);
+const run = (left, frames, speed = 0) => frames.reduce(([rest, now], elapsed) => glideStep(rest, now, elapsed), [left, speed]);
 
-test('a glide covers the same distance at any frame rate, and most of it within 150 ms', () => {
-  near(run(1, [16, 16]), run(1, [32]));
-  near(run(1, Array(12).fill(8)), run(1, Array(3).fill(32)));
-  assert.ok(run(1, Array(9).fill(16)) < .1);
+test('a glide covers the same distance at any frame rate, and most of it within 300 ms', () => {
+  near(run(1, [16, 16])[0], run(1, [32])[0]);
+  near(run(1, Array(12).fill(8))[0], run(1, Array(3).fill(32))[0]);
+  assert.ok(run(1, Array(18).fill(16))[0] < .1);
 });
 
-test('a glide only moves towards its end and lands on it', () => {
-  let left = .2, frames = 0;
-  while (left && frames++ < 60) {
-    const next = left - glideStep(left, 16);
-    assert.ok(next >= 0 && next < left);
-    left = next;
+test('a glide starts gently, only moves towards its end and never passes it', () => {
+  const frames = Array.from({ length: 60 }, (_, index) => run(1, Array(index + 1).fill(16)));
+  assert.ok(1 - frames[0][0] < frames[2][0] - frames[4][0]);
+  frames.forEach(([rest, speed], index) => assert.ok(rest > 0 && speed > 0 && rest < (frames[index - 1]?.[0] ?? 1)));
+});
+
+test('a wheel that keeps turning keeps the picture moving', () => {
+  let left = 0, speed = 0;
+  const speeds = [];
+  for (let notch = 0; notch < 8; notch++) {
+    left += 1;
+    for (let frame = 0; frame < 20; frame++) { [left, speed] = glideStep(left, speed, 10); if (notch > 3) speeds.push(speed); }
   }
-  assert.equal(left, 0);
+  assert.ok(Math.min(...speeds) > Math.max(...speeds) / 3);
 });
 
 test('steps add up, and turning around starts from where the picture is', () => {

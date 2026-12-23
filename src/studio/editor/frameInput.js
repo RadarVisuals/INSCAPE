@@ -19,8 +19,8 @@ export function listenToFrame(host, latest, events = window, createGlide = creat
     if (event.target !== host) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const box = host.getBoundingClientRect(), { factor } = wheelInput(event);
-    if (factor !== 1) glide.push(factor, { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height });
+    const box = host.getBoundingClientRect(), { factor, ease } = wheelInput(event);
+    if (factor !== 1) glide.push(factor, { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height }, undefined, ease);
   };
   const key = event => {
     const { value, pan, zoom, onChange, onFinish } = latest();

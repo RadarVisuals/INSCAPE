@@ -5,7 +5,7 @@ import { wheelInput } from '../canvas/wheelInput.js';
 import { zoomSpaceCamera } from '../canvas/spaceViewScale.js';
 import { interpolateSpaceCamera, cameraPointCamera } from '../canvas/spaceNavigation.js';
 import { spacePanCoast } from '../canvas/spaceInertia.js';
-import { createZoomGlide } from '../canvas/zoomGlide.js';
+import { createPanGlide, createZoomGlide } from '../canvas/zoomGlide.js';
 import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation } from './viewerCamera.js';
 
 const galleryHome = Symbol('gallery home');
@@ -93,7 +93,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const [{ camera, drawing }, setDrawn] = useState({ camera: null, drawing: null });
   const [cameraPointId, setCameraPointId] = useState(memory.current?.cameraPointId ?? null);
   const live = useRef(null), settled = useRef(null), rendered = useRef(null), size = useRef(null), motion = useRef(null), settleTimer = useRef(0);
-  const glide = useRef(null), measuring = useRef(false), cancelPanRef = useRef(() => {});
+  const glide = useRef(null), slide = useRef(null), measuring = useRef(false), cancelPanRef = useRef(() => {});
   const fitTarget = useRef(memory.current ? memory.current.fitTarget : galleryHome);
   // How far the work stepped aside for its information, and the camera the
   // visitor last chose, which every new window size starts from.
@@ -157,7 +157,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [layer, remember, settle, draw]);
   const commit = useCallback(next => show(next, { rest: true }), [show]);
 
-  const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; glide.current?.stop(); }, []);
+  const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; glide.current?.stop(); slide.current?.stop(); }, []);
   const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
   // Shows a region beside the information instead of beneath it.
   const besideInformation = useCallback((camera, region) => {
@@ -341,14 +341,15 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [free, minimumScale]);
   useEffect(() => {
     glide.current = createZoomGlide(zoomAt);
-    return () => glide.current.stop();
-  }, [zoomAt]);
+    slide.current = createPanGlide(({ x }) => free({ ...live.current, offset: { ...live.current.offset, x: live.current.offset.x + x } }));
+    return () => { glide.current.stop(); slide.current.stop(); };
+  }, [zoomAt, free]);
   // A step of a wheel, button or key, which the picture follows smoothly.
-  const zoom = useCallback((factor, anchor = size.current && middleOf(size.current)) => {
+  const zoom = useCallback((factor, anchor = size.current && middleOf(size.current), ease) => {
     if (!ready()) return;
     if (motion.current !== null) stop();
     const { scale } = live.current;
-    glide.current.push(factor, anchor, { min: minimumScale() / scale, max: MAX_SCALE / scale });
+    glide.current.push(factor, anchor, { min: minimumScale() / scale, max: MAX_SCALE / scale }, ease);
   }, [ready, stop, minimumScale]);
   const choose = useCallback((id, duration) => {
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
@@ -382,21 +383,18 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       if (!live.current || host.closest('[inert]')) return;
       event.preventDefault();
       if (!ready()) return;
-      const { sideways, factor, stepped } = wheelInput(event);
+      const { sideways, factor, ease } = wheelInput(event);
       if (sideways) {
-        stop();
-        const { offset } = live.current;
-        free({ ...live.current, offset: { ...offset, x: offset.x - sideways } });
+        if (motion.current !== null) stop();
+        slide.current.push({ x: -sideways, y: 0 }, ease);
       } else if (factor !== 1) {
-        const rect = host.getBoundingClientRect(), point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-        // A trackpad already sends one continuous movement.
-        if (stepped) zoom(factor, point);
-        else { stop(); zoomAt(factor, point); }
+        const rect = host.getBoundingClientRect();
+        zoom(factor, { x: event.clientX - rect.left, y: event.clientY - rect.top }, ease);
       }
     };
     host.addEventListener('wheel', wheel, { passive: false });
     return () => host.removeEventListener('wheel', wheel);
-  }, [hostRef, zoom, zoomAt, stop, free, ready]);
+  }, [hostRef, zoom, stop, ready]);
   const onKeyDown = event => {
     if (event.target !== hostRef.current || !live.current || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Home' || event.key === '0') { event.preventDefault(); choose(null); }

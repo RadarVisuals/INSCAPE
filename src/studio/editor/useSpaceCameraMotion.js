@@ -4,6 +4,8 @@ import { FOCUS_OPENING_MS, focusOpeningProgress } from '../../artwork/focus/focu
 import { interpolateSpaceCamera } from '../../canvas/spaceNavigation.js';
 import { createSpaceCameraSurfaceMotion } from './spaceCameraSurfaceMotion.js';
 import { spacePanCoast } from '../../canvas/spaceInertia.js';
+import { SPACE_ZOOM, zoomSpaceCamera } from '../../canvas/spaceViewScale.js';
+import { createPanGlide, createZoomGlide } from '../../canvas/zoomGlide.js';
 
 // One projection lifetime serves destination travel, pointer pan and release
 // inertia. Destinations and Back history remain with the navigation controller.
@@ -12,7 +14,10 @@ export default function useSpaceCameraMotion(camera, hostRef, entries) {
   const active = useRef(null);
   const [moving, setMoving] = useState(false);
   const preference = useMemo(() => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'), []);
+  // A turning wheel, which every other movement takes over from at once.
+  const wheel = useRef(null);
   const stop = useCallback((synchronous = false) => {
+    wheel.current?.zoom.stop(); wheel.current?.pan.stop();
     const motion = active.current;
     if (!motion) return;
     active.current = null;
@@ -105,6 +110,41 @@ export default function useSpaceCameraMotion(camera, hostRef, entries) {
     else { stop(); if (coast) run({ ...coast, kind: 'coast', start, frame: null, started: null }); }
   }, [getCamera, preference, stop, run]);
   useLayoutEffect(() => {
+    const move = (next, last) => {
+      if (active.current?.kind !== 'wheel') { applyCamera(next); return; }
+      previewCamera(next);
+      if (last && !wheel.current.zoom.moving() && !wheel.current.pan.moving()) stop();
+    };
+    const zoom = createZoomGlide((factor, anchor, last) => {
+      const { scale, offset } = getCamera();
+      move(zoomSpaceCamera(scale, offset, scale * factor, anchor), last);
+    });
+    const pan = createPanGlide(({ x, y }, last) => {
+      const { scale, offset } = getCamera();
+      move({ scale, offset: { x: offset.x + x, y: offset.y + y } }, last);
+    });
+    wheel.current = { zoom, pan };
+    return () => { zoom.stop(); pan.stop(); };
+  }, [getCamera, applyCamera, previewCamera, stop]);
+  // The surfaces are prepared once for a turning wheel. Zooming in prepares them
+  // a few steps ahead, so they stay sharp without a new commit at every step.
+  const beginWheel = useCallback((ease, scale) => {
+    const motion = active.current;
+    if (!ease || preference?.matches) { if (motion) stop(); return; }
+    if (motion && motion.kind !== 'wheel') stop(true);
+    else if (motion?.surface.isCurrent() && (!scale || motion.end?.scale >= scale)) return;
+    const end = scale ? { scale: Math.min(SPACE_ZOOM.max, Math.max(getCamera().scale, scale * 1.5)) } : motion?.end;
+    prepare({ kind: 'wheel', start: getCamera(), end, frame: null });
+  }, [getCamera, preference, prepare, stop]);
+  const zoomBy = useCallback((factor, anchor, ease) => {
+    const { scale } = getCamera();
+    beginWheel(ease, Math.min(SPACE_ZOOM.max, scale * Math.max(1, factor)));
+    wheel.current.zoom.push(factor, anchor, { min: SPACE_ZOOM.min / scale, max: SPACE_ZOOM.max / scale }, ease);
+    if (!wheel.current.zoom.moving() && !wheel.current.pan.moving()) stop();
+  }, [getCamera, beginWheel, stop]);
+  const stopWheel = useCallback(() => { if (active.current?.kind === 'wheel') stop(); }, [stop]);
+  const panBy = useCallback((distance, ease) => { beginWheel(ease); wheel.current.pan.push(distance, ease); }, [beginWheel]);
+  useLayoutEffect(() => {
     const change = () => {
       const motion = active.current;
       if (preference.matches && motion) { if (motion.kind === 'travel') finish(motion); else stop(); }
@@ -116,5 +156,5 @@ export default function useSpaceCameraMotion(camera, hostRef, entries) {
       active.current = null;
     };
   }, [preference, finish, stop]);
-  return { start, stop, moving, beginPan, panTo, releasePan };
+  return { start, stop, stopWheel, moving, beginPan, panTo, releasePan, zoomBy, panBy };
 }
