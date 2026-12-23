@@ -19,8 +19,8 @@ export function workspaceMenu({ current, destinations, groups, editorActions = [
     { id: 'start', label: 'Start', run: studioRooms.onStart, disabled: blocked },
     { id: 'profile', label: 'Profile page', run: studioRooms.onProfile, disabled: blocked },
     { id: 'scapes', label: 'Scapes', run: studioRooms.onScapes, disabled: blocked },
-    { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
     ...(destinations.StudioWriting ? [{ id: 'writing', label: 'Writing', run: destinations.StudioWriting, disabled: blocked }] : []),
+    { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
   ]);
   const commands = [
     ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),

@@ -14,7 +14,7 @@
   grid-template-rows: 1fr auto auto 1fr;
   column-gap: 26px;
   width: 100%;
-  height: 290px;
+  height: clamp(230px, calc(50dvh - 122px), 290px); /* both rows fit a small laptop */
   padding: 20px;
   border: 1px solid var(--studio-line);
   border-radius: 14px;
