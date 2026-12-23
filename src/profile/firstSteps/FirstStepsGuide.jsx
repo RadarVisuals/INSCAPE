@@ -7,7 +7,8 @@ import { useFirstStepsState } from './firstStepsState.js';
 
 const placeOf = destination => {
   if (destination.kind !== 'studio') return 'outside';
-  return destination.worksEditorId === LANDING_ID ? 'page' : 'studio';
+  if (!destination.worksEditorId) return 'studio';
+  return destination.worksEditorId === LANDING_ID ? 'page' : 'scape';
 };
 
 // Shows the first steps to a maker on their own profile: by itself until a
@@ -18,7 +19,7 @@ export default function FirstStepsGuide({ destination, section, unpublished, nav
   const room = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const onProfile = section === 'Profile' && !destination.target;
   // The Start page of Studio already says where to begin.
-  const onStart = placeOf(destination) === 'studio' && !destination.worksEditorId
+  const onStart = placeOf(destination) === 'studio'
     && defaultStudioRoom(room, !unpublished) === 'start';
   const inStudio = destination.kind === 'studio' && !small && !onStart;
   if (!asked && (hidden || !unpublished || !(onProfile || inStudio))) return null;

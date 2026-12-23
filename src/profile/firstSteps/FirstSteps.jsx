@@ -109,8 +109,8 @@ function PublishStep({ onPublish }) {
 
 // The way to a first page. It walks along from the Profile into Studio and
 // always shows the one thing to do next. `place` is where the maker is now:
-// on their Profile page in the editor ('page'), elsewhere in Studio
-// ('studio'), or outside it.
+// in the editor on their Profile page ('page') or on a scape ('scape'), in
+// one of the rooms of Studio ('studio'), or outside it.
 export default function FirstSteps({ profileAddress, place, onOpenPage, onPublish }) {
   const small = useSmallScreen();
   const tiles = useProfilePageTiles(profileAddress);
