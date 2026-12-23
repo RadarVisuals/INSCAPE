@@ -35,20 +35,20 @@
 /* The work travels alone; everything around it only fades, over the same time. */
 @keyframes work-viewer-in { from { opacity: 0; } }
 @keyframes work-viewer-out { to { opacity: 0; } }
-.work-viewer :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
+.work-viewer :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
-.work-viewer[data-phase='closing'] :is(.work-viewer-ground, .composition-cell-grain) { animation-duration: 340ms; }
-.work-viewer[data-phase='fading'] .composition-explorer-viewport { animation: work-viewer-out 200ms ease forwards; }
-.work-viewer[data-phase='open']:not([data-arrived]) .composition-explorer-viewport { animation: work-viewer-in 200ms ease backwards; }
-.work-viewer[data-waiting] :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+.work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
+.work-viewer[data-phase='fading'] :is(.composition-explorer-viewport, .composition-cell-grain) { animation: work-viewer-out 200ms ease forwards; }
+.work-viewer[data-phase='open']:not([data-arrived]) :is(.composition-explorer-viewport, .composition-cell-grain) { animation: work-viewer-in 200ms ease backwards; }
+.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
-.work-viewer[data-waiting] .work-journey { visibility: hidden; }
+.work-viewer[data-waiting] :is(.work-journey, .composition-cell-grain) { visibility: hidden; }
 .work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 /* Its place on the page is empty while a work is away. */
 [data-work-away], [data-work-away] * { visibility: hidden !important; }

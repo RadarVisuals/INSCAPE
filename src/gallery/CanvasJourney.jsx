@@ -1,13 +1,25 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
 import { CANVAS_GROUND } from './workPlaces.js';
-import { journeyFrames } from './journeyFrames.js';
+import { journeyClips, journeyFrames } from './journeyFrames.js';
 
 export const JOURNEY_MS = 340;
 // How many frames a place may take to settle before the work simply appears.
 const PATIENCE = 120;
 
-function play(node, canvas, { from, to, rest, base }, finish) {
+// The grain of the work's tile stays on the work from its first to its last
+// frame. It hands over between two still layers with the same grain in the same
+// place: one cut to the work, one over the whole viewer (`grains`, in that
+// order). What one gives up the other takes on, so together they stay even.
+function playGrain([upon, around], { from, to }, homeward) {
+  if (!upon) return [];
+  const options = { duration: JOURNEY_MS, fill: 'both' }, full = upon.style.opacity;
+  const swap = { ...options, easing: 'ease', direction: homeward ? 'reverse' : 'normal' };
+  return [upon.animate(journeyClips({ from, to, bounds: upon.getBoundingClientRect() }), options),
+    upon.animate({ opacity: [full, 0] }, swap), around.animate({ opacity: [0, full] }, swap)];
+}
+
+function play(node, canvas, { from, to, rest, base }, grainMoves, finish) {
   const options = { duration: JOURNEY_MS, fill: 'both' }, linear = { ...options, easing: 'linear' };
   const { frames, paints, corners } = journeyFrames({ from, to, rest, base });
   // Safari can paint a frame before or after a compositor animation without
@@ -20,6 +32,7 @@ function play(node, canvas, { from, to, rest, base }, finish) {
   if (from.radius || to.radius) animations.push(node.animate(corners, linear));
   const ground = from.ground && to.ground && from.ground !== to.ground && canvas.querySelector(CANVAS_GROUND);
   if (ground) animations.push(ground.animate([{ backgroundColor: from.ground, easing: 'cubic-bezier(.4,0,.2,1)' }, { backgroundColor: to.ground }], options));
+  animations.push(...grainMoves);
   let current = true;
   const land = () => { if (current) { current = false; pose(-1); finish(); } };
   Promise.all(animations.map(animation => animation.finished)).then(land, () => {});
@@ -37,14 +50,14 @@ function play(node, canvas, { from, to, rest, base }, finish) {
 // painted from `source`; a living work (`live` gives its frame) travels itself.
 // `resolve` gives both places, null while one is not settled, or false when
 // there is no place to go.
-export default function CanvasJourney({ source, live, resolve, onDepart, onLand }) {
+export default function CanvasJourney({ source, live, resolve, grains, homeward = false, onDepart, onLand }) {
   const [plan, setPlan] = useState(null);
   // Once the copy has landed it is never painted again at its starting place.
   // Safari can render a frame between the end of the motion and the parent
   // removing this copy; that frame used to flash the small tile.
   const [landed, setLanded] = useState(false);
   const surface = useRef(null);
-  const latest = useRef(null); latest.current = { live, resolve, onDepart, onLand };
+  const latest = useRef(null); latest.current = { live, resolve, grains, homeward, onDepart, onLand };
   useLayoutEffect(() => {
     let frame = 0, attempts = 0;
     const prepare = () => {
@@ -64,7 +77,7 @@ export default function CanvasJourney({ source, live, resolve, onDepart, onLand 
     const styled = name => parseFloat(canvas.style[name]) || 0;
     const base = { scale: styled('width') / world, left: styled('left'), top: styled('top') };
     latest.current.onDepart?.();
-    return play(node, canvas, { ...plan, rest, base }, () => { setLanded(true); latest.current.onLand(true); });
+    return play(node, canvas, { ...plan, rest, base }, playGrain(latest.current.grains(), plan, latest.current.homeward), () => { setLanded(true); latest.current.onLand(true); });
   }, [plan]);
   if (live || landed) return null;
   const { model, name, paint } = source, scale = plan?.scale || paint.scale, { frame, radius } = plan?.to || source;

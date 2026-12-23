@@ -44,8 +44,12 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     const place = away && origin?.(entry.id);
     if (!place) return undefined;
     place.node.setAttribute('data-work-away', '');
-    return () => place.node.removeAttribute('data-work-away');
-  }, [away, origin, entry.id]);
+    // Its share of the tile's grain leaves with it.
+    const grain = place.node.closest('.composition-cell-group')?.querySelector(':scope > .composition-cell-grain');
+    const frame = grain && place.capture(entry.model)?.frame;
+    if (frame) grain.style.clipPath = cutOut(grain.getBoundingClientRect(), frame);
+    return () => { place.node.removeAttribute('data-work-away'); grain?.style.removeProperty('clip-path'); };
+  }, [away, origin, entry.id, entry.model]);
 
   // A place is final only when two frames in a row measure the same: on phones
   // the viewer still changes size while the page settles (Safari's toolbars),
@@ -147,12 +151,20 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
       memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
-    <CompositionCellGrain cell={entry} grain={grain} />
     {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
       aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}
     {flight && <CanvasJourney key={phase} source={flight.source} live={entry.live ? viewport : undefined}
-      resolve={phase === 'opening' ? opening : closing} onDepart={() => setAway(count => count + 1)} onLand={land} />}
+      resolve={phase === 'opening' ? opening : closing} onDepart={() => setAway(count => count + 1)} onLand={land}
+      homeward={phase === 'closing'} grains={() => root.current.querySelectorAll(':scope > .composition-cell-grain')} />}
+    {flight && <CompositionCellGrain cell={entry} grain={grain} />}
+    <CompositionCellGrain key="around" cell={entry} grain={grain} />
   </div>;
+}
+
+// Everything of a box but the part a frame takes.
+function cutOut(box, frame) {
+  const left = frame.left - box.left, top = frame.top - box.top, right = left + frame.width, bottom = top + frame.height;
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${left}px ${top}px, ${right}px ${top}px, ${right}px ${bottom}px, ${left}px ${bottom}px, ${left}px ${top}px)`;
 }
 
 // The room a living work fills when it takes the shape of its window.

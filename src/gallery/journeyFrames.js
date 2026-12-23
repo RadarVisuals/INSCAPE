@@ -27,3 +27,14 @@ export function journeyFrames({ from, to, rest, base }) {
   }
   return { frames, paints, corners };
 }
+
+// The travelling frame as a part of the screen, `bounds`, for a layer that
+// stays still while the frame passes under it.
+export function journeyClips({ from, to, bounds }) {
+  const right = bounds.left + bounds.width, bottom = bounds.top + bounds.height;
+  return Array.from({ length: samples + 1 }, (_, index) => {
+    const offset = index / samples, amount = easeJourney(offset), mix = (a, b) => a + (b - a) * amount;
+    const at = edge => mix(edge(from.frame), edge(to.frame));
+    return { offset, clipPath: `inset(${at(f => f.top) - bounds.top}px ${right - at(f => f.left + f.width)}px ${bottom - at(f => f.top + f.height)}px ${at(f => f.left) - bounds.left}px round ${mix(from.radius || 0, to.radius || 0)}px)` };
+  });
+}

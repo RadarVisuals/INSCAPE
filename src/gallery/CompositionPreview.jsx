@@ -12,7 +12,10 @@ export default function CompositionPreview({
   entry, snapshot, artist, grain, framing, cameraPointId, over = false, origin, back = 'Back to editing', onClose,
 }) {
   const dialog = useRef(null);
-  const work = useMemo(() => entry.model ? entry : { ...entry, model: compositionOverviewModel(entry.draft) }, [entry]);
+  // A scape opened from a tile wears the grain of that tile, not its own as well.
+  const tiled = grain !== undefined;
+  const work = useMemo(() => entry.model ? entry
+    : { ...entry, model: compositionOverviewModel(tiled ? { ...entry.draft, texture: null } : entry.draft) }, [entry, tiled]);
   const [cameras] = useState(() => new Map(cameraPointId
     ? [[cameraMemoryKey(work), { current: { fitTarget: cameraPointId, cameraPointId } }]] : []));
   useLayoutEffect(() => {
