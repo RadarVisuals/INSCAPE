@@ -14,7 +14,7 @@
   grid-template-rows: 1fr auto auto 1fr;
   column-gap: 26px;
   width: 100%;
-  height: clamp(230px, calc(50dvh - 122px), 290px); /* both rows fit a small laptop */
+  height: clamp(200px, calc(50dvh - 122px), 290px); /* both rows fit a small laptop */
   padding: 20px;
   border: 1px solid var(--studio-line);
   border-radius: 14px;
@@ -116,7 +116,7 @@
   display: flex;
   flex-direction: column;
   gap: 13px;
-  padding: 24px 22px;
+  padding: 20px 22px;
   background: #f1eee7;
   color: #23211e;
 }
