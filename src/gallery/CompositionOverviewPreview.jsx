@@ -34,7 +34,7 @@ function TextPreview({ item, scale, area }) {
   </div>;
 }
 
-export default function CompositionOverviewPreview({ mountStyle, model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, fill = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
+export default function CompositionOverviewPreview({ model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, fill = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
   const host = useRef(null), canvas = useRef(null), [measured, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     // An animated preview supplies its paint viewport. Measuring its changing
@@ -63,6 +63,9 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
   // Fitting native Composition changes paint scale, never responsive layout.
   const density = globalThis.devicePixelRatio || 1, surfaceDensity = native ? 1 : density;
   const paintScale = scale * surfaceDensity;
+  // A scape ends on a whole screen pixel; half a pixel would show its canvas
+  // as a thin line beside the works that reach its edge.
+  const drawn = value => native ? Math.round(value * paintScale * density) / density : value * paintScale;
   useLayoutEffect(() => {
     if (!native) return;
     const node = canvas.current;
@@ -84,12 +87,12 @@ export default function CompositionOverviewPreview({ mountStyle, model, name, re
     if (Math.abs(dx) > 1e-7 || Math.abs(dy) > 1e-7) node.style.transform = `matrix(1,0,0,1,${dx},${dy})`;
   }, [native, sidePreview, left, top, density, size.width, size.height]);
   const interactive = native && presenting && !thumbnail && !sidePreview;
-  return <div className="composition-overview-preview" style={mountStyle} ref={host} role={interactive ? 'group' : 'img'} aria-label={`${presenting ? 'Canvas' : 'Preview'} of ${name}`} data-presenting={presenting || undefined}>
+  return <div className="composition-overview-preview" ref={host} role={interactive ? 'group' : 'img'} aria-label={`${presenting ? 'Canvas' : 'Preview'} of ${name}`} data-presenting={presenting || undefined}>
     <div ref={canvas} className="composition-overview-canvas" data-world-width={area.width} data-native-interactive={interactive || undefined}
-      aria-hidden={interactive ? undefined : true} inert={interactive ? undefined : ''} style={{ width: area.width * paintScale, height: area.height * paintScale,
+      aria-hidden={interactive ? undefined : true} inert={interactive ? undefined : ''} style={{ width: drawn(area.width), height: drawn(area.height),
       left: native ? left : 0, top: native ? top : 0,
       transform: native ? 'none' : `matrix(${1 / surfaceDensity},0,0,${1 / surfaceDensity},${left},${top})`, background: 'var(--thumbnail-background, var(--interface-environment))' }}>
-        {scale > 0 && native && <div className="space-native-preview" style={{ width: area.width * scale, height: area.height * scale }}>
+        {scale > 0 && native && <div className="space-native-preview" style={{ width: drawn(area.width), height: drawn(area.height) }}>
           <Suspense fallback={<span hidden data-artwork-module-pending />}><NativeComposition composition={native} interactive={interactive} layoutWidth={area.width} paintScale={scale} /></Suspense>
         </div>}
         {scale > 0 && !native && items.map(item => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
+import { compositionPaintLayout, projectCompositionLayout, solidShape } from './compositionPaintLayout.js';
 import { compositionResponsiveLayout, createCompositionEditorDocument, withCompositionModuleWindow } from './compositionEditorDocument.js';
 import { createArticle } from '../text/domain/article.js';
 
@@ -46,6 +46,29 @@ test('images a hairline apart share one edge in both directions, and a real gap 
     assert.ok(Math.abs(a.left + a.width - right.left) < 1e-9);
     assert.ok(Math.abs(a.top + a.height - below.top) < 1e-9);
     assert.deepEqual(seams, { 'image:a': { width: true, height: true } });
+  }
+});
+
+test('a solid shape that touches an image shares its edge and overlaps it', () => {
+  const windows = { 'shape:sky': { left: 0, top: 0, width: 1200, height: 649.6 }, 'image:land': { left: 0, top: 650, width: 1200, height: 400 } };
+  const world = { gap: 0, scale: 1, width: 1200, height: 1050, windows, cells: [] };
+  for (const scale of [.37, .6, .83]) for (const density of [1, 1.25, 1.5]) {
+    const painted = compositionPaintLayout(projectCompositionLayout(world, scale), density, undefined, ['shape:sky']);
+    const sky = painted.windows['shape:sky'], edge = sky.top + sky.height;
+    assert.ok(Math.abs(edge - painted.windows['image:land'].top) < 1e-9);
+    assert.ok(Math.abs(edge * density - Math.round(edge * density)) < 1e-9);
+    assert.deepEqual(painted.seams, { 'shape:sky': { height: true } });
+  }
+  assert.ok(solidShape({ color: '#000', opacity: 1 }));
+  for (const soft of [{ opacity: .5 }, { blur: 4 }, { kind: 'grid' }, { outline: { width: 2 } }]) assert.ok(!solidShape(soft));
+});
+
+test('a work that reaches the edge of a scape ends exactly where the scape does', () => {
+  const world = { gap: 12, scale: 1, width: 5131, height: 3934, cells: [], windows: { 'image:a': { left: .9999, top: 0, width: 5130, height: 3933.4 } } };
+  for (const scale of [.123, .1784, .37]) for (const density of [1, 1.25, 2]) {
+    const { width, height, windows } = compositionPaintLayout(projectCompositionLayout(world, scale), density);
+    assert.deepEqual(windows['image:a'], { left: 0, top: 0, width, height });
+    assert.ok(Math.abs(height * density - Math.round(height * density)) < 1e-9);
   }
 });
 

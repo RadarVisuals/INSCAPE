@@ -18,10 +18,22 @@ export function compositionPaintRectangle(rect, density = 1, origin = { left: 0,
   return { ...screen, left: screen.left - origin.left, top: screen.top - origin.top };
 }
 
-// Works less than one canvas pixel apart were meant to touch. Give the pair one
-// edge, or rounding shows the hairline between them at some sizes.
-function closeHairlines(windows, ids, scale) {
-  const seams = {}, closed = { ...windows };
+// A plain, solid rectangle can touch an image like another image does. Where a
+// translucent one overlapped its neighbour, a darker line would show.
+export const solidShape = shape => (shape.kind || 'rectangle') === 'rectangle' && (shape.opacity ?? 1) === 1
+  && !shape.blur && !shape.outline?.width;
+
+// Works less than one canvas pixel apart were meant to touch, and so was a work
+// that close to the edge of the canvas. Give them one edge, or rounding shows
+// the hairline between them at some sizes.
+function closeHairlines({ windows: authored, scale = 1, ...canvas }, ids) {
+  const seams = {}, windows = { ...authored };
+  for (const id of ids) for (const [side, size] of [['left', 'width'], ['top', 'height']]) {
+    const rect = windows[id], meets = (a, b) => Math.abs(a - b) <= scale * 1.001;
+    const start = meets(rect[side], 0) ? 0 : rect[side], end = rect[side] + rect[size];
+    windows[id] = { ...rect, [side]: start, [size]: (meets(end, canvas[size]) ? canvas[size] : end) - start };
+  }
+  const closed = { ...windows };
   for (const [side, size, across, depth] of [['left', 'width', 'top', 'height'], ['top', 'height', 'left', 'width']]) {
     for (const id of ids) {
       const rect = windows[id], end = rect[side] + rect[size];
@@ -39,13 +51,15 @@ function closeHairlines(windows, ids, scale) {
 // Include the canvas origin: a vertically centred canvas can start on half a pixel.
 // Positive authored gaps retain their fractional coverage. Works outside the
 // cells know no gap: two that touch always share their edge, as in the Studio.
-// Saved geometry is untouched.
-export function compositionPaintLayout(layout, density = 1, origin = { left: 0, top: 0 }) {
+// `shapes` are the ids that may do so besides the images. Saved geometry is untouched.
+export function compositionPaintLayout(layout, density = 1, origin = { left: 0, top: 0 }, shapes = []) {
   if (!layout) return layout;
   const inCells = new Set(layout.gap > 0 ? layout.cells.flatMap(cell => [cell.id, ...(cell.members || [])]) : []);
-  const images = Object.keys(layout.windows).filter(id => id.startsWith('image:') && !inCells.has(id));
-  const { closed, seams } = closeHairlines(layout.windows, images, layout.scale || 1);
+  const touching = Object.keys(layout.windows).filter(id => (id.startsWith('image:') || shapes.includes(id)) && !inCells.has(id));
+  const { closed, seams } = closeHairlines(layout, touching);
   const windows = Object.fromEntries(Object.entries(closed)
     .map(([id, rect]) => [id, inCells.has(id) ? rect : compositionPaintRectangle(rect, density, origin)]));
-  return { ...layout, windows, seams, cells: layout.cells.map(cell => ({ ...cell, frame: windows[cell.id] })) };
+  // The canvas ends on the same edge as a work that reaches it.
+  const canvas = layout.cells.length ? null : compositionPaintRectangle({ left: 0, top: 0, width: layout.width, height: layout.height }, density, origin);
+  return { ...layout, ...(canvas && { width: canvas.width, height: canvas.height }), windows, seams, cells: layout.cells.map(cell => ({ ...cell, frame: windows[cell.id] })) };
 }

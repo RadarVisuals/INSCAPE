@@ -13,7 +13,7 @@ import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { visibleFramePart } from '../../artwork/mediaRectangle.js';
-import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
+import { compositionPaintLayout, projectCompositionLayout, solidShape } from './compositionPaintLayout.js';
 import { CompositionImage, OpenArtwork } from './CompositionImage.jsx';
 import { compositionModuleWindow, compositionResponsiveLayout, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js';
@@ -116,7 +116,11 @@ export default function CompositionDocumentCanvas({
   const worldCells = useMemo(() => new Map(world?.cells.map(cell => [cell.id, cell]) || []), [world]);
   const projected = useMemo(() => projectCompositionLayout(world, paintScale), [world, paintScale]);
   useLayoutEffect(measureOrigin, [projected, measureOrigin]);
-  const layout = useMemo(() => compositionPaintLayout(projected, globalThis.devicePixelRatio || 1, origin), [projected, origin]);
+  const touchingShapes = useMemo(() => {
+    const cells = new Set(composition.cells.map(cell => cell.id));
+    return composition.shapes.filter(shape => !cells.has(shape.id) && solidShape(shape)).map(shape => shape.id);
+  }, [composition.cells, composition.shapes]);
+  const layout = useMemo(() => compositionPaintLayout(projected, globalThis.devicePixelRatio || 1, origin, touchingShapes), [projected, origin, touchingShapes]);
   const innerLines = visibleCompositionInnerLines(composition.innerLines);
   const order = useMemo(() => layerIds(composition.artworkLayers), [composition.artworkLayers]);
   const layerOrder = useMemo(() => new Map(order.map((id, index) => [id, index])), [order]);
@@ -164,10 +168,10 @@ export default function CompositionDocumentCanvas({
     const local = parent ? { ...rect, left: rect.left - parent.left, top: rect.top - parent.top } : rect;
     const localText = text && paintScale !== 1;
     // On a screen with a fractional density, CSS layout rounds an edge just off its
-    // pixel. A free image lays out in whole screen pixels instead, as in the
-    // Studio, so two that touch show no line between them.
+    // pixel. A free image or shape lays out in whole screen pixels instead, as in
+    // the Studio, so two that touch show no line between them.
     const density = globalThis.devicePixelRatio || 1;
-    const onPixels = !parent && id.startsWith('image:') && !Number.isInteger(density);
+    const onPixels = !parent && !text && !Number.isInteger(density);
     const contentRect = localText ? scaledRect(sourceRect, textFit) : onPixels ? scaledRect(rect, density) : rect;
     const worldCell = worldCells.get(cell?.id);
     const textCell = worldCell && { ...worldCell, frame: scaledRect(worldCell.frame, textFit) };
@@ -180,11 +184,11 @@ export default function CompositionDocumentCanvas({
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
-          transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})` }),
+          transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})`, '--device-pixel': '1px' }),
         ...(seam && { '--seam-scale': `${seam.width ? 1 + 1 / rect.width : 1} ${seam.height ? 1 + 1 / rect.height : 1}` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
-        clipPath: clip }}><LayerContent paintScale={paintScale}
+        clipPath: clip }}><LayerContent paintScale={onPixels ? paintScale * density : paintScale}
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           canvasWidth={layout.width * (onPixels ? density : 1)} canvasHeight={layout.height * (onPixels ? density : 1)}
           composition={composition} reportOverflow={reportOverflow} /></div>;
