@@ -12,7 +12,7 @@ import '../studio/editor/workflowTactile.css';
 import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
 import FirstSteps from './firstSteps/FirstSteps.jsx';
-import { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));

@@ -44,7 +44,7 @@ its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
 own, equally strong for everyone, lies on all that is Inscape's: that background,
 bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, also when it
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
-A maker with several profiles (personas) can link them in Studio, Profile:
+A maker with several profiles (personas) can link them in Studio, Profile page:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. The header names only the profile on show. The
 profile card shows the others as small pictures, three at most;
@@ -97,7 +97,10 @@ The phone has one navigation: Profile, Gallery and Writing at the bottom, the
 artist's name at the top, and everything else in one menu. Studio is not in
 it: a phone is for showing, the computer is for making.
 
-**Studio** (owner only) — the editor. A canvas on which you drag and arrange
+**Studio** (owner only) — where the maker works. It has a Start page with one
+card for each room: Profile page, Scapes, Writing and Library. Studio opens on
+Start until the Profile page is published, and after that on the room of the
+last visit. Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames

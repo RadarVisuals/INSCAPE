@@ -209,6 +209,11 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
                 ? 'No drafts on this device. Everything you made is in your Gallery.'
                 : 'Nothing in your Gallery yet. Publish a draft to show it here.'}
           </p>
+          {filter === 'all' && onNew && (
+            <p>
+              Scapes work best with assets you prepared for layering, such as cut-outs with a transparent background.
+            </p>
+          )}
         </div>
       )}
       {selecting && (

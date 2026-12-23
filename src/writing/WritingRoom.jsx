@@ -5,7 +5,8 @@ import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx'
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
-import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';

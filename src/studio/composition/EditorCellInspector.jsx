@@ -73,7 +73,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
           : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
-    <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile"><span>Shows</span>
+    <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile page"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || (scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails() : event.target.value === 'scape' ? showScape()
           : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
