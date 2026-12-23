@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
-import PageTexture from '../studio/composition/PageTexture.jsx';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
+import { profilePageView } from '../studio/composition/profilePage.js';
+import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 
 const INSCAPE_FAVICON = '/assets/brand/inscape-logo-outer-white-ring.svg';
 
@@ -29,17 +30,15 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   useLogoFavicon(profile?.brand?.logo);
   const area = entry.draft.canvas?.area;
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;
-  // The maker's page colour covers the Inscape field under the header.
-  const background = entry.draft.backgroundColor;
-  const style = { ...(aspect && { '--landing-aspect': aspect }), ...(background && { background }) };
-  // Without a margin the page has no frame of page colour around it.
+  const { mode } = useInterfaceTheme();
+  const page = useMemo(() => profilePageView(entry.draft, mode), [entry.draft, mode]);
+  // A page without a margin takes the full width of a phone.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
-  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
+  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName}>
-        <NativeComposition composition={entry.draft} interactive fit />
+        <NativeComposition composition={page} interactive fit />
       </CompositionSources>
     </ProfileCardModel.Provider>
-    <PageTexture texture={entry.draft.texture} />
   </main>;
 }

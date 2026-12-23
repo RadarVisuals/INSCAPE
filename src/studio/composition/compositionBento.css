@@ -96,7 +96,7 @@
 .composition-bento-frame-button:focus-visible { outline: 2px solid var(--page-ink, var(--editor-ink)); outline-offset: 2px; }
 .composition-bento-frame-button[data-selected] { background: var(--page-ink, var(--editor-ink)); color: var(--page-ground, var(--editor-panel)); }
 .composition-bento-frame-handles { position: absolute; box-sizing: border-box; border: 1px solid var(--page-ink, var(--editor-accent)); pointer-events: none; }
-/* The page colour fills the workspace, so the size sits on a small panel label. */
+/* What lies around the canvas is light or dark with the theme, so the size sits on a small panel label. */
 .composition-bento-dimensions {
   position: absolute;
   right: 0;

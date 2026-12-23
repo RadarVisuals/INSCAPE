@@ -42,7 +42,7 @@ function useCardTurn(card) {
   const turn = (atEdge = null) => {
     const node = card.current;
     if (turning.current || !node) return;
-    const cell = node.closest('.composition-document-cell') || node;
+    const cell = node.closest('[data-cell-id]');
     const flip = () => { setTurned(value => !value); atEdge?.(); };
     if (!cell.animate || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       flip();
@@ -50,19 +50,23 @@ function useCardTurn(card) {
     }
     turning.current = true;
     node.dataset.turning = '';
-    cell.style.zIndex = '60';
-    const swing = (from, to, timing) => cell.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` },
-      { transform: `perspective(1600px) rotateY(${to}deg)` }], { ...TURN, ...timing });
+    // The grain lies over the cell as a layer of its own, and turns with it.
+    const parts = [cell, cell.parentElement.querySelector(`:scope > [data-cell-grain="${cell.dataset.cellId}"]`)].filter(Boolean);
+    const layers = parts.map(part => part.style.zIndex);
+    parts.forEach((part, index) => { part.style.zIndex = 60 + index; });
+    const swing = (from, to, timing) => parts.map(part => part.animate([{ transform: `perspective(1600px) rotateY(${from}deg)` },
+      { transform: `perspective(1600px) rotateY(${to}deg)` }], { ...TURN, ...timing }));
     const away = swing(0, 90, { easing: 'cubic-bezier(.5, 0, .9, .6)' });
-    away.finished.then(() => {
+    const finished = moves => Promise.all(moves.map(move => move.finished));
+    finished(away).then(() => {
       flip();
       const on = swing(-90, 0, { duration: 320, easing: 'cubic-bezier(.1, .5, .3, 1)' });
-      away.cancel();
-      return on.finished.then(() => on.cancel());
+      away.forEach(move => move.cancel());
+      return finished(on).then(() => on.forEach(move => move.cancel()));
     }).catch(() => {}).finally(() => {
       turning.current = false;
       delete node.dataset.turning;
-      cell.style.removeProperty('z-index');
+      parts.forEach((part, index) => { part.style.zIndex = layers[index]; });
       settled(count => count + 1);
     });
   };

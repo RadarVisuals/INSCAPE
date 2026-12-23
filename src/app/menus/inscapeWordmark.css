@@ -1,10 +1,16 @@
-/* The Inscape wordmark is live text in the interface font (Sora), the same
-   font as the header labels beside it, so it stays sharp. Each place sets only its font-size. */
+/* The Inscape wordmark is live text in Google Sans, so it stays sharp. The font
+   is preloaded (index.html), and until it is there the word stays empty rather
+   than showing in another font. Each place sets only its font-size. */
+@font-face {
+  font-family: 'Inscape Wordmark';
+  src: url('/assets/visitor/google-sans-latin.woff2') format('woff2');
+  font-weight: 100 1000; font-display: block;
+}
 .inscape-wordmark {
   display: inline-block;
-  font-family: var(--font-interface);
+  font-family: 'Inscape Wordmark', sans-serif;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
   color: currentColor;

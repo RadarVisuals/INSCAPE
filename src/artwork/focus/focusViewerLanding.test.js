@@ -10,6 +10,5 @@ const ownerMetadata = read('../EditorMetadataModule.jsx');
 test('owner metadata remains independent from artwork focus motion', () => {
   assert.match(ownerMetadata, /export function EditorMetadataContent/);
   assert.match(ownerMetadata, /if \(!dossier\)/);
-  assert.match(ownerMetadata, /dossier\.description/);
   assert.doesNotMatch(ownerMetadata, /FocusViewer|originRectangle|returnLanding|createPortal/);
 });

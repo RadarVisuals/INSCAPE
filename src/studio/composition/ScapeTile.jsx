@@ -3,6 +3,7 @@ import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import { resolvePresentationSource } from '../../gallery/presentationSources.js';
 import '../../gallery/compositionOverview.css';
+import './compositionDocument.css';
 import { canvasColor } from './scapeColors.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
@@ -14,9 +15,10 @@ const TileDepth = createContext(0);
 
 // Everything on a scape, or the region its maker framed. Around it goes on the
 // scape itself and, beyond its canvas, the scape's own colour, or the tile's.
+// The grain is the tile's, so it is even with the tiles beside it.
 export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   const { name } = entry;
-  const draft = useMemo(() => color ? { ...entry.draft, backgroundColor: color, bentoColor: null } : entry.draft, [entry.draft, color]);
+  const draft = useMemo(() => ({ ...entry.draft, texture: null, ...(color && { backgroundColor: color, bentoColor: null }) }), [entry.draft, color]);
   const model = useMemo(() => compositionOverviewModel(draft), [draft]);
   const whole = useMemo(() => contentRegion(model), [model]);
   const fill = view === SCAPE_FILL;
@@ -31,7 +33,7 @@ export default function ScapeTile({ link, view, color }) {
   const depth = useContext(TileDepth);
   const { entry } = resolvePresentationSource(presentation?.snapshot, link.source);
   if (depth >= DEEPEST_TILE) return null;
-  if (!entry) return <p className="composition-scape-missing">This scape is not available.</p>;
+  if (!entry) return presentation?.snapshot?.loading ? null : <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
       <ScapePicture entry={entry} view={view} color={color} />

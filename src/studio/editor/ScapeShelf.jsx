@@ -22,13 +22,12 @@ function refusal(composition, cellId, scape) {
 // cell, or select a cell and click one. A scape that is only published is shown
 // too; placing it brings it onto this device.
 export default function ScapeShelf() {
-  const { store, cells } = useEditorCells(), view = useSpaceView(), { canvasHost } = useCanvasArea();
+  const { store, cells, published } = useEditorCells(), view = useSpaceView(), { canvasHost } = useCanvasArea();
   const [message, setMessage] = useState(null);
   const [drag, setDrag] = useState(null);
   const active = useRef(null), dragged = useRef(false);
-  const scapes = useMemo(() => placeableScapes(store).map(item =>
-    ({ ...item, draft: asVisitorsSeeIt(store.readComposition(item.id)).draft })), [store]);
-  const published = store.getPublishedStatus();
+  const { scapes, status } = useMemo(() => ({ status: published.status, scapes: placeableScapes(store).map(item =>
+    ({ ...item, draft: asVisitorsSeeIt(store.readComposition(item.id)).draft })) }), [store, published]);
   useEffect(() => () => active.current?.stop(), []);
 
   const place = (scape, cellId) => {
@@ -95,10 +94,10 @@ export default function ScapeShelf() {
     {message && <p className="library-browser-notice" data-error role="status">{message}</p>}
     {scapes.length > 0 && !cells.length && <p className="library-browser-status">
       A scape goes in a cell, and there are none here yet. Draw one with the Cell tool, or choose a template in the Inspector.</p>}
-    {published === 'loading' && <p className="library-browser-status" role="status">Checking your published scapes…</p>}
-    {published === 'failed' && <p className="library-browser-status" role="status">
+    {status === 'loading' && <p className="library-browser-status" role="status">Checking your published scapes…</p>}
+    {status === 'failed' && <p className="library-browser-status" role="status">
       Your published scapes could not be checked, so some may be missing here.</p>}
-    {!scapes.length && published === 'ready' && <p className="library-browser-status">
+    {!scapes.length && status === 'ready' && <p className="library-browser-status">
       You have no other scapes yet. Make one in Studio, Scapes, and it shows up here.</p>}
     <div className="scape-shelf">
       {scapes.map(scape => <button key={scape.id} type="button" className="library-folder-tile scape-shelf-item"

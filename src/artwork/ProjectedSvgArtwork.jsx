@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ArtworkSvgDocument from './ArtworkSvgDocument.jsx';
 import { useArtworkGeometry } from './ArtworkGeometry.jsx';
+import { ArtworkPaused } from './ArtworkPaused.js';
 import { useArtworkVisibility } from './useArtworkVisibility.js';
 import { useRetainedArtwork } from './useRetainedArtwork.js';
 import { useArtworkPreparation } from './ArtworkPreparation.jsx';
@@ -53,6 +54,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
     });
   }, [htmlViewport]);
   useLayoutEffect(prepareInspection, [prepareInspection, inspecting]);
+  const paused = useContext(ArtworkPaused);
   const visible = useArtworkVisibility(htmlViewport ? host : root);
   const preparationStatus = useArtworkPreparation();
   const preparing = Boolean(preparationStatus);
@@ -201,7 +203,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   const svgWidth = lift ? lift.width : width;
   const svgHeight = lift ? lift.height : height;
   useLayoutEffect(schedulePixelScale, [schedulePixelScale, transform, svgWidth, svgHeight, viewport.width, viewport.height]);
-  const content = retained && <ArtworkSvgDocument key={src} src={src} title={title} visible={Boolean(visible || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
+  const content = retained && <ArtworkSvgDocument key={src} src={src} title={title} visible={Boolean(visible && !paused || lift)} stretch paintOnly renderStatus={preparationStatus || renderStatus} projection={documentProjection}
           onViewport={(viewport, follows) => {
             setSourceViewport({ src, viewport, follows });
             onFollowsViewport?.(follows);

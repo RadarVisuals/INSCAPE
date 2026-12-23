@@ -1,0 +1,288 @@
+/* One viewer for every work: a photo, a living SVG or a scape, over the page or
+   the Gallery grid it was opened from. */
+.work-window {
+  inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  overflow: hidden; background: none; pointer-events: auto;
+}
+.work-window::backdrop { background: none; }
+.work-window > .visitor-publication { overflow: hidden; }
+/* Whatever the colour theme paints there, or it would cover the page behind. */
+.work-window > .visitor-publication[data-over] { background: none !important; }
+
+:root { --work-panel-width: clamp(300px, 30vw, 440px); }
+.work-viewer {
+  /* How soft the page behind an opened work is, and how far it sinks into black. */
+  --work-viewer-blur: 14px;
+  --work-viewer-dim: 60%;
+  --work-ground: var(--interface-environment);
+  --work-controls-height: 44px;
+  --work-caption-width: min(300px, 30vw);
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; overscroll-behavior: contain;
+  color: var(--spread-heading); font: 400 14px/1.6 'Visitor Google Sans', Arial, sans-serif;
+}
+/* Over a page the light goes down, whatever the colour of that page; the
+   information is that dark everywhere, with the caption that lies on it. */
+.work-viewer[data-over], .work-information, .work-information:not([data-leaving]) ~ .work-caption { --work-ground: #000; --spread-heading: #f6f4ef; --spread-body: #dedbd4; --spread-muted: #aaa79f; color-scheme: dark; }
+.work-viewer, .work-viewer *, .work-viewer *::before, .work-viewer *::after { box-sizing: border-box; }
+.work-viewer-ground {
+  position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) var(--work-viewer-dim), transparent);
+  -webkit-backdrop-filter: blur(var(--work-viewer-blur)); backdrop-filter: blur(var(--work-viewer-blur));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .work-viewer-ground { background: var(--work-ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* The work travels alone; everything around it only fades, over the same time. */
+@keyframes work-viewer-in { from { opacity: 0; } }
+@keyframes work-viewer-out { to { opacity: 0; } }
+.work-viewer :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
+  animation: work-viewer-in 340ms ease backwards;
+}
+.work-viewer:is([data-phase='closing'], [data-phase='fading'])
+  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  animation: work-viewer-out 200ms ease forwards; pointer-events: none;
+}
+.work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
+.work-viewer[data-phase='fading'] :is(.composition-explorer-viewport, .composition-cell-grain) { animation: work-viewer-out 200ms ease forwards; }
+.work-viewer[data-phase='open']:not([data-arrived]) :is(.composition-explorer-viewport, .composition-cell-grain) { animation: work-viewer-in 200ms ease backwards; }
+.work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+  animation: none; opacity: 0;
+}
+.work-viewer[data-waiting] :is(.work-journey, .composition-cell-grain) { visibility: hidden; }
+.work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
+/* Its place on the page is empty while a work is away. */
+[data-work-away], [data-work-away] * { visibility: hidden !important; }
+.work-journey { position: fixed; z-index: 2; overflow: hidden; pointer-events: none; }
+/* A scape's canvas has no colour of its own, unless its maker gave it one. */
+.work-journey, .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
+
+/* The canvas of a scape ends a pixel before the works that reach its edge, or it
+   shows as a thin line around them where a screen pixel is only half covered. */
+:is(.work-journey, .composition-explorer-viewport) .composition-document-canvas { box-sizing: border-box; padding: 0 1px 1px 0; background-clip: content-box !important; }
+.composition-explorer-stage, .work-room { position: absolute; inset: 0; }
+.composition-explorer-viewport {
+  position: absolute; inset: 0 0 var(--work-controls-height); overflow: hidden; outline: none; cursor: grab;
+  /* Drag and pinch are the viewer's own (useCanvasViewport). */
+  touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
+.composition-explorer-viewport:has([data-living]) { cursor: default; }
+/* The whole viewer is one surface to drag; nothing inside a scape takes the
+   press, except the scape's own controls: a link, Open canvas, Read full text. */
+.composition-explorer-viewport > .composition-overview-preview:not([data-living]),
+.composition-explorer-viewport > .composition-overview-preview:not([data-living]) * { pointer-events: none !important; }
+.composition-explorer-viewport > .composition-overview-preview [data-native-interactive]
+  :is(a[href], button, summary, input, select, textarea, [role='button']) { pointer-events: auto !important; }
+.composition-overview-preview[data-living] .composition-overview-canvas { pointer-events: auto; }
+.living-artwork { position: absolute; left: 50%; top: 50%; }
+
+.work-button {
+  display: grid; place-items: center; flex: none; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.work-button svg { width: 18px; height: 18px; }
+.work-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (hover: hover) {
+  .work-button:hover:not(.gallery-step) { background: color-mix(in srgb, currentColor 14%, var(--button-ground, transparent)); }
+}
+/* An enlarged work can lie under this one, so it brings some ground. */
+.work-viewer-back {
+  position: absolute; z-index: 4; top: 10px; right: 12px; width: 40px; height: 40px;
+  --button-ground: color-mix(in srgb, var(--work-ground) 60%, transparent); background: var(--button-ground);
+}
+.work-viewer-back svg { width: 20px; height: 20px; }
+.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+
+/* The sides keep room for the caption, or the information, and the tools; many camera points scroll
+   in the middle instead of sliding over them. */
+.work-controls {
+  position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--work-controls-height); padding: 0 12px 6px;
+  display: grid; grid-template-columns: minmax(var(--work-panel-width), 1fr) minmax(0, max-content) minmax(min-content, 1fr); column-gap: 8px; align-items: center;
+}
+.work-controls.camera-framing { grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content) minmax(min-content, 1fr); }
+.work-controls-points { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; display: flex; }
+.work-controls-tools { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.work-controls-position, .work-zoom-fit { font-variant-numeric: tabular-nums; }
+.work-controls-position { font-size: 13px; }
+.work-zoom { display: flex; align-items: center; gap: 2px; }
+.work-zoom-fit { min-width: 54px; }
+.composition-camera-points { display: flex; min-width: 0; align-items: center; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.composition-camera-point svg { fill: none; stroke: currentColor; stroke-width: 2; }
+.composition-camera-point[aria-pressed='true'] svg { fill: currentColor; }
+/* Play leads the points and stays small beside them. */
+.composition-camera-tour svg { width: 13px; height: 13px; }
+
+/* Previous and next sit at the edges of the room. */
+.gallery-step { position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); width: 44px; height: 64px; }
+.composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: var(--work-panel-width); }
+.gallery-step[data-direction='previous'] { left: 4px; }
+.gallery-step[data-direction='next'] { right: 4px; }
+/* With a mouse the controls rest quietly, readable, and wake when it moves. */
+@media (hover: hover) {
+  .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease, color 260ms; }
+  .gallery-step { opacity: 0; transition: opacity .3s ease; }
+  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
+  .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
+}
+@media (hover: none) { .gallery-step { display: none; } }
+
+/* The caption of the work, bottom left: its name opens the information
+   and closes it again. Only its sign turns. */
+.work-caption {
+  position: absolute; z-index: 4; left: 0; bottom: 6px; height: 38px; max-width: var(--work-caption-width); padding: 0 12px 0 24px;
+  display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--spread-heading);
+  font: inherit; font-size: 15px; font-weight: 500; line-height: 24px; transition: color 260ms; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+/* On the information it is light, also in the Gallery of a light theme. */
+.work-information:not([data-leaving]) ~ .work-caption { color: var(--spread-heading); }
+.work-caption-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-caption svg { width: 14px; height: 14px; flex: none; stroke-width: 1.5; transition: transform 260ms cubic-bezier(.4, 0, .2, 1); }
+.work-caption[aria-expanded='true'] svg { transform: rotate(45deg); }
+.work-caption:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 6px; }
+
+/* The information beside the work reads like the text on the wall: one even,
+   dark surface that slides in; the text on it stays in place. */
+.work-information {
+  position: absolute; z-index: 3; inset: 0 auto 0 0; width: var(--work-panel-width); outline: none; color: var(--spread-body);
+}
+.work-information::before { animation: work-information-in 260ms cubic-bezier(.4, 0, .2, 1); }
+.work-information::before {
+  content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) 95%, var(--spread-heading));
+}
+.work-information-text {
+  animation: work-information-text 320ms 80ms cubic-bezier(.2, 0, .2, 1) backwards;
+  position: absolute; inset: 0 0 var(--work-controls-height); padding: 72px 48px 32px 24px; overflow: auto; overscroll-behavior: contain;
+  font-size: 15px; line-height: 1.6; scrollbar-width: none;
+}
+.work-information[data-leaving]::before { animation: work-information-out 260ms cubic-bezier(.4, 0, .2, 1) forwards; }
+.work-information[data-leaving] .work-information-text { animation: work-viewer-out 140ms ease forwards; }
+@keyframes work-information-in { from { transform: translate(var(--panel-from, -100%, 0)); } }
+@keyframes work-information-out { to { transform: translate(var(--panel-from, -100%, 0)); } }
+.work-information h2 { margin: 0; color: var(--spread-heading); font: inherit; font-size: 28px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.work-information-body { display: grid; gap: 28px; margin-top: 8px; max-width: 42ch; }
+@keyframes work-information-picture { 0%, 99% { visibility: hidden; } }
+@keyframes work-information-text { from { opacity: 0; } }
+.work-information p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.work-information-subtitle { color: var(--spread-muted); }
+.work-information-body > :not(.work-information-subtitle):first-child { margin-top: 20px; }
+/* A work on a scape: its picture and its name. */
+.work-information-body > details + details { margin-top: 16px; }
+.work-information-source { display: flex; align-items: center; gap: 16px; list-style: none; color: var(--spread-heading); }
+.work-information-source::-webkit-details-marker { display: none; }
+summary.work-information-source { cursor: pointer; }
+/* Painting a large picture this small takes a moment: only once the work has
+   stepped aside, or that movement stutters. */
+.work-information-source img { animation: work-information-picture 340ms; width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: 2px; }
+.work-information-source span { display: grid; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.work-information-source small { color: var(--spread-muted); font-size: 13px; font-weight: 400; }
+/* The shared metadata (EditorMetadataContent), set as running text: the maker,
+   the description, the traits on one grid, and the sources last. */
+.work-information .artwork-info {
+  --tactile-ink: var(--spread-body); --tactile-muted: var(--spread-muted); --tactile-edge: transparent;
+  display: grid; gap: 20px; font: inherit;
+}
+.work-information-source + .artwork-info { margin-top: 20px; }
+.work-information .artwork-info > :is(section, details) { padding: 0; border: 0; }
+.work-information .artwork-info h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.work-information .artwork-info-creators { order: -1; }
+.work-information .artwork-info-creators > :is(a, div) { gap: 12px; padding: 0; color: var(--spread-heading); }
+.work-information .artwork-info-creators i { width: 32px; height: 32px; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); }
+.work-information .artwork-info-creators :is(small, a > svg) { display: none; }
+.work-information .artwork-info-creators a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; }
+.work-information .artwork-info dl { gap: 6px; }
+.work-information .artwork-info dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.work-information .artwork-info :is(dt, dd small) { color: var(--spread-muted); font: inherit; }
+.work-information :is(.artwork-info-sources, .artwork-info-notice) { color: var(--spread-muted); font-size: 13px; }
+.work-information .artwork-info-notice button { padding: 0; border: 0; background: none; color: var(--spread-heading); font: inherit; text-decoration: underline; cursor: pointer; }
+.work-information .artwork-info-sources summary { font-weight: 400; }
+
+/* In the Gallery it covers the header too, from the top of the window: the header
+   lies above the room, so it gives way as the information slides. */
+@media (min-width: 701px) and (min-height: 501px), (min-width: 701px) and (pointer: fine) {
+  .composition-overview .work-information { position: fixed; }
+  .visitor-publication:has(.composition-overview .work-viewer) > .visitor-header {
+    clip-path: inset(0 0 -100vh); transition: clip-path 260ms cubic-bezier(.4, 0, .2, 1);
+  }
+  .visitor-publication:has(.composition-overview .work-information:not([data-leaving])) > .visitor-header { clip-path: inset(0 0 -100vh var(--work-panel-width)); }
+  /* A word the edge would cut in two goes as a whole. */
+  .visitor-publication:has(.composition-overview .work-viewer) > .visitor-header [inert] { opacity: 0; transition: opacity 120ms; }
+}
+
+/* While setting camera points the bottom of the frame is a workspace. */
+.camera-framing .work-controls-tools { gap: 14px; }
+/* The frame shows what a point keeps in view. */
+.camera-framing-frame {
+  position: absolute; z-index: 2; inset: 24px 24px calc(var(--work-controls-height) + 24px); pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
+}
+.camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
+.camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
+  min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
+  background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
+}
+.camera-framing button { cursor: pointer; }
+.camera-framing button:disabled { opacity: .5; cursor: default; }
+.camera-framing-actions button { display: inline-flex; align-items: center; }
+.camera-framing-actions input { width: 9em; }
+.camera-framing-settings label { display: inline-flex; align-items: center; gap: 6px; color: var(--spread-muted); font-size: 12px; }
+.camera-framing-settings input { width: 4.8em; padding-inline: 6px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.camera-framing :is(.camera-framing-settings > button, .camera-framing-actions button)[aria-pressed='true'] { background: var(--spread-heading); color: var(--work-ground); }
+.camera-framing-actions [role='alert'] { color: var(--spread-muted); font-size: 12px; }
+
+/* An upright phone: the information rises from the bottom, with the work above. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .work-controls:not(.camera-framing) { grid-template-columns: var(--work-caption-width) minmax(0, 1fr); }
+  .composition-explorer-stage[data-panel] .gallery-step { top: calc(25% - 32px); }
+  .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: 0; }
+  .work-information { inset: 50% 0 0; width: auto; --panel-from: 0, 100%; }
+  .work-information-text { padding: 24px 16px 24px; }
+  .work-information-body { max-width: none; }
+}
+/* On a phone two fingers and two taps zoom, so only the points and Info remain. */
+@media (max-width: 700px) {
+  .work-viewer { --work-caption-width: 42vw; }
+  .composition-camera-points .work-button { min-width: 36px; }
+  .work-caption { height: 44px; padding: 0 8px 0 16px; gap: 6px; bottom: env(safe-area-inset-bottom); }
+  .composition-overview .work-caption { bottom: 0; }
+  .work-information-text { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
+  .work-controls { height: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
+  .composition-explorer-viewport { bottom: calc(var(--work-controls-height) + env(safe-area-inset-bottom)); }
+  .composition-overview .composition-explorer-viewport { bottom: var(--work-controls-height); }
+  .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
+  .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
+  .work-button { min-width: 44px; height: 44px; }
+  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); right: 4px; width: 44px; height: 44px; }
+}
+/* One tap shows the work alone on the whole screen; another tap brings
+   everything back. Sideways a phone starts that way (useTaps). */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .composition-explorer-viewport[data-alone] { position: fixed; inset: 0; z-index: 95; }
+  .composition-overview .composition-explorer-viewport[data-alone] { background: var(--work-ground); }
+  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back) { visibility: hidden; }
+}
+/* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
+.canvas-joystick {
+  position: absolute; z-index: 2; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  pointer-events: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.canvas-joystick::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  background: rgb(255 255 255 / .42); transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
+/* The joystick of a living work: the whole corner answers the thumb, the ring
+   only shows where it is. It stays above the information button. */
+.artwork-joystick {
+  position: absolute; left: 0; bottom: var(--work-controls-height); z-index: 2; width: 152px; height: 152px;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.artwork-joystick::before, .artwork-joystick::after { content: ''; position: absolute; border-radius: 50%; }
+.artwork-joystick::before {
+  inset: 28px; background: rgb(0 0 0 / .25);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .32), 0 0 0 1px rgb(0 0 0 / .18);
+}
+.artwork-joystick::after {
+  inset: 56px; background: rgb(255 255 255 / .42);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+}
+@media (prefers-reduced-motion: reduce) { .work-viewer *, .visitor-publication > .visitor-header { animation: none !important; transition: none !important; } }

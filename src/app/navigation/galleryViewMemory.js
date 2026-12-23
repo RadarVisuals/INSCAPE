@@ -6,7 +6,6 @@ export function readGalleryView(address) {
     return {
       ...(['grid', 'work'].includes(value.layout) && { layout: value.layout }),
       ...([1, 2, 3].includes(value.cardSize) && { cardSize: value.cardSize }),
-      ...(Number.isInteger(value.viewportSize) && value.viewportSize >= 0 && value.viewportSize <= 100 && { viewportSize: value.viewportSize }),
       ...(typeof value.selectedId === 'string' && { selectedId: value.selectedId }),
     };
   } catch { return {}; }

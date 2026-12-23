@@ -13,9 +13,8 @@ import { textAppearance, textWindowStyle } from '../text/domain/article.js';
 import ShapeSurface from '../shape/ShapeSurface.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import { visibleFramePart } from '../../artwork/mediaRectangle.js';
-import { compositionPaintLayout, projectCompositionLayout } from './compositionPaintLayout.js';
-import { CompositionImage } from './CompositionImage.jsx';
-import ArtworkEntry, { ArtworkEntryContext } from './ArtworkEntry.jsx';
+import { compositionPaintLayout, projectCompositionLayout, solidShape } from './compositionPaintLayout.js';
+import { CompositionImage, OpenArtwork } from './CompositionImage.jsx';
 import { compositionModuleWindow, compositionResponsiveLayout, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { editorCellClip, compositionMemberAnchor } from './editorCellGeometry.js';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -23,6 +22,8 @@ import CompositionTextPreview from './CompositionTextPreview.jsx';
 import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
+import { canvasColor, themeCanvasColor } from './scapeColors.js';
+import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import CellCaption from './CellCaption.jsx';
 import PageTexture from './PageTexture.jsx';
 import './compositionDocument.css';
@@ -38,6 +39,10 @@ const scaledRect = (rect, factor) => ({ ...rect, left: rect.left * factor, top: 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 
+// The grain that lies over what a cell shows; an opened work keeps it.
+const grainOver = (composition, cell) => cell && cell.grainOverContent !== false
+  && composition.shapes.find(shape => shape.id === cell.id)?.grain || 0;
+
 const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, canvasWidth, canvasHeight, composition, reportOverflow, paintScale = 1 }) {
   if (!item) return null;
   if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
@@ -45,13 +50,13 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
   if (id.startsWith('image:')) {
     const anchor = compositionMemberAnchor(cell, [id]);
     const visible = cell ? undefined : visibleFramePart(rect, { left: 0, top: 0, width: canvasWidth, height: canvasHeight });
-    return <CompositionImage record={item} visible={visible} alignment={anchor?.members.length === 1 ? anchor : undefined} />;
+    return <CompositionImage record={item} visible={visible} alignment={anchor?.members.length === 1 ? anchor : undefined}
+      grain={grainOver(composition, cell)} />;
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
   const excerpt = Boolean(cell);
   return <>
-    {appearance.edges?.grain > 0 && <span aria-hidden="true" className="module-surface-grain" />}
     {appearance.frame && <span aria-hidden="true" className="module-surface-outline" style={{ boxShadow: `inset 0 0 0 1px ${appearance.color}` }} />}
     {excerpt ? <CompositionTextPreview article={article} id={id} singleLine={cell.singleLine} onOverflow={reportOverflow}
       clipBounds={cell.clipContent === false ? undefined : { left: cell.frame.left - rect.left, top: cell.frame.top - rect.top,
@@ -65,11 +70,12 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
+  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
-  // The work a visitor has entered, shown full screen over the page.
-  const [entered, setEntered] = useState(null);
+  const { mode } = useInterfaceTheme();
+  // What tiles without a colour of their own show, and their words are read on.
+  const ground = canvasColor(composition) || themeCanvasColor(mode);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });
   const measureOrigin = useCallback(() => {
     // A preview puts its canvas on a whole screen pixel itself. Measured while it
@@ -119,7 +125,11 @@ export default function CompositionDocumentCanvas({
   const worldCells = useMemo(() => new Map(world?.cells.map(cell => [cell.id, cell]) || []), [world]);
   const projected = useMemo(() => projectCompositionLayout(world, paintScale), [world, paintScale]);
   useLayoutEffect(measureOrigin, [projected, measureOrigin]);
-  const layout = useMemo(() => compositionPaintLayout(projected, globalThis.devicePixelRatio || 1, origin), [projected, origin]);
+  const touchingShapes = useMemo(() => {
+    const cells = new Set(composition.cells.map(cell => cell.id));
+    return composition.shapes.filter(shape => !cells.has(shape.id) && solidShape(shape)).map(shape => shape.id);
+  }, [composition.cells, composition.shapes]);
+  const layout = useMemo(() => compositionPaintLayout(projected, globalThis.devicePixelRatio || 1, origin, touchingShapes), [projected, origin, touchingShapes]);
   const innerLines = visibleCompositionInnerLines(composition.innerLines);
   const order = useMemo(() => layerIds(composition.artworkLayers), [composition.artworkLayers]);
   const layerOrder = useMemo(() => new Map(order.map((id, index) => [id, index])), [order]);
@@ -167,10 +177,10 @@ export default function CompositionDocumentCanvas({
     const local = parent ? { ...rect, left: rect.left - parent.left, top: rect.top - parent.top } : rect;
     const localText = text && paintScale !== 1;
     // On a screen with a fractional density, CSS layout rounds an edge just off its
-    // pixel. A free image lays out in whole screen pixels instead, as in the
-    // Studio, so two that touch show no line between them.
+    // pixel. A free image or shape lays out in whole screen pixels instead, as in
+    // the Studio, so two that touch show no line between them.
     const density = globalThis.devicePixelRatio || 1;
-    const onPixels = !parent && id.startsWith('image:') && !Number.isInteger(density);
+    const onPixels = !parent && !text && !Number.isInteger(density);
     const contentRect = localText ? scaledRect(sourceRect, textFit) : onPixels ? scaledRect(rect, density) : rect;
     const worldCell = worldCells.get(cell?.id);
     const textCell = worldCell && { ...worldCell, frame: scaledRect(worldCell.frame, textFit) };
@@ -183,21 +193,21 @@ export default function CompositionDocumentCanvas({
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
-          transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})` }),
+          transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})`, '--device-pixel': '1px' }),
         ...(seam && { '--seam-scale': `${seam.width ? 1 + 1 / rect.width : 1} ${seam.height ? 1 + 1 / rect.height : 1}` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
-        clipPath: clip }}><LayerContent paintScale={paintScale}
+        clipPath: clip }}><LayerContent paintScale={onPixels ? paintScale * density : paintScale}
           id={id} item={record(id)} cell={localText ? textCell : cell} rect={contentRect}
           canvasWidth={layout.width * (onPixels ? density : 1)} canvasHeight={layout.height * (onPixels ? density : 1)}
           composition={composition} reportOverflow={reportOverflow} /></div>;
   };
-  return <ArtworkEntryContext.Provider value={interactive ? setEntered : null}>
+  return <OpenArtwork.Provider value={onOpenArtwork}>
   <div className="composition-document-viewport" ref={host} style={width ? { width } : undefined}>
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
-        background: composition.bentoColor || composition.backgroundColor || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
+        background: canvasColor(composition) || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
       {layout && layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);
@@ -255,7 +265,7 @@ export default function CompositionDocumentCanvas({
                 <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale, height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
                   <Suspense fallback={null}><CompositionProfileCard address={profileAddress}
                     identityPresentation={composition.identityPresentation} font={composition.font}
-                    ink={profileTileInk(record(cell.id), composition.bentoColor || composition.backgroundColor)} interactive={interactive}
+                    ink={profileTileInk(record(cell.id), ground)} interactive={interactive}
                     tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                     overPicture={ids.some(id => id.startsWith('image:'))} /></Suspense></div></div>}
               {cell.strips && <div className="composition-document-cell-profile">
@@ -266,7 +276,7 @@ export default function CompositionDocumentCanvas({
                 <div className="composition-document-profile-scale" style={{ width: frame.width / profileScale,
                   height: frame.height / profileScale, transform: `scale(${profileScale})` }}>
                   <NftDetailsCard asset={describedWork(cell)} font={composition.font}
-                    ink={profileTileInk(record(cell.id), composition.bentoColor || composition.backgroundColor)} /></div></div>}
+                    ink={profileTileInk(record(cell.id), ground)} /></div></div>}
             </section>
             {ids.map(id => paintLayer(id, cell, moving ? slides.get(id) : null, slides.get(id) !== active))}
             {cell.slides && <>
@@ -274,14 +284,14 @@ export default function CompositionDocumentCanvas({
                 style={{ zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
               <span className="composition-slide-status" aria-live="polite">Slide {active + 1} of {slideCount(cell)}</span>
             </>}
-            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={composition.bentoColor || composition.backgroundColor}
+            <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={ground}
               font={composition.font} size={Math.max(11, 14 * paintScale)}
               style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
             <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
               aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
-            {scape && onOpenSource && <ScapeTileButton link={scape} onOpen={onOpenSource}
+            {scape && onOpenSource && <ScapeTileButton link={scape} onOpen={(source, button) => onOpenSource(source, button, grainOver(composition, cell))}
               style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
               style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
@@ -295,12 +305,11 @@ export default function CompositionDocumentCanvas({
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}
-      {/* The scape's grain over its page; the Profile page lays it over the whole screen instead. */}
+      {/* The scape's own grain over its page. */}
       <PageTexture texture={composition.texture} zIndex={order.length + 4} />
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}
         cell={reading.cell} surface={record(reading.cell.id)} onClose={() => setReading(null)} />}
     </section>
-    {entered && <ArtworkEntry entry={entered} onClose={() => setEntered(null)} />}
   </div>
-  </ArtworkEntryContext.Provider>;
+  </OpenArtwork.Provider>;
 }

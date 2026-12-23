@@ -18,7 +18,8 @@ import { addImageModule } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
-import { canvasColor, surroundColor, themeCanvasColor } from './scapeColors.js';
+import { canvasColor, themeCanvasColor } from './scapeColors.js';
+import { isProfilePage, profilePageLines } from './profilePage.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -485,7 +486,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const addText = cellId => perform(() => {
     flush(); const r = compositionModuleWindow(store.getComposition(), cellId);
     const id = addTextModule(cellStore(cellId), view.profileAddress, { frame: r, cellId },
-      compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode));
+      compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode, store.getCompositionId()));
     context.enterCell(cellId); view.selectArtwork(id);
   });
   // A new empty column or row grows the Grid; the other cells keep their size.
@@ -529,8 +530,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   [canvas, cells, imageModules, bento, transforms]);
   // The scapes on this page, as they are in Studio now.
   const placedIds = placedScapes(composition).join();
-  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress,
-    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, view.profileAddress, placedIds]);
+  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress, loading: context.published.status === 'loading',
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, context.published, view.profileAddress, placedIds]);
   // A scape picked in the cell's Library is the pick; the picker is done.
   const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
   useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
@@ -582,11 +583,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
-  const bentoGround = canvasColor(colors) || themeCanvasColor(mode);
-  const surroundInk = pageInk(surroundColor(colors, store.getCompositionId()) || themeCanvasColor(mode));
+  const profilePage = isProfilePage(store.getCompositionId());
+  const bentoGround = !profilePage && canvasColor(colors) || themeCanvasColor(mode);
+  const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
-    <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
-      className="page-texture-editor" />
+    {!profilePage && <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
+      className="page-texture-editor" />}
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">
         {context.cells.filter(cell => !view.editorHiddenIds.includes(cell.id) && composition.canvas.shapes?.find(item => item.id === cell.id)?.open).map(cell => {
@@ -603,7 +605,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           const inset = { left: left - cover.left, top: top - cover.top };
           const scape = cellScape(composition, cell);
           return <Fragment key={cell.id}>
-            {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+            {cell.tile && <div className="composition-bento-profile-card" data-cell-id={cell.id} style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               {/* Laid out at the tile's own size and scaled to the zoom, so zooming
                   never changes what the tile shows. */}
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
@@ -650,7 +652,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <div ref={lineLayer} className="composition-camera-follow">
         <CompositionInnerLines frames={lineFrames} gap={preview.current?.next.bento?.gap ?? settings.gap}
-          appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
+          appearance={profilePage ? profilePageLines(context.paintedInnerLines, mode) : context.paintedInnerLines} bounds={area} style={project(area)} />
       </div>
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools

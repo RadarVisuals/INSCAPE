@@ -1,10 +1,14 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
-import { ArtworkEntryContext } from './ArtworkEntry.jsx';
-import { pressTravelled } from './artworkEntryStage.js';
-import ImageArtwork from '../image/ImageArtwork.jsx';
+import { overlap } from '../../gallery/workPlaces.js';
+import { pressTravelled } from '../../canvas/press.js';
+import ImageArtwork, { paintedArtworkMedia, placedArtwork } from '../image/ImageArtwork.jsx';
 import '../image/imageModule.css';
 import './composition.css';
+import './compositionImage.css';
+
+// On a visitor's page a work can be opened in the viewer (CompositionSources).
+export const OpenArtwork = createContext(null);
 
 function useBounds(ref) {
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -47,20 +51,28 @@ function useWakeRelease(live, node, release) {
   }, [live, node, release]);
 }
 
-const cellBox = node => {
-  const box = node.getBoundingClientRect();
-  return { left: box.left, top: box.top, width: box.width, height: box.height };
-};
+// What its cell shows of a work, on the screen: the whole work (`media`), the
+// `frame` that shows, and that frame's corners.
+function screenPlace(node, { width, height }, visible, fitted) {
+  const box = node.getBoundingClientRect(), scale = { x: box.width / width, y: box.height / height };
+  const onScreen = rect => ({ left: box.left + rect.left * scale.x, top: box.top + rect.top * scale.y,
+    width: rect.width * scale.x, height: rect.height * scale.y });
+  const whole = onScreen(visible || { left: 0, top: 0, width, height }), media = onScreen(fitted);
+  const clipped = node.closest('.composition-document-layer')?.style.clipPath;
+  const cell = clipped && node.closest('.composition-cell-group')?.querySelector(':scope > .composition-document-cell');
+  if (!cell) return { media, frame: whole, radius: 0 };
+  return { media, frame: overlap(whole, cell.getBoundingClientRect()), radius: parseFloat(getComputedStyle(cell).borderTopLeftRadius) || 0 };
+}
 
 // `visible` is the part of a free image that the canvas does not cut off.
-export function CompositionImage({ record, alignment, visible, onRecoverFocus, decorative = false }) {
+export function CompositionImage({ record, alignment, visible, grain, onRecoverFocus, decorative = false }) {
   const node = useRef(null), size = useBounds(node), [recoveryHost, setRecoveryHost] = useState(null);
   const artwork = record?.artwork;
   // On a visitor's page a work can be entered. A click on a live SVG wakes
   // it in its own cell: the pointer, wheel and keys then go to the work
   // itself, right there in the bento, and the corner button takes it full
   // screen. Any other work opens full screen at once.
-  const enter = useContext(ArtworkEntryContext);
+  const enter = useContext(OpenArtwork);
   const enterable = Boolean(enter && artwork?.asset && !decorative);
   const [live, setLive] = useState(false);
   const press = useRef(null);
@@ -68,7 +80,12 @@ export function CompositionImage({ record, alignment, visible, onRecoverFocus, d
   useWakeRelease(live, node, release);
   const open = () => {
     setLive(false);
-    enter({ artwork, from: cellBox(node.current) });
+    const media = paintedArtworkMedia(artwork), living = Boolean(node.current.querySelector('[data-interactive-svg]'));
+    const place = () => {
+      const box = getComputedStyle(node.current), frame = { left: 0, top: 0, width: parseFloat(box.width), height: parseFloat(box.height) };
+      return screenPlace(node.current, frame, visible, placedArtwork(artwork, media, frame, artwork.crop, alignment).fitted);
+    };
+    enter({ artwork, media, live: living, node: node.current, place, grain });
   };
   const click = event => {
     const travelled = pressTravelled(press.current, { x: event.clientX, y: event.clientY });

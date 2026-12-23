@@ -9,14 +9,15 @@ import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { useEditorCells } from './EditorCellsContext.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
-import { canvasColor, isProfilePage, themeCanvasColor } from './scapeColors.js';
+import { canvasColor, themeCanvasColor } from './scapeColors.js';
+import { innerLineColor, isProfilePage } from './profilePage.js';
 import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
 
-// A small picture of a ready-made start: its page colour and its tiles.
-function StarterSketch({ starter }) {
+// A small picture of a ready-made start: its canvas colour and its tiles.
+function StarterSketch({ starter, profilePage }) {
   const { rectangles } = starterLayout(starter);
   return <svg aria-hidden="true" viewBox={`0 0 ${starter.width} ${starter.height}`}>
-    <rect width={starter.width} height={starter.height} fill={starter.page.backgroundColor} />
+    <rect width={starter.width} height={starter.height} fill={profilePage ? 'none' : starter.page.backgroundColor} />
     {rectangles.map((r, index) => {
       const [, , , , role, , color] = starter.cells[index];
       const fill = role === 'card' ? '#8a8a8a' : role === 'empty' ? 'none' : color;
@@ -122,7 +123,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 // The scape itself: what the Inspector shows when nothing is selected. Size,
 // the grid when there is one, the page around it, and the templates.
 export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview, light }) {
-  const element = useRef(null);
+  const element = useRef(null), { store } = useEditorCells();
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
   // Clicking the Grid name asks for the light, also while this panel is already
   // open. Taking the request here keeps a later reopening quiet.
@@ -137,7 +138,7 @@ export default function ScapeSettings({ composition, run, applyStarter, blocked,
   });
   return <div ref={element} className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    <Templates {...{ composition, blocked, applyStarter }} />
+    <Templates {...{ composition, blocked, applyStarter }} profilePage={isProfilePage(store.getCompositionId())} />
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
@@ -152,7 +153,7 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
   const colorPatch = (key, patch) => ({ ...('color' in patch ? { [key]: patch.color } : {}),
     ...('opacity' in patch ? { frameOpacity: patch.opacity } : {}) });
   const showInnerLines = visible => {
-    const { hidden: _hidden, ...outline } = settings.innerLines ?? { width: 1, color: mode === 'light' ? '#171717' : '#ebece7', opacity: 1 };
+    const { hidden: _hidden, ...outline } = settings.innerLines ?? { width: 1, color: innerLineColor(mode), opacity: 1 };
     change({ innerLines: visible ? outline : { ...outline, hidden: true } });
   };
   const preview = (key, value) => {
@@ -213,49 +214,33 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
       {error && <p role="alert">{error}</p>}
   </>;
 }
-// The maker's own page. The Profile page has a colour around its canvas and one for
-// the canvas itself (the page colour until it is given its own). Any other scape is
-// only its canvas, so it has one colour. Both choose the font of headings.
+// The maker's own canvas: its colour, its grain and the font of its headings.
+// The Profile page has only the font: Inscape's background and grain show there.
 function PageStyle({ settings, change, blocked }) {
   const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
-  const profilePage = isProfilePage(store.getCompositionId()), label = profilePage ? 'Page color' : 'Canvas color';
-  const chosen = profilePage ? settings.backgroundColor : canvasColor(settings);
-  const color = chosen || themeCanvasColor(mode);
-  // One colour leaves no separate page colour behind.
-  const paint = backgroundColor => profilePage ? { backgroundColor } : { backgroundColor, bentoColor: null };
-  const hex = color.slice(1).toUpperCase();
+  const profilePage = isProfilePage(store.getCompositionId());
+  const chosen = canvasColor(settings), color = chosen || themeCanvasColor(mode), hex = color.slice(1).toUpperCase();
+  const paint = backgroundColor => ({ backgroundColor, bentoColor: null });
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
     onPreview: patch => previewAppearance(patch?.color ? paint(patch.color) : null),
     onChange: patch => { if (patch.color) change(paint(patch.color)); } };
-  const gridColor = settings.bentoColor || color, gridHex = gridColor.slice(1).toUpperCase();
-  const gridControls = { color: gridColor, disabled: blocked, scopeKey: 'composition:bentoColor', getVersion: store.getGeneration,
-    onPreview: patch => previewAppearance(patch?.color ? { bentoColor: patch.color } : null),
-    onChange: patch => { if (patch.color) change({ bentoColor: patch.color }); } };
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    <FieldRow label={label}>
-      <EditorToolbarPopover label={`${label} ${hex}`} className="composition-bento-color" disabled={blocked}
+    {!profilePage && <FieldRow label="Canvas color">
+      <EditorToolbarPopover label={`Canvas color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
-        <strong>{label}</strong><CommittedColourControls {...controls} variant="inspector" />
+        <strong>Canvas color</strong><CommittedColourControls {...controls} variant="inspector" />
         {chosen && <Control onClick={() => change(paint(null))}>Use theme color</Control>}
       </EditorToolbarPopover>
-    </FieldRow>
-    {profilePage && <FieldRow label="Canvas color">
-      <EditorToolbarPopover label={`Canvas color ${settings.bentoColor ? gridHex : 'same as page'}`} className="composition-bento-color" disabled={blocked}
-        trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: gridColor }} aria-hidden="true" />
-          <span>{settings.bentoColor ? gridHex : 'Same as page'}</span></>}>
-        <strong>Canvas color</strong><CommittedColourControls {...gridControls} variant="inspector" />
-        {settings.bentoColor && <Control onClick={() => change({ bentoColor: null })}>Same as page</Control>}
-      </EditorToolbarPopover>
     </FieldRow>}
-    <FieldRow label="Texture">
+    {!profilePage && <FieldRow label="Texture">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
         value={settings.texture?.kind || ''} options={textures}
         onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
-    </FieldRow>
-    {settings.texture && <FieldRow label="Strength">
+    </FieldRow>}
+    {!profilePage && settings.texture && <FieldRow label="Strength">
       <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
         key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
         onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
@@ -268,7 +253,7 @@ function PageStyle({ settings, change, blocked }) {
   </fieldset>;
 }
 // Templates replace the layout. The works already placed move along.
-function Templates({ composition, blocked, applyStarter }) {
+function Templates({ composition, profilePage, blocked, applyStarter }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
   const starter = COMPOSITION_STARTERS.find(item => item.id === starterId);
   return <form onSubmit={event => {
@@ -280,9 +265,9 @@ function Templates({ composition, blocked, applyStarter }) {
       <div className="composition-bento-starters">{COMPOSITION_STARTERS.map(item => <button key={item.id} type="button"
         className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
-        <StarterSketch starter={item} /><span>{item.label}</span></button>)}</div>
+        <StarterSketch starter={item} profilePage={profilePage} /><span>{item.label}</span></button>)}</div>
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout; your works move along.' : ''} Your page color and font change with it.</p>}
+        ? 'It replaces the current layout; your works move along.' : ''} Your {profilePage ? 'font changes' : 'canvas color and font change'} with it.</p>}
       {error && <p role="alert">{error}</p>}
       {starter && <Control type="submit" data-primary>Use {starter.label}</Control>}
     </fieldset>

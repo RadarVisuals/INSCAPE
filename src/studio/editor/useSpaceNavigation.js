@@ -3,6 +3,7 @@ import { PageTransition } from '../../app/navigation/pageTransition.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import useSpacePan, { isSpaceHandSurface } from '../../canvas/useSpacePan.js';
 import { zoomSpaceCamera } from '../../canvas/spaceViewScale.js';
+import { wheelEase } from '../../canvas/wheelInput.js';
 import useSpaceCameraMotion from './useSpaceCameraMotion.js';
 import { restoreSpaceCamera, cameraPointCamera, spaceNavigationViewport } from '../../canvas/spaceNavigation.js';
 
@@ -45,7 +46,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
   const measuredViewport = useRef(null);
   const captureCheck = useRef(null);
   const hasCapturedPointer = useCallback(() => captureCheck.current?.() || false, []);
-  const { start: travel, stop: stopTravel, moving, beginPan, panTo: previewPan, releasePan } = useSpaceCameraMotion(camera, hostRef, entries);
+  const { start: travel, stop: stopTravel, moving, beginPan, panTo: previewPan, releasePan, zoomBy, panBy, stopWheel } = useSpaceCameraMotion(camera, hostRef, entries);
   const getOffset = useCallback(() => getCamera().offset, [getCamera]);
   const panTo = useCallback(next => { stopTravel(); updateCamera({ ...getCamera(), offset: next }); }, [stopTravel, updateCamera, getCamera]);
   const beforePan = useCallback(() => { interaction.current.cancelEditing(); beginPan(); }, [beginPan]);
@@ -103,7 +104,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     releasePan(null);
   }, [previewPan, releasePan]);
   useEffect(() => () => endNavigator(true), [endNavigator]);
-  useEffect(() => { if (disabled || locked) endNavigator(true); }, [disabled, locked, endNavigator]);
+  useEffect(() => { if (disabled || locked) { stopWheel(); endNavigator(true); } }, [disabled, locked, stopWheel, endNavigator]);
   const captureView = useCallback(() => {
     const host = hostRef.current, viewport = readViewport();
     if (!host || !viewport || moving || locked || interaction.current.isEditing() || isPanning()) return null;
@@ -332,17 +333,15 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
         const dy = event.shiftKey ? 0 : event.deltaY * unitY;
         if (!dx && !dy || hasNativeWheelScroll(event.target, host, dx, dy)) return;
         event.preventDefault(); event.stopPropagation();
-        if (!interaction.current.isEditing() && !isPanning() && !pointerHeld) {
-          const current = getCamera().offset;
-          panTo({ x: current.x - dx, y: current.y - dy });
-        }
+        if (!interaction.current.isEditing() && !isPanning() && !pointerHeld) panBy({ x: -dx, y: -dy }, wheelEase(dy || dx, event));
         return;
       }
       if (!event.ctrlKey || !event.deltaY || event.target.closest?.('[data-immersive]')) return;
       event.preventDefault(); event.stopPropagation();
-      if (interaction.current.isEditing() || pointerHeld) return;
+      if (interaction.current.isEditing() || isPanning() || pointerHeld) return;
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1);
-      zoom({ x: event.clientX, y: event.clientY }, Math.exp(-Math.max(-120, Math.min(120, delta)) * .003));
+      const rect = host.getBoundingClientRect();
+      zoomBy(Math.exp(-Math.max(-120, Math.min(120, delta)) * .003), { x: event.clientX - rect.left, y: event.clientY - rect.top }, wheelEase(delta, event));
     };
     const key = event => {
       if (event.target.closest?.("[data-space-navigator]") && !((event.ctrlKey || event.metaKey) && event.key === "0")) return;
@@ -387,7 +386,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
       host.removeEventListener('wheel', wheel, true);
       host.removeEventListener('keydown', key, true);
     };
-  }, [hostRef, disabled, locked, hand, getCamera, isPanning, hasCapturedPointer, releaseAbandonedPan, panTo, zoom, resetZoom, stopTravel, endNavigator]);
+  }, [hostRef, disabled, locked, hand, getCamera, isPanning, hasCapturedPointer, releaseAbandonedPan, panBy, zoomBy, resetZoom, stopTravel, endNavigator]);
 
   return { cancelInteraction, navigationViewport, beginNavigator, moveNavigator, endNavigator, navigatorZoom, navigatorHome, offset, locked, getCamera, isPanning, hasCapturedPointer, resetView, resetZoom, moving, hand, toggleHand,
     captureView, focusDestination, goBack, canGoBack: history.length > 0, stopTravel };

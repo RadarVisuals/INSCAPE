@@ -8,7 +8,7 @@ export function createSpaceCameraSurfaceMotion(host, entries, rasterCamera, { or
   const planeCount = planes.size;
   // Ordinary camera translation is shared by all content in a registered plane.
   // Inspection removes the clipping box; group morphs have independent endpoints.
-  const shared = !origins && !destinations && (kind === 'pan' || kind === 'coast')
+  const shared = !origins && !destinations && (kind === 'pan' || kind === 'coast' || kind === 'wheel' && !end)
     ? [...planes].filter(node => node?.isConnected && host.contains(node)
       && getComputedStyle(node.parentElement).display !== 'contents'
       && !node.querySelector('[data-space-camera-decoration], [data-space-pan]:not([data-space-view-id])')) : [];

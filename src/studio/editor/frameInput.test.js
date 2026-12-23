@@ -10,7 +10,7 @@ function fixture() {
     onChange: change => changes.push(change), onFinish: () => { finished++; } };
   const stop = listenToFrame(host, () => frame, {
     addEventListener: (type, listener) => { listeners[type] = listener; },
-    removeEventListener: type => { delete listeners[type]; } });
+    removeEventListener: type => { delete listeners[type]; } }, apply => ({ push: apply, stop: () => {} }));
   const send = (type, event) => {
     const seen = { prevented: false, stopped: false };
     listeners[type]({ type, target: host, stopPropagation: () => {}, preventDefault: () => { seen.prevented = true; }, stopImmediatePropagation: () => { seen.stopped = true; }, ...event });

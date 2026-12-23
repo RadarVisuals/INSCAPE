@@ -1,104 +1,89 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import CompositionOverviewPreview from './CompositionOverviewPreview.jsx';
+import { CANVAS_GROUND } from './workPlaces.js';
+import { journeyClips, journeyFrames } from './journeyFrames.js';
 
-const bareMount = { backgroundColor: 'transparent', clipPath: 'inset(0px round 0px)' };
-const flightSamples = 24;
+export const JOURNEY_MS = 340;
+// How many frames a place may take to settle before the work simply appears.
+const PATIENCE = 120;
 
-// cubic-bezier(.4, 0, .2, 1), solved for x so the samples follow the curve.
-function easeOut(time) {
-  const curve = (t, a, b) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  let low = 0, high = 1;
-  for (let step = 0; step < 20; step++) { const middle = (low + high) / 2; if (curve(middle, .4, .2) < time) low = middle; else high = middle; }
-  return curve((low + high) / 2, 0, 1);
+// The grain of the work's tile stays on the work from its first to its last
+// frame. It hands over between two still layers with the same grain in the same
+// place: one cut to the work, one over the whole viewer (`grains`, in that
+// order). What one gives up the other takes on, so together they stay even.
+function playGrain([upon, around], { from, to }, homeward) {
+  if (!upon) return [];
+  const options = { duration: JOURNEY_MS, fill: 'both' }, full = upon.style.opacity;
+  const swap = { ...options, easing: 'ease', direction: homeward ? 'reverse' : 'normal' };
+  return [upon.animate(journeyClips({ from, to, bounds: upon.getBoundingClientRect() }), options),
+    upon.animate({ opacity: [full, 0] }, swap), around.animate({ opacity: [0, full] }, swap)];
 }
 
-// The public Gallery flies one measured artwork between its grid and work layouts.
-export default function CanvasJourney({ journey, hostRef, surface, duration = 650, resolveTarget, onComplete }) {
+function play(node, canvas, { from, to, rest, base }, grainMoves, finish) {
+  const options = { duration: JOURNEY_MS, fill: 'both' }, linear = { ...options, easing: 'linear' };
+  const { frames, paints, corners } = journeyFrames({ from, to, rest, base });
+  // Safari can paint a frame before or after a compositor animation without
+  // applying it. Underneath, the flight therefore always shows the pose of the
+  // current end: the tile when it starts, the destination once it lands.
+  const pose = index => { node.style.transform = frames.at(index).transform; canvas.style.transform = paints.at(index).transform; };
+  node.style.transformOrigin = canvas.style.transformOrigin = '0 0';
+  pose(0);
+  const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
+  if (from.radius || to.radius) animations.push(node.animate(corners, linear));
+  const ground = from.ground && to.ground && from.ground !== to.ground && canvas.querySelector(CANVAS_GROUND);
+  if (ground) animations.push(ground.animate([{ backgroundColor: from.ground, easing: 'cubic-bezier(.4,0,.2,1)' }, { backgroundColor: to.ground }], options));
+  animations.push(...grainMoves);
+  let current = true;
+  const land = () => { if (current) { current = false; pose(-1); finish(); } };
+  Promise.all(animations.map(animation => animation.finished)).then(land, () => {});
+  addEventListener('resize', land);
+  return () => {
+    current = false;
+    removeEventListener('resize', land);
+    animations.forEach(animation => animation.cancel());
+    // A living work is moved itself, and stays.
+    node.style.transform = canvas.style.transform = '';
+  };
+}
+
+// Flies a work between the place it came from and the viewer. A copy travels,
+// painted from `source`; a living work (`live` gives its frame) travels itself.
+// `resolve` gives both places, null while one is not settled, or false when
+// there is no place to go.
+export default function CanvasJourney({ source, live, resolve, grains, homeward = false, onDepart, onLand }) {
   const [plan, setPlan] = useState(null);
   // Once the copy has landed it is never painted again at its starting place.
   // Safari can render a frame between the end of the motion and the parent
   // removing this copy; that frame used to flash the small tile.
   const [landed, setLanded] = useState(false);
-  const latest = useRef(null); latest.current = { onComplete, resolveTarget };
+  const surface = useRef(null);
+  const latest = useRef(null); latest.current = { live, resolve, grains, homeward, onDepart, onLand };
   useLayoutEffect(() => {
-    setPlan(null);
-    setLanded(false);
-    if (!journey) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { latest.current.onComplete(); return; }
     let frame = 0, attempts = 0;
     const prepare = () => {
-      const source = journey.source;
-      const target = latest.current.resolveTarget(source);
-      if (!target && attempts++ < 120) { frame = requestAnimationFrame(prepare); return; }
-      if (!target) { latest.current.onComplete(); return; }
-      setPlan({ from: source, to: target, scale: Math.max(source.paint.scale, target.paint.scale) });
+      const places = latest.current.resolve();
+      if (places) setPlan({ ...places, scale: Math.max(places.from.paint.scale, places.to.paint.scale) });
+      else if (places === false || ++attempts > PATIENCE) latest.current.onLand(false);
+      else frame = requestAnimationFrame(prepare);
     };
     prepare();
     return () => cancelAnimationFrame(frame);
-  }, [journey]);
+  }, []);
   useLayoutEffect(() => {
-    if (!plan) return;
-    const node = surface.current, canvas = node.querySelector('.composition-overview-canvas');
-    const baseScale = parseFloat(canvas.style.width) / journey.source.model.area.width;
-    const options = { duration, fill: 'both' };
-    const ease = 'cubic-bezier(.4,0,.2,1)';
-    const move = project => [{ ...project(plan.from), easing: ease }, project(plan.to)];
-    // The flight rests at its destination and only transforms move it, so the
-    // compositor paints every frame without layout. The frame scales unevenly
-    // when its shape changes; the artwork carries the inverse scale, so it stays
-    // in proportion. Both follow the same dense samples and so cannot drift.
-    const rest = plan.to.frame, left = canvas.offsetLeft, top = canvas.offsetTop;
-    const frames = [], paints = [];
-    for (let index = 0; index <= flightSamples; index++) {
-      const offset = index / flightSamples, amount = easeOut(offset), mix = (a, b) => a + (b - a) * amount;
-      const width = mix(plan.from.frame.width, rest.width), height = mix(plan.from.frame.height, rest.height);
-      const x = width / rest.width, y = height / rest.height, scale = mix(plan.from.paint.scale, plan.to.paint.scale) / baseScale;
-      frames.push({ offset, transform: `translate(${mix(plan.from.frame.left, rest.left) - rest.left}px, ${mix(plan.from.frame.top, rest.top) - rest.top}px) scale(${x}, ${y})` });
-      paints.push({ offset, transform: `translate(${mix(plan.from.paint.left, plan.to.paint.left) / x - left}px, ${mix(plan.from.paint.top, plan.to.paint.top) / y - top}px) scale(${scale / x}, ${scale / y})` });
-    }
-    // Safari can paint a frame before or after a compositor animation without
-    // applying it. Underneath, the flight therefore always shows the pose of the
-    // current end: the tile when it starts, the destination once it lands.
-    const pose = index => { node.style.transform = frames[index].transform; canvas.style.transform = paints[index].transform; };
-    pose(0);
-    const linear = { ...options, easing: 'linear' };
-    const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
-    const surfaceStyle = value => ({ backgroundColor: value.background });
-    if (surfaceStyle(plan.from).backgroundColor !== surfaceStyle(plan.to).backgroundColor) animations.push(node.animate(move(surfaceStyle), options));
-    const mount = value => value.mount || bareMount;
-    if (JSON.stringify(mount(plan.from)) !== JSON.stringify(mount(plan.to))) animations.push(canvas.parentElement.animate(move(mount), options));
-    // The other tiles are simply there; only the viewer's controls fade in.
-    if (journey.direction === 'work') {
-      const selector = '.visitor-work-controls, .gallery-step';
-      for (const control of hostRef.current?.querySelectorAll(selector) || []) {
-        animations.push(control.animate([{ opacity: 0, easing: 'ease-in-out' }, { opacity: 1 }], options));
-      }
-    }
-    let current = true;
-    const finish = () => {
-      if (!current) return;
-      current = false;
-      pose(flightSamples);
-      setLanded(true);
-      setPlan(null);
-      latest.current.onComplete();
-      if (document.activeElement === document.body) hostRef.current?.focus({ preventScroll: true });
-    };
-    Promise.all(animations.map(animation => animation.finished)).then(finish, () => {});
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    preference.addEventListener('change', finish);
-    addEventListener('resize', finish);
-    return () => { current = false; animations.forEach(animation => animation.cancel()); removeEventListener('resize', finish); preference.removeEventListener('change', finish); };
-  }, [plan, journey, hostRef, surface, duration]);
-  if (!journey || landed) return null;
-  const source = journey.source, { model, name } = source;
-  const scale = plan?.scale || source.paint.scale;
-  return <div className="owner-canvas-journey" ref={surface} aria-hidden="true" inert="" data-direction={journey.direction} data-canvas-id={source.id}
-    style={{
-      ...(plan?.to || source).frame, borderRadius: (plan?.to || source).radius,
-      boxShadow: (plan?.to || source).shadow, transformOrigin: '0 0', background: source.background,
-    }}>
-    <CompositionOverviewPreview model={model} name={name} viewport={plan?.to.frame || source.frame}
-      mountStyle={source.mount} camera={{ scale, offset: { x: source.paint.left - model.area.left * scale, y: source.paint.top - model.area.top * scale } }} presenting />
+    if (!plan) return undefined;
+    const own = latest.current.live?.(), node = own || surface.current, canvas = node.querySelector('.composition-overview-canvas');
+    const rest = own ? node.getBoundingClientRect() : plan.to.frame;
+    const world = Number(canvas.dataset.worldWidth);
+    const styled = name => parseFloat(canvas.style[name]) || 0;
+    const base = { scale: styled('width') / world, left: styled('left'), top: styled('top') };
+    latest.current.onDepart?.();
+    return play(node, canvas, { ...plan, rest, base }, playGrain(latest.current.grains(), plan, latest.current.homeward), () => { setLanded(true); latest.current.onLand(true); });
+  }, [plan]);
+  if (live || landed) return null;
+  const { model, name, paint } = source, scale = plan?.scale || paint.scale, { frame, radius } = plan?.to || source;
+  return <div className="work-journey" ref={surface} aria-hidden="true" inert=""
+    style={{ ...frame, borderRadius: radius }}>
+    <CompositionOverviewPreview model={model} name={name} viewport={frame}
+      camera={{ scale, offset: { x: paint.left - model.area.left * scale, y: paint.top - model.area.top * scale } }} presenting />
   </div>;
 }

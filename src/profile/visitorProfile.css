@@ -79,8 +79,8 @@
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; visibility: hidden; opacity: 0;
 }
 /* A light that arrives after the profile opened fades in behind it. */
-.visitor-light-field[data-ready] { visibility: visible; opacity: 1; transition: opacity .8s ease; }
-@media (prefers-reduced-motion: reduce) { .visitor-light-field[data-ready] { transition: none; } }
+.visitor-light-field[data-ready] { visibility: visible; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .visitor-light-field[data-ready='true'] { transition: opacity .8s ease; } }
 :root:where(:not([data-palette]), [data-palette='charcoal']) .visitor-publication:has(> .visitor-light-field:not([data-ready]))::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url('/assets/visitor/output-dither.png') repeat;
@@ -89,32 +89,17 @@
 .visitor-header, .visitor-header *, .visitor-profile-card, .visitor-profile-card * { box-sizing: border-box; }
 .visitor-profile-card[tabindex='-1']:focus { outline: none; }
 .visitor-header {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto; gap: 16px;
   border: 0; background: transparent; color: var(--spread-active, var(--color-text-primary));
   font: 400 13px/1.3 var(--font-interface);
 }
-.visitor-navigation { display: flex; align-items: center; gap: clamp(16px, 3vw, 64px); min-width: 0; }
-.visitor-navigation .visitor-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* Fixed distances: the tabs stand still while the window changes size. Only on
+   the narrowest screens above a phone is everything one step closer. */
+.visitor-navigation { display: flex; align-items: center; gap: 40px; min-width: 0; }
+.visitor-navigation .visitor-tabs { flex: none; overflow-x: auto; scrollbar-width: none; }
 .visitor-navigation .visitor-tabs > button { flex: none; }
-.visitor-toolbar-slot { grid-column: 2; grid-row: 1; justify-self: center; }
-@media (min-width: 1251px) {
-  .visitor-header:has(.visitor-toolbar-slot:not(:empty)) {
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
-  }
-}
-@media (min-width: 1251px) and (max-width: 1500px) {
-  .visitor-header .visitor-navigation { gap: 16px; }
-  .visitor-header .visitor-signature { gap: 14px; }
-}
-@media (min-width: 701px) and (max-width: 1250px) {
-  .visitor-header:has(.visitor-navigation) { grid-template-columns: minmax(0, 1fr) auto auto; }
-}
 @media (max-width: 700px) {
   .visitor-navigation { display: contents; }
-  /* The tabs sit at the bottom, so page tools share the brand's row. */
-  .visitor-publication:has(.visitor-toolbar-slot:not(:empty)) { --spread-height: var(--workspace-header-height); }
-  .visitor-header:has(.visitor-toolbar-slot:not(:empty)) { grid-template-rows: var(--workspace-header-height); }
-  .visitor-toolbar-slot { grid-row: 1; grid-column: 2; justify-self: end; }
 }
 .visitor-header :where(button:not([role^="menuitem"]), a) {
   appearance: none; color: inherit; background: none; font: inherit; border: 0; margin: 0; padding: 0; cursor: pointer; text-decoration: none;
@@ -126,13 +111,14 @@
 .visitor-menu { position: relative; }
 .visitor-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .visitor-signature, .visitor-breadcrumb, .visitor-tools { display: flex; align-items: center; min-width: 0; }
-.visitor-signature { gap: 28px; }
+.visitor-signature { gap: 32px; }
+.visitor-signature .strip-name { max-width: 190px; }
 .visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 400; }
 .visitor-breadcrumb > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .visitor-avatar, .visitor-account-avatar { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; overflow: hidden; background: var(--spread-panel, var(--interface-panel)); }
 .visitor-avatar img, .visitor-account-avatar img, .visitor-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .visitor-avatar svg { width: 16px; }
-.visitor-tabs { display: flex; align-items: center; gap: clamp(12px, 1.4vw, 23px); }
+.visitor-tabs { display: flex; align-items: center; gap: 22px; }
 .visitor-tabs > button { position: relative; height: 32px; color: var(--spread-tab, var(--color-text-secondary)); font-weight: 500; }
 .visitor-tabs > button:disabled { opacity: .5; }
 .visitor-tabs > button[aria-current='page'] { color: var(--spread-active, var(--color-text-primary)); }
@@ -165,7 +151,7 @@
 }
 @keyframes profile-swap-out { to { opacity: 0; transform: scale(.985); filter: blur(6px); } }
 @keyframes profile-swap-in { from { opacity: 0; transform: scale(1.012); filter: blur(4px); } }
-.visitor-tools { grid-column: 3; justify-self: end; gap: 12px; }
+.visitor-tools { grid-column: -2; justify-self: end; gap: 12px; }
 .visitor-popover { position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; min-width: 168px; padding: 5px; border: 1px solid var(--spread-line, var(--interface-line)); border-radius: 8px; background: var(--spread-panel, var(--interface-panel)); box-shadow: 0 8px 22px #0002; }
 .visitor-tools .visitor-popover { left: auto; right: 0; }
 .visitor-popover :is(button,a) { display: block; width: 100%; padding: 8px 10px; text-align: left; white-space: nowrap; font-size: 14px; }
@@ -244,7 +230,12 @@
 .visitor-profile-card .visitor-contacts svg { flex: none; }
 @media (max-width: 900px) {
   .visitor-tools { gap: 8px; }
-  .visitor-signature { gap: 26px; }
+}
+@media (max-width: 800px) {
+  .visitor-navigation { gap: 20px; }
+  .visitor-signature { gap: 20px; }
+  .visitor-signature .strip-name { max-width: 128px; }
+  .visitor-tabs { gap: 14px; }
 }
 @media (max-width: 700px) {
   .visitor-header { grid-template-columns: minmax(0, 1fr) auto max-content; gap: 6px; }
@@ -321,12 +312,16 @@
 }
 /* A scape with the profile card replaces the plain card as the landing. */
 /* The landing fits the screen whole, centred, at the scape's own proportions. */
+/* The page itself only holds focus for its keys; a ring around it says nothing. */
+.visitor-landing:focus-visible { outline: none; }
 .visitor-landing {
   --landing-room: calc(100dvh - var(--spread-height) - var(--spread-tab-bar));
   position: relative; min-height: var(--landing-room); padding: 32px; box-sizing: border-box;
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
+/* Inscape's own background shows between the tiles. */
+.visitor-landing .composition-document-canvas { background: transparent; }
 /* The landing lays the page texture over the whole screen, so the page itself carries none. */
 .visitor-landing .composition-document-canvas > .page-texture { display: none; }
 /* The page's own layers stay together under that texture, so the grain
@@ -336,9 +331,11 @@
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
-/* Without a margin the page loses the frame around it, but still fits the screen whole. */
-.visitor-landing[data-bleed] { padding: 0; }
-.visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
+/* On a phone, where space is scarce, a page without a margin takes the full width. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .visitor-landing[data-bleed] { padding: 0; }
+  .visitor-landing[data-bleed] .composition-document-viewport { width: min(100%, calc(var(--landing-room) * var(--landing-aspect, 1.6))); }
+}
 /* A phone held sideways is too low to fit the page whole: it gets the full width and scrolls. */
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .visitor-landing.visitor-landing .composition-document-viewport { width: 100%; }

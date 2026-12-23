@@ -1,7 +1,9 @@
 import { spacePaintStyle } from './spacePaintGeometry.js';
 export const SPACE_VIEW_SCALES = [.25, .33, .5, .67, .75, .8, .9, 1];
 
-export function zoomSpaceCamera(scale, offset, nextScale, anchor, limits = { min: .25, max: 2 }) {
+export const SPACE_ZOOM = { min: .25, max: 2 };
+
+export function zoomSpaceCamera(scale, offset, nextScale, anchor, limits = SPACE_ZOOM) {
   const next = Math.max(limits.min, Math.min(limits.max, nextScale));
   const ratio = next / scale;
   return { scale: next, offset: { x: anchor.x - (anchor.x - offset.x) * ratio,

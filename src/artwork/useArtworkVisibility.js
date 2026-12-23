@@ -15,7 +15,7 @@ export function useArtworkVisibility(viewportRef, enabled = true) {
     if (!enabled || !node) return;
     // Native snapshots suspend intersection notifications while Studio is mounting.
     // Seed just its intersecting artwork so the isolated document can report ready.
-    const entry = document.activeViewTransition && node.closest('.space-canvas-content:not([data-suspended]), .owner-canvas-journey');
+    const entry = document.activeViewTransition && node.closest('.space-canvas-content:not([data-suspended])');
     if (entry && !geometry.isProjected() && !node.closest('[data-editor-hidden], [data-space-canvas-hidden]'))
       setVisible(intersectsViewport(node, entry.getBoundingClientRect()));
     const observer = new IntersectionObserver(([entry]) => {

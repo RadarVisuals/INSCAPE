@@ -49,7 +49,7 @@ export default function spaceCommands({
               store,
               profileAddress,
               placement,
-              compositionTextDefaults(draft, store.getEditingCell?.(), interfaceTheme.getSnapshot().mode)
+              compositionTextDefaults(draft, store.getEditingCell?.(), interfaceTheme.getSnapshot().mode, store.getCompositionId?.())
             )
           );
           setTextToolsOpen(true);

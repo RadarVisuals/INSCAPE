@@ -25,7 +25,7 @@ export default function ProfileOverview({ document: publication, section, accoun
   const landing = section === 'Profile' ? landingEntry(snapshot) : null;
   const address = publication.profile.address;
   const [gallery, setGallery] = useState(() => ({
-    layout: 'work', selectedId: null, cardSize: 2, viewportSize: 65,
+    layout: 'work', selectedId: null, cardSize: 2,
     ...(onReturnToSpace && readGalleryView(address)),
   }));
   const changeGallery = patch => {
@@ -33,7 +33,6 @@ export default function ProfileOverview({ document: publication, section, accoun
     setGallery(current => ({ ...current, ...patch }));
   };
   const [fieldReady, setFieldReady] = useState(false);
-  const [toolbarHost, setToolbarHost] = useState(null);
   const [cameraMemory] = useState(() => ({ cameras: new Map() }));
   const entries = useMemo(() => galleryEntries(snapshot.entries), [snapshot]);
   // Writing cannot be published yet, so it is always empty.
@@ -46,7 +45,7 @@ export default function ProfileOverview({ document: publication, section, accoun
   return <div className="visitor-publication" data-section={writing ? 'writing' : works ? 'works' : 'profile'}>
     <VisitorLightField onSettled={setFieldReady} />
     <PublicWorkspaceHeader model={model} account={account} current={section} emptyTabs={emptyTabs}
-      toolbarRef={works ? setToolbarHost : undefined} onProfile={onOpenOverview} onWorks={onOpenCanvas}
+      onProfile={onOpenOverview} onWorks={onOpenCanvas}
       onWriting={onOpenWriting} ownerDestinations={ownerDestinations}
       onConnect={onConnect} onDisconnect={onDisconnect} />
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
@@ -55,8 +54,8 @@ export default function ProfileOverview({ document: publication, section, accoun
       {writing ? <PublishedWriting onCreate={writeArticle} /> : landing ? <VisitorLanding snapshot={snapshot} entry={landing} profile={model} /> : <>
           {!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
-            toolbarHost={toolbarHost} selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}
-            view={{ layout: gallery.layout, viewportSize: gallery.viewportSize }} onViewChange={changeGallery}
+            selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}
+            view={{ layout: gallery.layout }} onViewChange={changeGallery}
             cardSize={gallery.cardSize} cameraMemory={cameraMemory} onCreate={makeScape}
           />}</>}
     </Suspense>

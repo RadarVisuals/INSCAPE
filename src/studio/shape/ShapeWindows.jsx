@@ -2,6 +2,7 @@ import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import InspectorColourControls from '../colour/InspectorColourControls.jsx';
 import { CommittedOpacityControl } from '../colour/CommittedColourControls.jsx';
 import ShapeFillButton from './ShapeFillButton.jsx';
+import { cellScape } from '../../publication/domain/compositionLinks.js';
 import EditorCellInspector from '../composition/EditorCellInspector.jsx';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import ShapeOutlineControls, { PatternNumber } from './ShapeOutlineControls.jsx';
@@ -166,14 +167,15 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
     <div className="shape-instance" data-shape-kind={kind} data-cell-owner={cell ? record.id : undefined} data-grid-selected={kind === 'grid' && view.selection?.includes(record.id) || undefined} data-space-select-on-pointer={editable || undefined} data-editable={editable || undefined} data-active={active || undefined}
       onPointerDownCapture={event => editable && event.button === 0 && onActivate?.(record.id)} onFocusCapture={() => editable && onActivate?.(record.id)}>
       <ShapeArtworkWindow {...{ record, painted, cell, kind, toolbarVisible, editable, canvasHost, index, active, presentation, layout, resizeTarget, committedFrame }}
-        controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)} hideOutline={Boolean(cell && cellContext.innerLines)} />
+        controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)} hideOutline={Boolean(cell && cellContext.innerLines)}
+        hidesContent={Boolean(cell?.content && !cellScape(cellContext.store.getComposition(), cell))} />
     </div>
   </>;
 }
 
 // Tool sources keep their live generation-bound callbacks; unchanged artwork can
 // retain its window while those controls are refreshed. No custom prop comparison.
-const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline }) {
+const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, cell, kind, toolbarVisible, editable, canvasHost, controls, index, active, presentation, layout, resizeTarget, committedFrame, continuousFill, hideOutline, hidesContent }) {
   return <>
       {presentation.open && <SpaceWindow label="Shape" title={record.name} className="shape-window" chrome="bevel"
         objectToolbar={toolbarVisible} externalControls={toolbarVisible} cssPixelSurface={Boolean(cell)} subpixelEdges={Boolean(cell && continuousFill)}
@@ -186,7 +188,7 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
         surfaceStyle={{ zIndex: index + 1 }}>
         <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>
-        {cell?.content && <span className="editor-cell-content-note">{cell.content.startsWith('link:') ? 'Linked canvas content' : 'Profile content'} · visible in Preview</span>}
+        {hidesContent && <span className="editor-cell-content-note">{cell.content.startsWith('link:') ? 'Linked canvas content' : 'Profile content'} · visible in Preview</span>}
         {kind === 'grid' && editable && <div className="shape-grid-border" aria-hidden="true">
           {['n', 'e', 's', 'w'].map(edge => <span key={edge} className={`is-${edge}`} />)}
         </div>}

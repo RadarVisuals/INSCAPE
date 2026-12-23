@@ -4,7 +4,8 @@ import { publicSection, resolveApplicationDestination } from './applicationNavig
 export const PageTransition = createContext(null);
 const PROFILE_WAIT = 2500;
 
-const isStudio = page => page.kind === 'studio' && !page.canvas && !page.newComposition;
+// Every page with Inscape's tabs above it: the public ones and the studio's overview.
+const hasTabs = page => !page.target && !page.worksEditorId && !page.newComposition;
 
 function supportsTypedSnapshots() {
   return Boolean(document.startViewTransition && globalThis.ViewTransition?.prototype
@@ -54,12 +55,11 @@ export function usePageTransition(authority) {
     // Another profile may take a while to load: the old page waits for it a
     // moment, never longer.
     if (profileChange) setTimeout(ready, PROFILE_WAIT);
-    const resumeStudio = from.kind === 'public' && !from.target && isStudio(to) && !to.worksEditorId
-      && !next.reviewPublication;
-    const returnToProfile = isStudio(from) && to.kind === 'public'
-      && publicSection(to) === 'Profile' && !to.target;
-    const types = [profileChange ? 'profile-swap' : resumeStudio || returnToProfile ? 'studio-page' : 'destination-handoff'];
-    if (publicTabChange && !from.target && !to.target) types.push('public-tabs');
+    const types = [profileChange ? 'profile-swap' : 'destination-handoff'];
+    if (!profileChange && !managerChange) {
+      if (hasTabs(from) && hasTabs(to)) types.push('public-tabs');
+      else if (from.worksEditorId && hasTabs(to) || hasTabs(from) && to.worksEditorId) types.push('studio-editor');
+    }
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;
       commit();

@@ -6,7 +6,7 @@ import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import '../studio/studioWindow.css';
 import './publishedCompositions.css';
 
-export default function PublishedCanvasGallery({ toolbarHost, entries, snapshot, persona, view, onViewChange,
+export default function PublishedCanvasGallery({ entries, snapshot, persona, view, onViewChange,
   selectedId, onSelect, cardSize, cameraMemory, onCreate }) {
   const small = useSmallScreen();
   const previews = useMemo(() => {
@@ -25,7 +25,7 @@ export default function PublishedCanvasGallery({ toolbarHost, entries, snapshot,
       Make a scape in Studio</button>}
   </main>;
   return <CompositionSources snapshot={snapshot} artist={persona.profile.displayName}>
-    <CompositionOverview toolbarHost={toolbarHost} items={previews} selected={selected} model={selected.model}
+    <CompositionOverview items={previews} selected={selected}
       profile={{ name: persona.profile.displayName, avatarUrl: persona.profile.avatarUrl }}
       onSelect={onSelect} view={view} onViewChange={onViewChange} cardSize={cardSize} cameraMemory={cameraMemory} />
   </CompositionSources>;

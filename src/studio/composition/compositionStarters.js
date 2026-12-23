@@ -81,13 +81,13 @@ export function starterLayout(starter) {
   return { width, height, radius, rectangles };
 }
 
-export function applyCompositionStarter(value, id) {
+export function applyCompositionStarter(value, id, profilePage = false) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
   const { emptied, works } = takeWorks(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
-  next = styleStarterCells(next, starter, roles);
+  next = styleStarterCells(next, starter, roles, profilePage);
   next = linkSwipeCells(next, roles);
   const scapes = value.cells.filter(cell => cellScape(value, cell))
     .map(({ content, scapeView, scapeColor }) => ({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) }));
@@ -114,7 +114,7 @@ function worksInFront(previous, value) {
   return { ...next, artworkLayers: backgroundsBehindContents(next.artworkLayers, next.cells) };
 }
 
-function styleStarterCells(value, starter, roles) {
+function styleStarterCells(value, starter, roles, profilePage) {
   const names = new Map(value.cells.map((cell, index) => [cell.id, starter.cells[index]]));
   const cells = value.cells.map(cell => {
     const { tile: _tile, ...rest } = cell;
@@ -126,12 +126,14 @@ function styleStarterCells(value, starter, roles) {
     if (!role) return shape;
     const [, , , , kind, name, color] = role;
     const hidden = kind === 'card' || kind === 'empty';
-    const painted = hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
+    // The Profile page has no canvas colour, so its card brings that colour itself.
+    const painted = profilePage && kind === 'card' ? { color: starter.page.backgroundColor, opacity: 1 } : hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
     return { ...shape, name, ...painted };
   });
-  // A template brings one page colour, so the grid takes it too.
+  // A template brings its own canvas colour.
   const { bentoColor, ...page } = value;
-  return { ...page, ...starter.page, showFrame: false, cells, shapes };
+  const { backgroundColor, font } = starter.page;
+  return { ...page, backgroundColor: profilePage ? null : backgroundColor, font, showFrame: false, cells, shapes };
 }
 
 function linkSwipeCells(value, roles) {

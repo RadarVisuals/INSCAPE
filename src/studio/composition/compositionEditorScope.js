@@ -2,6 +2,7 @@ import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
 import { applyCompositionStarter } from './compositionStarters.js';
+import { isProfilePage } from './profilePage.js';
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
@@ -203,7 +204,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     // Every scape once: the drafts on this device, then those only published.
     listScapes: () => [...rootStore.listCompositions(),
       ...published().scapes.filter(item => !isLocal(item.id)).map(({ id, name }) => ({ id, name }))],
-    getPublishedStatus: () => published().status,
+    // The same object until another publication arrives.
+    getPublished: published,
     restoreBackup: underlying.restoreBackup,
     createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
     switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,
@@ -250,7 +252,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       // The template places every work itself; the reconciler must not move them again.
       const placed = { resizeContents: false };
-      return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);
+      return mutate(value => applyCompositionStarter(value, id, isProfilePage(documentId)), 'Apply template', undefined, placed);
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');

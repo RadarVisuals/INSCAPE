@@ -14,6 +14,8 @@ import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
 import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
+import { profilePageView } from './composition/profilePage.js';
+import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from './StudioOnComputer.jsx';
 
@@ -108,6 +110,7 @@ export default function StudioOverview({
   );
   const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
 
+  const { mode } = useInterfaceTheme();
   // Every scape once: local drafts first, then scapes that only exist in the Gallery.
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
@@ -117,7 +120,7 @@ export default function StudioOverview({
       name: entry.name,
       introduction: entry.introduction || '',
       thumbnailCrop: entry.thumbnailCrop || null,
-      model: compositionOverviewModel(entry.draft),
+      model: compositionOverviewModel(entry.id === LANDING_ID ? profilePageView(entry.draft, mode) : entry.draft),
       draft,
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
@@ -126,7 +129,7 @@ export default function StudioOverview({
       ...localSnapshot.entries.map(entry => toScape(entry, true)),
       ...publicEntries.filter(entry => !localIds.has(entry.id)).map(entry => toScape(entry, false)),
     ];
-  }, [localSnapshot, publicEntries]);
+  }, [localSnapshot, publicEntries, mode]);
 
   const openEditor = id => {
     try {
