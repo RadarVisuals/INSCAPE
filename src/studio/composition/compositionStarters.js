@@ -141,10 +141,10 @@ export function starterLayout(starter) {
 export function applyCompositionStarter(value, id) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
-  const { emptied, works, links, scapes } = takeContents(value);
+  const { emptied, works, links, scapes, profileLayout } = takeContents(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
-  next = prepareCells(next, starter);
+  next = prepareCells(next, starter, profileLayout);
   const free = new Set(next.cells.map(cell => cell.id));
   next = placeScapes(next, scapes, roles, free);
   next = placeLinks(next, links, roles, free);
@@ -188,12 +188,12 @@ function worksInFront(previous, value) {
 
 // Every cell starts in the plain grid's grey, which shows on light and dark
 // alike. Only deliberate space stays clear.
-function prepareCells(value, starter) {
+function prepareCells(value, starter, profileLayout) {
   const swipeLink = `swipe:${crypto.randomUUID()}`;
   const cells = value.cells.map((cell, index) => {
     const [, , , , role, , turnsTogether] = starter.cells[index];
     return { ...cell, radius: starter.radius,
-      ...(role === 'card' && { tile: 'profile' }),
+      ...(role === 'card' && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
       ...(role === 'strips' && { strips: true }),
       ...(role === 'details' && { details: value.cells[0].id }),
       ...(turnsTogether && { swipeLink, slides: Array.from({ length: SLIDES - 1 }, () => []) }) };
@@ -209,7 +209,8 @@ function prepareCells(value, starter) {
 
 // What is on the page moves along with a new template: every page of a cell
 // and every loose image becomes one work, every link tile a link, and every
-// placed scape a scape. The cells themselves start afresh.
+// placed scape a scape. The profile card keeps its design; the other cells start
+// afresh.
 function takeContents(value) {
   const contained = new Set(value.cells.flatMap(cell => cell.members));
   const locked = new Set(value.canvas.lockedLayerIds || []);
@@ -217,6 +218,7 @@ function takeContents(value) {
     .filter(image => !contained.has(image.id) && !locked.has(image.id))
     .map(image => ({ members: [image.id], frames: { [image.id]: compositionModuleWindow(value, image.id) } }))
     .filter(work => work.frames[work.members[0]]);
+  const { profileLayout } = value.cells.find(cell => cell.tile === 'profile') || {};
   const works = [], links = [], scapes = [];
   for (const cell of value.cells) {
     const { content, scapeView, scapeColor, href } = cell;
@@ -225,8 +227,8 @@ function takeContents(value) {
     if (href) links.push({ href, work: own.shift() });
     works.push(...own);
   }
-  const cells = value.cells.map(({ id, mobile }) => ({ id, members: [], mobile }));
-  return { emptied: { ...value, cells }, works: [...works, ...loose], links, scapes };
+  const cells = value.cells.map(({ id }) => ({ id, members: [], mobile: { columns: 2, height: 240 } }));
+  return { emptied: { ...value, cells }, works: [...works, ...loose], links, scapes, profileLayout };
 }
 
 function cellWorks(value, cell) {

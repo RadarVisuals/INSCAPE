@@ -975,7 +975,8 @@ test('a link, its words and a scape keep a tile of their own through every templ
   const { setCompositionCellScape } = await import('./scapeTiles.js');
   const start = createStudioComposition('row-of-works'), tile = start.cells.at(-1).id;
   const linked = setCompositionCellHref(start, tile, 'https://example.com');
-  const value = setCompositionCellScape(linked, start.cells[2].id, { compositionId: `composition:${crypto.randomUUID()}` });
+  const value = setCompositionCellScape(linked, start.cells[2].id, { profileAddress: profile, compositionId: 'composition:waves' });
+  assert.ok(validCompositionArtwork(value));
   for (const id of ['big-work', 'wide-cover', 'contents', 'open-spread', 'look-closer', 'big-work']) {
     if (id === 'contents') {
       const full = applyCompositionStarter(linked, 'big-work');
@@ -990,6 +991,18 @@ test('a link, its words and a scape keep a tile of their own through every templ
     assert.ok(validCompositionArtwork(next), id);
   }
   assert.equal(value.cells.length, 7, 'the page itself is left alone');
+});
+
+test('the profile card keeps its design through a template', async () => {
+  const { applyCompositionStarter } = await import('./compositionStarters.js');
+  const { createStudioComposition } = await import('../saving/domain/studioComposition.js');
+  const { setCompositionCellProfileLayout } = await import('./compositionBento.js');
+  const start = createStudioComposition('contents');
+  const designed = setCompositionCellProfileLayout(start, start.cells[0].id, {});
+  const next = applyCompositionStarter(designed, 'big-work'), card = next.cells.find(cell => cell.tile === 'profile');
+  assert.ok(designed.cells[0].profileLayout);
+  assert.deepEqual(card.profileLayout, designed.cells[0].profileLayout);
+  assert.ok(validCompositionArtwork(next));
 });
 
 test('a series gathers every work, and its details cell follows it', async () => {
