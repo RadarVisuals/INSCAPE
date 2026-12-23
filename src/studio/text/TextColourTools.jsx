@@ -4,6 +4,7 @@ import CommittedColourControls from '../colour/CommittedColourControls.jsx';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { ARTICLE_STYLE_ROLES, textAppearance } from './domain/article.js';
+import { eachScopeMarks, editorScope } from './articleScope.js';
 import { beginArticleColour, setArticleColour } from './articleColourGesture.js';
 
 export default function TextColourTools({ article, editor, target, onTarget, disabled, onChange, onPreview, store, error, onRecovery, containerControls = true, scopeKey, compact = false }) {
@@ -16,12 +17,14 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
   const appearance = textAppearance(article), body = target === 'body', style = ARTICLE_STYLE_ROLES.some(role => role.id === target);
   const selection = editor && !editor.isDestroyed ? editor.state.selection : null;
   const bodyAvailable = editor && !editor.isDestroyed && editor.isEditable;
-  const inherited = appearance.textStyles?.[`h${editor?.getAttributes('heading').level}`]?.color || appearance.color;
   const colors = new Set();
-  if (body && selection && !selection.empty) selection.$from.doc.nodesBetween(selection.from, selection.to, (node, _pos, parent) => {
-    if (node.isText) colors.add(node.marks.find(mark => mark.type.name === 'textStyle')?.attrs.color || appearance.textStyles?.[`h${parent.attrs.level}`]?.color || appearance.color);
+  let ownColor = false;
+  if (body && selection) eachScopeMarks(editor, (marks, parent) => {
+    const chosen = marks.find(mark => mark.type.name === 'textStyle')?.attrs.color;
+    ownColor ||= Boolean(chosen);
+    colors.add(chosen || appearance.textStyles?.[`h${parent.attrs.level}`]?.color || appearance.color);
   });
-  const color = body ? (editor?.getAttributes('textStyle').color || inherited) : target === 'title' ? appearance.titleColor || appearance.color
+  const color = body ? [...colors][0] || appearance.color : target === 'title' ? appearance.titleColor || appearance.color
     : target === 'background' ? appearance.background || '#101111' : style ? appearance.textStyles?.[target]?.color || appearance.color : appearance.color;
   const changeAppearance = patch => {
     const next = { ...appearance };
@@ -41,7 +44,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
     return { ...article, appearance: next };
   };
   const apply = patch => { if (disabled) return; if (body) { if (bodyAvailable) setArticleColour(editor, patch.color); } else onChange(changeAppearance(patch)); };
-  const resetAvailable = body ? Boolean(editor?.getAttributes('textStyle').color) || colors.size > 1 : target === 'title' ? Boolean(appearance.titleColor) : style && Boolean(appearance.textStyles?.[target]?.color);
+  const resetAvailable = body ? ownColor : target === 'title' ? Boolean(appearance.titleColor) : style && Boolean(appearance.textStyles?.[target]?.color);
   const picker = {
     color, scopeKey: `${scopeKey}:${target}:${body ? `${selection?.from}:${selection?.to}` : ''}`,
     opacity: target === 'background' ? appearance.opacity : undefined,
@@ -50,6 +53,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
     beginPreview: body && bodyAvailable ? () => beginArticleColour(editor) : undefined,
     onPreview: patch => onPreview(patch ? changeAppearance(patch) : null),
   };
+  const bodyLabel = !selection || editorScope(editor).empty ? 'What you type next' : selection.empty ? 'Whole text' : 'Selected words';
   if (compact) return <EditorToolbarPopover label={target === 'title' ? 'Title color' : 'Text color'} disabled={picker.disabled}
     trigger={<span className="space-inspector-swatch" data-mixed={body && colors.size > 1 || undefined} style={{ backgroundColor: color }} />}>
     <strong>{colors.size > 1 ? 'Mixed text colors' : target === 'title' ? 'Title color' : 'Text color'}</strong>
@@ -58,7 +62,7 @@ export default function TextColourTools({ article, editor, target, onTarget, dis
   return <>
     <div className="space-inspector-row space-color-target"><span>Apply to</span>
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Color target" value={target} onChange={onTarget}
-        options={[{ value: 'body', label: selection?.empty ? 'Text at cursor' : 'Selected text', disabled: !bodyAvailable },
+        options={[{ value: 'body', label: bodyLabel, disabled: !bodyAvailable },
           { value: 'default', label: 'Article default text' }, { value: 'title', label: 'Article title' },
           ...(containerControls ? [{ value: 'background', label: 'Text box background' }] : []),
           ...ARTICLE_STYLE_ROLES.map(role => ({ value: role.id, label: `${role.label} (all)` }))]} />

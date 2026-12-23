@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Editor } from '@tiptap/core';
 import { history, closeHistory } from '@tiptap/pm/history';
 import { articleExtensions } from './articleExtensions.js';
-import { createArticle, assertArticle } from './domain/article.js';
+import { articleLinkFrom, createArticle, assertArticle } from './domain/article.js';
 
 function fixture(t, marks = []) {
   const editor = new Editor({ element: null, extensions: articleExtensions, content: {
@@ -135,4 +135,13 @@ test('existing link attributes round-trip without changing article validation', 
   assertArticle(article);
   assert.equal(firstLink(editor).attrs.target, '_self');
   assert.equal(firstLink(editor).attrs.rel, 'noopener noreferrer');
+});
+
+test('a typed link is completed, and what cannot be a link is refused', () => {
+  assert.equal(articleLinkFrom(' example.com/work '), 'https://example.com/work');
+  assert.equal(articleLinkFrom('https://example.com'), 'https://example.com');
+  assert.equal(articleLinkFrom('hello@example.com'), 'mailto:hello@example.com');
+  for (const wrong of ['', 'hello', 'http://example.com', 'javascript:alert(1)', 'two words.com']) {
+    assert.equal(articleLinkFrom(wrong), null, wrong);
+  }
 });
