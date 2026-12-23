@@ -3,6 +3,7 @@ import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { compositionModuleWindow } from './composition/compositionEditorDocument.js';
 import CompositionProfileCard from './composition/CompositionProfileCard.jsx';
 import { cellGround, profileTileInk } from './composition/profileTileInk.js';
+import { useProfilePageScale } from './composition/profilePageScale.js';
 import { profileTileLayout } from './composition/profileTileLayout.js';
 import { themeCanvasColor } from './composition/scapeColors.js';
 
@@ -27,12 +28,15 @@ export default function StudioCardPreview({ page, profileAddress, identityPresen
   }, []);
   const cell = profileTileOf(page);
   const shape = cell && page.shapes.find(item => item.id === cell.id);
-  const { width, height } = cell && compositionModuleWindow(page, cell.id) || NO_TILE;
+  const pageScale = useProfilePageScale(page);
+  const tile = cell && compositionModuleWindow(page, cell.id) || NO_TILE;
+  const width = tile.width * pageScale;
+  const height = tile.height * pageScale;
   const scale = Math.min(1, room / width, MAX_HEIGHT / height);
   const ground = themeCanvasColor(mode);
   return <figure className="studio-card-preview" ref={host}>
     {room > 0 && <div className="studio-card-preview-frame" style={{ width: width * scale, height: height * scale,
-      background: `rgb(${cellGround(shape, ground).join(' ')})`, borderRadius: (cell?.radius || 0) * scale }}>
+      background: `rgb(${cellGround(shape, ground).join(' ')})`, borderRadius: (cell?.radius || 0) * pageScale * scale }}>
       <div style={{ position: 'relative', width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <CompositionProfileCard address={profileAddress} identityPresentation={identityPresentation} font={page.font}
           ink={profileTileInk(shape, ground)} interactive={false} layout={cell ? profileTileLayout(cell) : undefined}

@@ -61,6 +61,8 @@ phone it is always a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries
 a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
+Studio always lays the card out at the size the page gives it in the maker's own
+window, so the editor and the page show the same card.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.

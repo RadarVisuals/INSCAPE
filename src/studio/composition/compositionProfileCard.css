@@ -63,7 +63,7 @@
 }
 .composition-profile-card[data-form='columns'] .visitor-words { padding-top: 0; }
 /* With nothing beside it, the name has the whole width. */
-.composition-profile-card[data-form='columns']:is([data-fit~='6'], :has(.visitor-words:empty)) .visitor-copy { grid-template-columns: 1fr; }
+.composition-profile-card[data-form='columns']:is([data-fit~='7'], :has(.visitor-words:empty)) .visitor-copy { grid-template-columns: 1fr; }
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
@@ -159,14 +159,14 @@
    missed first, only as far as it must. The title says it shortest,
    so the text under it goes first. */
 .composition-profile-card[data-fit~='1'] :is(.visitor-profile-facts, .visitor-contacts),
+.composition-profile-card[data-fit~='2'] .visitor-tags,
 .composition-profile-card[data-fit~='3'] .visitor-logo,
-.composition-profile-card[data-fit~='4'] .visitor-tags,
-.composition-profile-card[data-fit~='5'] .visitor-title + .visitor-statement,
-.composition-profile-card[data-fit~='6'] .visitor-words,
-.composition-profile-card[data-fit~='7'] .visitor-role { display: none; }
-.composition-profile-card[data-fit~='2'] .visitor-statement p { -webkit-line-clamp: 3; }
-.composition-profile-card[data-fit~='4'] .visitor-statement p { -webkit-line-clamp: 2; }
-.composition-profile-card[data-fit~='8'] h2 {
+.composition-profile-card[data-fit~='6'] .visitor-title + .visitor-statement,
+.composition-profile-card[data-fit~='7'] .visitor-words,
+.composition-profile-card[data-fit~='8'] .visitor-role { display: none; }
+.composition-profile-card[data-fit~='4'] .visitor-statement p { -webkit-line-clamp: 3; }
+.composition-profile-card[data-fit~='5'] .visitor-statement p { -webkit-line-clamp: 2; }
+.composition-profile-card[data-fit~='9'] h2 {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

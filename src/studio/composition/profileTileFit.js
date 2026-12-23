@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react';
 // How much of the profile text a tile shows. Level 0 is everything; each
 // level after that lets go of one more detail, least missed first, so a tile
 // gives up a line only when that line truly has no room.
-export const PROFILE_FIT_LEVELS = 9;
+export const PROFILE_FIT_LEVELS = 10;
 
 // The card has two forms. A wide tile sets who the maker is beside what they
 // say; every other tile sets it above. Under 400px, half the width is too
@@ -23,7 +23,7 @@ export function chooseProfileFit(fits) {
 const overflows = copy => copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1;
 
 // The smallest the name is set to keep its longest word whole, in pixels.
-const NAME_MIN = 16;
+const NAME_MIN = 13;
 
 // Sets the name just small enough that no word of it has to break. A word
 // too long even at the smallest size may break after all.
