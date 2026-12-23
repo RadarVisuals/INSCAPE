@@ -88,11 +88,14 @@
 }
 /* An enlarged work can lie under this one, so it brings some ground. */
 .work-viewer-back {
-  position: absolute; z-index: 4; top: 10px; right: 12px; width: 40px; height: 40px;
+  position: absolute; z-index: 4; top: 10px; left: calc(12px + env(safe-area-inset-left)); width: 40px; height: 40px; transition: translate 260ms cubic-bezier(.4, 0, .2, 1);
   --button-ground: color-mix(in srgb, var(--work-ground) 60%, transparent); background: var(--button-ground);
 }
 .work-viewer-back svg { width: 20px; height: 20px; }
-.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 12px 0 16px; }
+.work-viewer-back[data-labelled] { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 16px 0 12px; }
+.work-viewer-back[data-finish] { left: auto; right: 12px; }
+/* The information takes the left side, so it moves along with its edge. */
+.composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: var(--work-panel-width); }
 
 /* The sides keep room for the caption, or the information, and the tools; many camera points scroll
    in the middle instead of sliding over them. */
@@ -243,6 +246,7 @@ summary.work-information-source { cursor: pointer; }
   .composition-explorer-stage[data-panel] .gallery-step { top: calc(25% - 32px); }
   .composition-explorer-stage[data-panel] .gallery-step[data-direction='previous'] { left: 0; }
   .work-information { inset: 50% 0 0; width: auto; --panel-from: 0, 100%; }
+  .composition-explorer-stage[data-panel] ~ .work-viewer-back { translate: none; }
   .work-information-text { padding: 24px 16px 24px; }
   .work-information-body { max-width: none; }
 }
@@ -259,7 +263,8 @@ summary.work-information-source { cursor: pointer; }
   .composition-overview .work-controls { height: var(--work-controls-height); padding-bottom: 0; }
   .work-controls:not(.camera-framing) .work-controls-tools { display: none; }
   .work-button { min-width: 44px; height: 44px; }
-  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); right: 4px; width: 44px; height: 44px; }
+  .work-viewer-back { top: calc(4px + env(safe-area-inset-top)); left: 4px; width: 44px; height: 44px; }
+  .work-viewer-back[data-finish] { right: 4px; }
 }
 /* One tap shows the work alone on the whole screen; another tap brings
    everything back. Sideways a phone starts that way (useTaps). */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LayoutGrid, X } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import CanvasExplorer, { ownsKeys } from './CanvasExplorer.jsx';
 import CanvasJourney from './CanvasJourney.jsx';
 import { captureOverviewCanvas, samePlace } from './workPlaces.js';
@@ -143,16 +143,16 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
 
   const current = Math.max(0, items.findIndex(item => item.id === entry.id));
   const step = items.length > 1 ? offset => onSelect(items[(current + offset + items.length) % items.length].id) : undefined;
-  const Icon = windowed ? X : LayoutGrid, label = back || 'All scapes';
-  const labelled = windowed && back !== 'Back';
+  // Leaving stands at the left with an arrow; setting camera points ends at the right.
+  const label = back || 'All scapes', labelled = label !== 'Back', Icon = framing ? Check : ArrowLeft;
   return <div ref={root} className="work-viewer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
     data-over={over || undefined} data-work-grain={grain > 0 || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
     {over && <div className="work-viewer-ground" />}
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
       memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
-    {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
-      aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}
+    {onClose && <button type="button" className="work-button work-viewer-back" data-finish={Boolean(framing) || undefined} data-labelled={labelled || undefined}
+      aria-label={label} title={label} onClick={close}><Icon aria-hidden="true" />{labelled && <span>{label}</span>}</button>}
     {flight && <CanvasJourney key={phase} source={flight.source} live={entry.live ? viewport : undefined}
       resolve={phase === 'opening' ? opening : closing} onDepart={() => setAway(count => count + 1)} onLand={land}
       homeward={phase === 'closing'} grains={() => root.current.querySelectorAll(':scope > .composition-cell-grain')} />}
