@@ -7,18 +7,12 @@ import { imageDropGeometry } from './imageDropGeometry.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { addImageModule } from './imageModuleSession.js';
 import { assertCellTakesWorks } from '../composition/scapeTiles.js';
-import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { cellAt, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { showingPageHolds } from '../composition/cellSlides.js';
 
 // On a cell whose page already holds work, a drop opens a new page; the strip
 // along the bottom (or Alt) adds the work as a layer instead.
 const layerStrip = rectangle => Math.min(rectangle.height / 2, Math.max(44, rectangle.height * 0.22));
-
-function cellAt(hit, context) {
-  const surface = hit?.closest?.('[data-editor-cell-surface], [data-editor-cell], [data-cell-owner], [data-space-view-id]');
-  const id = surface?.dataset.editorCellSurface || surface?.dataset.editorCell || surface?.dataset.cellOwner || surface?.dataset.spaceViewId;
-  return context?.cells.find(cell => cell.id === id || cell.members.includes(id))?.id || null;
-}
 
 // Work already on the canvas, or the selection frame lying over it. A drop there
 // adds a new layer on top, also when one Image covers the whole canvas.
@@ -48,7 +42,9 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
         const stack = !cells && host.contains(hit) && hit?.closest('[data-space-stack][data-canvas-group-drop]');
         const group = stack && view.content?.canvasGroups?.find(item => item.position && item.id === stack.dataset.spaceStack);
         const onCanvas = group || cellId || isSpaceBackground(hit, host) || onLayer(hit, host);
-        if (editingCell ? cellId !== editingCell : !onCanvas) return null;
+        // While a cell is being edited, another cell still takes the work; the empty page does not.
+        const insideCell = Boolean(cellId && cellId === editingCell);
+        if (editingCell ? !cellId : !onCanvas) return null;
         const generation = view.store.getGeneration();
         const current = () => live && !latest.current.suspended && !latest.current.camera.locked
           && view.store.getGeneration() === generation && editingCell === latest.current.cells?.editingCellId
@@ -57,19 +53,19 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
         const destinationTarget = {
           // At cell level an artwork-covered cell still receives a new layer.
           // Elsewhere, empty Images and Text being written keep their own actions.
-          acceptsModuleSurface: Boolean(group || cellId && !editingCell),
+          acceptsModuleSurface: Boolean(group || cellId && !insideCell),
           isCurrent: current,
           previewAt(point, dimensions) {
             if (!current()) return null;
             const { view, camera } = latest.current;
-            const frame = cellId && !editingCell ? view.getPresentation().shapes.find(item => item.id === cellId)?.frame : null;
+            const frame = cellId && !insideCell ? view.getPresentation().shapes.find(item => item.id === cellId)?.frame : null;
             const preview = imageDropGeometry(dimensions, point, host.getBoundingClientRect(), view.scale, camera.offset,
               devicePixelRatio || 1, group ? latest.current.editingBounds : latest.current.areaBounds, frame);
             if (group && preview) {
               const { left, top, width, height } = stack.getBoundingClientRect();
               return { ...preview, kind: 'stack', label: `Add to ${group.name}`, rectangle: { left, top, width, height } };
             }
-            const cell = cellId && !editingCell && latest.current.cells?.cells.find(item => item.id === cellId);
+            const cell = cellId && !insideCell && latest.current.cells?.cells.find(item => item.id === cellId);
             if (preview && cell && showingPageHolds(cell, latest.current.cells.slidePositions)) {
               const strip = layerStrip(preview.rectangle), asLayer = alt || point.y > preview.rectangle.top + preview.rectangle.height - strip;
               return { ...preview, kind: 'space-image', target: destinationTarget, destination: { ...preview.destination, asLayer },
@@ -86,7 +82,13 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
               const artwork = await resolveImageLibraryArtwork(input, dimensions, Boolean(cellId));
               if (!active()) return false;
               const id = addImageModule(view.store, view.profileAddress, { ...destination, cellId, groupId: group?.id, artwork, canvas: view.getPresentation() });
-              if (!group) latest.current.onCreated(id);
+              if (cellId && !insideCell) {
+                // Dropped from outside: the cell stays selected, ready for the next one.
+                latest.current.cells.leaveCell(false);
+                latest.current.view.selectArtwork(cellId);
+              } else if (!group) latest.current.onCreated(id);
+              // The next key is for the page, not for the Library the work came from.
+              host.focus({ preventScroll: true });
               return true;
             } catch (error) { if (active()) latest.current.onError(error.message); return false; }
           },

@@ -107,6 +107,10 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   const activate = asset => asset.isCollection && asset.collectionRole !== 'cover'
     ? data.onOpenCollection?.(asset.assetRecord)
     : asset.placeable && (asset.selectedMedia || workspace.isAssetRenderable(asset.stableAssetId || asset.id)) && place(asset);
+  const reportCuration = done => {
+    setDropFeedback(done === false ? 'Your library could not be changed. Try again.' : null);
+  };
+  const curate = (...request) => reportCuration(data.onCurationAction(...request));
   const cleanup = () => {
     const active = dragRef.current;
     if (!active) return;
@@ -331,9 +335,14 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     <EditorLibraryPresenter key={data.ownerContext} categoryCommands={categoryCommands} data={data} open={!libraryClosed}
       navigationTargetRef={navigationTargetRef}
       categoryDrag={categoryDrag} dropFeedback={dropFeedback}
-       onAssetActivate={(_event, asset) => data.curationRole === 'source' && !asset.isCollection ? data.onCurationAction([asset.stableAssetId || asset.id]) : activate(asset)}
+      onCurate={curate} reportCuration={reportCuration}
+      onAssetActivate={(event, asset) => {
+        // The click that ends a drag opens nothing.
+        if (suppressSelection.current && event.detail !== 0) return undefined;
+        return data.curationRole === 'source' && !asset.isCollection ? curate([asset.stableAssetId || asset.id]) : activate(asset);
+      }}
       onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => data.curationRole === 'source'
-        ? data.onCurationAction([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
+        ? curate([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
       workspace={{ ...workspace, pick: pickOnClick ? (event, asset) => { if (!suppressSelection.current || event.detail === 0) activate(asset); } : null,
         curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {
         if (!suppressSelection.current || event.detail === 0) {

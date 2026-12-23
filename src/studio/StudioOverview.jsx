@@ -12,7 +12,7 @@ import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
-import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom } from './studioRoom.js';
+import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
@@ -73,8 +73,8 @@ export default function StudioOverview({
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
   // Coming back from the editor opens the room the work was opened from.
-  const [chosenRoom, setChosenRoom] = useState(studioOverviewRoom);
-  const showRoom = next => { rememberStudioRoom(next); setChosenRoom(next); };
+  // The menu can choose a room too, also while this page is already open.
+  const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');
@@ -203,7 +203,7 @@ export default function StudioOverview({
       />
       <main className="studio-overview">
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current={room} onScapes={() => showRoom('scapes')} onProfile={() => showRoom('profile')}
+        <StudioRooms current={room} onScapes={() => rememberStudioRoom('scapes')} onProfile={() => rememberStudioRoom('profile')}
           onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}

@@ -14,7 +14,7 @@ import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 import { artworkLocked, artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
-import { useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
+import { cellAt, useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
 
 const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
 // Icons of the Inscape menu's commands in the Actions popup.
@@ -39,10 +39,22 @@ const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
 const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
+// A work in a cell can be a button of its own; clicking it with the text tool means its cell.
+const TEXT_CONTROLS = `${EDITING},button:not([data-space-selectable]),a,summary,[role=separator]`;
 const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 
 // Adapts Studio commands to the toolbar. It does not own module content,
 // camera state, tool windows, or a second command/persistence implementation.
+const creationControls = tool => `${OVERLAYS},${tool === 'text' ? TEXT_CONTROLS : CREATION_CONTROLS}`;
+
+// The text tool on a cell: an existing text opens under the pointer, any other
+// place in the cell gets a new text, ready to type in.
+function writeInCell(cells, cellId, hit, point) {
+  const textId = hit.closest('[data-text-id]')?.dataset.textId;
+  if (textId) cells.enterCellAt(cellId, point);
+  else cells.addText(cellId);
+}
+
 export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onOpenLibrary, libraryOpen, commandSource,
   hidden, onRevealCreationTools, exiting = false, historyBlocked, onNotice, onOpenSharedTool, searchRequest, searchEnabled = true }) {
   const { bounds: areaBounds } = useCanvasArea();
@@ -95,10 +107,10 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       const current = latest.current, tool = current.view.interactionTool;
       if (tool === 'cell' || gesture.current || !isCreationTool(tool) || current.hidden || current.camera.locked || space.current
         || host.hasAttribute('data-space-pan-ready') || event.button !== 0 || event.isPrimary === false
-        || event.ctrlKey || event.metaKey || (event.altKey && tool !== 'cell') || event.target.closest(`${OVERLAYS},${CREATION_CONTROLS}`)) return;
+        || event.ctrlKey || event.metaKey || (event.altKey && tool !== 'cell') || event.target.closest(creationControls(tool))) return;
       const point = { x: event.clientX, y: event.clientY };
       const background = (!current.cells?.editingCellId && isSpaceBackground(event.target, host)) || isEditorCellSurface(event.target, current.cells);
-      if (!background) return;
+      if (!background && !(tool === 'text' && cellAt(event.target, current.cells))) return;
       event.preventDefault(); event.stopPropagation();
       gesture.current = { tool, start: point, pointerId: event.pointerId, host, camera: current.camera.getCamera(), cellId: current.cells?.editingCellId };
       suppressedPointer.current = event.pointerId;
@@ -121,7 +133,13 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       if (current.hidden || current.camera.locked || active.tool !== current.view.interactionTool || active.cellId !== current.cells?.editingCellId || !sameCreationCamera(active.camera, current.camera.getCamera())) return;
       const point = { x: event.clientX, y: event.clientY }, hit = document.elementFromPoint(point.x, point.y);
       const placed = spaceCreationPlacement(active.start, point, active.camera, isShapeCommand(active.tool), current.areaBounds);
-      if (!placed || !host.contains(hit) || hit?.closest(`${OVERLAYS},${CREATION_CONTROLS}`)) return;
+      if (!placed || !host.contains(hit) || hit?.closest(creationControls(active.tool))) return;
+      const cellId = active.tool === 'text' && cellAt(hit, current.cells);
+      if (cellId && cellId !== active.cellId) {
+        writeInCell(current.cells, cellId, hit, point);
+        current.view.setInteractionTool('select');
+        return;
+      }
       if (active.tool === 'text' && !isSpaceBackground(hit, host) && !isEditorCellSurface(hit, current.cells)) return;
       current.onCommand(active.tool, { ...placed, canvas: current.view.getPresentation() });
       current.view.setInteractionTool('select');
@@ -198,7 +216,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       shapeCommands={shapeCommands} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
       onOpenLibrary={trigger => { chooseTool('select'); onOpenLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
     {!hidden && creating && <p className="space-creation-hint" role="status" data-studio-overlay>
-      {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
+      {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? cells?.cells.length ? 'Click a cell or the page to type.' : 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
     </p>}
     {!hidden && ghost && <div className="space-creation-ghost" style={ghost} aria-hidden="true" />}
   </>;

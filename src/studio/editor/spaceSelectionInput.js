@@ -10,6 +10,8 @@ import {
 } from './spaceInputTarget.js';
 import { marqueeContains } from './spaceGrid.js';
 
+const CELL_SURFACE = '[data-editor-cell-surface]';
+
 // Native event routing has one attachment owner. Current content and command
 // readers prevent a long-lived listener from acting on an obsolete render.
 // The returned release removes exactly this host's listeners.
@@ -33,7 +35,10 @@ export function attachSpaceSelectionInput({
     const eventTarget = spaceEventElement(event.target);
     if (!eventTarget) return;
     const { navigation, moveByKey } = readCommands();
+    // Escape on the cell itself steps back; the tools around it keep their own keys.
+    const leavesCell = event.key === 'Escape' && eventTarget.matches?.(CELL_SURFACE);
     if (
+      !leavesCell &&
       eventTarget.closest?.(
         '[data-canvas-group-tools], [data-space-selection-tools], [data-space-layers], [data-studio-panel], .workspace-header'
       )

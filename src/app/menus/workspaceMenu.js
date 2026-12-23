@@ -1,3 +1,5 @@
+import { rememberStudioRoom } from '../../studio/studioRoom.js';
+
 export const profileTabs = ['Profile', 'Gallery', 'Writing'];
 
 // The Inscape menu as data: its rows, and per row the rows of its submenu.
@@ -13,7 +15,7 @@ export function workspaceMenu({ current, destinations, groups, editorActions = [
   for (const [label, entries] of Object.entries(groups || {})) registerGroup(label, entries);
   // Studio opens a small submenu with its rooms.
   if (destinations.Studio && destinations.Curation) registerGroup('destination:Studio', [
-    { id: 'scapes', label: 'Scapes', run: destinations.Studio, disabled: blocked },
+    { id: 'scapes', label: 'Scapes', run: () => { rememberStudioRoom('scapes'); destinations.Studio(); }, disabled: blocked },
     { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
     ...(destinations.StudioWriting ? [{ id: 'writing', label: 'Writing', run: destinations.StudioWriting, disabled: blocked }] : []),
   ]);

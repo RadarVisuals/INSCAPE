@@ -87,6 +87,14 @@ export function safeArticleLink(value) {
   if (!string(value, 2048) || /[\u0000-\u0020\u007f]/u.test(value)) return false;
   try { const u = new URL(value); return ['https:', 'mailto:'].includes(u.protocol) && !u.username && !u.password; } catch { return false; }
 }
+// What a person types as a link: a bare domain or email address is completed.
+export function articleLinkFrom(input) {
+  const typed = input.trim();
+  const isEmail = /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/u.test(typed);
+  const isBareDomain = /^[^\s:/?#@]+\.[^\s:/?#@.]+([/?#:]|$)/u.test(typed);
+  const link = isEmail ? `mailto:${typed}` : isBareDomain ? `https://${typed}` : typed;
+  return safeArticleLink(link) ? link : null;
+}
 const blocks = ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'artwork'];
 function validMark(mark) {
   if (['bold', 'italic', 'strike', 'underline', 'code'].includes(mark?.type)) return exact(mark, ['type']);
