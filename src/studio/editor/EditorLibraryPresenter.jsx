@@ -244,6 +244,14 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   const editor = useEditorCells();
   const scapeStore = data.scapeShelf && editor ? editor.store : null;
   const [scapesChosen, setScapesChosen] = useState(false), showsScapes = Boolean(scapeStore) && scapesChosen;
+  // Choosing for a scape cell shows the scapes, and puts back what was open.
+  const scapesFirst = Boolean(data.scapeShelf?.first);
+  useEffect(() => {
+    if (!scapesFirst) return undefined;
+    let before = false;
+    setScapesChosen(chosen => { before = chosen; return true; });
+    return () => setScapesChosen(before);
+  }, [scapesFirst]);
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };
   useEffect(() => { if (!open || !compact) setFoldersOpen(false); }, [open, compact]);

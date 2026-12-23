@@ -81,7 +81,7 @@ export default function SpaceToolDocks({
         <LibraryWorkspace {...libraryProps} embedded resizable={false}
           {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
             // Only a cell can hold a scape.
-            data: choice.cellId ? libraryProps.data : { ...libraryProps.data, scapeShelf: null } })}
+            data: { ...libraryProps.data, scapeShelf: choice.cellId ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
           phase={isVisible(tab) ? 'open' : 'closed'} open={isVisible(tab)} />
       </div>;
     }

@@ -20,11 +20,11 @@ function fixture() {
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
-  const waves = root.createComposition('Waves', { start: 'photographer' });
-  const night = root.createComposition('Night', { start: 'photographer' });
+  const waves = root.createComposition('Waves', { start: 'contents' });
+  const night = root.createComposition('Night', { start: 'contents' });
   root.createLanding();
   root.switchComposition(LANDING_ID);
-  const { version, ...grid } = createStudioComposition('photographer');
+  const { version, ...grid } = createStudioComposition('contents');
   assert.ok(root.commitCompletedOperation({ ...root.getDraft(), ...grid }, { expectedGeneration: root.getGeneration() }));
   return { root, storage, waves, night };
 }
