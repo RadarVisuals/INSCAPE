@@ -14,6 +14,7 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
+import { SPACE_GRID_STEP } from './spaceGrid.js';
 import LayerThumbnail from './LayerThumbnail.jsx';
 
 export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, hostRef }) {
@@ -115,6 +116,19 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open);
     return true;
   };
+  // Ctrl + D copies the selected works just beside themselves, in the same cell.
+  const duplication = useRef(null);
+  duplication.current = () => {
+    if (transferBlocked || !selected.length || !store.duplicateLayers || selected.some(id => cellsById.has(id))) return;
+    try {
+      const step = { x: SPACE_GRID_STEP, y: SPACE_GRID_STEP };
+      view.selectLayers(store.duplicateLayers(selected, step, undefined, store.getGeneration(), view.getPresentation()));
+      setError('');
+    } catch (failure) {
+      onOpen();
+      setError(failure.message);
+    }
+  };
   const select = (ids, additive = false, part = null, cellId = null) => {
     if (view.hiddenModuleIds.includes(ids[0])) {
       const workspaceGroup = groupOwners.get(ids[0]);
@@ -142,7 +156,13 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     if (!host || hidden) return;
     const key = event => {
       if (event.defaultPrevented || event.isComposing || event.target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="dialog"],[role="menu"]')) return;
-      if (event.key === 'Delete' && !event.ctrlKey && !event.metaKey && !event.altKey && deletion.current()) event.preventDefault();
+      if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+        // The browser would bookmark the page.
+        event.preventDefault();
+        if (!event.repeat) duplication.current();
+        return;
+      }
+      if (['Delete', 'Backspace'].includes(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey && deletion.current()) event.preventDefault();
     };
     host.addEventListener('keydown', key);
     return () => host.removeEventListener('keydown', key);
