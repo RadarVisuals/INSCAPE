@@ -94,12 +94,12 @@ function emptyLibraryLabel(data, workspace, shown) {
   const settled = data.status === 'ready' && !data.error && !data.persistenceError;
   if (!settled || shown.length || workspace.hasActiveFilters) return null;
   if (data.curatedPicker && !data.assets?.length) return <>
-    Your Library is empty. Only works in your Library can be used in Studio.
+    Your Library is empty. A work you pick from your profile is kept here.
     {data.onOpenCuration && <button type="button" className="library-empty-action" onClick={data.onOpenCuration}>
       Choose works from your profile</button>}
   </>;
   if (data.curationRole === 'destination' && !data.curatedCount)
-    return 'Drag works from “On your profile” to here. Only what is here can be used in Studio.';
+    return 'Drag works from “On your profile” to here, to keep what you use close at hand.';
   const wholeProfile = data.inventoryComplete && !data.collectionContext && !data.remoteSearch;
   if (data.curationRole === 'source' && wholeProfile && !data.assets?.length) return 'Your profile holds no assets yet.';
   return null;

@@ -17,6 +17,8 @@ import { compositionPublicationCandidates, compositionPublicationChanges, withPl
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
+import PageLink from '../../publication/PageLink.jsx';
+import { countTiles } from '../composition/emptyTiles.js';
 import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
 import '../../publication/publishWindow.css';
 
@@ -94,6 +96,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     .filter(id => changes.some(item => item.id === id && item.changed)), [candidates, chosenChanges, changes]);
   const alongIds = useMemo(() => withPlacedScapes(candidates, candidates.flatMap(item => chosenChanges.includes(item.id)
     ? placedScapes(item.content) : [])), [candidates, chosenChanges]);
+  const emptyTiles = useMemo(() => candidates.filter(item => selectedChanges.includes(item.id))
+    .reduce((sum, item) => sum + countTiles(item.content).empty, 0), [candidates, selectedChanges]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
 
@@ -131,6 +135,12 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       </section>}
       {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
         selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} />}
+      {emptyTiles > 0 && <p role="status" className="publish-status">{emptyTiles === 1
+        ? 'One tile is still empty. Visitors see it as a plain block.'
+        : `${emptyTiles} tiles are still empty. Visitors see them as plain blocks.`}</p>}
+      {store && <section className="studio-window-section">
+        <PageLink profileAddress={profileAddress} live={Boolean(previous)} />
+      </section>}
       <details className="publish-explainer"><summary>What becomes public?</summary>
         <p>Public: the images, text and shapes you marked public, how your scapes are laid out, your Keeper and your profile details.</p>
         <p>Private: private layers, how you sort your Library, your activity and your settings.</p>

@@ -2,4 +2,23 @@
 .composition-library-window.is-placing { opacity: .075; pointer-events: none; }
 .composition-library-window.is-placing .studio__library { opacity: 1; }
 .composition-library-window.is-placing .library-browser-sidebar { pointer-events: none; }
+/* The works on the profile have no folders beside them. */
+.composition-library-window[data-source="profile"] .library-browser-panel { display: block; }
+.composition-library-window[data-source="profile"] .library-browser-results { height: 100%; }
+.composition-library-window[data-source="profile"] .library-breadcrumbs { display: none; }
 .composition-library-window .studio__workspace-search { grid-column: 1 / -1; }
+.library-picker-sources {
+  --studio-ink: var(--interface-ink);
+  --studio-muted: color-mix(in srgb, var(--interface-ink) 58%, transparent);
+  --studio-line: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  --studio-well: color-mix(in srgb, var(--interface-ink) 6%, transparent);
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  background: var(--workflow-panel, var(--interface-panel));
+  color: var(--studio-ink);
+  font: 400 13px/1.4 'Visitor Google Sans', Arial, sans-serif;
+}
+.library-picker-sources p { margin: 0; color: var(--studio-muted); }
+.library-picker-sources .studio-window-segments button { font-size: 13px; }

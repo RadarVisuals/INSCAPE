@@ -1,30 +1,38 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { firstStepsProgress } from './firstSteps.js';
+import { currentFirstStep, profilePageTiles } from './firstSteps.js';
 
-const landing = images => JSON.stringify({
-  compositions: [
-    { id: 'composition:main', content: { imageModules: [{ id: 'image:a' }] } },
-    { id: 'composition:landing', content: { imageModules: images } },
-  ],
+const tile = (id, members = []) => ({ id, members });
+const page = (id, cells) => ({
+  id,
+  content: { cells, canvas: { shapes: cells.map(cell => ({ id: cell.id, opacity: 1 })) } },
+});
+const rows = (...compositions) => ({ compositions: JSON.stringify({ compositions }) });
+
+test('without a Profile page there are no tiles to count', () => {
+  assert.equal(profilePageTiles({ compositions: null }), null);
+  assert.equal(profilePageTiles({ compositions: '{' }), null);
+  assert.equal(profilePageTiles(rows(page('composition:main', [tile('a')]))), null);
 });
 
-test('a new profile has done no first steps', () => {
-  assert.deepEqual(firstStepsProgress({ library: null, compositions: null }), { library: false, profilePage: false });
+test('only the tiles of the Profile page count', () => {
+  const other = page('composition:main', [tile('x', ['image:x'])]);
+  const landing = page('composition:landing', [tile('a', ['image:a']), tile('b')]);
+  assert.deepEqual(profilePageTiles(rows(other, landing)), { total: 2, filled: 1, empty: 1 });
 });
 
-test('the Library step is done once the Library holds a work, also inside a folder', () => {
-  assert.equal(firstStepsProgress({ library: JSON.stringify({ curatedAssetIds: [], folders: [] }) }).library, false);
-  assert.equal(firstStepsProgress({ library: JSON.stringify({ curatedAssetIds: ['asset:1'] }) }).library, true);
-  const folder = { folders: [{ id: 'f', assetIds: ['asset:2'] }] };
-  assert.equal(firstStepsProgress({ library: JSON.stringify(folder) }).library, true);
+test('filling comes first, until every tile is filled', () => {
+  assert.equal(currentFirstStep({ tiles: null }), 'fill');
+  assert.equal(currentFirstStep({ tiles: { total: 2, filled: 1, empty: 1 } }), 'fill');
+  assert.equal(currentFirstStep({ tiles: { total: 2, filled: 2, empty: 0 } }), 'look');
 });
 
-test('the Profile page step needs a work on the Profile page, not on another scape', () => {
-  assert.equal(firstStepsProgress({ compositions: landing([]) }).profilePage, false);
-  assert.equal(firstStepsProgress({ compositions: landing([{ id: 'image:b' }]) }).profilePage, true);
+test('publishing comes after looking, also with tiles still empty', () => {
+  assert.equal(currentFirstStep({ tiles: { total: 1, filled: 1, empty: 0 }, looked: true }), 'publish');
+  assert.equal(currentFirstStep({ tiles: { total: 2, filled: 1, empty: 1 }, looked: true }), 'publish');
 });
 
-test('unreadable rows count as not done', () => {
-  assert.deepEqual(firstStepsProgress({ library: '{', compositions: 'nope' }), { library: false, profilePage: false });
+test('an empty page is never ready to publish', () => {
+  assert.equal(currentFirstStep({ tiles: { total: 2, filled: 0, empty: 2 }, looked: true }), 'fill');
+  assert.equal(currentFirstStep({ tiles: null, looked: true }), 'fill');
 });

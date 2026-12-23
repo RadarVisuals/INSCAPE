@@ -1,116 +1,137 @@
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
 import StudioWindow from '../../studio/StudioWindow.jsx';
 import StudioOnComputer from '../../studio/StudioOnComputer.jsx';
 import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
+import { askPreview } from '../../studio/editor/previewSignal.js';
 import { hydrateWorkspace, subscribeWorkspace, workspaceSession } from '../../studio/saving/workspace/profileWorkspace.js';
-import { firstStepsProgress } from './firstSteps.js';
+import { currentFirstStep, FIRST_STEPS, profilePageTiles } from './firstSteps.js';
+import { hideFirstSteps, lookedAtPage, useFirstStepsState } from './firstStepsState.js';
 import './firstSteps.css';
 
-// Follows this device's saved Library and Profile page of the profile.
-function useFirstStepsProgress(profileAddress) {
-  const [progress, setProgress] = useState(null);
+// Follows the tiles of the Profile page as this device saves them.
+function useProfilePageTiles(profileAddress) {
+  const [tiles, setTiles] = useState(null);
   useEffect(() => {
     let live = true;
     const read = () => {
       const rows = workspaceSession(profileAddress)?.rows;
-      if (live && rows) setProgress(firstStepsProgress(rows));
+      if (live && rows) setTiles(profilePageTiles(rows));
     };
     const unsubscribe = subscribeWorkspace(read);
     try {
       hydrateWorkspace(profileAddress).then(read, () => {});
     } catch {
-      // Without a readable workspace the steps stay open.
+      // Without a readable workspace the steps stay at the start.
     }
     return () => {
       live = false;
       unsubscribe();
     };
   }, [profileAddress]);
-  return progress || { library: false, profilePage: false };
+  return tiles;
 }
 
-function Step({ number, title, hint, done, next, action, onAction }) {
+function seeMyPage() {
+  lookedAtPage();
+  askPreview();
+}
+
+function Progress({ step }) {
+  const current = FIRST_STEPS.indexOf(step);
   return (
-    <li className="first-step" data-done={done || undefined}>
-      <span className="first-step-mark" aria-hidden="true">
-        {done ? <Check /> : number}
-      </span>
-      <span className="first-step-text">
-        <strong>{title}</strong>
-        <small>{done ? 'Done' : hint}</small>
-      </span>
-      <button
-        type="button"
-        className={next ? 'studio-window-primary' : 'studio-window-button'}
-        disabled={!onAction}
-        onClick={onAction}
-      >
-        {action}
-      </button>
-    </li>
+    <div className="first-steps-progress" role="img" aria-label={`Step ${current + 1} of ${FIRST_STEPS.length}`}>
+      {FIRST_STEPS.map((id, index) => (
+        <span key={id} data-reached={index <= current || undefined} />
+      ))}
+    </div>
   );
 }
 
-// The owner's own Profile, before anything is published: what to do first.
-// A small screen cannot make a page, so there it points to a computer instead.
-export default function FirstSteps({ profileAddress, onLibrary, onProfilePage, onPublish }) {
-  const [hidden, setHidden] = useState(false);
+function Step({ title, count, action, onAction, primary = true, children }) {
+  return (
+    <>
+      <div className="first-steps-text">
+        <strong>{title}</strong>
+        <p>{children}</p>
+        {count && <p role="status" className="first-steps-count">{count}</p>}
+      </div>
+      {onAction && (
+        <button type="button" className={primary ? 'studio-window-primary' : 'studio-window-button'} onClick={onAction}>
+          {action}
+        </button>
+      )}
+    </>
+  );
+}
+
+function FillStep({ tiles, place, onOpenPage }) {
+  if (!tiles) return (
+    <Step title="Make your Profile page" action="Go to your Profile page" onAction={place === 'studio' ? undefined : onOpenPage}>
+      {place === 'studio'
+        ? 'Open Profile above and click “Make your Profile page”. It starts as a grid of tiles.'
+        : 'It is the first thing visitors see. You fill it, look at it and put it online.'}
+    </Step>
+  );
+  const count = tiles.total ? `${tiles.filled} of ${tiles.total} filled` : null;
+  if (place !== 'page') return (
+    <Step title="Fill your tiles" count={count} action="Open your Profile page" onAction={onOpenPage}>
+      Your Profile page is waiting for your works.
+    </Step>
+  );
+  return (
+    <Step title="Fill your tiles" count={count} action="Next: see it as a visitor" primary={false}
+      onAction={tiles.filled ? seeMyPage : undefined}>
+      Click “+ Add a work” in a tile and pick one.
+    </Step>
+  );
+}
+
+function LookStep({ place, onOpenPage }) {
+  if (place !== 'page') return (
+    <Step title="See it as a visitor" action="Open your Profile page" onAction={onOpenPage}>
+      Open your page to see how it will look online.
+    </Step>
+  );
+  return (
+    <Step title="See it as a visitor" action="See my page" onAction={seeMyPage}>
+      This is how your page will look online. The play button at the top does the same.
+    </Step>
+  );
+}
+
+function PublishStep({ onPublish }) {
+  return (
+    <Step title="Put it online" action="Publish" onAction={onPublish}>
+      You get a link to send to anyone. You can keep changing your page and publish again.
+    </Step>
+  );
+}
+
+// The way to a first page. It walks along from the Profile into Studio and
+// always shows the one thing to do next. `place` is where the maker is now:
+// on their Profile page in the editor ('page'), elsewhere in Studio
+// ('studio'), or outside it.
+export default function FirstSteps({ profileAddress, place, onOpenPage, onPublish }) {
   const small = useSmallScreen();
-  const progress = useFirstStepsProgress(profileAddress);
-  if (hidden) return null;
+  const tiles = useProfilePageTiles(profileAddress);
+  const { looked } = useFirstStepsState();
   if (small) return (
-    <StudioWindow
-      as="section"
-      title="Make your page on a computer"
-      closeLabel="Hide this message"
-      className="first-steps"
-      onClose={() => setHidden(true)}
-    >
+    <StudioWindow as="section" title="Make your page on a computer" closeLabel="Hide this message"
+      className="first-steps" onClose={hideFirstSteps}>
       <div className="studio-window-body">
         <StudioOnComputer>On your phone you can view your page once it is published.</StudioOnComputer>
       </div>
     </StudioWindow>
   );
-  const next = !progress.library ? 'library' : !progress.profilePage ? 'profilePage' : 'publish';
+  const step = currentFirstStep({ tiles, looked });
   return (
-    <StudioWindow
-      as="section"
-      title="First steps"
-      closeLabel="Hide first steps"
-      className="first-steps"
-      onClose={() => setHidden(true)}
-    >
+    <StudioWindow as="section" title="Your first page" closeLabel="Hide first steps"
+      className="first-steps" onClose={hideFirstSteps}>
       <div className="studio-window-body">
-        <p className="studio-window-lead">Three steps to your first page on Inscape.</p>
-        <ol className="first-steps-list">
-          <Step
-            number={1}
-            title="Pick works for your Library"
-            hint="Only works in your Library can be used in Studio."
-            done={progress.library}
-            next={next === 'library'}
-            action="Open Library"
-            onAction={onLibrary}
-          />
-          <Step
-            number={2}
-            title="Fill your Profile page"
-            hint="Place works in the grid visitors see first."
-            done={progress.profilePage}
-            next={next === 'profilePage'}
-            action="Open Profile page"
-            onAction={onProfilePage}
-          />
-          <Step
-            number={3}
-            title="Publish"
-            hint="Put your Profile page online."
-            next={next === 'publish'}
-            action="Publish"
-            onAction={progress.profilePage ? onPublish : undefined}
-          />
-        </ol>
+        <Progress step={step} />
+        {step === 'fill' && <FillStep tiles={tiles} place={place} onOpenPage={() => onOpenPage(Boolean(tiles))} />}
+        {step === 'look' && <LookStep place={place} onOpenPage={() => onOpenPage(true)} />}
+        {step === 'publish' && <PublishStep onPublish={onPublish} />}
       </div>
     </StudioWindow>
   );

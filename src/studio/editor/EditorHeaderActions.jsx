@@ -10,7 +10,8 @@ export default function EditorHeaderActions({ saveState, publicationState, dirty
   </button>;
   const saveFailed = saveState === 'Changes need attention';
   return <div className="editor-header-actions">
-    <div role="status" aria-label={saveState || undefined} className="editor-save-status" data-dirty={dirty || undefined}>
+    <div role="status" aria-label={saveState || undefined} className="editor-save-status"
+      title={saveState && !saveFailed ? 'Only on this computer. Make a backup to move it.' : undefined} data-dirty={dirty || undefined}>
       <span>{saveFailed && <CircleAlert aria-hidden="true" />}{saveState}</span>
       {publicationState === 'Published in Gallery' && <span>{publicationState}</span>}
     </div>
