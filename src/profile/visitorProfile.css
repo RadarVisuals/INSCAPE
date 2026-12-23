@@ -71,7 +71,7 @@
 @media (min-width: 701px) {
   /* A low header, tight around its words. The current page's line lands on
      its bottom edge. */
-  .visitor-publication { --workspace-header-height: 40px; }
+  .visitor-publication, .published-status-page { --workspace-header-height: 40px; }
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
 }
 

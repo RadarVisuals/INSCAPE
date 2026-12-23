@@ -141,12 +141,14 @@ export default function PublishedProfileBoundary({
     onReturnToSpace: returnToSpace,
   };
   const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
-  if (!visibleDocument) return <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
-    state={resolution} onRetry={onRetry} onReviewReplacement={reviewReplacement} onPublish={returnToSpace && onPublish}
+  const pageWithout = state => <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
+    state={state} onRetry={onRetry} onReviewReplacement={reviewReplacement} onPublish={returnToSpace && onPublish}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
+  if (!visibleDocument) return pageWithout(resolution);
   return <><LinkedProfilesProvider address={address} onVisit={onVisitProfile}>
-    <PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome} />
+    <PublishedProfileDocumentPreview key={address} document={visibleDocument} entry={entry} {...navigation} onReturn={returnHome}
+      fallback={pageWithout({ status: PUBLISHED_PROFILE_STATUS.LOADING, address })} />
   </LinkedProfilesProvider>
     {resolution.status === PUBLISHED_PROFILE_STATUS.STALE && <div className="published-profile-stale" role="status" aria-busy={resolution.busy}>Showing the last verified document while {resolution.busy ? 'checking the network.' : 'the network is unavailable.'} <RetryButton state={resolution} onRetry={onRetry} /></div>}
   </>;

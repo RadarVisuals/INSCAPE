@@ -97,16 +97,20 @@ function App() {
     && readyDestinationKey === destinationKey);
   const opening = revealStage === 'complete' && !standaloneSignInActive && destination.kind !== 'entry'
     && !entryDestinationReady;
+  // Another maker's page opens under its own header, which names them from the
+  // start; Inscape's name never stands above it.
+  const visiting = destination.kind === 'public' && !ownViewedProfile;
   const openingProfile = useRef(false);
   useLayoutEffect(() => {
     const wasOpening = openingProfile.current;
     openingProfile.current = opening && surface === 'Profile';
     if (!wasOpening || opening || surface !== 'Profile' || !entryDestinationReady
       || chrome.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const fade = interfaceRef.current?.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 200, easing: 'ease-out' });
-    return () => fade?.cancel();
-  }, [opening, surface, entryDestinationReady, chrome]);
+    const page = interfaceRef.current;
+    const parts = visiting ? page.querySelectorAll('.visitor-publication > :not(.visitor-header)') : [page];
+    const fades = [...parts].map(part => part.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' }));
+    return () => fades.forEach(fade => fade.cancel());
+  }, [opening, visiting, surface, entryDestinationReady, chrome]);
   useEffect(() => {
     if (revealStage !== 'complete' || opening) return;
     const node = interfaceRef.current;
@@ -180,16 +184,16 @@ function App() {
         onContextMenu={(event) => desktopContextMenuRef.current?.(event)}
       >
       </div>
-      {opening && <div className="destination-opening">
-        {/* Another maker's page never opens with Inscape's name. */}
-        <header className="workspace-header">{(destination.kind !== 'public' || ownViewedProfile) && <WorkspaceBrand current={surface}
-          destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />}
-          <span role="status">Opening {surface}…</span></header>
+      {opening && <div className="destination-opening" data-visiting={visiting || undefined}>
+        {visiting ? <span role="status">Opening {surface}…</span>
+          : <header className="workspace-header"><WorkspaceBrand current={surface}
+            destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
+            <span role="status">Opening {surface}…</span></header>}
       </div>}
       <div
         className="application-interface"
         ref={interfaceRef} tabIndex={-1}
-        data-visible={(interfaceVisible && !opening) || undefined}
+        data-visible={(interfaceVisible && (!opening || visiting)) || undefined}
         aria-hidden={!interfaceVisible || opening}
         inert={!opening && revealStage === 'complete' ? undefined : ''}
       >

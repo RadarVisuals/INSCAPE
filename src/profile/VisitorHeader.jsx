@@ -73,12 +73,15 @@ export default function VisitorHeader({ model, account, works, current = works ?
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
     {...{ account, model, phone, onProfile }} />;
+  // The name appears once it is known, not first as an address.
+  const identity = useProfileIdentity(own ? null : model?.address);
+  const named = Boolean(model?.brand?.displayName) || !['IDLE', 'LOADING'].includes(identity?.status);
   return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">
     {/* Whose page it is comes first: the visited maker, or Inscape in the
         maker's own rooms. It has one width, so the tabs never move. */}
     <div className="visitor-signature">
-      {visited || (phone && own ? <PageName model={model} />
+      {visited ? named && visited : (phone && own ? <PageName model={model} />
         : <WorkspaceBrand trigger={trigger} current={own ? current : null}
           destinations={phone ? undefined : destinations} onPanel={onPanel} />)}
     </div>
