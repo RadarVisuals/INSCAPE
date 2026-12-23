@@ -1,4 +1,5 @@
 import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection } from './domain/compositionCollection.js';
+import { separateCompositionPages } from '../composition/compositionPages.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { assertValidWriting, MAX_ARTICLES } from '../../writing/domain/writingCollection.js';
 
@@ -24,29 +25,28 @@ export function visitCanvasReferences(compositions, visit) {
   }
 }
 
-function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
-  if (!incoming) return local ? collection(local) : null;
-  const source = collection(incoming);
-  const target = local && collection(local);
-  if (!target) {
-    stats.new.push(...source.compositions.map(item => item.name));
-    return source;
-  }
-  const localById = new Map(target.compositions.map(item => [item.id, item]));
-  // A seemingly identical canvas may link to an imported conflict. Copy that
-  // dependent canvas too, so its local links never change destination.
-  const sourceIds = new Set(source.compositions.map(item => item.id));
+// Only the Profile page has pages. A copy of it is an ordinary scape, so each
+// page comes in as a scape of its own; the first one keeps the id and the
+// others go last. `textHomes` tells which scape a text went to.
+function separatePages(source, isCopied, stem, textHomes) {
+  const later = [];
+  const compositions = source.compositions.map((item, index) => {
+    if (!item.content.pages || !isCopied(item)) return item;
+    const [first, ...others] = separateCompositionPages(item.content);
+    others.forEach((content, at) => {
+      const id = `${stem}-${index}-page-${at + 2}`, suffix = `, page ${at + 2}`;
+      for (const text of content.texts) textHomes.set(text.id, { from: item.id, to: id });
+      later.push({ id, name: item.name.slice(0, 64 - suffix.length).trimEnd() + suffix, content });
+    });
+    return { ...item, content: first };
+  });
+  return { ...source, compositions: [...compositions, ...later] };
+}
+
+// A seemingly identical canvas may link to an imported conflict. Copy that
+// dependent canvas too, so its local links never change destination.
+function chooseCopyIds(source, localById, ids, copyLabel, importKey) {
   const stems = new Map();
-  const suffix = ' (' + copyLabel + ')';
-  const copyOf = item => {
-    const copy = structuredClone(item);
-    if (ids.has(item.id)) {
-      copy.id = ids.get(item.id);
-      copy.name = item.name.slice(0, 64 - suffix.length).trimEnd() + suffix;
-    }
-    visitCanvasReferences({ ...source, compositions: [copy] }, ref => { ref.compositionId = ids.get(ref.compositionId) ?? ref.compositionId; });
-    return copy;
-  };
   let previousCount;
   do {
     previousCount = ids.size;
@@ -60,6 +60,35 @@ function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
       }
     }
   } while (ids.size !== previousCount);
+  return stems;
+}
+
+function mergeWorks(local, incoming, stats, ids, copyLabel, importKey, textHomes) {
+  if (!incoming) return local ? collection(local) : null;
+  let source = collection(incoming);
+  const target = local && collection(local);
+  if (!target) {
+    stats.new.push(...source.compositions.map(item => item.name));
+    return source;
+  }
+  const localById = new Map(target.compositions.map(item => [item.id, item]));
+  const suffix = ' (' + copyLabel + ')';
+  const copyOf = item => {
+    const copy = structuredClone(item);
+    if (ids.has(item.id)) {
+      copy.id = ids.get(item.id);
+      copy.name = item.name.slice(0, 64 - suffix.length).trimEnd() + suffix;
+    }
+    visitCanvasReferences({ ...source, compositions: [copy] }, ref => { ref.compositionId = ids.get(ref.compositionId) ?? ref.compositionId; });
+    return copy;
+  };
+  let stems = chooseCopyIds(source, localById, ids, copyLabel, importKey);
+  if (source.compositions.some(item => item.content.pages && ids.has(item.id))) {
+    source = separatePages(source, item => ids.has(item.id), 'composition:' + copyLabel + '-' + (importKey || crypto.randomUUID()), textHomes);
+    ids.clear();
+    stems = chooseCopyIds(source, localById, ids, copyLabel, importKey);
+  }
+  const sourceIds = new Set(source.compositions.map(item => item.id));
   // The same backup reuses an identical recovered copy. An edited copy keeps
   // its identity; incoming links follow the next available copy instead.
   let reassigned;
@@ -180,20 +209,20 @@ function mergeWriting(local, incoming, stats, importKey) {
 }
 
 export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) {
-  const stats = { new: [], identical: [], conflicts: [] }, ids = new Map();
-  const compositions = mergeWorks(local.compositions, incoming.compositions, stats, ids, copyLabel, importKey);
+  const stats = { new: [], identical: [], conflicts: [] }, ids = new Map(), textHomes = new Map();
+  const compositions = mergeWorks(local.compositions, incoming.compositions, stats, ids, copyLabel, importKey, textHomes);
   const library = mergeLibrary(local.library, incoming.library, stats);
   const contexts = new Map(structuredClone(local.textRecovery || []));
   for (const [context, entries] of incoming.textRecovery || []) {
     const [profile, id] = context.split('/');
-    const dest = profile + '/' + (ids.get(id) ?? id);
-    const merged = contexts.get(dest) || [];
     for (const entry of entries) {
+      const home = textHomes.get(entry.scope.id), source = home?.from === id ? home.to : id;
+      const dest = profile + '/' + (ids.get(source) ?? source);
+      const merged = contexts.get(dest) || [];
       const current = merged.find(item => equivalent(item.scope, entry.scope));
       classify(stats, 'Pending text ' + entry.scope.id, current, entry);
-      if (!current) merged.push(entry);
+      contexts.set(dest, current ? merged : [...merged, entry]);
     }
-    contexts.set(dest, merged);
   }
   const writing = mergeWriting(local.writing, incoming.writing, stats, importKey);
   return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null, writing }, stats };

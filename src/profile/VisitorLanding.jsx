@@ -32,7 +32,10 @@ function useLogoFavicon(logo) {
 // open full screen stays open.
 const PHONE = '(max-width: 640px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
-export default function VisitorLanding({ snapshot, entry, profile = null }) {
+// The page a visitor was on, per profile, until the site is loaded again.
+const visitedPages = new Map();
+
+export default function VisitorLanding({ snapshot, entry, profile = null, pageMemory = visitedPages }) {
   useStartupDestinationReady(true);
   useLogoFavicon(profile?.brand?.logo);
   const area = entry.draft.canvas?.area;
@@ -46,7 +49,7 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   return <main tabIndex={-1} data-bleed={bleed || undefined} data-pages={paged ? phone ? 'stacked' : 'turning' : undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName}>
-        {paged ? <Pages key={entry.draft.pages.map(item => item.id).join()} scape={entry.draft} mode={mode} />
+        {paged ? <Pages key={entry.draft.pages.map(item => item.id).join()} scape={entry.draft} mode={mode} address={snapshot.profileAddress} memory={pageMemory} />
           : <NativeComposition composition={page} interactive fit />}
       </CompositionSources>
     </ProfileCardModel.Provider>

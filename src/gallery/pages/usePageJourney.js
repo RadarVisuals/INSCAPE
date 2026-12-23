@@ -13,8 +13,8 @@ const startAt = (groups, index) => {
 
 // The page on show and how the pages lie around it. Before a turn, the page to
 // come is put in line and mounted; then everything moves one place at once.
-export default function usePageJourney(groups, stage) {
-  const [state, setState] = useState(() => startAt(groups, 0));
+export default function usePageJourney(groups, stage, first = 0) {
+  const [state, setState] = useState(() => startAt(groups, first));
   const latest = useRef(state), timer = useRef(0);
   latest.current = state;
   useEffect(() => () => clearTimeout(timer.current), []);

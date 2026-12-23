@@ -8,6 +8,8 @@ import { validCompositionArtwork, compositionModuleWindow } from './compositionE
 import { compositionPageDocument, compositionPageGroups, compositionPages, addCompositionPage, addCompositionGroup, duplicateCompositionPage,
   deleteCompositionPage, moveCompositionPage, moveCompositionGroup, renameCompositionGroup } from './compositionPages.js';
 import { GROUP_LIMIT, PAGE_LIMIT } from './compositionPageRecords.js';
+import { mergeBackup } from '../saving/workspaceBackupMerge.js';
+import { LANDING_ID, appendComposition, assertValidCompositionCollection, createEmptyCompositionCollection } from '../saving/domain/compositionCollection.js';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
 const IMAGE = 'image:work';
@@ -196,4 +198,33 @@ test('pages are still there after reopening Studio', () => {
   const saved = structuredClone(scope.getScape());
   assert.equal(compositionPageGroups(saved)[1].name, 'Later');
   assert.deepEqual(editor(storage).scope.getScape(), saved);
+});
+
+test('a template on one page leaves the size, margin and gap that all pages share', () => {
+  const { scope } = editor();
+  scope.editPages('add', [0], scope.getGeneration());
+  const { bento, canvas: { area } } = scope.getScape(), first = compositionPageDocument(scope.getScape(), 0);
+  scope.applyStarter('contents', scope.getGeneration());
+  assert.equal(scope.getPage(), 1);
+  assert.equal(scope.getCells().length, 5);
+  assert.deepEqual(scope.getScape().bento, bento);
+  assert.deepEqual(scope.getScape().canvas.area, area);
+  assert.deepEqual(compositionPageDocument(scope.getScape(), 0), first);
+  assert.ok(validCompositionArtwork(scope.getScape()));
+});
+
+test('combining a backup brings each page of another Profile page in as its own scape, once', () => {
+  const landing = (content, name = 'Landing') => ({ ...appendComposition(
+    createEmptyCompositionCollection(createBlankCompositionDraft(PROFILE)), LANDING_ID, name,
+    { ...createBlankCompositionDraft(PROFILE), ...content }) });
+  const paged = addCompositionGroup(duplicateCompositionPage(scape(), 0));
+  const backup = { library: null, compositions: landing(paged), textRecovery: null };
+  const combine = compositions => mergeBackup({ library: null, compositions, textRecovery: null }, backup, 'imported', 'key').workspace.compositions;
+  const once = assertValidCompositionCollection(combine(landing(scape(), 'Mine')));
+  assert.deepEqual(once.compositions.map(item => item.name), ['Mine', 'Landing (imported)', 'Landing, page 2', 'Landing, page 3']);
+  assert.ok(once.compositions.every(item => !item.content.pages));
+  once.compositions.slice(1).forEach((item, index) =>
+    assert.deepEqual(cellIds(item.content), cellIds(compositionPageDocument(paged, index))));
+  assert.deepEqual(combine(once), once);
+  assert.deepEqual(combine(landing(paged)).compositions.map(item => item.content.pages.length), [3], 'the same page keeps its pages');
 });

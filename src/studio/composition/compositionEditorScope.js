@@ -296,7 +296,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       // The template places every work itself; the reconciler must not move them again.
       const placed = { resizeContents: false };
-      return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);
+      const keepFrame = Boolean(underlying.getFullSnapshot().pages);
+      return mutate(value => applyCompositionStarter(value, id, { keepFrame }), 'Apply template', undefined, placed);
     },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');

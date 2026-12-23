@@ -11,13 +11,16 @@ import usePageModels from './usePageModels.js';
 import './turningPages.css';
 
 // The pages of a Profile page on a large screen: one whole page at a time, and
-// the overview of all of them.
-export default function TurningPages({ scape, mode }) {
+// the overview of all of them. `memory` holds, per profile, the page a visitor
+// was on, so coming back from the Gallery or another profile returns there.
+export default function TurningPages({ scape, mode, address, memory }) {
   const root = useRef(null), stage = useRef(null);
   const groups = useMemo(() => compositionPageGroups(scape), [scape]);
   const shape = useMemo(() => pageShape(scape), [scape]);
   const pages = usePageModels(scape, mode);
-  const journey = usePageJourney(groups, stage), { index, go } = journey;
+  const [first] = useState(() => Math.max(0, scape.pages.findIndex(page => page.id === memory.get(address))));
+  const journey = usePageJourney(groups, stage, first), { index, go } = journey, pageId = scape.pages[index].id;
+  useEffect(() => { memory.set(address, pageId); }, [memory, address, pageId]);
   const [overview, setOverview] = useState(null); // 'open' or 'closing'
   usePageInput(stage, pageRoute(groups, index), go, !overview);
   const toggle = useCallback(() => setOverview(current => current ? 'closing' : 'open'), []);

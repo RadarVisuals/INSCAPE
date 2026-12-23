@@ -47,6 +47,13 @@ export function compositionPageDocument(value, index) {
   return view;
 }
 
+// Every page as a scape of its own, with only the links it uses.
+export const separateCompositionPages = value => compositionPages(value).map((_page, index) => {
+  const page = compositionPageDocument(value, index), { links, ...rest } = page;
+  const used = (links || []).filter(link => page.cells.some(cell => cell.content === link.id));
+  return used.length ? { ...rest, links: used } : rest;
+});
+
 // Size, margin and gap belong to the scape: the other pages refit when they change.
 function refitted(view, after) {
   const area = canvasArea(after.canvas);
