@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bold, Heading, Italic, List, Quote } from 'lucide-react';
-import { useWorkspaceSaveLabel } from '../studio/saving/workspace/WorkspaceBoundary.jsx';
+import { ArrowLeft, Bold, FilePlus2, Heading, Italic, List, Quote } from 'lucide-react';
+import { useWorkspaceSaveLabel, useWorkspaceStatus } from '../studio/saving/workspace/WorkspaceBoundary.jsx';
 import { changeArticle, INTRODUCTION_MAX_LENGTH } from './domain/writingCollection.js';
+import WritingBook from './WritingBook.jsx';
 import WritingEditor from './WritingEditor.jsx';
+import WritingLink from './WritingLink.jsx';
+import { startNewPage } from './writingExtensions.js';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -11,7 +14,16 @@ function FormattingButton({ label, icon: Icon, active, onRun }) {
     onMouseDown={event => event.preventDefault()} onClick={onRun}><Icon size={16} aria-hidden="true" /></button>;
 }
 
-// The page you write on: big, quiet and without a frame around it.
+// Whether the last words are kept. It stands in the bar, off the page.
+function SaveState({ profileAddress, message }) {
+  const saving = useWorkspaceStatus(profileAddress)?.status === 'saving';
+  const label = useWorkspaceSaveLabel(profileAddress, 'Saved');
+  if (message) return <p className="writing-save" role="alert">{message}</p>;
+  return <p className="writing-save" role="status" data-saving={saving || undefined}
+    title="Your articles are kept in this browser. A backup takes them along.">{saving ? 'Saving…' : label}</p>;
+}
+
+// The desk: write on, and the words fall into the pages of a book.
 export default function WritingDesk({ profileAddress, entry, update, onClose }) {
   const [editor, setEditor] = useState(null);
   const [, refresh] = useState(0);
@@ -20,7 +32,6 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
   // message, until it saves; leaving without it takes a second press.
   const [unsavedBody, setUnsavedBody] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const saveLabel = useWorkspaceSaveLabel(profileAddress, 'Saved in this browser');
   const title = useRef(null);
 
   const save = useCallback(change => {
@@ -77,10 +88,16 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
       }}><ArrowLeft size={16} aria-hidden="true" />Writing</button>
       <div className="writing-formats" role="toolbar" aria-label="Formatting">
         {formatting?.map(button => <FormattingButton key={button.label} {...button} />)}
+        {editor && <WritingLink editor={editor} />}
+        {editor && <button type="button" className="writing-format" aria-label="New page" title="New page (Ctrl+Enter)"
+          onMouseDown={event => event.preventDefault()} onClick={() => {
+            startNewPage(editor.state, editor.view.dispatch);
+            editor.view.focus();
+          }}><FilePlus2 size={16} aria-hidden="true" /></button>}
       </div>
-      <p className="writing-save" role={message ? 'alert' : 'status'}>{message || saveLabel}</p>
+      <SaveState profileAddress={profileAddress} message={message} />
     </header>
-    <article className="writing-leaf" aria-label="Article">
+    <WritingBook editor={editor} entry={entry}>
       <time className="writing-date" dateTime={entry.createdAt}>{dateFormat.format(new Date(entry.createdAt))}</time>
       <textarea ref={title} className="writing-title" rows={1} maxLength={160} placeholder="Title" aria-label="Title"
         value={entry.article.title} spellCheck
@@ -103,10 +120,12 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
         onKeyDown={event => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
           event.preventDefault();
+          // Focus at once, so the next letter already lands in the text.
+          editor?.view.focus();
           editor?.commands.focus('start');
         }} />
       <WritingEditor key={entry.id} content={entry.article.content} onChange={saveContent} onEditor={setEditor}
         holdText={unsavedBody} />
-    </article>
+    </WritingBook>
   </div>;
 }

@@ -115,6 +115,10 @@ page: title, short introduction and text, with images from your library
 between the text. In the Studio, Writing has its own room where you write
 large and without distraction; an article never sits in a frame or on a
 canvas. Published means: it is in Writing.
+- You write on, and the words fall into the pages of an open book by
+  themselves, with every page small beside it. The maker can start a new page
+  anywhere. Pages follow the screen, so they break at other places on a phone.
+- Sizes and faces of text are fixed, so every article reads well everywhere.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and
   the camera flies to that point; at a camera point the text turns to the
@@ -125,8 +129,8 @@ canvas. Published means: it is in Writing.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 
-Done: the Writing room in the Studio (writing and saving locally). Still to
-do: images in the text, publishing, the reading view and the links.
+Done: the Writing room in the Studio (writing in pages and saving locally).
+Still to do: images in the text, publishing, the reading view and the links.
 
 ## Storage and publication
 
