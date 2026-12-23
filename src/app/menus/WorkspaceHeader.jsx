@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, Contrast } from 'lucide-react';
 import { changeInterfaceMode, useInterfaceTheme } from '../theme/interfaceTheme.js';
 import RackMenu from './RackMenu.jsx';
+import { overviewRoomOpeners } from '../../studio/StudioRooms.jsx';
 import '../../studio/editor/workflowTokens.css';
 import '../../studio/editor/workflowTactile.css';
 import '../../studio/editor/workflowFlat.css';
@@ -54,7 +55,7 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
   for (const [label, entries] of Object.entries(groups || {})) registerGroup(label, entries);
   // Studio opens a small submenu with its rooms.
   if (destinations.Studio && destinations.Curation) registerGroup('destination:Studio', [
-    { id: 'scapes', label: 'Scapes', run: destinations.Studio, disabled: blocked },
+    { id: 'scapes', label: 'Scapes', run: overviewRoomOpeners(destinations.Studio).onScapes, disabled: blocked },
     { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
     ...(destinations.StudioWriting ? [{ id: 'writing', label: 'Writing', run: destinations.StudioWriting, disabled: blocked }] : []),
   ]);

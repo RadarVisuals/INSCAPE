@@ -40,6 +40,7 @@ import useTextRecovery from '../text/useTextRecovery.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import useEditorLayout from './useEditorLayout.js';
 import useEditorPanels from './useEditorPanels.js';
+import { rememberStudioRoom } from '../studioRoom.js';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
@@ -206,7 +207,11 @@ export function SpaceSession({
     departureGuard,
     setNotice,
   });
-  const showCompositionOverview = afterSave(onOpenCompositionOverview);
+  const saveAndShowOverview = afterSave(onOpenCompositionOverview);
+  const showCompositionOverview = saveAndShowOverview && (() => {
+    rememberStudioRoom('scapes');
+    return saveAndShowOverview();
+  });
   const publishScapes = afterSave(onPublishScapes);
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
