@@ -42,8 +42,12 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
 
   // The page with the cursor lies on the desk, also after a change of page size.
   const followCursor = useCallback(() => {
-    if (!size || !editor || editor.isDestroyed || !editor.view.hasFocus()) return;
-    const cursor = editor.view.coordsAtPos(editor.state.selection.head);
+    if (!size || !editor || editor.isDestroyed) return;
+    const { selection } = editor.state;
+    // A selected work stays in view while its caption is typed above the page.
+    if (!editor.view.hasFocus() && !selection.node) return;
+    const cursor = selection.node ? editor.view.nodeDOM(selection.from).getBoundingClientRect()
+      : editor.view.coordsAtPos(selection.head);
     setPage(pageAt(cursor.left - flow.current.getBoundingClientRect().left, size.step));
   }, [editor, size]);
   useEffect(() => {
@@ -80,6 +84,7 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
             {size && Array.from({ length: count }, (_, index) => <div key={index} className="writing-page" aria-hidden="true"
               style={{ left: index * size.step, width: size.width, height: size.height }} />)}
             <div className="writing-flow" ref={flow} style={size ? flowStyle(size) : undefined}
+              onLoadCapture={measure}
               onFocus={event => { if (event.target.tagName === 'TEXTAREA') setPage(0); }}>{children}</div>
           </div>
         </article>

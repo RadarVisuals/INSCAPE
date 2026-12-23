@@ -8,7 +8,8 @@ const PAUSE = 220;
 export function flowStyle(size) {
   const width = size.width - 2 * size.padding;
   return { left: size.padding, top: size.padding, width, height: size.height - 2 * size.padding,
-    columnWidth: width, columnGap: 2 * size.padding + PAGE_GAP };
+    columnWidth: width, columnGap: 2 * size.padding + PAGE_GAP,
+    '--page-text-height': size.height - 2 * size.padding + 'px', '--page-padding': size.padding + 'px' };
 }
 
 // A copy that shows the same words; a text field only holds them as its value.
@@ -37,7 +38,10 @@ function readBlocks(flow, size) {
 function smallPage(blocks, { skip, top }, size) {
   const flow = document.createElement('div');
   flow.className = 'writing-flow';
-  for (const [key, value] of Object.entries(flowStyle(size))) flow.style[key] = value + 'px';
+  for (const [key, value] of Object.entries(flowStyle(size))) {
+    if (key.startsWith('--')) flow.style.setProperty(key, value);
+    else flow.style[key] = value + 'px';
+  }
   flow.style.marginLeft = -skip * size.step + 'px';
   const spacer = document.createElement('div');
   spacer.style.height = top + 'px';
@@ -48,7 +52,8 @@ function smallPage(blocks, { skip, top }, size) {
   flow.append(spacer);
   blocks.forEach((block, index) => {
     const copy = copyOf(block.element);
-    if (index === 0) copy.style.marginTop = 0;
+    copy.classList.remove('ProseMirror-selectednode');
+    if (index === 0) Object.assign(copy.style, { marginTop: 0, breakBefore: 'auto' });
     (block.inBody ? body : flow).append(copy);
   });
   if (blocks[0]?.inBody) host.style.marginTop = 0;

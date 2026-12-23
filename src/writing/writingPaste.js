@@ -38,11 +38,15 @@ export function cleanPastedHtml(html) {
     const element = plainFormatting(/^H[4-6]$/u.test(found.tagName) ? replaceTag(found, 'h3') : found);
     const href = element.getAttribute('href');
     const slice = element.getAttribute('data-pm-slice');
+    const artwork = element.tagName === 'FIGURE' ? element.getAttribute('data-artwork') : null;
     const pageBreak = element.tagName === 'HR' && element.hasAttribute('data-page-break');
     for (const { name } of [...element.attributes]) element.removeAttribute(name);
     if (slice !== null) element.setAttribute('data-pm-slice', slice);
     if (pageBreak) element.setAttribute('data-page-break', '');
-    if (element.tagName === 'A' && safeArticleLink(href)) element.setAttribute('href', href);
+    if (artwork !== null) {
+      element.setAttribute('data-artwork', artwork);
+      element.replaceChildren();
+    } else if (element.tagName === 'A' && safeArticleLink(href)) element.setAttribute('href', href);
     else if (!KEPT.has(element.tagName) || element.tagName === 'A') {
       if (slice === null) element.replaceWith(...element.childNodes);
     }

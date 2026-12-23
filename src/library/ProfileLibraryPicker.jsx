@@ -4,9 +4,11 @@ import ToolPanel from '../studio/editor/SpaceToolPanel.jsx';
 import './profileLibraryPicker.css';
 
 const MARGIN = 16;
+// Clear of the header, which lies over it and would cover its title and Close.
+const TOP = 60;
 function firstFrame() {
-  return { left: MARGIN, top: MARGIN, width: Math.min(480, Math.max(300, innerWidth * .4)),
-    height: Math.min(640, innerHeight - 2 * MARGIN, Math.max(300, innerHeight * .72)) };
+  return { left: MARGIN, top: TOP, width: Math.min(480, Math.max(300, innerWidth * .4)),
+    height: Math.min(640, innerHeight - TOP - MARGIN, Math.max(300, innerHeight * .72)) };
 }
 
 // The Library in a window of its own, for the Studio pages that have no docked

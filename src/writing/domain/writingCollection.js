@@ -89,6 +89,8 @@ export function articlesByRecentChange(writing) {
   return [...writing.articles].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+export const firstArtwork = entry => entry.article.content.content?.find(node => node.type === 'artwork') || null;
+
 export function articleIsEmpty(entry) {
   const blocks = entry.article.content.content || [];
   return !entry.article.title.trim() && !entry.introduction.trim()

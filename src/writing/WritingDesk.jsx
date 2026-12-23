@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bold, FilePlus2, Heading, Italic, List, Quote } from 'lucide-react';
+import { ArrowLeft, Bold, FilePlus2, Heading, ImagePlus, Italic, List, Quote } from 'lucide-react';
+import useLibraryPicker from '../studio/useLibraryPicker.jsx';
+import { ARTICLE_MAX_BYTES } from '../studio/text/domain/article.js';
 import { useWorkspaceSaveLabel, useWorkspaceStatus } from '../studio/saving/workspace/WorkspaceBoundary.jsx';
 import { changeArticle, INTRODUCTION_MAX_LENGTH } from './domain/writingCollection.js';
 import WritingBook from './WritingBook.jsx';
 import WritingEditor from './WritingEditor.jsx';
+import WritingArtworkTools from './WritingArtworkTools.jsx';
 import WritingLink from './WritingLink.jsx';
-import { startNewPage } from './writingExtensions.js';
+import { placeArtwork, selectedArtwork, startNewPage } from './writingExtensions.js';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const bytesOf = value => new TextEncoder().encode(JSON.stringify(value)).length;
 
 function FormattingButton({ label, icon: Icon, active, onRun }) {
   return <button type="button" className="writing-format" aria-label={label} title={label} aria-pressed={active}
@@ -58,6 +63,18 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
     : 'This article is too long to save. Split it into two articles.';
   const message = unsavedBody ? unsavedMessage : error;
 
+  const picker = useLibraryPicker({ profileAddress, onError: setError });
+  const pickArtwork = () => picker.open('Choose a work for your article', asset => {
+    const attrs = { asset, alt: asset.name, caption: '', layout: null };
+    // A work that is stored whole on the blockchain comes along whole.
+    if (bytesOf(editor.getJSON()) + bytesOf(attrs) > ARTICLE_MAX_BYTES - 4096) {
+      throw new Error('This work is too large to fit in this article.');
+    }
+    editor.view.focus();
+    placeArtwork(editor.state, editor.view.dispatch, attrs);
+    setError('');
+  });
+
   // Buttons show the formatting under the cursor, so follow the selection.
   useEffect(() => {
     if (!editor) return;
@@ -84,16 +101,20 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
       if (unsavedBody && !leaving) setLeaving(true);
       else onClose();
     }}><ArrowLeft size={16} aria-hidden="true" />Writing</button>;
+  const artwork = editor && selectedArtwork(editor.state);
   const tools = <>
+    {artwork ? <WritingArtworkTools key={editor.state.selection.from} editor={editor} artwork={artwork} /> :
     <div className="writing-formats" role="toolbar" aria-label="Formatting">
       {formatting?.map(button => <FormattingButton key={button.label} {...button} />)}
       {editor && <WritingLink editor={editor} />}
+      {editor && <button type="button" className="writing-format" aria-label="Work from your Library" title="Work from your Library"
+        onMouseDown={event => event.preventDefault()} onClick={pickArtwork}><ImagePlus size={16} aria-hidden="true" /></button>}
       {editor && <button type="button" className="writing-format" aria-label="New page" title="New page (Ctrl+Enter)"
         onMouseDown={event => event.preventDefault()} onClick={() => {
           startNewPage(editor.state, editor.view.dispatch);
           editor.view.focus();
         }}><FilePlus2 size={16} aria-hidden="true" /></button>}
-    </div>
+    </div>}
     <SaveState profileAddress={profileAddress} message={message} />
   </>;
 
@@ -128,5 +149,6 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
       <WritingEditor key={entry.id} content={entry.article.content} onChange={saveContent} onEditor={setEditor}
         holdText={unsavedBody} />
     </WritingBook>
+    {picker.element}
   </div>;
 }

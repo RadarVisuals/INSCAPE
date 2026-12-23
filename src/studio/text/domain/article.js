@@ -96,6 +96,12 @@ export function articleLinkFrom(input) {
   return safeArticleLink(link) ? link : null;
 }
 const blocks = ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'artwork'];
+// `layout` is for Writing: a work stands in the text, or fills a page.
+export function validArticleArtwork(attrs) {
+  return exact(attrs, ['asset', 'alt', 'caption'], ['layout']) && validateProfileDocumentAsset(attrs.asset)
+    && attrs.asset.media.type === 'image' && typeof attrs.asset.media.url === 'string'
+    && string(attrs.alt, 1000) && string(attrs.caption, 2000) && [undefined, null, 'page'].includes(attrs.layout);
+}
 function validMark(mark) {
   if (['bold', 'italic', 'strike', 'underline', 'code'].includes(mark?.type)) return exact(mark, ['type']);
   if (mark?.type === 'textStyle') return exact(mark, ['type', 'attrs']) && exact(mark.attrs, [], ['fontFamily', 'color', 'fontSize', 'letterSpacing'])
@@ -183,9 +189,7 @@ export function assertArticle(article) {
     else if (type === 'orderedList') { if (node.attrs && (!exact(node.attrs, ['start'], ['type']) || !Number.isSafeInteger(node.attrs.start)
       || node.attrs.start < 1 || node.attrs.start > 9999 || ![undefined, null].includes(node.attrs.type))) throw new Error('Unsupported list.'); }
     else if (type === 'artwork') {
-      if (!exact(node.attrs, ['asset', 'alt', 'caption']) || !validateProfileDocumentAsset(node.attrs.asset)
-        || node.attrs.asset.media.type !== 'image' || typeof node.attrs.asset.media.url !== 'string'
-        || !string(node.attrs.alt, 1000) || !string(node.attrs.caption, 2000)) throw new Error('Invalid artwork reference.');
+      if (!validArticleArtwork(node.attrs)) throw new Error('Invalid artwork reference.');
     } else if (node.attrs && Object.keys(node.attrs).length) throw new Error('Unsupported block attributes.');
     if (['hardBreak', 'horizontalRule', 'pageBreak', 'artwork'].includes(type)) { if (node.content !== undefined) throw new Error('Invalid leaf block.'); return; }
     if (node.content !== undefined && !Array.isArray(node.content)) throw new Error('Invalid article content.');
