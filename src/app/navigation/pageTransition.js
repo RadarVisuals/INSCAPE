@@ -1,4 +1,6 @@
 import { createContext, startTransition, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { areLinkedProfiles, startPersonaSlide } from '../../profile/linkedProfiles/personaSlide.js';
+import { supportsTypedSnapshots } from './typedSnapshots.js';
 import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
 
 export const PageTransition = createContext(null);
@@ -7,14 +9,10 @@ const PROFILE_WAIT = 2500;
 // Every page with Inscape's tabs above it: the public ones and the studio's overview.
 const hasTabs = page => !page.target && !page.worksEditorId && !page.newComposition;
 
-function supportsTypedSnapshots() {
-  return Boolean(document.startViewTransition && globalThis.ViewTransition?.prototype
-    && 'types' in ViewTransition.prototype);
-}
-
 // Moving between two pages of the same profile dissolves the old page into the
 // new one with a browser snapshot; so does going from one profile's public
-// page to another's, such as a linked persona. The new page says when it is laid out by
+// page to another's. To the same maker's linked profile the works slide
+// instead (personaSlide.js). The new page says when it is laid out by
 // calling `chrome.current.ready()`; until then the snapshot stays on screen.
 export function usePageTransition(authority) {
   const account = useRef(authority);
@@ -55,7 +53,9 @@ export function usePageTransition(authority) {
     // Another profile may take a while to load: the old page waits for it a
     // moment, never longer.
     if (profileChange) setTimeout(ready, PROFILE_WAIT);
-    const types = [profileChange ? 'profile-swap' : 'destination-handoff'];
+    const slide = profileChange && publicSection(from) === 'Profile' && publicSection(to) === 'Profile'
+      && areLinkedProfiles(from.address, to.address) ? startPersonaSlide() : null;
+    const types = [slide ? 'persona-slide' : profileChange ? 'profile-swap' : 'destination-handoff'];
     if (!profileChange && !managerChange) {
       if (hasTabs(from) && hasTabs(to)) types.push('public-tabs');
       else if (from.worksEditorId && hasTabs(to) || hasTabs(from) && to.worksEditorId) types.push('studio-editor');
@@ -63,13 +63,14 @@ export function usePageTransition(authority) {
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;
       commit();
-      return mounted;
+      return slide ? mounted.then(() => slide.arrived()) : mounted;
     } });
     // A superseding navigation legitimately skips the snapshot before it is ready.
     transition.ready.catch(() => {});
-    ticket.cancel = () => { ready(); transition.skipTransition(); };
+    ticket.cancel = () => { ready(); slide?.end(); transition.skipTransition(); };
     chrome.current = ticket;
     transition.finished.finally(() => {
+      slide?.end();
       if (chrome.current === ticket) chrome.current = null;
     }).catch(() => {});
   }, []);

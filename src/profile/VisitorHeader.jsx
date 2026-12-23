@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Settings } from 'lucide-react';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
-import { HeaderThemeButton, profileTabs, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import { HeaderThemeButton, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
+import { profileTabs } from '../app/menus/workspaceMenu.js';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
@@ -36,6 +37,27 @@ function PageName({ model }) {
   return <span className="visitor-page-name" title={name}>{name}</span>;
 }
 
+// The name appears once it is known, not first as an address. On a slow
+// network the address stands in after a moment. The wait is counted per profile,
+// because the header mounts again when the page replaces its opening screen.
+const NAME_WAIT = 2000;
+const waitingSince = new Map();
+function useNameKnown(model) {
+  const address = model?.address;
+  const identity = useProfileIdentity(address);
+  const known = Boolean(model?.brand?.displayName) || !['IDLE', 'LOADING'].includes(identity?.status);
+  const [lateFor, setLateFor] = useState(null);
+  useLayoutEffect(() => {
+    if (known) { waitingSince.delete(address); return undefined; }
+    if (!waitingSince.has(address)) waitingSince.set(address, Date.now());
+    const left = waitingSince.get(address) + NAME_WAIT - Date.now();
+    if (left <= 0) { setLateFor(address); return undefined; }
+    const timer = setTimeout(() => setLateFor(address), left);
+    return () => clearTimeout(timer);
+  }, [address, known]);
+  return known || lateFor === address;
+}
+
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
   emptyTabs = [], onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
@@ -68,16 +90,19 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const shownTabs = own ? tabLabels : tabLabels.filter(label => label === current || !emptyTabs.includes(label));
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
-    accountStrip phone={phone} onStudio={ownerDestinations?.Studio}
+    accountStrip phone={phone} onlyMenu={phone || !own} onStudio={ownerDestinations?.Studio}
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
+  const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
+    {...{ account, model, phone, onProfile }} />;
+  const named = useNameKnown(own ? null : model);
   return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">
+    {/* Whose page it is comes first: the visited maker, or Inscape in the
+        maker's own rooms. It has one width, so the tabs never move. */}
     <div className="visitor-signature">
-      {phone && model?.address ? own && <PageName model={model} />
+      {visited ? named && visited : (phone && own ? <PageName model={model} />
         : <WorkspaceBrand trigger={trigger} current={own ? current : null}
-          destinations={phone ? undefined : destinations} onPanel={onPanel} />}
-      {!own && model?.address && <ProfileStrip key={model.address} address={model.address}
-        {...{ account, model, phone, onProfile }} />}
+          destinations={phone ? undefined : destinations} onPanel={onPanel} />)}
     </div>
     {/* One room alone needs no tabs. */}
     {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">

@@ -80,7 +80,7 @@
 .editor-object-toolbar:has(.bento-text-toolbar) { gap: 2px; }
 .editor-object-toolbar .bento-text-font { flex: none; width: auto; max-width: 15ch; gap: 4px; }
 .bento-text-font > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bento-text-toolbar .text-selection-number input, .bento-text-spacing input {
+.bento-text-toolbar .text-selection-number input, .bento-text-spacing input, .text-link-form input {
   box-sizing: border-box; min-width: 0; border: 1px solid var(--tactile-control-edge);
   border-radius: var(--tactile-radius-control); background: var(--tactile-well); color: var(--tactile-ink); font: inherit; padding: 3px 5px;
 }
@@ -100,3 +100,10 @@
 .bento-text-spacing input { width: 8ch; height: var(--tool-control-height, 28px); }
 .bento-text-spacing button { display: grid; place-items: center; padding: 4px; }
 .editor-toolbar-popover svg { width: 16px; height: 16px; }
+
+.text-link-form { display: grid; gap: 6px; width: 240px; }
+.text-link-form input { height: 28px; }
+.text-link-form p { margin: 0; }
+.text-link-actions button { min-height: 28px; padding: 0 10px; }
+.text-link-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.text-link-active { color: var(--editor-accent); }

@@ -45,9 +45,7 @@ const CompositionBentoEditor = lazy(() => import('../composition/CompositionBent
 
 export function SpaceViewControls({
   hostRef,
-  bentoLibrary,
   snap,
-  bentoLibraryPreferences,
   flushBentoLayout,
   onOpenInspector,
   renderMenuBar,
@@ -428,8 +426,6 @@ export function SpaceViewControls({
             disabled={disabled || Boolean(historyBlocked)}
             navigation={navigation}
             flushLayout={flushBentoLayout}
-            library={bentoLibrary}
-            libraryPreferences={bentoLibraryPreferences}
             onOpenInspector={onOpenInspector}
           />
         </Suspense>

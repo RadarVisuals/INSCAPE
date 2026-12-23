@@ -42,7 +42,7 @@ function ScapeMenu({ scape, actions, onClose }) {
         {scape.landing ? 'View as visitor' : 'View'}</button>
       {scape.draft && (
         <>
-          <button type="button" role="menuitem" onClick={run(() => actions.cameraPoints(scape))}>Camera points</button>
+          <button type="button" role="menuitem" onClick={run(() => actions.cameraPoints(scape))}>Camera points and notes</button>
           <button type="button" role="menuitem" disabled={!actions.canPublish} onClick={run(() => actions.publish([scape.id]))}>Publish</button>
           <button type="button" role="menuitem" onClick={run(() => actions.details(scape))}>Rename and describe</button>
           <button type="button" role="menuitem" onClick={run(() => actions.thumbnail(scape))}>Choose thumbnail</button>
@@ -209,6 +209,11 @@ export default function StudioScapes({ scapes: allScapes, actions, canCreate, on
                 ? 'No drafts on this device. Everything you made is in your Gallery.'
                 : 'Nothing in your Gallery yet. Publish a draft to show it here.'}
           </p>
+          {filter === 'all' && onNew && (
+            <p>
+              Scapes work best with assets you prepared for layering, such as cut-outs with a transparent background.
+            </p>
+          )}
         </div>
       )}
       {selecting && (

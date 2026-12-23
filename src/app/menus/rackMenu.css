@@ -49,8 +49,7 @@
 }
 
 .rack-menu-command-surface.desktop-menu button:hover,
-.rack-menu-command-surface.desktop-menu button:focus-visible,
-.rack-menu-command-surface.desktop-menu button[data-selected] {
+.rack-menu-command-surface.desktop-menu button:focus-visible {
   outline: 0;
   background: var(--rack-menu-selected);
   color: var(--rack-menu-ink);
@@ -58,8 +57,7 @@
 }
 
 .rack-menu-command-surface.desktop-menu button:hover i,
-.rack-menu-command-surface.desktop-menu button:focus-visible i,
-.rack-menu-command-surface.desktop-menu button[data-selected] i { background: var(--rack-menu-ink); }
+.rack-menu-command-surface.desktop-menu button:focus-visible i { background: var(--rack-menu-ink); }
 
 .rack-menu-command-surface.desktop-menu button:disabled { opacity: .42; cursor: default; }
 .rack-menu-command-surface.desktop-menu button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -90,14 +88,12 @@
 }
 
 .rack-menu-command-surface.desktop-menu[data-studio-overlay] button:hover,
-.rack-menu-command-surface.desktop-menu[data-studio-overlay] button:focus-visible,
-.rack-menu-command-surface.desktop-menu[data-studio-overlay] button[data-selected] {
+.rack-menu-command-surface.desktop-menu[data-studio-overlay] button:focus-visible {
   box-shadow: none;
 }
 
 .rack-menu-command-surface.desktop-menu[data-studio-overlay] button:hover::before,
-.rack-menu-command-surface.desktop-menu[data-studio-overlay] button:focus-visible::before,
-.rack-menu-command-surface.desktop-menu[data-studio-overlay] button[data-selected]::before {
+.rack-menu-command-surface.desktop-menu[data-studio-overlay] button:focus-visible::before {
   position: absolute;
   z-index: 1;
   top: 0;
@@ -109,7 +105,8 @@
   pointer-events: none;
 }
 
-/* Object menus opt in; header and other workspace menus retain their grammar. */
+/* A chosen option has a check; only the row being used is filled.
+   Object menus opt in; header and other workspace menus retain their grammar. */
 .rack-menu-surface[data-workflow-palette='editor'] {
   --rack-menu-panel: var(--tactile-face);
   --rack-menu-ink: var(--tactile-ink);
@@ -117,6 +114,7 @@
   --rack-menu-line-strong: var(--tactile-edge);
   --rack-menu-selected: var(--tactile-selected);
   box-sizing: border-box;
+  gap: 2px;
   padding: 4px;
   border-radius: var(--editor-control-radius);
 }
@@ -135,7 +133,7 @@
 }
 .rack-menu-command-surface.desktop-menu[data-workflow-palette='editor'] button > i { display: none; }
 .rack-menu-command-surface.desktop-menu[data-workflow-palette='editor'] button b { color: inherit; font: inherit; }
-.rack-menu-command-surface.desktop-menu[data-workflow-palette='editor'] button:is(:hover, :focus-visible, [data-selected], [aria-expanded='true']) {
+.rack-menu-command-surface.desktop-menu[data-workflow-palette='editor'] button:is(:hover, :focus-visible, [aria-expanded='true']) {
   background: var(--rack-menu-selected);
   color: var(--tactile-selected-ink);
   box-shadow: none;

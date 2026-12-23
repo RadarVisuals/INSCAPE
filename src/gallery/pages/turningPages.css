@@ -1,8 +1,10 @@
-.turning-pages { position: relative; height: 100%; outline: none; }
+.turning-pages { position: relative; height: 100%; box-sizing: border-box; outline: none; }
 /* The page itself waits behind its small picture. */
 .turning-pages[data-overview] .page-stage { visibility: hidden; }
+/* Inscape's signature stands below the edge of the next group, not over it. */
+.visitor-landing:has(+ .made-with-inscape) .turning-pages { padding-bottom: 32px; }
 /* On a narrower window the bar above has no room left: turning pages moves below them. */
 @media (max-width: 1100px) {
-  .turning-pages { padding-bottom: 44px; box-sizing: border-box; }
+  .turning-pages.turning-pages.turning-pages { padding-bottom: 44px; }
   .turning-pages .page-navigation { top: auto; bottom: 0; height: 44px; }
 }

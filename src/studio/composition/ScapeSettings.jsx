@@ -11,21 +11,8 @@ import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
-import { COMPOSITION_STARTERS, starterLayout } from './compositionStarters.js';
-
-// A small picture of a ready-made start: its canvas colour and its tiles.
-function StarterSketch({ starter, profilePage }) {
-  const { rectangles } = starterLayout(starter);
-  return <svg aria-hidden="true" viewBox={`0 0 ${starter.width} ${starter.height}`}>
-    <rect width={starter.width} height={starter.height} fill={profilePage ? 'none' : starter.page.backgroundColor} />
-    {rectangles.map((r, index) => {
-      const [, , , , role, , color] = starter.cells[index];
-      const fill = role === 'card' ? '#8a8a8a' : role === 'empty' ? 'none' : color;
-      return <rect key={index} x={r.left} y={r.top} width={r.width} height={r.height} rx={starter.radius} fill={fill}
-        stroke={role === 'empty' ? '#8a8a8a' : 'none'} strokeWidth={6} strokeDasharray={role === 'empty' ? '24 18' : undefined} />;
-    })}
-  </svg>;
-}
+import { startersFor } from './compositionStarters.js';
+import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
 const Field = ({ label, prefix, value, onChange, min, max, placeholder, optional = false, title, commit = false, preview }) => {
@@ -255,21 +242,21 @@ function PageStyle({ settings, change, blocked }) {
 // Templates replace the layout. The works already placed move along.
 function Templates({ composition, profilePage, blocked, applyStarter }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
-  const starter = COMPOSITION_STARTERS.find(item => item.id === starterId);
+  const starters = startersFor(profilePage), starter = starters.find(item => item.id === starterId);
   return <form onSubmit={event => {
     event.preventDefault();
     try { applyStarter(starter.id); setStarterId(null); setError(''); }
     catch (failure) { setError(failure.message); }
   }}>
     <fieldset disabled={blocked}><legend>Templates</legend>
-      <div className="composition-bento-starters">{COMPOSITION_STARTERS.map(item => <button key={item.id} type="button"
+      <div className="composition-bento-starters">{starters.map(item => <button key={item.id} type="button"
         className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
-        <StarterSketch starter={item} profilePage={profilePage} /><span>{item.label}</span></button>)}</div>
+        <StarterSketch starter={item} /><span>{item.label}</span><StarterMark starter={item} /></button>)}</div>
       {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout; your works move along.' : ''} Your {profilePage ? 'font changes' : 'canvas color and font change'} with it.</p>}
+        ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>}
       {error && <p role="alert">{error}</p>}
-      {starter && <Control type="submit" data-primary>Use {starter.label}</Control>}
+      {starter && <Control type="submit" data-primary>Use “{starter.label}”</Control>}
     </fieldset>
   </form>;
 }

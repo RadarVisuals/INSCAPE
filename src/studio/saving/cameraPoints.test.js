@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from './studioDraftStore.js';
 import { addShape } from '../shape/shapeSession.js';
-import { validCameraPoints, resolveCameraPoint } from './domain/cameraPoints.js';
+import { validCameraPoints, resolveCameraPoint, resolveCameraSpot } from './domain/cameraPoints.js';
 import { buildCompositionDocument } from '../../publication/domain/profileDocumentBuilder.js';
 import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
@@ -80,4 +80,20 @@ test('a tour of the camera points is checked, published and comes back with them
   const doc = publish(store.getDraft());
   assert.deepEqual(doc.cameraPoints.tour, { travel: 2, pause: 4 });
   assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, store.getDraft()).cameraPoints.tour, { travel: 2, pause: 4 });
+});
+test('a note on a camera point is optional, short and kept as written', () => {
+  const { store } = fixture(), withNote = note => ({ points: [{ ...destination('one'), note }], startId: null });
+  setCameraPoints(store, withNote('Look at the eye.\nSomeone stands in it.'));
+  assert.equal(publish(store.getDraft()).cameraPoints.points[0].note, 'Look at the eye.\nSomeone stands in it.');
+  for (const note of ['', ' spaces ', 'x'.repeat(281), 'tab\there', null]) assert.equal(validCameraPoints(withNote(note), store.getDraft()), false);
+});
+test('a dot keeps its own spot and moves with the group its point follows; the notes share one colour', () => {
+  const { store } = fixture(), spotted = { ...destination('one'), spot: { left: 150, top: 260 }, note: 'Here.' };
+  setCameraPoints(store, { points: [spotted], startId: null, color: '#c00d0d' });
+  const published = publish(store.getDraft()).cameraPoints;
+  assert.equal(published.color, '#c00d0d'); assert.deepEqual(published.points[0].spot, spotted.spot);
+  assert.deepEqual(resolveCameraSpot(spotted, {}), spotted.spot);
+  const content = { canvasGroups: [{ id: 'canvas-group:a', memberIds: ['shape:a'], position: { left: 30, top: 40 } }] };
+  assert.deepEqual(resolveCameraSpot({ ...spotted, follow: { groupId: 'canvas-group:a', anchorId: 'shape:a', origin: { left: 20, top: 20 } } }, content), { left: 160, top: 280 });
+  for (const color of ['red', '#FFF', null]) assert.equal(validCameraPoints({ points: [], startId: null, color }, store.getDraft()), false);
 });

@@ -2,7 +2,7 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { createPortal } from 'react-dom';
 import { clampSpacePosition } from './spaceGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
 import { artworkLocked, artworkRecords, layerMembers } from '../saving/domain/artworkLayers.js';
@@ -14,7 +14,8 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
-import LayerThumbnail from './LayerThumbnail.jsx';
+import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
+import { SPACE_GRID_STEP } from './spaceGrid.js';
 
 export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, hostRef }) {
   const view = useSpaceView(), { store, profileAddress, layers, content } = view;
@@ -115,6 +116,20 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open);
     return true;
   };
+  useImperativeHandle(view.deleteSelectionRef, () => () => deletion.current(), []);
+  // Ctrl + D copies the selected works just beside themselves, in the same cell.
+  const duplication = useRef(null);
+  duplication.current = () => {
+    if (transferBlocked || !selected.length || !store.duplicateLayers || selected.some(id => cellsById.has(id))) return;
+    try {
+      const step = { x: SPACE_GRID_STEP, y: SPACE_GRID_STEP };
+      view.selectLayers(store.duplicateLayers(selected, step, undefined, store.getGeneration(), view.getPresentation()));
+      setError('');
+    } catch (failure) {
+      onOpen();
+      setError(failure.message);
+    }
+  };
   const select = (ids, additive = false, part = null, cellId = null) => {
     if (view.hiddenModuleIds.includes(ids[0])) {
       const workspaceGroup = groupOwners.get(ids[0]);
@@ -142,7 +157,13 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     if (!host || hidden) return;
     const key = event => {
       if (event.defaultPrevented || event.isComposing || event.target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="dialog"],[role="menu"]')) return;
-      if (event.key === 'Delete' && !event.ctrlKey && !event.metaKey && !event.altKey && deletion.current()) event.preventDefault();
+      if (event.key.toLowerCase() === 'd' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+        // The browser would bookmark the page.
+        event.preventDefault();
+        if (!event.repeat) duplication.current();
+        return;
+      }
+      if (['Delete', 'Backspace'].includes(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey && deletion.current()) event.preventDefault();
     };
     host.addEventListener('keydown', key);
     return () => host.removeEventListener('keydown', key);
@@ -168,7 +189,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const childCount = children ? cell ? cell.members.length : ids.length : null;
     const description = childCount === null ? undefined : `${childCount} ${childCount === 1 ? 'layer' : 'layers'} inside`;
     const visibilityIds = cell ? [id, ...cell.members] : ids;
-    const samples = (isBlock ? ids : cell ? [id, ...cell.members] : [id]).slice(0, 4);
+    const samples = (isBlock ? ids : [id]).slice(0, 4);
     const locked = ids.every(id => artworkLocked(content, id, cells));
     const protectedRow = ids.some(id => artworkLocked(content, id, cells));
     const chosen = ids.every(id => selected.includes(id)), invisible = visibilityIds.every(id => view.editorHiddenIds.includes(id));
@@ -220,7 +241,9 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           : <>
             {children ? disclosure(id, name) : <span className="space-layer-indent" />}
             <button type="button" className="space-layer-name" aria-label={`Select ${name}`} aria-description={description} title={description ? `${name} · ${description}` : name} aria-pressed={chosen} onClick={event => select(ids, event.shiftKey || event.ctrlKey || event.metaKey, parent || blockOwners.get(id), owningCell)}
-              onDoubleClick={() => view.focusModulesRef.current?.(ids)}><LayerThumbnail items={samples.map(sample => byId.get(sample))} /><span>{name}</span></button>
+              onDoubleClick={() => view.focusModulesRef.current?.(ids)}>{cell
+              ? <CellThumbnail cell={cell} context={cellContext} byId={byId} profileAddress={profileAddress} />
+              : <LayerThumbnail items={samples.map(sample => byId.get(sample))} />}<span>{name}</span></button>
             <button type="button" className="space-layer-lock" aria-label={`${locked ? 'Unlock' : 'Lock'} ${name}`} aria-pressed={locked} disabled={transferBlocked} title={locked ? 'Unlock layer' : 'Lock layer'} onClick={() => run({ type: 'lock', ids, lock: !locked })}>{locked ? <Lock /> : <LockOpen />}</button>
             <button type="button" className="space-layer-visibility" aria-label={`${invisible ? 'Show' : 'Hide'} ${name} in editor`} aria-pressed={invisible} title="Show or hide while editing; publication stays unchanged." onClick={() => toggleVisible(visibilityIds)}>{invisible ? <EyeOff /> : <Eye />}</button>
             {isBlock && <button type="button" className="space-layer-stack" disabled={transferBlocked} aria-label={`${layer.stackPosition ? 'Unstack' : 'Stack'} ${name}`}

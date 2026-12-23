@@ -6,14 +6,17 @@ import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from './saving/domain/com
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
-import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
+import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../gallery/presentationSources.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRooms from './StudioRooms.jsx';
-import { defaultStudioRoom, rememberStudioRoom, studioOverviewRoom } from './studioRoom.js';
+import StudioStart from './StudioStart.jsx';
+import {
+  defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
+} from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
@@ -44,6 +47,7 @@ export default function StudioOverview({
   store,
   profileAddress,
   account,
+  onDisconnect,
   resolution,
   onRetryPublication,
   getWalletPublicationContext,
@@ -73,8 +77,9 @@ export default function StudioOverview({
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
   // Coming back from the editor opens the room the work was opened from.
-  const [chosenRoom, setChosenRoom] = useState(studioOverviewRoom);
-  const showRoom = next => { rememberStudioRoom(next); setChosenRoom(next); };
+  // The menu can choose a room too, also while this page is already open.
+  const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
+  const [lastVisited] = useState(() => lastVisitedRoom());
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
   const [notice, setNotice] = useState('');
@@ -92,7 +97,14 @@ export default function StudioOverview({
       (resolution?.status === 'UNAVAILABLE' && resolution.address === profileAddress));
   const profilePagePublished = document ? publicEntries.some(entry => entry.id === LANDING_ID)
     : resolution?.status === 'UNAVAILABLE' ? false : undefined;
-  const room = defaultStudioRoom(chosenRoom, profilePagePublished);
+  const room = defaultStudioRoom(chosenRoom, profilePagePublished, lastVisited);
+  const rooms = {
+    onStart: () => rememberStudioRoom('start'),
+    onProfile: () => rememberStudioRoom('profile'),
+    onScapes: () => rememberStudioRoom('scapes'),
+    onWriting: ownerDestinations?.StudioWriting,
+    onLibrary: ownerDestinations?.Curation,
+  };
   const authorized =
     account?.address?.toLowerCase() === profileAddress &&
     getWalletPublicationContext &&
@@ -109,10 +121,13 @@ export default function StudioOverview({
     }),
     [store, generation]
   );
+  const landingDraft = localSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft || null;
+  const loading = !document && Boolean(resolution?.busy || resolution?.status === 'LOADING');
+  const studioSnapshot = useMemo(() => studioPresentationSnapshot(localSnapshot, publicSnapshot, loading),
+    [localSnapshot, publicSnapshot, loading]);
   const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
 
   const { mode } = useInterfaceTheme();
-  // Every scape once: local drafts first, then scapes that only exist in the Gallery.
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
     const localIds = new Set(localSnapshot.entries.map(entry => entry.id));
@@ -127,11 +142,8 @@ export default function StudioOverview({
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
     });
-    return [
-      ...localSnapshot.entries.map(entry => toScape(entry, true)),
-      ...publicEntries.filter(entry => !localIds.has(entry.id)).map(entry => toScape(entry, false)),
-    ];
-  }, [localSnapshot, publicEntries, mode]);
+    return studioSnapshot.entries.map(entry => toScape(entry, localIds.has(entry.id)));
+  }, [localSnapshot, studioSnapshot, publicEntries, mode]);
 
   const openEditor = id => {
     try {
@@ -195,6 +207,7 @@ export default function StudioOverview({
       <PublicWorkspaceHeader
         model={{ address: profileAddress }}
         account={account}
+        onDisconnect={onDisconnect}
         current="Studio"
         onProfile={onOpenProfile}
         onWorks={onOpenGallery}
@@ -203,12 +216,11 @@ export default function StudioOverview({
       />
       <main className="studio-overview">
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current={room} onScapes={() => showRoom('scapes')} onProfile={() => showRoom('profile')}
-          onLibrary={ownerDestinations?.Curation} onWriting={ownerDestinations?.StudioWriting} />
+        <StudioRooms current={room} {...rooms} />
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
-        {!verified && (
+        {!verified && room !== 'start' && (
           <p role="status" className="visitor-notice">
             {resolution?.busy || resolution?.status === 'LOADING' ? (
               'Checking your Gallery…'
@@ -220,15 +232,15 @@ export default function StudioOverview({
             )}
           </p>
         )}
-        <CompositionSources snapshot={localSnapshot}>
-          {room === 'profile' ? (
+        <CompositionSources snapshot={studioSnapshot}>
+          {room === 'start' ? <StudioStart profileAddress={profileAddress} {...rooms} /> : room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
               canCreate={canCreate}
               details={{
                 store,
                 profileAddress,
-                saved: localSnapshot.entries[0]?.draft.identityPresentation.brand,
-                avatar: localSnapshot.entries[0]?.draft.identityPresentation.avatar.selectedMedia || null,
+                page: landingDraft,
+                saved: landingDraft?.identityPresentation,
                 reviewAssets,
                 reviewCategories,
               }} />
@@ -270,7 +282,7 @@ export default function StudioOverview({
       {['view', 'cameraPoints'].includes(dialog?.kind) && (() => {
         // Both look at the scape as visitors will see it; camera points are set
         // there, on this device's version.
-        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const snapshot = dialog.local ? studioSnapshot : publicSnapshot;
         const entry = snapshot?.entries.find(item => item.id === dialog.id);
         if (!entry) return null;
         const framing = dialog.kind === 'cameraPoints' ? {
@@ -282,7 +294,7 @@ export default function StudioOverview({
         </Suspense>;
       })()}
       {dialog?.kind === 'visitor' && (() => {
-        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const snapshot = dialog.local ? studioSnapshot : publicSnapshot;
         const entry = snapshot?.entries.find(item => item.id === dialog.id);
         return entry && <Suspense fallback={<p role="status">Opening your Profile page…</p>}>
           <StudioVisitorPreview snapshot={snapshot} entry={entry} publication={dialog.local ? null : document}
@@ -326,6 +338,8 @@ export default function StudioOverview({
             profileAddress={profileAddress}
             resolution={resolution}
             initialSelectedIds={publishing.ids}
+            scapes={scapes}
+            snapshot={studioSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
             onClose={() => setPublishing(null)}

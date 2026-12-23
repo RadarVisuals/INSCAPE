@@ -1,6 +1,5 @@
 // src/app/App.jsx
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { focusQuietly } from './focus/quietFocus.js';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
@@ -8,7 +7,6 @@ import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
 import { PageTransition } from './navigation/pageTransition.js';
-import { LinkedProfilesProvider } from '../profile/linkedProfiles/LinkedProfiles.jsx';
 import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
@@ -98,16 +96,20 @@ function App() {
     && readyDestinationKey === destinationKey);
   const opening = revealStage === 'complete' && !standaloneSignInActive && destination.kind !== 'entry'
     && !entryDestinationReady;
+  // Another maker's page opens under its own header, which names them from the
+  // start; Inscape's name never stands above it.
+  const visiting = destination.kind === 'public' && !ownViewedProfile;
   const openingProfile = useRef(false);
   useLayoutEffect(() => {
     const wasOpening = openingProfile.current;
     openingProfile.current = opening && surface === 'Profile';
     if (!wasOpening || opening || surface !== 'Profile' || !entryDestinationReady
       || chrome.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const fade = interfaceRef.current?.animate([{ opacity: 0 }, { opacity: 1 }],
-      { duration: 200, easing: 'ease-out' });
-    return () => fade?.cancel();
-  }, [opening, surface, entryDestinationReady, chrome]);
+    const page = interfaceRef.current;
+    const parts = visiting ? page.querySelectorAll('.visitor-publication > :not(.visitor-header)') : [page];
+    const fades = [...parts].map(part => part.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' }));
+    return () => fades.forEach(fade => fade.cancel());
+  }, [opening, visiting, surface, entryDestinationReady, chrome]);
   useEffect(() => {
     if (revealStage !== 'complete' || opening) return;
     const node = interfaceRef.current;
@@ -116,9 +118,7 @@ function App() {
       && !document.activeElement.closest('[inert]')) return;
     const focusTarget = [...node.querySelectorAll('[data-published-focus-fallback], .visitor-grid-world, .workspace-header .workspace-brand')]
       .find((target) => !target.closest('[inert]') && target.getClientRects().length && !target.disabled);
-    // Focus moves for keyboard and screen-reader users, without drawing a ring
-    // around the brand on every load.
-    focusQuietly(focusTarget || node);
+    (focusTarget || node).focus({ preventScroll: true });
   }, [revealStage, destinationKey, readyDestinationKey, opening]);
 
   const ownerDestinations = connectedProfileAddress ? {
@@ -138,9 +138,7 @@ function App() {
     desktopContextMenuRef.current = handler;
   }, []);
 
-  // The Studio's previews show the maker's linked profiles too.
-  const ownerWorkspace = localOwnerRoute ? <LinkedProfilesProvider address={viewedProfileAddress}
-    onVisit={navigation.visitProfile}><OwnerRuntimeBoundary
+  const ownerWorkspace = localOwnerRoute ? <OwnerRuntimeBoundary
             requestedWorkId={destination.worksEditorId}
             departureGuard={navigation.departureGuard}
             onReturnToWorks={() => navigation.returnToWorks(viewedProfileAddress)}
@@ -173,7 +171,7 @@ function App() {
             onRetryPublication={retryPublishedProfile}
             publishedResolution={publishedResolution}
             onPublicationConfirmed={onPublicationConfirmed}
-          /></LinkedProfilesProvider> : null;
+          /> : null;
 
   return (
     <PageTransition.Provider value={navigation.transition}><div className="application-root" data-application-mode="public" data-startveil-stage={revealStage} data-gallery-active={galleryActive || undefined}>
@@ -183,15 +181,16 @@ function App() {
         onContextMenu={(event) => desktopContextMenuRef.current?.(event)}
       >
       </div>
-      {opening && <div className="destination-opening">
-        <header className="workspace-header"><WorkspaceBrand current={surface}
-          destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
-          <span role="status">Opening {surface}…</span></header>
+      {opening && <div className="destination-opening" data-visiting={visiting || undefined}>
+        {visiting ? <span role="status">Opening {surface}…</span>
+          : <header className="workspace-header"><WorkspaceBrand current={surface}
+            destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
+            <span role="status">Opening {surface}…</span></header>}
       </div>}
       <div
         className="application-interface"
         ref={interfaceRef} tabIndex={-1}
-        data-visible={(interfaceVisible && !opening) || undefined}
+        data-visible={(interfaceVisible && (!opening || visiting)) || undefined}
         aria-hidden={!interfaceVisible || opening}
         inert={!opening && revealStage === 'complete' ? undefined : ''}
       >

@@ -3,6 +3,7 @@ import { TextStyle } from '@tiptap/extension-text-style/text-style';
 import { closeHistory } from '@tiptap/pm/history';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { articleScope, chainInScope, eachScopeMarks, editorScope } from './articleScope.js';
 import { ARTICLE_FONTS, textAppearance, validArticleFontSize, validArticleTracking } from './domain/article.js';
 
 const properties = {
@@ -37,14 +38,15 @@ export function activeArticleFontPreview(editor) {
 // Measure the same marks that choosing this face would write, on a detached transaction.
 export function articleContentWithFont(editor, family) {
   const tr = editor.state.tr;
-  new CommandManager({ editor, state: editor.state }).createChain(tr).setFontFamily(family).run();
+  const chain = new CommandManager({ editor, state: editor.state }).createChain(tr);
+  chainInScope(chain, editor.state, current => current.setFontFamily(family)).run();
   return tr.doc.toJSON();
 }
 
 export function previewArticleFont(editor, family) {
   if (!editor || editor.isDestroyed) return;
   const { state } = editor;
-  const next = editor.isEditable && !state.selection.empty ? family : null;
+  const next = editor.isEditable && !editorScope(editor).empty ? family : null;
   if (fontPreviewKey.getState(state) !== next) {
     editor.view.dispatch(state.tr.setMeta(fontPreviewKey, next).setMeta('addToHistory', false));
   }
@@ -67,7 +69,7 @@ export const ArticleTypography = Extension.create({
         decorations(state) {
           const family = fontPreviewKey.getState(state);
           if (!family) return null;
-          const { from, to } = state.selection;
+          const { from, to } = articleScope(state.doc, state.selection);
           return DecorationSet.create(state.doc, [
             Decoration.inline(from, to, { style: `font-family: "${family}"` }),
           ]);
@@ -96,41 +98,36 @@ export const ArticleTypography = Extension.create({
   },
 });
 
+const textStyleOf = marks => marks.find(mark => mark.type.name === 'textStyle')?.attrs;
+
 export function selectedTypography(editor, name) {
-  const { from, to, empty } = editor.state.selection;
   const values = new Set();
-  if (empty) values.add(editor.getAttributes('textStyle')[name] ?? null);
-  else editor.state.doc.nodesBetween(from, to, node => {
-    if (node.isText) values.add(node.marks.find(mark => mark.type.name === 'textStyle')?.attrs[name] ?? null);
-  });
+  eachScopeMarks(editor, marks => values.add(textStyleOf(marks)?.[name] ?? null));
   return { value: values.size === 1 ? [...values][0] : null, mixed: values.size > 1,
     hasOverride: [...values].some(value => value != null) };
 }
 
 export function selectedCharacterStyle(editor) {
-  const { from, to, empty, $from } = editor.state.selection;
   const values = new Set();
-  const collect = marks => values.add(['bold', 'italic'].filter(name => marks.some(mark => mark.type.name === name)).join('-') || 'regular');
-  if (empty) collect(editor.state.storedMarks || $from.marks());
-  else editor.state.doc.nodesBetween(from, to, node => { if (node.isText) collect(node.marks); });
+  eachScopeMarks(editor, marks => {
+    const names = ['bold', 'italic'].filter(name => marks.some(mark => mark.type.name === name));
+    values.add(names.join('-') || 'regular');
+  });
   return values.size > 1 ? '' : [...values][0] || 'regular';
 }
 
 // Derive the displayed font from the same article/heading defaults as the
 // renderer. A mixed selection must not pretend that its first font applies to all.
 export function selectedFont(editor, article) {
-  const { from, to, empty, $from } = editor.state.selection;
   const base = ARTICLE_FONTS.find(font => font.id === article.font).family;
   const styles = textAppearance(article).textStyles;
   const fonts = new Set(), defaults = new Set();
   let hasOverride = false;
-  const collect = (marks, parent) => {
+  eachScopeMarks(editor, (marks, parent) => {
     const fallback = (parent.type.name === 'heading' && styles?.[`h${parent.attrs.level}`]?.fontFamily) || base;
-    const explicit = marks.find(mark => mark.type.name === 'textStyle')?.attrs.fontFamily;
+    const explicit = textStyleOf(marks)?.fontFamily;
     fonts.add(explicit || fallback); defaults.add(fallback); hasOverride ||= Boolean(explicit);
-  };
-  if (empty) collect(editor.state.storedMarks || $from.marks(), $from.parent);
-  else editor.state.doc.nodesBetween(from, to, (node, _pos, parent) => { if (node.isText) collect(node.marks, parent); });
+  });
   const defaultFont = defaults.size === 1 && ARTICLE_FONTS.find(font => font.family === [...defaults][0]);
   return { value: fonts.size > 1 ? '' : [...fonts][0] || base, hasOverride,
     resetLabel: defaultFont ? `Use default font (${defaultFont.label})` : 'Use default fonts' };
@@ -139,14 +136,15 @@ export function selectedFont(editor, article) {
 // A mixed selection cannot be restored by applying one numeric value. Retain
 // its original marks only for the lifetime of the numeric field interaction.
 export function captureArticleTypography(editor) {
-  const { from, to, empty } = editor.state.selection, type = editor.schema.marks.textStyle;
+  const { from, to, empty } = editorScope(editor), { selection } = editor.state;
+  const type = editor.schema.marks.textStyle;
   const stored = empty ? (editor.state.storedMarks || editor.state.selection.$from.marks()).find(mark => mark.type === type) : null;
   const ranges = [];
   if (!empty) editor.state.doc.nodesBetween(from, to, (node, position) => {
     if (node.isText) ranges.push({ from: Math.max(from, position), to: Math.min(to, position + node.nodeSize), mark: node.marks.find(mark => mark.type === type) });
   });
   return () => {
-    if (editor.isDestroyed || editor.state.selection.from !== from || editor.state.selection.to !== to) return;
+    if (editor.isDestroyed || !editor.state.selection.eq(selection)) return;
     const tr = closeHistory(editor.state.tr);
     if (empty) { tr.removeStoredMark(type); if (stored) tr.addStoredMark(stored); }
     for (const range of ranges) { tr.removeMark(range.from, range.to, type); if (range.mark) tr.addMark(range.from, range.to, range.mark); }

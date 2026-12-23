@@ -7,6 +7,7 @@ import {
   decodeLinkedProfileElements, LINKED_PROFILES_ARRAY_KEY, LINKED_PROFILES_LIMIT, LINKED_PROFILES_SCHEMA,
   linkedProfileElementKey, linkedProfileMapKey, linkedProfilesChanges,
 } from './linkedProfilesKey.js';
+import { swipeOrder } from './confirmedLinks.js';
 import { createLinkedProfilesRepository } from './linkedProfilesRepository.js';
 import { writeLinkedProfiles } from './linkedProfilesWriter.js';
 import { invitationsFor, rememberInvitation } from './linkedProfileInvitations.js';
@@ -149,4 +150,11 @@ test('invitations are remembered per receiving profile', () => {
   rememberInvitation(MUSIC, HUMAN, storage);
   assert.deepEqual(invitationsFor(HUMAN, storage), [NOMAD, MUSIC]);
   assert.deepEqual(invitationsFor(NOMAD, storage), []);
+});
+
+test('swiping on meets every linked profile once, whatever order each lists them in', () => {
+  const lists = { a: ['c', 'b', 'd'], b: ['a', 'd', 'c'], c: ['b', 'a', 'd'], d: ['a', 'b', 'c'] };
+  const seen = [];
+  for (let at = 'c'; !seen.includes(at); at = swipeOrder(at, lists[at])[1]) seen.push(at);
+  assert.deepEqual(seen, ['c', 'd', 'a', 'b']);
 });

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { compositionBentoSettings } from '../../studio/composition/compositionBento.js';
 import { compositionPageGroups } from '../../studio/composition/compositionPages.js';
-import { canvasArea } from '../../studio/saving/domain/canvasArea.js';
 import PageNavigation from './PageNavigation.jsx';
 import PageOverview from './PageOverview.jsx';
 import PageStage from './PageStage.jsx';
 import { pageRoute } from './pageRoute.js';
+import { pageShape } from './pageStageLayout.js';
 import usePageInput from './usePageInput.js';
 import usePageJourney from './usePageJourney.js';
 import usePageModels from './usePageModels.js';
@@ -16,10 +15,7 @@ import './turningPages.css';
 export default function TurningPages({ scape, mode }) {
   const root = useRef(null), stage = useRef(null);
   const groups = useMemo(() => compositionPageGroups(scape), [scape]);
-  const shape = useMemo(() => {
-    const { width, height } = canvasArea(scape.canvas);
-    return { aspect: width / height, margin: compositionBentoSettings(scape).padding / width };
-  }, [scape]);
+  const shape = useMemo(() => pageShape(scape), [scape]);
   const pages = usePageModels(scape, mode);
   const journey = usePageJourney(groups, stage), { index, go } = journey;
   const [overview, setOverview] = useState(null); // 'open' or 'closing'

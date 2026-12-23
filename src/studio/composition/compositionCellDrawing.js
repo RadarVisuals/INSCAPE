@@ -1,4 +1,6 @@
 import { canvasArea } from '../saving/domain/canvasArea.js';
+import { artworkLocked, layerIds, layerMembers } from '../saving/domain/artworkLayers.js';
+import { backgroundsBehindContents } from './compositionLayerOrder.js';
 import { SHAPE_ID } from '../shape/shapes.js';
 import { compositionCellSizeLimits, compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
@@ -6,6 +8,28 @@ import { compositionBentoSettings, compositionCellFrames, pushCompositionBentoCe
 import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/spaceEdgeSnap.js';
 import { SPACE_GRID_STEP } from '../editor/spaceGrid.js';
 import { compositionFramesOverlap, stopCompositionCellFrame } from './compositionCellPush.js';
+
+// Loose works a new cell is drawn over: their middle lies in the cell and they
+// are no larger than it. A backdrop that reaches past the cell stays loose.
+function worksUnder(value, frame) {
+  const owned = new Set(value.cells.flatMap(cell => [cell.id, ...cell.members]));
+  const lies = id => {
+    const work = compositionModuleWindow(value, id);
+    if (!work || work.width > frame.width || work.height > frame.height) return false;
+    const x = work.left + work.width / 2 - frame.left, y = work.top + work.height / 2 - frame.top;
+    return x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
+  };
+  const taken = id => !owned.has(id) && !artworkLocked(value, id) && lies(id);
+  // Grouped works come along together or not at all.
+  return layerIds(value.artworkLayers.filter(layer => layerMembers(layer).every(taken)));
+}
+
+function takeWorksUnder(value, id) {
+  const members = worksUnder(value, compositionModuleWindow(value, id));
+  if (!members.length) return value;
+  const cells = value.cells.map(cell => cell.id === id ? { ...cell, members } : cell);
+  return { ...value, cells, artworkLayers: backgroundsBehindContents([...value.artworkLayers, id], cells) };
+}
 
 // One completed creation: shape, cell, neighbours and canvas are authored together.
 export function drawCompositionBentoCell(value, id, frame, direction, sourceId) {
@@ -23,7 +47,7 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
   const next = { ...value, bento: { gap, padding }, cells: [...value.cells, cell],
     shapes: [...value.shapes, { ...appearance, id, name: 'Cell ' + (value.cells.length + 1) }],
     canvas: { ...value.canvas, shapes: [...value.canvas.shapes, { id, open: true, frame: frame }] } };
-  return pushCompositionBentoCell(next, id, frame, direction);
+  return takeWorksUnder(pushCompositionBentoCell(next, id, frame, direction), id);
 }
 
 // The same world grid, edge magnets and screen-space retention as moving/resizing.

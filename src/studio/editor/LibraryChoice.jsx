@@ -1,0 +1,49 @@
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createLibraryChoice } from './libraryChoice.js';
+import { useSideDock } from './SpaceSideDock.jsx';
+
+const LibraryChoice = createContext(null);
+const none = () => null, unchanging = () => () => {};
+// These answer Escape themselves.
+const OWN_ESCAPE = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
+
+// The choice being made now, or null outside the editor's Library.
+export const useLibraryChoice = () => useContext(LibraryChoice);
+export const useCurrentChoice = store =>
+  useSyncExternalStore(store?.subscribe || unchanging, store?.getSnapshot || none);
+
+export function LibraryChoiceProvider({ docks, children }) {
+  const sideDock = useSideDock(), trigger = useRef(null);
+  const [store] = useState(() => {
+    const choices = createLibraryChoice(docks, sideDock);
+    return { ...choices,
+      begin(choice) { trigger.current = document.activeElement; choices.begin(choice); },
+      cancel() {
+        choices.end();
+        requestAnimationFrame(() => trigger.current?.isConnected && trigger.current.focus({ preventScroll: true }));
+      },
+    };
+  });
+  useEffect(() => store.watch(), [store]);
+  const choosing = Boolean(useCurrentChoice(store));
+  useEffect(() => {
+    if (!choosing) return undefined;
+    const escape = event => {
+      if (event.key !== 'Escape' || event.target.closest?.(OWN_ESCAPE) || document.querySelector('[data-workflow-dragging]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      store.cancel();
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, [choosing, store]);
+  return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
+}
+
+// Says above the Library what a click on a work does now.
+export function LibraryChoiceLine() {
+  const store = useLibraryChoice(), choice = useCurrentChoice(store);
+  return choice && <header className="library-choice" role="status">
+    <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
+  </header>;
+}

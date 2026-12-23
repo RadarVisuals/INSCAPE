@@ -20,6 +20,12 @@ function rememberDecoded(src, size) {
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
 }
 
+// Stops loading a picture that is no longer needed. Without a source its
+// decode() would never end and would keep the page it was on in memory; with
+// another source it ends at once.
+const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const dropPicture = image => { image.src = NO_PICTURE; };
+
 // The size an artwork is painted from: the decoded file's shape once known.
 export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
   decodedSources.get(resolvePublishedAssetUrl(artwork.asset.media.url)));
@@ -59,14 +65,15 @@ function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, ali
       if (!active) return;
       active = false; clearTimeout(loading); clearTimeout(timeout);
       setLoadState({ status, show: true });
-      if (status === 'failed') image.removeAttribute('src');
+      if (status === 'failed') dropPicture(image);
     };
     const timeout = setTimeout(() => finish('failed'), 15000);
     image.decode().then(() => {
+      if (!active) return;
       rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
       finish('ready');
     }).catch(() => finish('failed'));
-    return () => { active = false; clearTimeout(loading); clearTimeout(timeout); image.removeAttribute('src'); };
+    return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
   }, [src, pending, svg]);
   const status = loadState.status;
   const native = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));

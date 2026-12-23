@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { createPageWheel, scrollsItself } from './pageWheel.js';
 
-// Keys that belong to what has the focus: a swiping cell, a field, a menu.
-const OWN_KEYS = '[data-swipe-key], input, textarea, select, [contenteditable="true"], [role="slider"], [role="menu"], iframe';
-const OWN_SWIPES = '[data-swipe-key], input, textarea, select, [role="slider"]';
+// Keys that belong to what has the focus: a swiping cell or card, a field, a menu.
+const OWN_KEYS = '[data-swipe-key], .persona-swipe, input, textarea, select, [contenteditable="true"], [role="slider"], [role="menu"], iframe';
+const OWN_SWIPES = '[data-swipe-key], .persona-swipe, input, textarea, select, [role="slider"]';
 const SWIPE = 48; // Pixels a finger travels before it turns the page.
 const KEYS = { ArrowRight: 'next', PageDown: 'next', ArrowLeft: 'previous', PageUp: 'previous', ArrowDown: 'down', ArrowUp: 'up' };
 

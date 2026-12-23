@@ -7,8 +7,7 @@ import '../../studio/editor/workflowTactile.css';
 import '../../studio/editor/workflowFlat.css';
 import './workspaceHeader.css';
 import InscapeWordmark from './InscapeWordmark.jsx';
-
-export const profileTabs = ['Profile', 'Gallery', 'Writing'];
+import { workspaceMenu } from './workspaceMenu.js';
 
 export function HeaderThemeButton() {
   const { mode, error } = useInterfaceTheme();
@@ -18,17 +17,14 @@ export function HeaderThemeButton() {
     {error && <span className="workspace-header-error" role="alert">{error}</span>}</>;
 }
 
-export function StudioHeaderTools({ onStudio, studioMenu, children }) {
+export function StudioHeaderTools({ children }) {
   return <div className="studio-header-tools">
-    {studioMenu || (onStudio ? <button type="button" className="studio-header-label" onClick={onStudio}>Studio</button>
-      : <span className="studio-header-label" aria-current="page">Studio</span>)}
     <HeaderThemeButton />
     {children}
   </div>;
 }
 
-export function WorkspaceBrand({ trigger, current, destinations, groups, editorActions = [], onPanel, onSearch, blocked,
-  onOpen, onError }) {
+export function WorkspaceBrand({ trigger, onOpen, onError, ...items }) {
   const [menu, setMenu] = useState(null);
   useEffect(() => {
     if (!menu) return;
@@ -37,38 +33,13 @@ export function WorkspaceBrand({ trigger, current, destinations, groups, editorA
     return () => window.removeEventListener('resize', close);
   }, [menu, trigger]);
   const logo = <InscapeWordmark className="workspace-wordmark" />;
-  if (!destinations) return <a className="workspace-brand" href="/" aria-label="Inscape home">{logo}</a>;
+  if (!items.destinations) return <a className="workspace-brand" href="/" aria-label="Inscape home">{logo}</a>;
   const open = focusLast => {
     onOpen?.();
     const rect = trigger.current.getBoundingClientRect();
     setMenu({ anchor: { x: rect.left, y: rect.bottom }, focusLast });
   };
-  const sections = {};
-  function registerGroup(id, entries) {
-    sections[id] = entries.map(({ children, ...entry }) => {
-      const childId = id + ':' + entry.id;
-      if (children?.length) registerGroup(childId, children);
-      return { ...entry, id: childId };
-    });
-  }
-  for (const [label, entries] of Object.entries(groups || {})) registerGroup(label, entries);
-  // Studio opens a small submenu with its rooms.
-  if (destinations.Studio && destinations.Curation) registerGroup('destination:Studio', [
-    { id: 'scapes', label: 'Scapes', run: destinations.Studio, disabled: blocked },
-    { id: 'library', label: 'Library', run: destinations.Curation, disabled: blocked },
-    ...(destinations.StudioWriting ? [{ id: 'writing', label: 'Writing', run: destinations.StudioWriting, disabled: blocked }] : []),
-  ]);
-  const commands = [
-    ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),
-    ...[...profileTabs, 'Studio'].map(label => ({ id: 'destination:' + label, label,
-      checkable: true, selected: label === current, disabled: !destinations[label] || blocked, run: destinations[label] })),
-    ...Object.keys(groups || {}).map((label, index) => ({ id: label, label, section: index === 0 ? 'Editor' : undefined })),
-    ...editorActions,
-    ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }),
-      help: 'Help & feedback' })
-      .map(([id, label], index) => ({ id, label, section: index === 0 ? 'More' : undefined,
-        disabled: !onPanel, run: source => onPanel(id, source) })),
-  ];
+  const { commands, sections } = workspaceMenu(items);
   return <><button type="button" ref={trigger} className="workspace-brand" aria-label="Inscape menu" title="Inscape menu"
     aria-haspopup="menu" aria-expanded={Boolean(menu)} data-studio-panel-trigger
     onClick={() => menu ? setMenu(null) : open(false)}

@@ -5,7 +5,8 @@ import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx'
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
-import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';
@@ -16,16 +17,20 @@ import './writing.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// The first words of the body, for the miniature page in the overview.
+const wordsOf = node => node.type === 'text' ? node.text : (node.content || []).map(wordsOf).join(node.type === 'listItem' ? ' ' : '');
+
+// The first blocks of the body, for the miniature page in the overview.
 function opening(entry) {
-  const words = [];
-  const visit = node => {
-    if (words.join(' ').length > 420) return;
-    if (node.type === 'text') words.push(node.text);
-    for (const child of node.content || []) visit(child);
-  };
-  visit(entry.article.content);
-  return words.join(' ');
+  const blocks = [];
+  let length = 0;
+  for (const node of entry.article.content.content || []) {
+    const text = wordsOf(node).trim();
+    if (!text) continue;
+    blocks.push({ heading: node.type === 'heading', text });
+    length += text.length;
+    if (length > 420) break;
+  }
+  return blocks;
 }
 
 function ArticleLeaf({ entry, onOpen, onRemove }) {
@@ -36,7 +41,9 @@ function ArticleLeaf({ entry, onOpen, onRemove }) {
       <time dateTime={entry.updatedAt}>{dateFormat.format(new Date(entry.updatedAt))}</time>
       <strong>{title}</strong>
       {entry.introduction && <span className="writing-card-introduction">{entry.introduction}</span>}
-      <span className="writing-card-opening">{opening(entry)}</span>
+      <span className="writing-card-opening">
+        {opening(entry).map((block, index) => <span key={index} data-heading={block.heading || undefined}>{block.text}</span>)}
+      </span>
     </button>
     <div className="writing-card-actions">
       {confirming ? <>

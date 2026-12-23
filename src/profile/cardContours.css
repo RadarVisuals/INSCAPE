@@ -1,0 +1,3 @@
+/* Behind the words of a card: slow contour lines (CardContours.jsx). */
+.card-contours { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.card-contours canvas { display: block; width: 100%; height: 100%; }

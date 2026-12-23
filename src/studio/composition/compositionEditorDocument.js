@@ -386,6 +386,9 @@ export function cellIsFree(cell) {
   return !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.slides && !cell.href;
 }
 
+// A scape fills its cell alone; every other cell also takes a text.
+export const cellTakesText = (value, cell) => !cellScape(value, cell);
+
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);
   return Boolean(shape && isEmptyShape(shape) && !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.href);
@@ -402,6 +405,10 @@ function profileFirst(value, cells) {
 // A scape tile keeps its cell's proportions, but on a phone never a sliver
 // and never taller than the screen shows.
 const scapeTileHeight = (cell, width) => width * Math.min(1.5, Math.max(0.5, cell.height / cell.width));
+
+// On a phone every profile card is the same square, whatever its shape on the
+// wide page: room for the words, with the first work still in sight.
+const profileTileHeight = width => Math.max(240, Math.min(440, width));
 
 export function compositionResponsiveLayout(value, viewportWidth) {
   const area = canvasArea(value.canvas);
@@ -448,6 +455,7 @@ export function compositionResponsiveLayout(value, viewportWidth) {
       const baseHeight = cell.singleLine ? original.height : image && cell.mobile.autoHeight !== false ? responsiveImageHeight(image, cellWidth)
         : artwork && cell.mobile.autoHeight !== false ? responsiveArtworkHeight(artwork, cellWidth)
         : cellScape(value, cell) && cell.mobile.autoHeight !== false ? scapeTileHeight(original, cellWidth)
+        : cell.tile === 'profile' && cell.mobile.autoHeight !== false ? profileTileHeight(cellWidth)
         : mobile || cell.mobile.autoHeight === false ? cell.mobile.height : Math.max(80, original.height * scale);
       window = { left: column * (width + gap) / 2, top: rowTop, width: cellWidth,
         height: baseHeight };
