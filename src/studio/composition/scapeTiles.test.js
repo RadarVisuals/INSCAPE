@@ -8,7 +8,8 @@ import { buildCompositionPublication, buildGalleryRemoval, compositionPublicatio
   withPlacedScapes } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { compositionResponsiveLayout } from './compositionEditorDocument.js';
+import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout } from './compositionEditorDocument.js';
+import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { asVisitorsSeeIt, placeableScapes, placedScapeEntries } from './scapeTiles.js';
 import prepareSpacePreview from '../editor/prepareSpacePreview.js';
@@ -39,6 +40,28 @@ const placeOn = (root, page, scapeId) => edit(root, page, scope => place(scope, 
 const candidatesOf = root => compositionPublicationCandidates({ record: root.getBackupSnapshot(), assetRecords: [], profile: {} });
 const publish = (root, selectedIds, previousDocument = null) => buildCompositionPublication({
   candidates: candidatesOf(root), selectedIds, previousDocument, includeShared: !previousDocument });
+
+test('the text tool is offered in exactly the cells that can hold a text', () => {
+  const contents = {
+    empty: () => null, scape: (id, other, waves) => ['cellScape', [id, waves]],
+    profile: id => ['cellTile', [id, 'profile']], picture: id => ['cellTile', [id, 'picture']],
+    details: (id, other) => ['cellDetails', [id, other]], strips: id => ['cellStrips', [id, true]],
+  };
+  for (const [name, content] of Object.entries(contents)) {
+    const { root, waves } = fixture();
+    edit(root, LANDING_ID, scope => {
+      const [cell, other] = scope.getCells().filter(item => !item.tile && !item.content);
+      const change = content(cell.id, other.id, waves);
+      if (change) scope.editBento(...change, scope.getGeneration());
+      const value = scope.getComposition();
+      const store = { ...scope, commitCompletedOperation: (next, options) => scope.commitInCell(cell.id, next, options) };
+      const add = () => addTextModule(store, profile, { frame: compositionModuleWindow(value, cell.id), cellId: cell.id });
+      const takesText = cellTakesText(value, value.cells.find(item => item.id === cell.id));
+      assert.equal(takesText, name !== 'scape', name);
+      if (takesText) assert.ok(add(), name); else assert.throws(add, /could not be saved/);
+    });
+  }
+});
 
 test('a scape is placed in a cell, replaced, removed and undone, and survives a reload and a backup', () => {
   const { root, storage, waves, night } = fixture();

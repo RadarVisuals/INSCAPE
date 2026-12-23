@@ -15,6 +15,7 @@ import { artworkLocked, artworkRecords } from '../saving/domain/artworkLayers.js
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
 import { cellAt, useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
+import { cellTakesText } from '../composition/compositionEditorDocument.js';
 
 const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
 // Icons of the Inscape menu's commands in the Actions popup.
@@ -47,6 +48,11 @@ const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 // camera state, tool windows, or a second command/persistence implementation.
 const creationControls = tool => `${OVERLAYS},${tool === 'text' ? TEXT_CONTROLS : CREATION_CONTROLS}`;
 
+// Whether the text tool can do something at this point; a cell with a scape takes no text.
+function takesText(hit, cells) {
+  const id = cellAt(hit, cells);
+  return !id || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
+}
 // The text tool on a cell: an existing text opens under the pointer, any other
 // place in the cell gets a new text, ready to type in.
 function writeInCell(cells, cellId, hit, point) {
@@ -109,6 +115,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
         || host.hasAttribute('data-space-pan-ready') || event.button !== 0 || event.isPrimary === false
         || event.ctrlKey || event.metaKey || (event.altKey && tool !== 'cell') || event.target.closest(creationControls(tool))) return;
       const point = { x: event.clientX, y: event.clientY };
+      if (tool === 'text' && !takesText(event.target, current.cells)) return;
       const background = (!current.cells?.editingCellId && isSpaceBackground(event.target, host)) || isEditorCellSurface(event.target, current.cells);
       if (!background && !(tool === 'text' && cellAt(event.target, current.cells))) return;
       event.preventDefault(); event.stopPropagation();
@@ -134,6 +141,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       const point = { x: event.clientX, y: event.clientY }, hit = document.elementFromPoint(point.x, point.y);
       const placed = spaceCreationPlacement(active.start, point, active.camera, isShapeCommand(active.tool), current.areaBounds);
       if (!placed || !host.contains(hit) || hit?.closest(creationControls(active.tool))) return;
+      if (active.tool === 'text' && !takesText(hit, current.cells)) return;
       const cellId = active.tool === 'text' && cellAt(hit, current.cells);
       if (cellId && cellId !== active.cellId) {
         writeInCell(current.cells, cellId, hit, point);
