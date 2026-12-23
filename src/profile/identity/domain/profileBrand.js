@@ -1,4 +1,4 @@
-import { hasExactKeys as exact } from '../../../app/recordValidation.js';
+import { hasAllowedKeys, hasExactKeys as exact } from '../../../app/recordValidation.js';
 import { isValidPlacementMedia } from '../../../studio/saving/domain/placementMedia.js';
 import { safeArticleLink } from '../../../studio/text/domain/article.js';
 
@@ -6,6 +6,15 @@ import { safeArticleLink } from '../../../studio/text/domain/article.js';
 // a display name, role and title line, logo and wordmark, other names they go
 // by and their other places (apps, works, collections). Empty means "use the UP".
 export const BRAND_LIMITS = Object.freeze({ name: 80, role: 80, title: 160, label: 60, items: 12 });
+// What moves behind the card's words, for every maker: slow contour lines in
+// one colour, that of their picture or one they chose. Left out, the lines in
+// the picture's colour.
+export const CARD_LOOKS = ['contours', 'still'];
+export const PICTURE_COLOUR = 'picture';
+export const DEFAULT_CARD = Object.freeze({ look: 'contours', colour: PICTURE_COLOUR });
+const isValidCard = value => exact(value, ['look', 'colour']) && CARD_LOOKS.includes(value.look)
+  && (value.colour === PICTURE_COLOUR || typeof value.colour === 'string' && /^#[0-9a-f]{6}$/iu.test(value.colour));
+
 export const emptyBrand = () => ({ displayName: '', role: '', title: '', logo: null, wordmark: null, aliases: [], elsewhere: [] });
 
 const line = (value, max) => typeof value === 'string' && value.length <= max && !/[\u0000-\u001f\u007f]/u.test(value);
@@ -13,7 +22,8 @@ const media = value => value === null || isValidPlacementMedia(value);
 const link = value => value === '' || safeArticleLink(value);
 
 export function isValidBrand(value) {
-  return exact(value, ['displayName', 'role', 'title', 'logo', 'wordmark', 'aliases', 'elsewhere'])
+  return hasAllowedKeys(value, ['displayName', 'role', 'title', 'logo', 'wordmark', 'aliases', 'elsewhere'], ['card'])
+    && (!Object.hasOwn(value, 'card') || isValidCard(value.card))
     && line(value.displayName, BRAND_LIMITS.name) && line(value.role, BRAND_LIMITS.role) && line(value.title, BRAND_LIMITS.title)
     && media(value.logo) && media(value.wordmark)
     && Array.isArray(value.aliases) && value.aliases.length <= BRAND_LIMITS.items
@@ -37,6 +47,7 @@ export function cleanBrand(input) {
     aliases: (input.aliases || []).map(item => ({ name: text(item.name), url: address(item.url) })).filter(item => item.name || item.url),
     elsewhere: (input.elsewhere || []).map(item => ({ name: text(item.name), url: address(item.url), image: item.image ?? null }))
       .filter(item => item.name || item.url || item.image),
+    ...(input.card && { card: { look: input.card.look, colour: input.card.colour } }),
   };
   if (brand.displayName.length > BRAND_LIMITS.name) throw new Error('Keep the display name to 80 characters.');
   if (brand.role.length > BRAND_LIMITS.role) throw new Error('Keep the role to 80 characters.');

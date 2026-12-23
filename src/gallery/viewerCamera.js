@@ -15,6 +15,10 @@ export function homeCamera(area, size, fill = false) {
   return fill && area.width > area.height ? { ...home, offset: { ...home.offset, x: -area.left * scale } } : home;
 }
 
+// How far a visitor can zoom in, and how close a camera point can come: twelve
+// times the whole work, so a detail of a small scape is as near as one of a large.
+export const closestScale = (area, size) => Math.max(4, homeCamera(area, size).scale * 12);
+
 // A single work cannot get lost: enlarged, it always covers the place where it
 // opened, which still lets any point of it stay under the pointer. At that size
 // or smaller it stays in the middle. `aside`: how far it hangs from there.

@@ -1,41 +1,14 @@
-/* A profile tile that swipes between the maker's personas, in place. */
+/* A profile tile that swipes to the maker's other profiles. */
 .persona-swipe { position: absolute; inset: 0; touch-action: pan-y; outline: none; -webkit-user-select: none; user-select: none; }
 /* A swipe with the mouse must not select the card's text or lift its images. */
 .persona-swipe :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
 .persona-swipe img { -webkit-user-drag: none; }
 .persona-swipe:focus-visible { outline: 2px solid var(--ink, currentColor); outline-offset: -2px; }
 .persona-swipe-card {
-  position: absolute; inset: 0;
-  translate: var(--persona-shift, 0) 0; opacity: var(--persona-fade, 1);
-  transition: translate 220ms cubic-bezier(.2, .8, .2, 1), opacity 220ms ease;
+  position: absolute; inset: 0; translate: var(--persona-shift, 0) 0;
+  transition: translate 220ms cubic-bezier(.2, .8, .2, 1);
 }
-.persona-swipe[data-dragging] .persona-swipe-card,
-.persona-swipe[data-entering] .persona-swipe-card { transition: none; }
-/* On another persona's card: the way to that persona's own page. */
-.persona-swipe-visit {
-  position: absolute; top: max(8px, 3cqmin); right: max(8px, 3cqmin);
-  display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  border: 1px solid color-mix(in srgb, var(--ink, currentColor) 35%, transparent); border-radius: 999px;
-  background: none; color: var(--ink, currentColor); cursor: pointer; opacity: .75;
-  transition: opacity 160ms ease, border-color 160ms ease;
-}
-.persona-swipe-visit:hover { opacity: 1; border-color: var(--ink, currentColor); }
-.persona-swipe-visit:focus-visible { outline: 1px solid var(--ink, currentColor); outline-offset: 2px; opacity: 1; }
-.persona-swipe-dots {
-  position: absolute; left: 0; right: 0; bottom: max(10px, 4cqmin);
-  display: flex; justify-content: center; gap: 2px; pointer-events: none;
-}
-.persona-swipe-dot {
-  display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0;
-  background: none; cursor: pointer; pointer-events: auto;
-}
-.persona-swipe-dot::before {
-  content: ''; width: 6px; height: 6px; border-radius: 999px;
-  background: var(--ink, currentColor); opacity: .35; transition: opacity 160ms ease, width 160ms ease;
-}
-.persona-swipe-dot[aria-current]::before { width: 16px; opacity: .9; }
-.persona-swipe-dot:hover::before { opacity: .7; }
-.persona-swipe-dot:focus-visible { outline: 1px solid var(--ink, currentColor); border-radius: 999px; }
+.persona-swipe[data-dragging] .persona-swipe-card { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .persona-swipe-card { transition: none; }
 }

@@ -47,6 +47,9 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
+import { useProfilePageScale } from './profilePageScale.js';
+import { cardTurnPlace, hasFounderVeil } from './profileTileLayout.js';
+import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { describedWork, stripWorks } from './nftDetails.js';
@@ -180,12 +183,12 @@ function useCameraFollow() {
 // the maker can see the back too. It sits and scales exactly like the
 // card's button on the published page.
 function CardTurnButton({ frame, scale, ink, back, onTurn }) {
-  const shortest = Math.min(frame.width, frame.height);
+  const { right, bottom } = cardTurnPlace(frame);
   const style = {
-    width: 30 * scale,
-    height: 30 * scale,
-    right: Math.max(8, shortest * .03) * scale,
-    bottom: (Math.max(10, shortest * .04) - 4) * scale,
+    width: 28 * scale,
+    height: 28 * scale,
+    right: right * scale,
+    bottom: bottom * scale,
     '--turn-icon': `${16 * scale}px`,
     '--turn-ink': ink,
   };
@@ -608,6 +611,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
   const profilePage = isProfilePage(store.getCompositionId());
+  const cardScale = useProfilePageScale(profilePage ? composition : null);
   const bentoGround = !profilePage && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
@@ -630,10 +634,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           const scape = cellScape(composition, cell);
           return <Fragment key={cell.id}>
             {cell.tile && <div className="composition-bento-profile-card" data-cell-id={cell.id} style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
-              {/* Laid out at the tile's own size and scaled to the zoom, so zooming
+              {/* Laid out at its size on the page and scaled to the zoom, so zooming
                   never changes what the tile shows. */}
-              <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
-                transform: `scale(${view.scale * factor})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
+              <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width * cardScale, height: r.height * cardScale,
+                transform: `scale(${view.scale * factor / cardScale})` }} data-veil-radius={(cell.radius || 0) * view.scale * factor}>
                 <Suspense fallback={null}><CompositionProfileCard address={view.profileAddress}
                   identityPresentation={composition.identityPresentation} font={composition.font}
                   ink={profileTileInk(shape, bentoGround)} interactive={false}
@@ -724,8 +728,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           }}>
           <CellHint composition={composition} cell={cell} positions={context.slidePositions}
             onAdd={blocked || previewing ? undefined : addToCell} />
-          {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
-            ink={profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
+          {cell.tile === 'profile' && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
+            ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
+              : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"

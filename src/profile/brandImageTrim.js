@@ -24,11 +24,25 @@ export function transparentInset({ data, width, height }) {
   return inset.map(value => `${(value * 100).toFixed(2)}%`).join(' ');
 }
 
-function measureInset(url) {
+// Whether a picture is light on a see-through ground, as a white logo is: it
+// needs something dark behind it to be seen.
+export function isLightOnNothing({ data }) {
+  let light = 0, visible = 0;
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index + 3] < 128) continue;
+    visible += 1;
+    light += (data[index] * .2126 + data[index + 1] * .7152 + data[index + 2] * .0722) / 255;
+  }
+  return visible > 0 && visible < data.length / 4 && light / visible > .6;
+}
+
+const UNREAD = { inset: null, light: false };
+
+function measurePicture(url) {
   return new Promise(resolve => {
     const image = new Image();
     image.crossOrigin = 'anonymous';
-    image.onerror = () => resolve(null);
+    image.onerror = () => resolve(UNREAD);
     image.onload = () => {
       try {
         const scale = Math.min(1, SAMPLE / Math.max(image.naturalWidth, image.naturalHeight, 1));
@@ -36,10 +50,11 @@ function measureInset(url) {
         const height = Math.max(1, Math.round(image.naturalHeight * scale));
         const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
         context.drawImage(image, 0, 0, width, height);
-        resolve(transparentInset(context.getImageData(0, 0, width, height)));
+        const pixels = context.getImageData(0, 0, width, height);
+        resolve({ inset: transparentInset(pixels), light: isLightOnNothing(pixels) });
       } catch {
         // A picture served without CORS cannot be read; it shows untrimmed.
-        resolve(null);
+        resolve(UNREAD);
       }
     };
     image.src = url;
@@ -48,16 +63,26 @@ function measureInset(url) {
 
 const measured = new Map();
 
+function useMeasuredPicture(url) {
+  const [picture, setPicture] = useState(UNREAD);
+  useEffect(() => {
+    if (!url) {
+      setPicture(UNREAD);
+      return undefined;
+    }
+    let current = true;
+    if (!measured.has(url)) measured.set(url, measurePicture(url));
+    measured.get(url).then(value => { if (current) setPicture(value); });
+    return () => { current = false; };
+  }, [url]);
+  return picture;
+}
+
+export const useLightPicture = url => useMeasuredPicture(url).light;
+
 // Trims the transparent room around a maker's logo or wordmark, where the
 // browser supports object-view-box. Elsewhere the picture shows as saved.
 export function useTransparentInset(url) {
-  const [inset, setInset] = useState(() => measured.get(url) ?? null);
-  useEffect(() => {
-    if (!url || typeof CSS === 'undefined' || !CSS.supports('object-view-box', 'inset(0%)')) return undefined;
-    let current = true;
-    if (!measured.has(url)) measured.set(url, measureInset(url));
-    Promise.resolve(measured.get(url)).then(value => { if (current) setInset(value); });
-    return () => { current = false; };
-  }, [url]);
-  return inset;
+  const { inset } = useMeasuredPicture(url);
+  return typeof CSS !== 'undefined' && CSS.supports('object-view-box', 'inset(0%)') ? inset : null;
 }

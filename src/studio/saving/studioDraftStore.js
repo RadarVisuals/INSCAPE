@@ -282,6 +282,24 @@ export function createStudioDraftStore({
       return persistCollection(replaceCompositionDraft(collection, id,
         { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
     },
+    // The maker's own text and tags for Inscape. Left empty, the Universal
+    // Profile's are shown; that profile itself is unchanged.
+    updateProfileWords({ about, tags }) {
+      const customText = String(about ?? '').replace(/\s+/gu, ' ').trim();
+      const additional = [...new Set(tags.map(tag => tag.replace(/\s+/gu, ' ').trim()).filter(Boolean))];
+      if (customText.length > 480) throw new Error('Keep the text to 480 characters.');
+      if (additional.length > 16) throw new Error('Keep it to 16 tags.');
+      if (additional.some(tag => tag.length > 48)) throw new Error('Keep each tag to 48 characters.');
+      const collection = withCurrentLayout();
+      const id = collection.activeId || collection.compositions[0]?.id;
+      if (!id) return false;
+      const draft = projectCompositionDraft(collection, id);
+      return persistCollection(replaceCompositionDraft(collection, id, { ...draft, identityPresentation: {
+        ...draft.identityPresentation,
+        bio: customText ? { mode: 'inscape', customText } : { mode: 'official', customText: '' },
+        tags: { includeOfficial: !additional.length, additional },
+      } }), { checkEdits: true });
+    },
     // The profile picture visitors see in Inscape: a Library image, or null for
     // the Universal Profile's own picture. The Universal Profile is unchanged.
     updateProfileAvatar(choice) {

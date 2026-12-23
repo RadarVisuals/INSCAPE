@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { emptyBrand } from '../../profile/identity/domain/profileBrand.js';
 import { createStudioComposition, currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
@@ -24,13 +25,14 @@ import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTil
 
 function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
+  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' } };
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
   const bento = createStudioComposition('grid');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].tile = 'profile';
-  bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'corner', nameSize: 140 };
+  bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, title: false, founderTempo: 75 };
   bento.cells[0].tile = 'elsewhere';
   Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', bentoColor: '#445566', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
@@ -45,7 +47,7 @@ function publication() {
   content.canvas.imageModules = [{ id: 'image:one', open: true, position: { left: 10, top: 20 } }, { id: 'image:two', open: false, position: { left: 500, top: 20 } }];
   content.artworkLayers.push('image:one', 'image:two');
   content.canvasGroups = [{ id: 'canvas-group:eye', name: 'The eye', visibility: 'PUBLIC', memberIds: ['image:one', 'image:two'] }];
-  content.cameraPoints = { startId: 'camera-point:dot', points: [{ id: 'camera-point:dot', name: 'The white dot', view: { left: 10, top: 20, width: 300, height: 200 }, visibility: 'PUBLIC' }], tour: { travel: 2.5, pause: 3 } };
+  content.cameraPoints = { startId: 'camera-point:dot', points: [{ id: 'camera-point:dot', name: 'The white dot', note: 'It was there first.', spot: { left: 40, top: 50 }, view: { left: 10, top: 20, width: 300, height: 200 }, visibility: 'PUBLIC' }], tour: { travel: 2.5, pause: 3 }, color: '#c00d0d' };
   Object.assign(first, content);
   collection.activeId = collection.compositions[0].id;
   const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
@@ -62,7 +64,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
   assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
   assert.equal(JSON.stringify(file).match(/"tile":"profile"/gu)?.length, 1, 'the profile card cell is kept');
-  assert.equal(JSON.stringify(file).match(/"logo":"corner","logoSize":100,"nameSize":140/gu)?.length, 1, 'the profile tile layout is kept');
+  const layouts = file.compositions.flatMap(item => item.layers).map(layer => layer.cell?.profileLayout).filter(Boolean);
+  assert.deepEqual(layouts, [{ ...DEFAULT_PROFILE_TILE_LAYOUT, title: false, founderTempo: 75 }], 'the profile tile layout is kept');
+  assert.deepEqual(file.identityPresentation.brand.card, { look: 'contours', colour: '#7a2cff' }, 'the look of the card is kept');
   assert.equal(JSON.stringify(file).match(/"tile":"elsewhere"/gu)?.length, 1, 'the Elsewhere cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
@@ -83,6 +87,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(cell.cell.link.kind, undefined);
   assert.deepEqual(main.canvasGroups[0], { id: 'canvas-group:eye', name: 'The eye', members: ['image:one', 'image:two'] });
   assert.deepEqual(main.cameraPoints.points[0].view, { x: 10, y: 20, width: 300, height: 200 });
+  assert.equal(main.cameraPoints.points[0].note, 'It was there first.');
+  assert.deepEqual(main.cameraPoints.points[0].spot, { x: 40, y: 50 });
+  assert.equal(main.cameraPoints.color, '#c00d0d');
   assert.deepEqual(main.cameraPoints.tour, { travel: 2.5, pause: 3 });
   assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
     body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });

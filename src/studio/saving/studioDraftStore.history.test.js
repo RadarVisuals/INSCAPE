@@ -90,3 +90,15 @@ for (const change of ['missing', 'corrupt', 'unavailable']) test(`a ${change} re
   assert.equal(store.undo(), true, 'another profile retains its own history');
   assert.equal(store.getDraft().identityPresentation.alias, beforeAlias);
 });
+
+test('an own text and tags replace those of the Universal Profile, and empty brings those back', () => {
+  const { store } = setup();
+  addShape(store, profileA);
+  store.updateProfileWords({ about: ' Turning  feeling\ninto form. ', tags: ['artist', ' music ', 'artist', ''] });
+  assert.deepEqual(store.getDraft().identityPresentation.bio, { mode: 'inscape', customText: 'Turning feeling into form.' });
+  assert.deepEqual(store.getDraft().identityPresentation.tags, { includeOfficial: false, additional: ['artist', 'music'] });
+  store.updateProfileWords({ about: '', tags: [] });
+  assert.equal(store.getDraft().identityPresentation.bio.mode, 'official');
+  assert.equal(store.getDraft().identityPresentation.tags.includeOfficial, true);
+  assert.throws(() => store.updateProfileWords({ about: 'x'.repeat(481), tags: [] }), /480/);
+});

@@ -71,7 +71,7 @@
 @media (min-width: 701px) {
   /* A low header, tight around its words. The current page's line lands on
      its bottom edge. */
-  .visitor-publication { --workspace-header-height: 40px; }
+  .visitor-publication, .published-status-page { --workspace-header-height: 40px; }
   .visitor-header .visitor-tabs > button { height: var(--workspace-header-height); }
 }
 
@@ -95,7 +95,8 @@
 }
 /* Fixed distances: the tabs stand still while the window changes size. Only on
    the narrowest screens above a phone is everything one step closer. */
-.visitor-navigation { display: flex; align-items: center; gap: 40px; min-width: 0; }
+.visitor-navigation { display: flex; align-items: center; gap: 24px; min-width: 0; }
+@media (min-width: 701px) { .visitor-signature { flex: 0 0 204px; } }
 .visitor-navigation .visitor-tabs { flex: none; overflow-x: auto; scrollbar-width: none; }
 .visitor-navigation .visitor-tabs > button { flex: none; }
 @media (max-width: 700px) {
@@ -111,7 +112,6 @@
 .visitor-menu { position: relative; }
 .visitor-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .visitor-signature, .visitor-breadcrumb, .visitor-tools { display: flex; align-items: center; min-width: 0; }
-.visitor-navigation .strip-name { max-width: 190px; }
 .visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 400; }
 .visitor-breadcrumb > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .visitor-avatar, .visitor-account-avatar { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; overflow: hidden; background: var(--spread-panel, var(--interface-panel)); }
@@ -138,7 +138,42 @@
   ::view-transition-old(visitor-header) { display: none; }
 }
 @keyframes visitor-page-leave { from { opacity: 1; } to { opacity: 0; } }
-/* From one profile to another, a linked persona say: the old page settles
+/* To the same maker's linked profile: their card keeps its place while it
+   takes the other card's shape, and the works slide (personaSlide.js). */
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(persona-slide) {
+    &::view-transition-old(*), &::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+    &::view-transition-old(root) { animation: visitor-page-leave 300ms ease both; z-index: 1; }
+    &::view-transition-group(persona-header) { animation: none; z-index: 4; }
+    &::view-transition-old(persona-header) { display: none; }
+    &::view-transition-group(persona-card) { z-index: 2; }
+    &::view-transition-group(persona-words), &::view-transition-group(persona-foot) { z-index: 3; overflow: clip; }
+    &::view-transition-group(persona-card), &::view-transition-group(persona-words), &::view-transition-group(persona-foot) {
+      animation-duration: 560ms; animation-delay: 120ms; animation-timing-function: cubic-bezier(.65, 0, .2, 1);
+      animation-fill-mode: both;
+    }
+    &::view-transition-image-pair(persona-card) { overflow: clip; animation: persona-corners 200ms 120ms ease both; }
+    /* The card itself, rim and corners included, fills the box all along. The
+       old one leaves only once the new one covers it. */
+    &::view-transition-old(persona-card), &::view-transition-new(persona-card) {
+      width: 100%; height: 100%; object-fit: fill;
+    }
+    &::view-transition-old(persona-card) { animation: visitor-page-leave 120ms 420ms ease both; }
+    &::view-transition-new(persona-card) { animation: persona-card-arrive 300ms 120ms ease both; }
+    /* The words of each card keep their own size and give way to each other. */
+    &::view-transition-old(persona-words), &::view-transition-new(persona-words),
+    &::view-transition-old(persona-foot), &::view-transition-new(persona-foot) {
+      width: 100%; height: 100%; object-fit: none; object-position: left bottom;
+    }
+    &::view-transition-old(persona-words), &::view-transition-old(persona-foot) { animation: visitor-page-leave 200ms 60ms ease both; }
+    &::view-transition-new(persona-words), &::view-transition-new(persona-foot) { animation: persona-card-arrive 280ms 380ms ease both; }
+  }
+}
+@keyframes persona-card-arrive { from { opacity: 0; } }
+@keyframes persona-corners { from { border-radius: var(--persona-corners-from); } to { border-radius: var(--persona-corners-to); } }
+@keyframes persona-tile-leave { to { transform: translate(var(--slide-x), var(--slide-y)); } }
+@keyframes persona-tile-arrive { from { transform: translate(var(--slide-x), var(--slide-y)); } }
+/* From one profile to another: the old page settles
    back and fades while the new one rises gently into its place. */
 @media (prefers-reduced-motion: no-preference) {
   :root:active-view-transition-type(profile-swap)::view-transition-old(root) {
@@ -157,6 +192,7 @@
 .visitor-popover :is(button,a):hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .visitor-notice { position: relative; z-index: 2; font-size: 14px; text-align: center; color: var(--spread-body); }
 .visitor-profile-stage { position: relative; }
+.visitor-profile-stage > .persona-avatars { justify-content: center; margin-top: 18px; }
 .visitor-profile-body { display: grid; }
 .visitor-portrait { position: relative; aspect-ratio: 1; width: 100%; display: grid; overflow: hidden; place-items: center; border-radius: 3px; color: var(--spread-muted); }
 .visitor-portrait img { position: absolute; inset: 0; object-position: center 32%; }
@@ -213,6 +249,7 @@
 .visitor-profile-card .visitor-title { padding-top: .5cqw; font-size: clamp(15px, 1.765cqw, 18px); line-height: 1.4; color: var(--spread-role); }
 .visitor-profile-card .visitor-aliases { margin-top: 1.6cqw; font-size: clamp(12px, 1.275cqw, 13px); color: var(--spread-muted); }
 .visitor-profile-card .visitor-aliases a { color: inherit; }
+.visitor-profile-card .inscape-founder { margin-top: 2.4cqw; }
 .visitor-profile-card .visitor-statement {
   min-height: 0; max-width: 52.55cqw; padding: 0; font-size: clamp(16px, 1.863cqw, 19px);
   line-height: 1.474; letter-spacing: normal; font-weight: 400; color: inherit;
@@ -231,13 +268,12 @@
   .visitor-tools { gap: 8px; }
 }
 @media (max-width: 800px) {
-  .visitor-navigation { gap: 20px; }
-  .visitor-navigation .strip-name { max-width: 128px; }
   .visitor-tabs { gap: 14px; }
 }
 @media (max-width: 700px) {
   .visitor-header { grid-template-columns: minmax(0, 1fr) auto max-content; gap: 6px; }
   .visitor-signature { gap: 4px; }
+  .visitor-signature .strip-name { max-width: 190px; }
   .visitor-tools { gap: 4px; }
   .visitor-profile-body { display: flex; flex-direction: column; gap: 22px; }
   .visitor-profile-card { padding: 48px 16px 28px; }
