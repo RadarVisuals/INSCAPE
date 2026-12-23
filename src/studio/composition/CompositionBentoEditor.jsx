@@ -42,7 +42,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
-import { isStarterLinkTile } from './compositionStarters.js';
+import { starterCellRole } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
@@ -93,8 +93,14 @@ function coverPixels(left, top, width, height) {
 
 // One short line per tile: its link, or the caption under the current slide.
 // Clicking away keeps what was typed; Escape leaves the line as it was.
-function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave }) {
-  const typed = useRef(null);
+function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave, opened = false, onOpened }) {
+  const typed = useRef(null), trigger = useRef(null);
+  // The hint in an empty link tile opens this line from the cell itself.
+  useEffect(() => {
+    if (!opened) return;
+    onOpened();
+    trigger.current?.click();
+  }, [opened, onOpened]);
   const save = (event, text) => {
     typed.current = null;
     if (onSave(text)) event.currentTarget.closest('[popover]')?.hidePopover();
@@ -109,7 +115,7 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
   latest.current = keepTyped;
   useEffect(() => () => latest.current(), []);
   return <EditorToolbarPopover label={label} disabled={disabled} className={value ? 'is-active' : ''}
-    trigger={<Icon aria-hidden="true" />} onClose={keepTyped}>
+    trigger={<Icon aria-hidden="true" />} triggerRef={trigger} onClose={keepTyped}>
     <form className="composition-bento-link-form"
       onKeyDown={event => { if (event.key === 'Escape') typed.current = null; }}
       onSubmit={event => {
@@ -127,22 +133,28 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
     </form>
   </EditorToolbarPopover>;
 }
-// An empty work cell, or an empty slide of one, says how to fill it.
-// "+ Add a work" opens the Library for this cell, like the toolbar's image button.
-function CellWorkHint({ composition, cell, positions, onAddWork }) {
-  if (cell.tile || cell.details || cell.content || cell.href || isEmptySpace(composition, cell)) return null;
+const EMPTY_SPACE = 'Open space, visitors see nothing here';
+// An empty cell, or an empty slide of one, says what belongs in it. The button
+// starts just that: a work, words, a link or a scape. A template names its cells.
+function CellHint({ composition, cell, positions, onAdd }) {
+  if (isEmptySpace(composition, cell)) {
+    return <span className="composition-bento-page-hint"><span>{EMPTY_SPACE}</span></span>;
+  }
+  if (cell.tile || cell.details || cell.content) return null;
   if (cell.slides ? showingPageHolds(cell, positions) : cell.members.length) return null;
-  const page = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
+  const slide = cell.slides ? `Slide ${slideIndex(cell, positions) + 1} · ` : '';
   const name = composition.shapes.find(shape => shape.id === cell.id)?.name;
-  const link = !cell.slides && isStarterLinkTile(name);
+  const role = cell.href ? 'words' : starterCellRole(name) || 'image';
+  const label = cell.href ? 'Add words' : starterCellRole(name) ? name : 'Add a work';
   const frame = compositionModuleWindow(composition, cell.id);
-  const fits = frame && !compositionModuleSizeReason('image:new', frame);
-  if (link || !onAddWork || !fits) return <span className="composition-bento-page-hint" aria-hidden="true">
-    <span>{page}{link ? '+ Add a link' : '+ Add a work'}</span>
+  const kind = { text: 'text:new', words: 'text:new', image: 'image:new', strips: 'image:new' }[role];
+  const fits = frame && !(kind && compositionModuleSizeReason(kind, frame));
+  if (!onAdd || !fits) return <span className="composition-bento-page-hint" aria-hidden="true">
+    <span>{slide}+ {label}</span>
   </span>;
   return <span className="composition-bento-page-hint">
-    <button type="button" onClick={() => onAddWork(cell.id)}
-      onPointerDown={event => event.stopPropagation()}>{page}+ Add a work</button>
+    <button type="button" onClick={() => onAdd(cell.id, role)}
+      onPointerDown={event => event.stopPropagation()}>{slide}+ {label}</button>
   </span>;
 }
 // While the camera glides or is dragged, the space moves without React
@@ -517,8 +529,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setImageCell(cellId);
   });
   useEffect(() => context.registerContentActions({ addText, addImage: openImage }));
-  const addWork = cellId => {
+  const [linking, setLinking] = useState(null), [pickingScape, setPickingScape] = useState(false);
+  const addToCell = (cellId, role) => {
     view.setSelection([cellId]);
+    if (role === 'text' || role === 'words') return addText(cellId);
+    if (role === 'link') return setLinking(cellId);
+    setPickingScape(role === 'scape');
     openImage(cellId);
   };
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
@@ -532,6 +548,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const placedIds = placedScapes(composition).join();
   const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress, loading: context.published.status === 'loading',
     entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, context.published, view.profileAddress, placedIds]);
+  const pickerLibrary = useMemo(() => pickingScape && library.libraryData?.scapeShelf ? { ...library,
+    libraryData: { ...library.libraryData, scapeShelf: { ...library.libraryData.scapeShelf, first: true } } } : library, [library, pickingScape]);
   // A scape picked in the cell's Library is the pick; the picker is done.
   const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
   useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
@@ -548,6 +566,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const project = (r, outset = 0) => ({ left: r.left * view.scale + camera.offset.x - outset, top: r.top * view.scale + camera.offset.y - outset,
     width: r.width * view.scale + outset * 2, height: r.height * view.scale + outset * 2 });
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
+  const cellNamed = id => composition.shapes.find(shape => shape.id === id)?.name || 'another cell';
   const selectedScape = selected && cellScape(composition, selected);
   const framedEntry = framing && selected?.id === framing.id && selectedScape
     && scapeSnapshot.entries.find(item => item.id === selectedScape.source.compositionId);
@@ -635,7 +654,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
                 transform: `scale(${view.scale * factor})` }}>
                 <NftDetailsCard asset={describedWork(composition, cell, context.slidePositions, null, stripPicks)} font={composition.font}
-                  ink={profileTileInk(shape, bentoGround)} />
+                  ink={profileTileInk(shape, bentoGround)}
+                  empty={`Shows the details of the work in “${cellNamed(cell.details)}”.`} />
               </div>
             </div>}
             <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
@@ -662,6 +682,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         const linked = selected && selected.id !== cell.id && selected.swipeLink && selected.swipeLink === cell.swipeLink;
         return <div key={cell.id} className="composition-bento-cell" data-selected={view.selection.includes(cell.id) || undefined} data-dragging={dragging?.id === cell.id || undefined}
           data-empty-space={isEmptySpace(composition, cell) || undefined}
+          data-unfilled={!cell.members.length && !cell.content && !cell.tile && !cell.details || undefined}
           data-swipe-linked={linked || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title="Drag onto another cell to swap places, or beside the Grid to make it a whole column or row. Alt+Arrow swaps with the neighbouring cell."
@@ -696,8 +717,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
-            onAddWork={blocked || previewing ? undefined : addWork} />
+          <CellHint composition={composition} cell={cell} positions={context.slidePositions}
+            onAdd={blocked || previewing ? undefined : addToCell} />
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
             ink={profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
@@ -814,14 +835,15 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             {!selectedScape && <>
             <CellTextAction key={selected.id + '-link'} icon={ExternalLink} disabled={blocked || previewing}
               label={selected.href ? `Tile opens ${selected.href}` : 'Make this tile a link'} title="Tile link"
-              value={selected.href} inputMode="url" placeholder="your-site.com or you@mail.com"
+              value={selected.href} opened={linking === selected.id} onOpened={() => setLinking(null)}
+              inputMode="url" placeholder="your-site.com or you@mail.com"
               onSave={href => attempt(() => run('cellHref', [selected.id, href]))} />
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
-            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => openImage(selected.id)}><Image aria-hidden="true" /></button>
+            <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => { setPickingScape(false); openImage(selected.id); }}><Image aria-hidden="true" /></button>
             </>}
           </div>}
     </div>}
-    {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker {...{ library }} preferences={libraryPreferences}
+    {imageCell && !disabled && <Suspense fallback={null}><LibraryPicker library={pickerLibrary} preferences={libraryPreferences}
       placementScope={`composition:${imageCell}`} placementTargetRef={imageTarget} onClose={closeImage}
       initialTop={view.navigationTop + 16} avoid={project(compositionModuleWindow(composition, imageCell))} active />
     </Suspense>}

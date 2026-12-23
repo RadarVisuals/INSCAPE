@@ -90,6 +90,9 @@ assets from your library:
   the scape opens full screen; publishing the page publishes the scapes on it
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
+- *Templates*: ready-made layouts named after what you get, four for the Profile
+  page and five for a scape. A template sets the layout only, never colours or
+  font; every empty cell says what belongs in it, and what is on the page moves along
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions

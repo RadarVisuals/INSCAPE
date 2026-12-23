@@ -73,7 +73,7 @@ test('a new scape starts empty and landscape, as a grid, or from a template', as
   assert.deepEqual(createStudioComposition().canvas.area, { left: 0, top: 0, width: 1920, height: 1080 });
   assert.equal(createStudioComposition().cells.length, 0);
   assert.equal(createStudioComposition('grid', { width: 1600, height: 1600 }).canvas.area.width, 1600);
-  assert.ok(createStudioComposition('editorial').cells.length > 0);
+  assert.ok(createStudioComposition('open-spread').cells.length > 0);
   assert.throws(() => createStudioComposition('empty', { width: 0, height: 100 }), /canvas size/);
   assert.throws(() => createStudioComposition('bento'), /template/);
 });

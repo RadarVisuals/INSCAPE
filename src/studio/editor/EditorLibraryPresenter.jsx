@@ -242,7 +242,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
   // In the editor the Library also offers the maker's own scapes.
   const editor = useEditorCells();
   const scapeStore = data.scapeShelf && editor ? editor.store : null;
-  const [scapesChosen, setScapesChosen] = useState(false), showsScapes = Boolean(scapeStore) && scapesChosen;
+  const [scapesChosen, setScapesChosen] = useState(Boolean(data.scapeShelf?.first)), showsScapes = Boolean(scapeStore) && scapesChosen;
   const [foldersOpen, setFoldersOpen] = useState(false), [treeDrop, setTreeDrop] = useState(null);
   const closeFolders = (focus = false) => { setFoldersOpen(false); if (focus) foldersButton.current?.focus(); };
   useEffect(() => { if (!open || !compact) setFoldersOpen(false); }, [open, compact]);
