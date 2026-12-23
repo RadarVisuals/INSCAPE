@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import useSpacePan from '../canvas/useSpacePan.js';
 import { wheelInput } from '../canvas/wheelInput.js';
 import { zoomSpaceCamera } from '../canvas/spaceViewScale.js';
-import { interpolateSpaceCamera } from '../canvas/spaceNavigation.js';
+import { spaceFlight } from '../canvas/spaceFlight.js';
 import { spacePanCoast } from '../canvas/spaceInertia.js';
 import { createPanGlide, createZoomGlide } from '../canvas/zoomGlide.js';
 import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation, closestScale } from './viewerCamera.js';
@@ -15,6 +15,7 @@ const galleryHome = Symbol('gallery home');
 const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
+const LONGEST_FRAME = 34;
 const CLOSER = 2.5;
 
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
@@ -167,23 +168,27 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     return { ...camera, offset: { x: camera.offset.x + aside.current.x, y: camera.offset.y + aside.current.y } };
   }, [hostRef]);
   const minimumScale = useCallback(() => Math.min(.05, fit(latest.current.area).scale / 4), [fit]);
-  const travel = useCallback((to, duration = 360) => {
+  // Answers with the time it takes: the distance decides, and `atLeast` can only
+  // make it calmer.
+  const travel = useCallback((to, atLeast = 0) => {
     stop();
-    if (!to) return;
+    if (!to) return 0;
     const next = align(to);
-    if (!live.current || matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(next); return; }
-    const start = live.current;
-    let started;
+    if (!live.current || matchMedia('(prefers-reduced-motion: reduce)').matches) { commit(next); return 0; }
+    const flight = spaceFlight(live.current, next, size.current), duration = Math.max(atLeast, flight.duration);
+    let elapsed = 0, previous;
     const tick = time => {
-      started ??= time;
-      const progress = Math.min(1, (time - started) / duration);
+      // While a large work is being redrawn the camera waits, instead of jumping on.
+      elapsed += Math.min(LONGEST_FRAME, time - (previous ?? time)); previous = time;
+      const progress = Math.min(1, elapsed / duration);
       const done = progress >= 1;
-      // A long move, such as a tour, eases in and out; a short one only out.
-      const eased = duration > 600 ? (progress < .5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2) : 1 - (1 - progress) ** 3;
-      show(done ? next : interpolateSpaceCamera(start, next, eased), { rest: done, target: next });
+      // A long move eases in and out; a short one only out.
+      const eased = duration > 600 ? (1 - Math.cos(Math.PI * progress)) / 2 : 1 - (1 - progress) ** 3;
+      show(done ? next : flight.at(eased), { rest: done, target: next });
       motion.current = done ? null : requestAnimationFrame(tick);
     };
     motion.current = requestAnimationFrame(tick);
+    return duration;
   }, [commit, show, stop, align]);
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -355,11 +360,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [ready, stop, minimumScale, closest]);
   const choose = useCallback((id, duration) => {
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
-    if (!region) return;
+    if (!region) return 0;
     cancelPan();
     // The whole work is where it opened, but never the cut-off view of a phone.
     fitTarget.current = id || (fills() ? 'all' : galleryHome); setCameraPointId(id);
-    travel(besideInformation(fitTarget.current === galleryHome ? homeCamera(region, size.current) : fit(region), region), duration);
+    return travel(besideInformation(fitTarget.current === galleryHome ? homeCamera(region, size.current) : fit(region), region), duration);
   }, [fit, fills, travel, cancelPan, besideInformation]);
   // The information came or went: only a work that still hangs where it opened
   // steps aside or back. One the visitor moved stays exactly where it is.

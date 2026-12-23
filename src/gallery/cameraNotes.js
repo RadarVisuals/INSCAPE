@@ -4,23 +4,38 @@ import { closestScale } from './viewerCamera.js';
 // Two dots closer together than this, in screen pixels, would lie on each other.
 const DOT_SPACING = 26;
 // How far the camera may be from a point and still be looking at it: in zoom,
-// and in distance as part of the smallest side of the screen.
-const NEAR_ZOOM = 1.9, NEAR_DISTANCE = .3;
+// and in distance from the middle, as part of the screen. Zooming in on a dot
+// keeps it under the pointer, so it may lie well to the side.
+const NEAR_ZOOM = 1.9, NEAR_DISTANCE = .4;
 // The whole work in view is not yet a closer look at anything.
 const WHOLE = 1.08;
 
 // The camera that shows a region as large as the viewer does.
-export const regionCamera = (region, size, area) => size ? cameraPointCamera(region, { ...size, left: 0, top: 0 }, .001, 24, closestScale(area, size)) : null;
+export const regionCamera = (region, size, area) => size
+  ? cameraPointCamera(region, { ...size, left: 0, top: 0 }, .001, 24, closestScale(area, size)) : null;
 
-const middleOf = ({ left, top, width, height }) => ({ x: left + width / 2, y: top + height / 2 });
-const onScreen = ({ x, y }, { scale, offset }) => ({ x: x * scale + offset.x, y: y * scale + offset.y });
+const middleOf = ({ left, top, width, height }) => ({ left: left + width / 2, top: top + height / 2 });
+export const onScreen = ({ left, top }, { scale, offset }) => ({ x: left * scale + offset.x, y: top * scale + offset.y });
+export const onWork = ({ x, y }, { scale, offset }) => ({ left: (x - offset.x) / scale, top: (y - offset.y) / scale });
+// Where the dot of a point lies: where its maker put it, or in the middle.
+export const spotOf = point => point.spot || middleOf(point.view);
 
-// Zero at the point itself, null when the camera looks elsewhere.
-function distanceTo({ view }, camera, size, area) {
-  const zoom = Math.abs(Math.log(camera.scale / regionCamera(view, size, area).scale));
-  const at = onScreen(middleOf(view), camera);
-  const away = Math.hypot(at.x - size.width / 2, at.y - size.height / 2) / Math.min(size.width, size.height);
-  return zoom > Math.log(NEAR_ZOOM) || away > NEAR_DISTANCE ? null : zoom + away;
+export const centredOn = ({ left, top }, view) => ({ ...view, left: left - view.width / 2, top: top - view.height / 2 });
+export const seesWhole = (camera, size, area) => camera.scale <= regionCamera(area, size, area).scale * WHOLE;
+
+function awayFrom(place, camera, size) {
+  const at = onScreen(place, camera);
+  return Math.max(Math.abs(at.x / size.width - .5), Math.abs(at.y / size.height - .5));
+}
+
+// How far the camera is from what a point shows; null when it looks elsewhere.
+// Closer than its maker was still counts, as long as its spot is in the middle.
+function distanceTo(point, camera, size, area) {
+  const zoom = Math.log(camera.scale / regionCamera(point.view, size, area).scale);
+  const away = Math.min(awayFrom(middleOf(point.view), camera, size), awayFrom(spotOf(point), camera, size));
+  if (zoom < -Math.log(NEAR_ZOOM) || away > NEAR_DISTANCE) return null;
+  // Of two notes seen from the same place, the one in the middle speaks.
+  return Math.abs(zoom) + away + awayFrom(spotOf(point), camera, size) / 2;
 }
 
 // What the notes of a work do at this camera: `here` is the point the visitor
@@ -33,7 +48,7 @@ export function notesInView(points, camera, size, { chosenId = null, area }) {
   const chosen = points.find(point => point.id === chosenId);
   let here = null;
   if (chosen) here = chosen.note && distanceTo(chosen, camera, size, area) !== null ? chosen.id : null;
-  else if (camera.scale > regionCamera(area, size, area).scale * WHOLE) {
+  else if (!seesWhole(camera, size, area)) {
     let nearest = Infinity;
     for (const point of noted) {
       const distance = distanceTo(point, camera, size, area);
@@ -43,14 +58,22 @@ export function notesInView(points, camera, size, { chosenId = null, area }) {
   const surface = ({ view }) => view.width * view.height;
   for (const point of [...noted].sort((a, b) => surface(b) - surface(a))) {
     if (point.id === here || point.id === chosenId) continue;
-    const at = onScreen(middleOf(point.view), camera);
+    const at = onScreen(spotOf(point), camera);
     if (at.x < 0 || at.y < 0 || at.x > size.width || at.y > size.height) continue;
-    // Far inside a large detail its own dot has nothing more to show.
-    if (camera.scale > regionCamera(point.view, size, area).scale * NEAR_ZOOM) continue;
     if ([...dots.values()].some(other => Math.hypot(other.x - at.x, other.y - at.y) < DOT_SPACING)) continue;
     dots.set(point.id, at);
   }
   return { here, dots };
+}
+
+const BALLOON_GAP = 12, BALLOON_EDGE = 8, TAIL_EDGE = 18;
+// A balloon stands above its spot, or below it where there is no room, and
+// moves sideways to stay on the screen; `tail` is where it points from.
+export function balloonPlace(at, balloon, size) {
+  const above = at.y - BALLOON_GAP - balloon.height >= BALLOON_EDGE || at.y > size.height / 2;
+  const x = Math.max(BALLOON_EDGE, Math.min(size.width - balloon.width - BALLOON_EDGE, at.x - balloon.width / 2));
+  return { x, y: above ? at.y - BALLOON_GAP - balloon.height : at.y + BALLOON_GAP, above,
+    tail: Math.max(TAIL_EDGE, Math.min(balloon.width - TAIL_EDGE, at.x - x)) };
 }
 
 // Time to read a note at a calm pace, in seconds.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LayoutGrid, X } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, X } from 'lucide-react';
 import CanvasExplorer, { ownsKeys } from './CanvasExplorer.jsx';
 import CanvasJourney from './CanvasJourney.jsx';
 import { captureOverviewCanvas, samePlace } from './workPlaces.js';
@@ -27,7 +27,9 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   const memories = cameras || localCameras, key = cameraMemoryKey(entry);
   if (!memories.has(key)) memories.set(key, { current: null });
   const [panel, setPanel] = useState(null);
-  const liveReady = useRef(false), leaveDetail = useRef(null);
+  const liveReady = useRef(false);
+  // The detail the visitor looks at, and the way out of it (StillWork).
+  const [detail, setDetail] = useState(null);
   const viewport = useCallback(() => root.current?.querySelector('.composition-explorer-viewport'), []);
   // While it opens or closes, `flight` holds what travels.
   const [flight, setFlight] = useState(() => {
@@ -36,7 +38,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   });
   const [phase, setPhase] = useState(flight ? 'opening' : 'open');
   const [away, setAway] = useState(flight ? 0 : 1), travelled = useRef(Boolean(flight));
-  const latest = useRef(null); latest.current = { entry, origin, onLeave, onClose, phase, panel };
+  const latest = useRef(null); latest.current = { entry, origin, onLeave, onClose, phase, panel, detail };
 
   // The work is never seen twice: its place on the page is empty meanwhile.
   // Counted, since a place can come back on the page while the work is away.
@@ -99,7 +101,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   // One step back: first the information, then the detail, then the work.
   const stepBack = useCallback(() => {
     if (latest.current.panel === 'open') setPanel('leaving');
-    else if (leaveDetail.current) leaveDetail.current();
+    else if (latest.current.detail) latest.current.detail.leave();
     else close();
   }, [close]);
   useEffect(() => {
@@ -145,16 +147,19 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
 
   const current = Math.max(0, items.findIndex(item => item.id === entry.id));
   const step = items.length > 1 ? offset => onSelect(items[(current + offset + items.length) % items.length].id) : undefined;
-  const Icon = windowed ? X : LayoutGrid, label = back || 'All scapes';
-  const labelled = windowed && back !== 'Back';
+  // The one way back: out of a detail first, then out of the work.
+  const toWhole = detail?.toWhole && !panel;
+  const Icon = toWhole ? ArrowLeft : windowed ? X : LayoutGrid, label = toWhole ? 'Whole work' : back || 'All scapes';
+  const labelled = toWhole || windowed && back !== 'Back';
   return <div ref={root} className="work-viewer studio__token-scope" data-workflow-material="tactile" data-workflow-finish="flat"
     data-over={over || undefined} data-work-grain={grain > 0 || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
     {over && <div className="work-viewer-ground" />}
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
-      memory={memories.get(key)} framing={framing} leaveDetail={leaveDetail} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
+      memory={memories.get(key)} framing={framing} setDetail={setDetail} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
     {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
-      aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}
+      aria-label={label} title={label} onClick={toWhole ? detail.leave : close}>
+      {toWhole && <Icon aria-hidden="true" />}{labelled && <span>{label}</span>}{!toWhole && <Icon aria-hidden="true" />}</button>}
     {flight && <CanvasJourney key={phase} source={flight.source} live={entry.live ? viewport : undefined}
       resolve={phase === 'opening' ? opening : closing} onDepart={() => setAway(count => count + 1)} onLand={land}
       homeward={phase === 'closing'} grains={() => root.current.querySelectorAll(':scope > .composition-cell-grain')} />}

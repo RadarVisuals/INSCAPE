@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { notesInView, readingTime, regionCamera } from './cameraNotes.js';
+import { balloonPlace, notesInView, readingTime, regionCamera } from './cameraNotes.js';
 
 const area = { left: 0, top: 0, width: 2000, height: 1000 }, size = { width: 1000, height: 600 };
 const door = { id: 'door', note: 'The only door.', view: { left: 900, top: 400, width: 200, height: 200 } };
@@ -39,4 +39,27 @@ test('a note that covers the whole work does not appear by itself', () => {
 test('a longer note takes longer to read', () => {
   assert.equal(readingTime(undefined), 0);
   assert.ok(readingTime('one two three four five six') > readingTime('one two'));
+});
+
+test('of two notes placed from the same view, the one nearest to the middle opens by itself', () => {
+  const left = { ...door, id: 'left', spot: { left: 920, top: 500 } }, right = { ...door, id: 'right', spot: { left: 1005, top: 500 } };
+  const { here, dots } = notesInView([left, right], at(door.view), size, { area });
+  assert.equal(here, 'right');
+  assert.deepEqual([...dots.keys()], ['left']);
+});
+
+test('a balloon stays on the screen, above its spot or below it near the top, and keeps pointing at it', () => {
+  const balloon = { width: 200, height: 60 };
+  const middle = balloonPlace({ x: 500, y: 300 }, balloon, size);
+  assert.deepEqual([middle.x, middle.above, middle.tail], [400, true, 100]);
+  const corner = balloonPlace({ x: 30, y: 20 }, balloon, size);
+  assert.deepEqual([corner.x, corner.above, corner.tail], [8, false, 22]);
+});
+
+test('a visitor who zooms in on a dot at the side of the screen gets its note', () => {
+  const near = at(door.view), spot = { left: (size.width * .15 - near.offset.x) / near.scale, top: (size.height / 2 - near.offset.y) / near.scale };
+  const far = { left: (size.width * .02 - near.offset.x) / near.scale, top: spot.top };
+  const elsewhere = { ...door.view, left: door.view.left + door.view.width * 3 };
+  assert.equal(notesInView([{ ...door, view: elsewhere, spot }], near, size, { area }).here, door.id);
+  assert.equal(notesInView([{ ...door, view: elsewhere, spot: far }], near, size, { area }).here, null);
 });

@@ -1,8 +1,9 @@
-import { resolveCameraPoint } from '../studio/saving/domain/cameraPoints.js';
+import { resolveCameraPoint, resolveCameraSpot } from '../studio/saving/domain/cameraPoints.js';
 import { createProfileDocumentAssetDossier } from '../profile/profileDocumentAssetDossier.js';
-export const canvasDestinations = draft => (draft.cameraPoints?.points || []).map(item => ({
-  id: item.id, name: item.name, view: resolveCameraPoint(item, draft), ...(item.note && { note: item.note }),
-}));
+export const canvasDestinations = draft => (draft.cameraPoints?.points || []).map(item => {
+  const spot = resolveCameraSpot(item, draft);
+  return { id: item.id, name: item.name, view: resolveCameraPoint(item, draft), ...(item.note && { note: item.note }), ...(spot && { spot }) };
+});
 
 // Keep source metadata separate from the composition and retain every placement.
 // The same asset can appear several times without duplicating its dossier.
