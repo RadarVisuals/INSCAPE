@@ -14,7 +14,7 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
-import LayerThumbnail from './LayerThumbnail.jsx';
+import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 
 export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, hostRef }) {
   const view = useSpaceView(), { store, profileAddress, layers, content } = view;
@@ -168,7 +168,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const childCount = children ? cell ? cell.members.length : ids.length : null;
     const description = childCount === null ? undefined : `${childCount} ${childCount === 1 ? 'layer' : 'layers'} inside`;
     const visibilityIds = cell ? [id, ...cell.members] : ids;
-    const samples = (isBlock ? ids : cell ? [id, ...cell.members] : [id]).slice(0, 4);
+    const samples = (isBlock ? ids : [id]).slice(0, 4);
     const locked = ids.every(id => artworkLocked(content, id, cells));
     const protectedRow = ids.some(id => artworkLocked(content, id, cells));
     const chosen = ids.every(id => selected.includes(id)), invisible = visibilityIds.every(id => view.editorHiddenIds.includes(id));
@@ -220,7 +220,9 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           : <>
             {children ? disclosure(id, name) : <span className="space-layer-indent" />}
             <button type="button" className="space-layer-name" aria-label={`Select ${name}`} aria-description={description} title={description ? `${name} · ${description}` : name} aria-pressed={chosen} onClick={event => select(ids, event.shiftKey || event.ctrlKey || event.metaKey, parent || blockOwners.get(id), owningCell)}
-              onDoubleClick={() => view.focusModulesRef.current?.(ids)}><LayerThumbnail items={samples.map(sample => byId.get(sample))} /><span>{name}</span></button>
+              onDoubleClick={() => view.focusModulesRef.current?.(ids)}>{cell
+              ? <CellThumbnail cell={cell} context={cellContext} byId={byId} profileAddress={profileAddress} />
+              : <LayerThumbnail items={samples.map(sample => byId.get(sample))} />}<span>{name}</span></button>
             <button type="button" className="space-layer-lock" aria-label={`${locked ? 'Unlock' : 'Lock'} ${name}`} aria-pressed={locked} disabled={transferBlocked} title={locked ? 'Unlock layer' : 'Lock layer'} onClick={() => run({ type: 'lock', ids, lock: !locked })}>{locked ? <Lock /> : <LockOpen />}</button>
             <button type="button" className="space-layer-visibility" aria-label={`${invisible ? 'Show' : 'Hide'} ${name} in editor`} aria-pressed={invisible} title="Show or hide while editing; publication stays unchanged." onClick={() => toggleVisible(visibilityIds)}>{invisible ? <EyeOff /> : <Eye />}</button>
             {isBlock && <button type="button" className="space-layer-stack" disabled={transferBlocked} aria-label={`${layer.stackPosition ? 'Unstack' : 'Stack'} ${name}`}

@@ -1,8 +1,7 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
-import { cellScape, placedScapes } from '../../publication/domain/compositionLinks.js';
-import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
+import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile from './ScapeTile.jsx';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
@@ -265,8 +264,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     sideDock?.reveal('tools:inspector');
     onOpenInspector?.();
   };
-  // The strip picked in each strips cell, so its details cell follows it here too.
-  const [stripPicks, setStripPicks] = useState({}), stripPress = useRef(null);
+  const stripPress = useRef(null);
   const hasSelection = view.selection.length > 0;
   useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
   useEffect(() => {
@@ -528,10 +526,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const painted = useMemo(() => ({ cells, imageModules, bento, canvas: { ...canvas,
     shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
-  // The scapes on this page, as they are in Studio now.
-  const placedIds = placedScapes(composition).join();
-  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress, loading: context.published.status === 'loading',
-    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, context.published, view.profileAddress, placedIds]);
+  const { scapeSnapshot, stripPicks, setStripPicks } = context;
   // A scape picked in the cell's Library is the pick; the picker is done.
   const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
   useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);
