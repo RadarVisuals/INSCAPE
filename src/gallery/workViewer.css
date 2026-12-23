@@ -34,17 +34,17 @@
 /* The work travels alone; everything around it only fades, over the same time. */
 @keyframes work-viewer-in { from { opacity: 0; } }
 @keyframes work-viewer-out { to { opacity: 0; } }
-.work-viewer :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
+.work-viewer :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick) {
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
-.work-viewer[data-phase='closing'] :is(.work-viewer-ground, .inscape-grain) { animation-duration: 340ms; }
+.work-viewer[data-phase='closing'] :is(.work-viewer-ground, .composition-cell-grain) { animation-duration: 340ms; }
 .work-viewer[data-phase='fading'] .composition-explorer-viewport { animation: work-viewer-out 200ms ease forwards; }
 .work-viewer[data-phase='open']:not([data-arrived]) .composition-explorer-viewport { animation: work-viewer-in 200ms ease backwards; }
-.work-viewer[data-waiting] :is(.work-viewer-ground, .inscape-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
+.work-viewer[data-waiting] :is(.work-viewer-ground, .composition-cell-grain, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
 .work-viewer[data-waiting] .work-journey { visibility: hidden; }

@@ -19,7 +19,7 @@ import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
-import { isProfilePage, profilePageLines, workGrain } from './profilePage.js';
+import { isProfilePage, profilePageLines } from './profilePage.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -596,8 +596,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           const r = transform?.frame || compositionModuleWindow(composition, cell.id);
           const frame = project(r), factor = transform?.scale ?? 1;
           const shape = composition.shapes.find(item => item.id === cell.id);
-          const strength = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
-          const grain = profilePage ? workGrain(cell, strength) : strength;
+          const grain = context.paintedCellGrain?.id === cell.id ? context.paintedCellGrain.grain : shape?.grain;
           const left = frame.left + (transform?.x || 0) * view.scale, top = frame.top + (transform?.y || 0) * view.scale;
           // A card over the cell covers every screen pixel the cell touches, so
           // no sliver of the cell's own fill shows beside it. Its content stays
@@ -639,7 +638,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   ink={profileTileInk(shape, bentoGround)} />
               </div>
             </div>}
-            <CompositionCellGrain cell={cell} grain={grain} inscape={profilePage} radius={(cell.radius || 0) * view.scale * factor}
+            <CompositionCellGrain cell={cell} grain={grain} radius={(cell.radius || 0) * view.scale * factor}
               style={{ left, top, width: frame.width * factor, height: frame.height * factor }} />
             <CellCaption text={cell.captions?.[slideIndex(cell, context.slidePositions)]}
               shape={shape} page={bentoGround}

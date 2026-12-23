@@ -20,14 +20,6 @@ test('the Profile page paints no colour of its own', () => {
   assert.equal(view.backgroundColor, null); assert.equal(view.bentoColor, null);
 });
 
-test('grain set in a cell shows only where it lies over a work', () => {
-  const grain = (options, cell) => { const made = page({ fill: { color: '#000000', opacity: 1, grain: .3 }, ...options });
-    return profilePageView({ ...made, cells: [{ ...made.cells[0], ...cell }] }, 'dark').shapes[0].grain; };
-  assert.equal(grain({ image: true }), .3);
-  assert.equal(grain({ image: true }, { grainOverContent: false }), 0);
-  assert.equal(grain({}), 0, 'a cell with only text has the grain of Inscape');
-});
-
 test('plain text on a see-through tile follows the theme; every other text keeps its colour', () => {
   assert.equal(ink({}, 'light'), '#000000');
   assert.equal(ink({}, 'dark'), '#ffffff');

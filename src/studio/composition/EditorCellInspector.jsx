@@ -16,11 +16,9 @@ import { detailsSources } from './nftDetails.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
-import { holdsWork, isProfilePage } from './profilePage.js';
-import { INSCAPE_GRAIN } from '../../ui/inscapeGrainStrength.js';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
-export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, workGrain, failure, innerLines, requestedSection, request }) {
+export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
   const [tab, setTab] = useState('Cell'), [ratio, setRatio] = useState(null), [error, setError] = useState('');
   useEffect(() => { if (['Cell', 'Contents', 'Color', 'FX'].includes(requestedSection)) setTab(requestedSection === 'Contents' ? 'Contents' : 'Cell'); }, [requestedSection, request]);
@@ -68,21 +66,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       <button type="button" className="space-inspector-icon" aria-label={`${hidden ? 'Show' : 'Hide'} ${member?.name || 'layer'} in editor`} aria-pressed={hidden}
         title="Show or hide while editing; publication stays unchanged" onClick={() => view.setEditorHiddenIds(current => hidden ? current.filter(item => item !== id) : [...current, id])}>{hidden ? <EyeOff /> : <Eye />}</button></div>;
   })}{!cell.members.length && <p className="space-inspector-muted">No content yet.</p>}</div>;
-  const profilePage = isProfilePage(context.store.getCompositionId()), grained = record.grain > 0 && cell.grainOverContent !== false;
-  const grainWork = on => {
-    change({ grain: on ? INSCAPE_GRAIN : 0 });
-    if (on && cell.grainOverContent === false) run('cellGrain', [cell.id, true]);
-  };
-  // The page has Inscape's grain already; over a work it is up to the maker.
-  const workGrainControls = profilePage && holdsWork(cell) && <>
-    <label className="space-inspector-check"><input type="checkbox" checked={grained} disabled={blocked}
-      onChange={event => grainWork(event.target.checked)} />Grain over the work</label>
-    {grained && workGrain}
-    {grained && record.grain !== INSCAPE_GRAIN && <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
-      onClick={() => grainWork(true)}>Same as Inscape</button>}
-  </>;
-  const effectsSection = section('FX', <>{effects}{!profilePage && <label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
-        onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label>}</>, 'Effects');
+  const effectsSection = section('FX', <>{effects}<label className="space-inspector-check"><input type="checkbox" checked={cell.grainOverContent !== false} disabled={blocked}
+        onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects');
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
           : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
@@ -122,7 +107,6 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
     {colour}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
-    {workGrainControls}
     {section('More', <>
     <div className="space-inspector-row"><span>Name</span><input aria-label="Cell name" key={record.name} defaultValue={record.name} maxLength={48} disabled={blocked}
       onBlur={event => { const name = event.target.value.trim(); if (name && name !== record.name) change({ name }); else event.target.value = record.name; }}

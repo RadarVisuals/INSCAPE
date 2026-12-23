@@ -3,7 +3,7 @@ const rangeKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'E
 
 // Effects remain Shape-owned. A slider or numeric edit previews locally, then commits
 // once against its original record; dismissal or a changed draft cancels it.
-export default function ShapeEffectsControls({ record, disabled, store, onPreview, onChange, only }) {
+export default function ShapeEffectsControls({ record, disabled, store, onPreview, onChange }) {
   const [preview, setPreview] = useState(null), active = useRef(null), dismissed = useRef(false);
   const [numberDraft, setNumberDraft] = useState(null);
   const version = store.getGeneration();
@@ -35,7 +35,7 @@ export default function ShapeEffectsControls({ record, disabled, store, onPrevie
   const fields = [
     ...(!record.kind ? [['grain', 'Grain', 100, 1, 100, '%']] : []),
     ['blur', 'Blur', 12, .5, 1, 'px'],
-  ].filter(([key]) => !only || key === only);
+  ];
   return <div className="shape-fx-tools">{fields.map(([key, label, max, step, factor, unit]) => {
     const value = Number(((preview?.[key] ?? record[key] ?? 0) * factor).toPrecision(15));
     return <div key={key} className="space-inspector-row shape-fx-range"><span>{label}</span>

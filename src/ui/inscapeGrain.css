@@ -1,26 +1,20 @@
-/* Inscape's own film grain. Every surface carries it in its own paint, so works
-   on top stay clean and see-through surfaces never show it twice. One grain to a
-   screen pixel, counted from the corner of the window, so it runs on from one
-   surface into the next. Menus and dialogs have none. */
+/* Inscape's own film grain, on what belongs to Inscape: the background, the bars
+   of a phone, and the ground and drawer of the viewer. Tiles have only the grain
+   their maker gives them. One grain to a screen pixel, counted from the corner
+   of the window. */
 .inscape-grain, .work-viewer-ground::after, .work-information::after,
 .visitor-publication > .visitor-header::after, .visitor-header .visitor-tabs::before {
-  position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: var(--inscape-grain);
-  background: url('/assets/noise-samples/grain-mono.png') 0 0 / calc(128 * var(--device-pixel, 1px)) fixed; image-rendering: pixelated;
+  position: absolute; inset: 0; pointer-events: none; opacity: var(--inscape-grain);
+  background: url('/assets/noise-samples/grain-mono.png') 0 0 / calc(128 * var(--device-pixel, 1px)); image-rendering: pixelated;
 }
+.inscape-grain { position: fixed; z-index: -1; }
 .work-viewer-ground::after, .work-information::after { content: ''; }
-.visitor-light-field + .inscape-grain { position: fixed; z-index: -1; }
-/* A page that scrolls would paint every surface again and again. */
-@media (max-width: 700px), (pointer: coarse) { .inscape-grain { background-attachment: scroll; } }
-/* The bars of a phone have a surface of their own. */
+/* On a wide screen the background shows through the header. */
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .visitor-publication > .visitor-header::after { content: ''; z-index: -1; }
 }
 @media (max-width: 700px) { .visitor-header .visitor-tabs::before { content: ''; z-index: -1; } }
-
-/* A maker can lay grain over a work: the whole cell then has that one strength.
-   Through a see-through cell the grain of the page would show as well. */
-.inscape-grain-cleared { position: absolute; inset: 0; pointer-events: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-/* In the viewer it lies over the work and all around it, under the drawer. */
-.work-viewer > .inscape-grain { z-index: 2; }
-.work-viewer:has([data-alone]) > .inscape-grain { position: fixed; z-index: 95; }
+/* Grain a maker laid over a tile lies over its opened work and all around it, under the drawer. */
+.work-viewer > .composition-cell-grain { z-index: 2; }
+.work-viewer:has([data-alone]) > .composition-cell-grain { position: fixed; z-index: 95; }
 .work-viewer[data-work-grain] .work-viewer-ground::after { display: none; }

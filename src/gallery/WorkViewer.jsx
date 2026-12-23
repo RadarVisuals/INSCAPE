@@ -6,6 +6,7 @@ import { captureOverviewCanvas, samePlace } from './workPlaces.js';
 import { canvasArtworkSources } from './canvasPresentationModel.js';
 import { readTokenMetadata } from '../library/TokenMetadataDetails.jsx';
 import './compositionOverview.css';
+import CompositionCellGrain from '../studio/composition/CompositionCellGrain.jsx';
 import './workViewer.css';
 
 const FADE_MS = 200;
@@ -146,7 +147,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
       memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
-    {grain > 0 && <span aria-hidden="true" className="inscape-grain" style={{ opacity: grain }} />}
+    <CompositionCellGrain cell={entry} grain={grain} />
     {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
       aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}
     {flight && <CanvasJourney key={phase} source={flight.source} live={entry.live ? viewport : undefined}

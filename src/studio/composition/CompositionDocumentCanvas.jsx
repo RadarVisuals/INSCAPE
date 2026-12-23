@@ -39,16 +39,19 @@ const scaledRect = (rect, factor) => ({ ...rect, left: rect.left * factor, top: 
 const CompositionLinkedContent = lazy(() => import('./CompositionLinkedContent.jsx'));
 const CompositionProfileCard = lazy(() => import('./CompositionProfileCard.jsx'));
 
+// The grain that lies over what a cell shows; an opened work keeps it.
+const grainOver = (composition, cell) => cell && cell.grainOverContent !== false
+  && composition.shapes.find(shape => shape.id === cell.id)?.grain || 0;
+
 const LayerContent = memo(function LayerContent({ id, item, cell, background, rect, canvasWidth, canvasHeight, composition, reportOverflow, paintScale = 1 }) {
   if (!item) return null;
-  const workGrain = composition.inscapeGrain && cell && composition.shapes.find(shape => shape.id === cell.id)?.grain || 0;
-  if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} inscapeGrain={composition.inscapeGrain && (!workGrain || background && 'over')} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
+  if (id.startsWith('shape:')) return <ShapeSurface record={item} paintScale={paintScale} hideGrain={Boolean(background && cell.grainOverContent !== false)} continuousFill={Boolean(background && composition.bento?.gap > 0)} radius={background ? cell.radius : undefined}
     hideOutline={Boolean(background && visibleCompositionInnerLines(composition.innerLines))} />;
   if (id.startsWith('image:')) {
     const anchor = compositionMemberAnchor(cell, [id]);
     const visible = cell ? undefined : visibleFramePart(rect, { left: 0, top: 0, width: canvasWidth, height: canvasHeight });
     return <CompositionImage record={item} visible={visible} alignment={anchor?.members.length === 1 ? anchor : undefined}
-      grain={workGrain} />;
+      grain={grainOver(composition, cell)} />;
   }
   const article = cell ? compositionFluidText(item.article, rect.width, compositionModuleWindow(composition, id).width) : item.article;
   const appearance = textAppearance(article);
@@ -235,7 +238,6 @@ export default function CompositionDocumentCanvas({
         // would add an unnecessary transformed ancestor to live SVG documents
         // and create a stacking context for otherwise independent cell layers.
         const scape = cellScape(composition, cell);
-        const grain = record(cell.id)?.grain;
         const link = !scape && composition.links?.find(item => item.id === cell.content);
         // Neighbouring slides overlap by one pixel: two soft edges side by
         // side would let a thin line of the page through between them.
@@ -286,11 +288,11 @@ export default function CompositionDocumentCanvas({
             <CellCaption text={cell.captions?.[active]} shape={record(cell.id)} page={ground}
               font={composition.font} size={Math.max(11, 14 * paintScale)}
               style={{ inset: 0, zIndex: order.length + 3, borderRadius: cell.radius || 0 }} />
-            <CompositionCellGrain cell={cell} grain={grain} inscape={composition.inscapeGrain}
+            <CompositionCellGrain cell={cell} grain={record(cell.id)?.grain}
               style={{ zIndex: order.length + 2 }} />
             {interactive && cell.href && <a className="composition-cell-link" href={cell.href} target="_blank" rel="noopener noreferrer"
               aria-label={record(cell.id)?.name || 'Open link'} style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
-            {scape && onOpenSource && <ScapeTileButton link={scape} onOpen={(source, button) => onOpenSource(source, button, composition.inscapeGrain ? grain : 0)}
+            {scape && onOpenSource && <ScapeTileButton link={scape} onOpen={(source, button) => onOpenSource(source, button, grainOver(composition, cell))}
               style={{ zIndex: order.length + 2, borderRadius: cell.radius || 0 }} />}
             {!moving && overflowing && !cell.singleLine && <button type="button" className="composition-read-text" aria-label="Read full text" title="Read full text"
               style={{ zIndex: order.length + 3, color: textAppearance(record(overflowing).article).color,
@@ -304,7 +306,7 @@ export default function CompositionDocumentCanvas({
       {layout && <CompositionInnerLines frames={layout.cells.map(cell => cell.frame)} gap={layout.gap}
         appearance={innerLines && { ...innerLines, width: innerLines.width * layout.scale }}
         bounds={{ left: 0, top: 0, width: layout.width, height: layout.height }} style={{ zIndex: order.length }} />}
-      {/* The scape's own grain over its page; the Profile page has Inscape's. */}
+      {/* The scape's own grain over its page. */}
       <PageTexture texture={composition.texture} zIndex={order.length + 4} />
       {reading?.owner === composition && <CompositionTextReader articles={order.filter(id => reading.ids.includes(id) && id.startsWith('text:')).map(id => record(id).article)} trigger={reading.source}
         cell={reading.cell} surface={record(reading.cell.id)} onClose={() => setReading(null)} />}
