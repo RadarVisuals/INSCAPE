@@ -17,6 +17,25 @@ export default function WorkInformation({ id, entry, artist, leaving }) {
   const named = sources.some(source => source.dossier?.creators?.some(creator => same(creator.address, maker) || same(creator.name, artist)));
   const subtitle = work ? work.dossier?.collection : !named && artist;
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
+  // What it covers of the header cannot be reached meanwhile.
+  useEffect(() => {
+    const header = panel.current.closest('.visitor-publication')?.querySelector(':scope > .visitor-header');
+    if (leaving || !header) return undefined;
+    const buttons = [...header.querySelectorAll('button, a')];
+    const cover = () => {
+      const { right, top, bottom } = panel.current.getBoundingClientRect();
+      for (const button of buttons) {
+        const place = button.getBoundingClientRect();
+        button.inert = place.left < right && place.bottom > top && place.top < bottom;
+      }
+    };
+    cover();
+    window.addEventListener('resize', cover);
+    return () => {
+      window.removeEventListener('resize', cover);
+      for (const button of buttons) button.inert = false;
+    };
+  }, [leaving]);
   return <aside ref={panel} id={id} className="work-information" data-leaving={leaving || undefined} tabIndex={-1} aria-label={`About ${entry.name}`}>
     <div className="work-information-text">
       <h2>{entry.name}</h2>

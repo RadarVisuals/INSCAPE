@@ -9,19 +9,20 @@
 /* Whatever the colour theme paints there, or it would cover the page behind. */
 .work-window > .visitor-publication[data-over] { background: none !important; }
 
+:root { --work-panel-width: clamp(300px, 30vw, 440px); }
 .work-viewer {
   /* How soft the page behind an opened work is, and how far it sinks into black. */
   --work-viewer-blur: 14px;
   --work-viewer-dim: 60%;
   --work-ground: var(--interface-environment);
   --work-controls-height: 44px;
-  --work-panel-width: clamp(300px, 30vw, 440px);
   --work-caption-width: min(300px, 30vw);
   position: absolute; inset: 0; z-index: 2; overflow: hidden; overscroll-behavior: contain;
   color: var(--spread-heading); font: 400 14px/1.6 'Visitor Google Sans', Arial, sans-serif;
 }
-/* Over a page the light goes down, whatever the colour of that page. */
-.work-viewer[data-over] { --work-ground: #000; --spread-heading: #f6f4ef; --spread-body: #dedbd4; --spread-muted: #aaa79f; color-scheme: dark; }
+/* Over a page the light goes down, whatever the colour of that page; the
+   information is that dark everywhere, with the caption that lies on it. */
+.work-viewer[data-over], .work-information, .work-information:not([data-leaving]) ~ .work-caption { --work-ground: #000; --spread-heading: #f6f4ef; --spread-body: #dedbd4; --spread-muted: #aaa79f; color-scheme: dark; }
 .work-viewer, .work-viewer *, .work-viewer *::before, .work-viewer *::after { box-sizing: border-box; }
 .work-viewer-ground {
   position: absolute; inset: 0; background: color-mix(in srgb, var(--work-ground) var(--work-viewer-dim), transparent);
@@ -118,7 +119,7 @@
 .gallery-step[data-direction='next'] { right: 4px; }
 /* With a mouse the controls rest quietly, readable, and wake when it moves. */
 @media (hover: hover) {
-  .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease; }
+  .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease, color 260ms; }
   .gallery-step { opacity: 0; transition: opacity .3s ease; }
   .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
   .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
@@ -130,8 +131,10 @@
 .work-caption {
   position: absolute; z-index: 4; left: 0; bottom: 6px; height: 38px; max-width: var(--work-caption-width); padding: 0 12px 0 24px;
   display: flex; align-items: center; gap: 10px; border: 0; background: none; color: var(--spread-heading);
-  font: inherit; font-size: 15px; font-weight: 500; line-height: 24px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: inherit; font-size: 15px; font-weight: 500; line-height: 24px; transition: color 260ms; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
+/* On the information it is light, also in the Gallery of a light theme. */
+.work-information:not([data-leaving]) ~ .work-caption { color: var(--spread-heading); }
 .work-caption-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .work-caption svg { width: 14px; height: 14px; flex: none; stroke-width: 1.5; transition: transform 260ms cubic-bezier(.4, 0, .2, 1); }
 .work-caption[aria-expanded='true'] svg { transform: rotate(45deg); }
@@ -192,6 +195,18 @@ summary.work-information-source { cursor: pointer; }
 .work-information :is(.artwork-info-sources, .artwork-info-notice) { color: var(--spread-muted); font-size: 13px; }
 .work-information .artwork-info-notice button { padding: 0; border: 0; background: none; color: var(--spread-heading); font: inherit; text-decoration: underline; cursor: pointer; }
 .work-information .artwork-info-sources summary { font-weight: 400; }
+
+/* In the Gallery it covers the header too, from the top of the window: the header
+   lies above the room, so it gives way as the information slides. */
+@media (min-width: 701px) and (min-height: 501px), (min-width: 701px) and (pointer: fine) {
+  .composition-overview .work-information { position: fixed; }
+  .visitor-publication:has(.composition-overview .work-viewer) > .visitor-header {
+    clip-path: inset(0 0 -100vh); transition: clip-path 260ms cubic-bezier(.4, 0, .2, 1);
+  }
+  .visitor-publication:has(.composition-overview .work-information:not([data-leaving])) > .visitor-header { clip-path: inset(0 0 -100vh var(--work-panel-width)); }
+  /* A word the edge would cut in two goes as a whole. */
+  .visitor-publication:has(.composition-overview .work-viewer) > .visitor-header [inert] { opacity: 0; transition: opacity 120ms; }
+}
 
 /* While setting camera points the bottom of the frame is a workspace. */
 .camera-framing .work-controls-tools { gap: 14px; }
@@ -270,4 +285,4 @@ summary.work-information-source { cursor: pointer; }
   inset: 56px; background: rgb(255 255 255 / .42);
   transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
 }
-@media (prefers-reduced-motion: reduce) { .work-viewer * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .work-viewer *, .visitor-publication > .visitor-header { animation: none !important; transition: none !important; } }
