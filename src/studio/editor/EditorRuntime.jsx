@@ -47,6 +47,7 @@ import SpaceSaveRecovery from './SpaceSaveRecovery.jsx';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { relativeLuminance } from '../../ui/colorContrast.js';
 import { canvasColor } from '../composition/scapeColors.js';
+import { isProfilePage } from '../composition/profilePage.js';
 
 // A maker's own canvas colour keeps the alignment grid faint, light page or dark.
 const pageGridInk = page => {
@@ -492,7 +493,7 @@ export function SpaceSession({
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                   />
                   <SpaceAlignmentGrid
-                    color={spacePreferences.gridColor || pageGridInk(canvasColor(spaceController.draft))}
+                    color={spacePreferences.gridColor || pageGridInk(!isProfilePage(compositionId) && canvasColor(spaceController.draft))}
                     mode={spacePreferences.gridMode}
                   />
                   <EditorModules

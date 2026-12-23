@@ -4,7 +4,10 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { canvasColor, themeCanvasColor } from '../composition/scapeColors.js';
+import { isProfilePage } from '../composition/profilePage.js';
 import { profileTileInk } from '../composition/profileTileInk.js';
+import VisitorLightField from '../../profile/VisitorLightField.jsx';
+import '../../profile/visitorProfile.css';
 import './canvasArea.css';
 
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
@@ -29,9 +32,12 @@ export default function CanvasArea({ hostRef }) {
   const appearance = { ...composition, ...cells?.paintedAppearance };
   // The editor shows the grid outline only when the page shows it too.
   const showFrame = composition ? composition.showFrame === true : true;
-  const ground = canvasColor(appearance);
+  // The Profile page has no canvas to see: Inscape's background lies behind its
+  // tiles, as visitors see it.
+  const groundless = Boolean(composition) && isProfilePage(cells.store.getCompositionId());
+  const ground = groundless ? null : canvasColor(appearance);
   const guideInk = profileTileInk(null, themeCanvasColor(mode));
-  const colors = useRef(null); colors.current = composition ? { ...appearance, ground, guideInk } : null;
+  const colors = useRef(null); colors.current = composition ? { ...appearance, ground, groundless, guideInk } : null;
   const frameVisible = useRef(showFrame); frameVisible.current = showFrame;
   const outside = useRef(showOutside); outside.current = showOutside;
   const currentArea = useRef(area); currentArea.current = area;
@@ -77,8 +83,9 @@ export default function CanvasArea({ hostRef }) {
       };
       ctx.beginPath(); ctx.rect(0, 0, width, height);
       if (!colors.current) framePath(ctx);
-      fillSurround(ctx);
-      if (colors.current) {
+      const { groundless } = colors.current || {};
+      if (!groundless) fillSurround(ctx);
+      if (colors.current && !groundless) {
         // Over the surround, so only one anti-aliased edge meets the eye.
         ctx.fillStyle = colors.current.ground || surface;
         ctx.beginPath(); framePath(ctx); ctx.fill();
@@ -111,7 +118,7 @@ export default function CanvasArea({ hostRef }) {
         if (colors.current) {
           // Mask only the rounded corners; artwork outside the editing area
           // keeps its existing editor visibility and interaction.
-          if (radius) {
+          if (radius && !groundless) {
             dim.beginPath(); dim.rect(left, top, frameWidth, frameHeight); framePath(dim); fillSurround(dim);
           }
         }
@@ -123,9 +130,10 @@ export default function CanvasArea({ hostRef }) {
     const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); unsubscribe(); repaint.current = null; };
   }, [hostRef, getCamera, subscribeCameraPaint]);
-  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, ground, guideInk, appearance.frameRadius]);
+  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, ground, groundless, guideInk, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
-  return <><canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
+  return <>{groundless && <div className="visitor-publication canvas-area-field" aria-hidden="true"><VisitorLightField /></div>}
+    <canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />
     <div ref={outline} className="canvas-area-frame" aria-hidden="true" /></>;
 }

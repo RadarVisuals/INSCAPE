@@ -19,6 +19,7 @@ import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
+import { isProfilePage, profilePageLines } from './profilePage.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -485,7 +486,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const addText = cellId => perform(() => {
     flush(); const r = compositionModuleWindow(store.getComposition(), cellId);
     const id = addTextModule(cellStore(cellId), view.profileAddress, { frame: r, cellId },
-      compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode));
+      compositionTextDefaults(store.getComposition(), cellId, interfaceTheme.getSnapshot().mode, store.getCompositionId()));
     context.enterCell(cellId); view.selectArtwork(id);
   });
   // A new empty column or row grows the Grid; the other cells keep their size.
@@ -582,7 +583,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const imageReason = selectedFrame && compositionModuleSizeReason('image:new', selectedFrame);
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
-  const bentoGround = canvasColor(colors) || themeCanvasColor(mode);
+  const profilePage = isProfilePage(store.getCompositionId());
+  const bentoGround = !profilePage && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
@@ -650,7 +652,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     <div className="composition-bento-line-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <div ref={lineLayer} className="composition-camera-follow">
         <CompositionInnerLines frames={lineFrames} gap={preview.current?.next.bento?.gap ?? settings.gap}
-          appearance={context.paintedInnerLines} bounds={area} style={project(area)} />
+          appearance={profilePage ? profilePageLines(context.paintedInnerLines, mode) : context.paintedInnerLines} bounds={area} style={project(area)} />
       </div>
     </div>
     {!disabled && !Object.keys(view.presentationTransforms).length && ['select', 'cell'].includes(view.interactionTool) && !navigation.moving && <div ref={snapHost} className="composition-bento-overlay" data-previewing={previewing || undefined} data-space-selection-tools

@@ -319,6 +319,8 @@
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center;
 }
 .visitor-landing[tabindex='-1']:focus { outline: none; }
+/* Inscape's own background shows between the tiles. */
+.visitor-landing .composition-document-canvas { background: transparent; }
 /* The landing lays the page texture over the whole screen, so the page itself carries none. */
 .visitor-landing .composition-document-canvas > .page-texture { display: none; }
 /* The page's own layers stay together under that texture, so the grain

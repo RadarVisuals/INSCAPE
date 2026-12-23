@@ -13,6 +13,8 @@ import { transformedCellWindow } from '../composition/editorCellGeometry.js';
 import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
 import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
+import { isProfilePage, profilePageTextInk, withTextInk } from '../composition/profilePage.js';
+import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { saveTextModuleResult, prepareTextResize, duplicateTextModule } from './textSession.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { TextToolsContent } from './TextTools.jsx';
@@ -27,7 +29,7 @@ const ArticleEditor = lazy(() => import('./ArticleEditor.jsx'));
 const textValue = record => record;
 const saveText = (store, scope, expected, next, options) => saveTextModuleResult(store, scope.profile, expected, next, options);
 
-const TextInstance = memo(function TextInstance({ record, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, suspended, active, activateModule, toolsOpen, setToolsOpen, savedLayout, onViewChange, initiallyOpenId, canDuplicate }) {
+const TextInstance = memo(function TextInstance({ record, ink, index, store, profileAddress, registerTarget, initialPresentation, onPresentationChange, suspended, active, activateModule, toolsOpen, setToolsOpen, savedLayout, onViewChange, initiallyOpenId, canDuplicate }) {
   const onActivate = useCallback(() => activateModule(record.id), [activateModule, record.id]);
   const { canvasHost } = useCanvasArea();
   const spaceView = useSpaceHostView();
@@ -60,7 +62,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   const surface = useRef(null), editor = useRef(null);
   const [colourEditor, setColourEditor] = useState(null), [colourTarget, setColourTarget] = useState('default');
   const [colourPreview, setColourPreview] = useState(null);
-  const baseArticle = colourPreview?.source === working ? colourPreview.article : working.article;
+  const baseArticle = useMemo(() => colourPreview?.source === working ? colourPreview.article : withTextInk(working.article, ink), [colourPreview, working, ink]);
   const article = useMemo(() => active && paddingPreview?.source === baseArticle
     ? { ...baseArticle, appearance: { ...textAppearance(baseArticle), padding: paddingPreview.padding } } : baseArticle,
   [active, paddingPreview, baseArticle]);
@@ -131,7 +133,7 @@ const TextInstance = memo(function TextInstance({ record, index, store, profileA
   const name = article.title || 'Untitled article';
   const closeTools = () => { setSettings(false); queueMicrotask(() => toolsTrigger.current?.focus()); };
   const colorTools = (target, compact = false) => <Suspense fallback={<p>Opening Color…</p>}>
-    <TextColourTools article={working.article} editor={colourEditor} target={target} compact={compact} onTarget={setColourTarget}
+    <TextColourTools article={withTextInk(working.article, ink)} editor={colourEditor} target={target} compact={compact} onTarget={setColourTarget}
       store={store} scopeKey={`${profileAddress}:${record.id}`} disabled={editBlocked || failed || !presentation.open} error={error} onRecovery={() => setSettings(true)} onChange={changeArticle}
       onPreview={value => setColourPreview(value ? { source: working, article: value } : null)} />
   </Suspense>;
@@ -215,9 +217,10 @@ function IsolatedTextWindows(props) {
 function TextInstances({ records, presentations, store, profileAddress, registerTarget, onPresentationChange, suspended = false, onViewChange, initiallyOpenId }) {
   const tools = useSharedTextTools();
   const [active, setActive] = useState(null);
-  const draft = store?.getSnapshot();
+  const draft = store?.getSnapshot(), { mode } = useInterfaceTheme();
+  const profilePage = isProfilePage(store?.getCompositionId?.());
   const activeId = tools ? tools.activeModuleId : active;
-  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
+  return records.map((record, index) => <TextInstance key={`${profileAddress}:${record.id}`} ink={profilePage ? profilePageTextInk(draft, record, mode) : undefined} {...{ record, index, store, profileAddress, registerTarget, onPresentationChange, suspended }}
     canDuplicate={records.length < MAX_TEXT_MODULES} savedLayout={draft?.canvas} activateModule={tools ? tools.activate : setActive} toolsOpen={tools?.open} setToolsOpen={tools?.setOpen}
     initiallyOpenId={initiallyOpenId} onViewChange={onViewChange} initialPresentation={presentations?.find(p => p.id === record.id)} active={activeId === record.id} />);
 }
