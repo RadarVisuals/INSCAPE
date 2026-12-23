@@ -23,7 +23,7 @@ function SaveState({ profileAddress, message }) {
     title="Your articles are kept in this browser. A backup takes them along.">{saving ? 'Saving…' : label}</p>;
 }
 
-// The desk: write on, and the words fall into the pages of a book.
+// The desk: write on, and the words fall into pages.
 export default function WritingDesk({ profileAddress, entry, update, onClose }) {
   const [editor, setEditor] = useState(null);
   const [, refresh] = useState(0);
@@ -80,24 +80,25 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
     { label: 'List', icon: List, active: editor.isActive('bulletList'), onRun: run(chain => chain.toggleBulletList()) },
   ];
 
+  const back = <button type="button" className="writing-back" onClick={() => {
+      if (unsavedBody && !leaving) setLeaving(true);
+      else onClose();
+    }}><ArrowLeft size={16} aria-hidden="true" />Writing</button>;
+  const tools = <>
+    <div className="writing-formats" role="toolbar" aria-label="Formatting">
+      {formatting?.map(button => <FormattingButton key={button.label} {...button} />)}
+      {editor && <WritingLink editor={editor} />}
+      {editor && <button type="button" className="writing-format" aria-label="New page" title="New page (Ctrl+Enter)"
+        onMouseDown={event => event.preventDefault()} onClick={() => {
+          startNewPage(editor.state, editor.view.dispatch);
+          editor.view.focus();
+        }}><FilePlus2 size={16} aria-hidden="true" /></button>}
+    </div>
+    <SaveState profileAddress={profileAddress} message={message} />
+  </>;
+
   return <div className="writing-desk">
-    <header className="writing-desk-bar">
-      <button type="button" className="writing-back" onClick={() => {
-        if (unsavedBody && !leaving) setLeaving(true);
-        else onClose();
-      }}><ArrowLeft size={16} aria-hidden="true" />Writing</button>
-      <div className="writing-formats" role="toolbar" aria-label="Formatting">
-        {formatting?.map(button => <FormattingButton key={button.label} {...button} />)}
-        {editor && <WritingLink editor={editor} />}
-        {editor && <button type="button" className="writing-format" aria-label="New page" title="New page (Ctrl+Enter)"
-          onMouseDown={event => event.preventDefault()} onClick={() => {
-            startNewPage(editor.state, editor.view.dispatch);
-            editor.view.focus();
-          }}><FilePlus2 size={16} aria-hidden="true" /></button>}
-      </div>
-      <SaveState profileAddress={profileAddress} message={message} />
-    </header>
-    <WritingBook editor={editor} entry={entry}>
+    <WritingBook editor={editor} entry={entry} back={back} tools={tools}>
       <time className="writing-date" dateTime={entry.createdAt}>{dateFormat.format(new Date(entry.createdAt))}</time>
       <textarea ref={title} className="writing-title" rows={1} maxLength={160} placeholder="Title" aria-label="Title"
         value={entry.article.title} spellCheck

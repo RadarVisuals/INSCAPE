@@ -115,9 +115,10 @@ page: title, short introduction and text, with images from your library
 between the text. In the Studio, Writing has its own room where you write
 large and without distraction; an article never sits in a frame or on a
 canvas. Published means: it is in Writing.
-- You write on, and the words fall into the pages of an open book by
-  themselves, with every page small beside it. The maker can start a new page
-  anywhere. Pages follow the screen, so they break at other places on a phone.
+- You write on, and the words fall into loose pages by themselves: one page at
+  a time, its tools above it, with every page small on the left. The maker can
+  start a new page anywhere. Pages follow the screen, so they break at other
+  places on a phone.
 - Sizes and faces of text are fixed, so every article reads well everywhere.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and

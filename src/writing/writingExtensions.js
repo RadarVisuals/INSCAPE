@@ -52,6 +52,12 @@ const PageBreak = Node.create({
 // Page breaks stand between blocks, never inside a list or a quote.
 const PagedDocument = Document.extend({ content: '(block | pageBreak)+' });
 
-export const writingExtensions = [
-  ...articleExtensions.map(extension => extension.name === 'doc' ? PagedDocument : extension), PageBreak,
-];
+const forPages = extension => {
+  if (extension.name === 'doc') return PagedDocument;
+  // After a heading Enter already gives the next line; an extra one would lie
+  // at the end of the article for good, and could make an empty last page.
+  if (extension.name === 'trailingNode') return extension.configure({ notAfter: ['heading'] });
+  return extension;
+};
+
+export const writingExtensions = [...articleExtensions.map(forPages), PageBreak];

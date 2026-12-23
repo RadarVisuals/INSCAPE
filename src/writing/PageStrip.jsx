@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { blocksByPage, pageAt } from './writingPages.js';
+import { blocksByPage, pageAt, PAGE_GAP } from './writingPages.js';
 
 const STRIP_WIDTH = 104;
 // Small pages follow once the writer pauses, so typing stays quick.
@@ -8,7 +8,7 @@ const PAUSE = 220;
 export function flowStyle(size) {
   const width = size.width - 2 * size.padding;
   return { left: size.padding, top: size.padding, width, height: size.height - 2 * size.padding,
-    columnWidth: width, columnGap: 2 * size.padding };
+    columnWidth: width, columnGap: 2 * size.padding + PAGE_GAP };
 }
 
 // A copy that shows the same words; a text field only holds them as its value.
@@ -28,8 +28,8 @@ function readBlocks(flow, size) {
     const parts = element.getClientRects();
     const first = parts[0] || element.getBoundingClientRect();
     return { index, element, inBody: element.parentNode === body, top: Math.max(0, first.top - origin.top),
-      first: pageAt(first.left - origin.left, size.width),
-      last: pageAt((parts[parts.length - 1] || first).left - origin.left, size.width),
+      first: pageAt(first.left - origin.left, size.step),
+      last: pageAt((parts[parts.length - 1] || first).left - origin.left, size.step),
       heading: /^H[12]$/u.test(element.tagName) ? element.textContent : '' };
   });
 }
@@ -38,7 +38,7 @@ function smallPage(blocks, { skip, top }, size) {
   const flow = document.createElement('div');
   flow.className = 'writing-flow';
   for (const [key, value] of Object.entries(flowStyle(size))) flow.style[key] = value + 'px';
-  flow.style.marginLeft = -skip * size.width + 'px';
+  flow.style.marginLeft = -skip * size.step + 'px';
   const spacer = document.createElement('div');
   spacer.style.height = top + 'px';
   const host = document.createElement('div'), body = document.createElement('div');
@@ -66,7 +66,7 @@ function SmallPage({ content, size }) {
 }
 
 // Every page of the article, small, with the chapters that start on it.
-export default function PageStrip({ flow, size, count, revision, first, onPage }) {
+export default function PageStrip({ flow, size, count, revision, current, onPage }) {
   const [pages, setPages] = useState([]);
   const list = useRef(null);
   useEffect(() => {
@@ -78,12 +78,12 @@ export default function PageStrip({ flow, size, count, revision, first, onPage }
     }, PAUSE);
     return () => clearTimeout(timer);
   }, [flow, size, count, revision]);
-  useEffect(() => { list.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [first, pages.length]);
+  useEffect(() => { list.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); }, [current, pages.length]);
 
   return <nav aria-label="Pages" className="writing-strip-nav"><ol ref={list} className="writing-strip">
     {pages.map((page, index) => <li key={index}>
       <button type="button" onClick={() => onPage(index)} aria-label={`Page ${index + 1}${page.heading ? ', ' + page.heading : ''}`}
-        aria-current={index >= first && index < first + size.perSpread ? 'page' : undefined}>
+        aria-current={index === current ? 'page' : undefined}>
         <SmallPage content={page.content} size={page.size} />
         {index + 1} {page.heading}
       </button>

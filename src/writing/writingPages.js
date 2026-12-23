@@ -1,21 +1,19 @@
-// How large a page is and how many lie open, for the room there is.
+// How large a page is, for the room there is. Pages lie loose, with a gap
+// between them, so `step` is how far apart two pages begin.
 const PAGE_SHAPE = 1.32;
 const PAGE_MIN_WIDTH = 300;
-const PAGE_MAX_WIDTH = 560;
-const SPREAD_MIN_WIDTH = 380;
+const PAGE_MAX_WIDTH = 640;
+export const PAGE_GAP = 64;
 
 export function pageSize({ width, height }) {
   const tall = Math.max(420, Math.floor(height));
-  const wide = Math.min(PAGE_MAX_WIDTH, Math.round(tall / PAGE_SHAPE));
-  const perSpread = width >= 2 * SPREAD_MIN_WIDTH ? 2 : 1;
-  const pageWidth = Math.max(PAGE_MIN_WIDTH, Math.min(wide, Math.floor(width / perSpread)));
-  return { width: pageWidth, height: Math.min(tall, Math.round(pageWidth * PAGE_SHAPE * 1.12)), perSpread,
-    padding: pageWidth < 360 ? 28 : 44 };
+  const pageWidth = Math.max(PAGE_MIN_WIDTH, Math.min(PAGE_MAX_WIDTH, Math.round(tall / PAGE_SHAPE), Math.floor(width)));
+  return { width: pageWidth, height: Math.min(tall, Math.round(pageWidth * PAGE_SHAPE * 1.12)),
+    padding: pageWidth < 360 ? 28 : pageWidth < 520 ? 44 : 60, step: pageWidth + PAGE_GAP };
 }
 
-export const spreadStart = (page, perSpread) => Math.floor(page / perSpread) * perSpread;
-export const pageAt = (left, pageWidth) => Math.max(0, Math.floor((left + 4) / pageWidth));
-export const pageCount = (contentWidth, size) => Math.max(1, Math.round((contentWidth + 2 * size.padding) / size.width));
+export const pageAt = (left, step) => Math.max(0, Math.floor((left + 4) / step));
+export const pageCount = (contentWidth, size) => Math.max(1, Math.round((contentWidth + 2 * size.padding + PAGE_GAP) / size.step));
 
 // Which blocks stand on each page. A block that began on an earlier page comes
 // along whole, so its lines break at the same words: `skip` says how many pages
