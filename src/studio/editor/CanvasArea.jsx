@@ -3,14 +3,14 @@ import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
-import { canvasColor, surroundColor, themeCanvasColor } from '../composition/scapeColors.js';
+import { canvasColor, themeCanvasColor } from '../composition/scapeColors.js';
 import { profileTileInk } from '../composition/profileTileInk.js';
 import './canvasArea.css';
 
 const readPalette = (host, canvas) => ({ surface: getComputedStyle(host).backgroundColor,
   edge: getComputedStyle(canvas).color });
 
-// Around a canvas without a page colour lies a shade of the Studio's own surface:
+// Around a canvas lies a shade of the Studio's own surface:
 // darker on a light one, lighter on a very dark one, whatever the canvas colour.
 const surroundTint = (ctx, color) => {
   ctx.fillStyle = '#000'; ctx.fillStyle = color;
@@ -29,10 +29,9 @@ export default function CanvasArea({ hostRef }) {
   const appearance = { ...composition, ...cells?.paintedAppearance };
   // The editor shows the grid outline only when the page shows it too.
   const showFrame = composition ? composition.showFrame === true : true;
-  const around = composition ? surroundColor(appearance, cells.store.getCompositionId()) : null;
   const ground = canvasColor(appearance);
-  const guideInk = profileTileInk(null, around || themeCanvasColor(mode));
-  const colors = useRef(null); colors.current = composition ? { ...appearance, around, ground, guideInk } : null;
+  const guideInk = profileTileInk(null, themeCanvasColor(mode));
+  const colors = useRef(null); colors.current = composition ? { ...appearance, ground, guideInk } : null;
   const frameVisible = useRef(showFrame); frameVisible.current = showFrame;
   const outside = useRef(showOutside); outside.current = showOutside;
   const currentArea = useRef(area); currentArea.current = area;
@@ -70,9 +69,9 @@ export default function CanvasArea({ hostRef }) {
       const { surface } = palette.current;
       // Fills the current path as the area around the canvas.
       const fillSurround = context => {
-        context.fillStyle = colors.current?.around || surface;
+        context.fillStyle = surface;
         context.fill('evenodd');
-        if (!colors.current || colors.current.around) return;
+        if (!colors.current) return;
         context.fillStyle = surroundTint(context, surface);
         context.fill('evenodd');
       };
@@ -124,7 +123,7 @@ export default function CanvasArea({ hostRef }) {
     const unsubscribe = subscribeCameraPaint(paint);
     return () => { observer.disconnect(); unsubscribe(); repaint.current = null; };
   }, [hostRef, getCamera, subscribeCameraPaint]);
-  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, around, ground, guideInk, appearance.frameRadius]);
+  useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, ground, guideInk, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
   return <><canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />

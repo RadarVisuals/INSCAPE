@@ -129,7 +129,7 @@ function styleStarterCells(value, starter, roles) {
     const painted = hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
     return { ...shape, name, ...painted };
   });
-  // A template brings one page colour, so the grid takes it too.
+  // A template brings its own canvas colour.
   const { bentoColor, ...page } = value;
   return { ...page, ...starter.page, showFrame: false, cells, shapes };
 }

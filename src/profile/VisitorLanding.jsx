@@ -29,12 +29,10 @@ export default function VisitorLanding({ snapshot, entry, profile = null }) {
   useLogoFavicon(profile?.brand?.logo);
   const area = entry.draft.canvas?.area;
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;
-  // The maker's page colour covers the Inscape field under the header.
-  const background = entry.draft.backgroundColor;
-  const style = { ...(aspect && { '--landing-aspect': aspect }), ...(background && { background }) };
-  // Without a margin the page has no frame of page colour around it.
+  // Around the canvas lies Inscape's own background; on a phone a page without
+  // a margin has none.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
-  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={style}>
+  return <main tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name} style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}>
       <CompositionSources snapshot={snapshot} artist={profile?.profile?.displayName} texture={entry.draft.texture}>
         <NativeComposition composition={entry.draft} interactive fit />

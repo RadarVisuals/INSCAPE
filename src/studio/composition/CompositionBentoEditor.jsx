@@ -18,7 +18,7 @@ import { addImageModule } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
-import { canvasColor, surroundColor, themeCanvasColor } from './scapeColors.js';
+import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { compositionTextDefaults } from './compositionTextDefaults.js';
 import { createSpaceGestures } from '../editor/spaceGestures.js';
 import { useEditorCells } from './EditorCellsContext.jsx';
@@ -583,7 +583,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
   const bentoGround = canvasColor(colors) || themeCanvasColor(mode);
-  const surroundInk = pageInk(surroundColor(colors, store.getCompositionId()) || themeCanvasColor(mode));
+  const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
     <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />

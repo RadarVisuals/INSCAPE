@@ -48,7 +48,7 @@ import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { relativeLuminance } from '../../ui/colorContrast.js';
 import { canvasColor } from '../composition/scapeColors.js';
 
-// A maker's own page colour keeps the alignment grid faint, light page or dark.
+// A maker's own canvas colour keeps the alignment grid faint, light page or dark.
 const pageGridInk = page => {
   if (!page) return null;
   const channels = [1, 3, 5].map(offset => parseInt(page.slice(offset, offset + 2), 16));

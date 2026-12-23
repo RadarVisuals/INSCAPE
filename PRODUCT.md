@@ -39,6 +39,8 @@ Use these words everywhere, in the buttons and in the code:
 their own Profile page: a scape that starts as a grid with the profile
 tile, a card based on the LSP3 data of the Universal Profile. Until a
 Profile page is published, visitors see that profile card on its own.
+The maker colours the canvas; around it lies Inscape's own background, light or
+dark as the visitor chose.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. On a visitor's page, the profile card then
