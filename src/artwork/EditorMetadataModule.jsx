@@ -1,4 +1,4 @@
-import TokenMetadataDetails from '../library/TokenMetadataDetails.jsx';
+import TokenMetadataDetails, { useTokenMetadata } from '../library/TokenMetadataDetails.jsx';
 import { ExternalLink, UserRound } from 'lucide-react';
 import { normalizeProfileAddress } from '../library/config.js';
 import { useProfileIdentity } from '../profile/identity/index.js';
@@ -23,12 +23,16 @@ export function MetadataCreator({ creator }) {
 // which already shows the title.
 export function EditorMetadataContent({ dossier, titled = true }) {
   if (!dossier) return <p className="space-tools-empty">Select one artwork with source information.</p>;
+  return <Metadata key={dossier.stableAssetId} dossier={dossier} titled={titled} />;
+}
+
+function Metadata({ dossier, titled }) {
+  const metadata = useTokenMetadata(dossier);
   return <article className="artwork-info" aria-label="Artwork metadata">
     {titled && <header><h3>{dossier.title || 'Untitled artwork'}</h3>
       {dossier.collection && <p>{dossier.collection}</p>}
     </header>}
-    <TokenMetadataDetails key={dossier.stableAssetId} id={dossier.stableAssetId} standard={dossier.standard}
-      description={dossier.description} traits={dossier.traits} />
+    <TokenMetadataDetails metadata={metadata} />
     <section className="artwork-info-creators" aria-label="Creators"><h4>{dossier.creators?.length > 1 ? 'Creators' : 'Creator'}</h4>
       {dossier.creators?.length ? dossier.creators.map((creator, index) => <MetadataCreator key={`${creator.address}-${index}`} creator={creator} />) : <MetadataCreator />}
     </section>
@@ -40,5 +44,7 @@ export function EditorMetadataContent({ dossier, titled = true }) {
           {entry.provenance && <small>{entry.provenance}</small>}</dd></div>)}</dl>}
       {dossier.assetDetailHref && <a className="artwork-info-source-link" href={dossier.assetDetailHref} rel="noreferrer" target="_blank">View asset source <ExternalLink size={14} /></a>}
     </details>}
+    {/* Last, so that nothing moves when it appears. */}
+    {metadata.failed && <p className="artwork-info-notice" role="status">Shown as saved; the chain could not be read. <button type="button" onClick={metadata.retry}>Retry</button></p>}
   </article>;
 }
