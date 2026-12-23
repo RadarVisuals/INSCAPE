@@ -5,7 +5,7 @@ import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from './saving/domain/com
 import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js';
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
-import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
+import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../gallery/presentationSources.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
@@ -109,10 +109,12 @@ export default function StudioOverview({
     }),
     [store, generation]
   );
+  const loading = !document && Boolean(resolution?.busy || resolution?.status === 'LOADING');
+  const studioSnapshot = useMemo(() => studioPresentationSnapshot(localSnapshot, publicSnapshot, loading),
+    [localSnapshot, publicSnapshot, loading]);
   const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
 
   const { mode } = useInterfaceTheme();
-  // Every scape once: local drafts first, then scapes that only exist in the Gallery.
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
     const localIds = new Set(localSnapshot.entries.map(entry => entry.id));
@@ -126,11 +128,8 @@ export default function StudioOverview({
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
     });
-    return [
-      ...localSnapshot.entries.map(entry => toScape(entry, true)),
-      ...publicEntries.filter(entry => !localIds.has(entry.id)).map(entry => toScape(entry, false)),
-    ];
-  }, [localSnapshot, publicEntries, mode]);
+    return studioSnapshot.entries.map(entry => toScape(entry, localIds.has(entry.id)));
+  }, [localSnapshot, studioSnapshot, publicEntries, mode]);
 
   const openEditor = id => {
     try {
@@ -220,7 +219,7 @@ export default function StudioOverview({
             )}
           </p>
         )}
-        <CompositionSources snapshot={localSnapshot}>
+        <CompositionSources snapshot={studioSnapshot}>
           {room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
               canCreate={canCreate}
@@ -270,7 +269,7 @@ export default function StudioOverview({
       {['view', 'cameraPoints'].includes(dialog?.kind) && (() => {
         // Both look at the scape as visitors will see it; camera points are set
         // there, on this device's version.
-        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const snapshot = dialog.local ? studioSnapshot : publicSnapshot;
         const entry = snapshot?.entries.find(item => item.id === dialog.id);
         if (!entry) return null;
         const framing = dialog.kind === 'cameraPoints' ? {
@@ -282,7 +281,7 @@ export default function StudioOverview({
         </Suspense>;
       })()}
       {dialog?.kind === 'visitor' && (() => {
-        const snapshot = dialog.local ? localSnapshot : publicSnapshot;
+        const snapshot = dialog.local ? studioSnapshot : publicSnapshot;
         const entry = snapshot?.entries.find(item => item.id === dialog.id);
         return entry && <Suspense fallback={<p role="status">Opening your Profile page…</p>}>
           <StudioVisitorPreview snapshot={snapshot} entry={entry} publication={dialog.local ? null : document}
@@ -327,7 +326,7 @@ export default function StudioOverview({
             resolution={resolution}
             initialSelectedIds={publishing.ids}
             scapes={scapes}
-            snapshot={localSnapshot}
+            snapshot={studioSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
             onClose={() => setPublishing(null)}
