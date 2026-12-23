@@ -37,7 +37,7 @@ function PageName({ model }) {
 }
 
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
-  emptyTabs = [], onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
+  emptyTabs = [], loading, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const phone = useMediaQuery(PHONE_WIDTH);
   const header = useRef(null);
@@ -87,8 +87,9 @@ export default function VisitorHeader({ model, account, works, current = works ?
         {label === current && <span aria-hidden="true" className="visitor-tab-line" />}
       </button>)}
     </nav> : null}
-    {/* After the tabs: a name of any length leaves them in their place. */}
-    {!phone && visited}
+    {/* After the tabs: a name of any length leaves them in their place. While
+        the profile loads its tabs are unknown, so the name waits for them. */}
+    {!phone && !loading && visited}
     </div>
     <div className="visitor-tools">
       <HeaderThemeButton />
