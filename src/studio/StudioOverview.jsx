@@ -46,6 +46,7 @@ export default function StudioOverview({
   store,
   profileAddress,
   account,
+  onDisconnect,
   resolution,
   onRetryPublication,
   getWalletPublicationContext,
@@ -204,6 +205,7 @@ export default function StudioOverview({
       <PublicWorkspaceHeader
         model={{ address: profileAddress }}
         account={account}
+        onDisconnect={onDisconnect}
         current="Studio"
         onProfile={onOpenProfile}
         onWorks={onOpenGallery}
@@ -334,6 +336,8 @@ export default function StudioOverview({
             profileAddress={profileAddress}
             resolution={resolution}
             initialSelectedIds={publishing.ids}
+            scapes={scapes}
+            snapshot={localSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
             onClose={() => setPublishing(null)}

@@ -1,4 +1,5 @@
 import { closeHistory } from '@tiptap/pm/history';
+import { chainInScope, articleScope } from './articleScope.js';
 import { Selection } from '@tiptap/pm/state';
 
 export const COLOUR_PREVIEW = 'inscapeColourPreview';
@@ -11,7 +12,8 @@ export function setArticleColour(editor, color, selection = editor.state.selecti
     else closeHistory(tr);
     return true;
   });
-  (color === null ? chain.unsetColor() : chain.setColor(color)).run();
+  chainInScope(chain, { doc: editor.state.doc, selection },
+    current => color === null ? current.unsetColor() : current.setColor(color)).run();
 }
 
 export function beginArticleColour(editor) {
@@ -29,7 +31,7 @@ export function beginArticleColour(editor) {
       if (editor.isDestroyed || !editor.state.doc.eq(previewDoc)) return;
       const selectionUnchanged = editor.state.selection.eq(snapshot.selection);
       editor.chain().command(({ tr }) => {
-        const { from, to, empty } = snapshot.selection;
+        const { from, to, empty } = articleScope(snapshot.doc, snapshot.selection);
         if (!empty) {
           tr.removeMark(from, to, editor.schema.marks.textStyle);
           snapshot.doc.nodesBetween(from, to, (node, position) => {

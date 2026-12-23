@@ -34,3 +34,10 @@ export function defaultStudioRoom(chosen, profilePagePublished, lastVisited = nu
   if (chosen) return chosen;
   return profilePagePublished === false ? 'start' : lastVisited || 'start';
 }
+
+// From the Library, Writing or a menu, open the Studio overview on one of its rooms.
+export const overviewRoomOpeners = openStudio => {
+  if (!openStudio) return openStudio;
+  const opener = room => () => { rememberStudioRoom(room); openStudio(); };
+  return { onStart: opener('start'), onScapes: opener('scapes'), onProfile: opener('profile') };
+};

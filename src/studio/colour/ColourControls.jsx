@@ -91,7 +91,6 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
   if (model.source !== item.color)
     setModel({ source: item.color, ...hexHsv(item.color, model.h, model.s) });
   const [dragging, setDragging] = useState(null);
-  const [pointerFocus, setPointerFocus] = useState(false);
   const hsv = model,
     hsl = hsvHsl(hsv);
   const hueMarker = ringPoint(hsv.h),
@@ -180,9 +179,8 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
       transaction: beginGesture?.(),
     };
     // Programmatic SVG focus can inherit :focus-visible from an editable field.
-    // Pointer paint stays quiet; focus still supports Escape and arrow keys.
+    // Focus lets Escape and the arrow keys go on from here.
     event.currentTarget.focus({ preventScroll: true });
-    setPointerFocus(true);
     element.setPointerCapture(event.pointerId);
     setDragging(mode);
     move(event);
@@ -203,10 +201,8 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
     },
     onPointerCancel(event) { if (drag.current?.pointerId === event.pointerId) finish(true); },
     onLostPointerCapture(event) { if (drag.current?.pointerId === event.pointerId) finish(true); },
-    onBlurCapture(event) { if (!event.currentTarget.contains(event.relatedTarget)) setPointerFocus(false); },
     onKeyDownCapture(event) {
       if (event.key === 'Escape' && drag.current) { event.preventDefault(); finish(true); }
-      if (['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) setPointerFocus(false);
     },
   };
   const hueKeyDown = event => {
@@ -222,7 +218,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
   return (
     <div className="ds-colour-panel" data-variant={variant === 'inspector' ? 'inspector' : undefined}>
       {variant === 'inspector' ? <>
-        <div className="ds-colour-field" {...pointerEvents} data-pointer-focus={pointerFocus || undefined}
+        <div className="ds-colour-field" {...pointerEvents}
           role="group" aria-label="Color saturation and value" aria-roledescription="two-dimensional color selector" aria-describedby={instructions}
           aria-disabled={item.locked} tabIndex={item.locked ? -1 : 0} style={{ '--colour-hue': hsvHex(hsv.h, 1, 1) }}
           onPointerDown={event => start(event, 'field')} onKeyDown={event => {
@@ -236,7 +232,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
           }}>
           <span className="ds-colour-field-marker" aria-hidden="true" style={{ '--colour-x': `${hsv.s * 100}%`, '--colour-y': `${(1 - hsv.v) * 100}%` }} />
         </div>
-        <div className="ds-colour-hue-strip" {...pointerEvents} data-pointer-focus={pointerFocus || undefined}
+        <div className="ds-colour-hue-strip" {...pointerEvents}
           role="slider" aria-label="Color hue" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.floor(hsv.h)} aria-valuetext={`${Math.round(hsv.h)} degrees`}
           aria-disabled={item.locked} tabIndex={item.locked ? -1 : 0} onPointerDown={event => start(event, 'hue-strip')} onKeyDown={hueKeyDown}>
           <span aria-hidden="true" style={{ '--colour-x': `${Math.min(hsv.h / 359, 1) * 100}%` }} />
@@ -263,11 +259,7 @@ export default function ColourControls({ item, update, beginGesture, beginOpacit
         <span className="ds-colour-current" style={{ backgroundColor: item.color }} aria-hidden="true" />
       </div>
       <div className="ds-colour-wheel-row">
-      <div className="ds-studio-colour-wheel" data-dragging={dragging || undefined} data-pointer-focus={pointerFocus || undefined}
-        onKeyDownCapture={event => {
-          if (['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) setPointerFocus(false);
-        }}
-        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPointerFocus(false); }}>
+      <div className="ds-studio-colour-wheel" data-dragging={dragging || undefined}>
         <div className="ds-colour-ring-paint" aria-hidden="true" />
         <canvas
           ref={canvas}

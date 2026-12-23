@@ -12,7 +12,7 @@ import '../studio/editor/workflowTactile.css';
 import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
 import FirstSteps from './firstSteps/FirstSteps.jsx';
-import { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
@@ -89,7 +89,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   const unpublished = state?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE && !entry?.target;
   return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
     <PublicWorkspaceHeader model={model} account={account} current={current}
-      emptyTabs={['Gallery', 'Writing']} {...header} />
+      emptyTabs={['Gallery', 'Writing']} loading={state?.status === PUBLISHED_PROFILE_STATUS.LOADING} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
       {current === 'Profile' && <>

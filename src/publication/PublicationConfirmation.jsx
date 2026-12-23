@@ -14,7 +14,7 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
   const transactionUrl = /^0x[0-9a-f]{64}$/i.test(transactionHash || '')
     ? `${lukso.blockExplorers.default.url}/tx/${transactionHash}` : null;
   return createPortal(<StudioWindow title={removed ? 'Removed from Gallery' : 'Published'} onClose={onClose} closeLabel="Dismiss publication confirmation"
-    className="publication-confirmation" data-menu-surface
+    className="publication-confirmation" data-corner data-menu-surface
     aria-label="Publication complete">
     <div className="studio-window-body">
     <div role="status" aria-live="polite" aria-atomic="true">

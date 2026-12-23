@@ -13,29 +13,11 @@
 .composition-overview-artwork-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; padding: 4px; font: var(--workflow-type-technical); color: var(--workflow-ink); background: var(--workflow-panel); text-align: center; }
 .composition-overview-artwork-status button { pointer-events: auto; }
 .composition-overview .composition-overview-card-open { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border-radius: inherit; }
-.composition-overview-card-open::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 30%); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
-.composition-overview-card-reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--overview-glass-ink); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 220ms ease, transform 400ms var(--overview-ease), filter 400ms var(--overview-ease); }
-.composition-overview-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: clamp(18px, 1.5vw, 28px); line-height: 1.35; text-shadow: 0 1px 12px rgb(0 0 0 / 25%); }
-.composition-overview-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
-.composition-overview .composition-overview-card-actions button, .composition-overview .composition-overview-card-information button { min-height: 36px; padding: 6px 8px; font-size: 11px; }
-.composition-overview .composition-overview-card-reveal button:hover:not(:disabled) { background: rgb(255 255 255 / 12%); }
-.composition-overview .composition-overview-card-reveal button:focus-visible, .composition-overview .composition-overview-card-open:focus-visible { outline-color: var(--overview-glass-ink); }
-.composition-overview .composition-overview-card-view { display: none; }
-.composition-overview-card-information { max-width: 36ch; max-height: 40%; overflow: auto; }
-.composition-overview-card-information p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) :is(.composition-overview-card-actions button, .composition-overview-card-information) { pointer-events: auto; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) .composition-overview-card-open::before { opacity: 1; }
+.composition-overview-card-open::before { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 14%); opacity: 0; transition: opacity 160ms ease; pointer-events: none; }
 @media (hover: hover) {
-  .composition-overview-card:hover .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
-  .composition-overview-card:hover :is(.composition-overview-card-actions button, .composition-overview-card-information) { pointer-events: auto; }
   .composition-overview-card:hover .composition-overview-card-open::before { opacity: 1; }
 }
-@media (pointer: coarse) {
-  .composition-overview .composition-overview-card-view { display: inline-flex; }
-  .composition-overview .composition-overview-card-reveal button { min-height: 44px; min-width: 44px; }
-}
-@media (prefers-reduced-motion: reduce) { .composition-overview-card-reveal, .composition-overview-card-open::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .composition-overview-card-open::before { transition: none; } }
 @media (max-width: 1600px) {
   .composition-overview-gallery { --gallery-columns: 3; }
 }
@@ -78,7 +60,6 @@
   /* A work with a transparent background stands on the page itself, unless
      the artist gave its frame a colour. */
   --thumbnail-background: transparent; --interface-environment: transparent;
-  --overview-glass-ink: #f4f3ef;
   border-radius: 7px;
   background: none;
 }
@@ -103,26 +84,11 @@
   display: block; margin: 9px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   color: var(--spread-body); font: 425 14px/21px 'Visitor Google Sans', Arial, sans-serif;
 }
-.composition-overview[data-visitor-header] .composition-overview-card-open::before,
-.composition-overview[data-visitor-header] .composition-overview-card-reveal {
+/* Title and work open together. The focus outline stands around both, on the
+   page itself, so no artwork can hide it. */
+.composition-overview[data-visitor-header] .composition-overview-card-open {
+  border-radius: 7px; outline-offset: 2px;
+}
+.composition-overview[data-visitor-header] .composition-overview-card-open::before {
   bottom: var(--caption-space); border-radius: 7px;
 }
-.composition-overview[data-visitor-header] .composition-overview-card-reveal .composition-overview-card-title { display: none; }
-.composition-overview[data-visitor-header] .composition-overview-card-open::before {
-  background: rgb(0 0 0 / 60%);
-}
-.composition-overview[data-visitor-header] .composition-overview-card-reveal {
-  font-family: 'Visitor Google Sans', Arial, sans-serif;
-}
-.composition-overview[data-visitor-header] .composition-overview-card-title {
-  font-weight: 500;
-}
-
-.composition-overview[data-visitor-header] [data-card-size="1"] .composition-overview-card-reveal {
-  padding: 5px; gap: 2px; justify-content: safe center; overflow: auto;
-}
-.composition-overview[data-visitor-header] [data-card-size="1"] .composition-overview-card-title { font-size: 13px; flex: none; }
-
-
-/* Studio cards: name, status and the few actions that manage a scape. */
-.composition-overview .composition-overview-card-actions { gap: 4px; margin-top: 4px; }

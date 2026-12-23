@@ -8,7 +8,7 @@ import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import VisitorProfile from './VisitorProfile.jsx';
 import VisitorLightField from './VisitorLightField.jsx';
 import { galleryEntries, landingEntry } from './landingEntry.js';
-import { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import './visitorProfile.css';
 
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));

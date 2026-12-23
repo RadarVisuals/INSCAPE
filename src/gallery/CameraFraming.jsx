@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 
 const FRAMING_INSET = 24, PHONE_RATIO = 9 / 19.5;
@@ -73,12 +73,12 @@ export default function CameraFraming({ framing, host, navigation, points, zoom,
         <input key={chosen.id} aria-label="Name of this camera point" defaultValue={chosen.name} maxLength={48}
           onBlur={event => rename(event.currentTarget.value)}
           onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
-        <button type="button" onClick={update}>Update to this view</button>
+        <button type="button" title="Keep what you see now in this point" onClick={update}>Update view</button>
         <button type="button" aria-label="Move earlier" title="Move earlier" disabled={order === 0} onClick={() => move(-1)}><ChevronLeft size={14} /></button>
         <button type="button" aria-label="Move later" title="Move later" disabled={order === current.points.length - 1} onClick={() => move(1)}><ChevronRight size={14} /></button>
         <button type="button" aria-pressed={current.startId === chosen.id}
           onClick={() => save({ ...current, startId: current.startId === chosen.id ? null : chosen.id })}>Start here</button>
-        <button type="button" data-danger onClick={remove}>Remove</button>
+        <button type="button" data-danger aria-label="Remove this point" title="Remove this point" onClick={remove}><Trash2 size={14} /></button>
       </>}
       {error && <span role="alert">{error}</span>}
     </div>

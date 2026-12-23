@@ -899,7 +899,7 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
 
-test('each ready-made start builds a closed, publishable page with its own style, and one Undo returns', async () => {
+test('each ready-made start builds a closed, publishable page in the colours it had, and one Undo returns', async () => {
   const { COMPOSITION_STARTERS } = await import('./compositionStarters.js');
   const { compositionBentoDividers } = await import('./compositionBento.js');
   for (const starter of COMPOSITION_STARTERS) {
@@ -908,9 +908,14 @@ test('each ready-made start builds a closed, publishable page with its own style
     const value = scope.getComposition();
     bounded(value);
     assert.equal(value.cells.length, starter.cells.length);
-    assert.equal(value.backgroundColor, starter.page.backgroundColor);
-    assert.equal(value.font, starter.page.font);
-    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, 1, 'one profile card');
+    assert.equal(value.backgroundColor, before.backgroundColor);
+    assert.equal(value.font, before.font);
+    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, starter.place === 'profile' ? 1 : 0,
+      'a profile card on the Profile page only');
+    for (const [index, cell] of value.cells.entries()) {
+      const shape = value.shapes.find(item => item.id === cell.id);
+      assert.equal(shape.opacity > 0, starter.cells[index][4] !== 'open', 'only deliberate space is clear');
+    }
     const swipes = value.cells.filter(cell => cell.swipeLink);
     assert.equal(new Set(swipes.map(cell => cell.swipeLink)).size, swipes.length ? 1 : 0, 'swipe cells turn together');
     assert.ok(swipes.every(cell => cell.slides.length === 2));
@@ -950,15 +955,85 @@ test('a template moves every work into a work cell, never onto the profile card'
     }
     return value;
   };
-  scope.applyStarter('shop', scope.getGeneration());
+  scope.applyStarter('work-and-close-ups', scope.getGeneration());
   check();
   works.push(loose(), loose(), loose());
-  scope.applyStarter('editorial', scope.getGeneration());
+  scope.applyStarter('wide-cover', scope.getGeneration());
   const value = check(), main = value.cells[0];
   assert.equal(slideCount(main), 4, 'works without a free cell become extra pages');
   assert.deepEqual(works.map(id => slideOf(value.cells.find(item => item.members.includes(id)), id)).sort(), [0, 0, 1, 2, 3]);
   assert.equal(scope.getHistory().undo, 'Apply template');
   assert.throws(() => scope.applyStarter('unknown', scope.getGeneration()), /available start/);
+  scope.release();
+});
+
+test('a link, its words and a scape keep a tile of their own through every template', async () => {
+  const { setCompositionCellHref } = await import('./compositionBento.js');
+  const { applyCompositionStarter } = await import('./compositionStarters.js');
+  const { createStudioComposition } = await import('../saving/domain/studioComposition.js');
+  const { cellScape } = await import('../../publication/domain/compositionLinks.js');
+  const { setCompositionCellScape } = await import('./scapeTiles.js');
+  const start = createStudioComposition('row-of-works'), tile = start.cells.at(-1).id;
+  const linked = setCompositionCellHref(start, tile, 'https://example.com');
+  const value = setCompositionCellScape(linked, start.cells[2].id, { profileAddress: profile, compositionId: 'composition:waves' });
+  assert.ok(validCompositionArtwork(value));
+  for (const id of ['big-work', 'wide-cover', 'contents', 'open-spread', 'work-and-close-ups', 'big-work']) {
+    if (id === 'contents') {
+      const full = applyCompositionStarter(linked, 'big-work');
+      assert.throws(() => applyCompositionStarter(full, id), /no room for your links/);
+      continue;
+    }
+    const next = applyCompositionStarter(value, id);
+    const [link] = next.cells.filter(cell => cell.href), [scape] = next.cells.filter(cell => cellScape(next, cell));
+    assert.equal(link.href, 'https://example.com', id);
+    assert.ok(scape && scape !== link, id);
+    assert.ok(!link.tile && !link.details && !link.strips, id);
+    assert.ok(validCompositionArtwork(next), id);
+  }
+  assert.equal(value.cells.length, 7, 'the page itself is left alone');
+});
+
+test('the profile card keeps its design through a template', async () => {
+  const { applyCompositionStarter } = await import('./compositionStarters.js');
+  const { createStudioComposition } = await import('../saving/domain/studioComposition.js');
+  const { setCompositionCellProfileLayout } = await import('./compositionBento.js');
+  const start = createStudioComposition('contents');
+  const designed = setCompositionCellProfileLayout(start, start.cells[0].id, {});
+  const next = applyCompositionStarter(designed, 'big-work'), card = next.cells.find(cell => cell.tile === 'profile');
+  assert.ok(designed.cells[0].profileLayout);
+  assert.deepEqual(card.profileLayout, designed.cells[0].profileLayout);
+  assert.ok(validCompositionArtwork(next));
+});
+
+test('a series gathers every work, and its details cell follows it', async () => {
+  const { applyCompositionStarter } = await import('./compositionStarters.js');
+  const { scope } = fixture(4, 7), artwork = createCompositionExample().imageModules[0].artwork;
+  for (let count = 0; count < 5; count += 1) {
+    addImageModule(scope, profile, { artwork, position: { left: 40, top: 40 }, size: { width: 300, height: 200 } });
+  }
+  const series = applyCompositionStarter(scope.getComposition(), 'whole-series');
+  const [strips, details] = series.cells;
+  assert.equal(strips.members.length, 5); assert.equal(strips.strips, true); assert.equal(details.details, strips.id);
+  assert.ok(validCompositionArtwork(series));
+  const spread = applyCompositionStarter(series, 'open-spread');
+  assert.ok(spread.cells.every(cell => !cell.strips && !cell.details), 'nothing of the old template is left');
+  assert.equal(spread.cells.flatMap(cell => cell.members).length, 5);
+  assert.ok(validCompositionArtwork(spread));
+  scope.release();
+});
+
+test('words go to the text cells of a template, not over a work', async () => {
+  const { applyCompositionStarter } = await import('./compositionStarters.js');
+  const { addTextModule } = await import('../text/textSession.js');
+  const { scope } = fixture(4, 7), cell = scope.getCells()[1].id;
+  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cell, candidate, opts) };
+  const id = addTextModule(target, profile, { frame: compositionModuleWindow(scope.getComposition(), cell), cellId: cell });
+  addImageModule(scope, profile, { artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left: 40, top: 40 }, size: { width: 300, height: 200 } });
+  const spread = applyCompositionStarter(scope.getComposition(), 'open-spread');
+  assert.deepEqual(spread.cells.map(item => item.members.length), [1, 0, 1, 0]);
+  assert.deepEqual(spread.cells[2].members, [id]);
+  assert.throws(() => applyCompositionStarter(spread, 'whole-series'), /no place for your texts/);
   scope.release();
 });
 

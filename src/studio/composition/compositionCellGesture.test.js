@@ -123,3 +123,21 @@ test('dropping a cell on another swaps their places, contents included, in one U
   assert.ok(f.scope.undo()); assert.deepEqual(f.scope.getComposition(), before);
   f.scope.release();
 });
+
+test('a new cell takes the loose works it is drawn over and leaves a larger backdrop alone', () => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  const scope = createCompositionEditorScope(createStudioDraftStore({ profileAddress: profile, storage }));
+  const text = left => addTextModule(scope, profile, { frame: { left, top: 100, width: 320, height: 160 } });
+  const backdrop = addTextModule(scope, profile, { frame: { left: 0, top: 0, width: 700, height: 500 } });
+  const inside = text(120), outside = text(800);
+  const before = structuredClone(scope.getComposition());
+  scope.editBento('drawCell', ['shape:drawn', { left: 100, top: 80, width: 400, height: 300 }, 'right'], scope.getGeneration());
+  const after = scope.getComposition(), [cell] = after.cells;
+  assert.deepEqual(cell.members, [inside]);
+  assert.deepEqual(frame(after, inside), frame(before, inside));
+  assert.deepEqual(after.artworkLayers, [backdrop, 'shape:drawn', inside, outside]);
+  assert.ok(scope.undo());
+  assert.deepEqual(scope.getComposition(), before);
+  scope.release();
+});

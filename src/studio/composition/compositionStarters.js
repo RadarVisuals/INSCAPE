@@ -1,73 +1,131 @@
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { editCellSlides, assignSlide, setCellCaption, slideCount, slideOf } from './cellSlides.js';
-import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason, pruneCellMembers, cellIsFree } from './compositionEditorDocument.js';
+import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
 import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
 
-// Ready-made starts for a maker's page. Each cell sits on a 12 × 8 grid as
-// [column, row, columns wide, rows high, role, name, colour]. Roles:
-// card (the profile card), image (a place for a work), empty (deliberate
-// space), swipe (pages that turn together), tile (a colour block for a link).
+// Ready-made layouts. Each cell sits on a 12 × 8 grid as
+// [column, row, columns wide, rows high, role, name, slides turn together].
+// The name says what belongs there, so a maker reads it in the empty cell.
+// Roles: card (the profile card), image, text, link, scape, strips (a series
+// side by side), details (of the first cell's work) and open (deliberate space).
+// `live` marks what moves or opens for a visitor; without it the page stands still.
+// A template only sets the layout: colours and font stay the maker's own.
 const COLUMNS = 12, ROWS = 8;
+const LANDSCAPE = { width: 1920, height: 1080 }, PORTRAIT = { width: 1080, height: 1920 };
+const SPACED = { gap: 16, padding: 16, radius: 0 }, EDGE_TO_EDGE = { gap: 0, padding: 0, radius: 0 };
 export const COMPOSITION_STARTERS = Object.freeze([
   {
-    id: 'photographer', label: 'Photographer', description: 'One large work, a quiet card and open space.',
-    width: 1920, height: 1080, gap: 16, padding: 16, radius: 0,
-    page: { backgroundColor: '#f2efe9', font: 'cormorant' },
+    id: 'big-work', place: 'profile', label: 'One big work',
+    description: 'One work gets the attention, with your card and smaller works beside it.',
+    ...LANDSCAPE, ...SPACED,
     cells: [
-      [0, 0, 8, 8, 'image', 'Main work', '#d9d4cb'],
+      [0, 0, 8, 8, 'image', 'Main work'],
       [8, 0, 4, 3, 'card', 'Profile card'],
-      [8, 3, 4, 3, 'empty', 'Empty cell 1'],
-      [8, 6, 2, 2, 'image', 'Detail', '#d9d4cb'],
-      [10, 6, 2, 2, 'empty', 'Empty cell 2'],
+      [8, 3, 4, 3, 'image', 'Second work'],
+      [8, 6, 2, 2, 'image', 'Third work'],
+      [10, 6, 2, 2, 'link', 'Link'],
     ],
   },
   {
-    id: 'editorial', label: 'Editorial', description: 'One big image edge to edge, no cards, open space around the text.',
-    width: 1920, height: 1080, gap: 0, padding: 0, radius: 0,
-    page: { backgroundColor: '#ecebe6', font: 'cormorant' },
+    id: 'wide-cover', place: 'profile', label: 'Wide cover',
+    description: 'One wide image from edge to edge, with who you are below it.',
+    ...LANDSCAPE, ...EDGE_TO_EDGE,
     cells: [
-      [0, 0, 12, 5, 'image', 'Main work', '#d6d2c9'],
+      [0, 0, 12, 5, 'image', 'Main work'],
       [0, 5, 5, 3, 'card', 'Profile card'],
-      [5, 5, 3, 3, 'empty', 'Empty cell'],
-      [8, 5, 4, 3, 'image', 'Second work', '#d6d2c9'],
+      [5, 5, 4, 3, 'text', 'About you'],
+      [9, 5, 3, 3, 'image', 'Second work'],
     ],
   },
   {
-    id: 'musician', label: 'Musician', description: 'Releases that swipe together, in a dark room.',
-    width: 1920, height: 1080, gap: 12, padding: 12, radius: 18,
-    page: { backgroundColor: '#101014', font: 'plex' },
+    id: 'row-of-works', place: 'profile', label: 'Row of works',
+    description: 'Four works side by side, with one clear link below them.',
+    ...LANDSCAPE, ...SPACED,
     cells: [
-      [0, 0, 5, 4, 'card', 'Profile card'],
-      [5, 0, 7, 5, 'swipe', 'Release cover', '#1d1d26'],
-      [0, 4, 5, 4, 'swipe', 'Release notes', '#2a1f3d'],
-      [5, 5, 4, 3, 'tile', 'Listen link', '#c8553d'],
-      [9, 5, 3, 3, 'tile', 'Tour link', '#1d1d26'],
+      [0, 0, 5, 3, 'card', 'Profile card'],
+      [5, 0, 7, 3, 'text', 'About you'],
+      [0, 3, 3, 4, 'image', 'Work 1'],
+      [3, 3, 3, 4, 'image', 'Work 2'],
+      [6, 3, 3, 4, 'image', 'Work 3'],
+      [9, 3, 3, 4, 'image', 'Work 4'],
+      [0, 7, 12, 1, 'link', 'Link'],
     ],
   },
   {
-    id: 'shop', label: 'Shop', description: 'Works in a row, with tiles that lead to the shop.',
-    width: 1920, height: 1080, gap: 10, padding: 10, radius: 8,
-    page: { backgroundColor: '#f6f1ea', font: 'sora' },
+    id: 'contents', place: 'profile', label: 'Contents', live: 'Visitors open scapes',
+    description: 'Your page as a table of contents. Visitors click a tile and that scape opens.',
+    ...LANDSCAPE, ...SPACED,
     cells: [
-      [0, 0, 6, 3, 'card', 'Profile card'],
-      [6, 0, 6, 3, 'image', 'Banner', '#e3d5c3'],
-      [0, 3, 4, 3, 'image', 'Work 1', '#ffffff'],
-      [4, 3, 4, 3, 'image', 'Work 2', '#ffffff'],
-      [8, 3, 4, 3, 'image', 'Work 3', '#ffffff'],
-      [0, 6, 6, 2, 'tile', 'Shop link', '#1f1f1f'],
-      [6, 6, 6, 2, 'tile', 'Contact link', '#c8553d'],
+      [0, 0, 4, 8, 'card', 'Profile card'],
+      [4, 0, 5, 4, 'scape', 'Scape 1'],
+      [9, 0, 3, 4, 'scape', 'Scape 2'],
+      [4, 4, 3, 4, 'scape', 'Scape 3'],
+      [7, 4, 5, 4, 'scape', 'Scape 4'],
+    ],
+  },
+  {
+    id: 'open-spread', place: 'scape', label: 'Open spread',
+    description: 'An open book: an image fills the left page, your text sits on the right with space around it.',
+    ...LANDSCAPE, ...EDGE_TO_EDGE,
+    cells: [
+      [0, 0, 6, 8, 'image', 'Left page'],
+      [6, 0, 6, 3, 'open', 'Open space'],
+      [6, 3, 4, 5, 'text', 'Your text'],
+      [10, 3, 2, 5, 'image', 'Small image'],
+    ],
+  },
+  {
+    id: 'work-and-close-ups', place: 'scape', label: 'Work and close-ups',
+    description: 'One large work with three smaller images beside it that you crop yourself.',
+    ...LANDSCAPE, ...SPACED,
+    cells: [
+      [0, 0, 8, 8, 'image', 'Main work'],
+      [8, 0, 4, 2, 'image', 'Detail 1'],
+      [8, 2, 4, 2, 'image', 'Detail 2'],
+      [8, 4, 4, 2, 'image', 'Detail 3'],
+      [8, 6, 4, 2, 'details', 'Work details'],
+    ],
+  },
+  {
+    id: 'story-in-slides', place: 'scape', label: 'Story in slides', live: 'Visitors swipe',
+    description: 'Three pictures, each with its own words. Visitors swipe, and picture and words change together.',
+    ...LANDSCAPE, ...EDGE_TO_EDGE,
+    cells: [
+      [0, 0, 7, 8, 'image', 'Picture', true],
+      [7, 0, 5, 8, 'text', 'Words', true],
+    ],
+  },
+  {
+    id: 'whole-series', place: 'scape', label: 'Whole series', live: 'Visitors open works',
+    description: 'All your works as thin strips. Visitors point at one to open it, and click it for its details.',
+    ...LANDSCAPE, ...EDGE_TO_EDGE,
+    cells: [
+      [0, 0, 9, 8, 'strips', 'Your series'],
+      [9, 0, 3, 8, 'details', 'Work details'],
+    ],
+  },
+  {
+    id: 'poster', place: 'scape', label: 'Poster',
+    description: 'Upright, made for a phone: one work, a title and its details.',
+    ...PORTRAIT, ...EDGE_TO_EDGE,
+    cells: [
+      [0, 0, 12, 6, 'image', 'Main work'],
+      [0, 6, 7, 2, 'text', 'Title'],
+      [7, 6, 5, 2, 'details', 'Work details'],
     ],
   },
 ]);
-const SWIPE_PAGES = 3;
-const LINK_TILE_NAMES = new Set(COMPOSITION_STARTERS.flatMap(starter => starter.cells)
-  .filter(cell => cell[4] === 'tile').map(cell => cell[5]));
-// A template's colour tile is meant to lead somewhere, not to hold a work.
-export const isStarterLinkTile = name => LINK_TILE_NAMES.has(name);
+const SLIDES = 3;
+// The Profile page always holds the profile card; a scape never needs it.
+export const startersFor = profilePage =>
+  COMPOSITION_STARTERS.filter(starter => (starter.place === 'profile') === profilePage);
+const ROLES = new Map(COMPOSITION_STARTERS.flatMap(starter => starter.cells).map(cell => [cell[5], cell[4]]));
+// What a template meant a cell for, as long as it still has the template's name.
+export const starterCellRole = name => ROLES.get(name) || null;
 
 // Grid lines are shared, so neighbouring cells always meet exactly at the gap.
 export function starterLayout(starter) {
@@ -81,30 +139,45 @@ export function starterLayout(starter) {
   return { width, height, radius, rectangles };
 }
 
-export function applyCompositionStarter(value, id, profilePage = false) {
+export function applyCompositionStarter(value, id) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
-  const { emptied, works } = takeWorks(value);
+  const { emptied, works, links, scapes, profileLayout } = takeContents(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
-  next = styleStarterCells(next, starter, roles, profilePage);
-  next = linkSwipeCells(next, roles);
-  const scapes = value.cells.filter(cell => cellScape(value, cell))
-    .map(({ content, scapeView, scapeColor }) => ({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) }));
-  next = placeScapes(next, scapes, roles);
-  return worksInFront(value, placeWorks(next, works, roles));
+  next = prepareCells(next, starter, profileLayout);
+  const free = new Set(next.cells.map(cell => cell.id));
+  next = placeScapes(next, scapes, roles, free);
+  next = placeLinks(next, links, roles, free);
+  next = placeWorks(next, works, roles, free);
+  return worksInFront(value, next);
 }
 
-// A scape takes a whole work cell, from the last one back, so the works on
-// the page keep the main place.
-function placeScapes(value, scapes, roles) {
-  if (!scapes.length) return value;
-  const room = value.cells.filter(cell => roles.get(cell.id) === 'image' && cellIsFree(cell)).reverse();
+const cellsFor = (value, roles, free, role) => value.cells.filter(cell => free.has(cell.id) && roles.get(cell.id) === role);
+
+// A scape takes a cell made for one, or a whole work cell, from the last one
+// back, so the works on the page keep the main place.
+function placeScapes(value, scapes, roles, free) {
+  const room = [...cellsFor(value, roles, free, 'scape'),
+    ...cellsFor(value, roles, free, 'image').filter(cell => !cell.slides).reverse()];
   if (scapes.length > room.length) throw new Error('This template has no room for your scapes. Take some off the page first.');
   const placed = new Map(scapes.map((scape, index) => [room[index].id, scape]));
-  for (const id of placed.keys()) roles.set(id, 'scape');
-  return { ...value, cells: value.cells.map(cell => placed.has(cell.id)
-    ? { ...cell, ...placed.get(cell.id) } : cell) };
+  placed.forEach((_scape, id) => free.delete(id));
+  return { ...value, cells: value.cells.map(cell => placed.has(cell.id) ? { ...cell, ...placed.get(cell.id) } : cell) };
+}
+
+// A link keeps its own tile and the words on it. Without a link tile it takes
+// a text cell or the last work cell; it never lands on another work.
+function placeLinks(value, links, roles, free) {
+  const room = [...cellsFor(value, roles, free, 'link'), ...cellsFor(value, roles, free, 'text'),
+    ...cellsFor(value, roles, free, 'image').reverse()].filter(cell => !cell.slides);
+  if (links.length > room.length) throw new Error('This template has no room for your links. Remove some first.');
+  return links.reduce((next, { href, work }, index) => {
+    const { id } = room[index];
+    free.delete(id);
+    const linked = { ...next, cells: next.cells.map(cell => cell.id === id ? { ...cell, href } : cell) };
+    return work ? placeWork(linked, { id, page: 0 }, work) : linked;
+  }, value);
 }
 
 // New cells join the layer order behind the works they hold.
@@ -114,53 +187,49 @@ function worksInFront(previous, value) {
   return { ...next, artworkLayers: backgroundsBehindContents(next.artworkLayers, next.cells) };
 }
 
-function styleStarterCells(value, starter, roles, profilePage) {
-  const names = new Map(value.cells.map((cell, index) => [cell.id, starter.cells[index]]));
-  const cells = value.cells.map(cell => {
-    const { tile: _tile, ...rest } = cell;
-    const card = roles.get(cell.id) === 'card';
-    return { ...rest, radius: starter.radius, ...(card && { tile: 'profile' }) };
+// Every cell starts in the plain grid's grey, which shows on light and dark
+// alike. Only deliberate space stays clear.
+function prepareCells(value, starter, profileLayout) {
+  const swipeLink = `swipe:${crypto.randomUUID()}`;
+  const cells = value.cells.map((cell, index) => {
+    const [, , , , role, , turnsTogether] = starter.cells[index];
+    return { ...cell, radius: starter.radius,
+      ...(role === 'card' && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
+      ...(role === 'strips' && { strips: true }),
+      ...(role === 'details' && { details: value.cells[0].id }),
+      ...(turnsTogether && { swipeLink, slides: Array.from({ length: SLIDES - 1 }, () => []) }) };
   });
+  const order = new Map(value.cells.map((cell, index) => [cell.id, index]));
   const shapes = value.shapes.map(shape => {
-    const role = names.get(shape.id);
-    if (!role) return shape;
-    const [, , , , kind, name, color] = role;
-    const hidden = kind === 'card' || kind === 'empty';
-    // The Profile page has no canvas colour, so its card brings that colour itself.
-    const painted = profilePage && kind === 'card' ? { color: starter.page.backgroundColor, opacity: 1 } : hidden ? { opacity: 0, grain: 0 } : { color, opacity: 1 };
-    return { ...shape, name, ...painted };
+    if (!order.has(shape.id)) return shape;
+    const [, , , , role, name] = starter.cells[order.get(shape.id)];
+    return { id: shape.id, name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
   });
-  // A template brings its own canvas colour.
-  const { bentoColor, ...page } = value;
-  const { backgroundColor, font } = starter.page;
-  return { ...page, backgroundColor: profilePage ? null : backgroundColor, font, showFrame: false, cells, shapes };
+  return { ...value, showFrame: false, cells, shapes };
 }
 
-function linkSwipeCells(value, roles) {
-  const [first, ...others] = value.cells.filter(cell => roles.get(cell.id) === 'swipe');
-  if (!first) return value;
-  const pages = Array.from({ length: SWIPE_PAGES - 1 }, () => []);
-  let next = { ...value, cells: value.cells.map(cell => cell === first ? { ...cell, slides: pages } : cell) };
-  for (const other of others) next = editCellSlides(next, other.id, 'link', first.id);
-  return next;
-}
-
-// Works already on the page move along with a new template: every page of a
-// cell, and every loose image, becomes one work for a work cell.
-function takeWorks(value) {
+// What is on the page moves along with a new template: every page of a cell
+// and every loose image becomes one work, every link tile a link, and every
+// placed scape a scape. The profile card keeps its design; the other cells start
+// afresh.
+function takeContents(value) {
   const contained = new Set(value.cells.flatMap(cell => cell.members));
   const locked = new Set(value.canvas.lockedLayerIds || []);
-  const fromCells = value.cells.flatMap(cell => cellWorks(value, cell));
   const loose = value.imageModules
     .filter(image => !contained.has(image.id) && !locked.has(image.id))
     .map(image => ({ members: [image.id], frames: { [image.id]: compositionModuleWindow(value, image.id) } }))
     .filter(work => work.frames[work.members[0]]);
-  const cells = value.cells.map(cell => {
-    if (!cellScape(value, cell)) return emptyCell(cell);
-    const { scapeView: _view, scapeColor: _color, ...rest } = emptyCell(cell);
-    return { ...rest, content: null };
-  });
-  return { emptied: { ...value, cells }, works: [...fromCells, ...loose] };
+  const { profileLayout } = value.cells.find(cell => cell.tile === 'profile') || {};
+  const works = [], links = [], scapes = [];
+  for (const cell of value.cells) {
+    const { content, scapeView, scapeColor, href } = cell;
+    const own = cellWorks(value, cell);
+    if (cellScape(value, cell)) scapes.push({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) });
+    if (href) links.push({ href, work: own.shift() });
+    works.push(...own);
+  }
+  const cells = value.cells.map(({ id }) => ({ id, members: [], mobile: { columns: 2, height: 240 } }));
+  return { emptied: { ...value, cells }, works: [...works, ...loose], links, scapes, profileLayout };
 }
 
 function cellWorks(value, cell) {
@@ -176,27 +245,33 @@ function cellWorks(value, cell) {
   }).filter(work => work.members.length);
 }
 
-function emptyCell(cell) {
-  const { slides: _slides, captions: _captions, swipeLink: _link, swipeDirection: _direction, ...rest } = pruneCellMembers(cell, new Set());
-  return rest;
-}
-
-// Fill the first page of every work cell, then their other pages, and only
-// then add pages to the first work cell. The profile card never takes a work.
-function placeWorks(value, works, roles) {
-  const targets = value.cells.filter(cell => ['image', 'swipe'].includes(roles.get(cell.id)));
-  if (works.length && !targets.length) throw new Error('This template has no place for your works.');
-  const slots = targets.flatMap((cell, order) => Array.from({ length: slideCount(cell) }, (_, page) => ({ id: cell.id, page, order })))
+// Pictures fill the work cells and words the text cells: first the page each
+// shows first, then their other pages. What is left goes to a cell of the
+// other kind, and only then to an extra page. The profile card takes no work.
+function placeWorks(value, works, roles, free) {
+  const words = work => work.members.every(id => value.texts.some(text => text.id === id));
+  const pagesOf = (...wanted) => wanted.flatMap(role => cellsFor(value, roles, free, role))
+    .flatMap((cell, order) => Array.from({ length: slideCount(cell) }, (_, page) => ({ id: cell.id, page, order })))
     .sort((a, b) => a.page - b.page || a.order - b.order);
+  const pictures = pagesOf('image', 'scape'), texts = pagesOf('text');
+  const [strips] = cellsFor(value, roles, free, 'strips');
   let next = value;
-  works.forEach((work, index) => {
-    let slot = slots[index];
-    if (!slot) {
-      next = editCellSlides(next, targets[0].id, 'add');
-      slot = { id: targets[0].id, page: slideCount(next.cells.find(cell => cell.id === targets[0].id)) - 1 };
-    }
-    next = placeWork(next, slot, work);
+  const place = (work, slot) => { next = placeWork(next, slot, work); };
+  const extraPage = id => {
+    next = editCellSlides(next, id, 'add');
+    return { id, page: slideCount(next.cells.find(cell => cell.id === id)) - 1 };
+  };
+  const left = works.filter(work => {
+    const slot = words(work) ? texts.shift() : strips ? { id: strips.id, page: 0 } : pictures.shift();
+    if (slot) place(work, slot);
+    return !slot;
   });
+  const [firstPicture] = pagesOf('image', 'scape'), [firstText] = pagesOf('text');
+  for (const work of left) {
+    const own = words(work) ? firstText || firstPicture : firstPicture;
+    if (!own) throw new Error(`This template has no place for your ${words(work) ? 'texts' : 'works'}.`);
+    place(work, words(work) && pictures.shift() || extraPage(own.id));
+  }
   return next;
 }
 

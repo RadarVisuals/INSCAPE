@@ -7,17 +7,22 @@ import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import StudioOnComputer from '../studio/StudioOnComputer.jsx';
-import StudioRooms, { overviewRoomOpeners } from '../studio/StudioRooms.jsx';
+import StudioRooms from '../studio/StudioRooms.jsx';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useEnvioSourceSearch from './useEnvioSourceSearch.js';
 import useProfileLibrary from './useProfileLibrary.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
+import { groupImageSelections, ungroupedAssetIds } from './browser/ownedCollectionGroups.js';
 import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
 import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets, snapshotHasImage, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
+
+// Adding more works than this at once is asked first.
+const MANY_WORKS = 50;
 
 function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
   const title = role === 'source' ? 'On your profile' : 'In your library';
@@ -106,12 +111,23 @@ function CurationWorkspace(props) {
     if (!items.every(id => Object.hasOwn(captured.curatedSnapshots || {}, id))) return false;
     return state.replaceWorkspace(captured);
   };
+  const [manyWorks, setManyWorks] = useState(null);
+  const add = (selected, folder, url) => {
+    const items = ungroupedAssetIds(source.assets, selected);
+    if (items.length <= MANY_WORKS) return change('add', items, folder, url);
+    setManyWorks({ count: items.length, cancel: () => setManyWorks(null), confirm: () => {
+      setManyWorks(null);
+      return change('add', items, folder, url);
+    } });
+    return true;
+  };
   const collectionOptions = useMemo(() => [...new Set(library.resolvedAssets.map(asset => asset.collection).filter(Boolean))], [library.resolvedAssets]);
   const source = { collectionOptions, ...library.libraryData, categories: [], categoryOrganization: { rootCategoryIds: [], sections: [] },
     onSourceCriteria: setCriteria, remoteSearch: Boolean(search), sourceMode: mode,
     ...(search && { assets: search.assets || [], status: search.loading ? 'loading' : 'ready',
       loadingMore: search.loading, hasMore: search.more, onLoadMore: search.loadMore }),
-    curationRole: 'source', curatedImages: images, onCurationAction: (items, folder, url) => change('add', items, folder, url) };
+    curationRole: 'source', onCurationAction: add, manyWorks };
+  source.curatedImages = groupImageSelections(source.assets, images);
   const assets = useMemo(() => workspace
     ? curatedDisplayAssets(workspace, ids).map(asset => withLivePreview(asset, records)) : [],
   [workspace, ids, records]);

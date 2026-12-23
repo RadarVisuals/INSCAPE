@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clampMenuPosition } from './contextMenuModel.js';
+import { usesKeyboardFocus } from '../focus/keyboardFocus.js';
 
 const PANEL_WIDTH = 224;
 const ROW_HEIGHT = 43;
@@ -22,9 +23,10 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
       // The editor row and shell inset are styled by the shared compact recipe.
       // Measure them so its flyouts follow that recipe rather than legacy heights.
       const row = ref.current.querySelector(':scope > button')?.getBoundingClientRect();
-      if (editor && row) setMetrics({ width: rect.width, rowHeight: row.height, inset: row.top - rect.top });
+      if (editor && row) setMetrics({ width: rect.width, rowHeight: row.height + (parseFloat(getComputedStyle(ref.current).rowGap) || 0), inset: row.top - rect.top });
     }
-    const buttons = ref.current?.querySelectorAll('button:not(:disabled)');
+    // Opened with the mouse, the menu itself takes the focus and no row is lit.
+    const buttons = usesKeyboardFocus() || focusLast ? ref.current?.querySelectorAll('button:not(:disabled)') : null;
     (buttons?.[focusLast ? buttons.length - 1 : 0] || ref.current)?.focus();
   }, [anchor, focusLast, editor]);
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
     event.preventDefault(); const buttons = [...(panel || ref.current).querySelectorAll(':scope > button:not(:disabled)')];
     if (event.key === 'Home' || event.key === 'End') { buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus(); return; }
     const offset = event.key === 'ArrowDown' ? 1 : -1; const index = buttons.indexOf(document.activeElement);
-    buttons[(index + offset + buttons.length) % buttons.length]?.focus();
+    buttons[index < 0 && offset < 0 ? buttons.length - 1 : (index + offset + buttons.length) % buttons.length]?.focus();
   };
   const submenuFor = (command) => getSubmenuCommands?.(command.id)?.filter((entry) => !['menu-root', 'menu-appearance'].includes(entry.id)) || [];
   const openSubmenu = (depth, command, immediate = false) => {
@@ -106,7 +108,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
           {command.section && <div className="desktop-menu-section" role="presentation">{command.section}</div>}
           <button ref={node => { if (node) rows.current.set(`${depth}:${command.id}`, node); else rows.current.delete(`${depth}:${command.id}`); }} data-command-id={command.id} type="button" role={command.checkable ? 'menuitemcheckbox' : 'menuitem'} disabled={command.disabled} title={command.reason} data-submenu={hasSubmenu || undefined} data-selected={selected || undefined} data-mixed={mixed || undefined} aria-checked={command.checkable ? mixed ? 'mixed' : selected : undefined} aria-haspopup={hasSubmenu ? 'menu' : undefined} aria-expanded={hasSubmenu ? openId === command.id : undefined}
           onPointerEnter={() => openSubmenu(depth, command)} onFocus={() => { if (depth > 0) openSubmenu(depth, command, true); }}
-          onClick={() => { if (hasSubmenu) { openSubmenu(depth, command, true); return; } onPreviewCommand?.(null); onCommand(command.id); }}><i aria-hidden="true" /><span>{displayLabel}</span><b aria-hidden="true">{hasSubmenu ? '›' : mixed ? '−' : selected ? (editor ? '✓' : '·') : ''}</b></button>
+          onClick={() => { if (hasSubmenu) { openSubmenu(depth, command, true); return; } onPreviewCommand?.(null); onCommand(command.id); }}><i aria-hidden="true" /><span>{displayLabel}</span><b aria-hidden="true">{hasSubmenu ? '›' : mixed ? '−' : selected ? '✓' : ''}</b></button>
         </Fragment>;
       })}
       {submenu.length > 0 && <div className={`desktop-menu desktop-menu--flyout${panelClassName ? ` ${panelClassName}` : ''}`}

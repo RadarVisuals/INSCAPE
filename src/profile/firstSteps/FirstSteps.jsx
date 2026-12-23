@@ -65,6 +65,7 @@ export default function FirstSteps({ profileAddress, onLibrary, onProfilePage, o
       title="Make your page on a computer"
       closeLabel="Hide this message"
       className="first-steps"
+      data-corner
       onClose={() => setHidden(true)}
     >
       <div className="studio-window-body">
@@ -79,6 +80,7 @@ export default function FirstSteps({ profileAddress, onLibrary, onProfilePage, o
       title="First steps"
       closeLabel="Hide first steps"
       className="first-steps"
+      data-corner
       onClose={() => setHidden(true)}
     >
       <div className="studio-window-body">

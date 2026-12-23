@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import { rememberStudioRoom } from './studioRoom.js';
 import './studioRooms.css';
 
 // Between lines: where you begin, what you make, and what you make it with.
@@ -12,13 +11,6 @@ const roomGroups = [
   ],
   [{ label: 'Library', key: 'library' }],
 ];
-
-// From the Library, Writing or a menu, open the Studio overview on one of its rooms.
-export const overviewRoomOpeners = openStudio => {
-  if (!openStudio) return openStudio;
-  const opener = room => () => { rememberStudioRoom(room); openStudio(); };
-  return { onStart: opener('start'), onScapes: opener('scapes'), onProfile: opener('profile') };
-};
 
 // The rooms of the Studio, shared by its overview, the Library and Writing.
 export default function StudioRooms({ current, onStart, onScapes, onLibrary, onWriting, onProfile }) {

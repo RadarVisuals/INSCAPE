@@ -49,10 +49,10 @@ export const NavigatorMap = forwardRef(function NavigatorMap({ view, frameSize, 
   return <div ref={node} role="button" tabIndex={disabled ? -1 : 0} aria-disabled={disabled || undefined}
     className={`navigator-map ${className}`} aria-label={label} title="Drag to pan. Use arrow keys to move."
     data-dragging={dragging || undefined}
-    onBlur={event => { delete event.currentTarget.dataset.pointerFocus; finish(true); }}
+    onBlur={() => finish(true)}
     onPointerDown={event => {
       if (latest.current.disabled || event.button !== 0 || !event.isPrimary || drag.current) return;
-      event.preventDefault(); event.stopPropagation(); event.currentTarget.dataset.pointerFocus = "true";
+      event.preventDefault(); event.stopPropagation();
       if (latest.current.onBegin?.() === false) return;
       const start = latest.current.readView?.() || latest.current.view, p = point(event), rect = frame.current.getBoundingClientRect();
       const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
@@ -65,7 +65,6 @@ export const NavigatorMap = forwardRef(function NavigatorMap({ view, frameSize, 
     onPointerCancel={event => { if (drag.current?.id === event.pointerId) finish(true); }}
     onLostPointerCapture={event => { if (drag.current?.id === event.pointerId) finish(true); }}
     onKeyDown={event => {
-      delete event.currentTarget.dataset.pointerFocus;
       if (event.key === 'Escape' && drag.current) { event.preventDefault(); event.stopPropagation(); finish(true); }
       else if (!disabled && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
         event.preventDefault(); event.stopPropagation(); finish(false);

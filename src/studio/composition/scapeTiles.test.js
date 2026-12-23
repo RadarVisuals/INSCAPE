@@ -8,7 +8,8 @@ import { buildCompositionPublication, buildGalleryRemoval, compositionPublicatio
   withPlacedScapes } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { compositionResponsiveLayout } from './compositionEditorDocument.js';
+import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout } from './compositionEditorDocument.js';
+import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { asVisitorsSeeIt, placeableScapes, placedScapeEntries } from './scapeTiles.js';
 import prepareSpacePreview from '../editor/prepareSpacePreview.js';
@@ -20,11 +21,11 @@ function fixture() {
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
   const root = createStudioDraftStore({ profileAddress: profile, storage });
-  const waves = root.createComposition('Waves', { start: 'photographer' });
-  const night = root.createComposition('Night', { start: 'photographer' });
+  const waves = root.createComposition('Waves', { start: 'contents' });
+  const night = root.createComposition('Night', { start: 'contents' });
   root.createLanding();
   root.switchComposition(LANDING_ID);
-  const { version, ...grid } = createStudioComposition('photographer');
+  const { version, ...grid } = createStudioComposition('contents');
   assert.ok(root.commitCompletedOperation({ ...root.getDraft(), ...grid }, { expectedGeneration: root.getGeneration() }));
   return { root, storage, waves, night };
 }
@@ -39,6 +40,28 @@ const placeOn = (root, page, scapeId) => edit(root, page, scope => place(scope, 
 const candidatesOf = root => compositionPublicationCandidates({ record: root.getBackupSnapshot(), assetRecords: [], profile: {} });
 const publish = (root, selectedIds, previousDocument = null) => buildCompositionPublication({
   candidates: candidatesOf(root), selectedIds, previousDocument, includeShared: !previousDocument });
+
+test('the text tool is offered in exactly the cells that can hold a text', () => {
+  const contents = {
+    empty: () => null, scape: (id, other, waves) => ['cellScape', [id, waves]],
+    profile: id => ['cellTile', [id, 'profile']], picture: id => ['cellTile', [id, 'picture']],
+    details: (id, other) => ['cellDetails', [id, other]], strips: id => ['cellStrips', [id, true]],
+  };
+  for (const [name, content] of Object.entries(contents)) {
+    const { root, waves } = fixture();
+    edit(root, LANDING_ID, scope => {
+      const [cell, other] = scope.getCells().filter(item => !item.tile && !item.content);
+      const change = content(cell.id, other.id, waves);
+      if (change) scope.editBento(...change, scope.getGeneration());
+      const value = scope.getComposition();
+      const store = { ...scope, commitCompletedOperation: (next, options) => scope.commitInCell(cell.id, next, options) };
+      const add = () => addTextModule(store, profile, { frame: compositionModuleWindow(value, cell.id), cellId: cell.id });
+      const takesText = cellTakesText(value, value.cells.find(item => item.id === cell.id));
+      assert.equal(takesText, name !== 'scape', name);
+      if (takesText) assert.ok(add(), name); else assert.throws(add, /could not be saved/);
+    });
+  }
+});
 
 test('a scape is placed in a cell, replaced, removed and undone, and survives a reload and a backup', () => {
   const { root, storage, waves, night } = fixture();

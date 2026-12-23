@@ -15,7 +15,6 @@ export default function EditorModules({
   restoredWorkspace,
   preferences: spacePreferences,
   selectionState,
-  library,
   reducedMotion,
   workspaceRef,
   spaceNavigationRef,
@@ -68,7 +67,6 @@ export default function EditorModules({
         <Suspense fallback={<p role="status" data-artwork-module-pending>Opening Image…</p>}>
           <ImageWindows
             records={draft.imageModules}
-            library={library}
             store={store}
             profileAddress={profileAddress}
             presentations={modulePresentations('imageModules')}

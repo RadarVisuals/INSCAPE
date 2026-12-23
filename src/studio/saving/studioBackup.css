@@ -15,19 +15,19 @@
 .studio-backup-state { font-size: 13px; }
 .studio-backup .studio-backup-message { color: var(--studio-ink); }
 
-/* The file input hides inside a pill that reads like a button. */
+/* The file input hides inside something that reads like a button. */
 .studio-backup-file { position: relative; justify-self: start; overflow: hidden; }
 .studio-backup-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .studio-backup-file[data-disabled] { opacity: .45; }
 .studio-backup-file[data-disabled] input { cursor: default; }
-.studio-backup-file:focus-within { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+:root[data-keyboard-focus] .studio-backup-file:focus-within { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
 
 .studio-backup-review {
   display: grid;
   gap: 10px;
   padding: 16px;
   border: 1px solid var(--studio-line);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--studio-well);
 }
 .studio-backup-review strong { font-weight: 500; }

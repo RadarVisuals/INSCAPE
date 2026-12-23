@@ -6,6 +6,7 @@ import SpaceSharedTools, { SpaceInspectorTitle } from './SpaceSharedTools.jsx';
 import { activeToolTab, SPACE_TOOL_GROUPS, toolGroup, toolIsVisible, visibleToolTabs } from './spaceToolDockState.js';
 import './spaceToolDocks.css';
 import { useSideDock } from './SpaceSideDock.jsx';
+import { LibraryChoiceLine, useCurrentChoice, useLibraryChoice } from './LibraryChoice.jsx';
 
 // Two fixed side panels: Layers and Library on the left, the Inspector on the
 // right. Tools stay mounted while closed, so they keep their state.
@@ -18,6 +19,7 @@ export default function SpaceToolDocks({
   const sideDock = useSideDock();
   const tabs = useRef(new Map());
   const dispatch = controller.change;
+  const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
   const allowed = tab => !libraryOnly || tab === 'Library';
   const isVisible = tab => !hidden && allowed(tab) && toolIsVisible(layout, tab);
   const libraryMounted = useRef(false);
@@ -48,12 +50,13 @@ export default function SpaceToolDocks({
       (fallback || hostRef.current)?.focus({ preventScroll: true });
     });
   };
-  // Escape closes the Library from anywhere in its panel, its tab included.
+  // Escape closes the Library from anywhere in its panel, its tab included. While
+  // a work is being chosen it only ends that.
   const closeLibraryOnEscape = (event, active) => {
     if (event.key !== 'Escape' || event.defaultPrevented || active !== 'Library') return;
     event.preventDefault();
     event.stopPropagation();
-    close(active);
+    if (choice) choices.cancel(); else close(active);
   };
   const keyboard = (event, visible, tab) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -76,6 +79,9 @@ export default function SpaceToolDocks({
     if (tab === 'Library') {
       return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
         <LibraryWorkspace {...libraryProps} embedded resizable={false}
+          {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
+            // Only a cell can hold a scape.
+            data: { ...libraryProps.data, scapeShelf: choice.cellId ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
           phase={isVisible(tab) ? 'open' : 'closed'} open={isVisible(tab)} />
       </div>;
     }

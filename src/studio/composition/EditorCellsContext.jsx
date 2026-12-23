@@ -7,6 +7,8 @@ import { slideIndex, slideKey, slideOf } from './cellSlides.js';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
+import { placedScapes } from '../../publication/domain/compositionLinks.js';
+import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import './editorCells.css';
 
 const EditorCellsContext = createContext(null);
@@ -38,6 +40,13 @@ export function isEditorCellSurface(target, context) {
   const cell = context?.cells.find(item => item.id === context.editingCellId);
   const id = target?.closest?.('[data-space-view-id]')?.dataset.spaceViewId;
   return Boolean(cell && (cell.id === id || cell.members.includes(id)));
+}
+// The cell a point on the page belongs to, also through the work it shows.
+export function cellAt(hit, context) {
+  const surface = hit?.closest?.('[data-editor-cell-surface], [data-editor-cell], [data-cell-owner], [data-space-view-id]');
+  const data = surface?.dataset;
+  const id = data?.editorCellSurface || data?.editorCell || data?.cellOwner || data?.spaceViewId;
+  return context?.cells.find(cell => cell.id === id || cell.members.includes(id))?.id || null;
 }
 export function EditorCellsProvider({ store, selection, children }) {
   const contentActions = useRef(null);
@@ -74,6 +83,13 @@ export function EditorCellsProvider({ store, selection, children }) {
     ? { ...innerLines, ...linePreview.patch } : innerLines, [store, generation, linePreview, innerLines]);
   const cells = useMemo(() => nativeCells.map(cell => transforms?.[cell.id]?.cellRadius === undefined ? cell
     : { ...cell, radius: transforms[cell.id].cellRadius }), [nativeCells, transforms]);
+  // The scapes on this page, as they are in Studio now.
+  const placedIds = store?.getComposition ? placedScapes(store.getComposition()).join() : '';
+  const profileAddress = view?.profileAddress;
+  const scapeSnapshot = useMemo(() => ({ profileAddress, loading: published?.status === 'loading',
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, published, profileAddress, placedIds]);
+  // The strip picked in each strips cell, so its details cell follows it here too.
+  const [stripPicks, setStripPicks] = useState({});
   // The image being framed; its own window does the framing.
   const [framedImageId, frameImage] = useState(null);
   const { setSelection, selectArtwork, selectLayers } = selection;
@@ -123,8 +139,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
-    store, published, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
-  [store, published, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
+    store, published, scapeSnapshot, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, published, scapeSnapshot, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>
