@@ -2,7 +2,7 @@ import './pointAt.css';
 
 const SHOWN_MS = 3200;
 const LOOK_EVERY_MS = 100;
-const LOOK_TIMES = 15;
+const LOOK_TIMES = 7;
 
 function isVisible(node) {
   const box = node.getBoundingClientRect();
