@@ -7,10 +7,13 @@ import { confirmedLinksOf } from './confirmedLinks.js';
 // is pageTransition.js; this gives the tiles their names and their moves.
 
 const CARD = 'persona-card';
+const WORDS = 'persona-words';
+const FOOT = 'persona-foot';
 const HEADER = 'persona-header';
 // How long the new page may hold up the slide while its pictures load.
 const PICTURE_WAIT = 700;
 const LEAVE = { duration: 480, stagger: 50, easing: 'cubic-bezier(.6, 0, .8, .4)' };
+const ROUND = { duration: 200, delay: 120, easing: 'ease' };
 const ARRIVE = { duration: 640, delay: 290, stagger: 80, easing: 'cubic-bezier(.15, .7, .2, 1)' };
 
 export function areLinkedProfiles(from, to) {
@@ -37,16 +40,6 @@ const box = element => {
   return { left, top, right, bottom };
 };
 
-// The colour under a card's words, so the card stays one plane while the
-// words of one profile give way to the other's.
-function cardGround(cell) {
-  if (cell.querySelector('.founder-veil')) return 'rgb(9 9 10)';
-  const painted = [...cell.querySelectorAll('.composition-document-cell-surface, .composition-document-cell-surface *')]
-    .map(node => getComputedStyle(node).backgroundColor)
-    .find(colour => colour && colour !== 'transparent' && !/[,/]\s*0\)$/u.test(colour));
-  return painted || 'transparent';
-}
-
 // Names the card and the tiles on the page now shown, and says how each tile
 // leaves it. Null where there is no Profile page with a profile card in view.
 function nameTiles(prefix) {
@@ -58,6 +51,12 @@ function nameTiles(prefix) {
   if (!card) return null;
   const cardBox = box(card);
   card.style.viewTransitionName = CARD;
+  // Taken apart from the card, its words keep their size while the card
+  // itself stretches into the other card's shape.
+  const words = card.querySelector(':is(.persona-swipe, .visitor-profile-body, .visitor-card-back)');
+  const foot = card.querySelector('.profile-card-foot');
+  if (words) words.style.viewTransitionName = WORDS;
+  if (foot) foot.style.viewTransitionName = FOOT;
   const header = document.querySelector('.visitor-header');
   if (header) header.style.viewTransitionName = HEADER;
   const tiles = cells.filter(cell => cell !== card).map((cell, index) => {
@@ -68,9 +67,9 @@ function nameTiles(prefix) {
   return {
     landing,
     tiles,
-    ground: cardGround(card),
+    corners: getComputedStyle(card.querySelector('.composition-document-cell')).borderRadius,
     clear() {
-      for (const node of [header, ...cells]) node?.style.removeProperty('view-transition-name');
+      for (const node of [header, words, foot, ...cells]) node?.style.removeProperty('view-transition-name');
     },
   };
 }
@@ -88,16 +87,16 @@ export function startPersonaSlide() {
   const before = nameTiles('persona-from');
   if (!before) return null;
   let after = null;
-  const root = document.documentElement;
   return {
     // The other page is laid out: name its tiles, once their pictures are in.
     async arrived() {
       before.clear();
       after = nameTiles('persona-to');
-      root.style.setProperty('--persona-ground', after?.ground || before.ground);
       if (after) await Promise.race([pictures(after.landing), wait(PICTURE_WAIT)]);
     },
     play() {
+      // The box rounds its corners as soon as the other card starts to show.
+      if (after) move(CARD, 'group', [{ borderRadius: before.corners }, { borderRadius: after.corners }], ROUND);
       const still = { transform: 'none' };
       const away = tile => ({ transform: `translate(${tile.x}px, ${tile.y}px)` });
       before.tiles.forEach((tile, index) => move(tile.name, 'old', [still, away(tile)],
@@ -108,7 +107,6 @@ export function startPersonaSlide() {
     end() {
       before.clear();
       after?.clear();
-      root.style.removeProperty('--persona-ground');
     },
   };
 }
