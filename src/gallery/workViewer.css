@@ -6,7 +6,8 @@
 }
 .work-window::backdrop { background: none; }
 .work-window > .visitor-publication { overflow: hidden; }
-.work-window > .visitor-publication[data-over] { background: none; }
+/* Whatever the colour theme paints there, or it would cover the page behind. */
+.work-window > .visitor-publication[data-over] { background: none !important; }
 /* The grain of the page lies over the whole window, and only once: the page, or
    a window behind, puts its own away in the same frame. The bars of the page
    have no grain, so there it waits until the work has arrived. */
