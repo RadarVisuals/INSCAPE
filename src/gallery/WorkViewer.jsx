@@ -27,7 +27,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   const memories = cameras || localCameras, key = cameraMemoryKey(entry);
   if (!memories.has(key)) memories.set(key, { current: null });
   const [panel, setPanel] = useState(null);
-  const liveReady = useRef(false);
+  const liveReady = useRef(false), leaveDetail = useRef(null);
   const viewport = useCallback(() => root.current?.querySelector('.composition-explorer-viewport'), []);
   // While it opens or closes, `flight` holds what travels.
   const [flight, setFlight] = useState(() => {
@@ -96,9 +96,11 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   };
   // Read ahead, so that the information opens with its final text.
   useEffect(() => { for (const { dossier } of canvasArtworkSources(entry.model)) readTokenMetadata(dossier); }, [entry.model]);
-  // One step back: first the information, then the work.
+  // One step back: first the information, then the detail, then the work.
   const stepBack = useCallback(() => {
-    if (latest.current.panel === 'open') setPanel('leaving'); else close();
+    if (latest.current.panel === 'open') setPanel('leaving');
+    else if (leaveDetail.current) leaveDetail.current();
+    else close();
   }, [close]);
   useEffect(() => {
     const escape = event => {
@@ -114,7 +116,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     const cancel = event => {
       if (event.target !== dialog) return;
       event.preventDefault();
-      if (document.activeElement?.matches('input')) document.activeElement.blur(); else stepBack();
+      if (document.activeElement?.matches('input, textarea')) document.activeElement.blur(); else stepBack();
     };
     // Safari on a phone would zoom the whole page with a pinch.
     const keepPage = event => event.preventDefault();
@@ -149,7 +151,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     data-over={over || undefined} data-work-grain={grain > 0 || undefined} data-phase={phase} data-arrived={travelled.current || undefined} data-travels={flight ? entry.live ? 'itself' : 'copy' : undefined} data-waiting={flight && phase === 'opening' && !away || undefined}>
     {over && <div className="work-viewer-ground" />}
     <CanvasExplorer key={key} entry={entry} artist={artist} step={step} position={items.length > 1 ? `${current + 1} / ${items.length}` : ''}
-      memory={memories.get(key)} framing={framing} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
+      memory={memories.get(key)} framing={framing} leaveDetail={leaveDetail} panel={panel} setPanel={setPanel} onReady={() => { liveReady.current = true; }}
       onBeside={over && !framing ? stepBack : undefined} />
     {onClose && <button type="button" className="work-button work-viewer-back" data-labelled={labelled || undefined}
       aria-label={label} title={label} onClick={close}>{labelled && <span>{back}</span>}<Icon aria-hidden="true" /></button>}

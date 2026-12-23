@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { MAX_CAMERA_POINTS, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
+import { MAX_CAMERA_POINTS, NOTE_MAX_LENGTH, CAMERA_TOUR_LIMITS, DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 
 const FRAMING_INSET = 24, PHONE_RATIO = 9 / 19.5;
 
@@ -50,6 +50,12 @@ export default function CameraFraming({ framing, host, navigation, points, zoom,
     const clean = name.trim();
     if (chosen && clean && clean !== chosen.name) change(chosen.id, item => ({ ...item, name: clean }));
   };
+  const [length, setLength] = useState(0);
+  useEffect(() => { setLength(chosen?.note?.length || 0); }, [chosenId, chosen?.note]);
+  const write = text => {
+    const note = text.replace(/\t/g, ' ').trim();
+    if (chosen && note !== (chosen.note || '')) change(chosen.id, ({ note: _note, ...item }) => note ? { ...item, note } : item);
+  };
   const move = step => {
     const to = order + step;
     if (order < 0 || to < 0 || to >= current.points.length) return;
@@ -66,7 +72,15 @@ export default function CameraFraming({ framing, host, navigation, points, zoom,
     const { min, max } = CAMERA_TOUR_LIMITS[key];
     if (Number.isFinite(value)) save({ ...current, tour: { ...tour, [key]: Math.min(max, Math.max(min, value)) } });
   };
-  return <div className="work-controls camera-framing">
+  return <>
+  {/* The note is written where visitors will read it. */}
+  {chosen && <div className="camera-framing-note">
+    <textarea key={chosen.id} aria-label={`Note at ${chosen.name}`} placeholder="Write a note. Visitors read it when they come close."
+      defaultValue={chosen.note || ''} maxLength={NOTE_MAX_LENGTH} rows={4}
+      onChange={event => setLength(event.currentTarget.value.length)} onBlur={event => write(event.currentTarget.value)} />
+    <span>{length} / {NOTE_MAX_LENGTH}</span>
+  </div>}
+  <div className="work-controls camera-framing">
     <div className="camera-framing-actions">
       <button type="button" onClick={add} disabled={current.points.length >= MAX_CAMERA_POINTS}>Add point</button>
       {chosen && <>
@@ -91,5 +105,6 @@ export default function CameraFraming({ framing, host, navigation, points, zoom,
       <button type="button" aria-pressed={phone} title="Frame for a phone held upright" onClick={() => setPhone(value => !value)}>Phone</button>
       {zoom}
     </div>
-  </div>;
+  </div>
+  </>;
 }

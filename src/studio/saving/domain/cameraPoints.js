@@ -2,6 +2,10 @@ import { isRecord as record, hasAllowedKeys as exact } from '../../../app/record
 import { validCanvasGroupName } from './canvasGroups.js';
 
 export const MAX_CAMERA_POINTS = 32;
+// A short note visitors read when they come close to the point.
+export const NOTE_MAX_LENGTH = 280;
+const validNote = note => typeof note === 'string' && note === note.trim()
+  && note.length > 0 && note.length <= NOTE_MAX_LENGTH && !/[\u0000-\u0009\u000b-\u001f\u007f]/u.test(note);
 const coordinate = value => Number.isFinite(value) && Math.abs(value) <= 1e7;
 const position = value => exact(value, ['left', 'top']) && coordinate(value.left) && coordinate(value.top);
 export const validSpaceViewRegion = value => exact(value, ['left', 'top', 'width', 'height'])
@@ -37,6 +41,7 @@ export function resolveCameraPoint(point, content, getFrame) {
 }
 
 // Saved camera points of one composition: { points: [...], startId, tour? }.
+// A point can carry a `note`.
 // The tour plays the points in order, over and over: `travel` seconds from one
 // to the next and `pause` seconds at each.
 export const CAMERA_TOUR_LIMITS = Object.freeze({ travel: Object.freeze({ min: .5, max: 20 }), pause: Object.freeze({ min: 0, max: 60 }) });
@@ -50,8 +55,9 @@ export function validCameraPoints(value, content, published = false) {
   if (Object.hasOwn(value, 'tour') && !validCameraTour(value.tour)) return false;
   const ids = new Set();
   for (const item of value.points) {
-    if (!exact(item, ['id', 'name', 'view', ...(published ? [] : ['visibility'])], ['follow'])
+    if (!exact(item, ['id', 'name', 'view', ...(published ? [] : ['visibility'])], ['follow', 'note'])
       || !/^camera-point:[A-Za-z0-9_-]{1,80}$/u.test(item.id) || ids.has(item.id)
+      || Object.hasOwn(item, 'note') && !validNote(item.note)
       || !validCanvasGroupName(item.name) || !validSpaceViewRegion(item.view)
       || !published && !['PUBLIC', 'PRIVATE'].includes(item.visibility)) return false;
     if (Object.hasOwn(item, 'follow') && (!exact(item.follow, ['groupId', 'anchorId', 'origin'])

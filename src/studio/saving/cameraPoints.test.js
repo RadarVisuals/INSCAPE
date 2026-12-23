@@ -81,3 +81,9 @@ test('a tour of the camera points is checked, published and comes back with them
   assert.deepEqual(doc.cameraPoints.tour, { travel: 2, pause: 4 });
   assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, store.getDraft()).cameraPoints.tour, { travel: 2, pause: 4 });
 });
+test('a note on a camera point is optional, short and kept as written', () => {
+  const { store } = fixture(), withNote = note => ({ points: [{ ...destination('one'), note }], startId: null });
+  setCameraPoints(store, withNote('Look at the eye.\nSomeone stands in it.'));
+  assert.equal(publish(store.getDraft()).cameraPoints.points[0].note, 'Look at the eye.\nSomeone stands in it.');
+  for (const note of ['', ' spaces ', 'x'.repeat(281), 'tab\there', null]) assert.equal(validCameraPoints(withNote(note), store.getDraft()), false);
+});

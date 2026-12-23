@@ -3,10 +3,11 @@ import { flushSync } from 'react-dom';
 import useSpacePan from '../canvas/useSpacePan.js';
 import { wheelInput } from '../canvas/wheelInput.js';
 import { zoomSpaceCamera } from '../canvas/spaceViewScale.js';
-import { interpolateSpaceCamera, cameraPointCamera } from '../canvas/spaceNavigation.js';
+import { interpolateSpaceCamera } from '../canvas/spaceNavigation.js';
 import { spacePanCoast } from '../canvas/spaceInertia.js';
 import { createPanGlide, createZoomGlide } from '../canvas/zoomGlide.js';
-import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation } from './viewerCamera.js';
+import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation, closestScale } from './viewerCamera.js';
+import { regionCamera } from './cameraNotes.js';
 
 const galleryHome = Symbol('gallery home');
 // Only an upright phone fills the frame with a scape; everywhere else the
@@ -14,7 +15,7 @@ const galleryHome = Symbol('gallery home');
 const UPRIGHT_PHONE = '(max-width: 700px) and (orientation: portrait)';
 // How long the camera must rest before the scape is drawn sharp at its new size.
 const SETTLE_DELAY = 120;
-const MAX_SCALE = 4, CLOSER = 2.5;
+const CLOSER = 2.5;
 
 // While the camera moves, only the drawn scape is moved and scaled by the GPU
 // (one CSS transform). Redrawing every artwork on each frame made zooming
@@ -49,9 +50,9 @@ const LANDING = 1.02;
 
 // Drawn ahead of a camera that zooms in, so it redraws once per doubling.
 const ZOOM_HEADROOM = 2;
-function drawingAhead(camera, size, target) {
+function drawingAhead(camera, size, target, closest) {
   if (target && target.scale >= camera.scale && target.scale <= camera.scale * ZOOM_HEADROOM) return target;
-  return zoomSpaceCamera(camera.scale, camera.offset, camera.scale * ZOOM_HEADROOM, middleOf(size), { min: 0, max: camera.scale < MAX_SCALE ? MAX_SCALE : Infinity });
+  return zoomSpaceCamera(camera.scale, camera.offset, camera.scale * ZOOM_HEADROOM, middleOf(size), { min: 0, max: camera.scale < closest ? closest : Infinity });
 }
 
 // The farther the thumb moves from where it landed, the faster the camera
@@ -100,6 +101,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const aside = useRef(memory.current?.aside || { x: 0, y: 0 }), chosen = useRef(null);
   const latest = useRef(null); latest.current = { area, destinations, whole, onCamera };
 
+  const closest = useCallback(() => closestScale(latest.current.area, size.current), []);
   const align = useCallback(camera => onScreenPixels(camera, latest.current.area, hostRef.current), [hostRef]);
   const layer = useCallback(() => hostRef.current?.querySelector(':scope > .composition-overview-preview > .composition-overview-canvas'), [hostRef]);
   const resting = useRef(null);
@@ -143,7 +145,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!rendered.current) { settle(); return; }
     const drawn = rendered.current;
     if (!rest && drawn !== target) {
-      if (next.scale > drawn.scale * 1.001) draw(drawingAhead(next, size.current, target), false);
+      if (next.scale > drawn.scale * 1.001) draw(drawingAhead(next, size.current, target, closest()), false);
       else if (target && target.scale < drawn.scale && next.scale <= target.scale * LANDING) draw(target, false);
     }
     const node = layer();
@@ -154,11 +156,11 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     clearTimeout(settleTimer.current);
     if (rest) settle();
     else settleTimer.current = setTimeout(settle, SETTLE_DELAY);
-  }, [layer, remember, settle, draw]);
+  }, [layer, remember, settle, draw, closest]);
   const commit = useCallback(next => show(next, { rest: true }), [show]);
 
   const stop = useCallback(() => { if (motion.current !== null) cancelAnimationFrame(motion.current); motion.current = null; glide.current?.stop(); slide.current?.stop(); }, []);
-  const fit = useCallback(region => cameraPointCamera(region, size.current && { ...size.current, left: 0, top: 0 }, .001, 24), []);
+  const fit = useCallback(region => regionCamera(region, size.current, latest.current.area), []);
   // Shows a region beside the information instead of beneath it.
   const besideInformation = useCallback((camera, region) => {
     aside.current = stepAside(camera, region, size.current, coveredByInformation(hostRef.current));
@@ -283,7 +285,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       event.preventDefault();
       const [a, b] = [...touches.values()], centre = middle(a, b);
       const zoomed = zoomSpaceCamera(pinch.camera.scale, pinch.camera.offset, pinch.camera.scale * distance(a, b) / pinch.distance,
-        pinch.middle, { min: minimumScale(), max: MAX_SCALE });
+        pinch.middle, { min: minimumScale(), max: closest() });
       show({ ...zoomed, offset: { x: zoomed.offset.x + centre.x - pinch.middle.x, y: zoomed.offset.y + centre.y - pinch.middle.y } });
     };
     const up = event => {
@@ -302,7 +304,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
       window.removeEventListener('pointercancel', up, true);
       stopSteering();
     };
-  }, [hostRef, stop, release, show, free, settle, minimumScale]);
+  }, [hostRef, stop, release, show, free, settle, minimumScale, closest]);
   // A drag let go while moving glides on and slows down. The glide never
   // carries the work further away than its edges.
   const coast = useCallback(velocity => {
@@ -337,8 +339,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   }, [panActive, releaseAbandonedGesture]);
   const zoomAt = useCallback((factor, anchor) => {
     const { scale, offset } = live.current;
-    free(zoomSpaceCamera(scale, offset, scale * factor, anchor, { min: Math.min(scale, minimumScale()), max: Math.max(scale, MAX_SCALE) }));
-  }, [free, minimumScale]);
+    free(zoomSpaceCamera(scale, offset, scale * factor, anchor, { min: Math.min(scale, minimumScale()), max: Math.max(scale, closest()) }));
+  }, [free, minimumScale, closest]);
   useEffect(() => {
     glide.current = createZoomGlide(zoomAt);
     slide.current = createPanGlide(({ x }) => free({ ...live.current, offset: { ...live.current.offset, x: live.current.offset.x + x } }));
@@ -349,8 +351,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!ready()) return;
     if (motion.current !== null) stop();
     const { scale } = live.current;
-    glide.current.push(factor, anchor, { min: minimumScale() / scale, max: MAX_SCALE / scale }, ease);
-  }, [ready, stop, minimumScale]);
+    glide.current.push(factor, anchor, { min: minimumScale() / scale, max: closest() / scale }, ease);
+  }, [ready, stop, minimumScale, closest]);
   const choose = useCallback((id, duration) => {
     const region = id ? latest.current.destinations.find(item => item.id === id)?.view : latest.current.area;
     if (!region) return;
@@ -375,8 +377,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     const { scale, offset } = live.current, home = homeCamera(latest.current.area, size.current).scale;
     if (scale > home * 1.01) { choose(null); return; }
     release();
-    travel(zoomSpaceCamera(scale, offset, Math.min(MAX_SCALE, home * CLOSER), point, { min: 0, max: Infinity }), 220);
-  }, [ready, choose, release, travel]);
+    travel(zoomSpaceCamera(scale, offset, Math.min(closest(), home * CLOSER), point, { min: 0, max: Infinity }), 220);
+  }, [ready, choose, release, travel, closest]);
   useEffect(() => {
     const host = hostRef.current;
     const wheel = event => {

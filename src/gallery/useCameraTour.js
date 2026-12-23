@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { readingTime } from './cameraNotes.js';
 import { DEFAULT_CAMERA_TOUR } from '../studio/saving/domain/cameraPoints.js';
 
 // Plays the camera points one after the other and starts over after the last:
-// `travel` seconds to move, `pause` seconds at each point. Any touch, drag,
+// `travel` seconds to move, `pause` seconds at each point, or longer to read its note. Any touch, drag,
 // scroll or key of the visitor's own stops it.
 export default function useCameraTour({ host, navigation, destinations, tour }) {
   const [playing, setPlaying] = useState(false);
@@ -16,7 +17,7 @@ export default function useCameraTour({ host, navigation, destinations, tour }) 
       const { navigation, destinations, tour } = latest.current;
       index = (index + 1) % destinations.length;
       navigation.choose(destinations[index].id, tour.travel * 1000);
-      timer = setTimeout(next, (tour.travel + tour.pause) * 1000);
+      timer = setTimeout(next, (tour.travel + Math.max(tour.pause, readingTime(destinations[index].note))) * 1000);
     };
     next();
     const stop = event => { if (!event.target.closest?.('.composition-camera-tour')) setPlaying(false); };

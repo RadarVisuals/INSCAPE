@@ -7,6 +7,7 @@ import WorkInformation from './WorkInformation.jsx';
 import ArtworkJoystick from '../studio/composition/ArtworkJoystick.jsx';
 import useCanvasViewport from './useCanvasViewport.js';
 import useCameraTour from './useCameraTour.js';
+import { NoteCaption, NoteDots } from './WorkNotes.jsx';
 import useTaps from './useTaps.js';
 import useMediaQuery from '../ui/useMediaQuery.js';
 import { canvasDestinations } from './canvasPresentationModel.js';
@@ -29,11 +30,19 @@ function LivingWork({ onReady, ...props }) {
 }
 
 function StillWork(props) {
-  const { entry, memory, framing, panel } = props, { model, name } = entry;
-  const host = useRef(null);
+  const { entry, memory, framing, panel, leaveDetail } = props, { model, name } = entry;
+  const host = useRef(null), dots = useRef(null);
+  const [hereId, setHereId] = useState(null);
   const destinations = useMemo(() => canvasDestinations(entry.draft).filter(item => item.view), [entry.draft]);
-  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, whole: Boolean(entry.artwork) });
-  const { informationMoved } = navigation;
+  const navigation = useCanvasViewport({ hostRef: host, area: model.area, destinations, memory, whole: Boolean(entry.artwork),
+    onCamera: camera => dots.current?.follow(camera) });
+  const { informationMoved, choose, cameraPointId } = navigation;
+  // One step back from a camera point, or from a note, is the whole work.
+  const closer = !framing && Boolean(cameraPointId || hereId);
+  useLayoutEffect(() => {
+    leaveDetail.current = closer ? () => choose(null) : null;
+    return () => { leaveDetail.current = null; };
+  }, [leaveDetail, closer, choose]);
   useLayoutEffect(informationMoved, [informationMoved, panel === 'open']);
   const look = event => {
     const box = host.current.getBoundingClientRect();
@@ -64,13 +73,16 @@ function StillWork(props) {
     {point('whole', 'Whole work', navigation.fitted, null)}
     {destinations.map(item => point(item.id, item.name, navigation.cameraPointId === item.id, item.id))}
   </nav>;
-  return <WorkRoom {...props} host={host} points={points} zoom={zoom} extra={framing && <span className="camera-framing-frame" data-phone={phone || undefined} aria-hidden="true" />}
+  const extra = framing ? <span className="camera-framing-frame" data-phone={phone || undefined} aria-hidden="true" />
+    : <NoteCaption point={!panel && destinations.find(item => item.id === hereId) || null} onBack={() => choose(null)} />;
+  return <WorkRoom {...props} host={host} points={points} zoom={zoom} extra={extra}
     controls={framing && <CameraFraming framing={framing} host={host} navigation={navigation} points={points} zoom={zoom} phone={phone} setPhone={setPhone} />}>
     <div ref={host} className="composition-explorer-viewport" tabIndex={0} role="group"
       aria-label={`${name} canvas`} data-alone={alone || undefined} onKeyDown={navigation.onKeyDown}
       onClickCapture={event => { touched.current = event.nativeEvent.pointerType === 'touch'; }} onDoubleClick={doubleClick}
       data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
       <CompositionOverviewPreview model={model} name={name} camera={navigation.drawing} emptyHint={null} presenting />
+      <NoteDots ref={dots} host={host} area={model.area} points={destinations} chosenId={cameraPointId} onChoose={choose} onHere={setHereId} />
     </div>
   </WorkRoom>;
 }

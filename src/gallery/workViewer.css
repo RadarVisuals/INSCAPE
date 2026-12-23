@@ -39,7 +39,7 @@
   animation: work-viewer-in 340ms ease backwards;
 }
 .work-viewer:is([data-phase='closing'], [data-phase='fading'])
-  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information) {
+  :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .work-information, .work-notes, .work-note) {
   animation: work-viewer-out 200ms ease forwards; pointer-events: none;
 }
 .work-viewer[data-phase='closing'] .work-viewer-ground { animation-duration: 340ms; }
@@ -48,6 +48,7 @@
 .work-viewer[data-waiting] :is(.work-viewer-ground, .work-controls, .work-caption, .work-viewer-back, .gallery-step, .artwork-joystick, .composition-explorer-viewport) {
   animation: none; opacity: 0;
 }
+.work-viewer:not([data-phase='open']) .work-note-dot { visibility: hidden; }
 .work-viewer[data-waiting] :is(.work-journey, .composition-cell-grain) { visibility: hidden; }
 .work-viewer[data-travels='copy'] .composition-explorer-viewport > .composition-overview-preview { opacity: 0; }
 /* Its place on the page is empty while a work is away. */
@@ -111,6 +112,42 @@
 .composition-camera-point[aria-pressed='true'] svg { fill: currentColor; }
 /* Play leads the points and stays small beside them. */
 .composition-camera-tour svg { width: 13px; height: 13px; }
+
+/* Dots on the work where its maker wrote something: small, on any colour, with
+   room around them to press. */
+.work-notes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.work-note-dot {
+  position: absolute; left: 0; top: 0; width: 32px; height: 32px; margin: -16px; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; pointer-events: auto; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  transition: opacity 200ms ease;
+}
+.work-note-dot::before {
+  content: ''; width: 9px; height: 9px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55), 0 0 6px rgb(0 0 0 / .45); transition: transform 160ms ease;
+}
+.work-note-dot[data-away] { opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 0s 200ms; }
+.work-note-dot:focus-visible { outline: none; }
+.work-note-dot:focus-visible::before { outline: 2px solid #fff; outline-offset: 4px; }
+@media (hover: hover) { .work-note-dot:hover::before { transform: scale(1.5); } }
+@media (pointer: coarse) { .work-note-dot { width: 44px; height: 44px; margin: -22px; } }
+/* The note itself, above the name of the work, on ground enough to read it. */
+.work-note {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 96px 24px calc(var(--work-controls-height) + 10px); pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--work-ground) 88%, transparent) 40%, transparent);
+  opacity: 0; transition: opacity 260ms ease;
+}
+.work-note[data-shown] { opacity: 1; }
+.work-note > div { max-width: 360px; }
+.work-note h3 { margin: 0 0 4px; color: var(--spread-heading); font: inherit; font-size: 20px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.work-note p { margin: 0; color: var(--spread-body); font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.work-note-back {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 6px 0 0 -10px; padding: 0 12px 0 10px; border: 0; border-radius: 999px;
+  background: none; color: var(--spread-heading); font: inherit; cursor: pointer;
+}
+.work-note[data-shown] .work-note-back { pointer-events: auto; }
+.work-note-back svg { width: 16px; height: 16px; }
+.work-note-back:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (hover: hover) { .work-note-back:hover { background: color-mix(in srgb, currentColor 14%, transparent); } }
 
 /* Previous and next sit at the edges of the room. */
 .gallery-step { position: absolute; z-index: 2; top: calc(50% - var(--work-controls-height) / 2 - 32px); width: 44px; height: 64px; }
@@ -215,12 +252,25 @@ summary.work-information-source { cursor: pointer; }
   position: absolute; z-index: 2; inset: 24px 24px calc(var(--work-controls-height) + 24px); pointer-events: none;
   border: 1px dashed color-mix(in srgb, var(--spread-heading) 55%, transparent); border-radius: 2px;
 }
+/* Where the dot of a point with a note will lie. */
+.camera-framing-frame::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 17px; height: 17px; margin: -8.5px; border-radius: 50%;
+  border: 1px dashed #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .4);
+}
 .camera-framing-frame[data-phone] { right: auto; left: 50%; aspect-ratio: 9 / 19.5; transform: translateX(-50%); max-width: calc(100% - 48px); }
 .camera-framing-actions { justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .camera-framing :is(input, .camera-framing-actions button, .camera-framing-settings > button) {
   min-height: 28px; padding: 3px 12px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 999px;
   background: none; color: var(--spread-heading); font: inherit; font-size: 13px;
 }
+/* Written where visitors read it. */
+.camera-framing-note { position: absolute; z-index: 4; left: 40px; bottom: calc(var(--work-controls-height) + 40px); width: min(360px, calc(100% - 80px)); }
+.camera-framing-note textarea {
+  display: block; width: 100%; padding: 12px 14px 24px; border: 1px solid color-mix(in srgb, var(--spread-heading) 30%, transparent); border-radius: 8px; resize: none;
+  background: color-mix(in srgb, var(--work-ground) 92%, transparent); color: var(--spread-heading); font: inherit; font-size: 15px; line-height: 1.5;
+}
+.camera-framing-note textarea::placeholder { color: var(--spread-muted); opacity: 1; }
+.camera-framing-note span { position: absolute; right: 12px; bottom: 6px; color: var(--spread-muted); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .camera-framing button { cursor: pointer; }
 .camera-framing button:disabled { opacity: .5; cursor: default; }
 .camera-framing-actions button { display: inline-flex; align-items: center; }
@@ -259,7 +309,7 @@ summary.work-information-source { cursor: pointer; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .composition-explorer-viewport[data-alone] { position: fixed; inset: 0; z-index: 95; }
   .composition-overview .composition-explorer-viewport[data-alone] { background: var(--work-ground); }
-  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back) { visibility: hidden; }
+  [data-gallery-alone] :is(.visitor-header, .work-controls, .work-caption, .work-viewer-back, .work-note, .work-notes, .work-note-dot, .work-note-back) { visibility: hidden; }
 }
 /* The thumb joystick (useCanvasViewport): a quiet ring where the thumb landed. */
 .canvas-joystick {
