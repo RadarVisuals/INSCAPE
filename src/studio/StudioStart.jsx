@@ -43,21 +43,32 @@ function Work({ works, place, children }) {
   );
 }
 
+// A grid of tiles that each have their own size, with room for more.
 function PagePicture({ works, name }) {
   return (
     <span className="studio-start-page">
       <span>{name}</span>
       <Work works={works} place={0} />
       <Work works={works} place={1} />
+      <Work works={works} place={2} />
+      <i />
+      <i />
     </span>
   );
 }
 
+// One canvas on which works, a shape and text lie over each other. The front
+// work is selected, as in the editor.
 function ScapePicture({ works, name }) {
   return (
     <span className="studio-start-scape">
-      <Work works={works} place={0} />
+      <Work works={works} place={1} />
       <i />
+      <Work works={works} place={0} />
+      <span className="studio-start-selected">
+        <Work works={works} place={2} />
+        <i /><i /><i /><i />
+      </span>
       <span>{name}</span>
     </span>
   );
@@ -85,8 +96,8 @@ function ShelfPicture({ works }) {
 }
 
 const cards = [
-  { key: 'profile', name: 'Profile page', text: 'Make the page that visitors see first.', Picture: PagePicture },
-  { key: 'scapes', name: 'Scapes', text: 'Combine your works, text and colour into something new.', Picture: ScapePicture },
+  { key: 'profile', name: 'Profile page', text: 'Fill a grid of tiles, each in its own size. Visitors see it first.', Picture: PagePicture },
+  { key: 'scapes', name: 'Scapes', text: 'Layer your works, text and colour on one canvas.', Picture: ScapePicture },
   { key: 'writing', name: 'Writing', text: 'Write a story about your work.', Picture: ArticlePicture },
   { key: 'library', name: 'Library', text: 'Choose which of your works you want to use here.', Picture: ShelfPicture },
 ];

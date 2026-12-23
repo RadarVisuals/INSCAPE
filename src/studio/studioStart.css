@@ -47,37 +47,69 @@
 .studio-start-work[data-example='2'] { background: radial-gradient(circle, #1f1f24 0 23%, #a9b8d6 24% 40%, #1f1f24 41%); }
 .studio-start-work img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+/* A small Profile page: every tile has its own size, two are still empty. */
 .studio-start-page {
   display: grid;
-  grid-template: 70px minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template:
+    'name name tall' 22%
+    'big  big  tall' minmax(0, 1fr)
+    'big  big  free' 20%
+    'more wide wide' 24% / minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, .95fr);
+  gap: 7px;
 }
-.studio-start-page > span:first-child {
-  grid-column: 1 / -1;
-  padding: 0 16px;
+.studio-start-page > :nth-child(1) {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
   overflow: hidden;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--interface-ink) 12%, transparent);
-  font-size: 18px;
-  line-height: 70px;
-  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--interface-ink) 14%, transparent);
+  font-size: 17px;
   white-space: nowrap;
 }
+.studio-start-page > :nth-child(2) { grid-area: big; }
+.studio-start-page > :nth-child(3) { grid-area: tall; }
+.studio-start-page > :nth-child(4) { grid-area: wide; }
+.studio-start-page > :nth-child(5) { grid-area: free; }
+.studio-start-page > :nth-child(6) { grid-area: more; }
+.studio-start-page > i {
+  border: 1px dashed color-mix(in srgb, var(--interface-ink) 34%, transparent);
+  border-radius: 5px;
+}
 
-/* A small composition: a work, a shape and a title on a canvas. */
-.studio-start-scape { position: relative; display: block; background: #0b0b0b; }
-.studio-start-scape .studio-start-work { position: absolute; inset: 0 0 0 40%; border-radius: 0; }
-.studio-start-scape > i { position: absolute; inset: 66% 60% 0 0; background: var(--inscape-accent); }
-.studio-start-scape > span:last-child {
+/* A small scape: one canvas with works, a shape and text over each other. */
+.studio-start-scape { position: relative; display: block; overflow: hidden; background: #e9e4da; }
+.studio-start-scape > * { position: absolute; }
+.studio-start-scape .studio-start-work { border-radius: 0; box-shadow: 0 5px 16px rgb(0 0 0 / 38%); }
+.studio-start-scape > :nth-child(1) { inset: 22% 0 24% 36%; box-shadow: none; }
+.studio-start-scape > :nth-child(2) { inset: 56% 52% 5% 5%; border-radius: 50%; background: var(--inscape-accent); }
+.studio-start-scape > :nth-child(3) { inset: 32% 42% 22% 10%; }
+.studio-start-scape > .studio-start-selected { inset: 52% 12% 8% 46%; outline: 1.5px solid #fff; }
+.studio-start-selected > .studio-start-work { width: 100%; height: 100%; }
+.studio-start-selected > i {
   position: absolute;
-  top: 18px;
-  left: 16px;
-  max-width: calc(100% - 32px);
-  color: #fff;
-  font-size: 19px;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 8px rgb(0 0 0 / 70%);
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid #222;
+  background: #fff;
+}
+.studio-start-selected > i:nth-of-type(1) { top: -4px; left: -4px; }
+.studio-start-selected > i:nth-of-type(2) { top: -4px; right: -4px; }
+.studio-start-selected > i:nth-of-type(3) { bottom: -4px; left: -4px; }
+.studio-start-selected > i:nth-of-type(4) { right: -4px; bottom: -4px; }
+.studio-start-scape > :last-child {
+  top: 7%;
+  left: 6%;
+  max-width: 88%;
+  overflow: hidden;
+  color: #17161a;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .studio-start-article {
@@ -112,9 +144,9 @@
   .studio-start button { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); column-gap: 16px; height: 170px; padding: 14px; }
   .studio-start-name { font-size: 21px; }
   .studio-start-text { font-size: 15px; }
-  .studio-start-page { grid-template-rows: 40px minmax(0, 1fr); }
-  .studio-start-page > span:first-child { padding: 0 10px; font-size: 14px; line-height: 40px; }
-  .studio-start-scape > span:last-child { top: 10px; left: 10px; font-size: 14px; }
+  .studio-start-page { gap: 4px; }
+  .studio-start-page > :nth-child(1) { padding: 0 8px; font-size: 13px; }
+  .studio-start-scape > :last-child { font-size: 15px; }
   .studio-start-article { gap: 9px; padding: 14px; }
   .studio-start-article > span { font-size: 17px; }
   .studio-start-shelf { gap: 5px; }
