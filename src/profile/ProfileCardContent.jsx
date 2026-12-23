@@ -136,20 +136,22 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
           <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
         </div>
         {role && <p className="visitor-role">{role}</p>}
-        {brand?.title && <p className="visitor-title">{brand.title}</p>}
       </header>
-      {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
-      {profile.tags.length > 0 && <ul className="visitor-tags" aria-label="Disciplines">
-        {profile.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
-      {model.card?.fields?.length > 0 && <dl className="visitor-profile-facts">{model.card.fields.map(field =>
-        <div key={field.id}><dt>{field.label}</dt><dd>{field.type === 'list' ? field.value.join(' · ') : field.value}</dd></div>)}
-      </dl>}
-      {!flip && contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
-        <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{link.label}</a>)}
-      </nav>}
-      {/* Who else the maker is: a footnote under the rest. */}
-      {!flip && brand?.aliases.length > 0 && <p className="visitor-aliases">
-        <span className="visitor-aliases-label">Also known as </span><Aliases aliases={brand.aliases} links={links} /></p>}
+      <div className="visitor-words">
+        {brand?.title && <p className="visitor-title">{brand.title}</p>}
+        {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
+        {profile.tags.length > 0 && <ul className="visitor-tags" aria-label="Disciplines">
+          {profile.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
+        {model.card?.fields?.length > 0 && <dl className="visitor-profile-facts">{model.card.fields.map(field =>
+          <div key={field.id}><dt>{field.label}</dt><dd>{field.type === 'list' ? field.value.join(' · ') : field.value}</dd></div>)}
+        </dl>}
+        {!flip && contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
+          <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{link.label}</a>)}
+        </nav>}
+        {/* Who else the maker is: a footnote under the rest. */}
+        {!flip && brand?.aliases.length > 0 && <p className="visitor-aliases">
+          <span className="visitor-aliases-label">Also known as </span><Aliases aliases={brand.aliases} links={links} /></p>}
+      </div>
       {designation && <FounderMark key={model.address} title={designation.title} />}
     </section>
   </div>;

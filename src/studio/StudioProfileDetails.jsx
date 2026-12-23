@@ -134,7 +134,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
           <div><span>Logo</span>
             <ImageChoice label="logo" media={brand.logo} onPick={() => pickImage('Choose your logo', logo => ({ logo }))}
               onClear={() => change(() => ({ logo: null }))} />
-            <small>Beside your name, and the browser tab icon.</small></div>
+            <small>Above your name, and the browser tab icon.</small></div>
         </div>
         <div className="studio-brand-field">
           <span>Your name on the card</span>

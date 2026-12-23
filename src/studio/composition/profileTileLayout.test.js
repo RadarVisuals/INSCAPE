@@ -4,11 +4,11 @@ import { DEFAULT_PROFILE_TILE_LAYOUT, hasFounderVeil, isValidProfileTileLayout, 
   showsFounderMark } from './profileTileLayout.js';
 
 test('a page published with settings the card no longer has still opens, and drops them on its next save', () => {
-  const old = { ...DEFAULT_PROFILE_TILE_LAYOUT, alignY: 'bottom', logo: 'corner', logoSize: 100, nameSize: 140, textSize: 100,
+  const old = { ...DEFAULT_PROFILE_TILE_LAYOUT, alignY: 'bottom', alignX: 'center', logo: 'corner', logoSize: 100, nameSize: 140, textSize: 100,
     aliases: false, founderTempo: 75, founderEdge: 45, founderScale: 100, founderTwist: 0 };
   assert.equal(isValidProfileTileLayout(old), true);
   assert.equal(isValidProfileTileLayout({ ...old, nameSize: {} }), false);
-  assert.deepEqual(profileTileLayout({ profileLayout: old }), { ...DEFAULT_PROFILE_TILE_LAYOUT, alignY: 'bottom', founderTempo: 75 });
+  assert.deepEqual(profileTileLayout({ profileLayout: old }), { ...DEFAULT_PROFILE_TILE_LAYOUT, founderTempo: 75 });
 });
 
 test('a founder card may choose ink or its picture, and nothing else', () => {

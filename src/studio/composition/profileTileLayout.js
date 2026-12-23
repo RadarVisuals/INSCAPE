@@ -1,7 +1,7 @@
 import { hasAllowedKeys, hasExactKeys as exact } from '../../app/recordValidation.js';
 
-// How the profile tile arranges the maker's details: which lines show, and
-// where the text block sits in the tile. The card picks its own text sizes.
+// Which of the maker's details the profile tile shows. The card arranges
+// them itself, and picks its own text sizes.
 // What a profile tile shows: the picture, the text or Elsewhere.
 export const PROFILE_TILES = ['picture', 'profile', 'elsewhere'];
 export const PICTURE_SHAPES = ['square', 'round'];
@@ -21,14 +21,12 @@ export const profilePicture = cell => cell?.picture || DEFAULT_PROFILE_PICTURE;
 export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
   role: true,
   title: true,
-  alignY: 'center',
-  alignX: 'left',
 });
 
-// Settings the card no longer has: it picks its own text sizes, and the
+// Settings the card no longer has: it places and sizes its own text, and the
 // founder's background its own rim, scale and turbulence. Pages published
 // before that still carry them; they are read and left out of the next save.
-const RETIRED = ['logo', 'logoSize', 'nameSize', 'textSize', 'aliases', 'founderEdge', 'founderScale', 'founderTwist'];
+const RETIRED = ['alignY', 'alignX', 'logo', 'logoSize', 'nameSize', 'textSize', 'aliases', 'founderEdge', 'founderScale', 'founderTwist'];
 
 // Under a founder's card: ink and ripples, a plasma globe, a lava lamp, or
 // their picture turned to smoke, or the contour lines every
@@ -59,9 +57,7 @@ export function isValidProfileTileLayout(value) {
     && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))
     && FOUNDER_LEVELS.every(key => !Object.hasOwn(value, key) || level(value[key]))
     && RETIRED.every(key => !Object.hasOwn(value, key) || ['string', 'number', 'boolean'].includes(typeof value[key]))
-    && [value.role, value.title].every(shown => typeof shown === 'boolean')
-    && ['top', 'center', 'bottom'].includes(value.alignY)
-    && ['left', 'center'].includes(value.alignX);
+    && [value.role, value.title].every(shown => typeof shown === 'boolean');
 }
 
 // The tile's settings, without those the card no longer has.
@@ -72,8 +68,6 @@ export function profileTileLayout(cell) {
 
 // The tile's settings as data attributes on the tile.
 export const profileTileData = (layout = DEFAULT_PROFILE_TILE_LAYOUT) => ({
-  'data-align-y': layout.alignY,
-  'data-align-x': layout.alignX,
   'data-hide-role': layout.role ? undefined : '',
   'data-hide-title': layout.title ? undefined : '',
 });
@@ -82,7 +76,6 @@ export const profileTileData = (layout = DEFAULT_PROFILE_TILE_LAYOUT) => ({
 // for the editor's own button over it: the same steps as the card's bottom
 // line (.profile-card-foot in compositionProfileCard.css).
 export function cardTurnPlace({ width, height }) {
-  if (height <= 150) return { right: 8, bottom: 3 };
   if (width >= 480 && height >= 440) return { right: 30, bottom: 20 };
   if (width >= 300 && height >= 300) return { right: 18, bottom: 14 };
   return { right: 10, bottom: 8 };

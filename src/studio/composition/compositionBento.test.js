@@ -1019,13 +1019,12 @@ const profileLayoutFixture = () => ({ cells: [{ id: 'a', members: [] }, { id: 'b
 
 test('the profile tile layout changes one setting at a time and leaves with the profile text', () => {
   const value = setCompositionCellTile(profileLayoutFixture(), 'a', 'profile');
-  const arranged = setCompositionCellProfileLayout(value, 'a', { alignY: 'bottom', title: false });
+  const arranged = setCompositionCellProfileLayout(value, 'a', { title: false });
   const cell = arranged.cells.find(item => item.id === 'a');
-  assert.equal(cell.profileLayout.alignY, 'bottom');
   assert.equal(cell.profileLayout.title, false);
   assert.equal(cell.profileLayout.role, true);
-  assert.throws(() => setCompositionCellProfileLayout(arranged, 'a', { alignY: 'under' }), /profile tile/);
-  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { alignY: 'top' }), /profile text/);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'a', { title: 'under' }), /profile tile/);
+  assert.throws(() => setCompositionCellProfileLayout(arranged, 'b', { title: true }), /profile text/);
   const hidden = setCompositionCellTile(arranged, 'a', null).cells.find(item => item.id === 'a');
   assert.equal(Object.hasOwn(hidden, 'profileLayout'), false);
   const elsewhere = setCompositionCellTile(arranged, 'a', 'elsewhere').cells.find(item => item.id === 'a');

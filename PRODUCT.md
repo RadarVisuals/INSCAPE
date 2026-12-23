@@ -54,8 +54,9 @@ of the other card, while the works slide away as tiles and the other
 profile's works slide in.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
-The profile card picks its own text sizes, in fixed steps by the size of its
-tile, and lets go of the least important line where the words do not fit. On a
+The profile card arranges itself, in one of two forms: who the maker is above
+what they say, or beside it on a wide tile. Both stand on the card's bottom
+line. It picks its own text sizes, in fixed steps by the size of its tile, and lets go of the least important line where the words do not fit. On a
 phone it is always a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries

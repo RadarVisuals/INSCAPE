@@ -3,35 +3,19 @@ import { useLayoutEffect } from 'react';
 // How much of the profile text a tile shows. Level 0 is everything; each
 // level after that lets go of one more detail, least missed first, so a tile
 // gives up a line only when that line truly has no room.
-export const PROFILE_FIT_LEVELS = 11;
+export const PROFILE_FIT_LEVELS = 9;
 
-// A wide tile sets the name beside the rest of the text, unless stacking
-// keeps more of it. A tile a little wider than square stacks, unless side
-// by side keeps more.
-const WIDE = 2;
-const LANDSCAPE = 1.3;
-// A strip this low has no room for text beside the name.
-const LOW = 150;
-const arrangements = (aspect, height) => {
-  if (height <= LOW) return ['stack'];
-  if (aspect >= WIDE) return ['row', 'stack'];
-  return aspect >= LANDSCAPE ? ['stack', 'row'] : ['stack'];
-};
+// The card has two forms. A wide tile sets who the maker is beside what they
+// say; every other tile sets it above.
+const WIDE = 1.3;
+export const profileForm = (width, height) => width >= height * WIDE ? 'columns' : 'stack';
 
-// The arrangement and level that keep the most text in view. `fits(layout, level)` lays the tile out
-// that way and says whether everything shown stays inside it.
-export function chooseProfileFit(fits, aspect, height = Infinity) {
-  let best = null;
-  for (const layout of arrangements(aspect, height)) {
-    const limit = best ? best.level : PROFILE_FIT_LEVELS;
-    for (let level = 0; level < limit; level += 1) {
-      if (fits(layout, level)) {
-        best = { layout, level };
-        break;
-      }
-    }
-  }
-  return best || { layout: 'stack', level: PROFILE_FIT_LEVELS - 1 };
+// The level that keeps the most text in view. `fits(level)` lays the tile
+// out that way and says whether everything shown stays inside it.
+export function chooseProfileFit(fits) {
+  let level = 0;
+  while (level < PROFILE_FIT_LEVELS - 1 && !fits(level)) level += 1;
+  return level;
 }
 
 const overflows = copy => copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1;
@@ -56,7 +40,7 @@ function fitName(tile) {
   if (over() > 1.01) tile.dataset.nameBreak = '';
 }
 
-// Keeps the tile's data-flow and data-fit at what fits, again whenever the
+// Keeps the tile's data-form and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
 export function useProfileFit(ref, model, settings) {
@@ -66,14 +50,13 @@ export function useProfileFit(ref, model, settings) {
     const fit = () => {
       const copy = tile.querySelector('.visitor-copy');
       if (!copy) return;
-      const fits = (layout, level) => {
-        tile.dataset.flow = layout;
+      tile.dataset.form = profileForm(tile.clientWidth, tile.clientHeight);
+      const fits = level => {
         tile.dataset.fit = Array.from({ length: level }, (_, index) => index + 1).join(' ');
         fitName(tile);
         return !overflows(copy);
       };
-      const chosen = chooseProfileFit(fits, tile.clientWidth / Math.max(1, tile.clientHeight), tile.clientHeight);
-      fits(chosen.layout, chosen.level);
+      fits(chooseProfileFit(fits));
     };
     fit();
     const resize = new ResizeObserver(fit);

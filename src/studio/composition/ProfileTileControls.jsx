@@ -1,15 +1,6 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard, showsFounderMark } from './profileTileLayout.js';
 
-const VERTICAL = [
-  { value: 'top', label: 'Top' },
-  { value: 'center', label: 'Middle' },
-  { value: 'bottom', label: 'Bottom' },
-];
-const HORIZONTAL = [
-  { value: 'left', label: 'Left' },
-  { value: 'center', label: 'Centred' },
-];
 const FOUNDER_LOOKS = [
   { value: 'ink', label: 'Ink' },
   { value: 'plasma', label: 'Plasma' },
@@ -26,8 +17,8 @@ const LINES = [
   { key: 'title', label: 'Title' },
 ];
 
-// Where the text sits on the profile tile and which small lines show, and
-// for a founder what moves under the card. A slider drag is one undo step.
+// Which small lines the profile tile shows, and for a founder what moves
+// under the card. A slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
   const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...profileTileLayout(cell) };
@@ -50,8 +41,6 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
     {LINES.map(line => <label key={line.key} className="space-inspector-check">
       <input type="checkbox" checked={layout[line.key]} disabled={disabled}
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
-    {select('Text', 'alignY', VERTICAL)}
-    {select('Align', 'alignX', HORIZONTAL)}
     {founder && <>
       <label className="space-inspector-check">
         <input type="checkbox" checked={showsFounderMark(layout)} disabled={disabled}
