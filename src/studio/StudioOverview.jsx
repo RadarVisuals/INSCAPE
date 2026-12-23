@@ -324,6 +324,8 @@ export default function StudioOverview({
             profileAddress={profileAddress}
             resolution={resolution}
             initialSelectedIds={publishing.ids}
+            scapes={scapes}
+            snapshot={localSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
             onClose={() => setPublishing(null)}
