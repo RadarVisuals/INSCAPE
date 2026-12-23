@@ -76,8 +76,8 @@
 .text-windows[data-in-cell] .text-window:not([data-window-active])[data-window-chrome] > .studio__detached-window-titlebar { opacity: 0; pointer-events: none; }
 .text-window-bounds { position: absolute; inset: 0; z-index: 4; pointer-events: none; border: 1px solid var(--editor-accent); opacity: 0; zoom: var(--space-control-scale, 1); }
 .text-window[data-window-active] > .text-window-bounds { opacity: 1; }
-/* Behind the text while writing: in front, it covers the caret at the start of a line. */
-.text-window:has(.text-editor-content:focus) > .text-window-bounds { z-index: 0; }
+/* The caret at the start of a line stands exactly on the side of the box, so writing hides the sides. */
+.text-window:has(.text-editor-content:focus) > .text-window-bounds { border-inline-color: transparent; }
 /* Text owns this selection finish; the shared window keeps all resize hit areas. */
 .text-window > .studio__detached-window-resize::after { border-color: var(--editor-accent); border-radius: 50%; background: var(--workflow-panel); box-shadow: none; }
 .text-window > .studio__detached-window-resize:focus-visible::after { background: var(--editor-accent); outline: 2px solid var(--workflow-panel); outline-offset: 1px; }
