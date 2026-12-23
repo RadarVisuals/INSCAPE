@@ -38,7 +38,7 @@ function PageName({ model }) {
 }
 
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
-  emptyTabs = [], onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
+  emptyTabs = [], loading, onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
   const phone = useMediaQuery(PHONE_WIDTH);
   const header = useRef(null);
@@ -71,14 +71,14 @@ export default function VisitorHeader({ model, account, works, current = works ?
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
     accountStrip phone={phone} onStudio={ownerDestinations?.Studio}
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
+  const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
+    {...{ account, model, phone, onProfile }} />;
   return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">
     <div className="visitor-signature">
-      {phone && model?.address ? own && <PageName model={model} />
+      {phone && model?.address ? own ? <PageName model={model} /> : visited
         : <WorkspaceBrand trigger={trigger} current={own ? current : null}
           destinations={phone ? undefined : destinations} onPanel={onPanel} />}
-      {!own && model?.address && <ProfileStrip key={model.address} address={model.address}
-        {...{ account, model, phone, onProfile }} />}
     </div>
     {/* One room alone needs no tabs. */}
     {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">
@@ -88,6 +88,9 @@ export default function VisitorHeader({ model, account, works, current = works ?
         {label === current && <span aria-hidden="true" className="visitor-tab-line" />}
       </button>)}
     </nav> : null}
+    {/* After the tabs: a name of any length leaves them in their place. While
+        the profile loads its tabs are unknown, so the name waits for them. */}
+    {!phone && !loading && visited}
     </div>
     <div className="visitor-tools">
       <HeaderThemeButton />

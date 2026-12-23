@@ -1,45 +1,47 @@
-/* Studio windows (Publish, Settings, Activity, Backup) share the look of the
-   Studio overview: one quiet panel, a clear title, plain text and pill buttons.
+/* Studio windows (Publish, Settings, Activity, Backup) are a bar at the right,
+   beside your work, from the top of the window to the bottom. Its corners are
+   square, as those of the works are.
    The backup controls also stand alone on recovery pages, so they carry the
    same tokens. */
 .studio-window,
 .studio-backup {
   --studio-ink: var(--interface-ink);
-  --studio-muted: color-mix(in srgb, var(--interface-ink) 58%, transparent);
-  --studio-faint: color-mix(in srgb, var(--interface-ink) 40%, transparent);
+  --studio-muted: color-mix(in srgb, var(--interface-ink) 82%, transparent);
   --studio-line: color-mix(in srgb, var(--interface-ink) 14%, transparent);
   --studio-well: color-mix(in srgb, var(--interface-ink) 6%, transparent);
   --studio-control: 36px;
+  --studio-corner: 0;
 }
 
 .studio-window {
   position: fixed;
   z-index: 92;
-  left: 16px;
-  bottom: 16px;
+  inset: var(--workspace-navigation-top, 0px) 0 0 auto;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(var(--studio-window-width, 440px), calc(100vw - 32px));
-  max-height: calc(100dvh - max(16px, calc(var(--workspace-navigation-top, 8px) + 8px)) - 16px);
+  width: min(var(--studio-window-width, 440px), 100vw);
   overflow: hidden;
-  border: 1px solid var(--studio-line);
-  border-radius: 14px;
+  border: 0 solid var(--studio-line);
+  border-left-width: 1px;
   background: var(--interface-panel);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 35%);
   color: var(--studio-ink);
   font: 400 14px/1.5 'Visitor Google Sans', Arial, sans-serif;
   letter-spacing: normal;
   text-transform: none;
 }
-:root[data-interface-theme='light'] .studio-window { box-shadow: 0 24px 64px rgb(0 0 0 / 14%); }
+/* It slides in from its edge; in the editor also out again (see PanelPresence). */
+.public-utility-panel .studio-window { animation: studio-window-in 260ms cubic-bezier(.4, 0, .2, 1); }
+@keyframes studio-window-in { from { transform: translateX(100%); } }
+[data-panel-phase='entering'] > .studio-window.studio__motion-panel,
+[data-panel-phase='closing'] > .studio-window.studio__motion-panel { transform: translateX(100%); }
 
-/* Opened from the Studio overview, a window is a dialog in the middle. */
-:where(.public-utility-panel) .studio-window {
-  inset: 0;
-  margin: auto;
-  height: fit-content;
-  transform-origin: center;
+/* A short message (first steps, published) stays small, in a corner. */
+.studio-window[data-corner] {
+  inset: auto auto 16px 16px;
+  width: min(var(--studio-window-width, 440px), calc(100vw - 32px));
+  max-height: calc(100dvh - max(16px, calc(var(--workspace-navigation-top, 8px) + 8px)) - 16px);
+  border-width: 1px;
 }
 
 .studio-window-header {
@@ -67,7 +69,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: var(--studio-muted);
   cursor: pointer;
@@ -126,7 +128,7 @@
 .studio-window-row > :first-child { display: grid; gap: 1px; }
 .studio-window-row small { color: var(--studio-muted); font-size: 13px; }
 
-/* Buttons: pills, the main action in the accent. Also used outside windows. */
+/* Buttons, the main action in the accent. Outside windows they are pills. */
 .studio-window-button,
 .studio-window-primary {
   display: inline-flex;
@@ -137,7 +139,7 @@
   min-height: var(--studio-control, 36px);
   padding: 0 16px;
   border: 1px solid var(--studio-line);
-  border-radius: 999px;
+  border-radius: var(--studio-corner, 999px);
   background: transparent;
   color: var(--studio-ink);
   font: inherit;
@@ -183,7 +185,7 @@
   min-height: var(--studio-control);
   padding: 0 10px;
   border: 1px solid var(--studio-line);
-  border-radius: 8px;
+  border-radius: var(--studio-corner, 8px);
   background: var(--studio-well);
   color: var(--studio-ink);
   font: inherit;
@@ -198,7 +200,7 @@
   height: var(--studio-control);
   padding: 3px;
   border: 1px solid var(--studio-line);
-  border-radius: 8px;
+  border-radius: var(--studio-corner, 8px);
   background: transparent;
   cursor: pointer;
 }
@@ -231,18 +233,18 @@
 .studio-window .studio-window-switch:checked { background: var(--inscape-accent); }
 .studio-window .studio-window-switch:checked::after { transform: translateX(16px); }
 
-/* A choice of a few: the same pill group as the Studio overview filters. */
+/* A choice of a few: one group of buttons. */
 .studio-window-segments {
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--studio-line);
-  border-radius: 999px;
+  border-radius: var(--studio-corner, 999px);
 }
 .studio-window-segments button {
   min-height: 28px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--studio-corner, 999px);
   background: transparent;
   color: var(--studio-muted);
   font: inherit;
@@ -270,10 +272,11 @@
 
 @media (max-width: 520px), (pointer: coarse) {
   .studio-window, .studio-backup { --studio-control: 44px; }
-  .studio-window { left: 8px; bottom: 8px; width: calc(100vw - 16px); }
+  .studio-window[data-corner] { left: 8px; bottom: 8px; width: calc(100vw - 16px); }
   .studio-window-close { width: 44px; height: 44px; }
   .studio-window :is(input, select) { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .public-utility-panel .studio-window { animation: none; }
   .studio-window .studio-window-switch, .studio-window .studio-window-switch::after { transition: none; }
 }
