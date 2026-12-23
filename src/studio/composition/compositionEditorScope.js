@@ -204,7 +204,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     // Every scape once: the drafts on this device, then those only published.
     listScapes: () => [...rootStore.listCompositions(),
       ...published().scapes.filter(item => !isLocal(item.id)).map(({ id, name }) => ({ id, name }))],
-    getPublishedStatus: () => published().status,
+    // The same object until another publication arrives.
+    getPublished: published,
     restoreBackup: underlying.restoreBackup,
     createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
     switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,

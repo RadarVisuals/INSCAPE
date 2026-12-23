@@ -49,6 +49,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   const addImage = useCallback(id => contentActions.current?.addImage(id), []);
   const editingCellId = useSyncExternalStore(store?.subscribe || noSubscription, store?.getEditingCell || noEditingCell, noEditingCell);
   const slidePositions = useSyncExternalStore(store?.subscribe || noSubscription, store?.getSlidePositions || noSlides, noSlides);
+  // The publication can arrive after the editor opened; what shows its scapes then follows.
+  const published = store?.getPublished?.();
   const view = useSpaceView(), nativeCells = store?.getCells?.() || NO_CELLS, transforms = view?.transforms;
   const innerLines = visibleCompositionInnerLines(store?.getComposition?.()?.innerLines);
   const [linePreview, setLinePreview] = useState(null), generation = store?.getGeneration();
@@ -121,8 +123,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
-    store, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
-  [store, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
+    store, published, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, published, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

@@ -530,8 +530,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   [canvas, cells, imageModules, bento, transforms]);
   // The scapes on this page, as they are in Studio now.
   const placedIds = placedScapes(composition).join();
-  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress,
-    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, view.profileAddress, placedIds]);
+  const scapeSnapshot = useMemo(() => ({ profileAddress: view.profileAddress, loading: context.published.status === 'loading',
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, context.published, view.profileAddress, placedIds]);
   // A scape picked in the cell's Library is the pick; the picker is done.
   const pickedScape = imageCell && cells.find(cell => cell.id === imageCell)?.content;
   useEffect(() => { if (pickedScape) closeImage(); }, [pickedScape]);

@@ -268,10 +268,22 @@ test('the shelf can tell an empty publication from one that is loading or unread
   const { root } = fixture();
   let resolution;
   const scope = createCompositionEditorScope(root, { publication: () => resolution });
-  const statusOf = value => { resolution = value; return scope.getPublishedStatus(); };
+  const statusOf = value => { resolution = value; return scope.getPublished().status; };
   assert.equal(statusOf({ status: 'LOADING' }), 'loading');
   assert.equal(statusOf({ status: 'INVALID' }), 'failed');
   assert.equal(statusOf({ status: 'UNAVAILABLE', address: profile }), 'ready');
+});
+
+test('a scape that is only published shows once the publication arrives', () => {
+  const { root, resolution, night } = otherDevice();
+  let arrived = { status: 'LOADING' };
+  const scope = createCompositionEditorScope(root, { publication: () => arrived });
+  const before = scope.getPublished();
+  assert.equal(scope.getPublished(), before, 'nothing to draw again while nothing arrived');
+  assert.equal(scope.readComposition(night), null);
+  arrived = resolution;
+  assert.notEqual(scope.getPublished(), before);
+  assert.equal(scope.readComposition(night).name, 'Night');
 });
 
 test('View as visitor shows placed scapes as they are on this device', async () => {
