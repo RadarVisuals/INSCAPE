@@ -100,7 +100,9 @@ it: a phone is for showing, the computer is for making.
 **Studio** (owner only) — where the maker works. It has a Start page with one
 card for each room: Profile page, Scapes, Writing and Library. Studio opens on
 Start until the Profile page is published, and after that on the room of the
-last visit. Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
+last visit. Whoever starts a new scape from a plain grid is asked whether it is
+for the Profile page or a separate scape, because the two look alike.
+Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames

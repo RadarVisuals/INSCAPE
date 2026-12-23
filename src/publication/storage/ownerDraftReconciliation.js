@@ -2,7 +2,8 @@ import { normalizeProfileAddress } from '../../library/config.js';
 import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
 import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
 import { compositionDocument, publishedCompositions } from '../domain/publishedCompositions.js';
-import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
+import { compositionSaveError } from '../../studio/editor/compositionActions.js';
+import { createCompositionCollection, appendComposition, LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
 
 export { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
 
@@ -54,6 +55,18 @@ export function readPublishedScapes(resolution, profileAddress) {
 export function openStudioSpace(store, id, resolution) {
   if (store.listCompositions().some(item => item.id === id)) return store.switchComposition(id);
   return store.switchComposition(id, { recovered: missingScapes(store, id, resolution) });
+}
+
+// The id of the maker's Profile page, made here only when there is none yet.
+// While the publication is unknown a new one could later replace a published page.
+export function ensureProfilePage(store, resolution) {
+  if (store.listCompositions().some(item => item.id === LANDING_ID)) return LANDING_ID;
+  const { status, scapes } = readPublishedScapes(resolution, store.getProfileAddress());
+  if (scapes.some(scape => scape.id === LANDING_ID)) return LANDING_ID;
+  if (status !== 'ready') throw new Error('Inscape could not check yet whether you already have a Profile page. Try again in a moment.');
+  const id = store.createLanding();
+  if (!id) throw compositionSaveError(store);
+  return id;
 }
 
 // Brings a published scape onto this device beside the open one, which stays

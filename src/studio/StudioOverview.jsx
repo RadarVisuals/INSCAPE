@@ -17,6 +17,7 @@ import {
   defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
+import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -260,6 +261,7 @@ export default function StudioOverview({
             creating
             defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
             onCancel={closeDialog}
+            onProfilePage={() => openEditor(ensureProfilePage(store, resolution))}
             onSave={({ name, start }) => {
               const id = store.createComposition(name, { start });
               if (!id) throw compositionSaveError(store);

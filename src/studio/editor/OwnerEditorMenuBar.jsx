@@ -4,7 +4,7 @@ import { workspaceMenu, workspaceMenuCommands } from '../../app/menus/workspaceM
 import { changeInterfaceMode, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import useUpAppBrowser from '../../wallet/useUpAppBrowser.js';
 import { withCtrl, withCtrlShift } from './editorActions.js';
-import CompositionStartTemplate from '../../ui/CompositionStartTemplate.jsx';
+import CompositionStartTemplate, { isForProfilePage } from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
@@ -46,7 +46,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     return () => { observer.disconnect(); setNavigationTop(0); host?.style.removeProperty('--workspace-navigation-top'); };
   }, [hidden, preserveHeaderSpace, hostRef, setNavigationTop]);
   const [form, setForm] = useState(null), [name, setName] = useState('');
-  const [start, setStart] = useState('empty');
+  const [start, setStart] = useState('empty'), [place, setPlace] = useState(null);
   const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
   // One way back, to where the maker came from. For a scape opened in Studio that
@@ -55,6 +55,9 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const back = fromStudio && onManageCompositions && activeId !== LANDING_ID
     ? { label: 'All scapes', open: onManageCompositions }
     : { label: fromStudio ? 'Studio' : returnLabel, open: onReturnToWorks };
+  // On the Profile page itself a new grid can only be a scape.
+  const asksPlace = activeId !== LANDING_ID;
+  const forProfilePage = asksPlace && isForProfilePage(start, place);
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   const reason = historyBlocked || (busy ? 'The preview is opening.' : camera.locked ? 'Close the work you are viewing first.' : undefined);
@@ -67,7 +70,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const startForm = (kind, source = trigger.current) => {
     formTrigger.current = source;
     setName('Scape ' + (items.length + 1));
-    setStart('empty'); setForm(kind);
+    setStart('empty'); setPlace(null); setForm(kind);
   };
   const command = (id, label, run, state = {}) => ({ id, label, run, ...state });
   const check = (id, label, selected, run, state = {}) => command(id, label, run, { checkable: true, selected, ...state });
@@ -154,11 +157,12 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       {form === 'new' && <form role="dialog" aria-label="New scape" className="editor-menu-form"
         onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeForm(); } }}
         onSubmit={event => { event.preventDefault(); if (perform(() => {
-          documentNavigation.create(name.trim(), start);
+          if (forProfilePage) documentNavigation.openProfilePage();
+          else documentNavigation.create(name.trim(), start);
         })) closeForm(); }}>
-        <CompositionStartTemplate value={start} onChange={setStart} />
-        <label>Name<input ref={input} value={name} maxLength={64} required onChange={event => setName(event.target.value)} /></label>
-        <div><button type="submit">Create scape</button><button type="button" onClick={closeForm}>Cancel</button></div>
+        <CompositionStartTemplate value={start} onChange={setStart} place={place} onPlace={asksPlace ? setPlace : undefined} />
+        <label>Name<input ref={input} value={name} maxLength={64} required disabled={forProfilePage} onChange={event => setName(event.target.value)} /></label>
+        <div><button type="submit">{forProfilePage ? 'Open Profile page' : 'Create scape'}</button><button type="button" onClick={closeForm}>Cancel</button></div>
       </form>}
       {error && <p className="editor-menu-error" role="alert">{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
     </div>}
