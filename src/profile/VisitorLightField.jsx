@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const columns = 49, rows = 33;
 const assets = '/assets/visitor/';
@@ -137,12 +137,27 @@ function readFieldSettings(canvas, sample) {
     shade: colour('shade', number('shade-strength', 1)) };
 }
 
+// The light goes on from page to page: the next field takes over its clock, and
+// what the first one loaded.
+let ingredients = null, clock = 0, last, shown = false;
+const loadIngredients = () => {
+  const tile = new Image();
+  tile.src = assets + 'output-dither.png';
+  ingredients ||= Promise.all([fetch(assets+'field-tones.bin').then(response => {
+    if (!response.ok) throw Error('Field unavailable');
+    return response.arrayBuffer();
+  }), tile.decode()]).then(([buffer]) => ({ tones: new Uint16Array(buffer), tile }))
+    .catch(error => { ingredients = null; throw error; });
+  return ingredients;
+};
+
 // Only the background needs this context. Its static FigCraft image stays
 // available during loading, on context loss, and on devices without WebGL.
 export default function VisitorLightField({ paused = false, onSettled }) {
   const ref = useRef(null), refresh = useRef(null), pausedRef = useRef(paused);
   useEffect(() => { pausedRef.current = paused; refresh.current?.(); }, [paused]);
-  useEffect(() => {
+  // Before the first paint, so that a page change never catches an empty field.
+  useLayoutEffect(() => {
     const canvas = ref.current, abort = new AbortController();
     const swatch = document.createElement('canvas');
     swatch.width = swatch.height = 1;
@@ -150,9 +165,7 @@ export default function VisitorLightField({ paused = false, onSettled }) {
     if (!sample) { onSettled?.(true); return; }
     sample.globalCompositeOperation = 'copy';
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    const tile = new Image();
-    tile.src = assets + 'output-dither.png';
-    let tones, field, context, timer, last, seconds = 0;
+    let tones, tile, field, context, timer;
     let settled = false;
     function settle() {
       if (settled || abort.signal.aborted) return;
@@ -177,10 +190,11 @@ export default function VisitorLightField({ paused = false, onSettled }) {
       if (canvas.height !== height) canvas.height = height;
       const now = performance.now();
       const animating = !motion.matches && settings.speed > 0 && settings.travel > 0;
-      if (last !== undefined && animating) seconds += (now-last)/1000 * settings.speed;
+      if (last !== undefined && animating) clock += (now-last)/1000 * settings.speed;
       last = now;
-      field.draw(width, height, seconds);
-      canvas.dataset.ready = 'true';
+      field.draw(width, height, clock);
+      canvas.dataset.ready ||= shown ? 'at-once' : 'true';
+      shown = true;
       settle();
       if (animating) timer = setTimeout(paint, 1000/24);
     }
@@ -212,15 +226,13 @@ export default function VisitorLightField({ paused = false, onSettled }) {
     const paletteAttributes = { attributes: true, attributeFilter: ['data-interface-theme', 'data-palette', 'class', 'style'] };
     palette.observe(document.documentElement, paletteAttributes);
     palette.observe(canvas.parentElement, paletteAttributes);
-    Promise.all([fetch(assets+'field-tones.bin', { signal:abort.signal }).then(response => {
-      if (!response.ok) throw Error('Field unavailable');
-      return response.arrayBuffer();
-    }), tile.decode()]).then(([buffer]) => {
-      tones = new Uint16Array(buffer);
+    loadIngredients().then(loaded => {
+      ({ tones, tile } = loaded);
       if (tones.length === columns*rows*4) start(); else settle();
     }).catch(settle);
     return () => {
       refresh.current = null;
+      last = undefined;
       abort.abort(); clearTimeout(deadline); observer.disconnect(); palette.disconnect(); clearTimeout(timer);
       field?.release();
       context?.getExtension('WEBGL_lose_context')?.loseContext();
