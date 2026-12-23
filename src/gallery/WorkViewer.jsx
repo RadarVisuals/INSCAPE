@@ -134,7 +134,7 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
   // In a window of its own the work has the keyboard; in the Gallery the page keeps it.
   const windowed = Boolean(back);
   useEffect(() => {
-    if (windowed) viewport()?.focus({ preventScroll: true, focusVisible: false });
+    if (windowed) viewport()?.focus({ preventScroll: true });
   }, [windowed, viewport]);
   useEffect(() => {
     const retained = new Set(items.map(cameraMemoryKey));

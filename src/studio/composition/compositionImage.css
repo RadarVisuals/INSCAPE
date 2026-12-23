@@ -18,7 +18,7 @@
   animation: composition-artwork-wake-button 260ms ease both;
 }
 .composition-artwork-expand svg { width: 15px; height: 15px; }
-.composition-artwork-expand:hover, .composition-artwork-expand:focus-visible { opacity: 1; border-color: rgb(255 255 255 / .6); outline: none; }
+.composition-artwork-expand:hover, .composition-artwork-expand:focus-visible { opacity: 1; border-color: rgb(255 255 255 / .6); }
 @keyframes composition-artwork-wake-button { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .composition-image[data-live]::after, .composition-artwork-expand { animation: none; }

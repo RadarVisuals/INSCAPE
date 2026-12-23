@@ -21,7 +21,7 @@
 }
 .studio-activity .studio-activity-search input { flex: 1; padding-left: 0; border: 0; background: transparent; }
 .studio-activity .studio-activity-search input:focus-visible { outline: none; }
-.studio-activity-search:focus-within { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+.studio-activity-search:focus-within { outline: 1px solid var(--inscape-accent); outline-offset: 2px; }
 
 .studio-activity-body { gap: 0; padding-top: 4px; }
 .studio-activity-feedback:empty { display: none; }

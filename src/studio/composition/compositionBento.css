@@ -29,7 +29,7 @@
 .composition-bento-field { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; box-sizing: border-box; padding-left: 8px; border: 1px solid var(--tactile-control-edge); border-radius: var(--tactile-radius-control); background: var(--tactile-well); }
 .composition-bento-field > span { flex: none; color: var(--tactile-muted); font-size: 10px; }
 .composition-bento-field input[type="number"] { flex: 1; box-sizing: border-box; width: 0; min-width: 0; min-height: calc(var(--tool-control-height) - 2px); padding: 4px 4px 4px 0; border: 0; border-radius: inherit; background: transparent; color: var(--tactile-ink); font: inherit; font-variant-numeric: tabular-nums; box-shadow: none; }
-.composition-bento-field:focus-within { outline: 2px solid var(--tactile-accent); outline-offset: 1px; }
+.composition-bento-field:focus-within { outline: 1px solid var(--tactile-accent); outline-offset: 1px; }
 .composition-bento-field input:focus-visible { outline: none; }
 .composition-bento-field:has(input:disabled) { opacity: .5; }
 .composition-bento-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }

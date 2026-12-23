@@ -23,9 +23,9 @@
 .composition-overview .composition-overview-card-view { display: none; }
 .composition-overview-card-information { max-width: 36ch; max-height: 40%; overflow: auto; }
 .composition-overview-card-information p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) :is(.composition-overview-card-actions button, .composition-overview-card-information) { pointer-events: auto; }
-.composition-overview-card:is([data-revealed], :has(:focus-visible)) .composition-overview-card-open::before { opacity: 1; }
+.composition-overview-card:is([data-revealed], :root[data-keyboard-focus] :has(:focus-visible)) .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
+.composition-overview-card:is([data-revealed], :root[data-keyboard-focus] :has(:focus-visible)) :is(.composition-overview-card-actions button, .composition-overview-card-information) { pointer-events: auto; }
+.composition-overview-card:is([data-revealed], :root[data-keyboard-focus] :has(:focus-visible)) .composition-overview-card-open::before { opacity: 1; }
 @media (hover: hover) {
   .composition-overview-card:hover .composition-overview-card-reveal { opacity: 1; transform: none; filter: none; }
   .composition-overview-card:hover :is(.composition-overview-card-actions button, .composition-overview-card-information) { pointer-events: auto; }

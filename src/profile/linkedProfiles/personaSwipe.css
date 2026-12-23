@@ -3,7 +3,7 @@
 /* A swipe with the mouse must not select the card's text or lift its images. */
 .persona-swipe :is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
 .persona-swipe img { -webkit-user-drag: none; }
-.persona-swipe:focus-visible { box-shadow: inset 0 0 0 2px var(--ink, currentColor); }
+.persona-swipe:focus-visible { outline: 2px solid var(--ink, currentColor); outline-offset: -2px; }
 .persona-swipe-card {
   position: absolute; inset: 0;
   translate: var(--persona-shift, 0) 0; opacity: var(--persona-fade, 1);

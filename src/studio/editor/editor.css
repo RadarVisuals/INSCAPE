@@ -35,7 +35,6 @@
   outline: 1px solid currentColor;
   outline-offset: -2px;
 }
-.studio :is(button, input, select):focus:not(:focus-visible) { outline: 0; }
 
 .studio__motion-panel {
   opacity: 1;

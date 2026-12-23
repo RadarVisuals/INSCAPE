@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { focusQuietly } from '../../app/focus/quietFocus.js';
 import { WorkspaceBrand } from '../../app/menus/WorkspaceHeader.jsx';
 import { workspaceMenu, workspaceMenuCommands } from '../../app/menus/workspaceMenu.js';
 import { changeInterfaceMode, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
@@ -53,7 +52,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const documentName = items.find(item => item.id === activeId)?.name || 'Untitled';
   const blocked = Boolean(busy || historyBlocked || camera.locked);
   const reason = historyBlocked || (busy ? 'The preview is opening.' : camera.locked ? 'Close the work you are viewing first.' : undefined);
-  useLayoutEffect(() => { if (focusOnMount) focusQuietly(trigger.current); }, [focusOnMount]);
+  useLayoutEffect(() => { if (focusOnMount) trigger.current?.focus({ preventScroll: true }); }, [focusOnMount]);
   useLayoutEffect(() => { if (form) { input.current?.focus(); input.current?.select?.(); } }, [form]);
   useLayoutEffect(() => { setForm(null); setError(''); }, [hidden, activeId]);
   const formTrigger = useRef(null);

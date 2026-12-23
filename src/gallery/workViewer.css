@@ -65,6 +65,7 @@
   /* Drag and pinch are the viewer's own (useCanvasViewport). */
   touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.composition-explorer-viewport:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
 .composition-explorer-viewport:has([data-living]) { cursor: default; }
 /* The whole viewer is one surface to drag; nothing inside a scape takes the
@@ -121,7 +122,7 @@
 @media (hover: hover) {
   .work-controls > *, .work-caption { opacity: .78; transition: opacity .3s ease, color 260ms; }
   .gallery-step { opacity: 0; transition: opacity .3s ease; }
-  .composition-explorer-stage:is([data-pointer-active], :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
+  .composition-explorer-stage:is([data-pointer-active], :root[data-keyboard-focus] :has(:focus-visible)) :is(.work-controls > *, .work-caption, .gallery-step),
   .work-controls:hover > *, .work-caption:hover, .gallery-step:hover { opacity: 1; transition-duration: .15s; }
 }
 @media (hover: none) { .gallery-step { display: none; } }

@@ -21,7 +21,7 @@
 .text-module-content > .text-document:not(.text-document--compact), .text-module-content .text-editor-page:not(.text-document--compact) { padding-bottom: var(--text-viewport-bottom-padding, var(--text-automatic-padding)); }
 .text-module-scroll, .text-windows :is(.text-settings, textarea) { scrollbar-width: none; }
 :is(.text-module-scroll, .text-windows :is(.text-settings, textarea))::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.text-module-scroll:focus-visible { outline: 1px solid var(--workflow-border); outline-offset: -1px; }
+.text-module-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .text-module-body :is(button, input, select, textarea) { font: var(--workflow-type-control); color: inherit; background: var(--workflow-panel); border: 1px solid var(--workflow-border); border-radius: 0; min-height: 30px; padding: 5px 8px; max-width: 100%; }
 .text-windows button { cursor: pointer; }
 .text-windows button:disabled { opacity: .5; cursor: default; }

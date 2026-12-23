@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { clampMenuPosition } from './contextMenuModel.js';
+import { usesKeyboardFocus } from '../focus/keyboardFocus.js';
 
 const PANEL_WIDTH = 224;
 const ROW_HEIGHT = 43;
@@ -24,7 +25,8 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
       const row = ref.current.querySelector(':scope > button')?.getBoundingClientRect();
       if (editor && row) setMetrics({ width: rect.width, rowHeight: row.height + (parseFloat(getComputedStyle(ref.current).rowGap) || 0), inset: row.top - rect.top });
     }
-    const buttons = ref.current?.querySelectorAll('button:not(:disabled)');
+    // Opened with the mouse, the menu itself takes the focus and no row is lit.
+    const buttons = usesKeyboardFocus() || focusLast ? ref.current?.querySelectorAll('button:not(:disabled)') : null;
     (buttons?.[focusLast ? buttons.length - 1 : 0] || ref.current)?.focus();
   }, [anchor, focusLast, editor]);
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function DesktopMenu({ anchor, commands, label, onCommand, onClos
     event.preventDefault(); const buttons = [...(panel || ref.current).querySelectorAll(':scope > button:not(:disabled)')];
     if (event.key === 'Home' || event.key === 'End') { buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus(); return; }
     const offset = event.key === 'ArrowDown' ? 1 : -1; const index = buttons.indexOf(document.activeElement);
-    buttons[(index + offset + buttons.length) % buttons.length]?.focus();
+    buttons[index < 0 && offset < 0 ? buttons.length - 1 : (index + offset + buttons.length) % buttons.length]?.focus();
   };
   const submenuFor = (command) => getSubmenuCommands?.(command.id)?.filter((entry) => !['menu-root', 'menu-appearance'].includes(entry.id)) || [];
   const openSubmenu = (depth, command, immediate = false) => {
