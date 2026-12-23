@@ -46,9 +46,23 @@ bars, menus, panels, dialogs and the viewer, beneath their words. A tile has onl
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
-claim someone else's profile. On a visitor's page, the profile card then
-swipes (or the dots below it switch) to the card of the other persona,
-in place; a small arrow on that card goes to that persona's page.
+claim someone else's profile. The header names only the profile on show. The
+profile card shows the others as small pictures, three at most;
+the rest are on its back. A press on one, or a swipe over the card, goes to
+that profile as a whole: the card stays and takes the shape
+of the other card, while the works slide away as tiles and the other
+profile's works slide in.
+Studio's Preview does the same without leaving Preview. It shows the maker's own
+draft, and the other profile as it is published.
+The profile card arranges itself, in one of two forms: who the maker is above
+what they say, or beside it on a wide tile. Both stand on the card's bottom
+line. It picks its own text sizes, in fixed steps by the size of its tile, and lets go of the least important line where the words do not fit. On a
+phone it is always a square. Every card may have one quiet movement: slow
+contour lines in one colour, from the profile picture or chosen by the maker.
+A founder's card can have a moving background of its own instead, and carries
+a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
+Studio always lays the card out at the size the page gives it in the maker's own
+window, so the editor and the page show the same card.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.

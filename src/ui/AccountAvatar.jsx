@@ -1,6 +1,6 @@
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import ProfileAvatar from '../profile/ProfileAvatar.jsx';
-import { inscapeAvatarUrl } from '../profile/ProfileCardContent.jsx';
+import { inscapeAvatarUrl } from '../profile/profilePicture.js';
 
 export default function AccountAvatar({ account, model, children }) {
   const identity = useProfileIdentity(account?.address);

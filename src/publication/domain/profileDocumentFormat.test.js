@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { emptyBrand } from '../../profile/identity/domain/profileBrand.js';
 import { createStudioComposition, currentStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
@@ -24,13 +25,14 @@ import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTil
 
 function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
+  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' } };
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
   const bento = createStudioComposition('grid');
   bento.links = [{ id: 'link:story', kind: 'source', source: { profileAddress, compositionId: 'composition:story', moduleId: 'text:story' }, destination: null }];
   bento.cells[0].content = 'link:story';
   bento.cells[1].tile = 'profile';
-  bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, logo: 'corner', nameSize: 140 };
+  bento.cells[1].profileLayout = { ...DEFAULT_PROFILE_TILE_LAYOUT, title: false, founderTempo: 75 };
   bento.cells[0].tile = 'elsewhere';
   Object.assign(bento, { font: 'cormorant', backgroundColor: '#112233', bentoColor: '#445566', texture: { kind: 'concrete', strength: 0.3 } });
   bento.cells[2].href = 'https://shop.example/prints';
@@ -62,7 +64,9 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.equal(file.profile.cachedIdentity.address, undefined, 'the address is stored once');
   assert.equal(file.assets.length, 1, 'two images of one NFT share one asset entry');
   assert.equal(JSON.stringify(file).match(/"tile":"profile"/gu)?.length, 1, 'the profile card cell is kept');
-  assert.equal(JSON.stringify(file).match(/"logo":"corner","logoSize":100,"nameSize":140/gu)?.length, 1, 'the profile tile layout is kept');
+  const layouts = file.compositions.flatMap(item => item.layers).map(layer => layer.cell?.profileLayout).filter(Boolean);
+  assert.deepEqual(layouts, [{ ...DEFAULT_PROFILE_TILE_LAYOUT, title: false, founderTempo: 75 }], 'the profile tile layout is kept');
+  assert.deepEqual(file.identityPresentation.brand.card, { look: 'contours', colour: '#7a2cff' }, 'the look of the card is kept');
   assert.equal(JSON.stringify(file).match(/"tile":"elsewhere"/gu)?.length, 1, 'the Elsewhere cell is kept');
   assert.deepEqual(Object.keys(file.assets[0]).sort(), ['attributes', 'collectionName', 'contract', 'creators', 'description', 'id', 'name', 'standard', 'tokenId']);
   const main = file.compositions.find(item => item.id === 'composition:main');
