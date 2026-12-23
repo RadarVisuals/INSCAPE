@@ -605,7 +605,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           const inset = { left: left - cover.left, top: top - cover.top };
           const scape = cellScape(composition, cell);
           return <Fragment key={cell.id}>
-            {cell.tile && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+            {cell.tile && <div className="composition-bento-profile-card" data-cell-id={cell.id} style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               {/* Laid out at the tile's own size and scaled to the zoom, so zooming
                   never changes what the tile shows. */}
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
