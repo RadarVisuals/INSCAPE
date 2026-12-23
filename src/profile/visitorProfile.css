@@ -95,7 +95,8 @@
 }
 /* Fixed distances: the tabs stand still while the window changes size. Only on
    the narrowest screens above a phone is everything one step closer. */
-.visitor-navigation { display: flex; align-items: center; gap: 40px; min-width: 0; }
+.visitor-navigation { display: flex; align-items: center; gap: 24px; min-width: 0; }
+@media (min-width: 701px) { .visitor-signature { flex: 0 0 204px; } }
 .visitor-navigation .visitor-tabs { flex: none; overflow-x: auto; scrollbar-width: none; }
 .visitor-navigation .visitor-tabs > button { flex: none; }
 @media (max-width: 700px) {
@@ -111,7 +112,6 @@
 .visitor-menu { position: relative; }
 .visitor-menu > button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .visitor-signature, .visitor-breadcrumb, .visitor-tools { display: flex; align-items: center; min-width: 0; }
-.visitor-navigation .strip-name { max-width: 190px; }
 .visitor-breadcrumb { gap: 6px; min-height: 32px; font-weight: 400; }
 .visitor-breadcrumb > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .visitor-avatar, .visitor-account-avatar { display: grid; place-items: center; flex: none; width: 23px; height: 23px; border-radius: 50%; overflow: hidden; background: var(--spread-panel, var(--interface-panel)); }
@@ -231,8 +231,6 @@
   .visitor-tools { gap: 8px; }
 }
 @media (max-width: 800px) {
-  .visitor-navigation { gap: 20px; }
-  .visitor-navigation .strip-name { max-width: 128px; }
   .visitor-tabs { gap: 14px; }
 }
 @media (max-width: 700px) {

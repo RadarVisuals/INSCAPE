@@ -181,8 +181,9 @@ function App() {
       >
       </div>
       {opening && <div className="destination-opening">
-        <header className="workspace-header"><WorkspaceBrand current={surface}
-          destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />
+        {/* Another maker's page never opens with Inscape's name. */}
+        <header className="workspace-header">{(destination.kind !== 'public' || ownViewedProfile) && <WorkspaceBrand current={surface}
+          destinations={phone ? undefined : ownerDestinations} trigger={openingMenu} />}
           <span role="status">Opening {surface}…</span></header>
       </div>}
       <div

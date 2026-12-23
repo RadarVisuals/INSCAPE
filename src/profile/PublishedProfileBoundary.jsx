@@ -9,6 +9,7 @@ import { LinkedProfilesProvider } from './linkedProfiles/LinkedProfiles.jsx';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
 import './publishedProfileStatus.css';
 import '../studio/editor/workflowTactile.css';
+import MadeWithInscape from './MadeWithInscape.jsx';
 import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
 import FirstSteps from './firstSteps/FirstSteps.jsx';
@@ -89,7 +90,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
   const unpublished = state?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE && !entry?.target;
   return <div className={unpublished ? 'visitor-publication' : 'published-status-page'}>
     <PublicWorkspaceHeader model={model} account={account} current={current}
-      emptyTabs={['Gallery', 'Writing']} loading={state?.status === PUBLISHED_PROFILE_STATUS.LOADING} {...header} />
+      emptyTabs={['Gallery', 'Writing']} {...header} />
     {unpublished ? <Suspense fallback={<p role="status">Opening {current}.</p>}>
       {current !== 'Profile' && <StartupDestinationReady />}
       {current === 'Profile' && <>
@@ -103,16 +104,17 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
         onCreate={own ? header.ownerDestinations?.StudioWriting : undefined} />}
     </Suspense> : <PublishedStatusSurface state={state} own={own} onRetry={onRetry}
       onReviewReplacement={onReviewReplacement} />}
+    {unpublished && current === 'Profile' && <MadeWithInscape address={address} />}
   </div>;
 }
 
 // The browser tab names the profile that is open.
-function useProfileTabTitle(address) {
+function useProfileTabTitle(address, displayName) {
   const identity = useProfileIdentity(address);
-  const name = address ? identity?.name || shortProfileAddress(address) : null;
+  const name = address ? displayName || identity?.name || shortProfileAddress(address) : null;
   useEffect(() => {
     if (!name) return undefined;
-    document.title = `${name} — Inscape`;
+    document.title = name;
     return () => { document.title = 'Inscape'; };
   }, [name]);
 }
@@ -123,8 +125,8 @@ export default function PublishedProfileBoundary({
   onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
 }) {
-  useProfileTabTitle(address);
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
+  useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;
   const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;

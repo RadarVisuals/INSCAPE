@@ -1,0 +1,14 @@
+/* On a wide screen it stands in the margin under the page, so nothing scrolls for it. */
+.made-with-inscape {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 5px;
+  width: max-content; height: 32px; margin: -32px 16px 0 auto;
+  font: 400 13px/1 var(--font-interface); color: var(--spread-body); text-decoration: none;
+}
+.made-with-inscape .inscape-wordmark { position: relative; top: -1px; font-size: 16px; }
+.made-with-inscape:is(:hover, :focus-visible) { color: var(--spread-active); }
+.made-with-inscape:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* A line under an empty page stands below the fold; the signature stays above it. */
+@media (min-width: 701px) { .visitor-notice + .made-with-inscape { margin-top: -53px; } }
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .made-with-inscape { height: 44px; margin: 0 auto; }
+}
