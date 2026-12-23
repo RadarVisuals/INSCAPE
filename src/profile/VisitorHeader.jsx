@@ -37,6 +37,27 @@ function PageName({ model }) {
   return <span className="visitor-page-name" title={name}>{name}</span>;
 }
 
+// The name appears once it is known, not first as an address. On a slow
+// network the address stands in after a moment. The wait is counted per profile,
+// because the header mounts again when the page replaces its opening screen.
+const NAME_WAIT = 2000;
+const waitingSince = new Map();
+function useNameKnown(model) {
+  const address = model?.address;
+  const identity = useProfileIdentity(address);
+  const known = Boolean(model?.brand?.displayName) || !['IDLE', 'LOADING'].includes(identity?.status);
+  const [lateFor, setLateFor] = useState(null);
+  useLayoutEffect(() => {
+    if (known) { waitingSince.delete(address); return undefined; }
+    if (!waitingSince.has(address)) waitingSince.set(address, Date.now());
+    const left = waitingSince.get(address) + NAME_WAIT - Date.now();
+    if (left <= 0) { setLateFor(address); return undefined; }
+    const timer = setTimeout(() => setLateFor(address), left);
+    return () => clearTimeout(timer);
+  }, [address, known]);
+  return known || lateFor === address;
+}
+
 export default function VisitorHeader({ model, account, works, current = works ? 'Gallery' : 'Profile',
   emptyTabs = [], onProfile, onWorks, onWriting, ownerDestinations, onPanel, onDisconnect, onConnect }) {
   const trigger = useRef(null);
@@ -73,9 +94,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
     {...{ account, model, phone, onProfile }} />;
-  // The name appears once it is known, not first as an address.
-  const identity = useProfileIdentity(own ? null : model?.address);
-  const named = Boolean(model?.brand?.displayName) || !['IDLE', 'LOADING'].includes(identity?.status);
+  const named = useNameKnown(own ? null : model);
   return <header ref={header} className="workspace-header visitor-header">
     <div className="visitor-navigation">
     {/* Whose page it is comes first: the visited maker, or Inscape in the
