@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link2, X } from 'lucide-react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
@@ -61,7 +62,9 @@ function useCardTurn(card) {
     const away = swing(0, 90, { easing: 'cubic-bezier(.5, 0, .9, .6)' });
     const finished = moves => Promise.all(moves.map(move => move.finished));
     finished(away).then(() => {
-      flip();
+      // Drawn at once, on its edge: a later drawing would show the side from
+      // before for a moment, already swinging on.
+      flushSync(flip);
       const on = swing(-90, 0, { duration: 320, easing: 'cubic-bezier(.1, .5, .3, 1)' });
       away.forEach(move => move.cancel());
       return finished(on).then(() => on.forEach(move => move.cancel()));

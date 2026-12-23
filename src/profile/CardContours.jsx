@@ -10,8 +10,8 @@ out vec2 place;
 void main() { place = corner * .5 + .5; gl_Position = vec4(corner, 0., 1.); }`;
 
 // The height lines of a slowly changing landscape, on nothing: the card's own
-// cell stays visible between them. They fade out toward the words, wherever
-// those sit on the card.
+// cell stays visible between them. They fade out toward the foot, where the
+// words of both sides sit, so turning the card over changes nothing in them.
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 place;
@@ -19,17 +19,11 @@ out vec4 paint;
 uniform float time;
 uniform vec2 size;
 uniform vec3 colour;
-uniform vec4 words;
-uniform vec4 mark;
+uniform float top;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6. - 15.) + 10.);
   return mix(mix(hash(i), hash(i + vec2(1., 0.)), u.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), u.x), u.y);
-}
-// Faint on a box, and full from a certain distance beside it.
-float beside(vec4 box, vec2 pixel, float reach) {
-  vec2 away = max(max(box.xy - pixel, pixel - box.zw), 0.);
-  return mix(.1, 1., smoothstep(0., reach, length(away) / min(size.x, size.y)));
 }
 void main() {
   vec2 p = place * size / min(size.x, size.y) * 1.15 + vec2(time * .012, -time * .008);
@@ -39,8 +33,7 @@ void main() {
   float line = 1. - smoothstep(.5, 1.5, away);
   // Every fifth line is stronger, as on a map.
   float strong = step(mod(floor(level + .5), 5.), .5);
-  vec2 pixel = place * size;
-  float shown = min(beside(words, pixel, .3), beside(mark, pixel, .1));
+  float shown = mix(.1, top, smoothstep(.35, 1., place.y));
   float alpha = line * (.42 + .5 * strong) * shown;
   paint = vec4(colour * alpha, alpha);
 }`;
@@ -56,25 +49,9 @@ function compile(gl, type, source) {
   return shader;
 }
 
-const WORDS = '.visitor-name, .visitor-copy > *, .visitor-card-back > *';
-const NOWHERE = [-1e5, -1e5, -1e5, -1e5];
-const MARK = '.inscape-founder';
-
-// Where parts of the card lie together, in pixels from the canvas's bottom
-// left: left, bottom, right, top. Off the canvas when there are none.
-function placeOn(canvas, selector) {
-  const area = canvas.getBoundingClientRect();
-  const parts = canvas.closest('.composition-profile-card')?.querySelectorAll(selector) || [];
-  const boxes = [...parts].map(part => part.getBoundingClientRect()).filter(box => box.width && box.height);
-  if (!boxes.length || !area.width) return NOWHERE;
-  const unit = canvas.width / area.width;
-  return [
-    (Math.min(...boxes.map(box => box.left)) - area.left) * unit,
-    (area.bottom - Math.max(...boxes.map(box => box.bottom))) * unit,
-    (Math.max(...boxes.map(box => box.right)) - area.left) * unit,
-    (area.bottom - Math.min(...boxes.map(box => box.top))) * unit,
-  ];
-}
+// How strong the lines are at the top. On a low card the words reach up
+// there, so the lines stay quieter.
+const topStrength = height => Math.min(1, Math.max(.4, height / 600));
 
 // Draws the lines into canvas while it is in view, until stopped. Throws
 // where WebGL cannot be used: the card then simply stays still.
@@ -92,11 +69,11 @@ function startContours(canvas) {
   const corner = gl.getAttribLocation(program, 'corner');
   gl.enableVertexAttribArray(corner);
   gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const [time, size, colour, words, mark] = ['time', 'size', 'colour', 'words', 'mark']
+  const [time, size, colour, top] = ['time', 'size', 'colour', 'top']
     .map(name => gl.getUniformLocation(program, name));
   const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const began = performance.now() - Math.random() * 60000;
-  let frame = 0, last = 0, visible = true, shade = null, drawn = 0, places = [NOWHERE, NOWHERE];
+  let frame = 0, last = 0, visible = true, shade = null;
   const paint = now => {
     const scale = Math.min(2, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(canvas.clientWidth * scale));
@@ -109,12 +86,7 @@ function startContours(canvas) {
     gl.uniform1f(time, (now - began) / 1000);
     gl.uniform2f(size, width, height);
     gl.uniform3fv(colour, shade);
-    // Looked up now and then, for the words may change or move. A card that
-    // is turning over keeps the place from before.
-    if (drawn % 15 === 0 && !canvas.closest('[data-turning]')) places = [WORDS, MARK].map(part => placeOn(canvas, part));
-    drawn += 1;
-    gl.uniform4fv(words, places[0]);
-    gl.uniform4fv(mark, places[1]);
+    gl.uniform1f(top, topStrength(canvas.clientHeight));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   const draw = now => {
@@ -128,7 +100,6 @@ function startContours(canvas) {
   };
   const wake = () => {
     last = 0;
-    drawn = 0;
     if (!frame) frame = requestAnimationFrame(draw);
   };
   const seen = new IntersectionObserver(([entry]) => {
