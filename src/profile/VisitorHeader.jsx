@@ -6,6 +6,7 @@ import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import ProfileStrip from './ProfileStrip.jsx';
+import PersonaSwitch from './linkedProfiles/PersonaSwitch.jsx';
 import { profileCardName } from './ProfileCardContent.jsx';
 import './visitorProfile.css';
 
@@ -78,6 +79,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
           destinations={phone ? undefined : destinations} onPanel={onPanel} />}
       {!own && model?.address && <ProfileStrip key={model.address} address={model.address}
         {...{ account, model, phone, onProfile }} />}
+      {profileTabs.includes(current) && <PersonaSwitch address={model?.address} />}
     </div>
     {/* One room alone needs no tabs. */}
     {model && shownTabs.length > 1 ? <nav ref={tabList} aria-label="Profile navigation" className="visitor-tabs">

@@ -1,5 +1,5 @@
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
-import { PROFILE_TILE_SIZE, PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard } from './profileTileLayout.js';
+import { PICTURE_ZOOM, profileTileLayout, profilePicture, showsFounderCard } from './profileTileLayout.js';
 
 const VERTICAL = [
   { value: 'top', label: 'Top' },
@@ -25,29 +25,24 @@ const LINES = [
   { key: 'title', label: 'Title' },
 ];
 
-// Where the text sits on the profile tile, how large they are, and
-// which small lines show, and for a founder what moves under the card. A
-// slider drag is one undo step.
+// Where the text sits on the profile tile and which small lines show, and
+// for a founder what moves under the card. A slider drag is one undo step.
 export default function ProfileTileControls({ cell, store, disabled, founder = false, onChange }) {
-  const layout = { founderLook: 'ink', founderStrength: 50, founderEdge: 50, founderTempo: 50, founderScale: 50,
-    founderTwist: 50, founderColours: 'picture',
+  const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...profileTileLayout(cell) };
   const set = change => onChange(change);
   const select = (label, key, options) => <div className="space-inspector-row"><span>{label}</span>
     <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label={`Profile tile ${label.toLowerCase()}`}
       value={layout[key]} options={options} disabled={disabled} onChange={value => set({ [key]: value })} /></div>;
-  const slider = (label, key, min = PROFILE_TILE_SIZE.min, max = PROFILE_TILE_SIZE.max) =>
+  const slider = (label, key) =>
     <div className="space-inspector-row"><span>{label}</span>
     <input type="range" aria-label={`Profile tile ${label.toLowerCase()}`} disabled={disabled}
-      min={min} max={max} step={5} value={layout[key]}
+      min={0} max={100} step={5} value={layout[key]}
       onPointerDown={() => store.beginHistoryGroup()}
       onPointerUp={() => store.endHistoryGroup()}
       onBlur={() => store.endHistoryGroup()}
       onChange={event => set({ [key]: Number(event.target.value) })} /></div>;
   return <div className="profile-tile-controls">
-    {slider('Logo size', 'logoSize')}
-    {slider('Name size', 'nameSize')}
-    {slider('Text size', 'textSize')}
     {LINES.map(line => <label key={line.key} className="space-inspector-check">
       <input type="checkbox" checked={layout[line.key]} disabled={disabled}
         onChange={event => set({ [line.key]: event.target.checked })} />Show {line.label.toLowerCase()}</label>)}
@@ -66,11 +61,8 @@ export default function ProfileTileControls({ cell, store, disabled, founder = f
               onFocus={() => store.beginHistoryGroup()} onBlur={() => store.endHistoryGroup()}
               onChange={event => set({ [key]: event.target.value })} />)}
         </div></div>}
-      {slider('Background strength', 'founderStrength', 0, 100)}
-      {slider('Edge light', 'founderEdge', 0, 100)}
-      {slider('Tempo', 'founderTempo', 0, 100)}
-      {slider('Scale', 'founderScale', 0, 100)}
-      {slider('Turbulence', 'founderTwist', 0, 100)}
+      {slider('Background strength', 'founderStrength')}
+      {slider('Tempo', 'founderTempo')}
     </>}
   </div>;
 }

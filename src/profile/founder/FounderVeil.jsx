@@ -1,14 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { avatarSource } from '../identity/domain/avatarSource.js';
-import { inscapeAvatarUrl } from '../ProfileCardContent.jsx';
-import { picturePalette } from './founderPalette.js';
+import { NO_PICTURE, profilePictureUrl, readPicture, readPictures } from '../profilePicture.js';
 
-// The founder's picture is drawn this small (a power of two, so WebGL may
-// mirror it at its edges): a blur by enlargement, soft without the cost of
-// blurring every frame.
-const SOURCE_PIXELS = 32;
 // How long one look, picture or set of colours takes to flow into the next.
 const BLEND_SECONDS = 1.6;
+// How strongly the rim of the card glows.
+const RIM_LIGHT = .52;
 
 const VERTEX = `attribute vec2 corner;
 varying vec2 place;
@@ -266,68 +262,6 @@ function visibleShape(canvas) {
   return { cell: screenBox(shape), grid: null };
 }
 
-// The picture, filling a small square as large as it goes, softened, a dark
-// one brightened so its smoke is seen.
-function smallPicture(image) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SOURCE_PIXELS;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  const width = image.naturalWidth || SOURCE_PIXELS;
-  const height = image.naturalHeight || SOURCE_PIXELS;
-  const scale = Math.max(SOURCE_PIXELS / width, SOURCE_PIXELS / height);
-  const drawnWidth = width * scale;
-  const drawnHeight = height * scale;
-  // A see-through picture lies on black, so its edges blur cleanly.
-  context.fillStyle = '#000';
-  context.fillRect(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
-  context.filter = 'blur(1.2px) saturate(1.1)';
-  context.drawImage(image, (SOURCE_PIXELS - drawnWidth) / 2, Math.min(0, (SOURCE_PIXELS - drawnHeight) * .32),
-    drawnWidth, drawnHeight);
-  context.filter = 'none';
-  brighten(context);
-  return canvas;
-}
-
-function brighten(context) {
-  const picture = context.getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS);
-  const pixels = picture.data;
-  const levels = [];
-  for (let index = 0; index < pixels.length; index += 4) {
-    levels.push(Math.max(pixels[index], pixels[index + 1], pixels[index + 2]));
-  }
-  levels.sort((a, b) => a - b);
-  const gain = Math.min(1.8, 200 / (levels[Math.floor(levels.length * .985)] || 1));
-  if (gain <= 1.05) return;
-  for (let index = 0; index < pixels.length; index += 4) {
-    for (let channel = 0; channel < 3; channel += 1) pixels[index + channel] *= gain;
-  }
-  context.putImageData(picture, 0, 0);
-}
-
-// The small picture and its colours. Reading fails for a picture from
-// another site without permission: then no picture, and silver.
-function readPicture(image) {
-  const canvas = smallPicture(image);
-  const pixels = canvas.getContext('2d').getImageData(0, 0, SOURCE_PIXELS, SOURCE_PIXELS).data;
-  return { canvas, palette: picturePalette(pixels) };
-}
-
-const NO_PICTURE = { canvas: null, palette: picturePalette([]) };
-// Pictures already read in this page, so a card shown again (from the
-// studio to the preview, say) starts in its colours at once.
-const readPictures = new Map();
-
-function loadImage(url) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.decoding = 'async';
-    image.onload = () => resolve(image);
-    image.onerror = reject;
-    image.src = url;
-  });
-}
-
 // Draws the veil into canvas until stopped, and lets the shown picture and
 // look change while it runs: each flows into the next. Throws where WebGL
 // cannot be used, so the caller can fall back.
@@ -543,27 +477,20 @@ function startSmoke(canvas, host) {
 const MADE_LOOKS = ['ink', 'plasma', 'lava'];
 const fromHex = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) || 0);
 
-// The founder's Inscape profile picture, or else their profile's own.
-function founderPicture(model, identity) {
-  const resolved = identity?.status === 'RESOLVED' ? identity.avatarUrl : null;
-  const original = inscapeAvatarUrl(model) || resolved || model.officialProfile.avatarUrl;
-  return original ? avatarSource([], original, 256) : null;
-}
-
 // Under the founder's card, in the colours of their Inscape profile picture:
 // ink and ripples, or the picture itself turned to smoke. It stays while the
 // card swipes between the founder's personas, flowing from one to the next,
 // and leans a little with the pointer. It moves, so no picture a maker puts
 // behind a card can pass for it.
-// strength and edge run from 0 to 100; 50 is the calm default. With
+// strength and tempo run from 0 to 100; 50 is the calm default. With
 // colours 'custom', the maker's own two colours replace the picture's.
-export default function FounderVeil({ model, identity, look = 'ink', strength = 50, edge = 50,
-  colours = 'picture', accent = '#7a2cff', second = '#2a0a4a', tempo = 50, scale = 50, twist = 50 }) {
+export default function FounderVeil({ model, identity, look = 'ink', strength = 50, tempo = 50,
+  colours = 'picture', accent = '#7a2cff', second = '#2a0a4a' }) {
   const host = useRef(null);
   const canvas = useRef(null);
   const smoke = useRef(null);
   const [fallback, setFallback] = useState(false);
-  const url = founderPicture(model, identity);
+  const url = profilePictureUrl(model, identity);
   // The picture's colours, once read: until then the foil keeps its silver.
   const [palette, setPalette] = useState(() => readPictures.get(url)?.palette || null);
   useEffect(() => {
@@ -583,10 +510,9 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   }, []);
   useEffect(() => { smoke.current?.setLook(look === 'picture' ? null : Math.max(0, MADE_LOOKS.indexOf(look))); },
     [look]);
-  // Tempo from still to almost three times as fast, scale from half to
-  // twice the size, twist from smooth to twice as wild; 50 as made.
-  useEffect(() => { smoke.current?.setFeel([(tempo / 50) ** 1.5, 2 ** ((scale - 50) / 50), twist / 50]); },
-    [tempo, scale, twist]);
+  // Tempo from still to almost three times as fast. The motion is large and
+  // smooth, without turbulence.
+  useEffect(() => { smoke.current?.setFeel([(tempo / 50) ** 1.5, 2, 0]); }, [tempo]);
   const custom = colours === 'custom';
   useEffect(() => { smoke.current?.setColours(custom ? [accent, second].map(fromHex) : null); },
     [custom, accent, second]);
@@ -601,8 +527,7 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
     card.style.setProperty('--founder-second', other);
   }, [foilColours]);
   // 50 shows the veil at a calm .6 of its full strength; 100 at 1.6 times.
-  useEffect(() => { smoke.current?.setLevels([strength, edge].map(level => .6 * (level / 50) ** 1.4)); },
-    [strength, edge]);
+  useEffect(() => { smoke.current?.setLevels([.6 * (strength / 50) ** 1.4, RIM_LIGHT]); }, [strength]);
   useEffect(() => {
     let gone = false;
     const known = readPictures.get(url);
@@ -611,9 +536,7 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
       smoke.current?.show(known, true);
       return undefined;
     }
-    const shown = url ? loadImage(url).then(readPicture).catch(() => NO_PICTURE) : Promise.resolve(NO_PICTURE);
-    shown.then(picture => {
-      if (url && picture !== NO_PICTURE) readPictures.set(url, picture);
+    readPicture(url).then(picture => {
       if (gone) return;
       setPalette(picture.palette);
       smoke.current?.show(picture);

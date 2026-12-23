@@ -9,7 +9,8 @@ import AccountAvatar from '../ui/AccountAvatar.jsx';
 import useUpAppBrowser from '../wallet/useUpAppBrowser.js';
 import { VisitorPortrait } from './VisitorProfile.jsx';
 import StudioOnComputer from '../studio/StudioOnComputer.jsx';
-import { inscapeAvatarUrl, profileCardName } from './ProfileCardContent.jsx';
+import { profileCardName } from './ProfileCardContent.jsx';
+import { inscapeAvatarUrl } from './profilePicture.js';
 import './profileStrip.css';
 
 function viewTitle(view, name) {
@@ -35,8 +36,8 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   const identity = useProfileIdentity(!matching && (open || !account?.name) ? address : null);
   const official = matching?.officialProfile || identity;
   const shortAddress = shortProfileAddress(address);
-  // On a phone another artist's name is the page title, as their card shows it.
-  const cardName = phone && !accountStrip ? profileCardName(matching) : '';
+  // The same name as on the card of the page.
+  const cardName = accountStrip ? '' : profileCardName(matching);
   const name = cardName || (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);

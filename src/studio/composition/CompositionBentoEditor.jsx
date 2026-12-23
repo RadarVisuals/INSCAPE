@@ -48,6 +48,8 @@ import CompositionInnerLines from './CompositionInnerLines.jsx';
 import CompositionCellGrain from './CompositionCellGrain.jsx';
 import PageTexture from './PageTexture.jsx';
 import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
+import { cardTurnPlace, showsFounderCard } from './profileTileLayout.js';
+import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { describedWork, stripWorks } from './nftDetails.js';
 import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
@@ -169,12 +171,12 @@ function useCameraFollow() {
 // the maker can see the back too. It sits and scales exactly like the
 // card's button on the published page.
 function CardTurnButton({ frame, scale, ink, back, onTurn }) {
-  const shortest = Math.min(frame.width, frame.height);
+  const { right, bottom } = cardTurnPlace(frame);
   const style = {
-    width: 30 * scale,
-    height: 30 * scale,
-    right: Math.max(8, shortest * .03) * scale,
-    bottom: (Math.max(10, shortest * .04) - 4) * scale,
+    width: 28 * scale,
+    height: 28 * scale,
+    right: right * scale,
+    bottom: bottom * scale,
     '--turn-icon': `${16 * scale}px`,
     '--turn-ink': ink,
   };
@@ -699,7 +701,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           <CellWorkHint composition={composition} cell={cell} positions={context.slidePositions}
             onAddWork={blocked || previewing ? undefined : addWork} />
           {cell.tile === 'profile' && !previewing && <CardTurnButton frame={r} scale={view.scale}
-            ink={profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
+            ink={inscapeDesignation(view.profileAddress) && showsFounderCard(cell.profileLayout) ? LIGHT_INK
+              : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
             back={cardBacks.has(cell.id)} onTurn={() => turnCard(cell.id)} />}
           {active && !previewing && (sides => ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
             .filter(edge => [...edge].every(side => sides.includes(side))))(compositionCellResizableSides(composition, cell.id)).map(edge => <button key={edge} type="button"

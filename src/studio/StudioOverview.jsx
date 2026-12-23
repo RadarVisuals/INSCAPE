@@ -108,6 +108,7 @@ export default function StudioOverview({
     }),
     [store, generation]
   );
+  const landingDraft = localSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft || null;
   const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
 
   const { mode } = useInterfaceTheme();
@@ -225,8 +226,8 @@ export default function StudioOverview({
               details={{
                 store,
                 profileAddress,
-                saved: localSnapshot.entries[0]?.draft.identityPresentation.brand,
-                avatar: localSnapshot.entries[0]?.draft.identityPresentation.avatar.selectedMedia || null,
+                page: landingDraft,
+                saved: landingDraft?.identityPresentation,
                 reviewAssets,
                 reviewCategories,
               }} />

@@ -2,8 +2,8 @@ import { createContext } from 'react';
 import { ArrowUpRight, Dribbble, Facebook, Github, Instagram, Link2, Linkedin, Music, Twitch, UserRound, Youtube }
   from 'lucide-react';
 import ProfileAvatar from './ProfileAvatar.jsx';
-import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
-import { shortProfileAddress } from './identity/domain/profileIdentity.js';
+import { usePersona } from './linkedProfiles/usePersona.js';
+import { inscapeAvatarUrl } from './profilePicture.js';
 import { useTransparentInset } from './brandImageTrim.js';
 import FounderMark from './founder/FounderMark.jsx';
 import { inscapeDesignation } from './identity/productionIdentityDossierViewModel.js';
@@ -11,9 +11,6 @@ import { inscapeDesignation } from './identity/productionIdentityDossierViewMode
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
 export const ProfileCardModel = createContext(null);
-
-// A picture chosen in Inscape replaces the Universal Profile's own picture.
-export const inscapeAvatarUrl = model => model?.profile?.avatarProvenance?.startsWith('INSCAPE_') ? model.profile.avatarUrl : null;
 
 export function ProfileCardPortrait({ identity, model }) {
   const { officialProfile } = model;
@@ -42,12 +39,14 @@ function Aliases({ aliases, links }) {
   </span>);
 }
 
-// What the back of a card holds: the maker's other, linked profiles and
-// where else to find them. Null when there is nothing to put there.
+// What the back of a card holds: the maker's other, linked profiles, the
+// names they typed themselves, and where else to find them. Null when there is nothing to put there.
 export function cardBack(model, personas = []) {
   const contacts = model.links.filter(link => link.kind === 'AUTHORED');
   const elsewhere = model.brand?.elsewhere || [];
-  return personas.length || contacts.length || elsewhere.length ? { personas, contacts, elsewhere } : null;
+  const aliases = model.brand?.aliases || [];
+  return personas.length || aliases.length || contacts.length || elsewhere.length
+    ? { personas, aliases, contacts, elsewhere } : null;
 }
 
 // A link's own mark where it is a known place, else a plain link.
@@ -69,25 +68,39 @@ function XMark(props) {
   </svg>;
 }
 
-function PersonaRow({ address, onShow, links }) {
-  const identity = useProfileIdentity(address);
-  const name = identity?.name || shortProfileAddress(address);
-  return <li><button type="button" disabled={!links} onClick={onShow}>
-    <span className="visitor-card-back-image"><ProfileAvatar candidates={identity?.profileImageCandidates}
-      url={identity?.avatarUrl} alt="" fallback={<UserRound aria-hidden="true" />} /></span>{name}</button></li>;
+function PersonaRow({ address, onVisit, links }) {
+  const { name, avatarUrl, avatarCandidates } = usePersona(address);
+  return <li><button type="button" disabled={!links} onClick={onVisit}>
+    <span className="visitor-card-back-image"><ProfileAvatar candidates={avatarCandidates}
+      url={avatarUrl} alt="" fallback={<UserRound aria-hidden="true" />} /></span>{name}</button></li>;
 }
 
-// The back of the card: the maker's other profiles, each shown on this card
-// with a tap, and their links and other places.
+// A name the maker typed, unless one of their linked profiles already goes by it.
+function AliasRow({ alias, personas, children }) {
+  if (!personas.length) return <li>{children}</li>;
+  return <AliasBeside persona={personas[0]} alias={alias} personas={personas.slice(1)}>{children}</AliasBeside>;
+}
+function AliasBeside({ persona, alias, personas, children }) {
+  const { name } = usePersona(persona.address);
+  if (name.toLowerCase() === alias.name.toLowerCase()) return null;
+  return <AliasRow alias={alias} personas={personas}>{children}</AliasRow>;
+}
+
+// The back of the card: the maker's other profiles, each a tap away, and
+// their links and other places.
 export function ProfileCardBack({ back, links }) {
   const item = (url, body) => links && url
     ? <a href={url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>;
-  const empty = !back.personas.length && !back.contacts.length && !back.elsewhere.length;
+  const names = back.personas.length + back.aliases.length;
+  const empty = !names && !back.contacts.length && !back.elsewhere.length;
   return <section className="visitor-card-back" aria-label="Also known as and links">
     {empty && <p className="visitor-card-back-empty">Your links and other places show here.
       Add them in Studio, Profile.</p>}
-    {back.personas.length > 0 && <div><h3>Also known as</h3><ul>{back.personas.map(persona =>
-      <PersonaRow key={persona.address} {...persona} links={links} />)}</ul></div>}
+    {names > 0 && <div><h3>Also known as</h3><ul>
+      {back.personas.map(persona => <PersonaRow key={persona.address} {...persona} links={links} />)}
+      {back.aliases.map((alias, index) => <AliasRow key={index} alias={alias} personas={back.personas}>
+        {item(alias.url, alias.name)}</AliasRow>)}
+    </ul></div>}
     {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
       <li key={link.id}>{item(link.url, <><LinkMark url={link.url} />{link.label}</>)}</li>)}</ul></div>}
     {back.elsewhere.length > 0 && <div><h3>Elsewhere</h3><ul>{back.elsewhere.map((spot, index) =>
@@ -103,8 +116,7 @@ export function profileCardName(model) {
 }
 
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
-// With `flip`, the card's back holds the maker's links, and Also known as
-// is left out: the back lists the maker's linked profiles instead.
+// With `flip`, the card's back holds the maker's links and other names.
 // `founder` false leaves a founder's mark off.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
   flip = false, founder = true }) {
@@ -123,7 +135,6 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
           {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
           <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
         </div>
-        {designation && <FounderMark key={model.address} title={designation.title} />}
         {role && <p className="visitor-role">{role}</p>}
         {brand?.title && <p className="visitor-title">{brand.title}</p>}
       </header>
@@ -139,6 +150,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
       {/* Who else the maker is: a footnote under the rest. */}
       {!flip && brand?.aliases.length > 0 && <p className="visitor-aliases">
         <span className="visitor-aliases-label">Also known as </span><Aliases aliases={brand.aliases} links={links} /></p>}
+      {designation && <FounderMark key={model.address} title={designation.title} />}
     </section>
   </div>;
 }

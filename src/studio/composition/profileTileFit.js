@@ -1,27 +1,28 @@
 import { useLayoutEffect } from 'react';
 
-// How much of the profile text a tile shows. Level 0 is everything, spread
-// over the tile's height; level 1 closes up that extra spacing; levels 2
-// and 3 set the whole card a little smaller; each level after that lets go
-// of one more detail, least missed first, so a tile gives up a line only
-// when that line truly has no room.
-export const PROFILE_FIT_LEVELS = 14;
+// How much of the profile text a tile shows. Level 0 is everything; each
+// level after that lets go of one more detail, least missed first, so a tile
+// gives up a line only when that line truly has no room.
+export const PROFILE_FIT_LEVELS = 11;
 
 // A wide tile sets the name beside the rest of the text, unless stacking
 // keeps more of it. A tile a little wider than square stacks, unless side
 // by side keeps more.
 const WIDE = 2;
 const LANDSCAPE = 1.3;
-const arrangements = aspect => {
+// A strip this low has no room for text beside the name.
+const LOW = 150;
+const arrangements = (aspect, height) => {
+  if (height <= LOW) return ['stack'];
   if (aspect >= WIDE) return ['row', 'stack'];
   return aspect >= LANDSCAPE ? ['stack', 'row'] : ['stack'];
 };
 
 // The arrangement and level that keep the most text in view. `fits(layout, level)` lays the tile out
 // that way and says whether everything shown stays inside it.
-export function chooseProfileFit(fits, aspect) {
+export function chooseProfileFit(fits, aspect, height = Infinity) {
   let best = null;
-  for (const layout of arrangements(aspect)) {
+  for (const layout of arrangements(aspect, height)) {
     const limit = best ? best.level : PROFILE_FIT_LEVELS;
     for (let level = 0; level < limit; level += 1) {
       if (fits(layout, level)) {
@@ -35,8 +36,8 @@ export function chooseProfileFit(fits, aspect) {
 
 const overflows = copy => copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1;
 
-// The smallest the name is set to keep its longest word whole.
-const NAME_FIT_MIN = .45;
+// The smallest the name is set to keep its longest word whole, in pixels.
+const NAME_MIN = 16;
 
 // Sets the name just small enough that no word of it has to break. A word
 // too long even at the smallest size may break after all.
@@ -46,9 +47,10 @@ function fitName(tile) {
   delete tile.dataset.nameBreak;
   if (!name || name.querySelector('.visitor-wordmark') || !name.clientWidth) return;
   const over = () => name.scrollWidth / name.clientWidth;
+  const smallest = Math.min(1, NAME_MIN / parseFloat(getComputedStyle(name).fontSize));
   let fit = 1;
-  for (let tries = 0; tries < 4 && over() > 1.01 && fit > NAME_FIT_MIN; tries += 1) {
-    fit = Math.max(NAME_FIT_MIN, fit / over() * .98);
+  for (let tries = 0; tries < 4 && over() > 1.01 && fit > smallest; tries += 1) {
+    fit = Math.max(smallest, fit / over() * .98);
     tile.style.setProperty('--name-fit', fit.toFixed(3));
   }
   if (over() > 1.01) tile.dataset.nameBreak = '';
@@ -70,7 +72,7 @@ export function useProfileFit(ref, model, settings) {
         fitName(tile);
         return !overflows(copy);
       };
-      const chosen = chooseProfileFit(fits, tile.clientWidth / Math.max(1, tile.clientHeight));
+      const chosen = chooseProfileFit(fits, tile.clientWidth / Math.max(1, tile.clientHeight), tile.clientHeight);
       fits(chosen.layout, chosen.level);
     };
     fit();

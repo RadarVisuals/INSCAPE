@@ -1,64 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
-import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
-import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
-import { usePublishedProfile } from '../../publication/state/usePublishedProfile.js';
+import { usePersona } from './usePersona.js';
 import './personaSwipe.css';
 
 const SWIPE_DISTANCE = 56;
-// A quick flick changes the card too, even when it travels less far.
+// A quick flick goes to the other profile too, even when it travels less far.
 const FLICK_DISTANCE = 16;
 const FLICK_SPEED = 0.45; // px per ms
-const LEAVE_MS = 220;
-
-function usePersonaName(address) {
-  const identity = useProfileIdentity(address);
-  return identity?.name || shortProfileAddress(address);
-}
 
 function PersonaDot({ address, current, onSelect }) {
-  const name = usePersonaName(address);
-  // Read each persona's published card ahead, while the visitor still looks
-  // at this one: the next card then arrives whole, instead of first from
-  // its bare profile and a moment later rearranged into its published look.
-  usePublishedProfile(address);
-  return <button type="button" className="persona-swipe-dot" aria-current={current || undefined}
-    aria-label={current ? `${name}, shown now` : `Show ${name}`} title={name}
+  const { name } = usePersona(address);
+  return <button type="button" className="persona-dot" aria-current={current || undefined}
+    aria-label={current ? `${name}, shown now` : `Go to ${name}`} title={name}
     onClick={current ? undefined : onSelect} />;
 }
 
-function VisitPersona({ address, onVisit }) {
-  const name = usePersonaName(address);
-  return <button type="button" className="persona-swipe-visit"
-    aria-label={`Go to ${name}`} title={`Go to ${name}`}
-    onClick={() => onVisit(address)}>
-    <ArrowUpRight size={16} aria-hidden="true" />
-  </button>;
+// One dot for each of the maker's linked profiles, always in the same order,
+// so the lit dot moves when the page does.
+export function PersonaDots({ personas, address, onVisit }) {
+  return <nav className="persona-dots" aria-label="This maker's profiles">
+    {[...personas].sort().map(persona => <PersonaDot key={persona} address={persona}
+      current={persona === address} onSelect={() => onVisit(persona)} />)}
+  </nav>;
 }
 
-// The profile tile of a maker with linked profiles: swipe it sideways, or tap
-// a dot, to show the card of the same person's other persona right here. A
-// small arrow on that card takes the visitor to that persona's page.
-// `personas` lists this page's own profile first; `shown` is the index of the
-// card on view.
-export default function PersonaSwipe({ personas, shown, onShow, onVisit, children }) {
+// The profile tile of a maker with linked profiles: swipe it sideways, or use
+// the arrow keys, to go to the same person's other profile. The whole page
+// changes with it (personaSlide.js). `personas` lists this page's own first.
+export default function PersonaSwipe({ personas, onVisit, children }) {
   const start = useRef(null);
   const dragged = useRef(false);
   const [offset, setOffset] = useState(0);
-  // While the card changes: the side it moves to, and whether it is leaving
-  // or coming back in from the other side.
-  const [moving, setMoving] = useState(null);
-
-  const show = (index, direction) => {
-    if (moving || index === shown) return;
-    setMoving({ phase: 'leave', direction });
-    setTimeout(() => {
-      onShow(index);
-      setMoving({ phase: 'enter', direction });
-      requestAnimationFrame(() => requestAnimationFrame(() => setMoving(null)));
-    }, LEAVE_MS);
-  };
-  const step = direction => show((shown + direction + personas.length) % personas.length, direction);
+  const step = direction => onVisit(personas[(direction + personas.length) % personas.length]);
 
   // A gesture whose release this card never saw (the button went up over
   // another element) must end anyway, or the card would follow the bare
@@ -80,7 +52,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
   }, []);
 
   const onPointerDown = event => {
-    if (event.button !== 0 || moving) return;
+    if (event.button !== 0) return;
     start.current = { x: event.clientX, y: event.clientY, id: event.pointerId, horizontal: null,
       lastX: event.clientX, time: event.timeStamp, speed: 0 };
     dragged.current = false;
@@ -129,17 +101,12 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     const speed = event.timeStamp - gesture.time > 100 ? 0 : gesture.speed;
     const flick = Math.abs(dx) >= FLICK_DISTANCE && Math.abs(speed) >= FLICK_SPEED && Math.sign(speed) === Math.sign(dx);
     setOffset(0);
-    if (Math.abs(dx) >= SWIPE_DISTANCE || flick) step(dx < 0 ? 1 : -1);
+    if (event.type !== 'pointercancel' && (Math.abs(dx) >= SWIPE_DISTANCE || flick)) step(dx < 0 ? 1 : -1);
   };
   const onKeyDown = event => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      step(1);
-    }
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      step(-1);
-    }
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    step(event.key === 'ArrowRight' ? 1 : -1);
   };
   const onClickCapture = event => {
     if (!dragged.current) return;
@@ -148,10 +115,7 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     dragged.current = false;
   };
 
-  const style = cardStyle(moving, offset);
-  const other = shown > 0 ? personas[shown] : null;
-  return <div className="persona-swipe" style={style}
-    data-entering={moving?.phase === 'enter' || undefined}
+  return <div className="persona-swipe" style={{ '--persona-shift': `${offset}px` }}
     data-dragging={offset !== 0 || undefined}
     tabIndex={0} role="group" aria-roledescription="persona"
     aria-label="Swipe for the maker's other profiles"
@@ -161,29 +125,14 @@ export default function PersonaSwipe({ personas, shown, onShow, onVisit, childre
     onClickCapture={onClickCapture} onKeyDown={onKeyDown}
     onDragStart={event => event.preventDefault()}>
     <div className="persona-swipe-card">{children}</div>
-    {other && <VisitPersona key={other} address={other} onVisit={onVisit} />}
-    <nav className="persona-swipe-dots" aria-label="This maker's profiles">
-      {personas.map((persona, index) => <PersonaDot key={persona} address={persona}
-        current={index === shown}
-        onSelect={() => show(index, index > shown ? 1 : -1)} />)}
-    </nav>
   </div>;
 }
 
 // The card's content follows the hand only a little: freely at first, then
 // ever more reluctantly, never more than a tenth of the card's width. So it
-// never slides far behind the card's edge, and a change reads as a quiet
-// crossfade with a nudge in the swipe's direction.
+// never slides far behind the card's edge.
 const REACH = 0.1;
 function follow(dx, width) {
   const limit = width * REACH;
   return limit * Math.tanh(dx * 0.5 / limit);
-}
-
-// Leaving and arriving, the content travels a little further than a drag
-// can take it, so a swipe always carries on in its own direction.
-function cardStyle(moving, offset) {
-  if (moving?.phase === 'leave') return { '--persona-shift': `${-moving.direction * 14}%`, '--persona-fade': 0 };
-  if (moving?.phase === 'enter') return { '--persona-shift': `${moving.direction * 14}%`, '--persona-fade': 0 };
-  return { '--persona-shift': `${offset}px`, '--persona-fade': 1 };
 }

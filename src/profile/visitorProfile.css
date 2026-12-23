@@ -139,7 +139,29 @@
   ::view-transition-old(visitor-header) { display: none; }
 }
 @keyframes visitor-page-leave { from { opacity: 1; } to { opacity: 0; } }
-/* From one profile to another, a linked persona say: the old page settles
+/* To the same maker's linked profile: their card keeps its place while it
+   takes the other card's shape, and the works slide (personaSlide.js). */
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(persona-slide) {
+    &::view-transition-old(*), &::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
+    &::view-transition-old(root) { animation: visitor-page-leave 300ms ease both; z-index: 1; }
+    &::view-transition-group(persona-header) { animation: none; z-index: 3; }
+    &::view-transition-old(persona-header) { display: none; }
+    &::view-transition-group(persona-card) {
+      z-index: 2; overflow: clip; background: var(--persona-ground);
+      animation-duration: 560ms; animation-delay: 120ms; animation-timing-function: cubic-bezier(.65, 0, .2, 1);
+      animation-fill-mode: both;
+    }
+    /* The words of each card keep their own size and fade over each other. */
+    &::view-transition-old(persona-card), &::view-transition-new(persona-card) {
+      width: 100%; height: 100%; object-fit: none; object-position: left bottom;
+    }
+    &::view-transition-old(persona-card) { animation: visitor-page-leave 200ms 60ms ease both; }
+    &::view-transition-new(persona-card) { animation: persona-card-arrive 280ms 380ms ease both; }
+  }
+}
+@keyframes persona-card-arrive { from { opacity: 0; } }
+/* From one profile to another: the old page settles
    back and fades while the new one rises gently into its place. */
 @media (prefers-reduced-motion: no-preference) {
   :root:active-view-transition-type(profile-swap)::view-transition-old(root) {
@@ -214,6 +236,7 @@
 .visitor-profile-card .visitor-title { padding-top: .5cqw; font-size: clamp(15px, 1.765cqw, 18px); line-height: 1.4; color: var(--spread-role); }
 .visitor-profile-card .visitor-aliases { margin-top: 1.6cqw; font-size: clamp(12px, 1.275cqw, 13px); color: var(--spread-muted); }
 .visitor-profile-card .visitor-aliases a { color: inherit; }
+.visitor-profile-card .inscape-founder { margin-top: 2.4cqw; }
 .visitor-profile-card .visitor-statement {
   min-height: 0; max-width: 52.55cqw; padding: 0; font-size: clamp(16px, 1.863cqw, 19px);
   line-height: 1.474; letter-spacing: normal; font-weight: 400; color: inherit;
@@ -240,6 +263,7 @@
 @media (max-width: 700px) {
   .visitor-header { grid-template-columns: minmax(0, 1fr) auto max-content; gap: 6px; }
   .visitor-signature { gap: 4px; }
+  .visitor-signature .strip-name { max-width: 190px; }
   .visitor-tools { gap: 4px; }
   .visitor-profile-body { display: flex; flex-direction: column; gap: 22px; }
   .visitor-profile-card { padding: 48px 16px 28px; }

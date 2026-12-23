@@ -46,9 +46,17 @@ bars, menus, panels, dialogs and the viewer, beneath their words. A tile has onl
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
 A maker with several profiles (personas) can link them in Studio, Profile:
 each profile confirms the link with its own transaction, so nobody can
-claim someone else's profile. On a visitor's page, the profile card then
-swipes (or the dots below it switch) to the card of the other persona,
-in place; a small arrow on that card goes to that persona's page.
+claim someone else's profile. The header then names the
+other profile beside this one, and a press there, a swipe over the profile
+card or a dot on it goes to it as a whole: the card stays and takes the shape
+of the other card, while the works slide away as tiles and the other
+profile's works slide in.
+The profile card picks its own text sizes, in fixed steps by the size of its
+tile, and lets go of the least important line where the words do not fit. On a
+phone it is always a square. Every card may have one quiet movement: slow
+contour lines in one colour, from the profile picture or chosen by the maker.
+A founder's card has its own moving background and a small mark at its bottom
+left. Studio, Profile shows the card live beside the fields that make it.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.

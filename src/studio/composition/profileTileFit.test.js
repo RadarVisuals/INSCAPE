@@ -26,3 +26,8 @@ test('a tile too small for anything keeps the name alone', () => {
   const none = () => false;
   assert.deepEqual(chooseProfileFit(none, 3), { layout: 'stack', level: PROFILE_FIT_LEVELS - 1 });
 });
+
+test('a very low strip never goes side by side', () => {
+  assert.deepEqual(chooseProfileFit(room({ stack: 8, row: 2 }), 4, 120), { layout: 'stack', level: 8 });
+  assert.deepEqual(chooseProfileFit(room({ stack: 8, row: 2 }), 4, 200), { layout: 'row', level: 2 });
+});
