@@ -35,7 +35,8 @@
   .studio-header-tools { --studio-end-width: 24px; }
 }
 /* Raised onto the line of the labels beside it. */
-.workspace-wordmark { position: relative; top: -2.5px; display: block; font-size: 18px; }
+.workspace-wordmark { position: relative; top: -2.5px; display: block; font-size: 20px; }
+.workspace-brand > svg { margin-top: -2px; }
 @media (max-width: 360px) { .workspace-header .workspace-wordmark { font-size: 15px; } }
 .workspace-brand:focus-visible, .workspace-theme-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .workspace-theme-button {
