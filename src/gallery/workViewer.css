@@ -59,9 +59,8 @@
   /* Drag and pinch are the viewer's own (useCanvasViewport). */
   touch-action: none; -webkit-user-select: none; user-select: none;
 }
-.composition-explorer-viewport:focus-visible { outline: 2px solid var(--spread-heading); outline-offset: -3px; }
 .composition-explorer-viewport[data-space-panning] { cursor: grabbing; }
-.composition-explorer-viewport:has([data-living]) { cursor: default; outline: none; }
+.composition-explorer-viewport:has([data-living]) { cursor: default; }
 /* The whole viewer is one surface to drag; nothing inside a scape takes the
    press, except the scape's own controls: a link, Open canvas, Read full text. */
 .composition-explorer-viewport > .composition-overview-preview:not([data-living]),
