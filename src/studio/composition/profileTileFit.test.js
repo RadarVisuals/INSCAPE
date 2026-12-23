@@ -14,6 +14,7 @@ test('a tile too small for anything keeps the name alone', () => {
 test('only a wide tile sets the text beside the name', () => {
   assert.equal(profileForm(794, 280), 'columns');
   assert.equal(profileForm(436, 330), 'columns');
+  assert.equal(profileForm(300, 230), 'stack');
   assert.equal(profileForm(880, 750), 'stack');
   assert.equal(profileForm(440, 734), 'stack');
 });

@@ -6,9 +6,11 @@ import { useLayoutEffect } from 'react';
 export const PROFILE_FIT_LEVELS = 9;
 
 // The card has two forms. A wide tile sets who the maker is beside what they
-// say; every other tile sets it above.
+// say; every other tile sets it above. Under 400px, half the width is too
+// narrow for a name.
 const WIDE = 1.3;
-export const profileForm = (width, height) => width >= height * WIDE ? 'columns' : 'stack';
+const ROOM = 400;
+export const profileForm = (width, height) => width >= ROOM && width >= height * WIDE ? 'columns' : 'stack';
 
 // The level that keeps the most text in view. `fits(level)` lays the tile
 // out that way and says whether everything shown stays inside it.

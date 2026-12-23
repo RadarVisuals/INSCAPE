@@ -62,6 +62,8 @@
   column-gap: 32px;
 }
 .composition-profile-card[data-form='columns'] .visitor-words { padding-top: 0; }
+/* With nothing beside it, the name has the whole width. */
+.composition-profile-card[data-form='columns']:is([data-fit~='6'], :has(.visitor-words:empty)) .visitor-copy { grid-template-columns: 1fr; }
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
@@ -157,10 +159,10 @@
    missed first, only as far as it must. The title says it shortest,
    so the text under it goes first. */
 .composition-profile-card[data-fit~='1'] :is(.visitor-profile-facts, .visitor-contacts),
-.composition-profile-card[data-fit~='3'] .visitor-tags,
-.composition-profile-card[data-fit~='4'] .visitor-title + .visitor-statement,
-.composition-profile-card[data-fit~='5'] .visitor-words,
-.composition-profile-card[data-fit~='6'] .visitor-logo,
+.composition-profile-card[data-fit~='3'] .visitor-logo,
+.composition-profile-card[data-fit~='4'] .visitor-tags,
+.composition-profile-card[data-fit~='5'] .visitor-title + .visitor-statement,
+.composition-profile-card[data-fit~='6'] .visitor-words,
 .composition-profile-card[data-fit~='7'] .visitor-role { display: none; }
 .composition-profile-card[data-fit~='2'] .visitor-statement p { -webkit-line-clamp: 3; }
 .composition-profile-card[data-fit~='4'] .visitor-statement p { -webkit-line-clamp: 2; }
@@ -197,6 +199,12 @@
   .profile-card-foot .persona-avatars-name { display: none; }
   .profile-card-foot .persona-avatar + .persona-avatar { margin-left: -10px; }
   .profile-card-foot:has(.persona-avatar + .persona-avatar) .inscape-founder-label { display: none; }
+}
+/* On the smallest, the seal never has its word, and several pictures are only
+   on the back. */
+@container (max-width: 191px) {
+  .profile-card-foot:has(.persona-avatar) .inscape-founder-label,
+  .profile-card-foot .persona-avatars:has(.persona-avatar + .persona-avatar) { display: none; }
 }
 .composition-profile-card .profile-card-turn {
   flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
