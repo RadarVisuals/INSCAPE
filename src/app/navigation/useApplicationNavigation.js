@@ -31,6 +31,8 @@ export default function useApplicationNavigation(authority) {
       const previous = current.current, next = readApplicationRoute(window.location);
       const index = window.history.state?.inscapeIndex ?? 0;
       if (restoringIndex.current === index) { restoringIndex.current = null; return; }
+      // Only something open over this page came or went (windowHistory.js).
+      if (index === historyIndex.current) return;
       if (previous.workId && previous.workId !== next.workId && departureGuard.current) {
         const allowed = await departureGuard.current();
         if (ticket !== request || current.current !== previous) return;

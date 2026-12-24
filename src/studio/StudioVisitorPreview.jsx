@@ -12,6 +12,7 @@ import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity
 import { createPublishedIdentityRackViewModel } from '../profile/publishedIdentityRackViewModel.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
 import { usePreviewedProfile } from './usePreviewedProfile.js';
+import useBackButton from '../ui/useBackButton.js';
 import '../profile/visitorProfile.css';
 import './studioScapes.css';
 
@@ -52,6 +53,10 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, bac
   const { address, scapeId, visit, openDoor } = usePreviewedProfile(ownAddress);
   const doors = { scapeId, onOpenDoor: openDoor };
   const own = address === ownAddress;
+  // The browser's back button: to the maker's own Profile page first, then out.
+  useBackButton(true, onClose);
+  useBackButton(address !== ownAddress, () => visit(ownAddress));
+  useBackButton(Boolean(scapeId), () => openDoor(null));
   // Whatever had the focus leaves with its page, and Escape must keep working.
   useEffect(() => { back.current?.focus({ preventScroll: true }); }, [address]);
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
