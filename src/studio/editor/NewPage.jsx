@@ -13,11 +13,12 @@ export default function NewPage({ cellId, names }) {
   if (name === null) return <button type="button" className="new-page" onClick={() => setName(nextScapeName(names))}>+ New scape</button>;
   const submit = event => {
     event.preventDefault();
+    if (names.includes(name.trim())) { setError('You already have a scape with this name.'); return; }
     try { createPage(cellId, name); } catch (failure) { setError(failure.message); }
   };
   return <form className="new-page-form" onSubmit={submit}>
     <label>Name, visitors see it on the tile
-      <input autoFocus value={name} maxLength={64} required onFocus={event => event.target.select()} onChange={event => setName(event.target.value)} /></label>
+      <input autoFocus value={name} maxLength={64} required onFocus={event => event.target.select()} onChange={event => { setName(event.target.value); setError(''); }} /></label>
     <div><button type="submit">Create and open</button><button type="button" onClick={() => setName(null)}>Cancel</button></div>
     {error && <p role="alert">{error}</p>}
   </form>;

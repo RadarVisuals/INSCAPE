@@ -181,6 +181,8 @@ function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, pub
             </span>
           </label>
           {/* A selected scape's problem shows once, in the message below. */}
+          {chosen && item.emptyPages.length > 0 && <small className="publish-problem">
+            {item.emptyPages.map(name => `“${name}”`).join(' and ')} {item.emptyPages.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
           {item.error && !chosen && <small className="publish-problem">{item.error}</small>}
         </div>;
       })}

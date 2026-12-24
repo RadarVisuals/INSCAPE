@@ -10,6 +10,7 @@ import { cellIsFree, compositionModuleWindow } from './compositionEditorDocument
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { doorNeeds } from './doorNeeds.js';
 import { withWaitingPage } from './scapeTiles.js';
+import { compositionPublicationCandidates, compositionPublicationChanges } from '../../publication/domain/compositionPublication.js';
 
 const profile = '0x' + '6'.repeat(40);
 const { artwork } = createCompositionExample().imageModules[0];
@@ -39,7 +40,7 @@ function fixture(works) {
   root.switchComposition(LANDING_ID);
   const { version, ...grid } = createStudioComposition('contents');
   assert.ok(root.commitCompletedOperation({ ...root.getDraft(), ...grid }, { expectedGeneration: root.getGeneration() }));
-  return { root, waves };
+  return { root, waves, storage };
 }
 const freeCell = scope => scope.getCells().find(cellIsFree).id;
 const doorsOf = root => pageDoors(root.readComposition(LANDING_ID).draft, [root.readComposition(root.listCompositions().find(item => item.name === 'Waves').id)]);
@@ -134,10 +135,13 @@ test('a cell with only private work is not empty, and camera points are counted 
 test('a page made from the Profile page opens with its first work, and undo there takes it off again', () => {
   const { root } = fixture(1);
   const cellId = edit(root, LANDING_ID, freeCell);
-  const id = root.createComposition('Tides', { start: 'series-page' });
-  assert.ok(root.updateSpaceContent(LANDING_ID, page => withWaitingPage(page, cellId, { profileAddress: profile, compositionId: id }), 'Add a page'));
+  const id = root.createComposition('Tides', { start: 'series-page', placeOn: { id: LANDING_ID, label: 'Add a page',
+    change: (page, made) => withWaitingPage(page, cellId, { profileAddress: profile, compositionId: made }) } });
   const doors = () => pageDoors(root.readComposition(LANDING_ID).draft, [root.readComposition(id)]);
   assert.deepEqual(doors(), []);
+  const waiting = () => compositionPublicationChanges(compositionPublicationCandidates({ record: root.getBackupSnapshot(), assetRecords: new Map() }), null)
+    .find(item => item.id === LANDING_ID).emptyPages;
+  assert.deepEqual(waiting(), ['Tides'], 'the maker reads this before publishing');
   edit(root, id, scope => {
     const series = scope.getCells().find(cell => cell.strips);
     assert.equal(scope.getCells().find(cell => cell.details).details, series.id);
@@ -145,6 +149,17 @@ test('a page made from the Profile page opens with its first work, and undo ther
     addImageModule(scope, profile, { cellId: series.id, artwork, position: { left, top }, size: { width, height } });
   });
   assert.deepEqual(doors().map(door => [door.name, door.count]), [['Tides', 1]]);
+  assert.deepEqual(waiting(), []);
   edit(root, LANDING_ID, scope => assert.ok(scope.undo()));
   assert.deepEqual(doors(), []);
+});
+
+test('a new page that cannot be saved leaves no scape and no tile behind', () => {
+  const { root, storage } = fixture(1);
+  const cellId = edit(root, LANDING_ID, freeCell), before = root.getBackupSnapshot();
+  storage.setItem = () => { throw new Error('full'); };
+  assert.equal(root.createComposition('Tides', { start: 'series-page', placeOn: { id: LANDING_ID, label: 'Add a page',
+    change: (page, made) => withWaitingPage(page, cellId, { profileAddress: profile, compositionId: made }) } }), false);
+  assert.deepEqual(root.getBackupSnapshot(), before);
+  assert.equal(root.getCompositionId(), LANDING_ID);
 });

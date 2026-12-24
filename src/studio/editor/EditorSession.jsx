@@ -115,23 +115,21 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start) => {
+  const createDocument = (name, start, placeOn) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { start });
+    const id = store.createComposition(title, { start, placeOn });
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
+    return id;
   };
   // A new scape as a page behind a cell of the Profile page. It opens at once, to
   // put works on it; the way back is then to the Profile page.
   const [newPage, setNewPage] = useState(null);
   const createPage = (cellId, name) => {
-    createDocument(name, 'series-page');
-    const id = store.getCompositionId();
-    const source = { profileAddress: store.getProfileAddress(), compositionId: id };
-    if (!store.updateSpaceContent(LANDING_ID, page => withWaitingPage(page, cellId, source), 'Add a page')) throw compositionSaveError(store);
-    setNewPage(id);
+    setNewPage(createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
+      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) }));
   };
   const removeDocument = () => {
     prepareDocumentChange();
