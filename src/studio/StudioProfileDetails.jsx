@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
-import { inscapeDesignation } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { hasOwnBranding, inscapeDesignation } from '../profile/identity/productionIdentityDossierViewModel.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { useLightPicture } from '../profile/brandImageTrim.js';
 import { BrandImage } from '../profile/ProfileCardContent.jsx';
@@ -46,6 +46,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   side, children }) {
   const saved = presentation.brand;
   const avatar = presentation.avatar.selectedMedia || null;
+  const ownBranding = hasOwnBranding(profileAddress);
   const official = useProfileIdentity(profileAddress);
   const [brand, setBrand] = useState(() => structuredClone(saved || emptyBrand()));
   const [words, setWords] = useState(() => wordsOf(presentation));
@@ -131,17 +132,19 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
           <div><span>Picture</span>
             <ImageChoice label="profile picture" media={avatar} onPick={pickAvatar} onClear={() => saveAvatar(null)} />
             <small>{avatar ? 'Only in Inscape.' : 'From your Universal Profile.'}</small></div>
-          <div><span>Logo</span>
+          {ownBranding && <div><span>Logo</span>
             <ImageChoice label="logo" media={brand.logo} onPick={() => pickImage('Choose your logo', logo => ({ logo }))}
               onClear={() => change(() => ({ logo: null }))} />
-            <small>Above your name, and the browser tab icon.</small></div>
+            <small>Above your name, and the browser tab icon.</small></div>}
         </div>
-        <div className="studio-brand-field">
+        {ownBranding && <div className="studio-brand-field">
           <span>Your name on the card</span>
           <Choice label="Your name on the card" value={brand.wordmark ? 'wordmark' : 'typed'} onChange={showName}
             options={[{ value: 'typed', label: 'Typed name' }, { value: 'wordmark', label: 'Wordmark picture' }]} />
-        </div>
-        {brand.wordmark && <div className="studio-brand-wordmark">
+        </div>}
+        {!ownBranding && (brand.logo || brand.wordmark) && <p className="studio-brand-note">
+          Your page shows your picture and typed name. Your saved logo and wordmark are kept, but don’t show.</p>}
+        {ownBranding && brand.wordmark && <div className="studio-brand-wordmark">
           <ImageChoice label="wordmark" media={brand.wordmark} onPick={pickWordmark} onClear={() => showName('typed')} />
           <small>Your card shows this picture. The name below is still used in the header and for people who listen to the page.</small>
         </div>}
