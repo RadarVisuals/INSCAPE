@@ -1,9 +1,0 @@
-.page-stage { position: relative; width: 100%; height: 100%; overflow: clip; touch-action: pinch-zoom; }
-.page-stage-page { position: absolute; opacity: .45; transition: transform 620ms cubic-bezier(.3, .7, .15, 1), opacity 620ms ease-out; }
-.page-stage-page[data-current] { opacity: 1; }
-.page-stage-page[data-hidden] { visibility: hidden; }
-.page-stage[data-moving] .page-stage-page { will-change: transform, opacity; }
-.page-stage[data-still] .page-stage-page { transition: none; }
-.page-stage-edge { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; }
-.page-stage-page:has(> .page-stage-edge:hover) { opacity: .75; transition: opacity 160ms ease-out; }
-@media (prefers-reduced-motion: reduce) { .page-stage-page { transition: none; } }

@@ -1,11 +1,9 @@
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { editCellSlides, assignSlide, setCellCaption, slideCount, slideOf } from './cellSlides.js';
-import { compositionBentoSettings } from './compositionBento.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
 import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
-import { canvasArea } from '../saving/domain/canvasArea.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
 
@@ -141,27 +139,18 @@ export function starterLayout(starter) {
   return { width, height, radius, rectangles };
 }
 
-// `keepFrame` keeps the size, margin, gap and outline of the scape as they are,
-// because its other pages share them.
-export function applyCompositionStarter(value, id, { keepFrame = false } = {}) {
-  const template = COMPOSITION_STARTERS.find(item => item.id === id);
-  if (!template) throw new Error('Choose an available start.');
-  const starter = keepFrame ? { ...template, ...sharedFrame(value) } : template;
+export function applyCompositionStarter(value, id) {
+  const starter = COMPOSITION_STARTERS.find(item => item.id === id);
+  if (!starter) throw new Error('Choose an available start.');
   const { emptied, works, links, scapes, profileLayout } = takeContents(value);
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
   const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
   next = prepareCells(next, starter, profileLayout);
-  if (!keepFrame) next = { ...next, showFrame: false };
   const free = new Set(next.cells.map(cell => cell.id));
   next = placeScapes(next, scapes, roles, free);
   next = placeLinks(next, links, roles, free);
   next = placeWorks(next, works, roles, free);
   return worksInFront(value, next);
-}
-
-function sharedFrame(value) {
-  const { width, height } = canvasArea(value.canvas), { gap, padding } = compositionBentoSettings(value);
-  return { width, height, gap, padding };
 }
 
 const cellsFor = (value, roles, free, role) => value.cells.filter(cell => free.has(cell.id) && roles.get(cell.id) === role);
@@ -216,7 +205,7 @@ function prepareCells(value, starter, profileLayout) {
     const [, , , , role, name] = starter.cells[order.get(shape.id)];
     return { id: shape.id, name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
   });
-  return { ...value, cells, shapes };
+  return { ...value, showFrame: false, cells, shapes };
 }
 
 // What is on the page moves along with a new template: every page of a cell

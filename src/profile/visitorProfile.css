@@ -365,10 +365,6 @@
   width: min(100%, calc((var(--landing-room) - 64px) * var(--landing-aspect, 1.6)));
 }
 @media (max-width: 700px) { .visitor-landing { padding: 16px; } }
-/* Pages fill the room themselves, so the edges of the others show around one. */
-.visitor-landing[data-pages='turning'] { display: block; place-items: normal; height: var(--landing-room); min-height: 0; padding: 0; }
-.visitor-landing[data-pages='turning'] .composition-document-viewport { width: 100%; }
-.visitor-landing[data-pages='stacked'] { gap: 16px; }
 /* On a phone, where space is scarce, a page without a margin takes the full width. */
 @media (max-width: 700px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .visitor-landing[data-bleed] { padding: 0; }

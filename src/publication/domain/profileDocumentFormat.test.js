@@ -9,7 +9,6 @@ import { compositionPublicationCandidates, buildCompositionPublication } from '.
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 import { parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
-import { addCompositionPage, compositionPageDocument, renameCompositionGroup } from '../../studio/composition/compositionPages.js';
 import { createWritingArticle } from '../../writing/domain/writingCollection.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
@@ -24,7 +23,7 @@ import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTil
 
 // A bento scape (cells, a link), a free text, two images of the same NFT, a group and a camera point.
 
-function publication(arrange = value => value) {
+function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
   draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' } };
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
@@ -49,7 +48,7 @@ function publication(arrange = value => value) {
   content.artworkLayers.push('image:one', 'image:two');
   content.canvasGroups = [{ id: 'canvas-group:eye', name: 'The eye', visibility: 'PUBLIC', memberIds: ['image:one', 'image:two'] }];
   content.cameraPoints = { startId: 'camera-point:dot', points: [{ id: 'camera-point:dot', name: 'The white dot', note: 'It was there first.', spot: { left: 40, top: 50 }, view: { left: 10, top: 20, width: 300, height: 200 }, visibility: 'PUBLIC' }], tour: { travel: 2.5, pause: 3 }, color: '#c00d0d' };
-  Object.assign(first, arrange(content));
+  Object.assign(first, content);
   collection.activeId = collection.compositions[0].id;
   const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
   article.article.title = 'The bend in the thread';
@@ -101,19 +100,6 @@ test('reading a published file gives back exactly what was published', () => {
   const text = canonicalSerializeProfileDocument(document);
   assert.deepEqual(parseProfileDocumentJson(text), document);
   assert.deepEqual(decodeProfileDocument(encodeProfileDocument(document)), document);
-});
-
-test('the pages of a scape are published with their own cells and read back exactly', () => {
-  const document = publication(content => renameCompositionGroup(addCompositionPage(content, 0), 0, 'Early work'));
-  const text = canonicalSerializeProfileDocument(document);
-  assert.deepEqual(parseProfileDocumentJson(text), document);
-  const { content } = document.compositions.find(item => item.id === 'composition:main');
-  assert.equal(content.pages.length, 2);
-  assert.equal(content.pages[0].group, 'Early work');
-  assert.equal(compositionPageDocument(content, 1).cells.length, 1);
-  const file = JSON.parse(text);
-  file.compositions.find(item => item.id === 'composition:main').pages[1].layers = ['shape:gone'];
-  assert.throws(() => parseProfileDocumentJson(JSON.stringify(file)));
 });
 
 test('a file written by a newer Inscape opens without the fields this version does not know', () => {

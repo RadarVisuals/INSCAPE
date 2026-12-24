@@ -41,7 +41,6 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
-import ProfilePages from './ProfilePages.jsx';
 import { starterCellRole } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -512,13 +511,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
-  // Another page brings its own cells: let go of the selection, then show the page whole.
-  const changePage = change => attempt(() => {
-    cancelPreview(); flush(); endCellChoice();
-    context.leaveCell(false); view.setSelection([]); setFrameSelected(false);
-    change();
-    showWhole();
-  });
   // The work for this cell is chosen in the docked Library.
   const openImage = (cellId, scapes = false) => perform(() => {
     flush();
@@ -619,7 +611,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // Cells sit on the canvas; its name and resize handles on what lies around it.
   const colors = { ...composition, ...context.paintedAppearance };
   const profilePage = isProfilePage(store.getCompositionId());
-  const cardScale = useProfilePageScale(profilePage ? store.getScape() : null);
+  const cardScale = useProfilePageScale(profilePage ? composition : null);
   const bentoGround = !profilePage && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
@@ -861,10 +853,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             </>}
           </div>}
     </div>}
-    {profilePage && cells.length > 0 && <ProfilePages store={store} mode={mode} disabled={blocked || previewing || Boolean(dragging)}
-      frame={() => { const box = hostRef.current?.getBoundingClientRect(), page = project(area); return box && { left: box.left + page.left, top: box.top + page.top, width: page.width }; }}
-      published={context.published} onShow={index => changePage(() => store.showPage(index))}
-      onEdit={(action, args) => changePage(() => store.editPages(action, args, store.getGeneration()))} />}
     {error && <p className="composition-bento-error" role="alert" data-space-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
   </>;
 }

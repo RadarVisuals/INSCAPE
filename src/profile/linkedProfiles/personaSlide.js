@@ -47,9 +47,7 @@ function nameTiles(prefix) {
   const landing = page.querySelector('.visitor-landing');
   if (!landing) return null;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-  // Of a page with several pages only the one on show takes part.
-  const shown = landing.querySelector('.page-stage-page[data-current]') || landing;
-  const cells = [...shown.querySelectorAll('[data-cell-group]')].filter(cell => overlaps(box(cell), view));
+  const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => overlaps(box(cell), view));
   const card = cells.find(cell => cell.querySelector('.composition-profile-card[data-tile="profile"]'));
   if (!card) return null;
   const cardBox = box(card);

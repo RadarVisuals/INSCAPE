@@ -153,7 +153,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
             : 'Replaces your Library, all scapes, articles and unsaved text on this device.'}</p>
           : <>{Object.entries(pending.plan.stats).map(([kind, items]) => <details key={kind}>
             <summary>{kind} ({items.length})</summary><p>{items.join(', ') || 'None'}</p></details>)}
-            <p>Scapes that clash are kept as copies under a new name. A Profile page that clashes and has several pages becomes one scape per page. Your settings on this device stay.</p></>}
+            <p>Scapes that clash are kept as copies under a new name. Your settings on this device stay.</p></>}
         {pending.plan.blocked && <p role="alert">{pending.plan.blocked}</p>}
         <div className="studio-window-actions">
           <button className="studio-window-primary" type="button" disabled={disabled || reading || Boolean(pending.plan.blocked)}
