@@ -6,13 +6,14 @@ import { writingExtensions } from './writingExtensions.js';
 import { cleanPastedHtml } from './writingPaste.js';
 
 // Text with formatting goes on to the editor, cleaned; plain text keeps its
-// lines. A copied picture holds no words and must not wipe a selection.
+// lines. A copied picture holds no words and must not wipe a selection;
+// a work copied within Writing does come along.
 function pasteWriting(view, event) {
   const html = event.clipboardData?.getData('text/html');
   if (!html) return pastePlainText(view, event);
   const holder = document.createElement('template');
   holder.innerHTML = cleanPastedHtml(html);
-  if (holder.content.textContent.trim() || holder.content.querySelector('hr')) return false;
+  if (holder.content.textContent.trim() || holder.content.querySelector('hr, figure')) return false;
   event.preventDefault();
   return true;
 }

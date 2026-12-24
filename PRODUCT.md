@@ -151,6 +151,8 @@ canvas. Published means: it is in Writing.
   a time, its tools above it, with every page small on the left. The maker can
   start a new page anywhere. Pages follow the screen, so they break at other
   places on a phone.
+- A work from the Library stands whole in the text or fills a page of its own,
+  with a caption. The first one is on the article's small page in the overview.
 - Sizes and faces of text are fixed, so every article reads well everywhere.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and
@@ -162,8 +164,8 @@ canvas. Published means: it is in Writing.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 
-Done: the Writing room in the Studio (writing in pages and saving locally).
-Still to do: images in the text, publishing, the reading view and the links.
+Done: the Writing room in the Studio (writing in pages, works from the
+Library, saving locally). Still to do: publishing, the reading view and the links.
 
 ## Storage and publication
 

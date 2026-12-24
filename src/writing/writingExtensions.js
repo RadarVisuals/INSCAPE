@@ -1,7 +1,9 @@
 import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
-import { TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
+import { validArticleArtwork } from '../studio/text/domain/article.js';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 
 // Starts a new page where the writer is: in the middle of a paragraph the rest
 // of it moves along, in a list or a quote the page starts after it.
@@ -49,8 +51,54 @@ const PageBreak = Node.create({
   },
 });
 
-// Page breaks stand between blocks, never inside a list or a quote.
-const PagedDocument = Document.extend({ content: '(block | pageBreak)+' });
+// Sets a work after the paragraph with the cursor, or in the place of an empty
+// one, and selects it so its choices show at once.
+export function placeArtwork(state, dispatch, attrs) {
+  const { selection, schema } = state;
+  const { $to } = selection;
+  const block = $to.depth ? $to.node(1) : null;
+  const empty = block?.type.name === 'paragraph' && !block.content.size;
+  const position = !block ? selection.to : empty ? $to.before(1) : $to.after(1);
+  const tr = state.tr.insert(position, schema.nodes.artwork.create(attrs));
+  dispatch?.(tr.setSelection(NodeSelection.create(tr.doc, position)).scrollIntoView());
+  return true;
+}
+
+export const selectedArtwork = state => state.selection.node?.type.name === 'artwork' ? state.selection.node : null;
+
+export function changeArtwork(state, dispatch, change) {
+  if (!selectedArtwork(state)) return false;
+  const tr = state.tr;
+  for (const [name, value] of Object.entries(change)) tr.setNodeAttribute(state.selection.from, name, value);
+  dispatch?.(tr);
+  return true;
+}
+
+function readArtwork(element) {
+  try {
+    const attrs = JSON.parse(element.getAttribute('data-artwork'));
+    return validArticleArtwork(attrs) ? attrs : false;
+  } catch { return false; }
+}
+
+const Artwork = Node.create({
+  name: 'artwork',
+  atom: true,
+  draggable: true,
+  addAttributes: () => ({ asset: { default: null, rendered: false }, alt: { default: '', rendered: false },
+    caption: { default: '', rendered: false }, layout: { default: null, rendered: false } }),
+  parseHTML: () => [{ tag: 'figure[data-artwork]', getAttrs: readArtwork }],
+  renderHTML({ node }) {
+    const { asset, alt, caption, layout } = node.attrs;
+    const { url, width, height } = asset.media;
+    return ['figure', { 'data-artwork': JSON.stringify(node.attrs), ...(layout && { 'data-layout': layout }) },
+      ['img', { src: resolvePublishedAssetUrl(url), alt, draggable: 'false', ...(width && height && { width, height }) }],
+      ...(caption ? [['figcaption', {}, caption]] : [])];
+  },
+});
+
+// Page breaks and works stand between blocks, never inside a list or a quote.
+const PagedDocument = Document.extend({ content: '(block | pageBreak | artwork)+' });
 
 const forPages = extension => {
   if (extension.name === 'doc') return PagedDocument;
@@ -60,4 +108,4 @@ const forPages = extension => {
   return extension;
 };
 
-export const writingExtensions = [...articleExtensions.map(forPages), PageBreak];
+export const writingExtensions = [...articleExtensions.map(forPages), PageBreak, Artwork];
