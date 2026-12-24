@@ -52,6 +52,13 @@ the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in.
+The Profile page is one composed screen, and grows through doors: a tile
+that shows one work, the name of the scape behind it and how many works it holds. Through a door the
+card goes along and becomes the way around. Large, on the Profile page, it says
+who the maker is; compact, behind a door, where you are: the way back, the name of this
+page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
+as the leading work on its own page, or on the card. It never goes deeper than Profile page,
+door, work, and every page has its own link.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
@@ -110,11 +117,14 @@ assets from your library:
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
-  the scape opens full screen; publishing the page publishes the scapes on it
+  the scape opens full screen; publishing the page publishes the scapes on it.
+  "Add a page" in an empty cell of the Profile page makes the tile a door instead: one of
+  your scapes, or a new one, becomes a page of its own. Your profile card takes an empty cell there, or a new
+  column once you agree; it never replaces a work. You choose which work the door shows
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile
-  page and five for a scape. A template sets the layout only, never colours or
+  page and six for a scape. A template sets the layout only, never colours or
   font; every empty cell says what belongs in it, and what is on the page moves along
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its

@@ -20,7 +20,7 @@ export function setCompositionCellScape(value, id, source) {
   if (!current && !cellIsFree(cell))
     throw new Error('This cell already shows something. Choose an empty cell, or empty this one first.');
   const link = { id: `link:${crypto.randomUUID()}`, kind: 'source', source, destination: null };
-  const { scapeView: _view, scapeColor: _color, ...rest } = cell;
+  const { scapeView: _view, scapeColor: _color, scapeWork: _work, ...rest } = cell;
   const cells = value.cells.map(item => item === cell ? { ...rest, content: link.id } : item);
   const used = (value.links || []).filter(item => cells.some(other => other.content === item.id));
   return { ...value, links: [...used, link], cells };
@@ -43,6 +43,19 @@ export function setCompositionCellScapeColor(value, id, color) {
   const { scapeColor: _previous, ...rest } = cell;
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(color && { scapeColor: color }) } : item) };
 }
+
+// The one work a tile shows, which makes it a door to its scape (doors.js); null shows the scape.
+export function setCompositionCellScapeWork(value, id, work) {
+  const cell = value.cells.find(item => item.id === id);
+  if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
+  const { scapeWork: _previous, ...rest } = cell;
+  return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(work && { scapeWork: work }) } : item) };
+}
+
+// A page that waits for its first work, which its tile then shows.
+export const FIRST_WORK = 'image:first';
+export const withWaitingPage = (page, cellId, source) =>
+  setCompositionCellScapeWork(setCompositionCellScape(page, cellId, source), cellId, FIRST_WORK);
 
 // The scapes a maker can place on the one being edited, those that are only
 // published included, each with the reason

@@ -109,6 +109,16 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
+    id: 'series-page', place: 'scape', label: 'Series page', live: 'Visitors open works',
+    description: 'A series with your profile card beside it, made to be a page of your Profile page. The card is the way back.',
+    ...LANDSCAPE, ...EDGE_TO_EDGE,
+    cells: [
+      [0, 0, 3, 8, 'card', 'Profile card'],
+      [3, 0, 6, 8, 'strips', 'Your series'],
+      [9, 0, 3, 8, 'details', 'Work details'],
+    ],
+  },
+  {
     id: 'poster', place: 'scape', label: 'Poster',
     description: 'Upright, made for a phone: one work, a title and its details.',
     ...PORTRAIT, ...EDGE_TO_EDGE,
@@ -120,7 +130,7 @@ export const COMPOSITION_STARTERS = Object.freeze([
   },
 ]);
 const SLIDES = 3;
-// The Profile page always holds the profile card; a scape never needs it.
+// The Profile page always holds the profile card; a scape only as a page of it.
 export const startersFor = profilePage =>
   COMPOSITION_STARTERS.filter(starter => (starter.place === 'profile') === profilePage);
 const ROLES = new Map(COMPOSITION_STARTERS.flatMap(starter => starter.cells).map(cell => [cell[5], cell[4]]));
@@ -191,12 +201,13 @@ function worksInFront(previous, value) {
 // alike. Only deliberate space stays clear.
 function prepareCells(value, starter, profileLayout) {
   const swipeLink = `swipe:${crypto.randomUUID()}`;
+  const described = value.cells[starter.cells.findIndex(cell => cell[4] === 'strips' || cell[4] === 'image')]?.id;
   const cells = value.cells.map((cell, index) => {
     const [, , , , role, , turnsTogether] = starter.cells[index];
     return { ...cell, radius: starter.radius,
       ...(role === 'card' && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
       ...(role === 'strips' && { strips: true }),
-      ...(role === 'details' && { details: value.cells[0].id }),
+      ...(role === 'details' && { details: described }),
       ...(turnsTogether && { swipeLink, slides: Array.from({ length: SLIDES - 1 }, () => []) }) };
   });
   const order = new Map(value.cells.map((cell, index) => [cell.id, index]));
@@ -222,9 +233,11 @@ function takeContents(value) {
   const { profileLayout } = value.cells.find(cell => cell.tile === 'profile') || {};
   const works = [], links = [], scapes = [];
   for (const cell of value.cells) {
-    const { content, scapeView, scapeColor, href } = cell;
+    const { content, scapeView, scapeColor, scapeWork, href } = cell;
     const own = cellWorks(value, cell);
-    if (cellScape(value, cell)) scapes.push({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) });
+    if (cellScape(value, cell)) {
+      scapes.push({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }), ...(scapeWork && { scapeWork }) });
+    }
     if (href) links.push({ href, work: own.shift() });
     works.push(...own);
   }

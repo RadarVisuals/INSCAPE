@@ -30,7 +30,7 @@ export function projectedSvgArtworkFor(source, src) {
 
 // Geometry belongs to the containing module. One SVG viewport clips the
 // artwork document after applying that module's existing media transform.
-export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, onReady, onFollowsViewport, renderStatus, htmlViewport = false, inspecting = false, title }) {
+export default function ProjectedSvgArtwork({ src, width, height, dimensions, mediaStyle, mediaShare, onReady, onFollowsViewport, renderStatus, htmlViewport = false, inspecting = false, title }) {
   const root = useRef(null);
   const media = useRef(null);
   const host = useRef(null);
@@ -217,7 +217,7 @@ export default function ProjectedSvgArtwork({ src, width, height, dimensions, me
   // The host itself owns the crop. Project its native-size SVG inside that
   // document: an ancestor crop can leak a mirrored, transformed iframe edge.
   return <span ref={host} className="artwork-svg-host" data-svg-artwork-host>{createPortal(htmlViewport
-    ? <div ref={root} className="artwork-svg-viewport" data-interactive-svg>
+    ? <div ref={root} className="artwork-svg-viewport" data-interactive-svg data-media-share={mediaShare}>
       <div ref={media} className="artwork-svg-html-media" style={{ width: svgWidth, height: svgHeight }}>{preview}{content}</div>
     </div>
     : <svg ref={root} className="artwork-svg-viewport" data-interactive-svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} preserveAspectRatio="none">

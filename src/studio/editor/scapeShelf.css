@@ -4,3 +4,16 @@
 .scape-shelf-thumbnail { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--control-radius, 5px); }
 .scape-shelf-drop { overflow: hidden; pointer-events: none; }
 .studio__placement-preview.scape-shelf-drop > span { right: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; }
+.new-page { width: 100%; min-height: 36px; margin: 0 0 10px; border: 1px dashed color-mix(in srgb, var(--library-browser-ink) 30%, transparent); border-radius: 10px;
+  background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.new-page:hover { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
+.new-page-form { display: grid; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 10px;
+  color: var(--library-browser-muted); font-size: 12px; line-height: 1.35; }
+.new-page-form label { display: grid; gap: 4px; }
+.new-page-form input { box-sizing: border-box; width: 100%; min-height: 32px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 24%, transparent); border-radius: 6px;
+  background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 13px; }
+.new-page-form div { display: flex; flex-wrap: wrap; gap: 6px; }
+.new-page-form button { min-height: 26px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 999px;
+  background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.new-page-form button:hover { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
+.new-page-form p { margin: 0; color: var(--library-browser-ink); }

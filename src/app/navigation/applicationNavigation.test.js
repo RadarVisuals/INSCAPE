@@ -158,3 +158,12 @@ test('one public section follows from each public destination', () => {
     .map(intent => publicSection(resolveApplicationDestination({ kind: 'profile', address: A, ...intent }, signedOut)));
   assert.deepEqual(sections, ['Profile', 'Gallery', 'Gallery', 'Writing']);
 });
+test('a page behind a door has its own public link, for the owner too', () => {
+  const door = { kind: 'profile', address: A, scape: 'composition:waves' };
+  const href = applicationRouteUrl({ href: 'https://example.test/?view=' + B + '&tab=gallery' }, door);
+  assert.deepEqual(readApplicationRoute(new URL(href, 'https://example.test')), door);
+  for (const authority of [signedOut, owner]) {
+    assert.deepEqual(resolveApplicationDestination(door, authority), { kind: 'public', address: A, scape: 'composition:waves' });
+  }
+  assert.deepEqual(route('?view=' + A + '&scape=elsewhere'), { kind: 'profile', address: A });
+});

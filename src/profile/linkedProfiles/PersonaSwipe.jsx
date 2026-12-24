@@ -8,7 +8,7 @@ const FLICK_SPEED = 0.45; // px per ms
 
 // The profile tile of a maker with linked profiles: swipe it sideways, or use
 // the arrow keys, to go to the same person's other profile. The whole page
-// changes with it (personaSlide.js). `personas` lists this page's own first.
+// changes with it (cardSlide.js). `personas` lists this page's own first.
 export default function PersonaSwipe({ personas, onVisit, children }) {
   const start = useRef(null);
   const dragged = useRef(false);

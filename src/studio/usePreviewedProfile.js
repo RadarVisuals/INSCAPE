@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { supportsTypedSnapshots } from '../app/navigation/typedSnapshots.js';
-import { startPersonaSlide } from '../profile/linkedProfiles/personaSlide.js';
+import { startCardSlide } from '../profile/cardSlide.js';
 import { publishedProfileResolutionStore } from '../publication/state/publishedProfileResolutionStore.js';
 
-// Which of the maker's linked profiles Preview shows. Going to another one
-// slides as it does for visitors, but stays inside Preview.
+// Where Preview is: on which of the maker's linked profiles, and behind which
+// door of its Profile page, if any. Going on slides as it does for visitors,
+// but stays inside Preview.
 export function usePreviewedProfile(ownAddress) {
-  const [address, setAddress] = useState(ownAddress);
+  const [place, setPlace] = useState({ address: ownAddress, scapeId: null });
   const running = useRef(null);
   const latest = useRef(0);
   const cancel = () => {
@@ -18,21 +19,16 @@ export function usePreviewedProfile(ownAddress) {
     latest.current += 1;
     cancel();
   }, []);
-  const visit = async next => {
-    const visitNumber = latest.current += 1;
-    if (next !== ownAddress && publishedProfileResolutionStore.get(next)?.status !== 'RESOLVED') {
-      await publishedProfileResolutionStore.resolve(next).catch(() => {});
-      // Closed, or gone elsewhere, while the other page was read.
-      if (visitNumber !== latest.current) return;
-    }
+  const go = useCallback(next => {
+    latest.current += 1;
     cancel();
-    const slide = supportsTypedSnapshots() ? startPersonaSlide() : null;
+    const slide = supportsTypedSnapshots() ? startCardSlide() : null;
     if (!slide) {
-      setAddress(next);
+      setPlace(next);
       return;
     }
-    const transition = document.startViewTransition({ types: ['persona-slide'], update: () => {
-      flushSync(() => setAddress(next));
+    const transition = document.startViewTransition({ types: ['card-slide'], update: () => {
+      flushSync(() => setPlace(next));
       return slide.arrived();
     } });
     running.current = () => {
@@ -42,6 +38,16 @@ export function usePreviewedProfile(ownAddress) {
     // The next change may skip this one before it is ready.
     transition.ready.catch(() => {});
     transition.finished.finally(() => slide.end()).catch(() => {});
+  }, []);
+  const visit = async address => {
+    const visitNumber = latest.current += 1;
+    if (address !== ownAddress && publishedProfileResolutionStore.get(address)?.status !== 'RESOLVED') {
+      await publishedProfileResolutionStore.resolve(address).catch(() => {});
+      // Closed, or gone elsewhere, while the other page was read.
+      if (visitNumber !== latest.current) return;
+    }
+    go({ address, scapeId: null });
   };
-  return [address, visit];
+  const openDoor = useCallback(scapeId => go({ address: place.address, scapeId }), [go, place.address]);
+  return { ...place, visit, openDoor };
 }

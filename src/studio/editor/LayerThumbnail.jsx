@@ -44,7 +44,7 @@ export function CellThumbnail({ cell, context, byId, profileAddress }) {
   const scape = cellScape(context.store.getComposition(), cell);
   if (scape) return <span className="space-layer-thumb" aria-hidden="true"><span>
     <ArtworkPaused.Provider value><CompositionPresentation snapshot={context.scapeSnapshot}>
-      <ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor} />
+      <ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor} work={cell.scapeWork} />
     </CompositionPresentation></ArtworkPaused.Provider></span></span>;
   if (cell.tile) return <span className="space-layer-thumb" aria-hidden="true"><ProfileSample address={profileAddress} /></span>;
   if (cell.details) return <span className="space-layer-thumb" aria-hidden="true"><span><Info /></span></span>;
