@@ -8,9 +8,10 @@ import { asVisitorsSeeIt } from './scapeTiles.js';
 const CARD_ROOM = { width: 240, height: 160 };
 
 // The largest empty cell the profile card fits in. A cell the maker left open
-// on purpose stays open.
-function cellForCard(draft) {
-  const free = draft.cells.filter(cell => cellIsFree(cell) && !isEmptySpace(draft, cell))
+// on purpose stays open, and one that visitors see empty can hold private work.
+function cellForCard(draft, visitorsSee) {
+  const shown = new Set(visitorsSee.cells.map(cell => cell.id));
+  const free = draft.cells.filter(cell => shown.has(cell.id) && cellIsFree(cell) && !isEmptySpace(draft, cell))
     .map(cell => ({ id: cell.id, ...compositionModuleWindow(draft, cell.id) }))
     .filter(cell => cell.width >= CARD_ROOM.width && cell.height >= CARD_ROOM.height);
   return free.reduce((best, cell) => !best || cell.width * cell.height > best.width * best.height ? cell : best, null)?.id || null;
@@ -19,13 +20,14 @@ function cellForCard(draft) {
 // What a scape needs before a door can lead to it. `reason`: why it cannot.
 // `card`: whether the profile card is on it ('there'), takes an empty cell
 // ('cell'), or needs a new column ('column'), which the maker is asked first.
+// Camera points stay where they are when a column moves the works: `points`.
 export function doorNeeds(scape) {
   const { draft } = asVisitorsSeeIt(scape);
   if (!doorWorks(draft).length) return { reason: `“${scape.name}” has no works yet.` };
   if (canHaveDoor(draft)) return { card: 'there' };
   if (!draft.cells.length) return { reason: `“${scape.name}” has no grid, so there is no place for your profile card.` };
-  const cellId = cellForCard(draft);
-  return cellId ? { card: 'cell', cellId } : { card: 'column' };
+  const cellId = cellForCard(scape.draft, draft);
+  return cellId ? { card: 'cell', cellId } : { card: 'column', points: scape.draft.cameraPoints?.points.length || 0 };
 }
 
 // The scape with the profile card on it. No work is ever replaced: without an

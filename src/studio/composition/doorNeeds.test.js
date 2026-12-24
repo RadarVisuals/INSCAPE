@@ -108,3 +108,14 @@ test('undo takes the door away and leaves the scape as it is, and the scape can 
     assert.ok(cardOf(scope.getComposition()));
   });
 });
+
+test('a cell with only private work is not empty, and camera points are counted for the question', () => {
+  const { root, waves } = fixture(16);
+  edit(root, waves, scope => {
+    const draft = scope.getDraft();
+    draft.imageModules[0].visibility = 'PRIVATE';
+    draft.cameraPoints = { startId: null, points: [{ id: 'camera-point:a', name: 'Eye', visibility: 'PUBLIC', view: { left: 0, top: 0, width: 100, height: 100 } }] };
+    assert.ok(scope.commitCompletedOperation(draft, { expectedGeneration: scope.getGeneration() }));
+  });
+  assert.deepEqual(doorNeeds(root.readComposition(waves)), { card: 'column', points: 1 });
+});

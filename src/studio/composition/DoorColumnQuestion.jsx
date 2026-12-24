@@ -1,7 +1,10 @@
+const pointsStay = count => count === 1 ? ' Its camera point does not move along; set it again afterwards.'
+  : ` Its ${count} camera points do not move along; set them again afterwards.`;
+
 // Asked before a scape without an empty cell changes for its door.
-export default function DoorColumnQuestion({ name, className, onAdd, onCancel }) {
+export default function DoorColumnQuestion({ name, points, className, onAdd, onCancel }) {
   return <div className={className} role="group" aria-label="Room for your profile card">
-    <span>“{name}” has no empty cell for your profile card. Add a column for it? All its works stay, a little smaller.</span>
+    <span>“{name}” has no empty cell for your profile card. Add a column for it? All its works stay, a little smaller.{points > 0 && pointsStay(points)}</span>
     <button type="button" autoFocus onClick={onAdd}>Add a column</button>
     <button type="button" onClick={onCancel}>Cancel</button>
   </div>;
