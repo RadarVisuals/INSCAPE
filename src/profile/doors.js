@@ -17,16 +17,18 @@ const size = (draft, id) => {
 };
 const onFirstSlide = (draft, id) => draft.cells.every(cell => slideOf(cell, id) === 0);
 
-// The work on the door, or null where there is no door. When the chosen work is
-// gone from the scape, the largest one in view takes its place.
-export function doorWork(draft, chosen) {
-  if (!chosen || !canHaveDoor(draft)) return null;
-  const works = doorWorks(draft);
-  const picked = works.find(work => work.id === chosen);
-  if (picked) return picked;
-  const inView = works.filter(work => onFirstSlide(draft, work.id));
+// The work a scape is known by: the largest in view.
+export function leadingWork(draft) {
+  const works = doorWorks(draft), inView = works.filter(work => onFirstSlide(draft, work.id));
   return (inView.length ? inView : works)
     .reduce((best, work) => !best || size(draft, work.id) > size(draft, best.id) ? work : best, null);
+}
+
+// The work on the door, or null where there is no door. When the chosen work is
+// gone from the scape, its leading work takes its place.
+export function doorWork(draft, chosen) {
+  if (!chosen || !canHaveDoor(draft)) return null;
+  return doorWorks(draft).find(work => work.id === chosen) || leadingWork(draft);
 }
 
 export const worksLabel = count => `${count} ${count === 1 ? 'work' : 'works'}`;

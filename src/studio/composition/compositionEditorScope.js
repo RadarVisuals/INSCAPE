@@ -14,7 +14,9 @@ import { setCompositionBentoSettings,
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
-  setCompositionCellScapeView, setCompositionCellScapeWork } from './scapeTiles.js';
+  setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
+import { doorNeeds, withProfileCard } from './doorNeeds.js';
+import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -52,6 +54,8 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const writable = () => current() && underlying.hasWriteAccess();
   // Scapes that are published but not on this device, read once per publication.
   let publishedRead = null;
+  // Counts what this editor changed on other scapes, for tiles that show them.
+  let scapeEdits = 0;
   const published = () => {
     const resolution = options.publication?.();
     if (!publishedRead || publishedRead.resolution !== resolution)
@@ -206,6 +210,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       ...published().scapes.filter(item => !isLocal(item.id)).map(({ id, name }) => ({ id, name }))],
     // The same object until another publication arrives.
     getPublished: published,
+    getScapeEdits: () => scapeEdits,
     restoreBackup: underlying.restoreBackup,
     createComposition: underlying.createComposition, deleteComposition: underlying.deleteComposition,
     switchComposition: underlying.switchComposition, renameComposition: underlying.renameComposition,
@@ -306,6 +311,29 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
+    },
+    // Makes a cell of the Profile page a door to a scape, on which the profile
+    // card then has a place. `addColumn`: the maker agreed to a new column there.
+    placeDoor(cellId, scapeId, expectedGeneration, presentation, { addColumn = false } = {}) {
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      const scape = placeableScapes(api).find(item => item.id === scapeId);
+      if (!scape || scape.reason) throw new Error(scape?.reason || 'Choose one of your other scapes.');
+      const source = { profileAddress: profile, compositionId: scapeId };
+      setCompositionCellScape(underlying.getSnapshot(), cellId, source);
+      const target = api.readComposition(scapeId), needs = doorNeeds(target);
+      if (needs.reason) throw new Error(needs.reason);
+      if (needs.card === 'column' && !addColumn) throw new Error(`“${scape.name}” has no empty cell for your profile card.`);
+      const { id: work } = leadingWork(asVisitorsSeeIt(target).draft);
+      bringScapeHere(cellId, scapeId);
+      if (needs.card !== 'there') {
+        if (!rootStore.updateSpaceContent(scapeId, draft => withProfileCard(draft, needs)))
+          throw new Error('Your profile card could not be saved on that scape. Your saved work is unchanged.');
+        scapeEdits += 1;
+      }
+      return mutate(value => setCompositionCellScapeWork(setCompositionCellScape(value, cellId, source), cellId, work),
+        'Make a door', presentation, { resizeContents: true, moveContents: true });
     },
     turnShapeIntoCell(id, presentation) {
       mutate(value => {

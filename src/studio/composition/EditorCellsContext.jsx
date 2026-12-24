@@ -95,9 +95,9 @@ export function EditorCellsProvider({ store, selection, children }) {
     : { ...cell, radius: transforms[cell.id].cellRadius }), [nativeCells, transforms]);
   // The scapes on this page, as they are in Studio now.
   const placedIds = store?.getComposition ? placedScapes(store.getComposition()).join() : '';
-  const profileAddress = view?.profileAddress;
+  const profileAddress = view?.profileAddress, scapeEdits = store?.getScapeEdits?.();
   const scapeSnapshot = useMemo(() => ({ profileAddress, loading: published?.status === 'loading',
-    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, published, profileAddress, placedIds]);
+    entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [], edits: scapeEdits }), [store, published, profileAddress, placedIds, scapeEdits]);
   const composition = store?.getComposition?.();
   const doors = useMemo(() => editorDoors({ store, composition, published }), [store, composition, published]);
   // The strip picked in each strips cell, so its details cell follows it here too.

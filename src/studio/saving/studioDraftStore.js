@@ -271,6 +271,16 @@ export function createStudioDraftStore({
       if (!validCameraPoints(cameraPoints, draft)) throw new Error('Check the camera point names and positions.');
       return persistCollection(replaceCompositionDraft(collection, id, { ...draft, cameraPoints }), { checkEdits: true });
     },
+    // Changes a scape other than the open one, as its own editor would.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change */
+    updateSpaceContent(id, change) {
+      const collection = withCurrentLayout();
+      if (!collection.compositions.some(item => item.id === id)) return false;
+      const before = projectCompositionDraft(collection, id);
+      const next = reconcileCompositionCells(before, reconcileArtworkLayers(before, change(before)), { resizeContents: true, moveContents: true });
+      if (changesLockedArtwork(before, next)) throw new Error('A work on that scape is locked. Unlock it there first.');
+      return persistCollection(replaceCompositionDraft(collection, id, next), { checkEdits: true });
+    },
     // The maker's profile details (name, role, marks, other names and places)
     // belong to the profile, shared by every scape like the rest of its identity.
     updateProfileBrand(input) {

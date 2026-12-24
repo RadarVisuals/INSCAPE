@@ -139,7 +139,8 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
 const EMPTY_SPACE = 'Open space, visitors see nothing here';
 // An empty cell, or an empty slide of one, says what belongs in it. The button
 // starts just that: a work, words, a link or a scape. A template names its cells.
-function CellHint({ composition, cell, positions, onAdd }) {
+// An empty cell of the Profile page (`doors`) can also become a door.
+function CellHint({ composition, cell, positions, onAdd, doors }) {
   if (isEmptySpace(composition, cell)) {
     return <span className="composition-bento-page-hint"><span>{EMPTY_SPACE}</span></span>;
   }
@@ -158,6 +159,8 @@ function CellHint({ composition, cell, positions, onAdd }) {
   return <span className="composition-bento-page-hint">
     <button type="button" onClick={() => onAdd(cell.id, role)}
       onPointerDown={event => event.stopPropagation()}>{slide}+ {label}</button>
+    {doors && role === 'image' && !cell.slides && <button type="button" onClick={() => onAdd(cell.id, 'door')}
+      title="A tile that leads to a page with more of your work" onPointerDown={event => event.stopPropagation()}>+ Add a door</button>}
   </span>;
 }
 // While the camera glides or is dragged, the space moves without React
@@ -513,10 +516,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     view.selectArtwork(id);
   });
   // The work for this cell is chosen in the docked Library.
-  const openImage = (cellId, scapes = false) => perform(() => {
+  const openImage = (cellId, { scapes = false, door = false } = {}) => perform(() => {
     flush();
     view.setSelection([cellId]);
-    const request = { label: `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, captureTarget: () => {
+    const request = { label: door ? 'Choose the scape behind this door' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
       const generation = store.getGeneration();
       const current = () => choices.getSnapshot() === request && store.isCurrent() && store.hasWriteAccess()
         && generation === store.getGeneration() && !live.current.disabled;
@@ -541,7 +544,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   useEffect(() => context.registerContentActions({ addText, addImage: cellId => openImage(cellId) }));
   const [linking, setLinking] = useState(null);
   const addToCell = (cellId, role) => {
-    if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, role === 'scape');
+    if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, { scapes: role === 'scape' || role === 'door', door: role === 'door' });
     view.setSelection([cellId]);
     return role === 'link' ? setLinking(cellId) : addText(cellId);
   };
@@ -732,7 +735,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             }
           }}>
           <CellHint composition={composition} cell={cell} positions={context.slidePositions}
-            onAdd={blocked || previewing ? undefined : addToCell} />
+            onAdd={blocked || previewing ? undefined : addToCell} doors={profilePage} />
           {cell.tile === 'profile' && !context.doors && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
             ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}

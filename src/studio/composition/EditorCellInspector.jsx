@@ -19,6 +19,7 @@ import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
 import { canHaveDoor, doorWork } from '../../profile/doors.js';
 import TileShowsChoice from './TileShowsChoice.jsx';
+import MakeDoor from './MakeDoor.jsx';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
@@ -99,7 +100,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       </select></div>}
     {scape && profilePage && (canHaveDoor(scapeDraft) || cell.scapeWork ? <TileShowsChoice draft={scapeDraft} chosen={cell.scapeWork} door={door} disabled={blocked}
       onChoose={work => run('cellScapeWork', [cell.id, work])} />
-      : <p className="space-inspector-muted">Visitors open this scape as a work. Give one of its cells your Profile text, and this tile can be a door to it.</p>)}
+      : <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
+        onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />)}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}
