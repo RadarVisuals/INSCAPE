@@ -20,6 +20,13 @@
   position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
 }
 .compact-card-door img[data-turned] { width: 100cqh; height: 100cqw; }
+/* Its page's name, as on its tile. */
+.compact-card-door > span {
+  position: absolute; inset: auto 0 0; padding: 18px 8px 6px; overflow: hidden; color: #fff; text-align: left; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 12px; line-height: 1.25; background: linear-gradient(transparent, #000a); pointer-events: none; transition: opacity 200ms ease;
+}
+/* On the way the tiles bring their own names. */
+:root:active-view-transition-type(card-slide) .compact-card-door > span { opacity: 0; transition: none; }
 /* The picture of the page you are on is out on that page. */
 .compact-card-door[data-active] { box-shadow: 0 0 0 2px var(--ink); }
 .compact-card-door[data-active] img { opacity: .28; }

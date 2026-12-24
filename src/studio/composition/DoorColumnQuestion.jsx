@@ -5,7 +5,7 @@ const pointsStay = count => count === 1 ? ' Its camera point does not move along
 // what does not simply move along (doorNeeds.js).
 export default function DoorColumnQuestion({ name, loses, className, onAdd, onCancel }) {
   return <div className={className} role="group" aria-label="Room for your profile card">
-    <span>“{name}” has no empty cell for your profile card. Add a column for it? All its works stay, a little smaller.
+    <span>On a page your profile card is the way back, and “{name}” has no empty cell for it. Add a column for the card? All works stay, a little smaller.
       {loses.texts > 0 && ' Check its texts afterwards: in a narrower cell the last lines can fall away.'}
       {loses.points > 0 && pointsStay(loses.points)}</span>
     <button type="button" autoFocus onClick={onAdd}>Add a column</button>

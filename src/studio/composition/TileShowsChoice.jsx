@@ -17,8 +17,8 @@ export default function TileShowsChoice({ name, draft, chosen, door, disabled, o
         <LayerThumbnail items={[{ id: work.id, key: 'imageModules', record: work }]} />))}
     </div>
     <p className="space-inspector-muted">{chosen && !door
-      ? 'This door is closed: its scape needs a cell with your Profile text, and a work. Until then the tile shows the whole scape. Pick “The whole scape” to take the door away.'
-      : door ? `This tile is a door to “${name}”, and your profile card is on that scape. Its camera points, notes and information do not show there.`
-      : 'Visitors open this scape as a work. Pick one of its works to make this tile a door to it.'}</p>
+      ? `This page is not open yet: “${name}” needs a work, and a cell with your Profile text. Until then the tile shows the whole scape.`
+      : door ? `Visitors click this tile and go to “${name}” as a page, with your profile card as the way back. Camera points, notes and information of that scape do not show on the page.`
+      : 'Visitors open this scape as one work. Pick a work here to make the scape a page: the tile then shows that work, and visitors go to the page.'}</p>
   </div>;
 }

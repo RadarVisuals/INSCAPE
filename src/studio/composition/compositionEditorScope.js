@@ -307,7 +307,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
-        cellScape: 'Place scape', cellScapeView: 'Frame scape', cellScapeColor: 'Change tile color', cellScapeWork: 'Choose the work on the door' };
+        cellScape: 'Place scape', cellScapeView: 'Frame scape', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
@@ -333,7 +333,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         scapeEdits += 1;
       }
       return mutate(value => setCompositionCellScapeWork(setCompositionCellScape(value, cellId, source), cellId, work),
-        'Make a door', presentation, { resizeContents: true, moveContents: true });
+        'Add a page', presentation, { resizeContents: true, moveContents: true });
     },
     turnShapeIntoCell(id, presentation) {
       mutate(value => {

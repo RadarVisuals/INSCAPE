@@ -49,10 +49,11 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const [start, setStart] = useState('empty');
   const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
-  // One way back, to where the maker came from. For a scape opened in Studio that
+  // One way back, to where the maker came from: the Profile page for a page just made there. For a scape opened in Studio that
   // is all scapes; the Profile page has a room of its own there.
   const fromStudio = returnLabel === 'Studio' || returnLabel === 'Scapes';
-  const back = fromStudio && onManageCompositions && activeId !== LANDING_ID
+  const back = documentNavigation.backToPage ? { label: 'Profile page', open: () => documentNavigation.select(LANDING_ID) }
+    : fromStudio && onManageCompositions && activeId !== LANDING_ID
     ? { label: 'All scapes', open: onManageCompositions }
     : { label: fromStudio ? 'Studio' : returnLabel, open: onReturnToWorks };
   const profilePage = activeId === LANDING_ID;

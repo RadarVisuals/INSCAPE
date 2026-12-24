@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
-import { assertCompositionName } from '../saving/domain/compositionCollection.js';
+import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { withWaitingPage } from '../composition/scapeTiles.js';
+import { CreatePage } from './NewPage.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
@@ -121,6 +123,16 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
   };
+  // A new scape as a page behind a cell of the Profile page. It opens at once, to
+  // put works on it; the way back is then to the Profile page.
+  const [newPage, setNewPage] = useState(null);
+  const createPage = (cellId, name) => {
+    createDocument(name, 'series-page');
+    const id = store.getCompositionId();
+    const source = { profileAddress: store.getProfileAddress(), compositionId: id };
+    if (!store.updateSpaceContent(LANDING_ID, page => withWaitingPage(page, cellId, source), 'Add a page')) throw compositionSaveError(store);
+    setNewPage(id);
+  };
   const removeDocument = () => {
     prepareDocumentChange();
     const id = store.deleteComposition(store.getCompositionId());
@@ -167,16 +179,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const scope = composition?.isCurrent() ? composition : store.getCompositionScope();
   return (
     <StartupDestinationContext.Provider value={readyRequest === request ? onDestinationReady : null}>
-      <Session key={activation} sharedStore={scope}
+      <CreatePage.Provider value={createPage}><Session key={activation} sharedStore={scope}
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
-        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, remove: removeDocument }}
+        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, remove: removeDocument,
+          backToPage: newPage === scope.getCompositionId() }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
-      />
+      /></CreatePage.Provider>
     </StartupDestinationContext.Provider>
   );
 }

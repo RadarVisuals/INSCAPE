@@ -150,11 +150,55 @@ export function fills(from, to) {
   return left <= to.box.left + 1 && right >= to.box.right - 1 && top <= to.box.top + 1 && bottom >= to.box.bottom - 1;
 }
 
+// How far a movement timed as TRAVEL is at `time`, both from 0 to 1.
+function travelled(time) {
+  const curve = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  let low = 0, high = 1;
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2;
+    if (curve(.65, .2, middle) < time) low = middle; else high = middle;
+  }
+  return curve(0, 1, low);
+}
+
+const SIDES = ['left', 'top', 'right', 'bottom'];
+const mix = (a, b, share) => Object.fromEntries(SIDES.map(side => [side, a[side] + (b[side] - a[side]) * share]));
+const sides = ({ left, top, width, height }) => ({ left, top, right: left + width, bottom: top + height });
+const fillsItsBox = ({ box, drawn }) => !drawn || SIDES.every(side => side === 'left' || side === 'top' ? drawn[side] <= box[side] + 1 : drawn[side] >= box[side] - 1);
+
+// Two crops of a work laid on each other show an outline with steps. This closes
+// the travelling box to what both show halfway, and opens it again: at every
+// moment one of the two fills it. As steps of [time, insets].
+export function closing(from, to) {
+  if (!from.media || !to.media || !fillsItsBox(from) || !fillsItsBox(to)) return null;
+  const room = place => ({ left: 0, top: 0, right: place.box.right - place.box.left, bottom: place.box.bottom - place.box.top });
+  const halfway = drawing => mix(sides(drawingAt(drawing, from)), sides(drawingAt(drawing, to)), .5);
+  const old = halfway(from), arriving = halfway(to), middle = mix(room(from), room(to), .5);
+  const shared = { left: Math.max(old.left, arriving.left, 0), top: Math.max(old.top, arriving.top, 0),
+    right: Math.min(old.right, arriving.right, middle.right), bottom: Math.min(old.bottom, arriving.bottom, middle.bottom) };
+  return Array.from({ length: 21 }, (_, step) => {
+    const share = travelled(step / 20), whole = mix(room(from), room(to), share);
+    const shown = share < .5 ? mix(room(from), shared, share * 2) : mix(shared, room(to), share * 2 - 1);
+    return [step / 20, { top: shown.top, right: whole.right - shown.right, bottom: whole.bottom - shown.bottom, left: shown.left }];
+  });
+}
+function closingRules(from, to) {
+  const steps = closing(from, to);
+  if (!steps) return { keyframes: '', animation: '' };
+  const frames = steps.map(([time, { top, right, bottom, left }]) =>
+    `${time * 100}% { clip-path: inset(${[top, right, bottom, left].map(size => `${size.toFixed(2)}px`).join(' ')}); }`);
+  return { keyframes: `@keyframes ${from.name}-closing { ${frames.join(' ')} }`, animation: `, ${from.name}-closing 560ms 120ms linear both` };
+}
+
+// In a cell with room around its work the other drawing would show beside it: it
+// comes or goes on the way.
+const BESIDE = '200ms 260ms';
+
 // The box a work travels in, with the two drawings of it. The places can cut the
 // work differently, so the drawings lie on each other all the way and it shows
 // once. The larger drawing shows nearly all the way, so it is sharp wherever it
-// is large. A smaller one stays beneath the larger one that arrives, or travels
-// alone until the end when it fills the other place too.
+// is large. The one that leaves travels alone until the end when it fills the
+// other place too; else a smaller one stays beneath the larger one that arrives.
 function travelRules(from, to) {
   const aligned = from.media && to.media;
   const moves = state => aligned ? `${from.name}-${state} ${TRAVEL}` : 'none';
@@ -163,14 +207,18 @@ function travelRules(from, to) {
       from { ${at(drawingAt(door, from))} } to { ${at(drawingAt(door, to))} } }
     ${RULE}-${state}(${from.name}) { inset: auto; object-fit: fill; animation: ${moves(state)}; }`
     : `${RULE}-${state}(${from.name}) { width: 100%; height: 100%; object-fit: cover; }`;
-  const fades = widthOf(to) > widthOf(from)
-    ? `${RULE}-new(${from.name}) { z-index: 1; animation: ${moves('new')}, slide-fade-in ${!to.painted || fills(from, to) ? '180ms 400ms' : '180ms 60ms'} ease both; }
-    ${RULE}-old(${from.name}) { animation: ${moves('old')}, slide-fade-out 120ms 560ms ease both; }`
-    : `${RULE}-old(${from.name}) { z-index: 1; animation: ${moves('old')}, slide-fade-out 200ms 460ms ease both; }`;
-  return `${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
+  const alone = fills(from, to), grows = widthOf(to) > widthOf(from);
+  const fades = alone || grows
+    ? `${RULE}-new(${from.name}) { z-index: 1; animation: ${moves('new')}, slide-fade-in ${alone || !to.painted ? '180ms 400ms' : '180ms 60ms'} ease both; }
+    ${RULE}-old(${from.name}) { animation: ${moves('old')}, slide-fade-out ${alone || fillsItsBox(to) ? '120ms 560ms' : BESIDE} ease both; }`
+    : `${RULE}-old(${from.name}) { z-index: 1; animation: ${moves('old')}, slide-fade-out 200ms 460ms ease both; }
+    ${fillsItsBox(from) ? '' : `${RULE}-new(${from.name}) { animation: ${moves('new')}, slide-fade-in ${BESIDE} ease both; }`}`;
+  const { keyframes, animation } = closingRules(from, to);
+  return `${keyframes}
+    ${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
       animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
     ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
-      overflow: clip; animation: slide-corners 560ms 120ms ease both; }
+      overflow: clip; animation: slide-corners 560ms 120ms ease both${animation}; }
     ${drawing('old', from)}
     ${drawing('new', to)}
     ${fades}`;

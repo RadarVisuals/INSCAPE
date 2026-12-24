@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawingAt, fills, slideRules, wayOut } from './cardSlide.js';
+import { closing, drawingAt, fills, slideRules, wayOut } from './cardSlide.js';
 import { areLinkedProfiles, rememberConfirmedLinks } from './linkedProfiles/confirmedLinks.js';
 
 const view = { left: 0, top: 0, right: 1400, bottom: 900 };
@@ -57,4 +57,18 @@ test('a whole work fills the door that crops it, and the cropped one does not fi
   assert.equal(fills(cropped, whole), false);
   // Too small to show large.
   assert.equal(fills({ ...whole, media: { ...whole.media, width: 200 } }, cropped), false);
+});
+
+test('two crops of a work never show an outline with steps', () => {
+  const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
+  const place = (frame, media) => ({ box: frame, drawn: frame, media });
+  const tall = place(box(0, 0, 300, 600), { left: -150, top: 0, width: 600, height: 600 });
+  const wide = place(box(700, 100, 800, 400), { left: 700, top: -100, width: 800, height: 800 });
+  const steps = closing(tall, wide);
+  assert.deepEqual(steps[0], [0, { top: 0, right: 0, bottom: 0, left: 0 }]);
+  for (const inset of Object.values(steps.at(-1)[1])) assert.ok(Math.abs(inset) < .01);
+  const [, middle] = steps.find(([time]) => time >= .35);
+  for (const inset of Object.values(middle)) assert.ok(inset > 0);
+  // A work that leaves room around it in its cell keeps the cell in view.
+  assert.equal(closing({ ...tall, drawn: box(0, 0, 300, 300) }, wide), null);
 });

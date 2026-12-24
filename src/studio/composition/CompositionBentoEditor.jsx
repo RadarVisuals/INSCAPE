@@ -160,7 +160,7 @@ function CellHint({ composition, cell, positions, onAdd, doors }) {
     <button type="button" onClick={() => onAdd(cell.id, role)}
       onPointerDown={event => event.stopPropagation()}>{slide}+ {label}</button>
     {doors && role === 'image' && !cell.slides && <button type="button" onClick={() => onAdd(cell.id, 'door')}
-      title="A tile that leads to a page with more of your work" onPointerDown={event => event.stopPropagation()}>+ Add a door</button>}
+      title="Shows one work of a scape. Visitors click it and go to that scape." onPointerDown={event => event.stopPropagation()}>+ Add a page</button>}
   </span>;
 }
 // While the camera glides or is dragged, the space moves without React
@@ -519,7 +519,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const openImage = (cellId, { scapes = false, door = false } = {}) => perform(() => {
     flush();
     view.setSelection([cellId]);
-    const request = { label: door ? 'Choose the scape behind this door' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
+    const request = { label: door ? 'Choose one of your scapes as the page behind this tile' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
       const generation = store.getGeneration();
       const current = () => choices.getSnapshot() === request && store.isCurrent() && store.hasWriteAccess()
         && generation === store.getGeneration() && !live.current.disabled;

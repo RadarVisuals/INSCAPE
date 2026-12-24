@@ -8,6 +8,7 @@ import { useSpaceView } from './SpaceViewContext.js';
 import { useCurrentChoice, useLibraryChoice } from './LibraryChoice.jsx';
 import { doorNeeds } from '../composition/doorNeeds.js';
 import DoorColumnQuestion from '../composition/DoorColumnQuestion.jsx';
+import NewPage from './NewPage.jsx';
 import './scapeShelf.css';
 
 const DRAG_THRESHOLD = 6;
@@ -29,7 +30,7 @@ export default function ScapeShelf() {
   const { store, cells, published } = useEditorCells(), view = useSpaceView(), { canvasHost } = useCanvasArea();
   const [message, setMessage] = useState(null);
   const [drag, setDrag] = useState(null);
-  const door = Boolean(useCurrentChoice(useLibraryChoice())?.door);
+  const choice = useCurrentChoice(useLibraryChoice()), door = Boolean(choice?.door);
   const [asking, setAsking] = useState(null);
   const active = useRef(null), dragged = useRef(false);
   const { scapes, status } = useMemo(() => ({ status: published.status, scapes: placeableScapes(store).map(item => {
@@ -110,6 +111,7 @@ export default function ScapeShelf() {
   };
 
   return <>
+    {door && <NewPage cellId={choice.cellId} names={scapes.map(scape => scape.name)} />}
     {message && <p className="library-browser-notice" data-error role="status">{message}</p>}
     {door && asking && <DoorColumnQuestion className="library-browser-notice" name={asking.scape.name} loses={asking.loses}
       onAdd={() => place(asking.scape, asking.cellId, true)} onCancel={() => setAsking(null)} />}
@@ -118,7 +120,7 @@ export default function ScapeShelf() {
     {status === 'loading' && <p className="library-browser-status" role="status">Checking your published scapes…</p>}
     {status === 'failed' && <p className="library-browser-status" role="status">
       Your published scapes could not be checked, so some may be missing here.</p>}
-    {!scapes.length && status === 'ready' && <p className="library-browser-status">
+    {!scapes.length && !door && status === 'ready' && <p className="library-browser-status">
       You have no other scapes yet. Make one in Studio, Scapes, and it shows up here.</p>}
     <div className="scape-shelf">
       {scapes.map(scape => <button key={scape.id} type="button" className="library-folder-tile scape-shelf-item"

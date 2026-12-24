@@ -8,6 +8,8 @@ import './compactProfileCard.css';
 
 const PREVIEW_WIDTH = 640;
 const NARROW = 240;
+// Smaller pictures have no room for a name; pointing at one shows it above them.
+const NAMED = { width: 70, height: 56 };
 
 function DoorImage({ artwork }) {
   const { media } = artwork.asset, type = media.fileType || media.mimeType;
@@ -58,6 +60,7 @@ export default function CompactProfileCard({ name, doors, current, onOpen }) {
             onClick: () => { if (!active) onOpen(door.id); } })}
           data-active={active || undefined}>
           <DoorImage artwork={door.work.artwork} />
+          {slot.width >= NAMED.width && slot.height >= NAMED.height && <span>{door.name}</span>}
         </Part>;
       })}
     </div>

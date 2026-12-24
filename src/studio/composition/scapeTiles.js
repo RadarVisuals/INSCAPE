@@ -52,6 +52,11 @@ export function setCompositionCellScapeWork(value, id, work) {
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(work && { scapeWork: work }) } : item) };
 }
 
+// A page that waits for its first work, which its tile then shows.
+export const FIRST_WORK = 'image:first';
+export const withWaitingPage = (page, cellId, source) =>
+  setCompositionCellScapeWork(setCompositionCellScape(page, cellId, source), cellId, FIRST_WORK);
+
 // The scapes a maker can place on the one being edited, those that are only
 // published included, each with the reason
 // it cannot go there, if any: a scape never shows itself, directly or through

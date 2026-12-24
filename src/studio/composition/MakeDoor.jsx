@@ -14,9 +14,9 @@ export default function MakeDoor({ scape, disabled, onMake }) {
   };
   return <div className="tile-shows">
     <button type="button" disabled={disabled || Boolean(needs.reason)}
-      onClick={() => needs.card === 'column' ? setAsking(true) : make()}>Make this tile a door</button>
+      onClick={() => needs.card === 'column' ? setAsking(true) : make()}>Make it a page</button>
     {asking && <DoorColumnQuestion className="tile-shows-question" name={scape.name} loses={needs.loses} onAdd={() => make({ addColumn: true })} onCancel={() => setAsking(false)} />}
     <p className="space-inspector-muted">{error || needs.reason
-      || 'Visitors open this scape as a work. As a door it is a page of its own, with your profile card along.'}</p>
+      || 'Visitors open this scape as one work. As a page, they go to it from this tile, with your profile card as the way back.'}</p>
   </div>;
 }
