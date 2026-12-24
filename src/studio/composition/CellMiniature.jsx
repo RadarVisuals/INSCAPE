@@ -20,7 +20,7 @@ export default memo(function CellMiniature({ composition, cell, frame, profileAd
   const { width, height } = frame;
   const ink = profileTileInk(composition.shapes.find(item => item.id === cell.id), canvasColor(composition) || themeCanvasColor(mode));
   return <div className="navigator-cell" style={{ ...frame, borderRadius: cell.radius || 0 }}>
-    {scape ? <ScapeTile link={scape} view={cell.scapeView} color={scapeColor || cell.scapeColor} />
+    {scape ? <ScapeTile link={scape} view={cell.scapeView} color={scapeColor || cell.scapeColor} work={cell.scapeWork} />
       : cell.tile ? <Suspense fallback={null}><CompositionProfileCard address={profileAddress} interactive={false}
         identityPresentation={composition.identityPresentation} font={composition.font} ink={ink}
         tile={cell.tile} layout={cell.profileLayout} picture={cell.picture} overPicture={cell.members.some(id => id.startsWith('image:'))} /></Suspense>

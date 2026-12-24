@@ -123,7 +123,7 @@ export default function PublishedProfileBoundary({
   address, resolution, onRetry, onReviewReplacement, onPublish, connectedProfile, returnProfileAddress, ownerDestinations,
   onReturnToSpace,
   onVisitProfile, onConnect, onDisconnect,
-  entry, onOpenOverview, onOpenCanvas, onOpenWriting,
+  entry, onOpenOverview, onOpenCanvas, onOpenWriting, onOpenDoor,
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
   useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
@@ -137,6 +137,7 @@ export default function PublishedProfileBoundary({
     onDisconnect,
     onOpenWriting,
     onOpenOverview,
+    onOpenDoor,
     onOpenCanvas,
     onReturnToSpace: returnToSpace,
   };

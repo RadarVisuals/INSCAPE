@@ -3,8 +3,10 @@ import { flushSync } from 'react-dom';
 import { Link2, X } from 'lucide-react';
 import { useProfileIdentity } from '../../profile/identity/state/useProfileIdentity.js';
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
-import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack }
+import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack, profileCardName }
   from '../../profile/ProfileCardContent.jsx';
+import CompactProfileCard from '../../profile/CompactProfileCard.jsx';
+import { usePageDoors } from '../../profile/doors.js';
 import PersonaAvatars from '../../profile/linkedProfiles/PersonaAvatars.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
 import CardContours from '../../profile/CardContours.jsx';
@@ -124,8 +126,10 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const others = (linked ? linked.personas.slice(1) : shown).map(other => ({
     address: other, onVisit: () => linked?.visit(other),
   }));
-  const editing = showBack !== undefined;
-  const back = tile === 'profile' && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
+  // Behind a door the card says where the visitor is, and has no other side.
+  const pages = usePageDoors(), compact = Boolean(tile === 'profile' && pages?.current);
+  const editing = showBack !== undefined && !compact;
+  const back = tile === 'profile' && !compact && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // The side the editor asks for. A turn still under way ends first; the
   // side it lands on is checked again then.
   useEffect(() => {
@@ -141,12 +145,14 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const style = { '--tile-ink': ink, '--tile-halo': halo, ...(family && { '--card-heading-font': `'${family}'` }) };
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
-  const card = turned && back ? <ProfileCardBack back={back} links={interactive} />
+  const openDoor = interactive ? pages?.open : undefined;
+  const card = compact ? <CompactProfileCard name={profileCardName(model)} doors={pages.doors} current={pages.current} onOpen={openDoor} />
+    : turned && back ? <ProfileCardBack back={back} links={interactive} />
     : <ProfileCardContent model={model} identity={identity} Heading="h2"
       links={interactive} portrait={false} flip={Boolean(back)} founder={false} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
-    data-over-picture={overPicture || undefined}
-    style={{ ...style, ...pictureStyle }} {...profileTileData(layout)}>
+    data-over-picture={overPicture || undefined} data-compact={compact || undefined}
+    style={{ ...style, ...pictureStyle, '--card-others': `${Math.min(others.length, 3) * 30}px` }} {...profileTileData(layout)}>
     {tile === 'profile' && <CardGround model={model} identity={identity} layout={layout} founder={founder} ink={ink}
       plain={overPicture || !showsFounderCard(layout)} />}
     {tile === 'picture' ? <ProfileCardPortrait key={model.address} identity={identity} model={model} />
@@ -155,8 +161,8 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {/* One line along the bottom, on both sides of the card: whose mark it
         carries, the maker's other profiles and the way to the back. */}
     {tile === 'profile' && <footer className="profile-card-foot">
-      {founder && showsFounderMark(layout) && <FounderMark title={founder.title} />}
-      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={turn} />}
+      {founder && !compact && showsFounderMark(layout) && <FounderMark title={founder.title} />}
+      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={compact ? undefined : turn} />}
       {shown.length > 0 && !turned && <PersonaAvatars others={shown} />}
       {/* A preview sits inside a button, and the editor lays its own in this
           one's place; neither shows this one. */}

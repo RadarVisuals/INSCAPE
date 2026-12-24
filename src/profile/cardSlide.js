@@ -1,0 +1,164 @@
+// The profile card is the one thing that stays when a visitor goes through a
+// door of the Profile page, to another door, back, or to the same maker's other
+// profile. The card takes the shape of the other card, the works around it slide
+// away as tiles and the other page's works slide into their places. The picture
+// of a door travels: from its tile to its work on the page behind it, and into
+// the card while the visitor is elsewhere. The page change itself is
+// pageTransition.js; this gives the parts their names and their moves.
+
+const CARD = 'slide-card';
+const WORDS = 'slide-words';
+const FOOT = 'slide-foot';
+const HEADER = 'slide-header';
+// How long the new page may hold up the slide while its pictures load.
+const PICTURE_WAIT = 700;
+const LEAVE = { duration: 480, stagger: 50, easing: 'cubic-bezier(.6, 0, .8, .4)' };
+const ARRIVE = { duration: 640, delay: 290, stagger: 80, easing: 'cubic-bezier(.15, .7, .2, 1)' };
+
+const overlaps = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+
+// How far a tile travels to be out of view: the shortest way that does not
+// cross the card. Boxes have left, top, right and bottom.
+export function wayOut(tile, card, view) {
+  const ways = [
+    { x: view.left - tile.right, y: 0, swept: { ...tile, left: view.left } },
+    { x: view.right - tile.left, y: 0, swept: { ...tile, right: view.right } },
+    { x: 0, y: view.top - tile.bottom, swept: { ...tile, top: view.top } },
+    { x: 0, y: view.bottom - tile.top, swept: { ...tile, bottom: view.bottom } },
+  ].sort((a, b) => Math.abs(a.x + a.y) - Math.abs(b.x + b.y));
+  const { x, y } = ways.find(way => !card || !overlaps(way.swept, card)) || ways[0];
+  return { x, y };
+}
+
+const box = element => {
+  const { left, top, right, bottom } = element.getBoundingClientRect();
+  return { left, top, right, bottom };
+};
+
+const cornersOf = node => getComputedStyle(node.querySelector(':scope > .composition-document-cell') || node).borderRadius;
+const nameOf = (page, id) => `slide-door-${page}-${id}`.replace(/[^\w-]/gu, '-');
+
+// The pictures of the doors in view, each on the one place it has now: the work
+// on the page behind its door, its picture on the card, or the door itself.
+function doorPictures(landing, inView) {
+  const { page, scape, lead } = landing.dataset, places = new Map();
+  const place = (id, node, tile) => {
+    if (id && node && inView(node) && !places.has(id)) places.set(id, { name: nameOf(page, id), node, tile });
+  };
+  const work = scape && lead && landing.querySelector(`[data-layer-id="${lead}"], [data-work="${lead}"]`);
+  place(scape, work?.closest('[data-cell-group]') || work, true);
+  for (const node of landing.querySelectorAll('[data-card-door]')) place(node.dataset.cardDoor, node, false);
+  if (!scape) for (const node of landing.querySelectorAll('[data-door]')) place(node.dataset.door, node.closest('[data-cell-group]'), true);
+  return [...places.values()];
+}
+
+// Names the card, the tiles and the doors on the page now shown, and says how
+// each tile leaves it. Null where there is no page with a profile card in view.
+function namePage(prefix) {
+  // Studio's Preview lies over the page it was opened from.
+  const page = document.querySelector('.studio-visitor-preview') || document;
+  const landing = page.querySelector('.visitor-landing');
+  if (!landing) return null;
+  const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  const inView = node => overlaps(box(node), view);
+  const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(inView);
+  const card = cells.find(cell => cell.querySelector('.composition-profile-card[data-tile="profile"]'));
+  if (!card) return null;
+  const named = [];
+  const name = (node, value) => {
+    if (!node) return;
+    node.style.viewTransitionName = value;
+    named.push(node);
+  };
+  const cardBox = box(card);
+  name(card, CARD);
+  // Taken apart from the card, its words keep their size while the card
+  // itself stretches into the other card's shape.
+  name(card.querySelector(':is(.persona-swipe, .compact-card, .visitor-profile-body, .visitor-card-back)'), WORDS);
+  name(card.querySelector('.profile-card-foot'), FOOT);
+  name(page.querySelector('.visitor-header, .studio-visitor-bar'), HEADER);
+  const out = node => wayOut(box(node), cardBox, view);
+  const doors = doorPictures(landing, inView).map(door => {
+    name(door.node, door.name);
+    const { left, top, right, bottom } = box(door.node);
+    return { ...door, ...(door.tile && out(door.node)), size: (right - left) * (bottom - top), corners: cornersOf(door.node) };
+  });
+  const tiles = cells.filter(cell => !named.includes(cell)).map((cell, index) => {
+    name(cell, `${prefix}-${index}`);
+    return { name: `${prefix}-${index}`, ...out(cell) };
+  });
+  return { landing, tiles, doors, corners: cornersOf(card),
+    clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
+}
+
+const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+const pictures = landing => Promise.allSettled([...landing.querySelectorAll('[data-cell-group] img')].map(image => image.decode()));
+
+const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
+// Each tile's way in or out as a CSS animation, which the browser itself ends
+// with the page change. Script animations on these snapshots outlive a change
+// that is cut short, and could crash the browser tab.
+const tileRule = (state, { name, x, y }, index, keyframes, { duration, delay = 0, stagger, easing }) =>
+  `${RULE}-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
+    animation: ${keyframes} ${duration}ms ${delay + index * stagger}ms ${easing} both; }`;
+
+// A door's picture goes from one place to the other. The larger drawing of the
+// two shows nearly all the way, so the picture is sharp wherever it is large.
+function travelRules(from, to) {
+  const grows = to.size > from.size;
+  return `${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
+      animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
+    ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
+      overflow: clip; animation: slide-corners 560ms 120ms ease both; }
+    ${RULE}-old(${from.name}), ${RULE}-new(${from.name}) { width: 100%; height: 100%; object-fit: cover; }
+    ${RULE}-old(${from.name}) { z-index: 1; animation: slide-fade-out ${grows ? '180ms 60ms' : '200ms 460ms'} ease both; }`;
+}
+const fadeRule = (state, { name }) => `${RULE}-group(${name}) { z-index: 3; }
+  ${RULE}-${state}(${name}) { animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
+
+// How everything on both pages moves, as one style sheet.
+export function slideRules(before, after) {
+  const partner = (doors, door) => doors.find(item => item.name === door.name);
+  const alone = (doors, others) => doors.filter(door => !partner(others, door));
+  const left = alone(before.doors, after.doors), arrived = alone(after.doors, before.doors);
+  const tiles = (page, doors) => [...page.tiles, ...doors.filter(door => door.tile)];
+  return [
+    ...tiles(before, left).map((tile, index) => tileRule('old', tile, index, 'slide-tile-leave', LEAVE)),
+    ...tiles(after, arrived).map((tile, index) => tileRule('new', tile, index, 'slide-tile-arrive', ARRIVE)),
+    ...before.doors.filter(door => partner(after.doors, door)).map(door => travelRules(door, partner(after.doors, door))),
+    ...left.filter(door => !door.tile).map(door => fadeRule('old', door)),
+    ...arrived.filter(door => !door.tile).map(door => fadeRule('new', door)),
+    // The box rounds its corners as soon as the other card starts to show.
+    `${RULE}-image-pair(${CARD}) { --corners-from: ${before.corners}; --corners-to: ${after.corners}; }`,
+  ].join('\n');
+}
+
+// Prepares a slide from the page now shown, or null when it cannot slide.
+export function startCardSlide() {
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
+  const before = namePage('slide-from');
+  if (!before) return null;
+  let after = null;
+  let ended = false;
+  const moves = document.createElement('style');
+  return {
+    // The other page is laid out: name its tiles, once their pictures are in.
+    async arrived() {
+      before.clear();
+      if (ended) return;
+      after = namePage('slide-to');
+      moves.textContent = slideRules(before, after || { tiles: [], doors: [], corners: before.corners });
+      document.head.append(moves);
+      if (after) await Promise.race([pictures(after.landing), wait(PICTURE_WAIT)]);
+    },
+    // Finished, or cut short by the next page change, which may name the same
+    // tiles again right away.
+    end() {
+      if (ended) return;
+      ended = true;
+      before.clear();
+      after?.clear();
+      moves.remove();
+    },
+  };
+}

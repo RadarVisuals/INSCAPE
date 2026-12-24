@@ -84,7 +84,7 @@ export function setCompositionCellStrips(value, id, strips) {
   }) };
 }
 
-const PROFILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'content', 'contentLayout', 'scapeView', 'scapeColor'];
+const PROFILE_SETTINGS = ['tile', 'profileLayout', 'picture', 'content', 'contentLayout', 'scapeView', 'scapeColor', 'scapeWork'];
 
 // Lets a cell describe the work another cell shows, or stop: null.
 export function setCompositionCellDetails(value, id, source) {

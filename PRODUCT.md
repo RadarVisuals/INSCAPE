@@ -52,6 +52,13 @@ the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in.
+The Profile page is one composed screen, and grows through doors: a tile
+that shows one work, the name of the scape behind it and how many works it holds. Through a door the
+card goes along and becomes the way around. Large, on the Profile page, it says
+who the maker is; compact, behind a door, where you are: the way back, the name of this
+page, and a small picture for every door. Each door's picture is always in one place: on its tile,
+as the leading work on its own page, or on the card. It never goes deeper than Profile page,
+door, work, and every page has its own link.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
@@ -108,7 +115,9 @@ assets from your library:
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
-  the scape opens full screen; publishing the page publishes the scapes on it
+  the scape opens full screen; publishing the page publishes the scapes on it.
+  With your profile text in one of its cells, that scape becomes a page of its own and
+  its tile on the Profile page a door to it; you choose which work the door shows
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile

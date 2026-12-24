@@ -1,0 +1,38 @@
+/* The profile card behind a door. Its ink, sizes and font come from the tile it
+   lies on (compositionProfileCard.css). */
+.compact-card { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 4px 14px 14px; }
+.compact-card > .compact-card-back {
+  appearance: none; flex: none; align-self: flex-start; display: grid; align-content: center; min-height: 46px;
+  max-width: calc(100% - var(--card-others, 0px)); padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; line-height: 1.25;
+}
+.compact-card-back b { display: flex; align-items: center; font: 500 17px/1.25 var(--card-heading-font, inherit); letter-spacing: -.01em; }
+.compact-card-back svg { flex: none; width: 18px; height: 18px; margin: 0 2px 0 -5px; }
+.compact-card-back :is(b > span, i) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compact-card-back i { font-size: 14px; font-style: normal; color: var(--soft); }
+.compact-card-back small { margin-left: .7em; font-size: 13px; opacity: .75; }
+.compact-card-doors { position: relative; flex: 1; min-height: 0; }
+.compact-card-door {
+  appearance: none; position: absolute; padding: 0; border: 0; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 9%, transparent); container-type: size;
+}
+.compact-card-door img {
+  position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+}
+.compact-card-door img[data-turned] { width: 100cqh; height: 100cqw; }
+/* The picture of the page you are on is out on that page. */
+.compact-card-door[data-active] { box-shadow: 0 0 0 2px var(--ink); }
+.compact-card-door[data-active] img { opacity: .28; }
+.compact-card button { cursor: pointer; pointer-events: auto; }
+.compact-card button[aria-current] { cursor: default; }
+.compact-card button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (hover: hover) {
+  .compact-card button.compact-card-back:hover b > span { text-decoration: underline; text-underline-offset: 3px; }
+  .compact-card button.compact-card-door:not([aria-current]):hover img { filter: brightness(1.18); }
+}
+/* The name stands at the top here, so what moves behind the words begins under it. */
+.composition-profile-card[data-compact] .card-contours { mask-image: linear-gradient(transparent 24px, #000 110px); }
+/* The maker's other profiles stand at the top here, across from the name. */
+.composition-profile-card[data-compact] .profile-card-foot { inset: 15px 10px auto auto; }
+.composition-profile-card[data-compact] .persona-avatars { margin: 0; padding: 0; }
+.composition-profile-card[data-compact] .persona-avatars-name { display: none; }

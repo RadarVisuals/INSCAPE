@@ -15,18 +15,18 @@ import { usePreviewedProfile } from './usePreviewedProfile.js';
 import '../profile/visitorProfile.css';
 import './studioScapes.css';
 
-function OwnPage({ snapshot, entry, publication }) {
+function OwnPage({ snapshot, entry, publication, ...doors }) {
   const identity = useProfileIdentity(snapshot.profileAddress);
   // The editor previews a publication document: its profile tiles read it as
   // visitors do, so the picture chosen in Inscape shows as it will once published.
   const source = publication || (entry.draft.documentType ? entry.draft : null);
   const profile = useMemo(() => source ? createPublishedIdentityRackViewModel({ document: source, identity }) : null, [source, identity]);
-  return <VisitorLanding snapshot={snapshot} entry={entry} profile={profile} />;
+  return <VisitorLanding snapshot={snapshot} entry={entry} profile={profile} {...doors} />;
 }
 
 // The maker's other profile, as visitors see it now: this preview belongs to
 // one profile, so it knows the drafts of that one only.
-function OtherPage({ address }) {
+function OtherPage({ address, ...doors }) {
   const identity = useProfileIdentity(address);
   const [publication] = usePublishedProfile(address);
   const document = publication?.document;
@@ -34,7 +34,7 @@ function OtherPage({ address }) {
   const profile = useMemo(() => document ? createPublishedIdentityRackViewModel({ document, identity }) : null, [document, identity]);
   if (!document) return <p role="status" className="visitor-notice">This profile has nothing published yet.</p>;
   const landing = landingEntry(snapshot);
-  return landing ? <VisitorLanding snapshot={snapshot} entry={landing} profile={profile} />
+  return landing ? <VisitorLanding snapshot={snapshot} entry={landing} profile={profile} {...doors} />
     : <VisitorProfile model={profile} identity={identity} backgroundReady />;
 }
 
@@ -49,10 +49,11 @@ function OtherPageNote({ address }) {
 export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Profile', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const ownAddress = snapshot.profileAddress;
-  const [address, visit] = usePreviewedProfile(ownAddress);
+  const { address, scapeId, visit, openDoor } = usePreviewedProfile(ownAddress);
+  const doors = { scapeId, onOpenDoor: openDoor };
   const own = address === ownAddress;
   // Whatever had the focus leaves with its page, and Escape must keep working.
-  useEffect(() => { back.current?.focus({ preventScroll: true }); }, [address]);
+  useEffect(() => { back.current?.focus({ preventScroll: true }); }, [address, scapeId]);
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
     aria-label="Your Profile page as visitors see it"
     onKeyDown={event => {
@@ -70,7 +71,7 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, bac
     </div>
     <div className="studio-visitor-scroll">
       <LinkedProfilesProvider key={address} address={address} onVisit={visit}>
-        {own ? <OwnPage snapshot={snapshot} entry={entry} publication={publication} /> : <OtherPage address={address} />}
+        {own ? <OwnPage snapshot={snapshot} entry={entry} publication={publication} {...doors} /> : <OtherPage address={address} {...doors} />}
       </LinkedProfilesProvider>
     </div>
   </div>, document.body);

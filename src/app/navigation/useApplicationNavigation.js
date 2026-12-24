@@ -132,6 +132,11 @@ export default function useApplicationNavigation(authority) {
     const normalized = normalizeProfileAddress(address);
     if (normalized) navigate({ kind: 'profile', address: normalized });
   }, [navigate]);
+  // Through a door of the Profile page, or with null back to that page.
+  const openDoor = useCallback((address, scape) => {
+    const normalized = normalizeProfileAddress(address);
+    if (normalized) navigate({ kind: 'profile', address: normalized, ...(scape && { scape }) });
+  }, [navigate]);
   const beginDisconnect = useCallback(() => {
     if (disconnecting.current) return null;
     const origin = current.current;
@@ -145,5 +150,5 @@ export default function useApplicationNavigation(authority) {
     };
   }, [authority, navigate]);
   const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Studio';
-  return { departureGuard, transition, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, beginDisconnect };
+  return { departureGuard, transition, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, openDoor, beginDisconnect };
 }

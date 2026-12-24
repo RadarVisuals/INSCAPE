@@ -382,3 +382,19 @@ test('a tile in Studio leaves out private works, like the published page', () =>
   const draft = { ...scape.draft, shapes: [{ ...hidden, visibility: 'PRIVATE' }, ...shown] };
   assert.deepEqual(asVisitorsSeeIt({ ...scape, draft }).draft.shapes.map(item => item.id), shown.map(item => item.id));
 });
+
+test('the work on a door survives publication and leaves with its scape', () => {
+  const { root, waves, night } = fixture();
+  edit(root, LANDING_ID, scope => {
+    const cell = freeCell(scope);
+    place(scope, cell, waves);
+    scope.editBento('cellScapeWork', [cell, 'image:chosen'], scope.getGeneration());
+    const chosen = () => scope.getCells().find(item => item.id === cell).scapeWork;
+    assert.equal(chosen(), 'image:chosen');
+    const document = publish(root, [LANDING_ID, waves]);
+    const page = publishedPresentationSnapshot(document).entries.find(entry => entry.id === LANDING_ID);
+    assert.equal(page.draft.cells.find(item => item.id === cell).scapeWork, 'image:chosen');
+    place(scope, cell, night);
+    assert.equal(chosen(), undefined);
+  });
+});

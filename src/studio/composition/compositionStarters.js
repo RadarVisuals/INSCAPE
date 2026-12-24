@@ -222,9 +222,11 @@ function takeContents(value) {
   const { profileLayout } = value.cells.find(cell => cell.tile === 'profile') || {};
   const works = [], links = [], scapes = [];
   for (const cell of value.cells) {
-    const { content, scapeView, scapeColor, href } = cell;
+    const { content, scapeView, scapeColor, scapeWork, href } = cell;
     const own = cellWorks(value, cell);
-    if (cellScape(value, cell)) scapes.push({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }) });
+    if (cellScape(value, cell)) {
+      scapes.push({ content, ...(scapeView && { scapeView }), ...(scapeColor && { scapeColor }), ...(scapeWork && { scapeWork }) });
+    }
     if (href) links.push({ href, work: own.shift() });
     works.push(...own);
   }

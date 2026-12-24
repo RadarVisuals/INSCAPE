@@ -129,7 +129,7 @@ function decodeCanvas(canvas, content) {
 
 // ----------------------------------------------------------------- cells ---
 const CELL_KEYS = ['radius', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine',
-  'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView', 'scapeColor'];
+  'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView', 'scapeColor', 'scapeWork'];
 
 function encodeCell(cell, index, links) {
   const link = has(cell, 'content') ? cell.content === null ? null : links.find(item => item.id === cell.content) : undefined;

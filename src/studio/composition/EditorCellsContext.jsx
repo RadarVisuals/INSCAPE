@@ -9,6 +9,8 @@ import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
+import { isDoor, pageDoors } from '../../profile/doors.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
 const EditorCellsContext = createContext(null);
@@ -47,6 +49,14 @@ export function cellAt(hit, context) {
   const data = surface?.dataset;
   const id = data?.editorCellSurface || data?.editorCell || data?.cellOwner || data?.spaceViewId;
   return context?.cells.find(cell => cell.id === id || cell.members.includes(id))?.id || null;
+}
+// Behind a door of the Profile page the card is the compact one, in the editor as
+// on the page. Another publication can bring other doors.
+function editorDoors({ store, composition }) {
+  const current = store?.getCompositionId?.();
+  const page = current !== LANDING_ID && isDoor(composition) && store.readComposition?.(LANDING_ID)?.draft;
+  const doors = page ? pageDoors(page, placedScapeEntries(page, store.readComposition).map(asVisitorsSeeIt)) : [];
+  return doors.some(door => door.id === current) ? { doors, current } : null;
 }
 export function EditorCellsProvider({ store, selection, children }) {
   const contentActions = useRef(null);
@@ -88,6 +98,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   const profileAddress = view?.profileAddress;
   const scapeSnapshot = useMemo(() => ({ profileAddress, loading: published?.status === 'loading',
     entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [] }), [store, published, profileAddress, placedIds]);
+  const composition = store?.getComposition?.();
+  const doors = useMemo(() => editorDoors({ store, composition, published }), [store, composition, published]);
   // The strip picked in each strips cell, so its details cell follows it here too.
   const [stripPicks, setStripPicks] = useState({});
   // The image being framed; its own window does the framing.
@@ -139,8 +151,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
-    store, published, scapeSnapshot, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
-  [store, published, scapeSnapshot, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
+    store, published, scapeSnapshot, doors, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId, frameImage } : null,
+  [store, published, scapeSnapshot, doors, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

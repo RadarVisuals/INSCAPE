@@ -1,5 +1,5 @@
 import { cellScape } from '../../publication/domain/compositionLinks.js';
-import ScapeTile, { ScapeTileButton } from './ScapeTile.jsx';
+import ScapeTile, { DOOR_NAME, ScapeTileButton } from './ScapeTile.jsx';
 import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
@@ -257,7 +257,8 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor} /></div>}
+              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor}
+                work={cell.scapeWork} label={DOOR_NAME * (interactive ? textScale : paintScale)} /></div>}
               {cell.tile && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the
                     editor does; a visitor's page at its real size, so the tile's

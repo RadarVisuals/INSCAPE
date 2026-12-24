@@ -4,6 +4,7 @@ import { normalizeProfileAddress } from '../../library/config.js';
 const confirmed = new Map();
 
 export const confirmedLinksOf = address => confirmed.get(normalizeProfileAddress(address)) || [];
+export const areLinkedProfiles = (from, to) => confirmedLinksOf(from).includes(normalizeProfileAddress(to));
 export function rememberConfirmedLinks(address, links) {
   const normalized = normalizeProfileAddress(address);
   confirmed.set(normalized, links);

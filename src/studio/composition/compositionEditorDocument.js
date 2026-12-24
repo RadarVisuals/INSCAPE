@@ -133,7 +133,7 @@ export function validCompositionArtwork(value, published = false) {
     if (placed.length !== value[key].length || placed.some(item => !value[key].some(record => record.id === item.id))) return false;
   }
   for (const cell of value.cells) {
-    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView', 'scapeColor'])
+    if (!exact(cell, ['id', 'members', 'mobile'], ['radius', 'content', 'contentLayout', 'lockedMembers', 'slides', 'swipeLink', 'swipeDirection', 'memberAnchors', 'clipContent', 'grainOverContent', 'fitText', 'singleLine', 'tile', 'profileLayout', 'picture', 'details', 'strips', 'href', 'captions', 'scapeView', 'scapeColor', 'scapeWork'])
       || cellIds.has(cell.id)
       || !value.shapes.some(item => item.id === cell.id && !item.kind) || !Array.isArray(cell.members)
       || Object.hasOwn(cell, 'radius') && !number(cell.radius, 0, 160)
@@ -155,6 +155,7 @@ export function validCompositionArtwork(value, published = false) {
     if (!validSlides(cell)) return false;
     if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validScapeView(cell.scapeView))) return false;
     if (Object.hasOwn(cell, 'scapeColor') && (!cellScape(value, cell) || !validScapeColor(cell.scapeColor))) return false;
+    if (Object.hasOwn(cell, 'scapeWork') && (!cellScape(value, cell) || !/^image:./u.test(cell.scapeWork) || cell.scapeWork.length > 160)) return false;
     if (cellScape(value, cell) && !cellIsFree({ ...cell, content: null })) return false;
     cellIds.add(cell.id);
     if (Object.hasOwn(cell, 'contentLayout') && (!exact(cell.contentLayout, ['padding', 'alignX', 'alignY'])

@@ -13,7 +13,8 @@ import { setCompositionBentoSettings,
   setCompositionCellTile, setCompositionCellPicture, setCompositionCellProfileLayout, setCompositionCellHref } from './compositionBento.js';
 import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetails.js';
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
-import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor, setCompositionCellScapeView } from './scapeTiles.js';
+import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
+  setCompositionCellScapeView, setCompositionCellScapeWork } from './scapeTiles.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
@@ -286,7 +287,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           if (scape.reason) throw new Error(scape.reason);
           return setCompositionCellScape(value, id, { profileAddress: profile, compositionId: scapeId });
         },
-        cellScapeView: setCompositionCellScapeView, cellScapeColor: setCompositionCellScapeColor,
+        cellScapeView: setCompositionCellScapeView, cellScapeColor: setCompositionCellScapeColor, cellScapeWork: setCompositionCellScapeWork,
         cellDetails: setCompositionCellDetails, cellStrips: setCompositionCellStrips, cellCaption: setCellCaption,
         anchorMembers: setCompositionCellMemberAnchor, moveMembers: (value, ids, target, ...rest) => {
           assertCellTakesWorks(value, target);
@@ -301,7 +302,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
-        cellScape: 'Place scape', cellScapeView: 'Frame scape', cellScapeColor: 'Change tile color' };
+        cellScape: 'Place scape', cellScapeView: 'Frame scape', cellScapeColor: 'Change tile color', cellScapeWork: 'Choose the work on the door' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });

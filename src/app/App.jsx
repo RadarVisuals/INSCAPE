@@ -220,7 +220,8 @@ function App() {
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onVisitProfile={navigation.visitProfile}
-            entry={{ section, target: destination.target }}
+            entry={{ section, target: destination.target, scape: destination.scape }}
+            onOpenDoor={scape => navigation.openDoor(viewedProfileAddress, scape)}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             onOpenCanvas={() => navigation.openCanvas(viewedProfileAddress)}
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
