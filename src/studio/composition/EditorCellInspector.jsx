@@ -102,6 +102,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       onChoose={work => run('cellScapeWork', [cell.id, work])} />
       : <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
         onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />)}
+    {cell.tile === 'profile' && !profilePage && !context.doors && <p className="space-inspector-muted">With your card on it, this scape can be a page behind a door. Open your Profile page, press “Add a door” in an empty cell and choose this scape.</p>}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}

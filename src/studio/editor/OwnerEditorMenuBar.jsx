@@ -136,7 +136,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           onOpen={() => { setForm(null); setError(''); }} />}
         {back.open && <button className="editor-return-link" type="button" aria-label={'Back to ' + back.label}
           disabled={blocked} onClick={() => perform(back.open)}><ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span></button>}
-        <span className="editor-workspace-context" title={documentName}><span className="editor-workspace-name">{documentName}</span></span>
+        <span className="editor-workspace-context" title={documentName}>{activeId !== LANDING_ID && 'Scape · '}<span className="editor-workspace-name">{documentName}</span>{activeId === LANDING_ID && ' · Visitors see this first'}</span>
       </div>
       <EditorHeaderActions key={activeId}
         onPublish={onPublish && (() => perform(onPublish))}
