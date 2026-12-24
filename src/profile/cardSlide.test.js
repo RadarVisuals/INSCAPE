@@ -69,6 +69,10 @@ test('two crops of a work never show an outline with steps', () => {
   for (const inset of Object.values(steps.at(-1)[1])) assert.ok(Math.abs(inset) < .01);
   const [, middle] = steps.find(([time]) => time >= .35);
   for (const inset of Object.values(middle)) assert.ok(inset > 0);
+  // A drawing that shows the work whole fills a cropped place all the way.
+  const whole = place(box(300, 0, 900, 600), { left: 300, top: 0, width: 600, height: 600 });
+  const small = place(box(0, 0, 150, 200), { left: -25, top: 0, width: 200, height: 200 });
+  for (const crop of [tall, small]) for (const [from, to] of [[whole, crop], [crop, whole]]) assert.equal(closing(from, to), null);
   // A work that leaves room around it in its cell keeps the cell in view.
   assert.equal(closing({ ...tall, drawn: box(0, 0, 300, 300) }, wide), null);
 });

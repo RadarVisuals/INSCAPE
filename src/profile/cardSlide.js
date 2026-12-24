@@ -138,17 +138,19 @@ export function drawingAt(drawing, place) {
     width: (drawing.box.right - drawing.box.left) * wide, height: (drawing.box.bottom - drawing.box.top) * high };
 }
 
-// Whether the drawing of `from`, brought to the place of `to`, fills that place.
-// Then it can travel alone: what its page showed more of the work is cut off
-// gradually by the travelling box.
-export function fills(from, to) {
+// Whether the drawing of `from`, brought to the place of `to`, covers that place.
+function covers(from, to) {
+  if (!from.media || !to.media) return false;
   const scale = widthOf(to) / widthOf(from);
-  // Drawn more than twice as large it would show unsharp.
-  if (!from.media || !to.media || scale > 2) return false;
   const left = to.media.left + (from.drawn.left - from.media.left) * scale, right = to.media.left + (from.drawn.right - from.media.left) * scale;
   const top = to.media.top + (from.drawn.top - from.media.top) * scale, bottom = to.media.top + (from.drawn.bottom - from.media.top) * scale;
   return left <= to.box.left + 1 && right >= to.box.right - 1 && top <= to.box.top + 1 && bottom >= to.box.bottom - 1;
 }
+
+// Then it can travel alone: what its page showed more of the work is cut off
+// gradually by the travelling box. Drawn more than twice as large it would show
+// unsharp.
+export const fills = (from, to) => widthOf(to) / widthOf(from) <= 2 && covers(from, to);
 
 // How far a movement timed as TRAVEL is at `time`, both from 0 to 1.
 function travelled(time) {
@@ -168,9 +170,10 @@ const fillsItsBox = ({ box, drawn }) => !drawn || SIDES.every(side => side === '
 
 // Two crops of a work laid on each other show an outline with steps. This closes
 // the travelling box to what both show halfway, and opens it again: at every
-// moment one of the two fills it. As steps of [time, insets].
+// moment one of the two fills it. As steps of [time, insets]; null when one of
+// them fills it all the way.
 export function closing(from, to) {
-  if (!from.media || !to.media || !fillsItsBox(from) || !fillsItsBox(to)) return null;
+  if (!from.media || !to.media || !fillsItsBox(from) || !fillsItsBox(to) || covers(from, to) || covers(to, from)) return null;
   const room = place => ({ left: 0, top: 0, right: place.box.right - place.box.left, bottom: place.box.bottom - place.box.top });
   const halfway = drawing => mix(sides(drawingAt(drawing, from)), sides(drawingAt(drawing, to)), .5);
   const old = halfway(from), arriving = halfway(to), middle = mix(room(from), room(to), .5);

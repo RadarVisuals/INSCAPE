@@ -13,7 +13,7 @@
 .compact-card-back small { margin-left: .7em; font-size: 13px; opacity: .75; }
 .compact-card-doors { position: relative; flex: 1; min-height: 0; }
 .compact-card-door {
-  appearance: none; position: absolute; padding: 0; border: 0; overflow: hidden;
+  appearance: none; position: absolute; padding: 0; border: 0; overflow: hidden; font: inherit;
   background: color-mix(in srgb, var(--ink) 9%, transparent); container-type: size;
 }
 .compact-card-door img {
