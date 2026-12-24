@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
 import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
-import { createOwnerDraftFromPublishedProfile } from './ownerDraftReconciliation.js';
+import { createOwnerDraftFromPublishedProfile, ensureProfilePage, hasProfilePage } from './ownerDraftReconciliation.js';
 import { compositionDocument } from '../domain/publishedCompositions.js';
 const first = doc => compositionDocument(doc, doc.compositions[0]);
 
@@ -40,4 +40,34 @@ test('restoring a published scape retains alternate media and dimensions', () =>
   document.compositions[0].content.imageModules[0].artwork.asset.media = { type: 'image', url: 'https://example.com/alternate.png', width: 900, height: 600 };
   assert.deepEqual(createOwnerDraftFromPublishedProfile(first(document)).imageModules[0].artwork.asset.media,
     { type: 'image', url: 'https://example.com/alternate.png', width: 900, height: 600 });
+});
+
+test('the Profile page is opened when there is one, made when there is none, and never made while that is unknown', () => {
+  const landing = 'composition:landing';
+  const studio = ids => {
+    let made = 0;
+    return { made: () => made, getProfileAddress: () => PROFILE, listCompositions: () => ids.map(id => ({ id })),
+      createLanding: () => { made++; return landing; } };
+  };
+  const local = studio([landing]);
+  assert.equal(ensureProfilePage(local, { status: 'ERROR' }), landing);
+  assert.equal(local.made(), 0);
+
+  const document = publication();
+  document.compositions[0].id = landing;
+  const elsewhere = studio([]);
+  assert.equal(ensureProfilePage(elsewhere, { status: 'RESOLVED', document }), landing);
+  assert.equal(hasProfilePage(elsewhere, { status: 'RESOLVED', document }), true);
+  assert.equal(elsewhere.made(), 0, 'the published page is recovered, not replaced');
+
+  const fresh = studio([]);
+  assert.equal(hasProfilePage(fresh, { status: 'RESOLVED', document: publication() }), false);
+  assert.equal(ensureProfilePage(fresh, { status: 'UNAVAILABLE', address: PROFILE }), landing);
+  assert.equal(fresh.made(), 1);
+
+  for (const resolution of [{ status: 'LOADING' }, { status: 'ERROR' }]) {
+    const unknown = studio([]);
+    assert.throws(() => ensureProfilePage(unknown, resolution), /could not check/);
+    assert.equal(unknown.made(), 0);
+  }
 });

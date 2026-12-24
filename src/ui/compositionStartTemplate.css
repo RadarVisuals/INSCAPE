@@ -15,3 +15,13 @@
 .composition-starts label:has(:checked) { outline: 2px solid var(--inscape-accent); outline-offset: -1px; }
 .composition-starts label:has(:focus-visible) { box-shadow: 0 0 0 4px color-mix(in srgb, var(--inscape-accent) 45%, transparent); }
 .composition-starts p { margin: 8px 0 0; }
+
+/* The question under a plain grid: a Profile page or a scape. */
+.composition-place { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.composition-starts.composition-starts .composition-place > label {
+  position: relative; display: block; padding: 10px 12px; color: inherit; font-size: 13px; line-height: 1.4;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; cursor: pointer;
+}
+.composition-starts.composition-starts .composition-place > label > span { margin: 0; opacity: 1; font: inherit; color: inherit; }
+.composition-place strong { display: block; font-weight: 500; }
+.composition-overview-form input:disabled, .editor-menu-form input:disabled { opacity: .45; }

@@ -12,9 +12,18 @@ const STARTS = [
   ...startersFor(false),
 ];
 
+const PLACES = [
+  { id: 'profile', label: 'Your Profile page', description: 'The grid visitors see first.' },
+  { id: 'scape', label: 'A separate scape', description: 'A work of its own, for your Gallery.' },
+];
+const asksPlace = start => start === 'grid';
+export const isForProfilePage = (start, place) => asksPlace(start) && place === 'profile';
+
 // What a new scape starts as: empty, a plain grid, or a ready-made template.
 // The template sets the format; it can be changed later in the scape settings.
-export default function CompositionStartTemplate({ value, onChange }) {
+// A plain grid looks just like a Profile page, so with `onPlace` it asks which
+// of the two the maker means.
+export default function CompositionStartTemplate({ value, onChange, place, onPlace, hasProfilePage }) {
   const chosen = STARTS.find(start => start.id === value);
   return <fieldset className="composition-starts">
     <legend>Start from</legend>
@@ -24,5 +33,13 @@ export default function CompositionStartTemplate({ value, onChange }) {
       <StarterSketch starter={start} /><span>{start.label}</span><StarterMark starter={start} />
     </label>)}</div>
     <p>{chosen.description}</p>
+    {asksPlace(value) && onPlace && <fieldset className="composition-place">
+      <legend>What is this grid for?</legend>
+      {PLACES.map(item => <label key={item.id}>
+        <input type="radio" name="composition-place" value={item.id} required checked={item.id === place}
+          onChange={() => onPlace(item.id)} />
+        <span><strong>{item.label}</strong>{item.id === 'profile' && hasProfilePage ? 'Opens the one you have.' : item.description}</span>
+      </label>)}
+    </fieldset>}
   </fieldset>;
 }
