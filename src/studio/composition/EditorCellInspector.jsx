@@ -17,7 +17,8 @@ import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
-import { doorWork, doorWorks, isDoor } from '../../profile/doors.js';
+import { canHaveDoor, doorWork } from '../../profile/doors.js';
+import TileShowsChoice from './TileShowsChoice.jsx';
 import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
@@ -49,7 +50,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     : setError('Put a work in another cell first; this cell then shows its details.');
   const scape = cellScape(composition, cell);
   const scapeDraft = scape && context.scapeSnapshot.entries.find(item => item.id === scape.source.compositionId)?.draft;
-  const door = isDoor(scapeDraft);
+  const door = doorWork(scapeDraft, cell.scapeWork);
   // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
   const colour = door ? null : scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
   const profilePage = isProfilePage(context.store.getCompositionId());
@@ -96,14 +97,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         onChange={event => run('cellScape', [cell.id, event.target.value])}>
         {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
       </select></div>}
-    {door && <div className="space-inspector-row" title="The work visitors see on this door, and that travels along when they go through it"><span>Door</span>
-      <select aria-label="Work on the door" value={doorWork(scapeDraft, cell.scapeWork)?.id} disabled={blocked}
-        onChange={event => run('cellScapeWork', [cell.id, event.target.value])}>
-        {doorWorks(scapeDraft).map(work => <option key={work.id} value={work.id}>{work.artwork.asset.name || work.name || 'Untitled'}</option>)}
-      </select></div>}
-    {scape && profilePage && <p className="space-inspector-muted">{door
-      ? 'This tile is a door: visitors go to this scape, and your profile card goes along as the way around.'
-      : 'Visitors open this scape as a work. Give one of its cells your Profile text, and this tile becomes a door to it.'}</p>}
+    {scape && profilePage && (canHaveDoor(scapeDraft) ? <TileShowsChoice draft={scapeDraft} chosen={door?.id} disabled={blocked}
+      onChoose={work => run('cellScapeWork', [cell.id, work])} />
+      : <p className="space-inspector-muted">Visitors open this scape as a work. Give one of its cells your Profile text, and this tile can be a door to it.</p>)}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}

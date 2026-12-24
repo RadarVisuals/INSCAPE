@@ -4,10 +4,10 @@ import { slideOf } from '../studio/composition/cellSlides.js';
 import { compositionModuleWindow } from '../studio/composition/compositionEditorDocument.js';
 import { compositionReadingOrder } from '../studio/composition/compositionResponsiveImages.js';
 
-// A scape that holds the profile card is a page of its own: on the Profile page
-// its tile is a door. The door shows one work, and pressing it goes there, with
-// the card along. A scape without the card stays a work to open.
-export const isDoor = draft => Boolean(draft?.cells?.some(cell => cell.tile === 'profile'));
+// A scape that holds the profile card can be a page of its own. Its tile on the
+// Profile page is a door to it once the maker puts one work on that tile (the
+// cell's `scapeWork`). Otherwise the tile shows the scape, and opens it as a work.
+export const canHaveDoor = draft => Boolean(draft?.cells?.some(cell => cell.tile === 'profile'));
 
 export const doorWorks = draft => (draft.imageModules || []).filter(image => image.artwork?.asset);
 
@@ -17,8 +17,10 @@ const size = (draft, id) => {
 };
 const onFirstSlide = (draft, id) => draft.cells.every(cell => slideOf(cell, id) === 0);
 
-// The work on the door: the one the maker chose, else the largest in view.
+// The work on the door, or null where there is no door. When the chosen work is
+// gone from the scape, the largest one in view takes its place.
 export function doorWork(draft, chosen) {
+  if (!chosen || !canHaveDoor(draft)) return null;
   const works = doorWorks(draft);
   const picked = works.find(work => work.id === chosen);
   if (picked) return picked;
@@ -35,8 +37,8 @@ export function pageDoors(page, entries) {
   for (const cell of compositionReadingOrder(page, page.cells)) {
     const id = cellScape(page, cell)?.source.compositionId;
     const entry = id && !doors.has(id) && entries.find(item => item.id === id);
-    if (!entry || !isDoor(entry.draft)) continue;
-    doors.set(id, { id, name: entry.name, count: doorWorks(entry.draft).length, work: doorWork(entry.draft, cell.scapeWork) });
+    const work = entry && doorWork(entry.draft, cell.scapeWork);
+    if (work) doors.set(id, { id, name: entry.name, count: doorWorks(entry.draft).length, work });
   }
   return [...doors.values()];
 }

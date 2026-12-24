@@ -44,7 +44,7 @@ export function setCompositionCellScapeColor(value, id, color) {
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(color && { scapeColor: color }) } : item) };
 }
 
-// The work of its scape that a door shows; null leaves the choice to Inscape (doors.js).
+// The one work a tile shows, which makes it a door to its scape (doors.js); null shows the scape.
 export function setCompositionCellScapeWork(value, id, work) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');

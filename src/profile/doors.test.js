@@ -26,22 +26,24 @@ function page(tiles) {
   };
 }
 
-test('a door shows the chosen work, else the largest one in view', () => {
+test('a tile is a door once a work is chosen for it, and shows the largest in view when that work is gone', () => {
   const draft = scape([{ id: 'image:small', width: 100 }, { id: 'image:large', width: 300 },
     { id: 'image:hidden', width: 900, slides: [['image:hidden']] }]);
-  assert.equal(doorWork(draft).id, 'image:large');
+  assert.equal(doorWork(draft), null);
+  assert.equal(doorWork(scape([]), 'image:gone'), null);
   assert.equal(doorWork(draft, 'image:small').id, 'image:small');
   assert.equal(doorWork(draft, 'image:gone').id, 'image:large');
 });
 
-test('only a scape with the profile card is a door, once, in reading order', () => {
+test('only a scape with the profile card has a door, once, in reading order', () => {
   const entries = [
     { id: 'composition:night', name: 'Night', draft: scape([{ id: 'image:a', width: 100 }]) },
     { id: 'composition:waves', name: 'Waves', draft: scape([{ id: 'image:b', width: 100 }, { id: 'image:c', width: 200 }]) },
     { id: 'composition:plain', name: 'Plain', draft: scape([{ id: 'image:d', width: 100 }], { card: false }) },
   ];
-  const doors = pageDoors(page([{ id: 'composition:night', left: 400 }, { id: 'composition:plain', left: 200 },
-    { id: 'composition:waves', left: 0, scapeWork: 'image:b' }, { id: 'composition:waves', left: 600 }]), entries);
+  const doors = pageDoors(page([{ id: 'composition:night', left: 400, scapeWork: 'image:a' },
+    { id: 'composition:plain', left: 200, scapeWork: 'image:d' }, { id: 'composition:waves', left: 0, scapeWork: 'image:b' },
+    { id: 'composition:waves', left: 600, scapeWork: 'image:c' }]), entries);
   assert.deepEqual(doors.map(door => [door.name, door.count, door.work.id]),
     [['Waves', 2, 'image:b'], ['Night', 1, 'image:a']]);
 });

@@ -57,7 +57,7 @@ export default function CompactProfileCard({ name, doors, current, onOpen }) {
             onPointerMove: move, onFocus: point, onBlur: () => setPointed(null),
             onClick: () => { if (!active) onOpen(door.id); } })}
           data-active={active || undefined}>
-          {door.work && <DoorImage artwork={door.work.artwork} />}
+          <DoorImage artwork={door.work.artwork} />
         </Part>;
       })}
     </div>

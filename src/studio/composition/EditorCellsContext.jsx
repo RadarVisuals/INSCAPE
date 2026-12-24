@@ -9,7 +9,7 @@ import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
-import { isDoor, pageDoors } from '../../profile/doors.js';
+import { canHaveDoor, pageDoors } from '../../profile/doors.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
@@ -54,7 +54,7 @@ export function cellAt(hit, context) {
 // on the page. Another publication can bring other doors.
 function editorDoors({ store, composition }) {
   const current = store?.getCompositionId?.();
-  const page = current !== LANDING_ID && isDoor(composition) && store.readComposition?.(LANDING_ID)?.draft;
+  const page = current !== LANDING_ID && canHaveDoor(composition) && store.readComposition?.(LANDING_ID)?.draft;
   const doors = page ? pageDoors(page, placedScapeEntries(page, store.readComposition).map(asVisitorsSeeIt)) : [];
   return doors.some(door => door.id === current) ? { doors, current } : null;
 }

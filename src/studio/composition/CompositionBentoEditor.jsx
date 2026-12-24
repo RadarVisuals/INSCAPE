@@ -3,7 +3,7 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Exte
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { isDoor, PageDoors } from '../../profile/doors.js';
+import { doorWork, PageDoors } from '../../profile/doors.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
@@ -578,7 +578,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const cellNamed = id => composition.shapes.find(shape => shape.id === id)?.name || 'another cell';
   const selectedScape = selected && cellScape(composition, selected);
   // A door shows one work, not a part of its scape.
-  const doorIn = cell => isDoor(scapeSnapshot.entries.find(item => item.id === cellScape(composition, cell)?.source.compositionId)?.draft);
+  const doorIn = cell => Boolean(doorWork(scapeSnapshot.entries.find(item => item.id === cellScape(composition, cell)?.source.compositionId)?.draft, cell.scapeWork));
   const selectedDoor = selectedScape && doorIn(selected);
   const framedEntry = framing && selected?.id === framing.id && selectedScape
     && scapeSnapshot.entries.find(item => item.id === selectedScape.source.compositionId);

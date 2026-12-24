@@ -4,7 +4,7 @@ import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
 import CompositionStrips from './CompositionStrips.jsx';
-import { slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
+import { positionsShowing, slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
@@ -69,8 +69,9 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
+// `showing` is a work that is in view from the start, on whichever slide it is.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
+  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const { mode } = useInterfaceTheme();
@@ -108,7 +109,8 @@ export default function CompositionDocumentCanvas({
   // painted at textScale it still fills its place on the page.
   const textFit = paintScale / textScale;
   const profileScale = fitted ? 1 : paintScale;
-  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas);
+  const start = useMemo(() => positionsShowing(composition.cells, showing), [composition.cells, showing]);
+  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas, start);
   const [reading, setReading] = useState(null);
   // The work a visitor picked in each strips cell, for its details cell.
   const [picks, setPicks] = useState({});

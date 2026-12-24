@@ -53,7 +53,7 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, bac
   const doors = { scapeId, onOpenDoor: openDoor };
   const own = address === ownAddress;
   // Whatever had the focus leaves with its page, and Escape must keep working.
-  useEffect(() => { back.current?.focus({ preventScroll: true }); }, [address, scapeId]);
+  useEffect(() => { back.current?.focus({ preventScroll: true }); }, [address]);
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
     aria-label="Your Profile page as visitors see it"
     onKeyDown={event => {

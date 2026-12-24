@@ -53,7 +53,7 @@ function doorPictures(landing, inView) {
 }
 
 // Names the card, the tiles and the doors on the page now shown, and says how
-// each tile leaves it. Null where there is no page with a profile card in view.
+// each tile leaves it. The card can be out of view on a phone; null without a page.
 function namePage(prefix) {
   // Studio's Preview lies over the page it was opened from.
   const page = document.querySelector('.studio-visitor-preview') || document;
@@ -63,19 +63,18 @@ function namePage(prefix) {
   const inView = node => overlaps(box(node), view);
   const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(inView);
   const card = cells.find(cell => cell.querySelector('.composition-profile-card[data-tile="profile"]'));
-  if (!card) return null;
   const named = [];
   const name = (node, value) => {
     if (!node) return;
     node.style.viewTransitionName = value;
     named.push(node);
   };
-  const cardBox = box(card);
+  const cardBox = card && box(card);
   name(card, CARD);
   // Taken apart from the card, its words keep their size while the card
   // itself stretches into the other card's shape.
-  name(card.querySelector(':is(.persona-swipe, .compact-card, .visitor-profile-body, .visitor-card-back)'), WORDS);
-  name(card.querySelector('.profile-card-foot'), FOOT);
+  name(card?.querySelector(':is(.persona-swipe, .compact-card, .visitor-profile-body, .visitor-card-back)'), WORDS);
+  name(card?.querySelector('.profile-card-foot'), FOOT);
   name(page.querySelector('.visitor-header, .studio-visitor-bar'), HEADER);
   const out = node => wayOut(box(node), cardBox, view);
   const doors = doorPictures(landing, inView).map(door => {
@@ -87,7 +86,7 @@ function namePage(prefix) {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
-  return { landing, tiles, doors, corners: cornersOf(card),
+  return { landing, tiles, doors, corners: card ? cornersOf(card) : '0px',
     clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
 }
 
