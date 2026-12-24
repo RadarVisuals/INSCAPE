@@ -62,10 +62,11 @@ export default function StudioVisitorPreview({ snapshot, entry, publication, bac
   return createPortal(<div className="studio-visitor-preview visitor-publication" data-section="profile" role="dialog" aria-modal="true"
     aria-label="Your Profile page as visitors see it"
     onKeyDown={event => {
-      // A work or scape opened from the page closes itself first.
+      // A work or scape opened from the page closes itself first, and the page
+      // behind a door goes back to the Profile page.
       if (event.key !== 'Escape' || event.target.closest('dialog, [role="dialog"]') !== event.currentTarget) return;
       event.preventDefault();
-      onClose();
+      if (scapeId) openDoor(null); else onClose();
     }}>
     <VisitorLightField />
     <div className="studio-visitor-bar">
