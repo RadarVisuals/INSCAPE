@@ -97,7 +97,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         onChange={event => run('cellScape', [cell.id, event.target.value])}>
         {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
       </select></div>}
-    {scape && profilePage && (canHaveDoor(scapeDraft) ? <TileShowsChoice draft={scapeDraft} chosen={door?.id} disabled={blocked}
+    {scape && profilePage && (canHaveDoor(scapeDraft) || cell.scapeWork ? <TileShowsChoice draft={scapeDraft} chosen={cell.scapeWork} door={door} disabled={blocked}
       onChoose={work => run('cellScapeWork', [cell.id, work])} />
       : <p className="space-inspector-muted">Visitors open this scape as a work. Give one of its cells your Profile text, and this tile can be a door to it.</p>)}
     {cell.details && section('Work details', <div className="space-inspector-row"
