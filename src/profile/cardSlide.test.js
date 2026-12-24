@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slideRules, wayOut } from './cardSlide.js';
+import { drawingAt, slideRules, wayOut } from './cardSlide.js';
 import { areLinkedProfiles, rememberConfirmedLinks } from './linkedProfiles/confirmedLinks.js';
 
 const view = { left: 0, top: 0, right: 1400, bottom: 900 };
@@ -25,11 +25,25 @@ test('only confirmed links count as the same maker', () => {
 });
 
 test('a door travels when both pages show it, and leaves or fades when only one does', () => {
-  const door = (name, tile, size) => ({ name, tile, size, corners: '4px', x: 10, y: 0 });
+  const door = (name, tile, size) => ({ name, tile, corners: '4px', x: 10, y: 0,
+    box: { left: 0, top: 0, right: size, bottom: size }, media: null, painted: true });
   const page = doors => ({ tiles: [], doors, corners: '4px' });
   const rules = slideRules(page([door('both', true, 900), door('gone', true, 400)]), page([door('both', false, 90), door('new', false, 90)]));
   assert.match(rules, /-group\(both\)[^}]*560ms/);
   assert.match(rules, /-old\(gone\)[^}]*slide-tile-leave/);
   assert.match(rules, /-new\(new\)[^}]*slide-fade-in/);
   assert.doesNotMatch(rules, /slide-tile-(leave|arrive)[^}]*both\(/);
+});
+
+test('a work that its door cuts differently lies on itself all the way', () => {
+  // Whole and small in a large cell, and covering a wide tile.
+  const onPage = { box: { left: 200, top: 50, right: 700, bottom: 850 }, media: { left: 200, top: 50, width: 300, height: 300 } };
+  const onDoor = { box: { left: 600, top: 100, right: 1200, bottom: 500 }, media: { left: 600, top: 0, width: 600, height: 600 } };
+  for (const place of [onPage, onDoor]) for (const drawing of [onPage, onDoor]) {
+    const at = drawingAt(drawing, place), wide = at.width / (drawing.box.right - drawing.box.left);
+    assert.equal(place.box.left + at.left + (drawing.media.left - drawing.box.left) * wide, place.media.left);
+    assert.equal(place.box.top + at.top + (drawing.media.top - drawing.box.top) * wide, place.media.top);
+    assert.equal(drawing.media.width * wide, place.media.width);
+  }
+  assert.deepEqual(drawingAt(onDoor, onDoor), { left: 0, top: 0, width: 600, height: 400 });
 });

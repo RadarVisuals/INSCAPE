@@ -38,31 +38,57 @@ const box = element => {
 const cornersOf = node => getComputedStyle(node.querySelector(':scope > .composition-document-cell') || node).borderRadius;
 const nameOf = (page, id) => `slide-door-${page}-${id}`.replace(/[^\w-]/gu, '-');
 
+// A scape shown whole on a tile has cells, works and a card of its own.
+const insideTile = node => Boolean(node.parentElement.closest('[data-scape-tile]'));
+
+// Where the whole work lies on the screen, also what its place cuts off of it.
+function mediaOf(node) {
+  const drawn = node.querySelector('[data-media-share]'), image = node.querySelector('img');
+  if (drawn) {
+    const { left, top, width, height } = drawn.getBoundingClientRect();
+    const [x, y, wide, high] = drawn.dataset.mediaShare.split(' ').map(Number);
+    return { left: left + x * width, top: top + y * height, width: wide * width, height: high * height };
+  }
+  if (!image?.naturalWidth) return null;
+  const { left, top, width, height } = image.getBoundingClientRect(), turned = image.dataset.turned !== undefined;
+  const [wide, high] = turned ? [image.naturalHeight, image.naturalWidth] : [image.naturalWidth, image.naturalHeight];
+  const scale = Math.max(width / wide, height / high);
+  const [x, y] = turned ? [.5, .5] : getComputedStyle(image).objectPosition.split(' ').map(share => parseFloat(share) / 100);
+  return { left: left + (width - wide * scale) * x, top: top + (height - high * scale) * y, width: wide * scale, height: high * scale };
+}
+
 // The pictures of the doors in view, each on the one place it has now: the work
 // on the page behind its door, its picture on the card, or the door itself.
 function doorPictures(landing, inView) {
   const { page, scape, lead } = landing.dataset, places = new Map();
-  const place = (id, node, tile) => {
-    if (id && node && inView(node) && !places.has(id)) places.set(id, { name: nameOf(page, id), node, tile });
+  const place = (id, node, tile, picture = node) => {
+    if (id && node && inView(node) && !places.has(id)) places.set(id, { name: nameOf(page, id), node, tile, media: mediaOf(picture),
+      painted: !picture.querySelector('[data-svg-paint]:not([data-svg-paint="ready"])') });
   };
-  const work = scape && lead && landing.querySelector(`[data-layer-id="${lead}"], [data-work="${lead}"]`);
-  place(scape, work?.closest('[data-cell-group]') || work, true);
-  for (const node of landing.querySelectorAll('[data-card-door]')) place(node.dataset.cardDoor, node, false);
-  if (!scape) for (const node of landing.querySelectorAll('[data-door]')) place(node.dataset.door, node.closest('[data-cell-group]'), true);
+  // Not on another slide of its cell.
+  const work = scape && lead && [...landing.querySelectorAll(`[data-layer-id="${lead}"], [data-work="${lead}"]`)]
+    .find(node => !insideTile(node) && !node.closest('[inert]'));
+  if (work) place(scape, work.closest('[data-cell-group]') || work, true, work);
+  for (const node of landing.querySelectorAll('[data-card-door]')) if (!insideTile(node)) place(node.dataset.cardDoor, node, false);
+  if (!scape) for (const node of landing.querySelectorAll('[data-door]')) {
+    const cell = node.closest('[data-cell-group]');
+    if (cell && !insideTile(cell)) place(node.dataset.door, cell, true, node);
+  }
   return [...places.values()];
 }
+
+// Studio's Preview lies over the page it was opened from.
+const pageShown = () => document.querySelector('.studio-visitor-preview') || document;
 
 // Names the card, the tiles and the doors on the page now shown, and says how
 // each tile leaves it. The card can be out of view on a phone; null without a page.
 function namePage(prefix) {
-  // Studio's Preview lies over the page it was opened from.
-  const page = document.querySelector('.studio-visitor-preview') || document;
-  const landing = page.querySelector('.visitor-landing');
+  const page = pageShown(), landing = page.querySelector('.visitor-landing');
   if (!landing) return null;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const inView = node => overlaps(box(node), view);
-  const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(inView);
-  const card = cells.find(cell => cell.querySelector('.composition-profile-card[data-tile="profile"]'));
+  const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => !insideTile(cell) && inView(cell));
+  const card = cells.find(cell => [...cell.querySelectorAll('.composition-profile-card[data-tile="profile"]')].some(node => !insideTile(node)));
   const named = [];
   const name = (node, value) => {
     if (!node) return;
@@ -79,19 +105,18 @@ function namePage(prefix) {
   const out = node => wayOut(box(node), cardBox, view);
   const doors = doorPictures(landing, inView).map(door => {
     name(door.node, door.name);
-    const { left, top, right, bottom } = box(door.node);
-    return { ...door, ...(door.tile && out(door.node)), size: (right - left) * (bottom - top), corners: cornersOf(door.node) };
+    return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node) };
   });
   const tiles = cells.filter(cell => !named.includes(cell)).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
-  return { landing, tiles, doors, corners: card ? cornersOf(card) : '0px',
+  return { tiles, doors, corners: card ? cornersOf(card) : '0px',
     clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
 }
 
 const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
-const pictures = landing => Promise.allSettled([...landing.querySelectorAll('[data-cell-group] img')].map(image => image.decode()));
+const pictures = page => Promise.allSettled([...page.querySelectorAll('.visitor-landing [data-cell-group] img')].map(image => image.decode()));
 
 const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
 // Each tile's way in or out as a CSS animation, which the browser itself ends
@@ -101,16 +126,38 @@ const tileRule = (state, { name, x, y }, index, keyframes, { duration, delay = 0
   `${RULE}-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
     animation: ${keyframes} ${duration}ms ${delay + index * stagger}ms ${easing} both; }`;
 
-// A door's picture goes from one place to the other. The larger drawing of the
-// two shows nearly all the way, so the picture is sharp wherever it is large.
+const TRAVEL = '560ms 120ms cubic-bezier(.65, 0, .2, 1) both';
+const widthOf = ({ box, media }) => media?.width || box.right - box.left;
+
+// Where the drawing of one page must lie in the travelling box while that box is
+// at `place`, for its work to lie exactly where the work of `place` does.
+export function drawingAt(drawing, place) {
+  const wide = place.media.width / drawing.media.width, high = place.media.height / drawing.media.height;
+  return { left: place.media.left - place.box.left - (drawing.media.left - drawing.box.left) * wide,
+    top: place.media.top - place.box.top - (drawing.media.top - drawing.box.top) * high,
+    width: (drawing.box.right - drawing.box.left) * wide, height: (drawing.box.bottom - drawing.box.top) * high };
+}
+
+// The box a work travels in, with the two drawings of it. The places can cut the
+// work differently, so the drawings lie on each other all the way and it shows
+// once. The larger drawing shows nearly all the way, so it is sharp wherever it
+// is large; one that is not painted yet waits under the other.
 function travelRules(from, to) {
-  const grows = to.size > from.size;
+  const aligned = from.media && to.media;
+  const moves = state => aligned ? `${from.name}-${state} ${TRAVEL}` : 'none';
+  const at = place => Object.entries(place).map(([side, size]) => `${side}: ${size}px;`).join(' ');
+  const drawing = (state, door) => aligned ? `@keyframes ${from.name}-${state} {
+      from { ${at(drawingAt(door, from))} } to { ${at(drawingAt(door, to))} } }
+    ${RULE}-${state}(${from.name}) { inset: auto; object-fit: fill; animation: ${moves(state)}; }`
+    : `${RULE}-${state}(${from.name}) { width: 100%; height: 100%; object-fit: cover; }`;
+  const leavesEarly = widthOf(to) > widthOf(from) && to.painted;
   return `${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
       animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
     ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
       overflow: clip; animation: slide-corners 560ms 120ms ease both; }
-    ${RULE}-old(${from.name}), ${RULE}-new(${from.name}) { width: 100%; height: 100%; object-fit: cover; }
-    ${RULE}-old(${from.name}) { z-index: 1; animation: slide-fade-out ${grows ? '180ms 60ms' : '200ms 460ms'} ease both; }`;
+    ${drawing('old', from)}
+    ${drawing('new', to)}
+    ${RULE}-old(${from.name}) { z-index: 1; animation: ${moves('old')}, slide-fade-out ${leavesEarly ? '180ms 60ms' : '200ms 460ms'} ease both; }`;
 }
 const fadeRule = (state, { name }) => `${RULE}-group(${name}) { z-index: 3; }
   ${RULE}-${state}(${name}) { animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
@@ -141,14 +188,14 @@ export function startCardSlide() {
   let ended = false;
   const moves = document.createElement('style');
   return {
-    // The other page is laid out: name its tiles, once their pictures are in.
+    // The other page is laid out: once its pictures are in, name its tiles.
     async arrived() {
       before.clear();
+      await Promise.race([pictures(pageShown()), wait(PICTURE_WAIT)]);
       if (ended) return;
       after = namePage('slide-to');
       moves.textContent = slideRules(before, after || { tiles: [], doors: [], corners: before.corners });
       document.head.append(moves);
-      if (after) await Promise.race([pictures(after.landing), wait(PICTURE_WAIT)]);
     },
     // Finished, or cut short by the next page change, which may name the same
     // tiles again right away.

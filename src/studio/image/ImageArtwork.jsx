@@ -38,6 +38,11 @@ export function placedArtwork(artwork, media, frame, crop = artwork.crop, alignm
   return { projection, fitted };
 }
 
+// Where the whole artwork lies, in shares of the box it is drawn in: read by the
+// slide between two pages that both show it (cardSlide.js).
+const mediaShare = (fitted, { left, top, width, height }) =>
+  [(fitted.left - left) / width, (fitted.top - top) / height, fitted.width / width, fitted.height / height].map(share => +share.toFixed(5)).join(' ');
+
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);
@@ -92,6 +97,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, ali
   const { quarterTurns, mirrorX, mirrorY } = artwork.transform;
   const { projection, fitted } = placedArtwork(artwork, media, place, crop, alignment);
   const image = projectStudioImageRenderRectangle(fitted, projection);
+  const share = mediaShare(fitted, rectangle);
   // Status belongs beside the canvas button, outside transformed artwork and
   // its interaction tree. SVG retains its existing loader and retry lifecycle.
   const renderStatus = (node, state) => recoveryHost ? createPortal(recoveryMode === 'inspect'
@@ -113,11 +119,11 @@ function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, ali
     onKeyDown: event => event.stopPropagation(),
   }), recoveryHost) : null;
   if (svg) return <ProjectedSvgArtwork src={src} title={artwork.asset.name || 'Untitled artwork'} width={rectangle.width} height={rectangle.height}
-    dimensions={native} onFollowsViewport={setFollowsFrame} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
+    dimensions={native} mediaShare={share} onFollowsViewport={setFollowsFrame} mediaStyle={{ ...image, transform: projection.css }} renderStatus={renderStatus} htmlViewport={htmlSvgViewport} inspecting={inspecting} />;
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
-  return <><svg className="image-module__artwork" data-media-state={status}
+  return <><svg className="image-module__artwork" data-media-state={status} data-media-share={share}
     data-media-arrived={waited && !preview && status === 'ready' || undefined}
     viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
     <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
