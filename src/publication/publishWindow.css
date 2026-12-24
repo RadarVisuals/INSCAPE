@@ -23,8 +23,9 @@
 .publish-work:not(:has(:checked)) .publish-picture { opacity: .45; }
 .publish-work-text { display: grid; gap: 1px; min-width: 0; }
 .publish-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.publish-work small { color: var(--studio-muted); font-size: 13px; }
-.publish-work small.publish-problem { color: var(--inscape-accent); }
+/* Not the names on the tiles in its picture. */
+.publish-work > small, .publish-work-text small { color: var(--studio-muted); font-size: 13px; }
+.publish-work > small.publish-problem { color: var(--inscape-accent); }
 
 .publish-progress { height: 10px; background: var(--studio-well); }
 .publish-progress > span { display: block; height: 100%; background: var(--studio-ink); transition: width 600ms cubic-bezier(.3, 0, .1, 1); }
