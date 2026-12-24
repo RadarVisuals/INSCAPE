@@ -50,7 +50,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const showDetails = () => sources.length ? run('cellDetails', [cell.id, (sources.find(item => item.strips) || sources[0]).id])
     : setError('Put a work in another cell first; this cell then shows its details.');
   const scape = cellScape(composition, cell);
-  const scapeDraft = scape && context.scapeSnapshot.entries.find(item => item.id === scape.source.compositionId)?.draft;
+  const scapeEntry = scape && context.scapeSnapshot.entries.find(item => item.id === scape.source.compositionId);
+  const scapeDraft = scapeEntry?.draft;
   const door = doorWork(scapeDraft, cell.scapeWork);
   // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
   const colour = door ? null : scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
@@ -98,7 +99,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         onChange={event => run('cellScape', [cell.id, event.target.value])}>
         {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
       </select></div>}
-    {scape && profilePage && (canHaveDoor(scapeDraft) || cell.scapeWork ? <TileShowsChoice draft={scapeDraft} chosen={cell.scapeWork} door={door} disabled={blocked}
+    {scape && profilePage && (canHaveDoor(scapeDraft) || cell.scapeWork ? <TileShowsChoice name={scapeEntry?.name} draft={scapeDraft} chosen={cell.scapeWork} door={door} disabled={blocked}
       onChoose={work => run('cellScapeWork', [cell.id, work])} />
       : <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
         onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />)}

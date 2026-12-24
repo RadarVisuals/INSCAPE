@@ -20,14 +20,15 @@ function cellForCard(draft, visitorsSee) {
 // What a scape needs before a door can lead to it. `reason`: why it cannot.
 // `card`: whether the profile card is on it ('there'), takes an empty cell
 // ('cell'), or needs a new column ('column'), which the maker is asked first.
-// Camera points stay where they are when a column moves the works: `points`.
+// `loses`: what a column cannot move along, to say in that question.
 export function doorNeeds(scape) {
   const { draft } = asVisitorsSeeIt(scape);
   if (!doorWorks(draft).length) return { reason: `“${scape.name}” has no works yet.` };
   if (canHaveDoor(draft)) return { card: 'there' };
   if (!draft.cells.length) return { reason: `“${scape.name}” has no grid, so there is no place for your profile card.` };
   const cellId = cellForCard(scape.draft, draft);
-  return cellId ? { card: 'cell', cellId } : { card: 'column', points: scape.draft.cameraPoints?.points.length || 0 };
+  if (cellId) return { card: 'cell', cellId };
+  return { card: 'column', loses: { points: scape.draft.cameraPoints?.points.length || 0, texts: scape.draft.texts.length } };
 }
 
 // The scape with the profile card on it. No work is ever replaced: without an

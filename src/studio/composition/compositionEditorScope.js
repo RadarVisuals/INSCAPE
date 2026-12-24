@@ -328,7 +328,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       const { id: work } = leadingWork(asVisitorsSeeIt(target).draft);
       bringScapeHere(cellId, scapeId);
       if (needs.card !== 'there') {
-        if (!rootStore.updateSpaceContent(scapeId, draft => withProfileCard(draft, needs)))
+        if (!rootStore.updateSpaceContent(scapeId, draft => withProfileCard(draft, needs), 'Give the profile card a place'))
           throw new Error('Your profile card could not be saved on that scape. Your saved work is unchanged.');
         scapeEdits += 1;
       }

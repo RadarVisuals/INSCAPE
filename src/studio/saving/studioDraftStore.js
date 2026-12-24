@@ -127,14 +127,18 @@ export function createStudioDraftStore({
   }, 0);
   /** @type {{before: WorkflowDraft, entry: HistoryEntry | null} | null} */ let historyGroup = null;
   const compositionId = () => isCompositionCollection(currentRecord) ? /** @type {CompositionCollection} */ (currentRecord).activeId : FIRST_COMPOSITION_ID;
-  const historyKey = () => `${activeProfileAddress}/${compositionId()}`;
+  const historyKey = (id = compositionId()) => `${activeProfileAddress}/${id}`;
   const clearProfileHistory = () => {
     for (const key of histories.keys()) if (key.startsWith(`${activeProfileAddress}/`)) histories.delete(key);
   };
-  const history = () => {
-    const key = historyKey();
+  const history = (id = compositionId()) => {
+    const key = historyKey(id);
     if (!histories.has(key)) histories.set(key, { undo: [], redo: [] });
     return /** @type {History} */ (histories.get(key));
+  };
+  /** @param {History} h */
+  const trimHistory = h => {
+    while (h.undo.length > 50 || h.undo.length > 1 && historySize(h.undo) > 4_000_000) h.undo.shift();
   };
 
   /** @param {string} profile @returns {WorkflowDraft} */
@@ -271,15 +275,21 @@ export function createStudioDraftStore({
       if (!validCameraPoints(cameraPoints, draft)) throw new Error('Check the camera point names and positions.');
       return persistCollection(replaceCompositionDraft(collection, id, { ...draft, cameraPoints }), { checkEdits: true });
     },
-    // Changes a scape other than the open one, as its own editor would.
-    /** @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change */
-    updateSpaceContent(id, change) {
+    // Changes a scape other than the open one, as its own editor would. Undo
+    // on that scape takes it back.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change @param {string} label */
+    updateSpaceContent(id, change, label) {
       const collection = withCurrentLayout();
       if (!collection.compositions.some(item => item.id === id)) return false;
       const before = projectCompositionDraft(collection, id);
       const next = reconcileCompositionCells(before, reconcileArtworkLayers(before, change(before)), { resizeContents: true, moveContents: true });
       if (changesLockedArtwork(before, next)) throw new Error('A work on that scape is locked. Unlock it there first.');
-      return persistCollection(replaceCompositionDraft(collection, id, next), { checkEdits: true });
+      if (!persistCollection(replaceCompositionDraft(collection, id, next), { checkEdits: true })) return false;
+      const h = history(id);
+      h.redo = [];
+      h.undo.push({ label, changes: draftChanges(before, projectCompositionDraft(/** @type {CompositionCollection} */ (currentRecord), id)) });
+      trimHistory(h);
+      return true;
     },
     // The maker's profile details (name, role, marks, other names and places)
     // belong to the profile, shared by every scape like the rest of its identity.
@@ -693,7 +703,7 @@ export function createStudioDraftStore({
           const entry = { changes, label: historyLabel || draftChangeLabel(changes) };
           h.undo.push(entry); if (historyGroup) historyGroup.entry = entry;
         }
-        while (h.undo.length > 50 || h.undo.length > 1 && historySize(h.undo) > 4_000_000) h.undo.shift();
+        trimHistory(h);
       }
       acceptedRaw = raw;
       currentDraft = deepFreeze(draft);

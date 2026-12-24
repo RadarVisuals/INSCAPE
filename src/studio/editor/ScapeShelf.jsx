@@ -44,10 +44,10 @@ export default function ScapeShelf() {
       if (scape.reason) throw new Error(scape.reason);
       if (!door) store.editBento('cellScape', [cellId, scape.id], store.getGeneration(), view.getPresentation());
       else {
-        const { card, points } = doorNeeds(store.readComposition(scape.id));
+        const { card, loses } = doorNeeds(store.readComposition(scape.id));
         if (card === 'column' && !addColumn) {
           setMessage(null);
-          setAsking({ scape, cellId, points });
+          setAsking({ scape, cellId, loses });
           return;
         }
         store.placeDoor(cellId, scape.id, store.getGeneration(), view.getPresentation(), { addColumn });
@@ -111,7 +111,7 @@ export default function ScapeShelf() {
 
   return <>
     {message && <p className="library-browser-notice" data-error role="status">{message}</p>}
-    {door && asking && <DoorColumnQuestion className="library-browser-notice" name={asking.scape.name} points={asking.points}
+    {door && asking && <DoorColumnQuestion className="library-browser-notice" name={asking.scape.name} loses={asking.loses}
       onAdd={() => place(asking.scape, asking.cellId, true)} onCancel={() => setAsking(null)} />}
     {scapes.length > 0 && !cells.length && <p className="library-browser-status">
       A scape goes in a cell, and there are none here yet. Draw one with the Cell tool, or choose a template in the Inspector.</p>}

@@ -77,6 +77,14 @@ test('a scape without an empty cell only changes once its maker agrees to a colu
     assert.ok(work.left >= room.left - 1 && work.left + work.width <= room.left + room.width + 1, 'its work moved along');
   }
   assert.equal(doorsOf(root).length, 1);
+  edit(root, waves, scope => {
+    assert.equal(scope.getHistory().undo, 'Give the profile card a place');
+    assert.ok(scope.undo());
+    assert.deepEqual(scope.getComposition().cells, before.cells);
+    assert.deepEqual(scope.getComposition().canvas, before.canvas);
+    assert.ok(scope.redo());
+    assert.deepEqual(scope.getComposition().canvas, after.canvas);
+  });
 });
 
 test('a scape without works, or on a cell already in use, is refused and nothing changes', () => {
@@ -94,7 +102,7 @@ test('a scape without works, or on a cell already in use, is refused and nothing
   assert.deepEqual(root.readComposition(waves).draft, before);
 });
 
-test('undo takes the door away and leaves the scape as it is, and the scape can still undo its own steps', () => {
+test('undo on the page takes the door away, and undo on the scape its card and then its own steps', () => {
   const { root, waves } = fixture(2);
   edit(root, LANDING_ID, scope => {
     scope.placeDoor(freeCell(scope), waves, scope.getGeneration());
@@ -104,8 +112,10 @@ test('undo takes the door away and leaves the scape as it is, and the scape can 
   assert.ok(cardOf(root.readComposition(waves).draft));
   edit(root, waves, scope => {
     assert.ok(scope.undo());
+    assert.equal(cardOf(scope.getComposition()), undefined);
+    assert.equal(scope.getComposition().imageModules.length, 2);
+    assert.ok(scope.undo());
     assert.equal(scope.getComposition().imageModules.length, 1);
-    assert.ok(cardOf(scope.getComposition()));
   });
 });
 
@@ -117,5 +127,5 @@ test('a cell with only private work is not empty, and camera points are counted 
     draft.cameraPoints = { startId: null, points: [{ id: 'camera-point:a', name: 'Eye', visibility: 'PUBLIC', view: { left: 0, top: 0, width: 100, height: 100 } }] };
     assert.ok(scope.commitCompletedOperation(draft, { expectedGeneration: scope.getGeneration() }));
   });
-  assert.deepEqual(doorNeeds(root.readComposition(waves)), { card: 'column', points: 1 });
+  assert.deepEqual(doorNeeds(root.readComposition(waves)), { card: 'column', loses: { points: 1, texts: 0 } });
 });
