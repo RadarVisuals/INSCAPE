@@ -94,16 +94,17 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     // Capture the destination before resolving image dimensions.
     const target = placementTargetRef?.current?.captureTarget();
     if (!target) return false;
+    const here = () => mounted.current && currentPlacementContext.current === placementContext;
     preload(asset);
     let dimensions;
     try { dimensions = await resolveDimensions(asset); } catch { return false; }
-    if (!dimensions || !mounted.current || currentPlacementContext.current !== placementContext) return false;
+    if (!dimensions || !target.waits && !here()) return false;
     try {
-      const accepted = await target?.placeAsset(asset, dimensions);
+      const accepted = await target.placeAsset(asset, dimensions);
       if (accepted) data.onPicked?.(asset);
-      else if (mounted.current && currentPlacementContext.current === placementContext) setDropFeedback('Artwork could not be placed here.');
+      else if (here()) setDropFeedback('Artwork could not be placed here.');
       return accepted || false;
-    } catch (error) { if (mounted.current && currentPlacementContext.current === placementContext) setDropFeedback(error.message); return false; }
+    } catch (error) { if (here()) setDropFeedback(error.message); return false; }
   };
   // Activating a work on the profile adds it to the Library, unless the host
   // receives picks: then it is placed, like any work in the Library.

@@ -520,17 +520,19 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     flush();
     view.setSelection([cellId]);
     const request = { label: door ? 'Choose one of your scapes as the page behind this tile' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
-      const generation = store.getGeneration();
-      const current = () => choices.getSnapshot() === request && store.isCurrent() && store.hasWriteAccess()
-        && generation === store.getGeneration() && !live.current.disabled;
+      const open = () => !request.cancelled && store.isCurrent() && store.hasWriteAccess()
+        && store.getComposition().cells.some(cell => cell.id === cellId && !cell.content);
       return {
+        waits: true,
         async placeAsset(input, dimensions) {
           const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
-          if (!current()) return false;
+          if (!open()) return false;
           const r = compositionModuleWindow(store.getComposition(), cellId);
           if (!r) return false;
           addImageModule(store, view.profileAddress, { cellId, artwork,
             position: { left: r.left, top: r.top }, size: { width: Math.round(r.width), height: Math.round(r.height) } });
+          // A maker who went on to something else keeps that selected.
+          if (choices.getSnapshot() !== request) return true;
           choices.end(request);
           // The cell stays selected: ready for its next step, and so is the next cell.
           live.current.view.selectArtwork(cellId);
