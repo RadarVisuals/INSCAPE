@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawingAt, slideRules, wayOut } from './cardSlide.js';
+import { drawingAt, fills, slideRules, wayOut } from './cardSlide.js';
 import { areLinkedProfiles, rememberConfirmedLinks } from './linkedProfiles/confirmedLinks.js';
 
 const view = { left: 0, top: 0, right: 1400, bottom: 900 };
@@ -46,4 +46,15 @@ test('a work that its door cuts differently lies on itself all the way', () => {
     assert.equal(drawing.media.width * wide, place.media.width);
   }
   assert.deepEqual(drawingAt(onDoor, onDoor), { left: 0, top: 0, width: 600, height: 400 });
+});
+
+test('a whole work fills the door that crops it, and the cropped one does not fill its page', () => {
+  const whole = { box: { left: 0, top: 0, right: 400, bottom: 600 }, drawn: { left: 0, top: 100, right: 400, bottom: 500 },
+    media: { left: 0, top: 100, width: 400, height: 400 } };
+  const cropped = { box: { left: 500, top: 100, right: 1000, bottom: 400 }, drawn: { left: 500, top: 100, right: 1000, bottom: 400 },
+    media: { left: 500, top: 0, width: 500, height: 500 } };
+  assert.equal(fills(whole, cropped), true);
+  assert.equal(fills(cropped, whole), false);
+  // Too small to show large.
+  assert.equal(fills({ ...whole, media: { ...whole.media, width: 200 } }, cropped), false);
 });

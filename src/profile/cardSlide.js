@@ -62,7 +62,7 @@ function mediaOf(node) {
 function doorPictures(landing, inView) {
   const { page, scape, lead } = landing.dataset, places = new Map();
   const place = (id, node, tile, picture = node) => {
-    if (id && node && inView(node) && !places.has(id)) places.set(id, { name: nameOf(page, id), node, tile, media: mediaOf(picture),
+    if (id && node && inView(node) && !places.has(id)) places.set(id, { name: nameOf(page, id), node, tile, media: mediaOf(picture), drawn: box(picture.querySelector('[data-media-share], img') || picture),
       painted: !picture.querySelector('[data-svg-paint]:not([data-svg-paint="ready"])') });
   };
   // Not on another slide of its cell.
@@ -138,10 +138,23 @@ export function drawingAt(drawing, place) {
     width: (drawing.box.right - drawing.box.left) * wide, height: (drawing.box.bottom - drawing.box.top) * high };
 }
 
+// Whether the drawing of `from`, brought to the place of `to`, fills that place.
+// Then it can travel alone: what its page showed more of the work is cut off
+// gradually by the travelling box.
+export function fills(from, to) {
+  const scale = widthOf(to) / widthOf(from);
+  // Drawn more than twice as large it would show unsharp.
+  if (!from.media || !to.media || scale > 2) return false;
+  const left = to.media.left + (from.drawn.left - from.media.left) * scale, right = to.media.left + (from.drawn.right - from.media.left) * scale;
+  const top = to.media.top + (from.drawn.top - from.media.top) * scale, bottom = to.media.top + (from.drawn.bottom - from.media.top) * scale;
+  return left <= to.box.left + 1 && right >= to.box.right - 1 && top <= to.box.top + 1 && bottom >= to.box.bottom - 1;
+}
+
 // The box a work travels in, with the two drawings of it. The places can cut the
 // work differently, so the drawings lie on each other all the way and it shows
 // once. The larger drawing shows nearly all the way, so it is sharp wherever it
-// is large; one that is not painted yet waits under the other.
+// is large. A smaller one stays beneath the larger one that arrives, or travels
+// alone until the end when it fills the other place too.
 function travelRules(from, to) {
   const aligned = from.media && to.media;
   const moves = state => aligned ? `${from.name}-${state} ${TRAVEL}` : 'none';
@@ -150,14 +163,17 @@ function travelRules(from, to) {
       from { ${at(drawingAt(door, from))} } to { ${at(drawingAt(door, to))} } }
     ${RULE}-${state}(${from.name}) { inset: auto; object-fit: fill; animation: ${moves(state)}; }`
     : `${RULE}-${state}(${from.name}) { width: 100%; height: 100%; object-fit: cover; }`;
-  const leavesEarly = widthOf(to) > widthOf(from) && to.painted;
+  const fades = widthOf(to) > widthOf(from)
+    ? `${RULE}-new(${from.name}) { z-index: 1; animation: ${moves('new')}, slide-fade-in ${!to.painted || fills(from, to) ? '180ms 400ms' : '180ms 60ms'} ease both; }
+    ${RULE}-old(${from.name}) { animation: ${moves('old')}, slide-fade-out 120ms 560ms ease both; }`
+    : `${RULE}-old(${from.name}) { z-index: 1; animation: ${moves('old')}, slide-fade-out 200ms 460ms ease both; }`;
   return `${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
       animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
     ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
       overflow: clip; animation: slide-corners 560ms 120ms ease both; }
     ${drawing('old', from)}
     ${drawing('new', to)}
-    ${RULE}-old(${from.name}) { z-index: 1; animation: ${moves('old')}, slide-fade-out ${leavesEarly ? '180ms 60ms' : '200ms 460ms'} ease both; }`;
+    ${fades}`;
 }
 const fadeRule = (state, { name }) => `${RULE}-group(${name}) { z-index: 3; }
   ${RULE}-${state}(${name}) { animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
