@@ -1,0 +1,6 @@
+.help-answers { display: grid; }
+.studio-window .help-answer { padding: 10px 0; border-top: 1px solid var(--studio-line); }
+.studio-window .help-answer:first-child { border-top: 0; }
+.studio-window .help-answer > summary { width: auto; color: var(--studio-ink); font-size: 14px; }
+.studio-window .help-answer .studio-window-button { margin-top: 10px; }
+.studio-window .help-feedback > summary { color: var(--studio-ink); text-decoration: underline; text-underline-offset: 3px; }

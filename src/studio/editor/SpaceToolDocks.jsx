@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import SpaceToolPanel from './SpaceToolPanel.jsx';
 import SpaceLayers from './SpaceLayers.jsx';
-import LibraryWorkspace from './EditorLibraryWorkspace.jsx';
+import LibraryPicks from '../../library/LibraryPicks.jsx';
 import SpaceSharedTools, { SpaceInspectorTitle } from './SpaceSharedTools.jsx';
 import { activeToolTab, SPACE_TOOL_GROUPS, toolGroup, toolIsVisible, visibleToolTabs } from './spaceToolDockState.js';
 import './spaceToolDocks.css';
@@ -78,11 +78,11 @@ export default function SpaceToolDocks({
     }
     if (tab === 'Library') {
       return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
-        <LibraryWorkspace {...libraryProps} embedded resizable={false}
+        <LibraryPicks {...libraryProps} picking={Boolean(choice) && !choice.scapes} embedded resizable={false}
           {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
             // Only a cell can hold a scape.
             data: { ...libraryProps.data, scapeShelf: choice.cellId ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
-          phase={isVisible(tab) ? 'open' : 'closed'} open={isVisible(tab)} />
+          open={isVisible(tab)} />
       </div>;
     }
     return <SpaceSharedTools visible={isVisible(tab)} historyBlocked={historyBlocked}

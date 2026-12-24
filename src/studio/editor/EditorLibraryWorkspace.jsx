@@ -100,10 +100,14 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     if (!dimensions || !mounted.current || currentPlacementContext.current !== placementContext) return false;
     try {
       const accepted = await target?.placeAsset(asset, dimensions);
-      if (!accepted && mounted.current && currentPlacementContext.current === placementContext) setDropFeedback('Artwork could not be placed here.');
+      if (accepted) data.onPicked?.(asset);
+      else if (mounted.current && currentPlacementContext.current === placementContext) setDropFeedback('Artwork could not be placed here.');
       return accepted || false;
     } catch (error) { if (mounted.current && currentPlacementContext.current === placementContext) setDropFeedback(error.message); return false; }
   };
+  // Activating a work on the profile adds it to the Library, unless the host
+  // receives picks: then it is placed, like any work in the Library.
+  const curates = data.curationRole === 'source' && !data.onPicked;
   const activate = asset => asset.isCollection && asset.collectionRole !== 'cover'
     ? data.onOpenCollection?.(asset.assetRecord)
     : asset.placeable && (asset.selectedMedia || workspace.isAssetRenderable(asset.stableAssetId || asset.id)) && place(asset);
@@ -136,7 +140,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     suppressSelection.current = false;
     setDropFeedback(null);
     const assetIds = options.assetIds || [id];
-    const canPlace = data.curationRole !== 'source' && assetIds.length === 1 && asset.placeable && workspaceState?.isAssetRenderable(id);
+    const canPlace = !curates && assetIds.length === 1 && asset.placeable && workspaceState?.isAssetRenderable(id);
     const origin = { x: event.clientX, y: event.clientY };
     const active = { target: placementTargetRef?.current, dimensions: editorAssetDimensions(asset), lastPointer: null,
       moduleTarget: moduleAssetTargetRef?.current,
@@ -154,7 +158,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     const receiverAt = (pointerEvent) => {
       const point = { x: pointerEvent.clientX, y: pointerEvent.clientY };
       const hit = document.elementFromPoint(point.x, point.y);
-      if (data.curationRole === 'source') {
+      if (curates) {
         const node = hit?.closest('[data-browser-category-id], [data-curation-folder], button[aria-label="All Assets"]');
         if (!node?.closest('[data-curation-pane="destination"]')) return null;
         const folder = node.dataset.browserCategoryId || node.dataset.curationFolder || null;
@@ -274,7 +278,8 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         if (!isCurrent()) { cleanup(); return; }
         const preview = receiver.preview(dimensions);
         cleanup();
-        if (!await receiver.place(dimensions, preview, isCurrent)) reject();
+        if (await receiver.place(dimensions, preview, isCurrent)) data.onPicked?.(asset);
+        else reject();
       } catch (error) {
         if (dragRef.current === active) cleanup();
         reject(error.message);
@@ -339,9 +344,9 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       onAssetActivate={(event, asset) => {
         // The click that ends a drag opens nothing.
         if (suppressSelection.current && event.detail !== 0) return undefined;
-        return data.curationRole === 'source' && !asset.isCollection ? curate([asset.stableAssetId || asset.id]) : activate(asset);
+        return curates && !asset.isCollection ? curate([asset.stableAssetId || asset.id]) : activate(asset);
       }}
-      onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => data.curationRole === 'source'
+      onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => curates
         ? curate([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
       workspace={{ ...workspace, pick: pickOnClick ? (event, asset) => { if (!suppressSelection.current || event.detail === 0) activate(asset); } : null,
         curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {

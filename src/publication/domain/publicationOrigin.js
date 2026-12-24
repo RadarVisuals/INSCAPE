@@ -19,3 +19,12 @@ export function isLocalPublicationOrigin(value) {
       && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   } catch { return false; }
 }
+
+const PUBLIC_SITE = 'https://www.inscape.id';
+
+// Where visitors open a profile. A page published from a local copy of
+// Inscape is live on the public site, so its link leads there.
+export function visitorPageUrl(origin, address) {
+  const site = isLocalPublicationOrigin(origin) ? PUBLIC_SITE : origin;
+  return `${site}/?view=${address}`;
+}

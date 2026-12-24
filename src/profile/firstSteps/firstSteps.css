@@ -1,38 +1,28 @@
-/* First steps sit in the corner of the owner's own Profile, beside the card. */
-.first-steps { --studio-window-width: 400px; z-index: 40; }
-/* On a phone it stands above the tab bar, or above the edge where there is none. */
-@media (max-width: 700px), (pointer: coarse) {
+/* First steps sit in the corner, beside the card on the Profile and on the
+   canvas in Studio, above its toolbar when a panel is docked at the left.
+   They step aside for a menu, window or form that opens there and while a work
+   is chosen. */
+.first-steps { --studio-window-width: 340px; z-index: 81; pointer-events: auto; }
+body:has([role='menu'], .studio__panel-presence, .studio-dialog, .editor-menu-form, .composition-library-window, .library-choice) .first-steps { display: none; }
+.studio-window.first-steps { left: calc(var(--space-left-dock-width, 0px) + 16px); }
+/* The rooms of Studio scroll far enough to bring their last row above it. */
+body:has(.first-steps) .studio-overview { padding-bottom: 300px; }
+body:has(.space-side-dock[data-dock-side='left']:not([data-collapsed])) .studio-window.first-steps { bottom: 80px; }
+/* On a phone it stands above the tab bar. */
+@media (max-width: 700px) {
   .studio-window.first-steps {
-    --first-steps-bottom: calc(8px + max(var(--spread-tab-bar), env(safe-area-inset-bottom, 0px)));
+    --first-steps-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
     bottom: var(--first-steps-bottom);
-    max-height: calc(100dvh - var(--spread-height) - 8px - var(--first-steps-bottom));
+    max-height: calc(100dvh - var(--workspace-header-height, 52px) - 8px - var(--first-steps-bottom));
   }
 }
 
-.first-steps-list { display: grid; gap: 14px; padding: 0; list-style: none; }
-
-.first-step {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-.first-step-mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--studio-line);
-  border-radius: 50%;
-  color: var(--studio-muted);
-  font-size: 13px;
-}
-.first-step-mark svg { width: 15px; height: 15px; }
-.first-step[data-done] .first-step-mark {
-  border-color: transparent;
-  background: var(--inscape-accent);
-  color: var(--inscape-on-accent);
-}
-.first-step-text { display: grid; gap: 1px; min-width: 0; }
-.first-step-text small { color: var(--studio-muted); font-size: 13px; }
-.first-step[data-done] .first-step-text strong { color: var(--studio-muted); }
+.first-steps .studio-window-body { gap: 14px; }
+.first-steps .studio-window-header h2 { font-size: 16px; }
+.first-steps-progress { display: grid; grid-auto-flow: column; gap: 6px; }
+.first-steps-progress span { height: 3px; border-radius: 999px; background: var(--studio-line); }
+.first-steps-progress [data-reached] { background: var(--inscape-accent); }
+.first-steps-text { display: grid; gap: 4px; }
+.first-steps .first-steps-count { color: var(--studio-ink); font-variant-numeric: tabular-nums; }
+.first-steps-text strong { font-size: 15px; }

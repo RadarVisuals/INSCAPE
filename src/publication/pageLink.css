@@ -1,0 +1,3 @@
+.page-link { display: grid; gap: 10px; min-width: 0; }
+.page-link label { display: grid; gap: 6px; }
+.page-link input { width: 100%; text-overflow: ellipsis; }

@@ -69,9 +69,6 @@ export default function StudioOverview({
   useEffect(() => {
     if (initialNew) onNewOpened?.();
   }, [initialNew, onNewOpened]);
-  useEffect(() => {
-    if (initialPublish) onPublishOpened?.();
-  }, [initialPublish, onPublishOpened]);
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
@@ -80,7 +77,13 @@ export default function StudioOverview({
   const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const [lastVisited] = useState(() => lastVisitedRoom());
   const [removal, setRemoval] = useState(null);
-  const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
+  const [publishing, setPublishing] = useState(null);
+  // Also when this page is already open: the first steps ask for it there.
+  useEffect(() => {
+    if (!initialPublish) return;
+    setPublishing({ ids: null });
+    onPublishOpened?.();
+  }, [initialPublish, onPublishOpened]);
   const [notice, setNotice] = useState('');
   const [navigationError, setNavigationError] = useState('');
 

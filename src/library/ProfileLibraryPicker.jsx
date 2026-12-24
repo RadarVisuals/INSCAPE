@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
+import LibraryPicks from './LibraryPicks.jsx';
 import ToolPanel from '../studio/editor/SpaceToolPanel.jsx';
 import './profileLibraryPicker.css';
 
@@ -17,7 +17,7 @@ export default function ProfileLibraryPicker({ library, onClose, placementScope,
     data-workflow-material="tactile" data-workflow-finish="flat" data-space-selection-tools
     className={`composition-library-window space-tool-controls${placing ? ' is-placing' : ''}`}
     frame={frame} onFrameChange={setFrame} active minimumWidth={280} minimumHeight={300}>
-    {renderHeader => <>{renderHeader()}<LibraryWorkspace className="composition-library" label={label} phase="open" resizable={false} embedded
+    {renderHeader => <>{renderHeader()}<LibraryPicks picking className="composition-library" label={label} resizable={false} embedded
       data={library.libraryData} categoryCommands={library.categoryCommands}
       placementScope={placementScope} placementTargetRef={placementTargetRef}
       pickOnClick onPlacingChange={setPlacing} /></>}

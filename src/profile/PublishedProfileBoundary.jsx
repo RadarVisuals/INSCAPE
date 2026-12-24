@@ -12,7 +12,6 @@ import '../studio/editor/workflowTactile.css';
 import MadeWithInscape from './MadeWithInscape.jsx';
 import AlphaSupportPanel from '../app/support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from '../app/support/alphaSupport.js';
-import FirstSteps from './firstSteps/FirstSteps.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
@@ -63,18 +62,16 @@ function PublishedStatusSurface({ state, own, onRetry, onReviewReplacement }) {
 // The owner's way from an empty Gallery to the Scapes room of Studio.
 const ownerScapes = ownerDestinations => overviewRoomOpeners(ownerDestinations?.Studio)?.onScapes;
 
-// Before anything is published, the owner sees what to do first; visitors
-// see that nothing is here yet.
-function UnpublishedProfileNotice({ own, address, ownerDestinations, onPublish }) {
-  const studio = own && ownerDestinations?.Studio;
-  if (!studio) return <p className="visitor-notice">
+// Before anything is published, the owner gets the first steps (FirstStepsGuide);
+// visitors see that nothing is here yet.
+function UnpublishedProfileNotice({ own, ownerDestinations }) {
+  if (own && ownerDestinations?.Studio) return null;
+  return <p className="visitor-notice">
     {own ? 'You have no published work on Inscape yet.' : 'This artist has no published work on Inscape yet.'}
   </p>;
-  return <FirstSteps profileAddress={address} onLibrary={ownerDestinations.Curation}
-    onProfilePage={overviewRoomOpeners(studio).onProfile} onPublish={onPublish} />;
 }
 
-function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, onPublish, ...header }) {
+function UnpublishedProfilePage({ address, account, state, entry, onRetry, onReviewReplacement, ...header }) {
   const identity = useProfileIdentity(address);
   const own = address && account?.address?.toLowerCase() === address.toLowerCase();
   const name = identity?.name || (own && account.name);
@@ -95,8 +92,7 @@ function UnpublishedProfilePage({ address, account, state, entry, onRetry, onRev
       {current !== 'Profile' && <StartupDestinationReady />}
       {current === 'Profile' && <>
         <VisitorProfile model={model} identity={identity} />
-        <UnpublishedProfileNotice own={own} address={address}
-          ownerDestinations={header.ownerDestinations} onPublish={onPublish} />
+        <UnpublishedProfileNotice own={own} ownerDestinations={header.ownerDestinations} />
       </>}
       {current === 'Gallery' && <PublishedCanvasGallery entries={emptyEntries} snapshot={emptySnapshot}
         onCreate={own ? ownerScapes(header.ownerDestinations) : undefined} />}
@@ -120,7 +116,7 @@ function useProfileTabTitle(address, displayName) {
 }
 
 export default function PublishedProfileBoundary({
-  address, resolution, onRetry, onReviewReplacement, onPublish, connectedProfile, returnProfileAddress, ownerDestinations,
+  address, resolution, onRetry, onReviewReplacement, connectedProfile, returnProfileAddress, ownerDestinations,
   onReturnToSpace,
   onVisitProfile, onConnect, onDisconnect,
   entry, onOpenOverview, onOpenCanvas, onOpenWriting,
@@ -142,7 +138,7 @@ export default function PublishedProfileBoundary({
   };
   const reviewReplacement = returnToSpace && canReplaceInvalidPublication(resolution, address) ? onReviewReplacement : undefined;
   const pageWithout = state => <UnpublishedProfilePage address={address} account={connectedProfile} entry={entry}
-    state={state} onRetry={onRetry} onReviewReplacement={reviewReplacement} onPublish={returnToSpace && onPublish}
+    state={state} onRetry={onRetry} onReviewReplacement={reviewReplacement}
     onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
     ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />;
   if (!visibleDocument) return pageWithout(resolution);

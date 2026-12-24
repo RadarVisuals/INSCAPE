@@ -128,7 +128,15 @@ wall elements, lights or plants, and an exhibition credits who made what.
 **Curation / Library** — shows your full Universal Profile inventory next to
 your Inscape library. You only drag what you really want to use into your
 library, in folders and sections. The studio then loads only that selection.
-That keeps it workable for people with thousands of NFTs.
+That keeps it workable for people with thousands of NFTs. "+ Add a work" in a
+tile also shows the works on your profile directly: the one you pick is
+placed and kept in your library, so a first page needs no library first.
+
+**First steps and Help** — until a first page is published, a small card
+walks along from the Profile into the Studio and shows the one thing to do
+next: fill your tiles, see it as a visitor, publish. Help has short answers
+to search and can point at the button it is about. Publish shows the address
+of the page, to send to someone.
 
 **Keeper** — a living creature from the artist's work that lives in the
 studio as an assistant. It can read metadata and respond. Idea for later:

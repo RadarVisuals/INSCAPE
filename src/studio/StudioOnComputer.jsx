@@ -1,33 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import useCopyText from '../ui/useCopyText.js';
 import './studioWindow.css';
 import './studioOnComputer.css';
 
 // On a small screen Studio cannot be used, so this takes its link to a computer.
 // `children` adds a sentence to the explanation.
 export default function StudioOnComputer({ children }) {
-  const [copied, setCopied] = useState(false);
-  const [refused, setRefused] = useState(false);
-  const link = useRef(null);
   const { origin, host } = window.location;
-
-  // Where the browser refuses to copy, the link is there to select by hand.
-  useEffect(() => {
-    if (!refused) return;
-    link.current.focus();
-    link.current.select();
-  }, [refused]);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(origin);
-      setCopied(true);
-      setRefused(false);
-    } catch {
-      setCopied(false);
-      setRefused(true);
-    }
-  };
+  const { copy, field, copied, refused } = useCopyText(origin);
 
   return (
     <div className="studio-on-computer">
@@ -36,7 +16,7 @@ export default function StudioOnComputer({ children }) {
         {children && <> {children}</>}
       </p>
       {refused
-        ? <input ref={link} type="text" readOnly aria-label="Link to Inscape" value={origin} />
+        ? <input ref={field} type="text" readOnly aria-label="Link to Inscape" value={origin} />
         : <b>{host}</b>}
       <button type="button" className="studio-window-primary" onClick={copy}>
         {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
