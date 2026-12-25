@@ -345,8 +345,7 @@
 .studio-profile-side { position: sticky; top: 24px; display: grid; gap: 32px; }
 .studio-profile-side .studio-scapes-grid { grid-template-columns: minmax(0, 200px); }
 .studio-card-preview { display: grid; gap: 10px; margin: 0; }
-.studio-card-preview-page { padding: 20px; border-radius: 12px; background: var(--palette-canvas); }
-.studio-card-preview-frame { overflow: hidden; margin: 0 auto; }
+.studio-card-preview-frame { overflow: hidden; }
 .studio-brand { display: grid; gap: 16px; margin: 0; }
 .studio-brand h3 { margin: 0; font-size: 18px; font-weight: 400; }
 .studio-brand-note { margin: 0; color: var(--studio-muted); font-size: 14px; line-height: 1.45; }

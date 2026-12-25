@@ -9,7 +9,7 @@ import { usePersona } from '../profile/linkedProfiles/usePersona.js';
 import VisitorLanding from '../profile/VisitorLanding.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import VisitorProfile from '../profile/VisitorProfile.jsx';
-import { shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { shownPageColours } from '../profile/identity/ownBranding.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { createPublishedIdentityRackViewModel } from '../profile/publishedIdentityRackViewModel.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';

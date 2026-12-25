@@ -6,7 +6,7 @@ import { usePersona } from './linkedProfiles/usePersona.js';
 import { inscapeAvatarUrl } from './profilePicture.js';
 import { useTransparentInset } from './brandImageTrim.js';
 import FounderMark from './founder/FounderMark.jsx';
-import { inscapeDesignation } from './identity/productionIdentityDossierViewModel.js';
+import { inscapeDesignation } from './identity/ownBranding.js';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.

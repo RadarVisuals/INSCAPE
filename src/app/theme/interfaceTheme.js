@@ -1,80 +1,63 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react';
-import { DEFAULT_PALETTE, isPalette, paintOf } from './pageColours.js';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { DEFAULT_PALETTE, paintOf } from './pageColours.js';
 
 export const INTERFACE_THEME_KEY = 'inscape:interface-theme';
-export const INTERFACE_PALETTE_KEY = 'inscape:interface-palette';
-const preferences = {
-  mode: { key: INTERFACE_THEME_KEY, fallback: 'dark', valid: value => ['dark', 'light'].includes(value) },
-  palette: { key: INTERFACE_PALETTE_KEY, fallback: DEFAULT_PALETTE, valid: isPalette },
-};
+const FALLBACK_MODE = 'dark';
+const isMode = value => ['dark', 'light'].includes(value);
 
-// Interface preferences belong to the device, independently of the artwork or profile.
+// Dark or light belongs to the device. The colours belong to the maker whose
+// page is in view, and to every tab around it.
 export function createInterfaceThemeStore({ storage, target, events } = {}) {
   const listeners = new Set();
-  const errors = {};
-  let snapshot = { mode: 'dark', palette: DEFAULT_PALETTE, page: null, error: null };
+  // Who shows which colours, in the order they opened: the last one covers the rest.
+  const shown = new Map();
+  let snapshot = { mode: FALLBACK_MODE, colours: DEFAULT_PALETTE, error: null };
   let painted = [];
-  // A maker's page is shown in its own colours, everything else in this device's.
-  function paintPalette() {
-    const { palette, style } = paintOf(snapshot.page ?? snapshot.palette, snapshot.mode);
+  function paintColours() {
+    const { palette, style } = paintOf(snapshot.colours, snapshot.mode);
     target.dataset.palette = palette;
     painted.filter(name => !Object.hasOwn(style, name)).forEach(name => target.style.removeProperty(name));
     painted = Object.keys(style);
     painted.forEach(name => target.style.setProperty(name, style[name]));
   }
-  function refresh(paint = update => update()) {
-    snapshot = { ...snapshot, error: errors.mode || errors.palette || null };
+  function refresh(change, paint = update => update()) {
+    snapshot = { ...snapshot, ...change };
     if (target) {
       paint(() => {
         target.dataset.interfaceTheme = snapshot.mode;
-        paintPalette();
+        paintColours();
       });
     }
     listeners.forEach(listener => listener());
   }
-  for (const [name, pref] of Object.entries(preferences)) {
-    try {
-      const stored = storage.getItem(pref.key);
-      if (pref.valid(stored)) snapshot[name] = stored;
-    } catch { errors[name] = 'Appearance could not be loaded on this device.'; }
+  function refreshColours() {
+    const colours = [...shown.values()].findLast(value => value !== null) ?? DEFAULT_PALETTE;
+    if (colours !== snapshot.colours) refresh({ colours });
   }
-  refresh();
+  try {
+    const stored = storage.getItem(INTERFACE_THEME_KEY);
+    refresh(isMode(stored) ? { mode: stored } : {});
+  } catch { refresh({ error: 'Appearance could not be loaded on this device.' }); }
   function sync(event) {
     if (event.storageArea && event.storageArea !== storage) return;
-    const entries = Object.entries(preferences).filter(([, pref]) => event.key === null || event.key === pref.key);
-    if (!entries.length) return;
-    for (const [name, pref] of entries) {
-      snapshot = { ...snapshot, [name]: pref.valid(event.newValue) ? event.newValue : pref.fallback };
-      delete errors[name];
-    }
-    refresh();
+    if (event.key !== null && event.key !== INTERFACE_THEME_KEY) return;
+    refresh({ mode: isMode(event.newValue) ? event.newValue : FALLBACK_MODE, error: null });
   }
   events?.addEventListener('storage', sync);
-  function save(name, value, paint) {
-    try {
-      storage.setItem(preferences[name].key, value);
-      delete errors[name];
-    } catch { errors[name] = 'Appearance changed, but could not be saved on this device. Select it again to retry.'; }
-    snapshot = { ...snapshot, [name]: value };
-    refresh(paint);
-  }
   return {
     getSnapshot: () => snapshot,
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     setMode(mode, paint) {
-      if (!preferences.mode.valid(mode)) throw new TypeError('Choose Dark or Light.');
-      save('mode', mode, paint);
+      if (!isMode(mode)) throw new TypeError('Choose Dark or Light.');
+      let error = null;
+      try { storage.setItem(INTERFACE_THEME_KEY, mode); } catch {
+        error = 'Appearance changed, but could not be saved on this device. Select it again to retry.';
+      }
+      refresh({ mode, error }, paint);
     },
-    setPalette(palette) {
-      if (!preferences.palette.valid(palette)) throw new TypeError('Choose an Inscape palette.');
-      save('palette', palette);
-    },
-    // The colours of the page in view (pageColours.js), or null. Never stored here.
-    showPage(page) {
-      if (page === snapshot.page) return;
-      snapshot = { ...snapshot, page };
-      refresh();
-    },
+    // `owner` is any object of the caller's; null colours leave what is underneath.
+    showColours(owner, colours) { shown.set(owner, colours); refreshColours(); },
+    hideColours(owner) { shown.delete(owner); refreshColours(); },
     dispose: () => { events?.removeEventListener('storage', sync); listeners.clear(); },
   };
 }
@@ -99,11 +82,9 @@ export function changeInterfaceMode(mode) {
 export function useInterfaceTheme() {
   return useSyncExternalStore(interfaceTheme.subscribe, interfaceTheme.getSnapshot, interfaceTheme.getSnapshot);
 }
-// While mounted, everything stands in a maker's page colours; null leaves this device's.
+// While mounted, everything stands in these page colours; null leaves them as they are.
 export function useShownPageColours(colours) {
-  useLayoutEffect(() => {
-    if (colours === null) return undefined;
-    interfaceTheme.showPage(colours);
-    return () => interfaceTheme.showPage(null);
-  }, [colours]);
+  const [owner] = useState(() => ({}));
+  useLayoutEffect(() => { interfaceTheme.showColours(owner, colours); }, [owner, colours]);
+  useLayoutEffect(() => () => interfaceTheme.hideColours(owner), [owner]);
 }

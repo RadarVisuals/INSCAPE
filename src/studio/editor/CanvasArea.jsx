@@ -2,8 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
-import { paintOf } from '../../app/theme/pageColours.js';
-import { shownPageColours } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { canvasColor, themeCanvasColor } from '../composition/scapeColors.js';
 import { isProfilePage } from '../composition/profilePage.js';
@@ -32,16 +30,15 @@ const surroundTint = (ctx, color) => {
 };
 
 export default function CanvasArea({ hostRef }) {
-  const { mode, palette: paletteId } = useInterfaceTheme();
+  const { mode, colours: shownColours } = useInterfaceTheme();
   const { area, showOutside } = useCanvasArea();
   const cells = useEditorCells(), composition = cells?.store.getComposition();
   const appearance = { ...composition, ...cells?.paintedAppearance };
   // The editor shows the grid outline only when the page shows it too.
   const showFrame = composition ? composition.showFrame === true : true;
-  // The Profile page has no canvas to see: the background in the maker's colours
-  // lies behind its tiles, as visitors see it.
+  // The Profile page has no canvas to see: Inscape's background lies behind its
+  // tiles, as visitors see it.
   const groundless = Boolean(composition) && isProfilePage(cells.store.getCompositionId());
-  const field = groundless ? paintOf(shownPageColours(composition.profileAddress, composition.identityPresentation?.brand), mode) : null;
   const ground = groundless ? null : canvasColor(appearance);
   const guideInk = profileTileInk(null, themeCanvasColor(mode));
   const colors = useRef(null); colors.current = composition ? { ...appearance, ground, groundless, guideInk } : null;
@@ -51,8 +48,8 @@ export default function CanvasArea({ hostRef }) {
   const node = useRef(null), shade = useRef(null), outline = useRef(null), repaint = useRef(null);
   const palette = useRef(null);
   const { getCamera, subscribeCameraPaint, scale, offset } = useSpaceCamera();
-  // Canvas pixels do not inherit CSS. Resolve the shared palette only when its
-  // preferences change; camera frames reuse these colours without style measurements.
+  // Canvas pixels do not inherit CSS. Resolve the shared palette only when it
+  // changes; camera frames reuse these colours without style measurements.
   useLayoutEffect(() => {
     const read = () => {
       if (!hostRef.current || !node.current) return;
@@ -62,7 +59,7 @@ export default function CanvasArea({ hostRef }) {
     read();
     // A switch between light and dark fades: its colours arrive a moment later.
     document.activeViewTransition?.updateCallbackDone.then(read, () => {});
-  }, [hostRef, getCamera, mode, paletteId]);
+  }, [hostRef, getCamera, mode, shownColours]);
   useEffect(() => {
     const canvas = node.current, host = hostRef.current;
     if (!canvas || !host) return;
@@ -146,7 +143,7 @@ export default function CanvasArea({ hostRef }) {
   }, [hostRef, getCamera, subscribeCameraPaint]);
   useLayoutEffect(() => { repaint.current?.(getCamera()); }, [getCamera, scale, offset, area.left, area.top, area.width, area.height, showOutside, showFrame, appearance.frameColor, ground, groundless, guideInk, appearance.frameRadius]);
   const style = { position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', color: 'var(--color-border-strong)' };
-  return <>{field && <div className="visitor-publication canvas-area-field" data-palette={field.palette} style={field.style} aria-hidden="true"><VisitorLightField /></div>}
+  return <>{groundless && <div className="visitor-publication canvas-area-field" aria-hidden="true"><VisitorLightField /></div>}
     <canvas ref={node} data-canvas-area={`${area.width}x${area.height}`} data-show-frame={showFrame} data-canvas-left={area.left} data-canvas-top={area.top} aria-hidden="true" style={{ ...style, zIndex: 0 }} />
     <canvas ref={shade} data-space-outside-shade aria-hidden="true" style={{ ...style, zIndex: 70, display: composition || showOutside ? undefined : 'none' }} />
     <div ref={outline} className="canvas-area-frame" aria-hidden="true" /></>;

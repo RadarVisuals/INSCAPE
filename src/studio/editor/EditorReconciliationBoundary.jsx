@@ -1,5 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
+import { rememberOwnPageColours } from '../../profile/ownPageColours.js';
+import { draftPageColours } from '../draftPageColours.js';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
@@ -86,6 +88,13 @@ function ReconciliationSession(props) {
     });
     setState('ERROR');
   }, [waiting, store]);
+  // Unreadable drafts say nothing about the colours; the last known ones stay.
+  useLayoutEffect(() => {
+    if (!['absent', 'valid'].includes(store.getRecordState().status)) return undefined;
+    const keepColours = () => rememberOwnPageColours(profileAddress, draftPageColours(store));
+    keepColours();
+    return store.subscribe(keepColours);
+  }, [store, profileAddress]);
   // Disposal cancels a reset before it can affect a different profile or request.
   useEffect(() => {
     if (!resetting || !failure?.fingerprint) return undefined;

@@ -1,5 +1,4 @@
 import InterfaceThemeToggle from '../../app/theme/InterfaceThemeToggle.jsx';
-import InterfacePaletteSelect from '../../app/theme/InterfacePaletteSelect.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import StudioWindow from '../StudioWindow.jsx';
 import { spaceGridColorPreview } from './spacePreferences.js';
@@ -127,7 +126,6 @@ export default function EditorSettings({ onClose, onSpacePreferencesChange, phas
             <span>Theme</span>
             <InterfaceThemeToggle />
           </div>
-          <InterfacePaletteSelect />
         </section>
         {spacePreferences && (
           <CanvasSettings
