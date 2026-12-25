@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
+import { useShownPageColours } from '../app/theme/interfaceTheme.js';
 import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { useLightPicture } from '../profile/brandImageTrim.js';
@@ -113,6 +114,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   const setCard = values => change(() => ({ card: { ...card, ...values } }));
 
   const pageColours = shownPageColours(profileAddress, brand);
+  useShownPageColours(pageColours);
 
   const text = (key, label, max, hint) => <label className="studio-brand-field">
     <span>{label}</span>
@@ -123,7 +125,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
 
   return <div className="studio-profile-layout">
     <div className="studio-profile-side">
-      <StudioCardPreview page={page} profileAddress={profileAddress} identityPresentation={shown} colours={pageColours} />
+      <StudioCardPreview page={page} profileAddress={profileAddress} identityPresentation={shown} />
       {side}
     </div>
     <div className="studio-profile-panels">
@@ -184,8 +186,8 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
             </div>}
           </>}
 
-        <h3>Your page</h3>
-        <p className="studio-brand-note">The colours your visitors see on every page of yours. They choose dark or light themselves.</p>
+        <h3>Your colours</h3>
+        <p className="studio-brand-note">For your page and for all of Studio. You see them at once, visitors after you publish.</p>
         <PageColourChoice colours={pageColours} free={ownBranding} onChange={colours => change(() => ({ colours }))}
           onSlide={colours => edit(() => ({ colours }))} />
         <details className="studio-brand-more">

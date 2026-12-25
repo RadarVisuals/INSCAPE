@@ -11,6 +11,9 @@ import { publicSection } from './navigation/applicationNavigation.js';
 import useApplicationNavigation from './navigation/useApplicationNavigation.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
+import { useShownPageColours } from './theme/interfaceTheme.js';
+import { useOwnPageColours } from '../profile/ownPageColours.js';
+import { shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
 import AlphaSupportPanel from './support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
 import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
@@ -58,6 +61,13 @@ function App() {
   const ownViewedProfile = canOpenStudio && normalizeProfileAddress(viewedProfileAddress) === normalizeProfileAddress(connectedProfileAddress);
   const publicationAddress = ownViewedProfile ? viewedProfileAddress : null;
   const [publishedResolution, retryPublishedProfile, acceptConfirmedPublication] = usePublishedProfile(viewedProfileAddress);
+  // A maker's page as published. The maker sees every tab, Studio included, in the
+  // colours of the draft, so a new choice shows at once.
+  const publishedDocument = publishedResolution.document;
+  const ownColours = useOwnPageColours(normalizeProfileAddress(viewedProfileAddress) === normalizeProfileAddress(connectedProfileAddress)
+    ? viewedProfileAddress : null);
+  const pageBrand = ownColours !== null ? { colours: ownColours } : publishedDocument?.identityPresentation.brand;
+  useShownPageColours(ownColours !== null || publishedDocument ? shownPageColours(viewedProfileAddress, pageBrand) : null);
   // A confirmed publication belongs to the application session: refreshing the
   // owner runtime must not dispose its receipt or success message.
   const publicationProfileRef = useRef(publicationAddress);

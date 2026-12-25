@@ -102,10 +102,8 @@
 }
 
 /* Field endpoints sampled from the light and shadow in the FigCraft palette board.
-   A palette stands on the root, or on one part of the page: the editor shows the
-   Profile page in the page's own colours. A free hue is painted by pageColours.js. */
+   A palette stands on the root, or on the small sample a maker picks it by. A free hue is painted by pageColours.js. */
 [data-palette='charcoal'] {
-  --field-low: initial; --field-high: initial;
   --palette-canvas: #242424; --palette-glass: #333333; --palette-ink: #e8e8e8; --palette-accent: #c4c4c4;
 }
 [data-palette='oxblood'] {
