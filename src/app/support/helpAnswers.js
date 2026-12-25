@@ -56,6 +56,13 @@ export const HELP_ANSWERS = [
     showAt: ['.editor-menu-bar .workspace-brand'],
   },
   {
+    id: 'writing',
+    question: 'How do I write an article, and can I publish it?',
+    answer: 'Open Studio, then Writing, and click New article. Articles can’t be published yet: they stay in this browser, where only you see them.',
+    words: 'writing articles story blog essay publishing',
+    showAt: [],
+  },
+  {
     id: 'words',
     question: 'What are a scape, a Profile page and the Gallery?',
     answer: 'A scape is a page or canvas you make in Studio. Your Profile page is the scape visitors see first. The Gallery shows all your other published scapes.',

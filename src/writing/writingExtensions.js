@@ -1,6 +1,6 @@
 import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
 import { validArticleArtwork } from '../studio/text/domain/article.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
@@ -65,6 +65,17 @@ export function placeArtwork(state, dispatch, attrs) {
 }
 
 export const selectedArtwork = state => state.selection.node?.type.name === 'artwork' ? state.selection.node : null;
+
+// Puts the cursor in the text beside a selected work, so nothing can change or
+// remove the work once it is out of sight.
+export function releaseArtwork(state, dispatch) {
+  if (!selectedArtwork(state)) return false;
+  const { $from, $to } = state.selection;
+  const beside = Selection.findFrom($to, 1, true) || Selection.findFrom($from, -1, true);
+  if (!beside) return false;
+  dispatch?.(state.tr.setSelection(beside));
+  return true;
+}
 
 export function changeArtwork(state, dispatch, change) {
   if (!selectedArtwork(state)) return false;
