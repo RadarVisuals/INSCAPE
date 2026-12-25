@@ -5,6 +5,7 @@ import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx'
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
+import StudioRoom from '../studio/StudioRoom.jsx';
 import StudioRooms from '../studio/StudioRooms.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
@@ -94,7 +95,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close} />
       : <>
         <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
-        <main className="studio-overview writing-overview">
+        <StudioRoom className="writing-overview">
           <h1 className="studio-visually-hidden">Writing</h1>
           {small && <StudioSmallScreenNotice />}
           {(error || actionError) && <p role="alert" className="visitor-notice">{error || actionError}</p>}
@@ -111,7 +112,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
                 onRemove={() => act(() => update(current => removeArticle(current, entry.id)))} />)}
             </ul>}
           </>}
-        </main>
+        </StudioRoom>
       </>}
   </div>;
 }

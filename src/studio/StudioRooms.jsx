@@ -10,10 +10,11 @@ const studioRooms = [
 ];
 
 // The rooms of the Studio, shared by its overview, the Library and Writing.
+// They stand still, so the wheel over them moves the room below.
 export default function StudioRooms({ current, onStart, onScapes, onLibrary, onWriting, onProfile }) {
   const open = { start: onStart, scapes: onScapes, library: onLibrary, writing: onWriting, profile: onProfile };
   return (
-    <nav className="studio-rooms" aria-label="Studio">
+    <nav className="studio-rooms" aria-label="Studio" onWheel={event => event.currentTarget.nextElementSibling?.scrollBy(0, event.deltaY)}>
       {studioRooms.map(room => (
         <button
           key={room.key}

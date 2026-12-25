@@ -13,6 +13,7 @@
   color: var(--studio-ink);
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
+.studio-overview:focus { outline: none; }
 /* The background shows through the header on a wide screen, so a room scrolls
    below it and the words under it. */
 @media (min-width: 701px) {
