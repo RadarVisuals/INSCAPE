@@ -27,6 +27,8 @@ export function createWindowHistory(host) {
     else for (const item of open.splice(steps()).reverse()) item.close();
     schedule();
   });
+  // After a reload nothing is open yet, while the history still has its steps.
+  schedule();
   // `close` is called when the visitor goes back. Returns what to call when it
   // closed in any other way.
   return close => {

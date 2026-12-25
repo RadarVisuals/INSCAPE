@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { createWindowHistory } from './windowHistory.js';
 
 // A browser with two pages behind the visitor. `run` lets everything that waits happen.
-function setup() {
-  const entries = [{ page: 'before' }, { page: 'here' }], waiting = [];
-  let at = 1, listener;
+function setup(entries = [{ page: 'before' }, { page: 'here' }]) {
+  const waiting = [];
+  let at = entries.length - 1, listener;
   const go = offset => waiting.push(() => { at += offset; listener(); });
   const host = {
     setTimeout: action => waiting.push(action),
@@ -74,4 +74,15 @@ test('forward finds nothing to open and returns', () => {
   open('work'); run(); back(); forward();
   assert.deepEqual(history.state, { page: 'here' });
   assert.deepEqual(closed, ['work']);
+});
+
+test('after a reload with a work open, back leaves the page at once', () => {
+  const { open, back, run, closed, history } = setup([{ page: 'before' }, { page: 'here' },
+    { page: 'here', inscapeWindow: 1 }, { page: 'here', inscapeWindow: 2 }]);
+  run();
+  assert.deepEqual(history.state, { page: 'here' });
+  const work = open('work'); run(); work(); run();
+  assert.deepEqual(closed, []);
+  back();
+  assert.deepEqual(history.state, { page: 'before' });
 });
