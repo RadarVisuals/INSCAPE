@@ -13,6 +13,12 @@
   color: var(--studio-ink);
   font-family: 'Visitor Google Sans', Arial, sans-serif;
 }
+/* The background shows through the header on a wide screen, so the rooms scroll
+   below it instead of under it. */
+@media (min-width: 701px) {
+  .visitor-publication:has(> .studio-overview) { display: flex; flex-direction: column; overflow: hidden; }
+  .visitor-publication > .studio-overview { flex: 1; width: 100%; min-height: 0; overflow: auto; padding-inline: max(40px, calc((100% - 1160px) / 2)); }
+}
 
 .studio-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
