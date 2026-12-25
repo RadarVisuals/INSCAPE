@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
-import { hasOwnBranding, inscapeDesignation } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { useLightPicture } from '../profile/brandImageTrim.js';
 import { BrandImage } from '../profile/ProfileCardContent.jsx';
 import { profileTileLayout, showsFounderCard } from './composition/profileTileLayout.js';
 import StudioCardPreview, { profileTileOf } from './StudioCardPreview.jsx';
+import PageColourChoice from './PageColourChoice.jsx';
 import useLibraryPicker from './useLibraryPicker.jsx';
 
 const OWN_COLOUR = '#7a5cff';
@@ -111,6 +112,8 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   const card = brand.card || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
   const setCard = values => change(() => ({ card: { ...card, ...values } }));
 
+  const pageColours = shownPageColours(profileAddress, brand);
+
   const text = (key, label, max, hint) => <label className="studio-brand-field">
     <span>{label}</span>
     <input value={brand[key]} maxLength={max} placeholder={hint}
@@ -120,7 +123,7 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
 
   return <div className="studio-profile-layout">
     <div className="studio-profile-side">
-      <StudioCardPreview page={page} profileAddress={profileAddress} identityPresentation={shown} />
+      <StudioCardPreview page={page} profileAddress={profileAddress} identityPresentation={shown} colours={pageColours} />
       {side}
     </div>
     <div className="studio-profile-panels">
@@ -180,6 +183,11 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
                 onChange={event => { const colour = event.target.value; edit(() => ({ card: { ...card, colour } })); }} />}
             </div>}
           </>}
+
+        <h3>Your page</h3>
+        <p className="studio-brand-note">The colours your visitors see on every page of yours. They choose dark or light themselves.</p>
+        <PageColourChoice colours={pageColours} free={ownBranding} onChange={colours => change(() => ({ colours }))}
+          onSlide={colours => edit(() => ({ colours }))} />
         <details className="studio-brand-more">
           <summary>On the back: other names and places</summary>
           <fieldset className="studio-brand-list">

@@ -3,6 +3,7 @@ import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
 import { PROFILE_IDENTITY_STATUS, shortProfileAddress } from './domain/profileIdentity.js';
 import { resolveIdentityCard } from './domain/identityCard.js';
 import { isValidBrand } from './domain/profileBrand.js';
+import { DEFAULT_PALETTE, isHue } from '../../app/theme/pageColours.js';
 
 const cleanOverlayText = (value, maximum) => typeof value === 'string' && !/[\u0000-\u001f\u007f]/u.test(value)
   ? value.trim().slice(0, maximum) : '';
@@ -25,6 +26,13 @@ export const inscapeDesignation = address => INSCAPE_FOUNDER_PROFILES.has(normal
 export const hasOwnBranding = address => Boolean(inscapeDesignation(address));
 // A logo and wordmark saved without that right stay saved, but don't show.
 const shownBrand = (address, brand) => hasOwnBranding(address) ? brand : { ...brand, logo: null, wordmark: null };
+
+// The colours a maker's page stands in. Anyone picks one of Inscape's palettes;
+// a free hue needs the same right, and without it stays saved but doesn't show.
+export function shownPageColours(address, brand) {
+  const colours = brand?.colours ?? DEFAULT_PALETTE;
+  return isHue(colours) && !hasOwnBranding(address) ? DEFAULT_PALETTE : colours;
+}
 
 function selectUrlCandidate(candidates, minimumWidth = 0) {
   const urls = (Array.isArray(candidates) ? candidates : [])

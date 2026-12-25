@@ -28,3 +28,13 @@ test('a card has contours or stays still, in the colour of the picture or one of
   assert.deepEqual(cleanBrand(withCard({ look: 'still', colour: 'picture' })).card, { look: 'still', colour: 'picture' });
   assert.equal(Object.hasOwn(cleanBrand(emptyBrand()), 'card'), false);
 });
+
+test('a page stands in one of Inscape’s palettes or in a hue', () => {
+  const withColours = colours => ({ ...emptyBrand(), colours });
+  for (const colours of ['charcoal', 'storm-glass', 0, 359]) {
+    assert.equal(isValidBrand(withColours(colours)), true);
+    assert.equal(cleanBrand(withColours(colours)).colours, colours);
+  }
+  for (const colours of ['purple', '__proto__', '#7a2cff', -1, 360, 1.5, null]) assert.equal(isValidBrand(withColours(colours)), false);
+  assert.equal(Object.hasOwn(cleanBrand(emptyBrand()), 'colours'), false);
+});

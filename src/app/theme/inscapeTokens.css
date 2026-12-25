@@ -101,36 +101,45 @@
   --editor-ink: #292927;
 }
 
-/* Field endpoints sampled from the light and shadow in the FigCraft palette board. */
-:root[data-palette='oxblood'] {
+/* Field endpoints sampled from the light and shadow in the FigCraft palette board.
+   A palette stands on the root, or on one part of the page: the editor shows the
+   Profile page in the page's own colours. A free hue is painted by pageColours.js. */
+[data-palette='charcoal'] {
+  --field-low: initial; --field-high: initial;
+  --palette-canvas: #242424; --palette-glass: #333333; --palette-ink: #e8e8e8; --palette-accent: #c4c4c4;
+}
+[data-palette='oxblood'] {
   --field-low: #201418; --field-high: #563138;
   --palette-canvas: #352126; --palette-glass: #43282d; --palette-ink: #f0e4dc; --palette-accent: #e3a5a2;
 }
-:root[data-palette='saffron'] {
+[data-palette='saffron'] {
   --field-low: #282316; --field-high: #605039;
   --palette-canvas: #3d3323; --palette-glass: #493f2c; --palette-ink: #f5e9ce; --palette-accent: #e8c565;
 }
-:root[data-palette='storm-glass'] {
+[data-palette='storm-glass'] {
   --field-low: #19212c; --field-high: #455765;
   --palette-canvas: #28323f; --palette-glass: #343f4b; --palette-ink: #e4eaf1; --palette-accent: #b2c9da;
 }
-:root[data-palette='brass-ink'] {
+[data-palette='brass-ink'] {
   --field-low: #182123; --field-high: #404b4f;
   --palette-canvas: #263133; --palette-glass: #2c383a; --palette-ink: #ece9df; --palette-accent: #d4b783;
 }
-:root[data-palette='oxblood'][data-interface-theme='light'] {
+:is([data-interface-theme='light'], [data-interface-theme='light'] *)[data-palette='charcoal'] {
+  --palette-canvas: #dedbd3; --palette-glass: #eeede7; --palette-ink: #292927; --palette-accent: #484844;
+}
+:is([data-interface-theme='light'], [data-interface-theme='light'] *)[data-palette='oxblood'] {
   --field-low: #b6a697; --field-high: #e8decb;
   --palette-canvas: #d1c2b0; --palette-glass: #dccebb; --palette-ink: #392628; --palette-accent: #762f3b;
 }
-:root[data-palette='saffron'][data-interface-theme='light'] {
+:is([data-interface-theme='light'], [data-interface-theme='light'] *)[data-palette='saffron'] {
   --field-low: #c3b491; --field-high: #ece3c6;
   --palette-canvas: #dccdaa; --palette-glass: #e5d8b7; --palette-ink: #382f20; --palette-accent: #73520b;
 }
-:root[data-palette='storm-glass'][data-interface-theme='light'] {
+:is([data-interface-theme='light'], [data-interface-theme='light'] *)[data-palette='storm-glass'] {
   --field-low: #a6b6c3; --field-high: #d6e1e7;
   --palette-canvas: #beccd5; --palette-glass: #ccd7dd; --palette-ink: #29313c; --palette-accent: #425b73;
 }
-:root[data-palette='brass-ink'][data-interface-theme='light'] {
+:is([data-interface-theme='light'], [data-interface-theme='light'] *)[data-palette='brass-ink'] {
   --field-low: #aeaaa0; --field-high: #e1decf;
   --palette-canvas: #cbc6ba; --palette-glass: #d5cec1; --palette-ink: #313431; --palette-accent: #70532b;
 }
