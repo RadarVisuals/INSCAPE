@@ -11,10 +11,11 @@ export default function StudioWindow({
   closeDisabled,
   className = '',
   children,
+  panelRef,
   ...props
 }) {
   return (
-    <Element aria-label={title} {...props} className={`studio-window studio__motion-panel ${className}`}>
+    <Element ref={panelRef} aria-label={title} {...props} className={`studio-window studio__motion-panel ${className}`}>
       <header className="studio-window-header">
         <h2>{title}</h2>
         <button

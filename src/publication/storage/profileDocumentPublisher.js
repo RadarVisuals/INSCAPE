@@ -69,7 +69,7 @@ function assertFreshBinding(context, verified) {
     || String(context.snapshotArtifactHash || '').toLowerCase() !== expected.artifactHash
     || String(context.snapshotContentFingerprint || '') !== expected.snapshotContentFingerprint
     || context.snapshotStale === true) {
-    throw new Error('The verified snapshot, CID, draft, or wallet context changed; re-verification is required');
+    throw new Error('Something changed since the upload, such as your wallet connection. Check the upload again.');
   }
   return context;
 }

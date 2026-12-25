@@ -27,7 +27,7 @@ function ArticleLeaf({ entry, state, onOpen, onRemove, onTakeOffline }) {
   const title = entry.article.title || 'Untitled article';
   return <li className="writing-card">
     <ArticleCard entry={entry} onOpen={onOpen} />
-    <div className="writing-card-actions">
+    <div className="writing-card-actions" data-confirming={confirming || undefined}>
       {confirming ? <>
         <span>{state === 'local' ? 'Delete this article?' : 'Visitors can read this.'}</span>
         {state === 'local' ? <button type="button" className="writing-card-delete" onClick={onRemove}>Delete</button>

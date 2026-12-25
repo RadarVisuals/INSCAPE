@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
+import useHeldDialog from '../ui/useHeldDialog.js';
 import { PublicationDelivery } from '../studio/editor/EditorPublicationRack.jsx';
 import { assertPublicationBaselineCurrent, buildWritingPublication, resolvePublicationBaseline } from '../publication/domain/compositionPublication.js';
 import { publishedProfileResolutionStore } from '../publication/state/publishedProfileResolutionStore.js';
@@ -10,12 +11,7 @@ import '../profile/publicUtilityPanel.css';
 export default function WritingPublishDialog({ entry, takeOffline = false, profileAddress, resolution,
   getWalletPublicationContext, onPublicationConfirmed, onClose,
   readLatest = address => publishedProfileResolutionStore.repository.resolve(address) }) {
-  const dialog = useRef(null);
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
+  const dialog = useHeldDialog();
   const baseline = useMemo(() => {
     try { return { document: resolvePublicationBaseline(resolution, profileAddress) }; }
     catch (error) { return { document: null, error: error.message }; }
@@ -36,8 +32,7 @@ export default function WritingPublishDialog({ entry, takeOffline = false, profi
   }, [readLatest, profileAddress, previous]);
   const title = entry.article.title || 'Untitled article';
   return <dialog ref={dialog} className="public-utility-panel studio__token-scope" data-workflow-material="tactile"
-    data-workflow-finish="flat" aria-label={takeOffline ? 'Take offline' : 'Publish'}
-    onCancel={event => { /* The panel closes itself, only while nothing is on its way. */ event.preventDefault(); }}>
+    data-workflow-finish="flat" aria-label={takeOffline ? 'Take offline' : 'Publish'}>
     <PublicationDelivery profileAddress={profileAddress} buildSnapshot={buildSnapshot} verifyBaseline={verifyBaseline}
       removalTitle={takeOffline ? 'Take offline' : undefined} startLabel={takeOffline ? 'Take offline' : 'Publish article'}
       getWalletPublicationContext={getWalletPublicationContext} onClose={onClose}

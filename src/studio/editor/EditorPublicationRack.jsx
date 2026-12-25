@@ -272,6 +272,10 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
   const publicationBusy = ['VERIFYING_CID', 'AWAITING_WALLET', 'CONFIRMING_TRANSACTION', 'VERIFYING_PUBLICATION']
     .includes(publication.status);
   const busy = ['PREPARING', 'CHECKING_ACCESS', 'AUTHORIZING', 'UPLOADING', 'VERIFYING_CID', 'BASELINE', 'WALLET'].includes(operationPhase) || publicationBusy;
+  // The button you pressed switches off while it works; the window takes over
+  // the keyboard, so Escape still reaches it afterwards.
+  const panel = useRef(null);
+  useEffect(() => { if (busy) panel.current.focus({ preventScroll: true }); }, [busy]);
   const recovery = usePublicationRecovery(profileAddress, publication.status, busy);
 
   const prepareSnapshot = useCallback(() => {
@@ -357,7 +361,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     setSupportIssue(null);
     try {
       setOperationPhase('BASELINE');
-      setMessage('Checking that your Gallery has not changed meanwhile…');
+      setMessage('Checking that nothing changed online meanwhile…');
       await verifyBaseline?.();
       if (!mounted.current) return;
       setOperationPhase('WALLET');
@@ -377,7 +381,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
         { destination: selectedIds?.length === 0 ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(error?.message || 'Your Gallery could not be checked. Try again.');
+      setMessage(error?.message || 'What is online could not be checked. Try again.');
       setOperationPhase(null);
     } finally {
       publishing.current = false;
@@ -405,6 +409,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
   };
   return <StudioWindow title={removalTitle || 'Publish'} onClose={close}
     closeLabel={removalTitle ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
+    panelRef={panel} tabIndex={-1}
     aria-label={removalTitle || 'Publish'} className="publish-window"
     data-chrome data-menu-surface data-panel-phase={phase} onKeyDown={event => {
       if (event.key !== 'Escape') return;
@@ -446,7 +451,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
 // The main button names the step it takes, or what it is waiting for.
 function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
   const waiting = {
-    BASELINE: 'Checking Gallery…',
+    BASELINE: 'Checking…',
     PREPARING: 'Preparing…',
     CHECKING_ACCESS: 'Checking…',
     AUTHORIZING: 'Sign in your wallet…',
@@ -495,6 +500,6 @@ function PublicationRecovery({ recovery, publication, onSettled, onPublished }) 
         : <button type="button" className="studio-window-button" onClick={() => setForgetting(true)}>Ignore it</button>)}
     </div>
     {recovery.status === 'UNKNOWN' && forgetting && <p className="studio-window-hint">Only ignore it after checking your wallet's
-      activity. If the transaction did go through, your Gallery shows it once it is confirmed.</p>}
+      activity. If it did go through, it shows online once it is confirmed.</p>}
   </section>;
 }

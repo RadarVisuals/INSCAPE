@@ -57,6 +57,8 @@
 .writing-card-opening { font: 12px/1.55 var(--leaf-serif); color: color-mix(in srgb, var(--leaf-ink) 82%, transparent); }
 .writing-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 30px; color: var(--studio-muted); font-size: 13px; }
 .writing-card-actions span { margin-right: auto; }
+.writing-card-actions[data-confirming] { flex-wrap: wrap; gap: 4px 8px; padding-top: 4px; }
+.writing-card-actions[data-confirming] span { flex-basis: 100%; }
 .writing-card-actions button {
   display: inline-grid;
   place-items: center;
@@ -283,6 +285,7 @@
 .writing-reader .writing-title { font-weight: 400; }
 .writing-reader .writing-window { touch-action: pan-y pinch-zoom; }
 .published-writing .writing-card-page { width: 100%; }
+.published-writing > p { margin: 0 0 24px; }
 
 @media (max-width: 700px) {
   .writing-desk { padding: 8px 10px; }

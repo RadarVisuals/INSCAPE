@@ -20,7 +20,7 @@ export function useProfileDocumentPublication(getContext, freshnessKey) {
     }))
   }), []);
 
-  const invalidate = useCallback((message = 'The snapshot, CID, or wallet context changed; re-verification is required') => {
+  const invalidate = useCallback((message = 'Something changed since the upload, such as your wallet connection. Check the upload again.') => {
     setState((current) => {
       if (!current.verified || current.transactionHash || [PROFILE_DOCUMENT_PUBLICATION_STATUS.AWAITING_WALLET,
         PROFILE_DOCUMENT_PUBLICATION_STATUS.CONFIRMING_TRANSACTION, PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION,

@@ -10,22 +10,22 @@ export function createPublicationRecovery({
   resolvePublished = createLuksoPublishedProfileRepository().resolve,
 } = {}) {
   return async function recover(record) {
-    if (!record.transactionHash) return { status: 'UNKNOWN', message: 'The wallet request was interrupted before a transaction hash was saved. Check your wallet activity before taking any further action.' };
-    if (record.status === 'FAILED') return { status: 'FAILED', message: 'The wallet reported that this publication was cancelled or replaced by a different transaction.' };
+    if (!record.transactionHash) return { status: 'UNKNOWN', message: 'The connection was lost while your wallet was open, so it is not clear whether this was published. Check the recent activity in your wallet first.' };
+    if (record.status === 'FAILED') return { status: 'FAILED', message: 'This publication was cancelled or replaced in your wallet.' };
     try {
       const receipt = await publicClient.getTransactionReceipt({ hash: record.transactionHash });
       if (receipt?.transactionHash?.toLowerCase() !== record.transactionHash.toLowerCase()) throw new Error('Receipt mismatch');
-      if (receipt.status === 'reverted') return { status: 'FAILED', message: 'The publication transaction failed on-chain. Your presentation was not published by this transaction.' };
+      if (receipt.status === 'reverted') return { status: 'FAILED', message: 'LUKSO refused this publication. Nothing changed online.' };
       if (receipt.status !== 'success') throw new Error('Receipt unavailable');
       const result = await resolvePublished(record.profileAddress);
       if (result.status === PUBLISHED_PROFILE_STATUS.RESOLVED
         && result.document?.profile?.address === record.profileAddress
         && canonicalPublicationHash(result.document).toLowerCase() === record.artifactHash.toLowerCase()) {
-        return { status: 'PUBLISHED', message: 'The transaction is confirmed and your published presentation matches the saved snapshot.', result };
+        return { status: 'PUBLISHED', message: 'It went through after all. It is live.', result };
       }
-      return { status: 'UNKNOWN', message: 'The transaction is confirmed, but the current published presentation could not be matched. It may have changed or be temporarily unavailable. Check again before publishing.' };
+      return { status: 'UNKNOWN', message: 'The transaction is confirmed, but what is online now looks different or could not be loaded. Check again before you publish.' };
     } catch {
-      return { status: 'UNKNOWN', message: 'Confirmation is not available yet. The transaction may still be pending, replaced, or the network may be unavailable. Checking again will not send another transaction.' };
+      return { status: 'UNKNOWN', message: 'There is no confirmation yet. LUKSO may still be working on it, or the connection is down. Checking again sends nothing new.' };
     }
   };
 }
