@@ -18,6 +18,9 @@ test('makers find an answer in their own words', () => {
   assert.equal(first('copy the link of my page to share'), 'share');
   assert.equal(first('other laptop'), 'backup');
   assert.equal(first('what is a scape'), 'words');
+  assert.equal(first('writing'), 'writing');
+  assert.equal(first('publish my article'), 'writing');
+  assert.equal(first('publish my page'), 'share');
 });
 
 test('a search without an answer finds nothing', () => {

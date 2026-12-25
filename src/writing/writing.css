@@ -194,7 +194,8 @@
 }
 .writing-turning { position: absolute; top: 0; left: 24px; color: var(--leaf-ink); transition: transform 320ms cubic-bezier(.3, .7, .2, 1); }
 .writing-flow { position: absolute; column-fill: auto; orphans: 2; widows: 2; }
-.writing-pages { display: flex; align-items: center; gap: 10px; min-height: 40px; color: color-mix(in srgb, var(--interface-ink) 72%, transparent); font: 13px/1.3 var(--leaf-sans); }
+.writing-pages { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; color: color-mix(in srgb, var(--interface-ink) 72%, transparent); font: 13px/1.3 var(--leaf-sans); }
+.writing-pages p { position: absolute; left: calc(100% + 14px); margin: 0; white-space: nowrap; }
 .writing-pages button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
 .writing-pages button:hover:enabled { background: color-mix(in srgb, var(--interface-ink) 10%, transparent); }
 .writing-pages button:disabled { opacity: .3; cursor: default; }
@@ -213,7 +214,8 @@
 }
 .writing-flow textarea:focus { outline: none; }
 .writing-flow textarea::placeholder { color: color-mix(in srgb, var(--leaf-ink) 32%, transparent); }
-.writing-title { margin: 14px 0 0; font: 400 42px/1.08 var(--leaf-serif); letter-spacing: -.025em; overflow-wrap: anywhere; }
+/* The room below holds the tails of letters such as g, which would be cut off. */
+.writing-flow .writing-title { margin: 14px 0 -.2em; padding-bottom: .2em; font: 400 42px/1.08 var(--leaf-serif); letter-spacing: -.025em; overflow-wrap: anywhere; }
 .writing-flow .writing-introduction { margin: 14px 0 0; color: var(--leaf-muted); font: 16px/1.5 var(--leaf-sans); }
 
 .writing-body-host { position: relative; margin-top: 28px; }
@@ -275,6 +277,7 @@
   .writing-tools { flex-wrap: wrap; gap: 8px; }
   .writing-book { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
   .writing-strip-nav { display: none; }
+  .writing-pages p { position: static; }
   .writing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

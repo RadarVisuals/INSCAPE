@@ -100,7 +100,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
         {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
         {writing && <>
           <div className="studio-scapes-bar writing-bar">
-            <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser` : 'Nothing written yet.'}</p>
+            <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser.` : 'Nothing written yet.'} Articles can’t be published yet.</p>
             {!small && <button type="button" className="studio-accent-button writing-new" onClick={create}>
               <Plus size={16} aria-hidden="true" />New article</button>}
           </div>

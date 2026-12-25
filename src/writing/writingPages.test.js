@@ -4,7 +4,7 @@ import { getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { blocksByPage, pageAt, pageCount, PAGE_GAP, pageSize } from './writingPages.js';
 import { buildProfileDocumentAsset } from '../publication/domain/profileDocumentAsset.js';
-import { changeArtwork, placeArtwork, removeBreakBefore, selectedArtwork, startNewPage, writingExtensions } from './writingExtensions.js';
+import { changeArtwork, placeArtwork, releaseArtwork, removeBreakBefore, selectedArtwork, startNewPage, writingExtensions } from './writingExtensions.js';
 import { changeArticle, addArticle, createEmptyWriting, createWritingArticle, firstArtwork } from './domain/writingCollection.js';
 
 const WORK = `42:0x${'1'.repeat(40)}:0x01`;
@@ -74,6 +74,9 @@ test('a work takes the place of an empty line, keeps its choices and saves', () 
   assert.equal(selectedArtwork(placed.state).attrs.alt, 'Hood');
   const changed = run((state, dispatch) => changeArtwork(state, dispatch, { layout: 'page', caption: 'No face' }), placed.state);
   assert.equal(selectedArtwork(changed.state).attrs.layout, 'page', 'the work stays selected');
+  const released = run(releaseArtwork, changed.state);
+  assert.equal(selectedArtwork(released.state), null, 'turning the page lets go of the work');
+  assert.deepEqual(released.content, changed.content);
   const entry = saves(changed.content).articles[0];
   assert.equal(firstArtwork(entry).attrs.caption, 'No face');
   assert.throws(() => saves([{ type: 'artwork', attrs: { ...changed.content[1].attrs, layout: 'huge' } }]), /Invalid artwork/u);
