@@ -1,9 +1,16 @@
 /* Studio rooms: words in a row, a size larger than the tabs in the header. The
-   current one has a line under it, as those tabs do. */
+   current one has a line under it, as those tabs do. They stand still
+   while the room below them scrolls. */
 .studio-rooms {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex: none;
   gap: 28px;
-  max-width: 100%;
+  box-sizing: border-box;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 40px 40px 0;
   overflow-x: auto;
   scrollbar-width: none;
   font-family: 'Visitor Google Sans', Arial, sans-serif;
@@ -29,6 +36,6 @@
 .studio-rooms > button:disabled { opacity: .45; cursor: default; }
 .studio-rooms > button:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: -2px; }
 @media (max-width: 700px) {
-  .studio-rooms { gap: 20px; }
+  .studio-rooms { gap: 20px; padding: 32px 20px 0; }
   .studio-rooms > button { font-size: 16px; }
 }

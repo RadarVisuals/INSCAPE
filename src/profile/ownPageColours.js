@@ -4,7 +4,8 @@ import { normalizeProfileAddress } from '../library/config.js';
 
 // The page colours in the drafts on this device. Studio keeps them here, so that
 // a maker's other tabs stand in them without opening the drafts.
-const keyOf = address => `inscape:own-page-colours:${normalizeProfileAddress(address)}`;
+const KEY = 'inscape:own-page-colours:';
+const keyOf = address => KEY + normalizeProfileAddress(address);
 const listeners = new Set();
 const current = new Map();
 
@@ -26,6 +27,13 @@ export function rememberOwnPageColours(address, colours) {
   } catch { /* Without storage they hold until Inscape is closed. */ }
   listeners.forEach(listener => listener());
 }
+
+// Chosen in another tab of this browser.
+globalThis.addEventListener?.('storage', event => {
+  if (event.key !== null && !event.key.startsWith(KEY)) return;
+  current.clear();
+  listeners.forEach(listener => listener());
+});
 
 const subscribe = listener => { listeners.add(listener); return () => listeners.delete(listener); };
 export const useOwnPageColours = address => {

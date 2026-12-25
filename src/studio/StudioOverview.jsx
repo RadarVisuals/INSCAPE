@@ -216,9 +216,9 @@ export default function StudioOverview({
         onWriting={onOpenWriting}
         ownerDestinations={{ Profile: onOpenProfile, Gallery: onOpenGallery, Writing: onOpenWriting, ...ownerDestinations }}
       />
+      <StudioRooms current={room} {...rooms} />
       <main className="studio-overview">
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current={room} {...rooms} />
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}

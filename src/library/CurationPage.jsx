@@ -54,7 +54,7 @@ function LibraryRoom({ profileAddress, destinations, account, onDisconnect, chil
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    <div className="curation-rooms"><StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} /></div>
+    <StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} />
     {children}
   </div>;
 }
