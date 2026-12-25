@@ -31,7 +31,9 @@ test('a card has contours or stays still, in the colour of the picture or one of
 
 test('a page stands in one of Inscape’s palettes or in a hue', () => {
   const withColours = colours => ({ ...emptyBrand(), colours });
-  for (const colours of ['charcoal', 'storm-glass', 0, 359]) {
+  assert.equal(isValidBrand(withColours('charcoal')), true);
+  assert.deepEqual(cleanBrand(withColours('charcoal')), emptyBrand());
+  for (const colours of ['storm-glass', 0, 359]) {
     assert.equal(isValidBrand(withColours(colours)), true);
     assert.equal(cleanBrand(withColours(colours)).colours, colours);
   }

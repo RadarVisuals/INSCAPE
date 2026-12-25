@@ -1,6 +1,6 @@
 import { hasAllowedKeys, hasExactKeys as exact } from '../../../app/recordValidation.js';
 import { isValidPlacementMedia } from '../../../studio/saving/domain/placementMedia.js';
-import { isPageColours } from '../../../app/theme/pageColours.js';
+import { DEFAULT_PALETTE, isPageColours } from '../../../app/theme/pageColours.js';
 import { safeArticleLink } from '../../../studio/text/domain/article.js';
 
 // The maker's own name and marks, kept by Inscape beside the Universal Profile:
@@ -51,7 +51,8 @@ export function cleanBrand(input) {
     elsewhere: (input.elsewhere || []).map(item => ({ name: text(item.name), url: address(item.url), image: item.image ?? null }))
       .filter(item => item.name || item.url || item.image),
     ...(input.card && { card: { look: input.card.look, colour: input.card.colour } }),
-    ...(Object.hasOwn(input, 'colours') && { colours: input.colours }),
+    // The default is no choice, so a maker can take their colours off again.
+    ...(Object.hasOwn(input, 'colours') && input.colours !== DEFAULT_PALETTE && { colours: input.colours }),
   };
   if (brand.displayName.length > BRAND_LIMITS.name) throw new Error('Keep the display name to 80 characters.');
   if (brand.role.length > BRAND_LIMITS.role) throw new Error('Keep the role to 80 characters.');
