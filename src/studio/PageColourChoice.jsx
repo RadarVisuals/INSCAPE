@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { interfacePalettes, isHue, paintOf } from '../app/theme/pageColours.js';
 
@@ -12,6 +13,24 @@ function Swatch({ colours, label, chosen, onChoose }) {
   </button>;
 }
 
+// React's onChange follows every step of the slider; the browser's own change
+// event comes once, when it is let go or moved with a key.
+function HueSlider({ hue, onChange, onSlide }) {
+  const slider = useRef(null);
+  useEffect(() => {
+    const node = slider.current;
+    const letGo = () => onChange(Number(node.value));
+    node.addEventListener('change', letGo);
+    return () => node.removeEventListener('change', letGo);
+  }, [onChange]);
+  return <label className="studio-brand-field">
+    <span>Hue</span>
+    <input ref={slider} type="range" className="studio-page-hue" min="0" max="359" value={hue}
+      onChange={event => onSlide(Number(event.target.value))} />
+    <small>Inscape keeps the lightness right, so your text stays readable in every hue.</small>
+  </label>;
+}
+
 // The colours of the maker's page: Inscape's palettes for everyone, and with
 // `free` any hue. `onSlide` follows the slider, `onChange` is a finished choice.
 export default function PageColourChoice({ colours, free, onChange, onSlide }) {
@@ -23,11 +42,6 @@ export default function PageColourChoice({ colours, free, onChange, onSlide }) {
       {free && <Swatch colours={own ? colours : FIRST_HUE} label="Your own" chosen={own}
         onChoose={() => { if (!own) onChange(FIRST_HUE); }} />}
     </div>
-    {free && own && <label className="studio-brand-field">
-      <span>Hue</span>
-      <input type="range" className="studio-page-hue" min="0" max="359" value={colours}
-        onChange={event => onSlide(Number(event.target.value))} />
-      <small>Inscape keeps the lightness right, so your text stays readable in every hue.</small>
-    </label>}
+    {free && own && <HueSlider hue={colours} onChange={onChange} onSlide={onSlide} />}
   </>;
 }
