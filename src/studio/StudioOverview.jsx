@@ -17,6 +17,7 @@ import {
   defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
+import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -69,9 +70,6 @@ export default function StudioOverview({
   useEffect(() => {
     if (initialNew) onNewOpened?.();
   }, [initialNew, onNewOpened]);
-  useEffect(() => {
-    if (initialPublish) onPublishOpened?.();
-  }, [initialPublish, onPublishOpened]);
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
   const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
@@ -80,7 +78,13 @@ export default function StudioOverview({
   const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const [lastVisited] = useState(() => lastVisitedRoom());
   const [removal, setRemoval] = useState(null);
-  const [publishing, setPublishing] = useState(initialPublish ? { ids: null } : null);
+  const [publishing, setPublishing] = useState(null);
+  // Also when this page is already open: the first steps ask for it there.
+  useEffect(() => {
+    if (!initialPublish) return;
+    setPublishing({ ids: null });
+    onPublishOpened?.();
+  }, [initialPublish, onPublishOpened]);
   const [notice, setNotice] = useState('');
   const [navigationError, setNavigationError] = useState('');
 
@@ -260,6 +264,8 @@ export default function StudioOverview({
             creating
             defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
             onCancel={closeDialog}
+            hasProfilePage={scapes.some(scape => scape.landing)}
+            onProfilePage={() => openEditor(ensureProfilePage(store, resolution))}
             onSave={({ name, start }) => {
               const id = store.createComposition(name, { start });
               if (!id) throw compositionSaveError(store);

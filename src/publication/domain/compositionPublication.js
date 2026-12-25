@@ -5,7 +5,7 @@ import { compositionContent, compositionDetails, publishedCompositions, sharedPr
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
 import { withCurrentAssetFacts } from './currentAssetFacts.js';
-import { reachedScapes } from './compositionLinks.js';
+import { cellScape, reachedScapes } from './compositionLinks.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
 import { canReplaceInvalidPublication } from './canReplaceInvalidPublication.js';
@@ -58,11 +58,17 @@ export function compositionPublicationCandidates({ record, assetRecords, profile
     } catch (error) { return { ...compositionDetails(item), error: error.message }; }
   });
 }
+// The names of the pages behind tiles of a scape that have no work to show yet.
+function emptyPages(content, candidates) {
+  const ids = (content?.cells || []).filter(cell => cell.scapeWork).map(cell => cellScape(content, cell)?.source.compositionId);
+  return candidates.filter(({ id, content: page }) => ids.includes(id) && page && !page.imageModules?.some(image => image.artwork?.asset))
+    .map(item => item.name);
+}
 export function compositionPublicationChanges(candidates, previous) {
   const published = previous ? publishedCompositions(previous) : [];
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
-    return { id: entry.id, name: entry.name, error, first: !before,
+    return { id: entry.id, name: entry.name, error, first: !before, emptyPages: emptyPages(entry.content, candidates),
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }

@@ -8,8 +8,9 @@ import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
 import StudioRooms from '../studio/StudioRooms.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
-import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
+import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, firstArtwork, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';
+import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import WritingDesk from './WritingDesk.jsx';
 import '../profile/visitorProfile.css';
 import '../studio/studioScapes.css';
@@ -36,8 +37,10 @@ function opening(entry) {
 function ArticleLeaf({ entry, onOpen, onRemove }) {
   const [confirming, setConfirming] = useState(false);
   const title = entry.article.title || 'Untitled article';
+  const cover = firstArtwork(entry);
   return <li className="writing-card">
     <button type="button" className="writing-card-page" onClick={onOpen} aria-label={'Open ' + title}>
+      {cover && <img className="writing-card-cover" src={resolvePublishedAssetUrl(cover.attrs.asset.media.url)} alt="" loading="lazy" />}
       <time dateTime={entry.updatedAt}>{dateFormat.format(new Date(entry.updatedAt))}</time>
       <strong>{title}</strong>
       {entry.introduction && <span className="writing-card-introduction">{entry.introduction}</span>}

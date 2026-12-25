@@ -3,9 +3,11 @@ import test from 'node:test';
 import { getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { blocksByPage, pageAt, pageCount, PAGE_GAP, pageSize } from './writingPages.js';
-import { removeBreakBefore, startNewPage, writingExtensions } from './writingExtensions.js';
-import { changeArticle, addArticle, createEmptyWriting, createWritingArticle } from './domain/writingCollection.js';
+import { buildProfileDocumentAsset } from '../publication/domain/profileDocumentAsset.js';
+import { changeArtwork, placeArtwork, removeBreakBefore, selectedArtwork, startNewPage, writingExtensions } from './writingExtensions.js';
+import { changeArticle, addArticle, createEmptyWriting, createWritingArticle, firstArtwork } from './domain/writingCollection.js';
 
+const WORK = `42:0x${'1'.repeat(40)}:0x01`;
 const schema = getSchema(writingExtensions);
 const text = value => ({ type: 'text', text: value });
 const paragraph = value => ({ type: 'paragraph', ...(value && { content: [text(value)] }) });
@@ -61,4 +63,20 @@ test('a new page after a heading starts with plain text, and never splits a list
   assert.deepEqual(quote.content.map(node => node.type), ['blockquote', 'pageBreak', 'paragraph']);
   assert.ok(saves(quote.content));
   assert.throws(() => saves([{ type: 'blockquote', content: [paragraph('a'), { type: 'pageBreak' }] }]), /Unsupported article block/u);
+});
+
+test('a work takes the place of an empty line, keeps its choices and saves', () => {
+  const asset = buildProfileDocumentAsset({ id: WORK, stableAssetId: WORK, chainId: 42, contractAddress: `0x${'1'.repeat(40)}`, tokenId: '0x01',
+    standard: 'LSP8', name: 'Hood', description: '', imageUrl: 'https://example.com/hood.webp', imageWidth: 10, imageHeight: 20 }, WORK);
+  const place = (state, dispatch) => placeArtwork(state, dispatch, { asset, alt: 'Hood', caption: '', layout: null });
+  const placed = run(place, open([paragraph('Before'), paragraph('')], 9));
+  assert.deepEqual(placed.content.map(node => node.type), ['paragraph', 'artwork', 'paragraph']);
+  assert.equal(selectedArtwork(placed.state).attrs.alt, 'Hood');
+  const changed = run((state, dispatch) => changeArtwork(state, dispatch, { layout: 'page', caption: 'No face' }), placed.state);
+  assert.equal(selectedArtwork(changed.state).attrs.layout, 'page', 'the work stays selected');
+  const entry = saves(changed.content).articles[0];
+  assert.equal(firstArtwork(entry).attrs.caption, 'No face');
+  assert.throws(() => saves([{ type: 'artwork', attrs: { ...changed.content[1].attrs, layout: 'huge' } }]), /Invalid artwork/u);
+  const between = run(place, open([paragraph('Look closer'), paragraph('After')], 6));
+  assert.deepEqual(between.content.map(node => node.type), ['paragraph', 'artwork', 'paragraph'], 'a paragraph is never cut in two');
 });

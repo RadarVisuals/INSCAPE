@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
-import { assertCompositionName } from '../saving/domain/compositionCollection.js';
+import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { withWaitingPage } from '../composition/scapeTiles.js';
+import { CreatePage } from './NewPage.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
@@ -9,7 +11,7 @@ import { createCompositionTextMeasure } from '../composition/measureCompositionT
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { compositionSaveError } from './compositionActions.js';
-import { openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
+import { ensureProfilePage, hasProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 
 // Replacing a profile, restored backup or active composition remounts its editor.
 export default function EditorSession({ component: Session, ...props }) {
@@ -113,13 +115,25 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start) => {
+  const createDocument = (name, start, placeOn) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { start });
+    const id = store.createComposition(title, { start, placeOn });
     if (!id) throw compositionSaveError(store);
     selectDocument(id);
+    return id;
+  };
+  // A new scape as a page behind a cell of the Profile page. It opens at once, to
+  // put works on it; the way back is then to the Profile page.
+  const [newPage, setNewPage] = useState(null);
+  const createPage = (cellId, name) => {
+    setNewPage(createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
+      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) }));
+  };
+  const openProfilePage = () => {
+    prepareDocumentChange();
+    selectDocument(ensureProfilePage(store, props.publishedResolution));
   };
   const removeDocument = () => {
     prepareDocumentChange();
@@ -167,16 +181,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const scope = composition?.isCurrent() ? composition : store.getCompositionScope();
   return (
     <StartupDestinationContext.Provider value={readyRequest === request ? onDestinationReady : null}>
-      <Session key={activation} sharedStore={scope}
+      <CreatePage.Provider value={createPage}><Session key={activation} sharedStore={scope}
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
-        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, remove: removeDocument }}
+        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage,
+          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument, backToPage: newPage === scope.getCompositionId() }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
-      />
+      /></CreatePage.Provider>
     </StartupDestinationContext.Provider>
   );
 }

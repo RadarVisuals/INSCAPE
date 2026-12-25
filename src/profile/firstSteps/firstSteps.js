@@ -1,5 +1,7 @@
-import { curatedAssetIds } from '../../library/curationStore.js';
+import { countTiles } from '../../studio/composition/emptyTiles.js';
 import { LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
+
+export const FIRST_STEPS = ['fill', 'look', 'publish'];
 
 function parse(raw) {
   if (typeof raw !== 'string') return null;
@@ -10,26 +12,19 @@ function parse(raw) {
   }
 }
 
-function libraryHoldsWorks(raw) {
-  const workspace = parse(raw);
-  if (!workspace) return false;
-  const folders = Array.isArray(workspace.folders) ? workspace.folders : [];
-  return curatedAssetIds({ ...workspace, folders }).length > 0;
+// Reads the saved scapes of a profile: the tiles of its Profile page, or null
+// while there is no such page.
+export function profilePageTiles({ compositions = null } = {}) {
+  const saved = parse(compositions)?.compositions;
+  const landing = Array.isArray(saved) && saved.find(item => item?.id === LANDING_ID);
+  return landing ? countTiles(landing.content) : null;
 }
 
-function profilePageHoldsWorks(raw) {
-  const collection = parse(raw);
-  const compositions = Array.isArray(collection?.compositions) ? collection.compositions : [];
-  const landing = compositions.find(item => item?.id === LANDING_ID);
-  const images = landing?.content?.imageModules;
-  return Array.isArray(images) && images.length > 0;
-}
-
-// Reads the saved workspace rows of a profile: which first steps are done.
-// Publishing is the last step; once it is done the first steps disappear.
-export function firstStepsProgress({ library = null, compositions = null } = {}) {
-  return {
-    library: libraryHoldsWorks(library),
-    profilePage: profilePageHoldsWorks(compositions),
-  };
+// The step to show now. It follows from the page itself; looking at it as a
+// visitor is the maker's own move, also with tiles still empty.
+export function currentFirstStep({ tiles, looked }) {
+  const started = tiles && (tiles.filled > 0 || !tiles.total);
+  if (!started) return 'fill';
+  if (looked) return 'publish';
+  return tiles.empty ? 'fill' : 'look';
 }

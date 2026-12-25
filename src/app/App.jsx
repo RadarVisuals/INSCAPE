@@ -21,6 +21,7 @@ import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 const CurationPage = lazy(() => import('../library/CurationPage.jsx'));
 const WritingRoom = lazy(() => import('../writing/WritingRoom.jsx'));
 const PublishedProfileBoundary = lazy(() => import('../profile/PublishedProfileBoundary.jsx'));
+const FirstStepsGuide = lazy(() => import('../profile/firstSteps/FirstStepsGuide.jsx'));
 const PublicationConfirmation = lazy(() => import('../publication/PublicationConfirmation.jsx'));
 
 function App() {
@@ -216,16 +217,21 @@ function App() {
             onDisconnect={disconnectStandalone}
             onRetry={retryPublishedProfile}
             onReviewReplacement={reviewPublication}
-            onPublish={reviewPublication}
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onVisitProfile={navigation.visitProfile}
-            entry={{ section, target: destination.target }}
+            entry={{ section, target: destination.target, scape: destination.scape }}
+            onOpenDoor={scape => navigation.openDoor(viewedProfileAddress, scape)}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             onOpenCanvas={() => navigation.openCanvas(viewedProfileAddress)}
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
       </StartupDestinationBoundary>
       </StartupDestinationContext.Provider>
+      {ownViewedProfile && !opening && <Suspense fallback={null}>
+        <FirstStepsGuide destination={destination} section={section} navigation={navigation}
+          unpublished={publishedResolution?.status === PUBLISHED_PROFILE_STATUS.UNAVAILABLE}
+          ownerDestinations={ownerDestinations} onPublish={reviewPublication} />
+      </Suspense>}
       {publicationConfirmation && publicationConfirmation.profileAddress === publicationAddress && <Suspense fallback={null}>
         <PublicationConfirmation confirmation={publicationConfirmation} onClose={() => {
           setPublicationConfirmation(null);

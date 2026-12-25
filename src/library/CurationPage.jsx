@@ -11,13 +11,11 @@ import StudioRooms from '../studio/StudioRooms.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
-import useEnvioSourceSearch from './useEnvioSourceSearch.js';
-import useProfileLibrary from './useProfileLibrary.js';
+import useProfileSource from './useProfileSource.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
-import { groupImageSelections, ungroupedAssetIds } from './browser/ownedCollectionGroups.js';
-import { parseCanonicalAssetId } from '../publication/domain/assetReference.js';
-import { changeCuratedAssets, curatedAssetIds, curatedImages, curatedDisplayAssets, snapshotHasImage, withLivePreview } from './curationStore.js';
+import { ungroupedAssetIds } from './browser/ownedCollectionGroups.js';
+import { curatedDisplayAssets, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
 
@@ -75,20 +73,8 @@ function CurationWorkspace(props) {
   const bounds = useRef(null);
   const [active, setActive] = useState('source');
   useLayoutEffect(() => { useLibraryStore.getState().setProfileAddress(profileAddress); }, [profileAddress]);
-  const workspace = useLibraryStore(state => state.workspace?.profileAddress === profileAddress.toLowerCase() ? state.workspace : null);
-  const ids = useMemo(() => workspace ? curatedAssetIds(workspace) : [], [workspace]);
-  const images = useMemo(() => new Map(ids.map(id => [id, curatedImages(workspace, id)])), [workspace, ids]);
   const persistenceError = useLibraryStore(state => state.profileAddress === profileAddress.toLowerCase() ? state.persistenceError : null);
-  // Snapshots never store on-chain SVG data (Burnt Pix), so those are read live too.
-  const missing = useMemo(() => ids.filter(id => parseCanonicalAssetId(id)
-    && !snapshotHasImage(workspace?.curatedSnapshots?.[id])), [ids, workspace]);
-  const library = useProfileLibrary({ profileAddress, libraryOpen: true, referencedAssetIds: missing });
-  const [criteria, setCriteria] = useState({});
-  const mode = useLibraryStore(state => state.sourceMode);
-  const search = useEnvioSourceSearch(profileAddress, criteria, !library.libraryData.collectionContext
-    && (criteria.relationship === 'created' || mode !== 'RPC'));
-  const records = useMemo(() => new Map([...library.canonicalRecords, ...(search?.records || [])]
-    .map(record => [record.id, record])), [library.canonicalRecords, search?.records]);
+  const { data: profileSource, records, change, workspace, ids, images, missing } = useProfileSource(profileAddress);
   useEffect(() => {
     const state = useLibraryStore.getState();
     if (!missing.length || state.workspace !== workspace || state.persistenceError) return;
@@ -102,18 +88,9 @@ function CurationWorkspace(props) {
       setCategoryImage: (folder, id, url, value) => base.setCategoryImage(folder, id, url, value, ids),
     };
   }, [profileAddress, ids]);
-  const change = (action, items, target, url, urls) => {
-    const state = useLibraryStore.getState();
-    if (!workspace || state.workspace.profileAddress !== workspace.profileAddress) return false;
-    const next = changeCuratedAssets(state.workspace, action, items, target, url, urls);
-    if (action !== 'add' || next === state.workspace) return state.replaceWorkspace(next);
-    const captured = saveMissingSnapshots(next, items, records);
-    if (!items.every(id => Object.hasOwn(captured.curatedSnapshots || {}, id))) return false;
-    return state.replaceWorkspace(captured);
-  };
   const [manyWorks, setManyWorks] = useState(null);
   const add = (selected, folder, url) => {
-    const items = ungroupedAssetIds(source.assets, selected);
+    const items = ungroupedAssetIds(profileSource.assets, selected);
     if (items.length <= MANY_WORKS) return change('add', items, folder, url);
     setManyWorks({ count: items.length, cancel: () => setManyWorks(null), confirm: () => {
       setManyWorks(null);
@@ -121,13 +98,7 @@ function CurationWorkspace(props) {
     } });
     return true;
   };
-  const collectionOptions = useMemo(() => [...new Set(library.resolvedAssets.map(asset => asset.collection).filter(Boolean))], [library.resolvedAssets]);
-  const source = { collectionOptions, ...library.libraryData, categories: [], categoryOrganization: { rootCategoryIds: [], sections: [] },
-    onSourceCriteria: setCriteria, remoteSearch: Boolean(search), sourceMode: mode,
-    ...(search && { assets: search.assets || [], status: search.loading ? 'loading' : 'ready',
-      loadingMore: search.loading, hasMore: search.more, onLoadMore: search.loadMore }),
-    curationRole: 'source', onCurationAction: add, manyWorks };
-  source.curatedImages = groupImageSelections(source.assets, images);
+  const source = { ...profileSource, onCurationAction: add, manyWorks };
   const assets = useMemo(() => workspace
     ? curatedDisplayAssets(workspace, ids).map(asset => withLivePreview(asset, records)) : [],
   [workspace, ids, records]);

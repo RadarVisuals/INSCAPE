@@ -1,0 +1,18 @@
+.help-pointer {
+  position: fixed;
+  z-index: 130;
+  box-sizing: content-box;
+  margin: -7px;
+  padding: 4px;
+  border: 3px solid var(--inscape-accent);
+  border-radius: 12px;
+  pointer-events: none;
+  animation: help-pointer 800ms ease-in-out 4 alternate;
+}
+@keyframes help-pointer {
+  from { opacity: 1; }
+  to { opacity: .35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-pointer { animation: none; }
+}

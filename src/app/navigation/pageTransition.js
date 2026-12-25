@@ -1,5 +1,7 @@
 import { createContext, startTransition, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { areLinkedProfiles, startPersonaSlide } from '../../profile/linkedProfiles/personaSlide.js';
+import { flushSync } from 'react-dom';
+import { startCardSlide } from '../../profile/cardSlide.js';
+import { areLinkedProfiles } from '../../profile/linkedProfiles/confirmedLinks.js';
 import { supportsTypedSnapshots } from './typedSnapshots.js';
 import { publicSection, resolveApplicationDestination } from './applicationNavigation.js';
 
@@ -11,8 +13,8 @@ const hasTabs = page => !page.target && !page.worksEditorId && !page.newComposit
 
 // Moving between two pages of the same profile dissolves the old page into the
 // new one with a browser snapshot; so does going from one profile's public
-// page to another's. To the same maker's linked profile the works slide
-// instead (personaSlide.js). The new page says when it is laid out by
+// page to another's. Through a door of the Profile page, and to the same maker's
+// linked profile, the works slide instead (cardSlide.js). The new page says when it is laid out by
 // calling `chrome.current.ready()`; until then the snapshot stays on screen.
 export function usePageTransition(authority) {
   const account = useRef(authority);
@@ -39,7 +41,11 @@ export function usePageTransition(authority) {
     const pageChanges = from.kind !== to.kind || publicTabChange || managerChange;
     const profileChange = from.kind === 'public' && from.address && to.address && from.address !== to.address
       && next.kind === 'profile' && !next.editor;
-    const handoff = supportsTypedSnapshots() && (profileChange || from.address && from.address === to.address
+    const profilePages = publicSection(from) === 'Profile' && publicSection(to) === 'Profile';
+    // The pages behind the doors are all read already: they show at once.
+    const throughDoor = from.kind === 'public' && to.kind === 'public' && profilePages
+      && from.address === to.address && from.scape !== to.scape;
+    const handoff = supportsTypedSnapshots() && (profileChange || throughDoor || from.address && from.address === to.address
       && pageChanges && ![from.kind, to.kind].includes('pending'));
     if (!handoff) {
       // Keep the mounted public page and its background while the next tab loads.
@@ -53,15 +59,22 @@ export function usePageTransition(authority) {
     // Another profile may take a while to load: the old page waits for it a
     // moment, never longer.
     if (profileChange) setTimeout(ready, PROFILE_WAIT);
-    const slide = profileChange && publicSection(from) === 'Profile' && publicSection(to) === 'Profile'
-      && areLinkedProfiles(from.address, to.address) ? startPersonaSlide() : null;
-    const types = [slide ? 'persona-slide' : profileChange ? 'profile-swap' : 'destination-handoff'];
-    if (!profileChange && !managerChange) {
+    const slide = throughDoor || profileChange && profilePages && areLinkedProfiles(from.address, to.address) ? startCardSlide() : null;
+    if (throughDoor && !slide) {
+      commit();
+      return;
+    }
+    const types = [slide ? 'card-slide' : profileChange ? 'profile-swap' : 'destination-handoff'];
+    if (!profileChange && !managerChange && !throughDoor) {
       if (hasTabs(from) && hasTabs(to)) types.push('public-tabs');
       else if (from.worksEditorId && hasTabs(to) || hasTabs(from) && to.worksEditorId) types.push('studio-editor');
     }
     const transition = document.startViewTransition({ types, update: () => {
       if (chrome.current !== ticket) return;
+      if (throughDoor) {
+        flushSync(commit);
+        return slide.arrived();
+      }
       commit();
       return slide ? mounted.then(() => slide.arrived()) : mounted;
     } });

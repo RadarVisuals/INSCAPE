@@ -1,10 +1,10 @@
 import { cellScape } from '../../publication/domain/compositionLinks.js';
-import ScapeTile, { ScapeTileButton } from './ScapeTile.jsx';
+import ScapeTile, { DOOR_NAME, ScapeTileButton } from './ScapeTile.jsx';
 import { useCellSwipe, wrapSlide } from './useCellSwipe.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import { shownWork, stripWorks } from './nftDetails.js';
 import CompositionStrips from './CompositionStrips.jsx';
-import { slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
+import { positionsShowing, slideCount, slideIndex, slideKey, slideOf, swipeOffset, playedSwipeDirection } from './cellSlides.js';
 import { compositionFluidText } from './compositionFluidText.js';
 import { lazy, memo, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { layerIds } from '../saving/domain/artworkLayers.js';
@@ -69,8 +69,9 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 
 // Read-only paint over the same native module records edited by the Editor.
 // Layout is derived at the viewport width; no second saved composition exists.
+// `showing` is a work that is in view from the start, on whichever slide it is.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false,
+  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
   const { mode } = useInterfaceTheme();
@@ -108,7 +109,8 @@ export default function CompositionDocumentCanvas({
   // painted at textScale it still fills its place on the page.
   const textFit = paintScale / textScale;
   const profileScale = fitted ? 1 : paintScale;
-  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas);
+  const start = useMemo(() => positionsShowing(composition.cells, showing), [composition.cells, showing]);
+  const { positions, range, warm, events: swipeEvents } = useCellSwipe(composition, canvas, start);
   const [reading, setReading] = useState(null);
   // The work a visitor picked in each strips cell, for its details cell.
   const [picks, setPicks] = useState({});
@@ -257,7 +259,8 @@ export default function CompositionDocumentCanvas({
                 alignItems: { top: 'flex-start', center: 'center', bottom: 'flex-end' }[cell.contentLayout?.alignY || 'top'],
                 justifyContent: { left: 'flex-start', center: 'center', right: 'flex-end' }[cell.contentLayout?.alignX || 'left'] }}>
                 <Suspense fallback={<p role="status">Opening linked content.</p>}><CompositionLinkedContent link={link} onOpen={onOpenSource} /></Suspense></div>}
-              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor} /></div>}
+              {scape && <div className="composition-document-cell-profile"><ScapeTile link={scape} view={cell.scapeView} color={cell.scapeColor}
+                work={cell.scapeWork} label={DOOR_NAME * (interactive ? textScale : paintScale)} /></div>}
               {cell.tile && <div className="composition-document-cell-profile">
                 {/* A scaled page lays the tile out at its authored size, as the
                     editor does; a visitor's page at its real size, so the tile's

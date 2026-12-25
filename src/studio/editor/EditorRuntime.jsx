@@ -1,4 +1,5 @@
 import { browserStorage } from '../saving/workspace/profileWorkspace.js';
+import { onPreviewAsked } from './previewSignal.js';
 import { useWorkspaceSaveLabel } from '../saving/workspace/WorkspaceBoundary.jsx';
 import './editor.css';
 import './displayInstruments.css';
@@ -277,6 +278,7 @@ export function SpaceSession({
       trigger
     );
   };
+  useEffect(() => onPreviewAsked(() => openPreview(workspaceRef.current)));
   const openDockPanel = (name, trigger) => {
     panels.togglePanel(name, trigger);
   };
@@ -300,7 +302,7 @@ export function SpaceSession({
   });
   const previewing = Boolean(preview);
   const canvasSuspended = previewing;
-  const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved locally');
+  const committedLabel = useWorkspaceSaveLabel(profileAddress, 'Saved on this computer');
   // Saving is only news once something changed in this session.
   const generation = useSyncExternalStore(sharedStore.subscribe, sharedStore.getGeneration);
   const [openedGeneration] = useState(generation);

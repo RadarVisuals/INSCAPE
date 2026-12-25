@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { slideCount, slideIndex, slideKey, swipeOffset } from './cellSlides.js';
 
+const FIRST_SLIDES = Object.freeze({});
 export const wrapSlide = (index, count) => ((index % count) + count) % count;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -55,13 +56,14 @@ function stopCoast(g) {
   g.coast = null;
 }
 
-export function useCellSwipe(owner, canvas) {
+// `start`: the slides cells open on, by slideKey, where that is not the first.
+export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
   const [playback, setPlayback] = useState(null), [range, setRange] = useState(null);
   // Cells the pointer has come over: their neighbouring slides are laid out
   // ahead, hidden, so their pictures are loaded and decoded before the first
   // swipe instead of during it.
   const [warm, setWarm] = useState(() => new Set());
-  const positions = playback?.owner === owner ? playback.positions : {};
+  const positions = playback?.owner === owner ? playback.positions : start;
   const gesture = useRef(null), suppressClick = useRef(false);
   const retiring = useRef(new Set());
   useLayoutEffect(() => {
@@ -112,7 +114,7 @@ export function useCellSwipe(owner, canvas) {
     setRange(null);
   };
   const commit = (key, index) => setPlayback(previous => ({
-    owner, positions: { ...(previous?.owner === owner ? previous.positions : {}), [key]: index },
+    owner, positions: { ...(previous?.owner === owner ? previous.positions : start), [key]: index },
   }));
   const step = (cell, delta) => {
     const prior = gesture.current, key = slideKey(cell);

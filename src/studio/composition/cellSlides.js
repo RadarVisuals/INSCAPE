@@ -23,6 +23,11 @@ export const playedSwipeDirection = cell => {
   return touchScreen?.matches && sideways[direction] || direction;
 };
 export const swipeOffset = cell => swipeOffsets[playedSwipeDirection(cell)];
+// The slide positions that have this work in view.
+export function positionsShowing(cells, work) {
+  const cell = cells.find(item => item.slides && item.members.includes(work));
+  return cell ? { [slideKey(cell)]: slideOf(cell, work) } : {};
+}
 export function validSlides(cell) {
   if ('swipeDirection' in cell && (!cell.slides || !Object.hasOwn(swipeOffsets, cell.swipeDirection))) return false;
   if ('swipeLink' in cell && (!cell.slides || typeof cell.swipeLink !== 'string' || !/^swipe:[a-zA-Z0-9_-]{1,80}$/u.test(cell.swipeLink))) return false;

@@ -910,8 +910,8 @@ test('each ready-made start builds a closed, publishable page in the colours it 
     assert.equal(value.cells.length, starter.cells.length);
     assert.equal(value.backgroundColor, before.backgroundColor);
     assert.equal(value.font, before.font);
-    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, starter.place === 'profile' ? 1 : 0,
-      'a profile card on the Profile page only');
+    assert.equal(value.cells.filter(cell => cell.tile === 'profile').length, starter.place === 'profile' || starter.id === 'series-page' ? 1 : 0,
+      'a profile card on the Profile page and its pages only');
     for (const [index, cell] of value.cells.entries()) {
       const shape = value.shapes.find(item => item.id === cell.id);
       assert.equal(shape.opacity > 0, starter.cells[index][4] !== 'open', 'only deliberate space is clear');

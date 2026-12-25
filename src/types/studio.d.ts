@@ -131,7 +131,8 @@ export interface CompositionScope {
   restoreBackup(candidate: StudioBackup, options?: RestoreOptions): SaveResult;
   createComposition(
     name: string,
-    options?: { canvas?: CanvasLayout; layout?: 'canvas' | 'bento'; generateId?: () => string }
+    options?: { canvas?: CanvasLayout; layout?: 'canvas' | 'bento'; generateId?: () => string;
+      placeOn?: { id: CompositionId; label: string; change: (draft: WorkflowDraft, newId: CompositionId) => WorkflowDraft } }
   ): CompositionId | false;
   deleteComposition(id: CompositionId): CompositionId | null | false;
   switchComposition(id: CompositionId, options?: { canvas?: CanvasLayout }): SaveResult;

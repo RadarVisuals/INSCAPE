@@ -52,6 +52,13 @@ the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in.
+The Profile page is one composed screen, and grows through doors: a tile
+that shows one work, the name of the scape behind it and how many works it holds. Through a door the
+card goes along and becomes the way around. Large, on the Profile page, it says
+who the maker is; compact, behind a door, where you are: the way back, the name of this
+page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
+as the leading work on its own page, or on the card. It never goes deeper than Profile page,
+door, work, and every page has its own link.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
@@ -100,7 +107,9 @@ it: a phone is for showing, the computer is for making.
 **Studio** (owner only) — where the maker works. It has a Start page with one
 card for each room: Profile page, Scapes, Writing and Library. Studio opens on
 Start until the Profile page is published, and after that on the room of the
-last visit. Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
+last visit. Whoever starts a new scape from a plain grid is asked whether it is
+for the Profile page or a separate scape, because the two look alike.
+Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames
@@ -108,11 +117,14 @@ assets from your library:
 - *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
-  the scape opens full screen; publishing the page publishes the scapes on it
+  the scape opens full screen; publishing the page publishes the scapes on it.
+  "Add a page" in an empty cell of the Profile page makes the tile a door instead: one of
+  your scapes, or a new one, becomes a page of its own. Your profile card takes an empty cell there, or a new
+  column once you agree; it never replaces a work. You choose which work the door shows
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile
-  page and five for a scape. A template sets the layout only, never colours or
+  page and six for a scape. A template sets the layout only, never colours or
   font; every empty cell says what belongs in it, and what is on the page moves along
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
@@ -128,7 +140,15 @@ wall elements, lights or plants, and an exhibition credits who made what.
 **Curation / Library** — shows your full Universal Profile inventory next to
 your Inscape library. You only drag what you really want to use into your
 library, in folders and sections. The studio then loads only that selection.
-That keeps it workable for people with thousands of NFTs.
+That keeps it workable for people with thousands of NFTs. "+ Add a work" in a
+tile also shows the works on your profile directly: the one you pick is
+placed and kept in your library, so a first page needs no library first.
+
+**First steps and Help** — until a first page is published, a small card
+walks along from the Profile into the Studio and shows the one thing to do
+next: fill your tiles, see it as a visitor, publish. Help has short answers
+to search and can point at the button it is about. Publish shows the address
+of the page, to send to someone.
 
 **Keeper** — a living creature from the artist's work that lives in the
 studio as an assistant. It can read metadata and respond. Idea for later:
@@ -143,6 +163,8 @@ canvas. Published means: it is in Writing.
   a time, its tools above it, with every page small on the left. The maker can
   start a new page anywhere. Pages follow the screen, so they break at other
   places on a phone.
+- A work from the Library stands whole in the text or fills a page of its own,
+  with a caption. The first one is on the article's small page in the overview.
 - Sizes and faces of text are fixed, so every article reads well everywhere.
 - Reading goes page by page: you turn long stories instead of scrolling.
 - Phrases can be linked to a camera point in a work. Tap such a phrase and
@@ -154,8 +176,8 @@ canvas. Published means: it is in Writing.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 
-Done: the Writing room in the Studio (writing in pages and saving locally).
-Still to do: images in the text, publishing, the reading view and the links.
+Done: the Writing room in the Studio (writing in pages, works from the
+Library, saving locally). Still to do: publishing, the reading view and the links.
 
 ## Storage and publication
 

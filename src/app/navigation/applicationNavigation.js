@@ -19,6 +19,7 @@ function profileIntent(value) {
   if (value?.studioWriting) return { studioWriting: true,
     ...(/^article:[A-Za-z0-9_-]{1,80}$/u.test(value.articleId) && { articleId: value.articleId }) };
   if (value?.writing) return { writing: true };
+  if (/^composition:[A-Za-z0-9_-]{1,80}$/u.test(value?.scape) && !value.gallery && !value.canvas) return { scape: value.scape };
   const moduleId = value?.target?.moduleId;
   return {
     ...(value?.gallery === true ? { gallery: true } : {}),
@@ -36,13 +37,13 @@ export function readApplicationRoute(locationLike) {
   return address ? { kind: 'profile', address, ...profileIntent({ editor: params.get('editor'), workId: params.get('work'),
     newComposition: params.get('new') === '1', curation: params.get('tab') === 'curation',
     studioWriting: params.get('tab') === 'studio-writing', articleId: params.get('article'), writing: params.get('tab') === 'writing', gallery, canvas: params.get('canvas') === '1',
-    target: { moduleId: params.get('module') } }) }
+    scape: params.get('scape'), target: { moduleId: params.get('module') } }) }
     : { kind: 'home' };
 }
 
 export function applicationRouteUrl(locationLike, route) {
   const url = new URL(locationLike.href);
-  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'new', 'article']) url.searchParams.delete(key);
+  for (const key of ['view', 'profile', 'canvas', 'module', 'grid', 'editor', 'work', 'tab', 'new', 'article', 'scape']) url.searchParams.delete(key);
   if (route.kind === 'profile') {
     url.searchParams.set('view', route.address);
     const intent = profileIntent(route);
@@ -51,6 +52,7 @@ export function applicationRouteUrl(locationLike, route) {
     if (intent.studioWriting) url.searchParams.set('tab', 'studio-writing');
     if (intent.articleId) url.searchParams.set('article', intent.articleId);
     if (intent.writing) url.searchParams.set('tab', 'writing');
+    if (intent.scape) url.searchParams.set('scape', intent.scape);
     if (intent.newComposition) url.searchParams.set('new', '1');
     if (intent.workId) url.searchParams.set('work', intent.workId);
     if (intent.gallery) url.searchParams.set('tab', 'gallery');
@@ -72,7 +74,7 @@ export function resolveApplicationDestination(route, authority) {
   const intent = profileIntent(route);
   // A returning session also restores the account strip and its saved Gallery layout.
   if (!settled && authority.restoringSession) return { kind: 'pending', address };
-  if (!Object.keys(intent).length) return { kind: 'public', address };
+  if (!Object.keys(intent).length || intent.scape) return { kind: 'public', address, ...intent };
   // The explicit address may start its public read while the wallet reconnects.
   // Wait before choosing an owner surface or restoring its Gallery preferences.
   if (!settled && !intent.target && (intent.editor || intent.curation || intent.studioWriting || intent.canvas || intent.gallery))

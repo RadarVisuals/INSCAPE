@@ -16,8 +16,8 @@ const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx')
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 const VisitorLanding = lazy(() => import('./VisitorLanding.jsx'));
 
-export default function ProfileOverview({ document: publication, section, account, ownerDestinations,
-  onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview,
+export default function ProfileOverview({ document: publication, section, scapeId, account, ownerDestinations,
+  onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview, onOpenDoor,
   onOpenWriting, onConnect, onDisconnect, onReturn }) {
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
@@ -52,7 +52,8 @@ export default function ProfileOverview({ document: publication, section, accoun
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {section}.</p>}>
       {section !== 'Profile' && <StartupDestinationReady />}
-      {writing ? <PublishedWriting onCreate={writeArticle} /> : landing ? <VisitorLanding snapshot={snapshot} entry={landing} profile={model} /> : <>
+      {writing ? <PublishedWriting onCreate={writeArticle} /> : landing
+        ? <VisitorLanding snapshot={snapshot} entry={landing} profile={model} scapeId={scapeId} onOpenDoor={onOpenDoor} /> : <>
           {!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
             selectedId={selectedId} onSelect={id => changeGallery({ selectedId: id })}

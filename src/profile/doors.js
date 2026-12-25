@@ -1,0 +1,51 @@
+import { createContext, useContext } from 'react';
+import { cellScape } from '../publication/domain/compositionLinks.js';
+import { slideOf } from '../studio/composition/cellSlides.js';
+import { compositionModuleWindow } from '../studio/composition/compositionEditorDocument.js';
+import { compositionReadingOrder } from '../studio/composition/compositionResponsiveImages.js';
+
+// A scape that holds the profile card can be a page of its own. Its tile on the
+// Profile page is a door to it once the maker puts one work on that tile (the
+// cell's `scapeWork`). Otherwise the tile shows the scape, and opens it as a work.
+export const canHaveDoor = draft => Boolean(draft?.cells?.some(cell => cell.tile === 'profile'));
+
+export const doorWorks = draft => (draft.imageModules || []).filter(image => image.artwork?.asset);
+
+const size = (draft, id) => {
+  const frame = compositionModuleWindow(draft, id);
+  return frame ? frame.width * frame.height : 0;
+};
+const onFirstSlide = (draft, id) => draft.cells.every(cell => slideOf(cell, id) === 0);
+
+// The work a scape is known by: the largest in view.
+export function leadingWork(draft) {
+  const works = doorWorks(draft), inView = works.filter(work => onFirstSlide(draft, work.id));
+  return (inView.length ? inView : works)
+    .reduce((best, work) => !best || size(draft, work.id) > size(draft, best.id) ? work : best, null);
+}
+
+// The work on the door, or null where there is no door. When the chosen work is
+// gone from the scape, its leading work takes its place.
+export function doorWork(draft, chosen) {
+  if (!chosen || !canHaveDoor(draft)) return null;
+  return doorWorks(draft).find(work => work.id === chosen) || leadingWork(draft);
+}
+
+export const worksLabel = count => `${count} ${count === 1 ? 'work' : 'works'}`;
+
+// The doors on a page, each scape once, in the order the page reads.
+export function pageDoors(page, entries) {
+  const doors = new Map();
+  for (const cell of compositionReadingOrder(page, page.cells)) {
+    const id = cellScape(page, cell)?.source.compositionId;
+    const entry = id && !doors.has(id) && entries.find(item => item.id === id);
+    const work = entry && doorWork(entry.draft, cell.scapeWork);
+    if (work) doors.set(id, { id, name: entry.name, count: doorWorks(entry.draft).length, work });
+  }
+  return [...doors.values()];
+}
+
+// { doors, current, open }: the doors of the Profile page, the one a visitor
+// went through, and how to go to another or, with null, back to the page.
+export const PageDoors = createContext(null);
+export const usePageDoors = () => useContext(PageDoors);
