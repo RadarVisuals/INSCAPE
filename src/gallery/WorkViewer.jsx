@@ -7,6 +7,7 @@ import { canvasArtworkSources } from './canvasPresentationModel.js';
 import { readTokenMetadata } from '../library/TokenMetadataDetails.jsx';
 import './compositionOverview.css';
 import CompositionCellGrain from '../studio/composition/CompositionCellGrain.jsx';
+import useBackButton from '../ui/useBackButton.js';
 import './workViewer.css';
 
 const FADE_MS = 200;
@@ -104,6 +105,11 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     else if (latest.current.detail) latest.current.detail.leave();
     else close();
   }, [close]);
+  // The browser's back button takes the same steps. A work the visitor arrived
+  // at directly has nothing to go back to.
+  useBackButton(Boolean(back || over && onClose) && phase !== 'closing' && phase !== 'fading', close);
+  useBackButton(Boolean(detail), () => detail.leave());
+  useBackButton(panel === 'open', () => setPanel('leaving'));
   useEffect(() => {
     const escape = event => {
       if (event.key !== 'Escape' || event.repeat || !onClose || !ownsKeys(root.current, event)) return;

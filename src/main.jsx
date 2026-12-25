@@ -5,6 +5,8 @@ import App from './app/App.jsx';
 import './app/theme/index.css';
 import './app/theme/interfaceTheme.js';
 import './ui/inscapeGrain.css';
+// From the start, so a reload with a work open leaves no empty step behind.
+import './ui/useBackButton.js';
 import { trackKeyboardFocus } from './app/focus/keyboardFocus.js';
 
 trackKeyboardFocus();

@@ -3,7 +3,9 @@ import { toolIsVisible } from './spaceToolDockState.js';
 // Choosing a work for one cell or image happens in the docked Library. It opens
 // for that when needed, and goes back to how it was afterwards.
 // A choice has a label, the cellId or imageId it is for, and captureTarget(),
-// which gives the receiver of the work (see EditorLibraryWorkspace).
+// which gives the receiver of the work (see EditorLibraryWorkspace). A work takes
+// a moment to be read: with `waits` it still lands when the maker has moved on by
+// then, unless they cancelled the choice.
 export function createLibraryChoice(docks, sideDock) {
   let choice = null, putBack = null;
   const listeners = new Set();
@@ -35,6 +37,10 @@ export function createLibraryChoice(docks, sideDock) {
       publish(next);
     },
     end,
+    cancel() {
+      if (choice) choice.cancelled = true;
+      end();
+    },
     watch: () => docks.subscribe(() => { if (choice && !docks.libraryVisible()) end(); }),
   };
 }
