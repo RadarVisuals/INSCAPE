@@ -3,7 +3,8 @@ import test from 'node:test';
 import { createProfileContractFacts, errorContractFact, resolvedContractFact } from './domain/profileContractFacts.js';
 import { normalizeLsp3Identity } from './domain/profileIdentity.js';
 import { emptyBrand } from './domain/profileBrand.js';
-import { createProductionIdentityDossierViewModel, shownPageColours } from './productionIdentityDossierViewModel.js';
+import { createProductionIdentityDossierViewModel } from './productionIdentityDossierViewModel.js';
+import { shownPageColours } from './ownBranding.js';
 
 const ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
 const createIdentityPresentation = () => ({

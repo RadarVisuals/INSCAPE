@@ -13,7 +13,7 @@ import { usePublishedProfile } from '../publication/state/usePublishedProfile.js
 import { PUBLISHED_PROFILE_STATUS } from '../publication/storage/luksoPublishedProfileRepository.js';
 import { useShownPageColours } from './theme/interfaceTheme.js';
 import { useOwnPageColours } from '../profile/ownPageColours.js';
-import { shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { shownPageColours } from '../profile/identity/ownBranding.js';
 import AlphaSupportPanel from './support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
 import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';

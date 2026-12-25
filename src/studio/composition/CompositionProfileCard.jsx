@@ -13,7 +13,7 @@ import CardContours from '../../profile/CardContours.jsx';
 import FounderMark from '../../profile/founder/FounderMark.jsx';
 import FounderVeil from '../../profile/founder/FounderVeil.jsx';
 import { DEFAULT_CARD, PICTURE_COLOUR } from '../../profile/identity/domain/profileBrand.js';
-import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
+import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 import { useLinkedPersonas, useOtherPersonas } from '../../profile/linkedProfiles/LinkedProfiles.jsx';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { profileTileData, DEFAULT_PROFILE_PICTURE, hasFounderVeil, showsFounderCard, showsFounderMark } from './profileTileLayout.js';

@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_PALETTE, isPageColours } from '../app/theme/pageColours.js';
+import { isPageColours } from '../app/theme/pageColours.js';
 import { normalizeProfileAddress } from '../library/config.js';
-import { LANDING_ID } from '../studio/saving/domain/compositionCollection.js';
 
 // The page colours in the drafts on this device. Studio keeps them here, so that
 // a maker's other tabs stand in them without opening the drafts.
@@ -15,12 +14,6 @@ function read(key) {
   try { colours = JSON.parse(globalThis.localStorage?.getItem(key) ?? 'null'); } catch { /* the published colours */ }
   current.set(key, isPageColours(colours) ? colours : null);
   return current.get(key);
-}
-
-// Null when this device has no draft of the Profile page: then what is published counts.
-export function draftPageColours(store) {
-  if (!store.listCompositions().some(item => item.id === LANDING_ID)) return null;
-  return store.getSnapshot()?.identityPresentation.brand?.colours ?? DEFAULT_PALETTE;
 }
 
 export function rememberOwnPageColours(address, colours) {

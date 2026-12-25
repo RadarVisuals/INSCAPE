@@ -1,5 +1,5 @@
 import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
-import { hasOwnBranding } from './identity/productionIdentityDossierViewModel.js';
+import { hasOwnBranding } from './identity/ownBranding.js';
 import './madeWithInscape.css';
 
 // Inscape's own small signature under a maker's Profile page, and the way in

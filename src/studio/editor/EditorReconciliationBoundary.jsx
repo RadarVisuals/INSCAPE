@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { StartupDestinationFailure } from '../../signIn/StartupDestinationContext.jsx';
-import { draftPageColours, rememberOwnPageColours } from '../../profile/ownPageColours.js';
+import { rememberOwnPageColours } from '../../profile/ownPageColours.js';
+import { draftPageColours } from '../draftPageColours.js';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';

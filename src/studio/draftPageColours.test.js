@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyBrand } from './identity/domain/profileBrand.js';
-import { draftPageColours } from './ownPageColours.js';
+import { emptyBrand } from '../profile/identity/domain/profileBrand.js';
+import { draftPageColours } from './draftPageColours.js';
 
 const storeWith = (id, brand) => ({ listCompositions: () => [{ id }], getSnapshot: () => ({ identityPresentation: { ...(brand && { brand }) } }) });
 

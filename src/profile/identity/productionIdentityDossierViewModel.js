@@ -3,36 +3,14 @@ import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
 import { PROFILE_IDENTITY_STATUS, shortProfileAddress } from './domain/profileIdentity.js';
 import { resolveIdentityCard } from './domain/identityCard.js';
 import { isValidBrand } from './domain/profileBrand.js';
-import { DEFAULT_PALETTE, isHue } from '../../app/theme/pageColours.js';
+import { hasOwnBranding, inscapeDesignation } from './ownBranding.js';
 
 const cleanOverlayText = (value, maximum) => typeof value === 'string' && !/[\u0000-\u001f\u007f]/u.test(value)
   ? value.trim().slice(0, maximum) : '';
 const resolved = (fact) => fact?.status === PROFILE_CONTRACT_FACT_STATUS.RESOLVED;
 const freezeEntries = (entries) => Object.freeze(entries.map((entry) => Object.freeze(entry)));
-// Product designation, independent of editable names, titles, tags and published card content.
-const INSCAPE_FOUNDER_PROFILES = new Set([
-  '0x001048331cd14cef40dd5da644a738e7324fe691',
-  '0x84841412e9f66e360c6da5f9dba11b8e88d87ea8',
-  '0xf3c189819fd5b042f692983bfbfd57ab607ee709',
-]);
-const FOUNDER = Object.freeze({ label: 'Founder', title: 'INSCAPE founder' });
-
-// Inscape's own designation for a profile address, or null. Only Inscape
-// sets it: nothing a maker writes or uploads can.
-export const inscapeDesignation = address => INSCAPE_FOUNDER_PROFILES.has(normalizeProfileAddress(address)) ? FOUNDER : null;
-
-// Whether a maker's pages carry only their own branding: their logo and
-// wordmark, and no Inscape name. Premium comes here once it exists.
-export const hasOwnBranding = address => Boolean(inscapeDesignation(address));
-// A logo and wordmark saved without that right stay saved, but don't show.
+// A logo and wordmark saved without the right to own branding stay saved, but don't show.
 const shownBrand = (address, brand) => hasOwnBranding(address) ? brand : { ...brand, logo: null, wordmark: null };
-
-// The colours a maker's page stands in. Anyone picks one of Inscape's palettes;
-// a free hue needs the same right, and without it stays saved but doesn't show.
-export function shownPageColours(address, brand) {
-  const colours = brand?.colours ?? DEFAULT_PALETTE;
-  return isHue(colours) && !hasOwnBranding(address) ? DEFAULT_PALETTE : colours;
-}
 
 function selectUrlCandidate(candidates, minimumWidth = 0) {
   const urls = (Array.isArray(candidates) ? candidates : [])

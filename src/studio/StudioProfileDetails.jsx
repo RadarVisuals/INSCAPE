@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
 import { useShownPageColours } from '../app/theme/interfaceTheme.js';
-import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/ownBranding.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { useLightPicture } from '../profile/brandImageTrim.js';
 import { BrandImage } from '../profile/ProfileCardContent.jsx';
