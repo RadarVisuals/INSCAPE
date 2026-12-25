@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInterfaceThemeStore, INTERFACE_THEME_KEY, INTERFACE_PALETTE_KEY, interfacePalettes } from './interfaceTheme.js';
+import { createInterfaceThemeStore, INTERFACE_THEME_KEY, INTERFACE_PALETTE_KEY } from './interfaceTheme.js';
+import { interfacePalettes } from './pageColours.js';
 
 test('one device appearance persists independently of profile and artwork records', () => {
   const records = new Map([['composition', 'authored content']]);
@@ -69,5 +70,24 @@ test('palette writes are retryable and valid cross-window changes and clears upd
   assert.equal(target.dataset.palette, 'charcoal');
   Object.assign(event, { key: null, newValue: null }); events.dispatchEvent(event);
   assert.deepEqual(target.dataset, { interfaceTheme: 'dark', palette: 'charcoal' });
+  store.dispose();
+});
+
+test('a page in view brings its own colours and leaves this device as it was', () => {
+  const records = new Map([[INTERFACE_PALETTE_KEY, 'saffron']]), painted = new Map();
+  const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const target = { dataset: {}, style: { setProperty: (name, value) => painted.set(name, value), removeProperty: name => painted.delete(name) } };
+  const store = createInterfaceThemeStore({ storage, target });
+  store.showPage(210);
+  assert.equal(target.dataset.palette, 'own');
+  const dark = painted.get('--palette-canvas');
+  store.setMode('light');
+  assert.notEqual(painted.get('--palette-canvas'), dark);
+  store.showPage('oxblood');
+  assert.equal(target.dataset.palette, 'oxblood');
+  assert.equal(painted.size, 0);
+  store.showPage(null);
+  assert.equal(target.dataset.palette, 'saffron');
+  assert.equal(records.get(INTERFACE_PALETTE_KEY), 'saffron');
   store.dispose();
 });

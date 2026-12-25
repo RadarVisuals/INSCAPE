@@ -25,7 +25,7 @@ import { DEFAULT_PROFILE_TILE_LAYOUT } from '../../studio/composition/profileTil
 
 function publication() {
   const draft = createEmptyStudioDraft(profileAddress, { generateId: () => 'first' });
-  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' } };
+  draft.identityPresentation.brand = { ...emptyBrand(), card: { look: 'contours', colour: '#7a2cff' }, colours: 210 };
   draft.texts = [{ id: 'text:story', article: createArticle('Linked story'), visibility: 'PUBLIC' }];
   const collection = appendComposition(createCompositionCollection(draft), 'composition:story', 'Story', currentStudioDraft(draft));
   const bento = createStudioComposition('grid');

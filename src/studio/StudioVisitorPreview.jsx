@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
+import { useShownPageColours } from '../app/theme/interfaceTheme.js';
 import { publishedPresentationSnapshot } from '../gallery/presentationSources.js';
 import { landingEntry } from '../profile/landingEntry.js';
 import { LinkedProfilesProvider } from '../profile/linkedProfiles/LinkedProfiles.jsx';
@@ -8,6 +9,7 @@ import { usePersona } from '../profile/linkedProfiles/usePersona.js';
 import VisitorLanding from '../profile/VisitorLanding.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import VisitorProfile from '../profile/VisitorProfile.jsx';
+import { shownPageColours } from '../profile/identity/productionIdentityDossierViewModel.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { createPublishedIdentityRackViewModel } from '../profile/publishedIdentityRackViewModel.js';
 import { usePublishedProfile } from '../publication/state/usePublishedProfile.js';
@@ -17,6 +19,7 @@ import '../profile/visitorProfile.css';
 import './studioScapes.css';
 
 function OwnPage({ snapshot, entry, publication, ...doors }) {
+  useShownPageColours(shownPageColours(snapshot.profileAddress, (publication || entry.draft).identityPresentation.brand));
   const identity = useProfileIdentity(snapshot.profileAddress);
   // The editor previews a publication document: its profile tiles read it as
   // visitors do, so the picture chosen in Inscape shows as it will once published.
@@ -31,6 +34,7 @@ function OtherPage({ address, ...doors }) {
   const identity = useProfileIdentity(address);
   const [publication] = usePublishedProfile(address);
   const document = publication?.document;
+  useShownPageColours(document ? shownPageColours(address, document.identityPresentation.brand) : null);
   const snapshot = useMemo(() => document ? publishedPresentationSnapshot(document) : null, [document]);
   const profile = useMemo(() => document ? createPublishedIdentityRackViewModel({ document, identity }) : null, [document, identity]);
   if (!document) return <p role="status" className="visitor-notice">This profile has nothing published yet.</p>;

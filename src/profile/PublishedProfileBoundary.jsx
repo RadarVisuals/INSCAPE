@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { useShownPageColours } from '../app/theme/interfaceTheme.js';
+import { shownPageColours } from './identity/productionIdentityDossierViewModel.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
@@ -123,6 +125,7 @@ export default function PublishedProfileBoundary({
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
   useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
+  useShownPageColours(visibleDocument ? shownPageColours(address, visibleDocument.identityPresentation.brand) : null);
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;
   const returnHome = returnProfileAddress && !ownProfile ? () => onVisitProfile?.(returnProfileAddress, { returnToConnectedProfile: true }) : null;
