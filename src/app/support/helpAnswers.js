@@ -10,7 +10,7 @@ export const HELP_ANSWERS = [
     id: 'slides',
     question: 'How do I put several works in one tile, to swipe through?',
     answer: 'Select the tile, open Contents on the right and click Add slide. Each slide holds its own work.',
-    words: 'swipe carousel slideshow multiple images album more',
+    words: 'swipe carousel slideshow multiple images album more series collection',
     showAt: [CONTENTS_TAB, ANY_TILE],
   },
   {

@@ -146,7 +146,8 @@ placed and kept in your library, so a first page needs no library first.
 
 **First steps and Help** — until a first page is published, a small card
 walks along from the Profile into the Studio and shows the one thing to do
-next: fill your tiles, see it as a visitor, publish. Help has short answers
+next: fill your tiles, see it as a visitor, publish. In the editor it is one
+line in the header, so it never covers the page. Help has short answers
 to search and can point at the button it is about. Publish shows the address
 of the page, to send to someone.
 
