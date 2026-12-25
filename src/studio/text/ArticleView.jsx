@@ -28,7 +28,9 @@ function renderText(node, key) {
   }, node.text);
 }
 
-function renderNode(node, key) {
+// `own` holds a place's own way to show some kinds of block.
+export function renderNode(node, key, own = {}) {
+  if (own[node.type]) return own[node.type](node, key);
   if (node.type === 'text') return renderText(node, key);
   if (node.type === 'artwork') return <ArticleArtwork key={key} attrs={node.attrs} />;
   // Only Writing has pages; a text in a scape runs on.
@@ -42,7 +44,7 @@ function renderNode(node, key) {
   if (node.type === 'orderedList') props.start = node.attrs?.start;
   if (['hardBreak', 'horizontalRule'].includes(node.type)) return createElement(tag, props);
   const children = node.content?.length
-    ? node.content.map((child, index) => renderNode(child, `${key}-${index}`))
+    ? node.content.map((child, index) => renderNode(child, `${key}-${index}`, own))
     : <br />;
   return createElement(tag, props, children);
 }

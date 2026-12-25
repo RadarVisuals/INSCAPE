@@ -17,6 +17,7 @@
 }
 
 /* Overview: every article as a small page. */
+.writing-elsewhere { display: flex; align-items: center; gap: 14px; margin: 32px 0 0; color: var(--studio-muted); font-size: 14px; }
 .writing-bar p { margin: 0; color: var(--studio-muted); font-size: 14px; }
 .writing-cards {
   display: grid;
@@ -88,7 +89,7 @@
   color: var(--interface-ink);
   font: 14px/1.3 var(--leaf-sans);
 }
-.writing-desk button { font: inherit; color: inherit; cursor: pointer; }
+.writing-desk button, .writing-back { font: inherit; color: inherit; cursor: pointer; }
 .writing-back {
   display: inline-flex;
   align-items: center;
@@ -165,10 +166,14 @@
 }
 .writing-link form button { height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--interface-ink) 12%, transparent); }
 .writing-link p { flex-basis: 100%; margin: 0; }
-.writing-desk :is(.writing-back, .writing-tools *):focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+:is(.writing-back, .writing-publish, .writing-tools *):focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
 
-.writing-book { flex: 1; display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 24px; min-height: 0; }
+.writing-book { flex: 1; display: grid; grid-template-columns: 124px minmax(0, 1fr) 124px; gap: 24px; min-height: 0; }
 .writing-side { display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: start; gap: 14px; min-height: 0; }
+.writing-end { justify-self: end; color: color-mix(in srgb, var(--interface-ink) 72%, transparent); font-size: 13px; text-align: right; }
+.writing-end p { margin: 8px 0 0; }
+.writing-desk .writing-publish { min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--inscape-accent); color: var(--inscape-on-accent); font-weight: 500; }
+.writing-desk .writing-publish:disabled { background: color-mix(in srgb, var(--interface-panel) 70%, transparent); color: inherit; cursor: default; }
 .writing-tools { position: relative; z-index: 2; display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: min(100%, var(--page-width, 100%)); padding-bottom: 12px; }
 .writing-strip-nav { display: grid; min-height: 0; }
 .writing-strip { display: flex; flex-direction: column; gap: 12px; min-height: 0; margin: 0; padding: 3px 3px 24px; overflow-y: auto; scrollbar-width: thin; list-style: none; }
@@ -194,8 +199,7 @@
 }
 .writing-turning { position: absolute; top: 0; left: 24px; color: var(--leaf-ink); transition: transform 320ms cubic-bezier(.3, .7, .2, 1); }
 .writing-flow { position: absolute; column-fill: auto; orphans: 2; widows: 2; }
-.writing-pages { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; color: color-mix(in srgb, var(--interface-ink) 72%, transparent); font: 13px/1.3 var(--leaf-sans); }
-.writing-pages p { position: absolute; left: calc(100% + 14px); margin: 0; white-space: nowrap; }
+.writing-pages { display: flex; align-items: center; gap: 10px; min-height: 40px; color: color-mix(in srgb, var(--interface-ink) 72%, transparent); font: 13px/1.3 var(--leaf-sans); }
 .writing-pages button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
 .writing-pages button:hover:enabled { background: color-mix(in srgb, var(--interface-ink) 10%, transparent); }
 .writing-pages button:disabled { opacity: .3; cursor: default; }
@@ -272,12 +276,21 @@
   font: 17px/1.65 var(--leaf-serif);
 }
 
+/* Reading: one page at a time, turned with the arrows, the keys or a swipe. */
+.writing-reader .writing-stage { flex: 1; }
+.writing-reader .writing-back { align-self: flex-start; margin-bottom: 10px; }
+.writing-reader .writing-page, .writing-reader figure { cursor: auto; }
+.writing-reader .writing-title { font-weight: 400; }
+.writing-reader .writing-window { touch-action: pan-y pinch-zoom; }
+.published-writing .writing-card-page { width: 100%; }
+
 @media (max-width: 700px) {
   .writing-desk { padding: 8px 10px; }
+  .writing-reader .writing-stage { grid-area: auto; }
   .writing-tools { flex-wrap: wrap; gap: 8px; }
-  .writing-book { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
+  .writing-book { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 8px; }
   .writing-strip-nav { display: none; }
-  .writing-pages p { position: static; }
+  .writing-stage { grid-area: 2 / 1 / auto / -1; }
   .writing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

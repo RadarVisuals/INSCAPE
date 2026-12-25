@@ -11,7 +11,7 @@ const ProfileDocumentVisitor = lazy(() => import('./ProfileDocumentVisitor.jsx')
 
 export default function ProfileDocumentPreview({ document: input, entry, account, ownerDestinations,
   onReturnToSpace, onExit, onReturn, onConnect,
-  onDisconnect, onOpenOverview, onOpenDoor, onOpenCanvas, onOpenWriting, fallback }) {
+  onDisconnect, onOpenOverview, onOpenDoor, onOpenCanvas, onOpenWriting, onOpenArticle, fallback }) {
   const document = useMemo(() => assertValidProfileDocument(input), [input]);
   const target = useMemo(() => resolvePublicCanvasTarget(document, entry?.target), [document, entry?.target]);
   const unavailableTarget = Boolean(entry?.target && !target);
@@ -27,14 +27,14 @@ export default function ProfileDocumentPreview({ document: input, entry, account
   return <Suspense fallback={fallback}>
     {overview
       ? <ProfileOverview key={document.profile.address} document={document}
-          section={section} scapeId={entry?.scape}
+          section={section} scapeId={entry?.scape} articleId={entry?.articleId}
           unavailableTarget={unavailableTarget}
           {...{ account, ownerDestinations, onReturnToSpace, onOpenOverview, onOpenDoor,
-            onOpenCanvas, onOpenWriting, onReturn, onConnect, onDisconnect }} />
+            onOpenCanvas, onOpenWriting, onOpenArticle, onReturn, onConnect, onDisconnect }} />
       : <ProfileDocumentVisitor key={JSON.stringify([document.profile.address, document.documentId, document.revision, target])}
           document={shown} entryTarget={target} onExit={onExit} onReturn={onReturn} onConnect={onConnect}
           renderHeader={entry && (model => <PublicWorkspaceHeader model={model} account={account} current="Gallery"
-            emptyTabs={['Writing']}
+            emptyTabs={document.articles?.length ? [] : ['Writing']}
             onProfile={onOpenOverview} onWorks={onOpenCanvas} onWriting={onOpenWriting}
             ownerDestinations={ownerDestinations} onConnect={onConnect} onDisconnect={onDisconnect} />)} />}
   </Suspense>;

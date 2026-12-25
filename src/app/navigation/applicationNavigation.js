@@ -16,9 +16,8 @@ function profileIntent(value) {
       ? { editor: 'canvas', workId: value.workId } : { gallery: true };
   }
   if (value?.curation) return { curation: true };
-  if (value?.studioWriting) return { studioWriting: true,
+  if (value?.studioWriting || value?.writing) return { [value.studioWriting ? 'studioWriting' : 'writing']: true,
     ...(/^article:[A-Za-z0-9_-]{1,80}$/u.test(value.articleId) && { articleId: value.articleId }) };
-  if (value?.writing) return { writing: true };
   if (/^composition:[A-Za-z0-9_-]{1,80}$/u.test(value?.scape) && !value.gallery && !value.canvas) return { scape: value.scape };
   const moduleId = value?.target?.moduleId;
   return {
@@ -79,7 +78,7 @@ export function resolveApplicationDestination(route, authority) {
   // Wait before choosing an owner surface or restoring its Gallery preferences.
   if (!settled && !intent.target && (intent.editor || intent.curation || intent.studioWriting || intent.canvas || intent.gallery))
     return { kind: 'pending', address };
-  if (intent.writing) return { kind: 'public', address, writing: true };
+  if (intent.writing) return { kind: 'public', address, ...intent };
   const works = intent.canvas && !intent.target;
   if (intent.gallery) return { kind: 'public', address, canvas: true, ...(intent.target && { target: intent.target }) };
   const ownerSurface = !intent.target;

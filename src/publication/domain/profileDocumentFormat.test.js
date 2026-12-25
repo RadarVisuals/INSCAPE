@@ -5,7 +5,7 @@ import { createStudioComposition, currentStudioDraft } from '../../studio/saving
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
 import { createArticle } from '../../studio/text/domain/article.js';
-import { compositionPublicationCandidates, buildCompositionPublication } from './compositionPublication.js';
+import { compositionPublicationCandidates, buildCompositionPublication, buildWritingPublication } from './compositionPublication.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 import { parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
@@ -52,8 +52,9 @@ function publication() {
   collection.activeId = collection.compositions[0].id;
   const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
   article.article.title = 'The bend in the thread';
-  return buildCompositionPublication({ candidates: compositionPublicationCandidates({ record: collection, assetRecords: [], profile: { name: 'nomad' } }),
-    selectedIds: ['composition:main', 'composition:story'], includeShared: true, articles: [article], exportedAt: '2026-12-03T19:30:00.000Z' });
+  const previousDocument = buildCompositionPublication({ candidates: compositionPublicationCandidates({ record: collection, assetRecords: [], profile: { name: 'nomad' } }),
+    selectedIds: ['composition:main', 'composition:story'], includeShared: true, exportedAt: '2026-12-03T19:25:00.000Z' });
+  return buildWritingPublication({ previousDocument, articles: [article], exportedAt: '2026-12-03T19:30:00.000Z' });
 }
 
 test('a publication is written as inscape.profile 1: layers, one canvas object, every NFT once', () => {
@@ -93,6 +94,16 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.deepEqual(main.cameraPoints.tour, { travel: 2.5, pause: 3 });
   assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
     body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+});
+
+test('publishing Writing changes the articles and nothing else that is online', () => {
+  const previousDocument = publication();
+  const { articles, revision, exportedAt, ...rest } = previousDocument;
+  const next = buildWritingPublication({ previousDocument, articles: [], exportedAt: '2026-12-04T10:00:00.000Z' });
+  const { revision: nextRevision, exportedAt: _date, ...nextRest } = next;
+  assert.deepEqual(nextRest, rest);
+  assert.equal(nextRevision, revision + 1);
+  assert.throws(() => buildWritingPublication({ previousDocument: null, articles }), /Profile page first/u);
 });
 
 test('reading a published file gives back exactly what was published', () => {

@@ -178,8 +178,13 @@ canvas. Published means: it is in Writing.
 - Text inside a scape is part of the work; an article beside it is about
   the work.
 
+- The maker publishes one article at a time, or takes it offline. Scapes and
+  profile details never go along unseen. It needs a published Profile page
+  first. Every article has its own link.
+
 Done: the Writing room in the Studio (writing in pages, works from the
-Library, saving locally). Still to do: publishing, the reading view and the links.
+Library, saving locally), publishing and the reading view. Still to do: the
+links, and an article beside a work.
 
 ## Storage and publication
 

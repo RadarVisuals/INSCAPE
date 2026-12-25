@@ -16,9 +16,9 @@ const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx')
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
 const VisitorLanding = lazy(() => import('./VisitorLanding.jsx'));
 
-export default function ProfileOverview({ document: publication, section, scapeId, account, ownerDestinations,
+export default function ProfileOverview({ document: publication, section, scapeId, articleId, account, ownerDestinations,
   onReturnToSpace, unavailableTarget, onOpenCanvas, onOpenOverview, onOpenDoor,
-  onOpenWriting, onConnect, onDisconnect, onReturn }) {
+  onOpenWriting, onOpenArticle, onConnect, onDisconnect, onReturn }) {
   const identity = useProfileIdentity(publication.profile.address);
   const model = useMemo(() => createPublishedIdentityRackViewModel({ document: publication, identity }), [publication, identity]);
   const works = section === 'Gallery', writing = section === 'Writing';
@@ -36,8 +36,8 @@ export default function ProfileOverview({ document: publication, section, scapeI
   const [fieldReady, setFieldReady] = useState(false);
   const [cameraMemory] = useState(() => ({ cameras: new Map() }));
   const entries = useMemo(() => galleryEntries(snapshot.entries), [snapshot]);
-  // Writing cannot be published yet, so it is always empty.
-  const emptyTabs = entries.length ? ['Writing'] : ['Gallery', 'Writing'];
+  const articles = publication.articles || [];
+  const emptyTabs = [...(entries.length ? [] : ['Gallery']), ...(articles.length ? [] : ['Writing'])];
   const selectedId = gallery.selectedId;
   // Only the owner's own profile offers a way into Studio from an empty section.
   const studio = onReturnToSpace && ownerDestinations?.Studio;
@@ -52,7 +52,8 @@ export default function ProfileOverview({ document: publication, section, scapeI
     {unavailableTarget && <p role="status" className="visitor-notice">That camera point is no longer in this publication.</p>}
     <Suspense fallback={<p role="status">Opening {section}.</p>}>
       {section !== 'Profile' && <StartupDestinationReady />}
-      {writing ? <PublishedWriting onCreate={writeArticle} /> : landing
+      {writing ? <PublishedWriting articles={articles} articleId={articleId}
+        onOpenArticle={onOpenArticle} onClose={onOpenWriting} onCreate={writeArticle} /> : landing
         ? <VisitorLanding snapshot={snapshot} entry={landing} profile={model} scapeId={scapeId} onOpenDoor={onOpenDoor} /> : <>
           {!works && <VisitorProfile model={model} identity={identity} backgroundReady={fieldReady} />}
           {works && <PublishedCanvasGallery entries={entries} snapshot={snapshot} persona={model}
