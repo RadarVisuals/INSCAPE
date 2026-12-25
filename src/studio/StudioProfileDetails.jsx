@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
-import { hasOwnBranding, inscapeDesignation } from '../profile/identity/productionIdentityDossierViewModel.js';
+import { useShownPageColours } from '../app/theme/interfaceTheme.js';
+import { hasOwnBranding, inscapeDesignation, shownPageColours } from '../profile/identity/ownBranding.js';
 import { useProfileIdentity } from '../profile/identity/state/useProfileIdentity.js';
 import { useLightPicture } from '../profile/brandImageTrim.js';
 import { BrandImage } from '../profile/ProfileCardContent.jsx';
 import { profileTileLayout, showsFounderCard } from './composition/profileTileLayout.js';
 import StudioCardPreview, { profileTileOf } from './StudioCardPreview.jsx';
+import PageColourChoice from './PageColourChoice.jsx';
 import useLibraryPicker from './useLibraryPicker.jsx';
 
 const OWN_COLOUR = '#7a5cff';
@@ -111,6 +113,9 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   const card = brand.card || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
   const setCard = values => change(() => ({ card: { ...card, ...values } }));
 
+  const pageColours = shownPageColours(profileAddress, brand);
+  useShownPageColours(pageColours);
+
   const text = (key, label, max, hint) => <label className="studio-brand-field">
     <span>{label}</span>
     <input value={brand[key]} maxLength={max} placeholder={hint}
@@ -180,6 +185,11 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
                 onChange={event => { const colour = event.target.value; edit(() => ({ card: { ...card, colour } })); }} />}
             </div>}
           </>}
+
+        <h3>Your colours</h3>
+        <p className="studio-brand-note">For your page and for all of Studio. You see them at once, visitors after you publish.</p>
+        <PageColourChoice colours={pageColours} free={ownBranding} onChange={colours => change(() => ({ colours }))}
+          onSlide={colours => edit(() => ({ colours }))} />
         <details className="studio-brand-more">
           <summary>On the back: other names and places</summary>
           <fieldset className="studio-brand-list">

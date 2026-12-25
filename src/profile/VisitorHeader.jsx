@@ -13,7 +13,7 @@ import './visitorProfile.css';
 // On a phone the browser's own bars and the page behind the edges take the
 // colour of the top bar, so no lighter seam shows around it.
 function useBrowserColour(header, active) {
-  const { mode, palette } = useInterfaceTheme();
+  const { mode, colours } = useInterfaceTheme();
   useLayoutEffect(() => {
     if (!active || !header.current) return undefined;
     const colour = getComputedStyle(header.current, '::before').backgroundColor;
@@ -26,7 +26,7 @@ function useBrowserColour(header, active) {
       if (before) meta.setAttribute('content', before);
       for (const surface of surfaces) surface.style.removeProperty('background-color');
     };
-  }, [header, active, mode, palette]);
+  }, [header, active, mode, colours]);
 }
 
 // On a phone the top bar names whose page this is.

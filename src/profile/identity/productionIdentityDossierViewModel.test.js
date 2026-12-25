@@ -4,6 +4,7 @@ import { createProfileContractFacts, errorContractFact, resolvedContractFact } f
 import { normalizeLsp3Identity } from './domain/profileIdentity.js';
 import { emptyBrand } from './domain/profileBrand.js';
 import { createProductionIdentityDossierViewModel } from './productionIdentityDossierViewModel.js';
+import { shownPageColours } from './ownBranding.js';
 
 const ADDRESS = '0x1234567890abcdef1234567890abcdef12345678';
 const createIdentityPresentation = () => ({
@@ -130,4 +131,12 @@ test('uses active INSCAPE avatar and bio while respecting visibility projections
   assert.equal(model.profile.description, 'Projected bio');
   assert.deepEqual(model.links, []);
   assert.equal(model.technical.some((entry) => ['network', 'received', 'issued'].includes(entry.id)), false);
+});
+
+test('every maker picks one of Inscape’s palettes for their page; a free hue shows for a founder only', () => {
+  const founder = '0x001048331cd14cef40dd5da644a738e7324fe691';
+  assert.equal(shownPageColours(ADDRESS, null), 'charcoal');
+  assert.equal(shownPageColours(ADDRESS, { colours: 'saffron' }), 'saffron');
+  assert.equal(shownPageColours(ADDRESS, { colours: 0 }), 'charcoal');
+  assert.equal(shownPageColours(founder, { colours: 0 }), 0);
 });

@@ -20,7 +20,7 @@ import { isProfilePage } from './profilePage.js';
 import { canHaveDoor, doorWork } from '../../profile/doors.js';
 import TileShowsChoice from './TileShowsChoice.jsx';
 import MakeDoor from './MakeDoor.jsx';
-import { inscapeDesignation } from '../../profile/identity/productionIdentityDossierViewModel.js';
+import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();

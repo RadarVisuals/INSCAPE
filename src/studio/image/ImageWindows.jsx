@@ -102,8 +102,8 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   useEffect(() => { imageRequest.current += 1; }, [inactive, artwork?.id, editable]);
   const replacementActive = Boolean(replacement && replacement.expected === record && replacement.artworkId === artwork?.id
     && editable && !inactive && !framing && !inspect && activeTarget === record.id);
-  // Another selection or any change to this image ends the choice, so a work
-  // never lands somewhere else.
+  // Another selection or any change to this image ends the choice, so the next
+  // work never lands somewhere else.
   useEffect(() => { if (replacement && !replacementActive) choices.end(replacement); }, [choices, replacement, replacementActive]);
   const ownChoice = useRef(null);
   ownChoice.current = replacement;
@@ -231,11 +231,17 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
     const request = { label: artwork ? 'Choose a work to replace this image' : 'Choose a work for this image',
       imageId: record.id, expected: record, artworkId: artwork?.id,
       captureTarget: () => ({
+        waits: true,
         async placeAsset(input, dimensions) {
-          const current = () => choices.getSnapshot() === request && live.current && latest.current === request.expected;
-          const saved = await acceptImage(input, dimensions, current);
-          if (saved) requestAnimationFrame(() => source.current?.focus({ preventScroll: true }));
-          return saved;
+          const newArtwork = await resolveImageLibraryArtwork(input, dimensions, Boolean(ownerCell));
+          if (request.cancelled || !live.current || latest.current !== request.expected || !store.hasWriteAccess()) return false;
+          const here = choices.getSnapshot() === request;
+          if (!save({ ...request.expected, artwork: newArtwork }, request.expected)) return false;
+          if (here) {
+            onActivate?.(record.id);
+            requestAnimationFrame(() => source.current?.focus({ preventScroll: true }));
+          }
+          return true;
         },
       }) };
     choices.begin(request);

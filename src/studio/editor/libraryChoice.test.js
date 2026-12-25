@@ -52,3 +52,15 @@ test('leaving the Library ends the choice and keeps what the maker opened', () =
   assert.equal(choices.getSnapshot(), null);
   assert.equal(shown(), 'Layers');
 });
+
+test('only a cancelled choice drops a work that is still being read', () => {
+  const { choices } = setup();
+  const left = { cellId: 'a' }, cancelled = { cellId: 'b' };
+  choices.begin(left);
+  choices.end();
+  choices.begin(cancelled);
+  choices.cancel();
+  assert.equal(choices.getSnapshot(), null);
+  assert.equal(Boolean(left.cancelled), false);
+  assert.equal(cancelled.cancelled, true);
+});

@@ -59,6 +59,7 @@ who the maker is; compact, behind a door, where you are: the way back, the name 
 page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
 as the leading work on its own page, or on the card. It never goes deeper than Profile page,
 door, work, and every page has its own link.
+The browser's back button takes one step at a time: it closes an open work first, then goes back a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
@@ -146,7 +147,8 @@ placed and kept in your library, so a first page needs no library first.
 
 **First steps and Help** — until a first page is published, a small card
 walks along from the Profile into the Studio and shows the one thing to do
-next: fill your tiles, see it as a visitor, publish. Help has short answers
+next: fill your tiles, see it as a visitor, publish. In the editor it is one
+line in the header, so it never covers the page. Help has short answers
 to search and can point at the button it is about. Publish shows the address
 of the page, to send to someone.
 

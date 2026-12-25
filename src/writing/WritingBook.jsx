@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import PageStrip, { flowStyle } from './PageStrip.jsx';
 import { pageAt, pageCount, pageSize } from './writingPages.js';
+import { releaseArtwork } from './writingExtensions.js';
 
 function useRoom(ref) {
   const [size, setSize] = useState(null);
@@ -67,7 +68,13 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
     if (page === cursorPage.current) followCursor();
   };
 
-  const turn = direction => setPage(Math.max(0, Math.min(count - 1, current + direction)));
+  // The writer turns to a page. The selection may still lie on another one, so
+  // set the page last: following the cursor would turn back.
+  const show = next => {
+    if (next !== current && editor && !editor.isDestroyed) releaseArtwork(editor.state, editor.view.dispatch);
+    setPage(next);
+  };
+  const turn = direction => show(Math.max(0, Math.min(count - 1, current + direction)));
 
   return <div className="writing-book" style={size ? { '--page-width': size.width + 'px' } : undefined} onKeyDown={event => {
     if (!['PageUp', 'PageDown'].includes(event.key)) return;
@@ -76,7 +83,7 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
   }}>
     <div className="writing-side">
       {back}
-      {size && <PageStrip flow={flow} size={size} count={count} revision={revision} current={current} onPage={setPage} />}
+      {size && <PageStrip flow={flow} size={size} count={count} revision={revision} current={current} onPage={show} />}
     </div>
     <div className="writing-stage">
       <div className="writing-tools">{tools}</div>
@@ -93,7 +100,7 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
               style={{ left: index * size.step, width: size.width, height: size.height }} />)}
             <div className="writing-flow" ref={flow} style={size ? flowStyle(size) : undefined}
               onLoadCapture={imageLoaded}
-              onFocus={event => { if (event.target.tagName === 'TEXTAREA') setPage(0); }}>{children}</div>
+              onFocus={event => { if (event.target.tagName === 'TEXTAREA') show(0); }}>{children}</div>
           </div>
         </article>
       </div>
@@ -103,6 +110,7 @@ export default function WritingBook({ editor, entry, back, tools, children }) {
         <span role="status">{`${current + 1} of ${count}`}</span>
         <button type="button" aria-label="Next page" disabled={current >= count - 1} onClick={() => turn(1)}>
           <ChevronRight size={18} aria-hidden="true" /></button>
+        <p>Articles can’t be published yet.</p>
       </div>
     </div>
   </div>;

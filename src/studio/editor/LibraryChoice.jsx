@@ -19,7 +19,7 @@ export function LibraryChoiceProvider({ docks, children }) {
     return { ...choices,
       begin(choice) { trigger.current = document.activeElement; choices.begin(choice); },
       cancel() {
-        choices.end();
+        choices.cancel();
         requestAnimationFrame(() => trigger.current?.isConnected && trigger.current.focus({ preventScroll: true }));
       },
     };

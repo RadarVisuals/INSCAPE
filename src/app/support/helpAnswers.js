@@ -10,7 +10,7 @@ export const HELP_ANSWERS = [
     id: 'slides',
     question: 'How do I put several works in one tile, to swipe through?',
     answer: 'Select the tile, open Contents on the right and click Add slide. Each slide holds its own work.',
-    words: 'swipe carousel slideshow multiple images album more',
+    words: 'swipe carousel slideshow multiple images album more series collection',
     showAt: [CONTENTS_TAB, ANY_TILE],
   },
   {
@@ -54,6 +54,13 @@ export const HELP_ANSWERS = [
     answer: 'What you make is saved only on this computer. Open the inscape menu, then Backup, and download the file. Restore it in the same place on the other computer.',
     words: 'save saved locally move transfer laptop lost export file device',
     showAt: ['.editor-menu-bar .workspace-brand'],
+  },
+  {
+    id: 'writing',
+    question: 'How do I write an article, and can I publish it?',
+    answer: 'Open Studio, then Writing, and click New article. Articles can’t be published yet: they stay in this browser, where only you see them.',
+    words: 'writing articles story blog essay publishing',
+    showAt: [],
   },
   {
     id: 'words',

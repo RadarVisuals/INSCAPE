@@ -30,7 +30,7 @@ const surroundTint = (ctx, color) => {
 };
 
 export default function CanvasArea({ hostRef }) {
-  const { mode, palette: paletteId } = useInterfaceTheme();
+  const { mode, colours: shownColours } = useInterfaceTheme();
   const { area, showOutside } = useCanvasArea();
   const cells = useEditorCells(), composition = cells?.store.getComposition();
   const appearance = { ...composition, ...cells?.paintedAppearance };
@@ -48,8 +48,8 @@ export default function CanvasArea({ hostRef }) {
   const node = useRef(null), shade = useRef(null), outline = useRef(null), repaint = useRef(null);
   const palette = useRef(null);
   const { getCamera, subscribeCameraPaint, scale, offset } = useSpaceCamera();
-  // Canvas pixels do not inherit CSS. Resolve the shared palette only when its
-  // preferences change; camera frames reuse these colours without style measurements.
+  // Canvas pixels do not inherit CSS. Resolve the shared palette only when it
+  // changes; camera frames reuse these colours without style measurements.
   useLayoutEffect(() => {
     const read = () => {
       if (!hostRef.current || !node.current) return;
@@ -59,7 +59,7 @@ export default function CanvasArea({ hostRef }) {
     read();
     // A switch between light and dark fades: its colours arrive a moment later.
     document.activeViewTransition?.updateCallbackDone.then(read, () => {});
-  }, [hostRef, getCamera, mode, paletteId]);
+  }, [hostRef, getCamera, mode, shownColours]);
   useEffect(() => {
     const canvas = node.current, host = hostRef.current;
     if (!canvas || !host) return;

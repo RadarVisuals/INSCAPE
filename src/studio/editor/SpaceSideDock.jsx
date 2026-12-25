@@ -41,12 +41,9 @@ function SideDockSurface({ controller }) {
   const { widths, left: leftWidth, right: rightWidth } = dockPresentation(state);
   const host = [...state.windows.values()].find(window => window.host)?.host;
   useLayoutEffect(() => {
-    if (!host) return undefined;
-    // On the page itself: the first steps stand beside the docks, outside the editor.
-    const { style } = document.documentElement;
-    style.setProperty('--space-left-dock-width', `${leftWidth}px`);
-    style.setProperty('--space-right-dock-width', `${rightWidth}px`);
-    return () => { style.removeProperty('--space-left-dock-width'); style.removeProperty('--space-right-dock-width'); };
+    host?.style.setProperty('--space-left-dock-width', `${leftWidth}px`);
+    host?.style.setProperty('--space-right-dock-width', `${rightWidth}px`);
+    return () => { host?.style.removeProperty('--space-left-dock-width'); host?.style.removeProperty('--space-right-dock-width'); };
   }, [host, leftWidth, rightWidth]);
   if (!host) return null;
   return createPortal(['left', 'right'].map(side => {

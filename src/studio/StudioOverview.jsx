@@ -11,6 +11,7 @@ import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
+import StudioRoom from './StudioRoom.jsx';
 import StudioRooms from './StudioRooms.jsx';
 import StudioStart from './StudioStart.jsx';
 import {
@@ -216,9 +217,9 @@ export default function StudioOverview({
         onWriting={onOpenWriting}
         ownerDestinations={{ Profile: onOpenProfile, Gallery: onOpenGallery, Writing: onOpenWriting, ...ownerDestinations }}
       />
-      <main className="studio-overview">
+      <StudioRooms current={room} {...rooms} />
+      <StudioRoom key={room}>
         <h1 className="studio-visually-hidden">Studio</h1>
-        <StudioRooms current={room} {...rooms} />
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
@@ -256,7 +257,7 @@ export default function StudioOverview({
             />
           )}
         </CompositionSources>
-      </main>
+      </StudioRoom>
 
       {dialog?.kind === 'new' && !small && (
         <Dialog onClose={closeDialog}>

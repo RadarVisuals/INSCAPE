@@ -6,6 +6,7 @@ import useUpAppBrowser from '../../wallet/useUpAppBrowser.js';
 import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate, { isForProfilePage } from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
+import { firstStepsSlot } from '../../profile/firstSteps/firstStepsSlot.js';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
@@ -143,6 +144,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           disabled={blocked} onClick={() => perform(back.open)}><ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span></button>}
         <span className="editor-workspace-context" title={documentName}>{!profilePage && 'Scape · '}<span className="editor-workspace-name">{documentName}</span>{profilePage && ' · Visitors see this first'}</span>
       </div>
+      <div ref={firstStepsSlot} className="first-steps-slot" />
       <EditorHeaderActions key={activeId}
         onPublish={onPublish && (() => perform(onPublish))}
         {...{ saveState, publicationState, dirty, onPreview, blocked }} />

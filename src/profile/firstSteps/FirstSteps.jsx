@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import StudioWindow from '../../studio/StudioWindow.jsx';
 import StudioOnComputer from '../../studio/StudioOnComputer.jsx';
 import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
 import { askPreview } from '../../studio/editor/previewSignal.js';
 import { hydrateWorkspace, subscribeWorkspace, workspaceSession } from '../../studio/saving/workspace/profileWorkspace.js';
 import { currentFirstStep, FIRST_STEPS, profilePageTiles } from './firstSteps.js';
+import { useFirstStepsSlot } from './firstStepsSlot.js';
 import { hideFirstSteps, lookedAtPage, useFirstStepsState } from './firstStepsState.js';
 import './firstSteps.css';
 
@@ -81,7 +84,7 @@ function FillStep({ tiles, place, onOpenPage }) {
   return (
     <Step title="Fill your tiles" count={count} action="Next: see it as a visitor" primary={false}
       onAction={tiles.filled ? seeMyPage : undefined}>
-      Click “+ Add a work” in a tile and pick one.
+      Click a “+” button in a tile and choose what it shows.
     </Step>
   );
 }
@@ -110,11 +113,13 @@ function PublishStep({ onPublish }) {
 // The way to a first page. It walks along from the Profile into Studio and
 // always shows the one thing to do next. `place` is where the maker is now:
 // in the editor on their Profile page ('page') or on a scape ('scape'), in
-// one of the rooms of Studio ('studio'), or outside it.
+// one of the rooms of Studio ('studio'), or outside it. The editor has a place
+// for the steps in its header; elsewhere they are a card in the corner.
 export default function FirstSteps({ profileAddress, place, onOpenPage, onPublish }) {
   const small = useSmallScreen();
   const tiles = useProfilePageTiles(profileAddress);
   const { looked } = useFirstStepsState();
+  const slot = useFirstStepsSlot();
   if (small) return (
     <StudioWindow as="section" title="Make your page on a computer" closeLabel="Hide this message"
       className="first-steps" data-corner onClose={hideFirstSteps}>
@@ -124,15 +129,28 @@ export default function FirstSteps({ profileAddress, place, onOpenPage, onPublis
     </StudioWindow>
   );
   const step = currentFirstStep({ tiles, looked });
+  const content = (
+    <>
+      <Progress step={step} />
+      {step === 'fill' && <FillStep tiles={tiles} place={place} onOpenPage={() => onOpenPage(Boolean(tiles))} />}
+      {step === 'look' && <LookStep place={place} onOpenPage={() => onOpenPage(true)} />}
+      {step === 'publish' && <PublishStep onPublish={onPublish} />}
+    </>
+  );
+  if (slot) return createPortal(
+    <section aria-label="Your first page" className="first-steps-bar">
+      {content}
+      <button type="button" className="first-steps-close" aria-label="Hide first steps" title="Hide first steps"
+        onClick={hideFirstSteps}><X aria-hidden="true" /></button>
+    </section>,
+    slot
+  );
+  // The editor brings its header, and the place in it, a moment later.
+  if (place === 'page' || place === 'scape') return null;
   return (
     <StudioWindow as="section" title="Your first page" closeLabel="Hide first steps"
       className="first-steps" data-corner onClose={hideFirstSteps}>
-      <div className="studio-window-body">
-        <Progress step={step} />
-        {step === 'fill' && <FillStep tiles={tiles} place={place} onOpenPage={() => onOpenPage(Boolean(tiles))} />}
-        {step === 'look' && <LookStep place={place} onOpenPage={() => onOpenPage(true)} />}
-        {step === 'publish' && <PublishStep onPublish={onPublish} />}
-      </div>
+      <div className="studio-window-body">{content}</div>
     </StudioWindow>
   );
 }
