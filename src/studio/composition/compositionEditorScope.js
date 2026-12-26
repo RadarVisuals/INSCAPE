@@ -16,6 +16,7 @@ import { readPublishedScapes, recoverPublishedScape } from '../../publication/st
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
   setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
 import { doorNeeds, withProfileCard } from './doorNeeds.js';
+import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
@@ -161,6 +162,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
       ...(presentation ? { historyPresentation: before.canvas } : {}) }))
       throw new Error('The change could not be saved. Your saved work is unchanged.');
+    keepCardLook(original, composition, profile, documentId);
     return true;
   };
   const checkTransition = () => {
@@ -284,7 +286,11 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture,
+        cellTile: (value, id, tile) => {
+          const next = setCompositionCellTile(value, id, tile);
+          const look = tile === 'profile' && cardLookFor(value, profile, documentId);
+          return look ? setCompositionCellProfileLayout(next, id, look) : next;
+        }, cellPicture: setCompositionCellPicture,
         cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref,
         cellScape: (value, id, scapeId) => {
           const scape = placeableScapes(api).find(item => item.id === scapeId);

@@ -44,6 +44,9 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
   const historyRef = useRef(history);
   const remember = useCallback(next => { historyRef.current = next; setHistory(next); }, []);
   const measuredViewport = useRef(null);
+  const measuredWindow = useRef(null);
+  // The camera that showed the whole canvas, until the maker moves it.
+  const homeShown = useRef(null);
   const captureCheck = useRef(null);
   const hasCapturedPointer = useCallback(() => captureCheck.current?.() || false, []);
   const { start: travel, stop: stopTravel, moving, beginPan, panTo: previewPan, releasePan, zoomBy, panBy, stopWheel } = useSpaceCameraMotion(camera, hostRef, entries);
@@ -85,6 +88,14 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
   const homeCamera = useCallback(() => cameraPointCamera(
     interaction.current.homeBounds, navigationViewport(), .25, 32, 1
   ), [navigationViewport]);
+  const showHome = useCallback(home => {
+    updateCamera(home);
+    homeShown.current = getCamera();
+  }, [updateCamera, getCamera]);
+  const showsHome = useCallback(() => {
+    const home = homeShown.current, now = getCamera();
+    return Boolean(home) && home.scale === now.scale && home.offset.x === now.offset.x && home.offset.y === now.offset.y;
+  }, [getCamera]);
   const beginNavigator = useCallback(() => {
     if (disabled || locked || interaction.current.isEditing() || isPanning()) return false;
     navigatorGesture.current = getCamera(); beginPan(); return true;
@@ -229,11 +240,19 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
       if (!viewport || viewport.width <= 0 || viewport.height <= 0) return;
       // The owner Editor frames each document once when its session opens.
       // Other hosts may supply Home bounds without opting into entry framing.
-      // Edits and resizes keep the user's camera and saved module coordinates.
+      // Edits and resizes keep the user's camera and saved module coordinates;
+      // only a canvas still shown whole stays whole when the window changes size.
       if (!shouldFrameOnEntry) setEntryFramed(false);
       else if (!entryFramed && !locked) {
         const home = homeCamera();
-        if (home) { updateCamera(home); setEntryFramed(true); }
+        if (home) { showHome(home); setEntryFramed(true); }
+      }
+      const windowSize = `${host.clientWidth}x${host.clientHeight}`;
+      const resized = measuredWindow.current && measuredWindow.current !== windowSize;
+      measuredWindow.current = windowSize;
+      if (resized && !locked && showsHome()) {
+        const home = homeCamera();
+        if (home) showHome(home);
       }
       const controlsHeight = controls?.offsetHeight || 32;
       if (previous?.width === viewport.width && previous?.height === viewport.height && previous?.controlsHeight === controlsHeight) return;
@@ -252,7 +271,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     if (controls) observer.observe(controls);
     if (toolbar) observer.observe(toolbar);
     return () => { active = false; observer.disconnect(); };
-  }, [chrome, hostRef, controlsRef, creationToolbarVisible, disabled, locked, readViewport, stopTravel, onControlsTopChange, shouldFrameOnEntry, entryFramed, setEntryFramed, homeCamera, updateCamera]);
+  }, [chrome, hostRef, controlsRef, creationToolbarVisible, disabled, locked, readViewport, stopTravel, onControlsTopChange, shouldFrameOnEntry, entryFramed, setEntryFramed, homeCamera, showHome, showsHome]);
 
   const zoom = useCallback((point, factor) => {
     if (disabled || locked || interaction.current.isEditing() || isPanning()) return;
@@ -280,8 +299,8 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
   }, [navigatorZoom, hostRef]);
   const navigatorHome = useCallback(() => {
     if (disabled || locked || interaction.current.isEditing() || isPanning()) return;
-    resetView(); updateCamera(homeCamera() || { scale: 1, offset: { x: 0, y: 0 } });
-  }, [disabled, locked, isPanning, resetView, updateCamera, homeCamera]);
+    resetView(); showHome(homeCamera() || { scale: 1, offset: { x: 0, y: 0 } });
+  }, [disabled, locked, isPanning, resetView, showHome, homeCamera]);
 
   useEffect(() => {
     const host = hostRef.current;

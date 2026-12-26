@@ -13,7 +13,8 @@ const FOUNDER_COLOURS = [
   { value: 'custom', label: 'Own' },
 ];
 // A founder's emblem, and what moves under their card. A slider drag is one
-// undo step.
+// undo step. It begins once more on focus: a colour field left for the slider
+// ends its own step just after the press.
 export default function FounderCardControls({ layout: chosen, store, disabled, onChange }) {
   const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...chosen };
@@ -29,6 +30,7 @@ export default function FounderCardControls({ layout: chosen, store, disabled, o
     <input type="range" aria-label={`Profile tile ${label.toLowerCase()}`} disabled={disabled}
       min={0} max={100} step={5} value={layout[key]}
       onPointerDown={() => store.beginHistoryGroup()}
+      onFocus={() => store.beginHistoryGroup()}
       onPointerUp={() => store.endHistoryGroup()}
       onBlur={() => store.endHistoryGroup()}
       onChange={event => set({ [key]: Number(event.target.value) })} /></div>;

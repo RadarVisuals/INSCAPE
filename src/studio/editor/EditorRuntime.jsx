@@ -41,7 +41,7 @@ import useTextRecovery from '../text/useTextRecovery.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import useEditorLayout from './useEditorLayout.js';
 import useEditorPanels from './useEditorPanels.js';
-import { askStudio, rememberStudioRoom } from '../studioRoom.js';
+import { askStudio, publishFromEditor, rememberStudioRoom } from '../studioRoom.js';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
@@ -223,7 +223,10 @@ export function SpaceSession({
     askStudio('unpublish-page');
     return returnToWorks();
   });
-  const publishScapes = afterSave(onPublishScapes);
+  const publishScapes = afterSave(onPublishScapes && (() => {
+    publishFromEditor(documentNavigation?.activeId);
+    onPublishScapes();
+  }));
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
       saveBeforeDeparture();

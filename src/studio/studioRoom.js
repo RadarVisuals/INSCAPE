@@ -31,6 +31,15 @@ export function askStudio(what) {
   listeners.forEach(listener => listener());
 }
 
+// The scape whose editor opened Publish, to go back there afterwards.
+let publishedFrom = null;
+export function publishFromEditor(compositionId) { publishedFrom = compositionId; }
+export function takePublishingEditor() {
+  const from = publishedFrom;
+  publishedFrom = null;
+  return from;
+}
+
 // Each room is a step in the browser's history, at the same address, so that
 // back returns to the room before it. The step keeps its room in its state.
 const roomOf = history => (ROOMS.includes(history.state?.inscapeStudioRoom) ? history.state.inscapeStudioRoom : null);

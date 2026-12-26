@@ -17,7 +17,7 @@ import StudioRooms from './StudioRooms.jsx';
 import StudioStart from './StudioStart.jsx';
 import {
   askedOfStudio, askStudio, defaultStudioRoom, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
-  shownStudioRoom, studioOverviewRoom, subscribeStudioRoom,
+  shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
@@ -87,7 +87,8 @@ export default function StudioOverview({
   // Also when this page is already open: the first steps ask for it there.
   useEffect(() => {
     if (!initialPublish) return;
-    setPublishing({ ids: null });
+    const editor = takePublishingEditor();
+    setPublishing(current => current || { ids: null, editor });
     onPublishOpened?.();
   }, [initialPublish, onPublishOpened]);
   const [notice, setNotice] = useState('');
@@ -160,6 +161,10 @@ export default function StudioOverview({
     } catch (failure) {
       setNavigationError(failure.message);
     }
+  };
+  const closePublishing = () => {
+    setPublishing(null);
+    if (publishing.editor) openEditor(publishing.editor);
   };
   const review = (kind, ids, trigger, done) => {
     setNotice('');
@@ -371,7 +376,7 @@ export default function StudioOverview({
             snapshot={studioSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
-            onClose={() => setPublishing(null)}
+            onClose={closePublishing}
           />
         </Suspense>
       )}

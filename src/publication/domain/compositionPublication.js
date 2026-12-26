@@ -1,4 +1,4 @@
-import { isCompositionCollection, createCompositionCollection, projectCompositionDraft } from '../../studio/saving/domain/compositionCollection.js';
+import { LANDING_ID, isCompositionCollection, createCompositionCollection, projectCompositionDraft } from '../../studio/saving/domain/compositionCollection.js';
 import { buildCompositionDocument } from './profileDocumentBuilder.js';
 import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
@@ -68,7 +68,7 @@ export function compositionPublicationChanges(candidates, previous) {
   const published = previous ? publishedCompositions(previous) : [];
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
-    return { id: entry.id, name: entry.name, error, first: !before, emptyPages: emptyPages(entry.content, candidates),
+    return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, emptyPages: emptyPages(entry.content, candidates),
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }
