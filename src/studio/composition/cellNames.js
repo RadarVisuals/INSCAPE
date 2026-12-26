@@ -30,6 +30,7 @@ export function deletionName(ids, cells, names) {
   const inside = [...new Set(chosen.flatMap(cell => cell.members))];
   const [name, its] = ids.length > 1 ? [`${ids.length} ${chosen.length === ids.length ? 'cells' : 'layers'}`, 'their']
     : [chosen.length ? `cell “${names.get(ids[0])}”` : names.get(ids[0]) || 'this layer', 'its'];
+  if (ids.length === 1 && chosen[0]?.content) return `tile “${names.get(ids[0])}” (its scape stays)`;
   if (!inside.length) return name;
   return `${name} and ${inside.every(id => id.startsWith('image:')) ? `${its} ${inside.length === 1 ? 'work' : `${inside.length} works`}` : 'everything inside'}`;
 }

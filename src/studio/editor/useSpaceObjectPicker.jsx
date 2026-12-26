@@ -5,6 +5,7 @@ import { nextSpaceObject, spaceObjectsAtPoint } from './spaceObjectPicking.js';
 import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { stripAt } from '../composition/CompositionStrips.jsx';
 
 const controls = 'input,textarea,select,[contenteditable="true"],button:not([data-space-selectable]),a,[role="separator"],[data-space-toolbar],[data-space-selection-tools],[data-studio-panel],[role="menu"],[data-immersive]';
 
@@ -65,6 +66,9 @@ export default function useSpaceObjectPicker({ hostRef, view, disabled, locked, 
       if (keyboard && !view.toolSources.get(target)?.current.actions) return;
       event.preventDefault(); event.stopPropagation();
       view.setSelection([target]);
+      // Like a click, this picks the strip under the pointer.
+      const strip = !keyboard && stripAt(anchor.x, anchor.y);
+      if (strip) current.current.cells?.setStripPicks(picks => ({ ...picks, [target]: strip }));
       const trigger = document.activeElement, entry = view.entries.get(target);
       // Selecting an object can move its header into viewport controls and
       // replace the focused DOM node. Resolve that header within this host;

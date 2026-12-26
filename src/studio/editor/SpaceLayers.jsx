@@ -92,7 +92,8 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const folderId = groupOwners.get(ids[0])?.id;
     setExpanded(current => [...new Set([...current, ...parents, ...[cellId, folderId].filter(Boolean)])]);
     if (!floating) onOpen();
-    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating, workId });
+    const takesWorks = !workId && ids.some(item => cellsById.get(item)?.members.length);
+    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating, workId, takesWorks });
     setError('');
   };
   const pendingName = ids => deletionName(ids, cells, new Map(records.map(item => [item.id, item.name])));
@@ -153,8 +154,10 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   useEffect(() => { if (!open || hidden) { setPending(null); setGrouping(false); } }, [open, hidden]);
   useLayoutEffect(() => {
     if (!pending) return;
-    // Enter deletes, Escape cancels.
-    const frame = requestAnimationFrame(() => document.querySelector('[aria-label="Confirm layer deletion"]')?.focus());
+    // Enter deletes and Escape cancels, but Enter never takes a cell with works
+    // in it: a second Delete and Enter would then remove the rest of a series.
+    const button = pending.takesWorks ? 'Cancel layer deletion' : 'Confirm layer deletion';
+    const frame = requestAnimationFrame(() => document.querySelector(`[aria-label="${button}"]`)?.focus());
     return () => cancelAnimationFrame(frame);
   }, [pending]);
   useEffect(() => {
