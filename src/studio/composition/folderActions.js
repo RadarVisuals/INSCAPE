@@ -55,8 +55,7 @@ export function createFolderActions({ root, profile, ready, bringHere, changed }
     rename(cellId, name) {
       const { id } = tile(ready(), cellId);
       bringHere(id);
-      const { introduction, name: current } = root.readComposition(id);
-      if (name !== current) saved(root.updateSpaceDetails(id, { name, introduction }));
+      if (name !== root.readComposition(id).name) saved(root.renameSpaceFromOpen(id, name, 'Rename the folder'));
     },
   });
 }

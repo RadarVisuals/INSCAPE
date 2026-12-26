@@ -148,7 +148,10 @@ export function EditorCellsProvider({ store, selection, children }) {
   const leaveCell = useCallback((select = true, ownerId = null) => {
     store?.setEditingCell?.(null);
     const cellId = editingCellId || ownerId;
-    if (select && cellId) selectArtwork(cellId);
+    if (!select || !cellId) return;
+    selectArtwork(cellId);
+    // The button that was pressed can be gone now; the keys keep working.
+    contentActions.current?.focusCanvas();
   }, [store, selectArtwork, editingCellId]);
   // The scape's own settings show in the Inspector when nothing is selected.
   const openSettings = useCallback(() => {

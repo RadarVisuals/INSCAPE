@@ -26,8 +26,9 @@ import {
 /** @typedef {import('../../types/studio.js').RecordState} RecordState */
 /** @typedef {{path: (string | number)[], before: unknown, after: unknown}} HistoryChange */
 /** `elsewhere`: what the same step changed on another scape. `created`: the scape it made, as it was then.
+ * `renamed`: the scape it gave another name.
  * @typedef {{changes: HistoryChange[], label: string, elsewhere?: {id: string, changes: HistoryChange[]},
- * created?: CompositionCollection['compositions'][number]}} HistoryEntry */
+ * created?: CompositionCollection['compositions'][number], renamed?: {id: string, before: string, after: string}}} HistoryEntry */
 /** @typedef {{undo: HistoryEntry[], redo: HistoryEntry[], acceptedRaw?: string | null}} History */
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{id: string, name: string, draft: import('../../types/studio.js').WorkflowDraft, introduction: string,
@@ -297,6 +298,16 @@ export function createStudioDraftStore({
       const open = changedScape(other.collection, compositionId(), changeOpen);
       if (!persistCollection(open.collection, { checkEdits: true })) return false;
       open.remember(label, { elsewhere: { id, changes: other.changes() } });
+      return true;
+    },
+    // Gives another scape a new name, as a step of the open one.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {string} name @param {string} label */
+    renameSpaceFromOpen(id, name, label) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(), before = storedScape(id).name;
+      const open = changedScape(renamedIn(collection, id, name), compositionId(), draft => draft);
+      if (!persistCollection(open.collection, { checkEdits: true })) return false;
+      open.remember(label, { renamed: { id, before, after: name } });
       return true;
     },
     // The maker's profile details belong to the profile, shared by every scape
@@ -616,11 +627,14 @@ export function createStudioDraftStore({
   }
   /** @param {string} id */
   const storedScape = id => /** @type {CompositionCollection} */ (currentRecord).compositions.find(item => item.id === id);
+  /** @param {CompositionCollection} collection @param {string} id @param {string} name @returns {CompositionCollection} */
+  const renamedIn = (collection, id, name) => ({ ...collection, compositions: collection.compositions.map(item => item.id === id ? { ...item, name } : item) });
   // What a step did beside the open scape, taken back or done again. Null when
   // that other scape has changed since.
   /** @param {HistoryEntry} entry @param {'undo' | 'redo'} direction @returns {CompositionCollection | null} */
-  function travelElsewhere({ elsewhere, created }, direction) {
+  function travelElsewhere({ elsewhere, created, renamed }, direction) {
     const collection = withCurrentLayout();
+    if (renamed) return renamedIn(collection, renamed.id, direction === 'undo' ? renamed.before : renamed.after);
     if (elsewhere) {
       const draft = storedScape(elsewhere.id) && applyDraftChanges(projectCompositionDraft(collection, elsewhere.id), elsewhere.changes, direction);
       return draft ? replaceCompositionDraft(collection, elsewhere.id, draft) : null;
@@ -757,7 +771,7 @@ export function createStudioDraftStore({
     const acceptHistory = () => {
       h[direction].pop(); h[other].push(made ? { ...entry, created: { ...made, content: /** @type {typeof made} */ (entry.created).content } } : entry);
     };
-    if (!entry.elsewhere && !entry.created) return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, acceptHistory);
+    if (!entry.elsewhere && !entry.created && !entry.renamed) return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, acceptHistory);
     const collection = travelElsewhere(entry, direction);
     if (collection) return persistCollection(replaceCompositionDraft(collection, compositionId(), next), { acceptHistory });
     // Steps from before that change no longer fit together.

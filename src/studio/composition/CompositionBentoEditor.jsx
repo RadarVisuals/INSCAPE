@@ -604,6 +604,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   };
   useEffect(() => context.registerContentActions({
     addText, addImage: cellId => openImage(cellId), pickCardPicture, goInto: folder => goInto(folder),
+    focusCanvas: () => hostRef.current?.focus({ preventScroll: true }),
   }));
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
@@ -816,7 +817,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             else { context.enterCellAt(cell.id, { x: event.clientX, y: event.clientY }); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
-            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }
+            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); hostRef.current?.focus({ preventScroll: true }); }
             if (event.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
               event.preventDefault(); event.stopPropagation();
               const r = compositionModuleWindow(composition, cell.id), reach = settings.gap + 1;

@@ -39,18 +39,24 @@ test('a new folder is on its tile at once, while the Profile page stays open', (
   assert.equal(page.getHistory().undo, 'Add a folder');
 });
 
-test('undo takes a new folder away and redo brings it back, but never one that was worked on', () => {
+test('undo takes a new name back, then the new folder; redo brings both back, but never over a folder that was worked on', () => {
   const { root, page, cellId, id, names } = fixture();
   page.folders.rename(cellId, 'Tides');
+  assert.equal(page.getHistory().undo, 'Rename the folder');
+  assert.ok(page.undo());
+  assert.equal(root.readComposition(id).name, 'Folder 1');
   assert.ok(page.undo());
   assert.equal(root.readComposition(id), null);
   assert.ok(cellIsFree(page.getCells().find(cell => cell.id === cellId)));
   assert.ok(page.redo());
+  assert.equal(root.readComposition(id).name, 'Folder 1');
+  assert.ok(page.redo());
   assert.equal(root.readComposition(id).name, 'Tides');
   assert.deepEqual(names(), ['one', 'two', 'three']);
   root.updateSpaceContent(id, draft => ({ ...draft, bentoColor: '#112233' }), 'Color');
-  assert.ok(page.undo());
-  assert.equal(root.readComposition(id).name, 'Tides');
+  assert.ok(page.undo() && page.undo());
+  assert.equal(root.readComposition(id).name, 'Folder 1');
+  assert.ok(cellIsFree(page.getCells().find(cell => cell.id === cellId)));
 });
 
 test('works go in, out and to another place, each as one step to undo on the page', () => {
