@@ -20,6 +20,29 @@ export function subscribeStudioRoom(listener) {
   return () => listeners.delete(listener);
 }
 
+// Each room is a step in the browser's history, at the same address, so that
+// back returns to the room before it. The step keeps its room in its state.
+const roomOf = history => (ROOMS.includes(history.state?.inscapeStudioRoom) ? history.state.inscapeStudioRoom : null);
+
+// The room that shows now, however it was opened.
+export function markStudioRoom(room, history = globalThis.history) {
+  if (roomOf(history) !== room) history.replaceState({ ...history.state, inscapeStudioRoom: room }, '');
+}
+export function openStudioRoom(room, history = globalThis.history, storage = browserStorage()) {
+  if (roomOf(history) === room) return;
+  // What was open over the room before does not come along (windowHistory.js).
+  history.pushState({ ...history.state, inscapeWindow: 0, inscapeStudioRoom: room }, '');
+  rememberStudioRoom(room, storage);
+}
+export function followStudioRoomHistory(host, storage = browserStorage()) {
+  overviewRoom = roomOf(host.history);
+  host.addEventListener('popstate', () => {
+    const room = roomOf(host.history);
+    if (room && room !== overviewRoom) rememberStudioRoom(room, storage);
+  });
+}
+if (typeof window !== 'undefined') followStudioRoomHistory(window);
+
 // The room of an earlier visit in this browser.
 export function lastVisitedRoom(storage = browserStorage()) {
   try {

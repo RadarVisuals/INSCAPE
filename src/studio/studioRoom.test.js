@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
+  defaultStudioRoom, followStudioRoomHistory, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
+  studioOverviewRoom, subscribeStudioRoom,
 } from './studioRoom.js';
 
 const memoryStorage = () => {
@@ -51,4 +52,48 @@ test('an open Studio page follows a room chosen from the menu', () => {
   stop();
   rememberStudioRoom('start', memoryStorage());
   assert.deepEqual(seen, ['profile', 'scapes']);
+});
+
+// A browser that came to Studio from the Library.
+function browser() {
+  const entries = [{ inscapeIndex: 1 }, { inscapeIndex: 2 }];
+  let at = 1, listener;
+  const history = {
+    get state() { return entries[at]; },
+    pushState(state) { entries.length = ++at; entries.push(state); },
+    replaceState(state) { entries[at] = state; },
+  };
+  const storage = memoryStorage();
+  followStudioRoomHistory({ history, addEventListener: (type, action) => { listener = action; } }, storage);
+  markStudioRoom('start', history);
+  return { history, open: room => openStudioRoom(room, history, storage), go(offset) { at += offset; listener(); } };
+}
+
+test('back goes through the rooms before it leaves Studio', () => {
+  const { history, open, go } = browser();
+  open('profile'); open('scapes');
+  go(-1);
+  assert.equal(studioOverviewRoom(), 'profile');
+  go(-1);
+  assert.equal(studioOverviewRoom(), 'start');
+  go(1);
+  assert.equal(studioOverviewRoom(), 'profile');
+  go(-2);
+  assert.deepEqual(history.state, { inscapeIndex: 1 });
+});
+
+test('Start, Scapes, Start and back shows Scapes', () => {
+  const { open, go } = browser();
+  open('scapes'); open('start'); go(-1);
+  assert.equal(studioOverviewRoom(), 'scapes');
+});
+
+test('the room that shows is not another step, and an open window does not come along', () => {
+  const { history, open } = browser();
+  const before = history.state;
+  open('start');
+  assert.equal(history.state, before);
+  history.pushState({ ...before, inscapeWindow: 1 });
+  open('profile');
+  assert.deepEqual(history.state, { inscapeIndex: 2, inscapeWindow: 0, inscapeStudioRoom: 'profile' });
 });
