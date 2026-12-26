@@ -9,6 +9,7 @@
 .new-page:hover { background: color-mix(in srgb, var(--library-browser-ink) 8%, transparent); }
 .new-page-form { display: grid; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 18%, transparent); border-radius: 10px;
   color: var(--library-browser-muted); font-size: 12px; line-height: 1.35; }
+.library-choice-panel > .new-page-form { margin: 8px; font-family: var(--font-interface); }
 .new-page-form label { display: grid; gap: 4px; }
 .new-page-form input { box-sizing: border-box; width: 100%; min-height: 32px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--library-browser-ink) 24%, transparent); border-radius: 6px;
   background: transparent; color: var(--library-browser-ink); font: inherit; font-size: 13px; }

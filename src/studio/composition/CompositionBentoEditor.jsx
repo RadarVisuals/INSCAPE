@@ -42,6 +42,7 @@ import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.js';
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
+import { librarySourceLabel } from '../../library/librarySourceLabel.js';
 import { starterCellRole } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -519,11 +520,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
-  // The work for this cell is chosen in the docked Library.
+  // The work for this cell is chosen in the docked Library. For a door that is
+  // a scape, or the first work of a new page, which then only needs its name.
   const openImage = (cellId, { scapes = false, door = false } = {}) => perform(() => {
     flush();
     view.setSelection([cellId]);
-    const request = { label: door ? 'Choose one of your scapes as the page behind this tile' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
+    const request = { label: door ? 'Choose a scape as this page, or a work to start a new one' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
       const open = () => !request.cancelled && store.isCurrent() && store.hasWriteAccess()
         && store.getComposition().cells.some(cell => cell.id === cellId && !cell.content);
       return {
@@ -531,6 +533,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         async placeAsset(input, dimensions) {
           const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
           if (!open()) return false;
+          if (door) return nameNewPage(request, artwork);
           const r = compositionModuleWindow(store.getComposition(), cellId);
           if (!r) return false;
           addImageModule(store, view.profileAddress, { cellId, artwork,
@@ -547,6 +550,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     } };
     choices.begin(request);
   });
+  const nameNewPage = (request, artwork) => {
+    const current = choices.getSnapshot();
+    if (!current?.door || current.cellId !== request.cellId) return false;
+    const name = librarySourceLabel(artwork.asset);
+    choices.begin({ ...request, artwork, label: name ? `New page with “${name}”` : 'New page with this work' });
+    return true;
+  };
   const pickCardPicture = kind => perform(() => {
     flush();
     choices.begin(cardPictureChoice(kind, { store, choices, onError: setError }));

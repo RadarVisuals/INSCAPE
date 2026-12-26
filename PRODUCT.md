@@ -130,7 +130,7 @@ assets from your library:
   the scape opens full screen; publishing the page publishes the scapes on it.
   "Add a page" in an empty cell of the Profile page makes the tile a door instead: one of
   your scapes, or a new one, becomes a page of its own. Your profile card takes an empty cell there, or a new
-  column once you agree; it never replaces a work. You choose which work the door shows
+  column once you agree; it never replaces a work. A work picked there starts a new page with that work. You choose which work the door shows
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile

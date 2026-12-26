@@ -89,22 +89,26 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   };
   const [placing, setPlacing] = useState(false);
   useEffect(() => { onPlacingChange?.(placing); return () => onPlacingChange?.(false); }, [placing, onPlacingChange]);
+  const reading = useRef(null);
+  const readDimensions = async asset => { try { return await resolveDimensions(asset); } catch { return null; } };
   const place = async (asset) => {
     if (authoringLocked || libraryClosed) return false;
     // Capture the destination before resolving image dimensions.
-    const target = placementTargetRef?.current?.captureTarget();
-    if (!target) return false;
+    const receiver = placementTargetRef?.current, target = receiver?.captureTarget();
+    // A choice takes one work, also when it is clicked twice while it is read.
+    if (!target || reading.current === receiver) return false;
+    if (target.waits) reading.current = receiver;
     const here = () => mounted.current && currentPlacementContext.current === placementContext;
     preload(asset);
-    let dimensions;
-    try { dimensions = await resolveDimensions(asset); } catch { return false; }
-    if (!dimensions || !target.waits && !here()) return false;
     try {
+      const dimensions = await readDimensions(asset);
+      if (!dimensions || !target.waits && !here()) return false;
       const accepted = await target.placeAsset(asset, dimensions);
       if (accepted) data.onPicked?.(asset);
       else if (here()) setDropFeedback('Artwork could not be placed here.');
       return accepted || false;
     } catch (error) { if (here()) setDropFeedback(error.message); return false; }
+    finally { if (reading.current === receiver) reading.current = null; }
   };
   // Activating a work on the profile adds it to the Library, unless the host
   // receives picks: then it is placed, like any work in the Library.

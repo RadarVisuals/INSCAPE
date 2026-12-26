@@ -111,7 +111,7 @@ export default function ScapeShelf() {
   };
 
   return <>
-    {door && <NewPage cellId={choice.cellId} names={scapes.map(scape => scape.name)} />}
+    {door && !choice.artwork && <NewPage cellId={choice.cellId} />}
     {message && <p className="library-browser-notice" data-error role="status">{message}</p>}
     {door && asking && <DoorColumnQuestion className="library-browser-notice" name={asking.scape.name} loses={asking.loses}
       onAdd={() => place(asking.scape, asking.cellId, true)} onCancel={() => setAsking(null)} />}

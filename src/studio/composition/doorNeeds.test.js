@@ -10,6 +10,7 @@ import { cellIsFree, compositionModuleWindow } from './compositionEditorDocument
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { doorNeeds } from './doorNeeds.js';
 import { withWaitingPage } from './scapeTiles.js';
+import { addFirstWork } from './firstWork.js';
 import { compositionPublicationCandidates, compositionPublicationChanges } from '../../publication/domain/compositionPublication.js';
 
 const profile = '0x' + '6'.repeat(40);
@@ -162,4 +163,14 @@ test('a new page that cannot be saved leaves no scape and no tile behind', () =>
     change: (page, made) => withWaitingPage(page, cellId, { profileAddress: profile, compositionId: made }) } }), false);
   assert.deepEqual(root.getBackupSnapshot(), before);
   assert.equal(root.getCompositionId(), LANDING_ID);
+});
+
+test('a page made with a work already chosen shows that work on its tile', () => {
+  const { root } = fixture(1);
+  const cellId = edit(root, LANDING_ID, freeCell);
+  const id = root.createComposition('Tides', { start: 'series-page', placeOn: { id: LANDING_ID, label: 'Add a page',
+    change: (page, made) => withWaitingPage(page, cellId, { profileAddress: profile, compositionId: made }) } });
+  const work = edit(root, id, scope => addFirstWork(scope, artwork));
+  assert.deepEqual(root.readComposition(id).draft.cells.find(cell => cell.strips).members, [work]);
+  assert.deepEqual(pageDoors(root.readComposition(LANDING_ID).draft, [root.readComposition(id)]).map(door => [door.name, door.work.id]), [['Tides', work]]);
 });

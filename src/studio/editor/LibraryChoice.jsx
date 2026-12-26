@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createLibraryChoice } from './libraryChoice.js';
 import { useSideDock } from './SpaceSideDock.jsx';
+import { NewPageForm } from './NewPage.jsx';
 
 const LibraryChoice = createContext(null);
 const none = () => null, unchanging = () => () => {};
@@ -40,10 +41,14 @@ export function LibraryChoiceProvider({ docks, children }) {
   return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
 }
 
-// Says above the Library what a click on a work does now.
+// Says above the Library what a click on a work does now. A work chosen for a
+// new page (`artwork`) waits here for the name of that page.
 export function LibraryChoiceLine() {
   const store = useLibraryChoice(), choice = useCurrentChoice(store);
-  return choice && <header className="library-choice" role="status">
-    <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
-  </header>;
+  return choice && <div className="library-choice-panel">
+    <header className="library-choice" role="status">
+      <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
+    </header>
+    {choice.artwork && <NewPageForm cellId={choice.cellId} artwork={choice.artwork} />}
+  </div>;
 }

@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, 
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
 import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { withWaitingPage } from '../composition/scapeTiles.js';
+import { addFirstWork } from '../composition/firstWork.js';
 import { CreatePage } from './NewPage.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
@@ -93,20 +94,24 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     localNavigation.current = id;
     onEditorDocumentChange?.(id);
   };
+  // Returns the editor scope of the scape that is open now.
   const activateCanvas = useCallback(id => {
     if (composition?.isCurrent() && composition.getCompositionId() === id) {
-      setOpeningError(null); return;
+      setOpeningError(null); return composition;
     }
     if (composition?.isCurrent()) composition.checkTransition();
     // Switch first: failed persistence must leave the originating scope usable.
     if (!openStudioSpace(store, id, props.publishedResolution)) throw compositionSaveError(store);
     composition?.release();
-    setComposition(openEditor(id));
+    const opened = openEditor(id);
+    setComposition(opened);
     setOpeningError(null);
+    return opened;
   }, [openEditor, props.publishedResolution, composition, store]);
   const selectDocument = id => {
-    activateCanvas(id);
+    const scope = activateCanvas(id);
     updateEditorRoute(id);
+    return scope;
   };
   const prepareDocumentChange = () => {
     if (activation !== store.getActivation() || composition && !composition.isCurrent())
@@ -121,15 +126,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     prepareDocumentChange();
     const id = store.createComposition(title, { start, placeOn });
     if (!id) throw compositionSaveError(store);
-    selectDocument(id);
-    return id;
+    return selectDocument(id);
   };
   // A new scape as a page behind a cell of the Profile page. It opens at once, to
-  // put works on it; the way back is then to the Profile page.
+  // put works on it, with the first one if the maker chose it already; the way
+  // back is then to the Profile page.
   const [newPage, setNewPage] = useState(null);
-  const createPage = (cellId, name) => {
-    setNewPage(createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
-      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) }));
+  const createPage = (cellId, name, artwork) => {
+    const page = createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
+      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) });
+    setNewPage(page.getCompositionId());
+    if (artwork) addFirstWork(page, artwork);
   };
   const openProfilePage = () => {
     prepareDocumentChange();
