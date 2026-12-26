@@ -52,7 +52,7 @@ export const ScapePicture = () => (
 // A written page and a pen.
 export const ArticlePicture = () => (
   <Drawing>
-    <g transform="translate(-7.9 -12.9) scale(1.103)">
+    <g transform="translate(-13 -12.9) scale(1.103)">
       <path d="M34 28h96l28 28v162a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V32a4 4 0 0 1 4-4zM130 28v24a4 4 0 0 0 4 4h24" />
       <path d="M52 66h36M52 96h84M52 114h84M52 132h84M52 150h56" />
       <path d="M187 110V62c0-20 6-34 12-34s12 14 12 34v48zM211 54c7 0 10 5 10 13v34" />
