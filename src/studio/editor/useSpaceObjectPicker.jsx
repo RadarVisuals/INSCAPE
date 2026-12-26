@@ -113,10 +113,11 @@ export default function useSpaceObjectPicker({ hostRef, view, disabled, locked, 
       if (!latest.enabled || latest.isBusy?.() || latest.historyBlocked || source?.disabled
         || latest.view.store.getGeneration() !== menu.generation) throw new Error('The artwork changed. Reopen its menu and try again.');
       if (blocked) return;
+      // The same question as the Delete key: a cell takes its works along.
+      if (id === 'delete') { close(); latest.view.deleteSelectionRef.current?.(); return; }
       if (id === 'duplicate') { if (source.duplicate.disabled) return; source.duplicate.run(); }
-      else if (id === 'delete' || order.some(([direction]) => direction === id)) {
-        editArtworkLayers(view.store, view.profileAddress, { type: id === 'delete' ? 'delete' : 'order', ids: [menu.target], direction: id }, menu.generation, view.getPresentation());
-        if (id === 'delete') view.clearSelection();
+      else if (order.some(([direction]) => direction === id)) {
+        editArtworkLayers(view.store, view.profileAddress, { type: 'order', ids: [menu.target], direction: id }, menu.generation, view.getPresentation());
       } else {
         const group = source.items?.find(item => item.children?.some(child => child.id === id));
         const action = group?.children?.find(item => item.id === id) || source.items?.find(item => item.id === id);

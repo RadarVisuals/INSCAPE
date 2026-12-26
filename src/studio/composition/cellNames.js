@@ -23,6 +23,17 @@ function contentName(draft, cell, names, scapes) {
   return first && (rest.length ? `${first} +${rest.length}` : first);
 }
 
+// What goes when these layers are deleted, for the question the maker answers.
+// A cell takes everything in it along, so the question says that too.
+export function deletionName(ids, cells, names) {
+  const chosen = cells.filter(cell => ids.includes(cell.id));
+  const inside = [...new Set(chosen.flatMap(cell => cell.members))];
+  const [name, its] = ids.length > 1 ? [`${ids.length} ${chosen.length === ids.length ? 'cells' : 'layers'}`, 'their']
+    : [chosen.length ? `cell “${names.get(ids[0])}”` : names.get(ids[0]) || 'this layer', 'its'];
+  if (!inside.length) return name;
+  return `${name} and ${inside.every(id => id.startsWith('image:')) ? `${its} ${inside.length === 1 ? 'work' : `${inside.length} works`}` : 'everything inside'}`;
+}
+
 // The title a work got when it was placed; nothing is loaded for it.
 const workName = image => image.artwork && librarySourceLabel(image.artwork.asset);
 

@@ -14,7 +14,7 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
-import { namedRecords } from '../composition/cellNames.js';
+import { deletionName, namedRecords } from '../composition/cellNames.js';
 import { pointedWork } from '../composition/nftDetails.js';
 import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
@@ -95,12 +95,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating, workId });
     setError('');
   };
-  const pendingName = ids => {
-    if (ids.length > 1) return `${ids.length} layers`;
-    const name = byId.get(ids[0])?.name || 'this layer';
-    const cell = cellsById.get(ids[0]);
-    return cell ? `cell “${name}”${cell.members.length ? ' and everything in it' : ''}` : name;
-  };
+  const pendingName = ids => deletionName(ids, cells, new Map(records.map(item => [item.id, item.name])));
   const confirmDelete = (ids = pending.ids) => {
     if (!run({ type: 'delete', ids }, pending.generation)) return;
     const focus = pending.floating ? hostRef.current : root.current;
@@ -345,7 +340,7 @@ function FloatingDeleteConfirm({ name, work, onCancel, onConfirm, onConfirmWork 
       event.stopPropagation();
       onCancel();
     }}>
-    <span>{work ? `Delete “${work}”, or its cell and everything in it?` : `Delete ${name}?`}</span>
+    <span>{work ? `Delete “${work}”, or the whole cell and everything in it?` : `Delete ${name}?`}</span>
     <button type="button" aria-label="Cancel layer deletion" onClick={onCancel}>Cancel</button>
     {work ? <>
       <button type="button" onClick={onConfirm}>The whole cell</button>
