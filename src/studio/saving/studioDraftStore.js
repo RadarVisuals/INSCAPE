@@ -8,7 +8,7 @@ import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { validCameraPoints } from './domain/cameraPoints.js';
-import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
+import { withAbout, withAvatar, withBrand, withTags } from '../../profile/identity/domain/identityEdits.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
@@ -286,49 +286,19 @@ export function createStudioDraftStore({
       changed.remember(label);
       return true;
     },
-    // The maker's profile details (name, role, marks, other names and places)
-    // belong to the profile, shared by every scape like the rest of its identity.
-    updateProfileBrand(input) {
-      const brand = cleanBrand(input);
+    // The maker's profile details belong to the profile, shared by every scape
+    // (identityEdits.js). The editor changes them as part of its scape.
+    updateIdentity(change) {
       const collection = withCurrentLayout();
       const id = collection.activeId || collection.compositions[0]?.id;
       if (!id) return false;
       const draft = projectCompositionDraft(collection, id);
       return persistCollection(replaceCompositionDraft(collection, id,
-        { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
+        { ...draft, identityPresentation: change(draft.identityPresentation) }), { checkEdits: true });
     },
-    // The maker's own text and tags for Inscape. Left empty, the Universal
-    // Profile's are shown; that profile itself is unchanged.
-    updateProfileWords({ about, tags }) {
-      const customText = String(about ?? '').replace(/\s+/gu, ' ').trim();
-      const additional = [...new Set(tags.map(tag => tag.replace(/\s+/gu, ' ').trim()).filter(Boolean))];
-      if (customText.length > 480) throw new Error('Keep the text to 480 characters.');
-      if (additional.length > 16) throw new Error('Keep it to 16 tags.');
-      if (additional.some(tag => tag.length > 48)) throw new Error('Keep each tag to 48 characters.');
-      const collection = withCurrentLayout();
-      const id = collection.activeId || collection.compositions[0]?.id;
-      if (!id) return false;
-      const draft = projectCompositionDraft(collection, id);
-      return persistCollection(replaceCompositionDraft(collection, id, { ...draft, identityPresentation: {
-        ...draft.identityPresentation,
-        bio: customText ? { mode: 'inscape', customText } : { mode: 'official', customText: '' },
-        tags: { includeOfficial: !additional.length, additional },
-      } }), { checkEdits: true });
-    },
-    // The profile picture visitors see in Inscape: a Library image, or null for
-    // the Universal Profile's own picture. The Universal Profile is unchanged.
-    updateProfileAvatar(choice) {
-      const collection = withCurrentLayout();
-      const id = collection.activeId || collection.compositions[0]?.id;
-      if (!id) return false;
-      const draft = projectCompositionDraft(collection, id);
-      const { shape } = draft.identityPresentation.avatar;
-      const avatar = choice
-        ? { mode: 'inscape', stableAssetId: choice.stableAssetId, shape, selectedMedia: choice.media }
-        : { mode: 'official', stableAssetId: null, shape };
-      return persistCollection(replaceCompositionDraft(collection, id,
-        { ...draft, identityPresentation: { ...draft.identityPresentation, avatar } }), { checkEdits: true });
-    },
+    updateProfileBrand: input => api.updateIdentity(identity => withBrand(identity, input)),
+    updateProfileWords: ({ about, tags }) => api.updateIdentity(identity => withTags(withAbout(identity, about), tags)),
+    updateProfileAvatar: choice => api.updateIdentity(identity => withAvatar(identity, choice)),
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {
       const collection = withCurrentLayout();

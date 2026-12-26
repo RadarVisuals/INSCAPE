@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { slideOf, slideIndex, slideCount, swipeOffsets, showingPageHolds } from './cellSlides.js';
 import LayerThumbnail from '../editor/LayerThumbnail.jsx';
-import { Lock, LockOpen, Eye, EyeOff, Image, Type, Link2, CornerDownRight, Grid2X2, SlidersHorizontal } from 'lucide-react';
+import { Lock, LockOpen, Eye, EyeOff, Image, Type, Link2, CornerDownRight, Grid2X2, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useEditorCells, editorCellStructureActions } from './EditorCellsContext.jsx';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
@@ -11,7 +11,8 @@ import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
 import CellNumber from './CellNumber.jsx';
 import CompositionCellReadingControls from './CompositionCellReadingControls.jsx';
-import ProfileTileControls, { ProfilePictureControls } from './ProfileTileControls.jsx';
+import { ProfilePictureControls } from './ProfileTileControls.jsx';
+import { CardBack, CardFront, CardLook } from './ProfileCardPanel.jsx';
 import { detailsSources } from './nftDetails.js';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
@@ -20,7 +21,6 @@ import { isProfilePage } from './profilePage.js';
 import { canHaveDoor, doorWork } from '../../profile/doors.js';
 import TileShowsChoice from './TileShowsChoice.jsx';
 import MakeDoor from './MakeDoor.jsx';
-import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
   const context = useEditorCells(), view = useSpaceView(), tabsId = useId();
@@ -79,9 +79,16 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
           : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
+  const saveIdentity = change => {
+    if (blocked) return;
+    try { context.store.editIdentity(change); setError(''); }
+    catch (failure) { setError(failure.message); }
+  };
+  const card = { cell, context, store: context.store, address: view.profileAddress, disabled: blocked, save: saveIdentity,
+    onLayout: change => run('cellProfileLayout', [cell.id, change]) };
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
-    <div className="space-inspector-row" title="One cell can show each part of your profile; set it in Studio, Profile page"><span>Shows</span>
+    <div className="space-inspector-row" title="One cell can show each part of your profile"><span>Shows</span>
       <select aria-label="Profile tile in this cell" value={cell.tile || (scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails() : event.target.value === 'scape' ? showScape()
           : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
@@ -91,7 +98,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <option value="strips">Works as strips</option>
         <option value="details">Work details</option>
         <option value="picture">Profile picture</option>
-        <option value="profile">Profile text</option>
+        <option value="profile">Your card</option>
         <option value="elsewhere">Elsewhere</option>
       </select></div>
     {scape && <div className="space-inspector-row" title="Visitors click the cell to open this scape"><span>Scape</span>
@@ -115,9 +122,14 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       the small info mark on it lays its details over the strips.</p>}
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
-    {cell.tile === 'profile' && section('Profile text', <ProfileTileControls cell={cell} store={context.store} disabled={blocked}
-      founder={Boolean(inscapeDesignation(view.profileAddress))}
-      onChange={change => run('cellProfileLayout', [cell.id, change])} />, 'Profile text', true)}
+    {cell.tile === 'profile' && <>
+      {section('Front', <CardFront {...card} />, 'Front', true)}
+      {section('Look', <CardLook {...card} />, 'Look', true)}
+      {section('Back', <CardBack {...card} />, 'Back')}
+      <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
+        title="Your name and picture stay at the top left. You can put the card back in any empty cell."
+        onClick={() => run('cellTile', [cell.id, null])}><Trash2 />Remove card from page</button>
+    </>}
     {colour}
     <div className="space-inspector-row"><span>Radius</span><CellNumber label="Cell corner radius (px)" prefix="" value={cell.radius || 0} max={160} disabled={blocked} onChange={value => run('cellRadius', [cell.id, value])} /></div>
     {section('More', <>

@@ -312,6 +312,11 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
     },
+    // The maker's own details (identityEdits.js), as one step of this scape's history.
+    editIdentity(change) {
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return mutate(value => ({ ...value, identityPresentation: change(value.identityPresentation) }), 'Edit card');
+    },
     // Makes a cell of the Profile page a door to a scape, on which the profile
     // card then has a place. `addColumn`: the maker agreed to a new column there.
     placeDoor(cellId, scapeId, expectedGeneration, presentation, { addColumn = false } = {}) {

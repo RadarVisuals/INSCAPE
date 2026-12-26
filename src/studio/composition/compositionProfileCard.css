@@ -54,7 +54,7 @@
 .composition-profile-card .visitor-copy > * { flex: none; }
 .composition-profile-card .visitor-copy > header { margin-top: auto; }
 .composition-profile-card .visitor-words { max-width: 520px; padding-top: var(--apart); }
-.composition-profile-card .visitor-words:empty { display: none; }
+.composition-profile-card .visitor-words:not(:has(> :not([hidden]))) { display: none; }
 .composition-profile-card[data-form='columns'] .visitor-copy {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -63,12 +63,15 @@
 }
 .composition-profile-card[data-form='columns'] .visitor-words { padding-top: 0; }
 /* With nothing beside it, the name has the whole width. */
-.composition-profile-card[data-form='columns']:is([data-fit~='7'], :has(.visitor-words:empty)) .visitor-copy { grid-template-columns: 1fr; }
+.composition-profile-card[data-form='columns']:is([data-fit~='7'], :not(:has(.visitor-words > :not([hidden])))) .visitor-copy { grid-template-columns: 1fr; }
 .composition-profile-card .visitor-copy :is(h2, p) { margin: 0; }
 .composition-profile-card h2 {
   font-family: var(--card-heading-font, inherit);
   font-size: calc(var(--name) * var(--name-fit, 1)); line-height: 1.06; letter-spacing: -.03em; font-weight: 400;
   text-wrap: balance;
+  /* The letters reach below their line. Without room for that, a card with
+     only a name would seem too full to show anything more. */
+  padding-bottom: .09em;
   /* A name breaks between its words, never inside one: the tile sets it
      smaller until its longest word fits (profileTileFit.js), and only a
      word too long even then may break. */
@@ -77,7 +80,7 @@
 .composition-profile-card[data-name-break] h2 { overflow-wrap: anywhere; }
 /* The tile's own ink, not the visitor page's theme colour for the role. */
 .composition-profile-card .visitor-role {
-  padding-top: 5px; font-size: var(--text); line-height: 1.4; font-weight: 400; color: var(--soft);
+  padding-top: calc(5px - var(--name) * .09); font-size: var(--text); line-height: 1.4; font-weight: 400; color: var(--soft);
 }
 /* The maker's marks: a logo above the name, a wordmark in its place. */
 .composition-profile-card .visitor-name { display: grid; gap: 12px; }
@@ -129,7 +132,9 @@
 .composition-profile-card .visitor-contacts svg { flex: none; width: 1em; height: 1em; }
 /* The maker's own arrangement (set per tile in the editor). */
 .composition-profile-card[data-hide-role] .visitor-role,
-.composition-profile-card[data-hide-title] .visitor-title { display: none; }
+.composition-profile-card[data-hide-title] .visitor-title,
+.composition-profile-card[data-hide-about] .visitor-statement,
+.composition-profile-card[data-hide-tags] .visitor-tags { display: none; }
 /* Elsewhere: the maker's other places as a list of pictures and names. */
 .composition-profile-card .visitor-elsewhere { height: 100%; padding: 6cqmin; overflow: hidden; }
 .composition-profile-card .visitor-elsewhere h2 { margin: 0 0 4cqmin; font-size: clamp(12px, 5cqmin, 28px); }
@@ -172,6 +177,26 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* In the editor the maker types on the card itself. The text being typed
+   always shows whole, also what visitors do not see for want of room; the
+   card then scrolls. While the card measures itself it is as visitors see it. */
+.composition-profile-card [data-card-invite] { opacity: .45; }
+.composition-profile-card .visitor-copy [data-card-invite][hidden] { display: none; }
+.composition-profile-card .card-typing-copy { visibility: hidden; }
+.composition-profile-card .card-typing textarea {
+  position: absolute; inset: 0 -4px 0 0; width: calc(100% + 4px); height: 100%; padding: 0; border: 0; outline: 0; overflow: hidden; resize: none;
+  background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: inherit; overflow-wrap: inherit; caret-color: var(--ink);
+}
+.composition-profile-card .card-typing textarea::placeholder { color: inherit; opacity: .45; }
+.composition-profile-card .visitor-copy [data-card-active] { text-wrap: wrap; outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: 6px; border-radius: 1px; }
+.composition-profile-card .visitor-copy [data-card-active], .composition-profile-card .visitor-copy [data-card-active] :is(p, li) { position: relative; }
+.composition-profile-card:not([data-measuring]) .visitor-copy:has([data-card-active]) { overflow: auto; scrollbar-width: none; }
+.composition-profile-card[data-form='columns']:not([data-measuring]) .visitor-copy:has([data-card-active]) { align-items: safe end; }
+.composition-profile-card:not([data-measuring]) .visitor-words:has([data-card-active]),
+.composition-profile-card:not([data-measuring]) .visitor-copy .visitor-words [data-card-active],
+.composition-profile-card:not([data-measuring]) .visitor-copy .visitor-role[data-card-active],
+.composition-profile-card:not([data-measuring]) .visitor-copy [data-card-active] :is(p, li) { display: block; }
+.composition-profile-card:not([data-measuring]) .visitor-copy .visitor-statement[data-card-active] p { overflow: visible; }
 /* The picture tile is the portrait alone: it fills the cell, or sits in it as a circle. */
 .composition-profile-card[data-tile='picture'] { display: grid; place-items: center; }
 .composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; aspect-ratio: auto; }

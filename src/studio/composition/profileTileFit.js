@@ -42,6 +42,16 @@ function fitName(tile) {
   if (over() > 1.01) tile.dataset.nameBreak = '';
 }
 
+// In the editor the empty texts of a selected card show as faint lines. They
+// never take room from what visitors see: each shows only where it still fits.
+function showInvites(tile, copy, invites) {
+  for (const invite of invites) {
+    invite.hidden = false;
+    if (overflows(copy)) invite.hidden = true;
+  }
+  fitName(tile);
+}
+
 // Keeps the tile's data-form and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
@@ -58,7 +68,13 @@ export function useProfileFit(ref, model, settings) {
         fitName(tile);
         return !overflows(copy);
       };
+      // Measured as visitors see it, without what only the maker sees.
+      const invites = [...copy.querySelectorAll('[data-card-invite]')];
+      invites.forEach(invite => { invite.hidden = true; });
+      tile.dataset.measuring = '';
       fits(chooseProfileFit(fits));
+      delete tile.dataset.measuring;
+      if (invites.length) showInvites(tile, copy, invites);
     };
     fit();
     const resize = new ResizeObserver(fit);

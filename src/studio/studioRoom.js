@@ -1,5 +1,7 @@
 // Start, Scapes and the Profile page live on the Studio overview. It opens on
 // the room chosen last, also when the choice was made from the Library or Writing.
+// Only a phone shows the Profile page as a room: on a computer it opens in the
+// editor at once, from Start.
 const STORAGE_KEY = 'inscape.studioRoom';
 const ROOMS = ['start', 'scapes', 'profile'];
 let overviewRoom = null;
@@ -18,6 +20,15 @@ export function rememberStudioRoom(room, storage = browserStorage()) {
 export function subscribeStudioRoom(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+// What another page asks of the overview, answered once it can: open the
+// Profile page in the editor ('edit-page') or take it offline ('unpublish-page').
+let asked = null;
+export const askedOfStudio = () => asked;
+export function askStudio(what) {
+  asked = what;
+  listeners.forEach(listener => listener());
 }
 
 // Each room is a step in the browser's history, at the same address, so that
@@ -58,9 +69,12 @@ export function defaultStudioRoom(chosen, profilePagePublished, lastVisited = nu
   return profilePagePublished === false ? 'start' : lastVisited || 'start';
 }
 
+export const shownStudioRoom = (room, small) => (!small && room === 'profile' ? 'start' : room);
+
 // From the Library, Writing or a menu, open the Studio overview on one of its rooms.
 export const overviewRoomOpeners = openStudio => {
   if (!openStudio) return openStudio;
   const opener = room => () => { rememberStudioRoom(room); openStudio(); };
-  return { onStart: opener('start'), onScapes: opener('scapes'), onProfile: opener('profile') };
+  const openPage = () => { askStudio('edit-page'); opener('profile')(); };
+  return { onStart: opener('start'), onScapes: opener('scapes'), onProfile: openPage };
 };

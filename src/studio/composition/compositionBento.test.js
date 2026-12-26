@@ -899,11 +899,18 @@ test('a tile link accepts https and mailto, and an empty link removes it', async
   assert.equal('href' in setCompositionCellHref(linked, id, '').cells[0], false);
 });
 
+const placeCard = scope => {
+  const free = scope.getCells().findLast(cell => !cell.members.length && !cell.tile);
+  scope.editBento('cellTile', [free.id, 'profile'], scope.getGeneration());
+};
+
 test('each ready-made start builds a closed, publishable page in the colours it had, and one Undo returns', async () => {
   const { COMPOSITION_STARTERS } = await import('./compositionStarters.js');
   const { compositionBentoDividers } = await import('./compositionBento.js');
   for (const starter of COMPOSITION_STARTERS) {
-    const { scope } = fixture(4, 7), before = structuredClone(scope.getComposition());
+    const { scope } = fixture(4, 7);
+    if (starter.place === 'profile') placeCard(scope);
+    const before = structuredClone(scope.getComposition());
     scope.applyStarter(starter.id, scope.getGeneration());
     const value = scope.getComposition();
     bounded(value);
@@ -958,6 +965,7 @@ test('a template moves every work into a work cell, never onto the profile card'
   scope.applyStarter('work-and-close-ups', scope.getGeneration());
   check();
   works.push(loose(), loose(), loose());
+  placeCard(scope);
   scope.applyStarter('wide-cover', scope.getGeneration());
   const value = check(), main = value.cells[0];
   assert.equal(slideCount(main), 4, 'works without a free cell become extra pages');
@@ -991,6 +999,16 @@ test('a link, its words and a scape keep a tile of their own through every templ
     assert.ok(validCompositionArtwork(next), id);
   }
   assert.equal(value.cells.length, 7, 'the page itself is left alone');
+});
+
+test('a template leaves a card the maker took off the Profile page away', () => {
+  const { scope } = fixture(4, 7);
+  scope.applyStarter('contents', scope.getGeneration());
+  const { cells, shapes } = scope.getComposition();
+  assert.ok(cells.every(cell => cell.tile !== 'profile'));
+  assert.ok(shapes.every(shape => shape.name !== 'Profile card'), 'its place is one for a work');
+  assert.ok(validCompositionArtwork(scope.getComposition()));
+  scope.release();
 });
 
 test('the profile card keeps its design through a template', async () => {
