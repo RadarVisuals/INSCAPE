@@ -123,9 +123,12 @@ export function EditorCellsProvider({ store, selection, children }) {
     store.setEditingCell(target);
     selectLayers(ids);
   }, [store, selectLayers]);
+  // The contents of a folder are its own bento.
   const enterCell = useCallback(id => {
-    if (store?.setEditingCell?.(id)) setSelection([]);
-  }, [store, setSelection]);
+    const folder = folderAt(id);
+    if (folder) contentActions.current?.goInto(folder);
+    else if (store?.setEditingCell?.(id)) setSelection([]);
+  }, [store, setSelection, folderAt]);
   // A double-click goes into the cell and picks the work it points at. A text
   // reads the point once its editor is there, to put the caret under it.
   const caretPoint = useRef(null);

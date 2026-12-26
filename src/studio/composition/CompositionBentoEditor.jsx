@@ -589,11 +589,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     flush(); store.folders.remove(folder.cellId, work.id);
     tellFolder(`“${librarySourceLabel(work.artwork.asset) || 'This work'}” is out of the folder. It stays in your Library.`);
   });
-  const renameFolder = (cellId, name) => attempt(() => {
-    const { id } = context.folderAt(cellId);
-    if (store.listCompositions().some(item => item.id !== id && item.name === name)) throw new Error(`“${name}” is the name of another folder or scape. Choose another one.`);
-    store.folders.rename(cellId, name);
-  });
+  const renameFolder = (cellId, name) => perform(() => store.folders.rename(cellId, name));
   const pickCardPicture = kind => perform(() => {
     flush();
     choices.begin(cardPictureChoice(kind, { store, choices, onError: setError }));
@@ -607,7 +603,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     return role === 'link' ? setLinking(cellId) : addText(cellId);
   };
   useEffect(() => context.registerContentActions({
-    addText, addImage: cellId => openImage(cellId), pickCardPicture,
+    addText, addImage: cellId => openImage(cellId), pickCardPicture, goInto: folder => goInto(folder),
   }));
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
@@ -820,7 +816,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             else { context.enterCellAt(cell.id, { x: event.clientX, y: event.clientY }); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
-            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); if (cell.scapeWork) goInto(context.folderAt(cell.id)); else context.enterCell(cell.id); }
+            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }
             if (event.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
               event.preventDefault(); event.stopPropagation();
               const r = compositionModuleWindow(composition, cell.id), reach = settings.gap + 1;
