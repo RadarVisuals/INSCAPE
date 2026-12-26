@@ -9,8 +9,8 @@ const flat = colour => `linear-gradient(${colour}, ${colour})`;
 const FRAME_LINE = ink(35);
 
 // The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so the frame follows the height of the
-// content while the shapes keep their size. The stem stops 34px above the
+// long drawings cut off where they end, so should LUKSO's content ever outgrow the
+// frame, it grows along while the shapes keep their size. The stem stops 34px above the
 // baseline; the dot and the foot of the i are in the drawing of the word.
 const FRAME = `
   [data-testid='modal'] { background: var(--interface-environment); }
@@ -36,6 +36,7 @@ const FRAME = `
     --panel: color-mix(in srgb, color-mix(in srgb, var(--interface-ink) 2.5%, var(--interface-environment)) 84%, transparent);
     position: relative;
     box-sizing: border-box;
+    width: min(440px, 100%);
     min-height: 582px;
     padding: 132px 0 64px;
     border-radius: 0 !important;
@@ -73,7 +74,8 @@ const FRAME = `
 `;
 
 const CONTENT = `
-  @media (min-width: 640px) { lukso-modal > div.p-6 { box-sizing: border-box; width: 440px; padding-inline: 58px; } }
+  lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; }
+  @media (min-width: 640px) { lukso-modal > div.p-6 { padding-inline: 58px; } }
 `;
 
 // Words at the foot instead of an X, so a phone and a keyboard keep a way out.
@@ -85,14 +87,35 @@ const HEADER = `
   modal-header > button > lukso-icon { display: none; }
   modal-header > [slot='right']::after { content: 'Close'; }
   modal-header > [slot='left']::after { content: 'Back'; }
+  /* Close stays where it was when Back joins it. */
+  modal-header > [slot='left'] { position: absolute; right: calc(50% + 36px); }
 `;
 
+// The cube, in the greys of the drawing, and the buttons say enough; the title
+// is still read out.
+const START = `
+  modal-header + div { padding-top: 32px; }
+  modal-header + div > img { margin-bottom: 44px; filter: grayscale(1) brightness(1.15); }
+  modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+`;
+
+// The frame never changes size, so the code's text stands beside the drawing
+// and the code itself is just small enough for the room under it.
 const QR_CODE = `
-  modal-header + div { padding-top: 12px; }
-  @media (max-height: 719px) { lukso-qr-code { zoom: .75; } }
+  modal-header + div { padding-top: 36px; }
+  modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
+  modal-header + div > h2 { top: 44px; }
+  modal-header + div > .mb-4:not(h2) { top: 78px; font-size: 14px; line-height: 20px; }
+  lukso-qr-code { zoom: .9; filter: grayscale(1); }
   @media (max-width: 639px) {
-    modal-header + div { padding-top: 32px; }
-    lukso-qr-code { zoom: .9; }
+    modal-header + div { padding-top: 56px; }
+    modal-header + div > h2 { top: 28px; }
+    modal-header + div > .mb-4:not(h2) { top: 60px; }
+    lukso-qr-code { zoom: .8; }
+  }
+  @media (max-width: 359px) {
+    modal-header + div > .mb-4:not(h2) { display: none; }
+    lukso-qr-code { zoom: .7; }
   }
 `;
 
@@ -113,7 +136,7 @@ const BUTTON = `
 const SHEETS = {
   'lukso-modal': FRAME,
   'connect-modal': CONTENT,
-  'connection-view': HEADER,
+  'connection-view': HEADER + START,
   'qr-code-view': HEADER + QR_CODE,
   'up-modal-button': BUTTON,
 };
