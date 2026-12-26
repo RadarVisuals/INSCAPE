@@ -10,12 +10,15 @@ import { validateStudioDraft } from '../saving/domain/studioDraft.js';
 import { validateCompositionDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { captureCanvasLayout } from '../editor/canvasLayoutCapture.js';
+import { publishedRichText } from '../../publication/domain/publishedMedia.js';
 const profile = `0x${'1'.repeat(40)}`;
 function fixture() {
   const entries = new Map(); let fail = false;
   const storage = { getItem: k => entries.get(k) ?? null, setItem: (k, v) => { if (fail) throw Error('full'); entries.set(k, v); } };
   return { store: createStudioDraftStore({ profileAddress: profile, storage }), storage, entries, fail: () => { fail = true; } };
 }
+// A publication leaves out settings the editor writes as null.
+const asPublished = article => ({ ...article, content: publishedRichText(article.content) });
 const build = draft => buildCompositionDocument({ profileAddress: profile, studioDraft: draft, assetRecords: [] });
 
 test('Text creation visibility is explicit and never changes previously private writing', () => {
@@ -43,7 +46,7 @@ test('editor link defaults save, publish and restore while legacy links remain u
     const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const published = build(draft); assert.equal(validateCompositionDocument(published).valid, true);
-    assert.deepEqual(reconcileStudioDraftFromProfileDocument(published, draft).texts[0].article, article);
+    assert.deepEqual(reconcileStudioDraftFromProfileDocument(published, draft).texts[0].article, asPublished(article));
     for (const title of ['Unsupported title', 42, {}]) {
       const invalid = structuredClone(article); invalid.content.content[0].content[0].marks[0].attrs.title = title;
       assert.throws(() => assertArticle(invalid));
@@ -89,8 +92,8 @@ test('line spacing preserves legacy defaults and survives save, undo, publicatio
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
-  assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
+  assert.deepEqual(doc.texts[0].article, asPublished(article));
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, asPublished(article));
   for (const value of [0, .99, 3.01, '1.5', '24px', {}, NaN, Infinity]) {
     const broken = structuredClone(article); broken.appearance.lineHeight = value;
     assert.throws(() => assertArticle(broken));
@@ -121,8 +124,8 @@ test('title and paragraph spacing preserve old data and survive save, undo, publ
   const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
   assert.deepEqual(draft.texts[0].article, article);
   const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
-  assert.deepEqual(doc.texts[0].article, article);
-  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
+  assert.deepEqual(doc.texts[0].article, asPublished(article));
+  assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, asPublished(article));
   for (const value of [-1, 513, '12px', '12', {}, NaN, Infinity]) {
     for (const name of ['spaceBefore', 'spaceAfter']) {
       const broken = structuredClone(article); broken.content.content[0].attrs[name] = value;
@@ -259,8 +262,8 @@ test('title alignment, title colour and inline colours survive save, publication
     const draft = createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft();
     assert.deepEqual(draft.texts[0].article, article);
     const doc = build(draft); assert.equal(validateCompositionDocument(doc).valid, true);
-    assert.deepEqual(doc.texts[0].article, article);
-    assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, article);
+    assert.deepEqual(doc.texts[0].article, asPublished(article));
+    assert.deepEqual(reconcileStudioDraftFromProfileDocument(doc, draft).texts[0].article, asPublished(article));
   }
   for (const titleAlignment of [null, 'justify', 1, {}]) assert.throws(() => assertArticle({ ...old, appearance: { ...old.appearance, titleAlignment } }));
   for (const removed of [{ columns: 2 }, { writingDirection: 'stacked' }, { transform: { quarterTurns: 1, mirrorX: false, mirrorY: false } }]) {

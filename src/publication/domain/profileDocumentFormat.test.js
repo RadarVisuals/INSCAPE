@@ -133,7 +133,7 @@ test('a file written by a newer Inscape opens without the fields this version do
   assert.deepEqual(parseProfileDocumentJson(JSON.stringify(file)), document);
 });
 
-test('a file is accepted only when every field Inscape knows reads back exactly', () => {
+test('a file with missing or unknown parts is refused', () => {
   const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
   const variants = [
     value => { value.version = 11; },
@@ -166,4 +166,52 @@ test('a small file cannot unfold into a large one while it is read', () => {
   const target = many.compositions.find(item => item.id === 'composition:main');
   target.layers.push(...Array.from({ length: 1000 }, (_, index) => ({ ...structuredClone(image), id: 'image:copy' + index })));
   assert.throws(() => decodeProfileDocument(many), /describes its works too many times/);
+});
+
+const GATEWAY = 'https://api.universalprofile.cloud';
+const CID = 'QmT7n8oS9GpYeWjfDCPzLVtm21wNA2LtHchupWRYzRct7E';
+
+// A publication as older versions wrote it: gateway links, "undefined" types,
+// empty text settings and rounding noise.
+function olderFile() {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  const [first, second] = main.layers.filter(layer => layer.type === 'image');
+  first.asset.media.url = `${GATEWAY}/image/${CID}/art%20work.webp`;
+  second.asset.media.url = `${GATEWAY}/ipfs/${CID}/detail.webp`;
+  first.frame.x = 9.9999999999979536;
+  file.assets[0].attributes = [{ key: 'Form', value: 'Humanoid', type: 'undefined' }];
+  file.identityPresentation.brand.logo = { url: `${GATEWAY}/image/${CID}/logo.webp`, width: 10, height: 10 };
+  file.identityPresentation.brand.elsewhere = [{ name: 'Shop', url: 'https://shop.example', image: { url: `${GATEWAY}/ipfs/${CID}`, width: 10, height: 10 } }];
+  file.profile.cachedIdentity.avatarUrl = `${GATEWAY}/image/${CID}`;
+  main.layers.find(layer => layer.type === 'text').body = { type: 'doc', content: [{ type: 'paragraph', attrs: { lineHeight: null, spaceAfter: 4 },
+    content: [{ type: 'text', text: 'Hi', marks: [{ type: 'textStyle', attrs: { color: null, fontSize: 20 } }] }] }] };
+  return file;
+}
+
+test('pictures are published by their ipfs:// address and load through the gateway in the app', () => {
+  const document = parseProfileDocumentJson(JSON.stringify(olderFile()));
+  const image = document.compositions.find(item => item.id === 'composition:main').content.imageModules[0];
+  assert.equal(image.artwork.asset.media.url, `${GATEWAY}/ipfs/${CID}/art%20work.webp`);
+  assert.equal(document.profile.cachedIdentity.avatarUrl, `${GATEWAY}/ipfs/${CID}`);
+
+  const text = canonicalSerializeProfileDocument(document);
+  assert.doesNotMatch(text, /api\.universalprofile\.cloud/u);
+  const file = JSON.parse(text);
+  const images = file.compositions.find(item => item.id === 'composition:main').layers.filter(layer => layer.type === 'image');
+  assert.deepEqual(images.map(layer => layer.asset.media.url), [`ipfs://${CID}/art%20work.webp`, `ipfs://${CID}/detail.webp`]);
+  assert.equal(file.identityPresentation.brand.logo.url, `ipfs://${CID}/logo.webp`);
+  assert.equal(file.identityPresentation.brand.elsewhere[0].image.url, `ipfs://${CID}`);
+  assert.equal(file.identityPresentation.brand.elsewhere[0].url, 'https://shop.example', 'a link stays a link');
+  assert.equal(file.profile.cachedIdentity.avatarUrl, `ipfs://${CID}`);
+  assert.deepEqual(parseProfileDocumentJson(text), document);
+});
+
+test('a published file holds no leftovers from the editor or the indexer', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(parseProfileDocumentJson(JSON.stringify(olderFile()))));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  assert.deepEqual(file.assets[0].attributes, [{ key: 'Form', value: 'Humanoid', type: null }]);
+  assert.equal(main.layers.find(layer => layer.type === 'image').frame.x, 10);
+  assert.deepEqual(main.layers.find(layer => layer.type === 'text').body.content[0], { type: 'paragraph', attrs: { spaceAfter: 4 },
+    content: [{ type: 'text', text: 'Hi', marks: [{ type: 'textStyle', attrs: { fontSize: 20 } }] }] });
 });

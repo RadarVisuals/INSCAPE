@@ -3,7 +3,7 @@ export const INSCAPE_PROFILE_DOCUMENT_TYPE = 'inscape.profile';
 export const INSCAPE_PROFILE_DOCUMENT_VERSION = 1;
 
 // Update the service capability whenever the canonical upload format changes incompatibly.
-export const PROFILE_PUBLICATION_FORMAT = 'inscape.profile-2';
+export const PROFILE_PUBLICATION_FORMAT = 'inscape.profile-3';
 
 export const PROFILE_DOCUMENT_PUBLICATION_VERSIONS = Object.freeze([
   INSCAPE_PROFILE_DOCUMENT_VERSION,

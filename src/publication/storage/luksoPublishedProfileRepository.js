@@ -8,13 +8,7 @@ import { INSCAPE_PROFILE_DOCUMENT_KEY } from '../domain/inscapeProfileDocumentKe
 
 let profileDocumentCodecPromise;
 function loadProfileDocumentCodec() {
-  profileDocumentCodecPromise ||= Promise.all([
-    import('../domain/profileDocumentValidation.js'),
-    import('../domain/profileDocumentSerialization.js'),
-  ]).then(([{ parseProfileDocumentJson }, { isCanonicalProfileDocumentBytes }]) => ({
-    isCanonicalProfileDocumentBytes,
-    parseProfileDocumentJson,
-  }));
+  profileDocumentCodecPromise ||= import('../domain/profileDocumentValidation.js');
   return profileDocumentCodecPromise;
 }
 
@@ -223,11 +217,8 @@ export function createLuksoPublishedProfileRepository({ rpcUrl = LUKSO_RPC_URL, 
     }
     try {
       const raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      const { isCanonicalProfileDocumentBytes, parseProfileDocumentJson } = await loadProfileDocumentCodec();
+      const { parseProfileDocumentJson } = await loadProfileDocumentCodec();
       const document = parseProfileDocumentJson(raw);
-      if (!isCanonicalProfileDocumentBytes(document, bytes)) {
-        invalid('NON_CANONICAL_DOCUMENT', 'Published profile bytes are not the canonical serialization');
-      }
       if (normalizeProfileAddress(document.profile.address) !== requestedAddress) invalid('PROFILE_MISMATCH', 'Published profile address does not match its authority');
       return { status: PUBLISHED_PROFILE_STATUS.RESOLVED, address: requestedAddress, document, pointer };
     } catch (error) {

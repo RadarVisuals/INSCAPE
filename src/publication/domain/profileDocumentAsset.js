@@ -22,6 +22,9 @@ function cleanText(value, maximum, { nullable = false } = {}) {
   return value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, maximum);
 }
 
+// The LUKSO indexer writes a missing type as the word "undefined".
+const attributeType = value => value === 'undefined' ? null : cleanText(value, 40, { nullable: true });
+
 function buildCompactContentReference(value, identity) {
   if (!record(value) || value.protocol !== 'erc725y' || value.scope !== 'tokenId'
     || value.dataKey !== LSP4_METADATA_KEY || !identity.tokenId
@@ -77,7 +80,7 @@ export function buildProfileDocumentAsset(asset, expectedStableAssetId, { compac
   const attributes = (Array.isArray(asset.attributes) ? asset.attributes : []).map((attribute) => ({
     key: cleanText(attribute?.key, 80),
     value: cleanText(String(attribute?.value ?? ''), 400),
-    type: cleanText(attribute?.type || attribute?.attributeType, 40, { nullable: true }),
+    type: attributeType(attribute?.type || attribute?.attributeType),
   })).filter(({ key }) => key).slice(0, 128);
   return {
     stableAssetId: identity.stableAssetId,

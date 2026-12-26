@@ -57,47 +57,28 @@ test('resolver rejects every hash-valid v1-v10 shape without migration', async (
   }
 });
 
-test('resolver rejects hash-valid formatted and reordered documents as noncanonical', async () => {
+test('a publication opens however its JSON was written, as long as the hash on LUKSO matches', async () => {
   const document = buildProfileDocument({
     assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
-    profileIdentity: { name: 'Canonical v9' },
+    profileIdentity: { name: 'Another Inscape version' },
     studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
   });
   const file = JSON.parse(canonicalSerializeProfileDocument(document));
   const { assets, ...rest } = file;
-  for (const text of [JSON.stringify(file, null, 2), JSON.stringify({ ...rest, assets })]) {
+  const newer = structuredClone(file);
+  newer.compositions[0].writtenByNewerVersion = true;
+  for (const text of [JSON.stringify(file, null, 2), JSON.stringify({ ...rest, assets }), JSON.stringify(newer)]) {
     assert.notEqual(text, canonicalSerializeProfileDocument(document));
     const bytes = new TextEncoder().encode(text);
-    const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
-    const repository = createLuksoPublishedProfileRepository({
-      dataReader: async () => pointer,
+    const resolveWithHash = hash => createLuksoPublishedProfileRepository({
+      dataReader: async () => encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: hash }, `ipfs://${CID}`),
       fetchImpl: async () => stream(bytes),
       ipfsGateway: 'https://gateway.test/ipfs/',
-    });
-    const result = await repository.resolve(PROFILE);
-    assert.equal(result.status, PUBLISHED_PROFILE_STATUS.INVALID);
-    assert.equal(result.errorCode, 'NON_CANONICAL_DOCUMENT');
+    }).resolve(PROFILE);
+    const result = await resolveWithHash(keccak256(bytes));
+    assert.equal(result.status, PUBLISHED_PROFILE_STATUS.RESOLVED);
+    assert.deepEqual(result.document, document);
+    const altered = await resolveWithHash(keccak256(new Uint8Array([1])));
+    assert.equal(altered.errorCode, 'HASH_MISMATCH');
   }
-});
-
-test('resolver rejects hash-valid UTF-8 BOM-prefixed canonical JSON bytes', async () => {
-  const document = buildProfileDocument({
-    assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
-    profileIdentity: { name: 'Canonical v9' },
-    studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
-  });
-  const canonicalBytes = new TextEncoder().encode(canonicalSerializeProfileDocument(document));
-  const bytes = new Uint8Array(canonicalBytes.byteLength + 3);
-  bytes.set([0xef, 0xbb, 0xbf]);
-  bytes.set(canonicalBytes, 3);
-  const pointer = encodeDataSourceWithHash({ method: 'keccak256(utf8)', data: keccak256(bytes) }, `ipfs://${CID}`);
-  const repository = createLuksoPublishedProfileRepository({
-    dataReader: async () => pointer,
-    fetchImpl: async () => stream(bytes),
-    ipfsGateway: 'https://gateway.test/ipfs/',
-  });
-
-  const result = await repository.resolve(PROFILE);
-  assert.equal(result.status, PUBLISHED_PROFILE_STATUS.INVALID);
-  assert.equal(result.errorCode, 'NON_CANONICAL_DOCUMENT');
 });

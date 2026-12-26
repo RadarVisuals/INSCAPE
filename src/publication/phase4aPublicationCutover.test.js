@@ -27,8 +27,6 @@ test('active upload, CID, resolver, and Visitor boundaries accept only the curre
   assert.match(uploadFunction, /parseProfileDocumentJson\(documentText\)/);
   assert.match(uploadFunction, /isCanonicalProfileDocumentBytes\(document, new TextEncoder\(\)\.encode\(documentText\)\)/);
   assert.match(resolver, /import\('\.\.\/domain\/profileDocumentValidation\.js'\)/);
-  assert.match(resolver, /isCanonicalProfileDocumentBytes\(document, bytes\)/);
-  assert.match(resolver, /NON_CANONICAL_DOCUMENT/);
   assert.doesNotMatch(resolver, /documentParser/);
   assert.match(activeVisitor, /ProfileDocumentPreview/);
   assert.doesNotMatch(activeVisitor, /VisitorWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);

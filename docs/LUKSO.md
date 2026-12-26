@@ -110,8 +110,10 @@ listing per article, however long the article is.
 
 Inscape works internally with a different shape (the way the editor stores
 its data). `src/publication/domain/profileDocumentFormat.js` translates in
-both directions. A file is only accepted if it is exactly what Inscape itself
-writes. Other types or versions are not read: publish again from Studio.
+both directions. Pictures on IPFS are published by their `ipfs://` address;
+inside the app they are gateway URLs. The hash on LUKSO proves that a file is
+unaltered, so a reader does not ask for exact bytes; only the upload function
+does. Other types or versions are not read: publish again from Studio.
 
 ## Linked profiles (`LinkedProfiles[]`)
 

@@ -18,7 +18,7 @@ import {
   PROFILE_DOCUMENT_NETWORK,
 } from './constants.js';
 import { isValidPublishedAssetUrl } from './publishedAssetUrl.js';
-import { assertCanonicalProfileFile, decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
+import { decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
 import { validArticleListings } from '../../writing/domain/articleFile.js';
 import { validateProfileDocumentAsset } from './profileDocumentAsset.js';
 import { isValidIdentityCard } from '../../profile/identity/domain/identityCard.js';
@@ -198,12 +198,9 @@ export function parseProfileDocumentJson(raw) {
   try { file = JSON.parse(raw); } catch {
     throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_json', message: 'Malformed JSON' }]);
   }
-  // Read the file into Inscape's working form, check that, and accept the file
-  // only if it is exactly what Inscape writes for that content.
+  // Read the file into Inscape's working form and check that.
   try {
-    const document = assertValidProfileDocument(decodeProfileDocument(file), { rawSize: size });
-    assertCanonicalProfileFile(file, document);
-    return document;
+    return assertValidProfileDocument(decodeProfileDocument(file), { rawSize: size });
   } catch (error) {
     if (error instanceof ProfileDocumentFormatError) throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_format', message: error.message }]);
     throw error;

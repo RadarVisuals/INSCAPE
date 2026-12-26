@@ -4,6 +4,7 @@ import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../../publication/domain/constants.js';
 import { isValidCid } from '../../publication/domain/cidValidation.js';
 import { canonicalize } from '../../publication/domain/canonicalize.js';
+import { publishedMediaUrl, publishedRichText } from '../../publication/domain/publishedMedia.js';
 import { isValidPublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { ARTICLE_ID, firstArtwork, INTRODUCTION_MAX_LENGTH, isDate, MAX_ARTICLES, validArticleEntries } from './writingCollection.js';
 
@@ -30,14 +31,6 @@ function cidOf(bytes) {
   return bits ? cid + BASE32[(buffer << (5 - bits)) & 31] : cid;
 }
 
-// The editor writes a setting that is not used as null, or leaves it out.
-function withoutUnusedSettings(node) {
-  const { attrs, content, marks, ...rest } = node;
-  const used = attrs && Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== null));
-  return { ...rest, ...(used && Object.keys(used).length && { attrs: used }),
-    ...(content && { content: content.map(withoutUnusedSettings) }), ...(marks && { marks: marks.map(withoutUnusedSettings) }) };
-}
-
 // Entries are replaced, never changed, so each file is made and hashed once.
 const files = new WeakMap();
 
@@ -49,7 +42,7 @@ export function articleFile(entry) {
 
 function writeFile({ id, introduction, article }) {
   const text = JSON.stringify(canonicalize({ type: ARTICLE_FILE_TYPE, version: ARTICLE_FILE_VERSION, id,
-    title: article.title, introduction, font: article.font, body: withoutUnusedSettings(article.content) }));
+    title: article.title, introduction, font: article.font, body: publishedRichText(article.content) }));
   const bytes = new TextEncoder().encode(text);
   return { text, hash: keccak256(bytes), url: 'ipfs://' + cidOf(bytes) };
 }
@@ -83,7 +76,7 @@ export function articleListing(entry) {
   const { hash, url } = articleFile(entry);
   const file = { url, verification: { method: HASH_METHOD, data: hash } };
   // A picture stored whole on the blockchain is too large to list twice.
-  return { ...summary, ...(validCover(cover) && { cover }), file };
+  return { ...summary, ...(validCover(cover) && { cover: publishedMediaUrl(cover) }), file };
 }
 
 const string = (value, maximum) => typeof value === 'string' && value.length <= maximum;
