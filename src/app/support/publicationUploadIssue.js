@@ -37,6 +37,7 @@ const messages = {
   UPLOAD_UNREACHABLE: 'The publication service did not answer. This also happens after too many attempts: wait three minutes and try again.',
   UPLOAD_UNAVAILABLE: 'The publication service is unavailable.',
   UPLOAD_CHALLENGE_FAILED: 'The upload service did not answer as expected. Try again later.',
+  UPLOAD_ARTICLE_UNREADABLE: 'Your article is uploaded, but cannot be read yet. Wait a moment and check again.',
   UPLOAD_AUTHORIZATION_FAILED: 'The wallet could not authorize the upload.',
   IPFS_UPLOAD_FAILED: 'The presentation could not be uploaded to IPFS.',
 };
@@ -44,15 +45,15 @@ const messages = {
 export const isPublicationUploadCode = code => typeof code === 'string' && Object.hasOwn(messages, code);
 
 export function publicationUploadIssue(error, stage) {
-  const authorizing = stage === 'AUTHORIZING', uploading = stage === 'UPLOADING';
+  const authorizing = stage === 'AUTHORIZING', uploading = stage === 'UPLOADING', checking = stage === 'VERIFYING_CID';
   const code = isPublicationUploadCode(error?.code) ? error.code
     : authorizing ? 'UPLOAD_AUTHORIZATION_FAILED' : uploading ? 'IPFS_UPLOAD_FAILED' : 'UPLOAD_CHALLENGE_FAILED';
   const phase = code === 'UPLOAD_ORIGIN_INVALID' ? 'UPLOAD_ENDPOINT'
-    : authorizing ? 'UPLOAD_AUTHORIZATION' : uploading ? 'IPFS_UPLOAD' : 'UPLOAD_CHALLENGE';
+    : authorizing ? 'UPLOAD_AUTHORIZATION' : uploading ? 'IPFS_UPLOAD' : checking ? 'UPLOAD_CHECK' : 'UPLOAD_CHALLENGE';
   let message = messages[code];
   if (code === 'UPLOAD_TIMEOUT' && uploading) message += ' Check the previous result before authorizing another upload.';
   const step = { UPLOAD_ENDPOINT: 'Checking the endpoint', UPLOAD_CHALLENGE: 'Requesting upload access',
-    UPLOAD_AUTHORIZATION: 'Signing in your wallet', IPFS_UPLOAD: 'Uploading the presentation' }[phase];
+    UPLOAD_AUTHORIZATION: 'Signing in your wallet', IPFS_UPLOAD: 'Uploading the presentation', UPLOAD_CHECK: 'Checking the upload' }[phase];
   const providerCategory = phase === 'UPLOAD_ENDPOINT' || code === 'UPLOAD_CONTEXT_CHANGED' ? 'LOCAL_VALIDATION'
     : authorizing ? 'WALLET' : 'PUBLICATION_SERVICE';
   return { code, phase, providerCategory, message: step + '. ' + message };

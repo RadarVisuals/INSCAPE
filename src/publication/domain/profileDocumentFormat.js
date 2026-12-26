@@ -1,4 +1,5 @@
 import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordValidation.js';
+import { canonicalize } from './canonicalize.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFILE_DOCUMENT_NETWORK } from './constants.js';
 
@@ -244,15 +245,6 @@ function decodeComposition(scape, assets) {
   return { id: scape.id, name: scape.name, introduction: scape.introduction, thumbnailCrop: clone(scape.thumbnailCrop), content };
 }
 
-// -------------------------------------------------------------- articles ---
-const encodeArticle = entry => ({ id: entry.id, title: entry.article.title, introduction: entry.introduction, font: entry.article.font,
-  body: clone(entry.article.content), createdAt: entry.createdAt, updatedAt: entry.updatedAt });
-function decodeArticle(article) {
-  if (!exactKeys(article, ['id', 'title', 'introduction', 'font', 'body', 'createdAt', 'updatedAt'])) fail('Invalid article.');
-  return { id: article.id, createdAt: article.createdAt, updatedAt: article.updatedAt, introduction: article.introduction,
-    article: { documentType: ARTICLE_TYPE, version: 1, title: article.title, font: article.font, content: clone(article.body) } };
-}
-
 // -------------------------------------------------------------- document ---
 export function encodeProfileDocument(document) {
   const assets = createAssetRegistry();
@@ -270,7 +262,7 @@ export function encodeProfileDocument(document) {
     assets: assets.list(),
     ...(companions && { companions }),
     compositions,
-    ...(document.articles && { articles: document.articles.map(encodeArticle) }),
+    ...(document.articles && { articles: clone(document.articles) }),
   };
 }
 
@@ -294,18 +286,12 @@ export function decodeProfileDocument(file) {
       return { ...clone(item), asset: assets.resolve(asset ?? null) };
     }) }),
     compositions: list(file.compositions, 'compositions').map(scape => decodeComposition(scape, assets)),
-    ...(file.articles && { articles: list(file.articles, 'articles').map(decodeArticle) }),
+    ...(file.articles && { articles: clone(list(file.articles, 'articles')) }),
   };
   if (assets.unused().length) fail('The publication lists works that it does not use.');
   return document;
 }
 
-// Sorted keys, so the same publication always produces the same bytes.
-function canonicalize(value) {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
-}
 export const canonicalProfileFile = document => canonicalize(encodeProfileDocument(document));
 
 // Everything Inscape writes for this content must be in the file exactly as

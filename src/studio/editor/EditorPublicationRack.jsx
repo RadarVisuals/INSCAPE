@@ -216,7 +216,7 @@ function PublishProgress({ done }) {
 // The steps of every publication: prepare, upload, confirm in the wallet. The
 // caller says what goes online. `removalTitle` names one that takes work offline.
 export function PublicationDelivery({ initialSnapshot = null, removalTitle, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, articleText = null, verifyArticle, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -317,7 +317,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
         setOperationPhase('CHECKING_ACCESS');
         setMessage('Checking access to the upload service…');
         const uploaded = await uploadProfileDocument(snapshot, {
-          getContext: () => uploadContextRef.current(), signal: controller.signal,
+          getContext: () => uploadContextRef.current(), signal: controller.signal, articleText,
           onPhase: phase => {
             if (controller.signal.aborted) return;
             uploadPhase = phase;
@@ -331,6 +331,9 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       }
       setOperationPhase('VERIFYING_CID');
       setMessage('Checking the upload…');
+      uploadPhase = 'VERIFYING_CID';
+      await verifyArticle?.(controller.signal);
+      if (controller.signal.aborted) return;
       const verified = await publication.verifyCid(snapshot, cidRef.current, { stale: false });
       if (controller.signal.aborted) return;
       setOperationPhase(verified ? 'VERIFIED' : null);
@@ -345,7 +348,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     } finally {
       if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
     }
-  }, [publication, snapshot, stale]);
+  }, [articleText, publication, snapshot, stale, verifyArticle]);
 
   // Preparing touches nothing outside this device, so the same press goes on to
   // the upload. The transaction always waits for a press of its own.

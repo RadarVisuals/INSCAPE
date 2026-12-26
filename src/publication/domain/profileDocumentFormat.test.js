@@ -10,6 +10,7 @@ import { canonicalSerializeProfileDocument } from './profileDocumentSerializatio
 import { parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
 import { createWritingArticle } from '../../writing/domain/writingCollection.js';
+import { articleListing } from '../../writing/domain/articleFile.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 const CONTRACT = '0x' + '2'.repeat(40);
@@ -52,9 +53,10 @@ function publication() {
   collection.activeId = collection.compositions[0].id;
   const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
   article.article.title = 'The bend in the thread';
+  article.article.content.content[0].content = [{ type: 'text', text: 'It bends here.' }];
   const previousDocument = buildCompositionPublication({ candidates: compositionPublicationCandidates({ record: collection, assetRecords: [], profile: { name: 'nomad' } }),
     selectedIds: ['composition:main', 'composition:story'], includeShared: true, exportedAt: '2026-12-03T19:25:00.000Z' });
-  return buildWritingPublication({ previousDocument, articles: [article], exportedAt: '2026-12-03T19:30:00.000Z' });
+  return buildWritingPublication({ previousDocument, articles: [articleListing(article)], exportedAt: '2026-12-03T19:30:00.000Z' });
 }
 
 test('a publication is written as inscape.profile 1: layers, one canvas object, every NFT once', () => {
@@ -92,8 +94,10 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.deepEqual(main.cameraPoints.points[0].spot, { x: 40, y: 50 });
   assert.equal(main.cameraPoints.color, '#c00d0d');
   assert.deepEqual(main.cameraPoints.tour, { travel: 2.5, pause: 3 });
-  assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
-    body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+  const { file: where, ...listing } = file.articles[0];
+  assert.deepEqual(listing, { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?',
+    opening: [{ text: 'It bends here.' }], createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+  assert.deepEqual(Object.keys(where), ['hash', 'url'], 'the words stand in a file of their own');
 });
 
 test('publishing Writing changes the articles and nothing else that is online', () => {
@@ -137,6 +141,8 @@ test('a file is accepted only when every field Inscape knows reads back exactly'
     value => { value.assets.push({ ...value.assets[0], id: `42:${CONTRACT}:0x02` }); },
     value => { delete value.compositions[0].layers[0].open; },
     value => { value.compositions[0].layers[0].type = 'video'; },
+    value => { value.articles[0].body = { type: 'doc', content: [] }; },
+    value => { value.articles[0].file.url = 'https://elsewhere.example/article.json'; },
     value => { value.companions = [{ id: 'companion:one', kind: 'ghost', name: 'Ghost', faces: 'left', asset: null }]; },
   ];
   for (const change of variants) {

@@ -32,7 +32,7 @@ function assertLedger(ledger, month) {
     if (!/^[a-f0-9]{32}$/u.test(entry.id) || ids.has(entry.id) || !/^0x[a-f0-9]{64}$/u.test(entry.hash)
       || !entry.profile || normalizeProfileAddress(entry.profile) !== entry.profile || !Number.isSafeInteger(entry.at)
       || new Date(entry.at).toISOString().slice(0, 7) !== month || !Number.isSafeInteger(entry.bytes)
-      || entry.bytes < 1 || entry.bytes > PROFILE_DOCUMENT_LIMITS.maxJsonBytes
+      || entry.bytes < 1 || entry.bytes > PROFILE_DOCUMENT_LIMITS.maxUploadBytes
       || !['RESERVED', 'COMPLETE', 'REJECTED'].includes(entry.status)
       || (entry.status === 'COMPLETE' && !isValidCid(entry.cid))) throw Error('Invalid quota entry');
     ids.add(entry.id);

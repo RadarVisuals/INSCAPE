@@ -181,7 +181,8 @@ canvas. Published means: it is in Writing.
 
 - The maker publishes one article at a time, or takes it offline. Scapes and
   profile details never go along unseen. It needs a published Profile page
-  first. Every article has its own link.
+  first. Every article has its own link, and its words are a file of their own
+  on IPFS: the profile document only lists it.
 
 Done: the Writing room in the Studio (writing in pages, works from the
 Library, saving locally), publishing and the reading view. Still to do: the

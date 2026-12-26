@@ -2,6 +2,7 @@ import { keccak256 } from 'viem';
 import { PROFILE_DOCUMENT_LIMITS } from '../../src/publication/domain/constants.js';
 import { createProfileDocumentFilename, isCanonicalProfileDocumentBytes } from '../../src/publication/domain/profileDocumentSerialization.js';
 import { parseProfileDocumentJson } from '../../src/publication/domain/profileDocumentValidation.js';
+import { ARTICLE_FILE_TYPE, listingOfFile } from '../../src/writing/domain/articleFile.js';
 import { isValidCid } from '../../src/publication/domain/cidValidation.js';
 import { PUBLICATION_UPLOAD_PATH } from '../../src/publication/domain/uploadAuthorization.js';
 import { isLocalPublicationOrigin } from '../../src/publication/domain/publicationOrigin.js';
@@ -72,13 +73,49 @@ export function createPinProfileDocumentHandler({
     return response;
   };
 
+  // `cid` is where the document says this file is; anywhere else, readers cannot find it.
+  async function pinFile({ text, name, keyvalues, cid: expected }, { jwt, deadline, release }) {
+    const form = new FormData();
+    form.append('network', 'public');
+    form.append('name', name);
+    form.append('keyvalues', JSON.stringify(keyvalues));
+    form.append('file', new Blob([text], { type: 'application/json' }), name);
+    let upstream;
+    try {
+      upstream = await fetchImpl(PINATA_UPLOAD_URL, { method: 'POST', headers: { authorization: `Bearer ${jwt}` }, body: form,
+        signal: AbortSignal.any([deadline, AbortSignal.timeout(45_000)]) });
+    } catch {
+      // A timeout cannot prove that Pinata did not store the bytes. The durable
+      // reservation remains, so another instance cannot submit them a second time.
+      console.error('[profile-publication-upload] Upstream outcome unknown');
+      throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload outcome is unknown. This presentation will not be uploaded again automatically.', 502);
+    }
+    const reject = async () => {
+      try { await release(); } catch { /* Keep the reservation if accounting cannot be confirmed. */ }
+      throw new UploadServiceError('IPFS_UPLOAD_REJECTED', 'The upload was rejected. Check the service configuration before authorizing a new attempt.', 502);
+    };
+    if (!upstream.ok) {
+      console.error('[profile-publication-upload] Upstream rejected request', { status: upstream.status });
+      if (DEFINITE_REJECTIONS.has(upstream.status)) await reject();
+      throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload service returned an uncertain result. Check the previous upload before trying another presentation.', 502);
+    }
+    let payload;
+    try { payload = await upstream.json(); } catch { payload = null; }
+    const cid = payload?.data?.cid;
+    if (typeof cid !== 'string' || !isValidCid(cid)) {
+      throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload service returned no valid CID. Check the previous upload before trying another presentation.', 502);
+    }
+    if (expected && cid !== expected) await reject();
+    return cid;
+  }
+
   async function upload(request, origin, challenge) {
     if (request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
       return requestError('UNSUPPORTED_MEDIA_TYPE', 'Expected a canonical JSON publication', 415);
     }
     const deadline = AbortSignal.timeout(55_000);
     try {
-      const requestBytes = await limitedBytes(request, challenge ? 1024 : PROFILE_DOCUMENT_LIMITS.maxJsonBytes);
+      const requestBytes = await limitedBytes(request, challenge ? 1024 : PROFILE_DOCUMENT_LIMITS.maxUploadBytes);
       // An upload is authorized before its document is read: decoding is the
       // costly part, and only a signed profile may ask for it.
       let permit, policy, jwt;
@@ -94,10 +131,15 @@ export function createPinProfileDocumentHandler({
         assertUploadProfileAllowed(permit.profile, policy);
         await verifySignature(permit, signature);
       }
-      let document;
+      // An upload is the document, and on the next line the article it puts online.
+      let document, documentText, articleText, article;
       try {
         const raw = new TextDecoder('utf-8', { fatal: true }).decode(requestBytes);
-        document = challenge ? JSON.parse(raw) : parseProfileDocumentJson(raw);
+        const lines = raw.split('\n');
+        if (lines.length > 2) throw Error();
+        [documentText, articleText] = challenge ? [raw] : lines;
+        document = challenge ? JSON.parse(raw) : parseProfileDocumentJson(documentText);
+        article = articleText === undefined ? null : listingOfFile(articleText, document.articles);
       } catch {
         throw new UploadServiceError('INVALID_PROFILE_DOCUMENT', 'The publication request is invalid.', 422);
       }
@@ -113,7 +155,7 @@ export function createPinProfileDocumentHandler({
           throw new UploadServiceError('INVALID_UPLOAD_CHALLENGE', 'The upload authorization request is invalid.', 422);
         }
       }
-      if (!isCanonicalProfileDocumentBytes(document, requestBytes)) {
+      if (!isCanonicalProfileDocumentBytes(document, new TextEncoder().encode(documentText)) || articleText !== undefined && !article) {
         throw new UploadServiceError('NON_CANONICAL_DOCUMENT', 'Upload the exact canonical publication generated by INSCAPE', 422);
       }
       if (document.profile.address !== permit.profile) {
@@ -123,35 +165,10 @@ export function createPinProfileDocumentHandler({
       const reservation = await quota.reserve(permit, policy);
       if (reservation.cid) return json({ cid: reservation.cid }, 200);
 
-      const form = new FormData();
-      form.append('network', 'public');
-      form.append('name', createProfileDocumentFilename(document));
-      form.append('keyvalues', JSON.stringify({ application: 'inscape', profile: document.profile.address, documentType: document.documentType }));
-      form.append('file', new Blob([requestBytes], { type: 'application/json' }), createProfileDocumentFilename(document));
-      let upstream;
-      try {
-        upstream = await fetchImpl(PINATA_UPLOAD_URL, { method: 'POST', headers: { authorization: `Bearer ${jwt}` }, body: form,
-          signal: AbortSignal.any([deadline, AbortSignal.timeout(45_000)]) });
-      } catch {
-        // A timeout cannot prove that Pinata did not store the bytes. The durable
-        // reservation remains, so another instance cannot submit them a second time.
-        console.error('[profile-publication-upload] Upstream outcome unknown');
-        throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload outcome is unknown. This presentation will not be uploaded again automatically.', 502);
-      }
-      if (!upstream.ok) {
-        console.error('[profile-publication-upload] Upstream rejected request', { status: upstream.status });
-        if (DEFINITE_REJECTIONS.has(upstream.status)) {
-          try { await quota.finish(reservation, {}); } catch { /* Keep the reservation if accounting cannot be confirmed. */ }
-          throw new UploadServiceError('IPFS_UPLOAD_REJECTED', 'The upload was rejected. Check the service configuration before authorizing a new attempt.', 502);
-        }
-        throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload service returned an uncertain result. Check the previous upload before trying another presentation.', 502);
-      }
-      let payload;
-      try { payload = await upstream.json(); } catch { payload = null; }
-      const cid = payload?.data?.cid;
-      if (typeof cid !== 'string' || !isValidCid(cid)) {
-        throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload service returned no valid CID. Check the previous upload before trying another presentation.', 502);
-      }
+      const owner = { application: 'inscape', profile: document.profile.address };
+      const pin = file => pinFile(file, { jwt, deadline, release: () => quota.finish(reservation, {}) });
+      if (article) await pin({ text: articleText, name: article.file.url.slice(7) + '.json', keyvalues: { ...owner, documentType: ARTICLE_FILE_TYPE }, cid: article.file.url.slice(7) });
+      const cid = await pin({ text: documentText, name: createProfileDocumentFilename(document), keyvalues: { ...owner, documentType: document.documentType } });
       try { await quota.finish(reservation, { cid }); }
       catch { throw new UploadServiceError('UPLOAD_OUTCOME_UNKNOWN', 'The upload completed, but its result could not be saved. Check the previous upload before trying another presentation.', 503); }
       return json({ cid }, 201);

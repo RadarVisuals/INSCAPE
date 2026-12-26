@@ -75,6 +75,7 @@ test('upload reports distinguish endpoint, challenge, wallet and transfer withou
     ['AUTHORIZING', 'UPLOAD_AUTH_NOT_COMPLETED', 'UPLOAD_AUTH_NOT_COMPLETED', 'UPLOAD_AUTHORIZATION'],
     ['UPLOADING', 'UPLOAD_PROFILE_QUOTA', 'UPLOAD_PROFILE_QUOTA', 'IPFS_UPLOAD'],
     ['UPLOADING', privateValue, 'IPFS_UPLOAD_FAILED', 'IPFS_UPLOAD'],
+    ['VERIFYING_CID', 'UPLOAD_ARTICLE_UNREADABLE', 'UPLOAD_ARTICLE_UNREADABLE', 'UPLOAD_CHECK'],
     ['AUTHORIZING', 'toString', 'UPLOAD_AUTHORIZATION_FAILED', 'UPLOAD_AUTHORIZATION'],
   ]) {
     const issue = publicationUploadIssue({ code: receivedCode, message: privateValue }, stage);

@@ -97,7 +97,15 @@ One JSON file per profile, on IPFS, referenced from the profile key
   `layers` (every part once, with `type` `text`, `image` or `shape`;
   the order is the layer order), and optionally `companions`,
   `canvasGroups`, `cameraPoints`. A bento cell is stored as `cell` in its shape.
-- `articles`: the published Writing articles.
+- `articles`: a listing of each published Writing article: `id`, `title`,
+  `introduction`, `opening` (its first words), optionally `cover`, its dates,
+  and `file` with the `url` and `hash` (keccak256) of its own file.
+
+The words of an article are not in this document. Each article is one JSON
+file on IPFS (`inscape.article`, version 1) with `id`, `title`,
+`introduction`, `font` and `body`. A reader fetches it when the article is
+opened and checks it against the hash. So the document grows by a short
+listing per article, however long the article is.
 
 Inscape works internally with a different shape (the way the editor stores
 its data). `src/publication/domain/profileDocumentFormat.js` translates in

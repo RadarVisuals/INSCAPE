@@ -1,4 +1,4 @@
-import { recoverAddress } from 'viem';
+import { keccak256, recoverAddress } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { LSP0_ERC165_INTERFACE_ID } from '../../src/library/config.js';
 import { createCanonicalPublication } from '../../src/publication/domain/profileDocumentPublication.js';
@@ -46,9 +46,9 @@ export function uploadTestContext(document, overrides = {}) {
     snapshotArtifactHash: createCanonicalPublication(document).hash, snapshotStale: false, draftFingerprint: 'current-draft',
     walletClient: { account: UPLOAD_TEST_SIGNER.address, signMessage: ({ message }) => UPLOAD_TEST_SIGNER.signMessage({ message }) }, ...overrides };
 }
-export function uploadTestChallenge(document, options = {}) {
-  const artifact = createCanonicalPublication(document);
-  return createUploadChallenge({ profile: document.profile.address, hash: artifact.hash, bytes: artifact.bytes.byteLength,
+export function uploadTestChallenge(document, { body = createCanonicalPublication(document).text, ...options } = {}) {
+  const bytes = new TextEncoder().encode(body);
+  return createUploadChallenge({ profile: document.profile.address, hash: keccak256(bytes), bytes: bytes.byteLength,
     origin: UPLOAD_TEST_ORIGIN, policy: uploadTestPolicy(), now: UPLOAD_TEST_NOW, ...options });
 }
 export function uploadRequest(document, challenge, signature, origin = UPLOAD_TEST_ORIGIN) {

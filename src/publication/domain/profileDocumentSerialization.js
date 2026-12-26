@@ -1,12 +1,7 @@
 import { keccak256 } from 'viem';
 import { assertValidProfileDocument } from './profileDocumentValidation.js';
+import { canonicalize } from './canonicalize.js';
 import { canonicalProfileFile } from './profileDocumentFormat.js';
-
-function canonicalize(value) {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalize(value[key])]));
-}
 
 // The exact bytes of the published file (inscape.profile, see profileDocumentFormat.js).
 export function canonicalSerializeProfileDocument(document) {

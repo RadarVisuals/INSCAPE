@@ -43,8 +43,11 @@ the app keeps working.
 1. The browser turns the composition into a public document.
 2. The server hands out a short-lived challenge; the wallet signs it.
 3. The server function checks the signature against the Universal Profile
-   (ERC-1271) and the limits (Netlify Blobs), then uploads to Pinata.
-4. The browser checks that the returned CID matches the bytes.
+   (ERC-1271) and the limits (Netlify Blobs), then uploads to Pinata. With an
+   article, one upload holds both files: first the article goes to Pinata, then
+   the document that lists it.
+4. The browser checks that the returned CID matches the bytes, and that the
+   article can be read.
 5. Only then does the wallet ask for the real transaction on the profile.
 
 So an upload to IPFS is not yet a publication: that only happens at step 5.

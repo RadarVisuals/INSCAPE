@@ -280,7 +280,7 @@
 
 /* Reading: one page at a time, turned with the arrows, the keys or a swipe. */
 .writing-reader .writing-stage { flex: 1; }
-.writing-reader .writing-back { align-self: flex-start; margin-bottom: 10px; }
+:is(.writing-reader, .published-writing) > .writing-back { align-self: flex-start; margin-bottom: 10px; }
 .writing-reader .writing-page, .writing-reader figure { cursor: auto; }
 .writing-reader .writing-title { font-weight: 400; }
 .writing-reader .writing-window { touch-action: pan-y pinch-zoom; }

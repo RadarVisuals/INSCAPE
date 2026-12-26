@@ -24,8 +24,8 @@ test('publisher and resolver import one central exact singleton-key authority', 
 test('active upload, CID, resolver, and Visitor boundaries accept only the current format, with no parser injection or compatibility branch', () => {
   assert.deepEqual(PROFILE_DOCUMENT_PUBLICATION_VERSIONS, [1]);
   assert.match(uploadClient, /assertValidProfileDocument\(snapshot\)/);
-  assert.match(uploadFunction, /parseProfileDocumentJson\(raw\)/);
-  assert.match(uploadFunction, /isCanonicalProfileDocumentBytes\(document, requestBytes\)/);
+  assert.match(uploadFunction, /parseProfileDocumentJson\(documentText\)/);
+  assert.match(uploadFunction, /isCanonicalProfileDocumentBytes\(document, new TextEncoder\(\)\.encode\(documentText\)\)/);
   assert.match(resolver, /import\('\.\.\/domain\/profileDocumentValidation\.js'\)/);
   assert.match(resolver, /isCanonicalProfileDocumentBytes\(document, bytes\)/);
   assert.match(resolver, /NON_CANONICAL_DOCUMENT/);

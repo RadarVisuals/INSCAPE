@@ -11,7 +11,7 @@ export function assertUploadPermit(permit, now = Date.now()) {
     || permit.version !== 1 || !normalizeProfileAddress(permit.profile) || permit.profile !== normalizeProfileAddress(permit.profile)
     || typeof permit.hash !== 'string' || !/^0x[0-9a-f]{64}$/u.test(permit.hash)
     || typeof permit.nonce !== 'string' || !/^[0-9a-f]{32}$/u.test(permit.nonce)
-    || !Number.isSafeInteger(permit.bytes) || permit.bytes < 1 || permit.bytes > PROFILE_DOCUMENT_LIMITS.maxJsonBytes
+    || !Number.isSafeInteger(permit.bytes) || permit.bytes < 1 || permit.bytes > PROFILE_DOCUMENT_LIMITS.maxUploadBytes
     || !Number.isSafeInteger(permit.issuedAt) || !Number.isSafeInteger(permit.expiresAt)
     || permit.issuedAt > now + 30_000 || permit.expiresAt <= now || permit.expiresAt <= permit.issuedAt
     || permit.expiresAt - permit.issuedAt > UPLOAD_AUTH_LIFETIME_MS) throw new Error('Invalid or expired upload authorization');
