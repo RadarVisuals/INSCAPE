@@ -62,23 +62,23 @@ export const ArticlePicture = () => (
 
 // Two inventories, with a work dragged from one to the other. The full tiles are
 // that same work: it stays on the profile and is in the Library too.
-const inventory = left => [0, 1, 2, 3, 4, 5].map(place =>
-  [left + 8 + (place % 2) * 44, 84 + Math.floor(place / 2) * 44, 36, 36]);
-const POINTER = 'M120 28v26l7-6 5 11 6-3-5-10h9z';
+const inventory = left => [[12, 12], [56, 12], [12, 56], [56, 56]].map(([x, y]) =>
+  [left + x, 116 + y, 32, 32]);
+const POINTER = 'M124 32v32l9-8 6 14 7-3-6-13h12z';
 export const LibraryPicture = () => (
   <Drawing>
     <mask id="studio-start-behind-pointer" maskUnits="userSpaceOnUse" x="-4" y="-4" width="224" height="224">
       <path className="studio-start-shown" d="M-4-4h224v224H-4z" />
       <path className="studio-start-hidden" data-wide d={POINTER} />
     </mask>
-    <path d="M48 60C48 36 60 22 82 22M134 22C156 22 168 36 168 60M158 52l10 10 10-10" />
-    <g mask="url(#studio-start-behind-pointer)"><Tiles frames={[[90, 4, 36, 36]]} full /></g>
+    <path d="M28 104V68a44 44 0 0 1 44-44M144 24a44 44 0 0 1 44 44v36M176 92l12 12 12-12" />
+    <g mask="url(#studio-start-behind-pointer)"><Tiles frames={[[84, 0, 48, 48]]} full /></g>
     <path d={POINTER} />
-    <rect y="76" width="96" height="140" rx="6" />
-    <Tiles frames={inventory(0).filter((_, place) => place !== 1)} />
-    <Tiles frames={[inventory(0)[1]]} full />
-    <rect x="120" y="76" width="96" height="140" rx="6" />
-    <Tiles frames={inventory(120).slice(1)} />
-    <Tiles frames={[inventory(120)[0]]} full />
+    <rect y="116" width="100" height="100" rx="6" />
+    <Tiles frames={inventory(0).slice(1)} />
+    <Tiles frames={[inventory(0)[0]]} full />
+    <rect x="116" y="116" width="100" height="100" rx="6" />
+    <Tiles frames={inventory(116).filter((_, place) => place !== 1)} />
+    <Tiles frames={[inventory(116)[1]]} full />
   </Drawing>
 );
