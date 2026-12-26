@@ -12,8 +12,10 @@ const FOOT = 'slide-foot';
 const HEADER = 'slide-header';
 // How long the new page may hold up the slide while its pictures load.
 const PICTURE_WAIT = 700;
-const LEAVE = { duration: 480, stagger: 50, easing: 'cubic-bezier(.6, 0, .8, .4)' };
-const ARRIVE = { duration: 640, delay: 290, stagger: 80, easing: 'cubic-bezier(.15, .7, .2, 1)' };
+// Each tile starts `stagger` after the one before it, and the last one at most
+// `spread` after the first.
+const LEAVE = { duration: 420, stagger: 35, spread: 210, easing: 'cubic-bezier(.6, 0, .8, .4)' };
+const ARRIVE = { duration: 600, stagger: 60, spread: 360, easing: 'cubic-bezier(.15, .7, .2, 1)' };
 
 const overlaps = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
@@ -122,9 +124,26 @@ const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
 // Each tile's way in or out as a CSS animation, which the browser itself ends
 // with the page change. Script animations on these snapshots outlive a change
 // that is cut short, and could crash the browser tab.
-const tileRule = (state, { name, x, y }, index, keyframes, { duration, delay = 0, stagger, easing }) =>
+const tileRule = (state, { name, x, y, delay }, keyframes, { duration, easing }) =>
   `${RULE}-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
-    animation: ${keyframes} ${duration}ms ${delay + index * stagger}ms ${easing} both; }`;
+    animation: ${keyframes} ${duration}ms ${delay}ms ${easing} both; }`;
+
+const travel = ({ x, y }) => Math.abs(x + y);
+const sameWay = (a, b) => Math.sign(a.x) === Math.sign(b.x) && Math.sign(a.y) === Math.sign(b.y);
+
+// When and how far each tile slides, so that none slides under another. The new
+// page fills from its middle to its edges, once the old one has emptied from its
+// edges to its middle. Tiles that go the same way go equally far, so one never
+// catches up with the one before it.
+export function slideOrder(leaving, arriving) {
+  const timed = (tiles, { stagger, spread }, start) => tiles.map((tile, index) => {
+    const far = Math.max(...tiles.filter(other => sameWay(tile, other)).map(travel)) / travel(tile);
+    return { ...tile, x: tile.x * far, y: tile.y * far, delay: Math.round(start + index * Math.min(stagger, spread / (tiles.length - 1 || 1))) };
+  });
+  const out = timed(leaving.toSorted((a, b) => travel(a) - travel(b)), LEAVE, 0);
+  const emptied = out.length ? out.at(-1).delay + LEAVE.duration : 0;
+  return { leaving: out, arriving: timed(arriving.toSorted((a, b) => travel(b) - travel(a)), ARRIVE, emptied) };
+}
 
 const TRAVEL = '560ms 120ms cubic-bezier(.65, 0, .2, 1) both';
 const widthOf = ({ box, media }) => media?.width || box.right - box.left;
@@ -235,9 +254,10 @@ export function slideRules(before, after) {
   const alone = (doors, others) => doors.filter(door => !partner(others, door));
   const left = alone(before.doors, after.doors), arrived = alone(after.doors, before.doors);
   const tiles = (page, doors) => [...page.tiles, ...doors.filter(door => door.tile)];
+  const { leaving, arriving } = slideOrder(tiles(before, left), tiles(after, arrived));
   return [
-    ...tiles(before, left).map((tile, index) => tileRule('old', tile, index, 'slide-tile-leave', LEAVE)),
-    ...tiles(after, arrived).map((tile, index) => tileRule('new', tile, index, 'slide-tile-arrive', ARRIVE)),
+    ...leaving.map(tile => tileRule('old', tile, 'slide-tile-leave', LEAVE)),
+    ...arriving.map(tile => tileRule('new', tile, 'slide-tile-arrive', ARRIVE)),
     ...before.doors.filter(door => partner(after.doors, door)).map(door => travelRules(door, partner(after.doors, door))),
     ...left.filter(door => !door.tile).map(door => fadeRule('old', door)),
     ...arrived.filter(door => !door.tile).map(door => fadeRule('new', door)),
