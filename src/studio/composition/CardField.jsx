@@ -54,9 +54,11 @@ function CardTyping({ edit, field, text }) {
     edit.close(field);
   };
   const hint = `Add ${label}`;
+  // Left empty, visitors get the Universal Profile's text, so that one shows.
+  const shown = value ? '' : text || hint;
   return <span className="card-typing">
-    <span ref={copy} className="card-typing-copy" aria-hidden="true">{value || hint}</span>
-    <textarea ref={input} rows={1} aria-label={hint} placeholder={hint} maxLength={max} value={value} spellCheck={false}
+    <span ref={copy} className="card-typing-copy" aria-hidden="true">{value || shown}</span>
+    <textarea ref={input} rows={1} aria-label={hint} placeholder={shown} data-official={text ? '' : undefined} maxLength={max} value={value} spellCheck={false}
       onChange={type} onKeyDown={keyDown} onBlur={() => edit.close(field)} />
   </span>;
 }
