@@ -91,8 +91,7 @@ export function articlesByRecentChange(writing) {
 
 export const firstArtwork = entry => entry.article.content.content?.find(node => node.type === 'artwork') || null;
 
-export function articleIsEmpty(entry) {
-  const blocks = entry.article.content.content || [];
-  return !entry.article.title.trim() && !entry.introduction.trim()
-    && blocks.every(block => block.type === 'paragraph' && !block.content?.length);
-}
+export const bodyIsEmpty = entry => (entry.article.content.content || [])
+  .every(block => block.type === 'paragraph' && !block.content?.length);
+
+export const articleIsEmpty = entry => !entry.article.title.trim() && !entry.introduction.trim() && bodyIsEmpty(entry);

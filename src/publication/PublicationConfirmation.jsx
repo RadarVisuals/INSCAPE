@@ -10,12 +10,8 @@ import './publicationConfirmation.css';
 
 export default function PublicationConfirmation({ confirmation, onClose }) {
   const { profileAddress, transactionHash, destination, articleId, removedTitles = [] } = confirmation;
-  // The button that started this is often gone or switched off by now.
   const panel = useRef(null);
-  useEffect(() => {
-    const active = document.activeElement;
-    if (active === document.body || active.disabled) panel.current.focus({ preventScroll: true });
-  }, []);
+  useEffect(() => panel.current.focus({ preventScroll: true }), []);
   const removed = removedTitles.length > 0;
   const writing = destination === 'writing';
   const place = writing ? 'Writing' : 'Gallery', things = writing ? 'articles' : 'scapes';

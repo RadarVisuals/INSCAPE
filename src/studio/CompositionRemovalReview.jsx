@@ -47,7 +47,7 @@ export default function CompositionRemovalReview({
       if (request.drafts.length && !(await store.whenCommitted()))
         throw new Error('The local deletion could not be saved. Keep this tab open and retry saving.');
       if (current())
-        onComplete(`${request.drafts.length} local drafts deleted.`);
+        onComplete(`${request.drafts.length} local ${request.drafts.length === 1 ? 'draft' : 'drafts'} deleted.`);
     } catch (failure) {
       if (current()) setError(failure.message);
     } finally {
@@ -111,7 +111,7 @@ export default function CompositionRemovalReview({
               onClose();
               return;
             }
-            onComplete(`${request.ids.length} scapes removed from Gallery. Local drafts were kept.`);
+            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery. Local drafts were kept.`);
           }}
         />
       ) : (
