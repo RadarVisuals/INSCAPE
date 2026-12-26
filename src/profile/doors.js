@@ -38,14 +38,15 @@ export const folderIds = page => (page?.cells || []).map(cell => folderIn(page, 
 
 export const worksLabel = count => `${count} ${count === 1 ? 'work' : 'works'}`;
 
-// The doors on a page, each scape once, in the order the page reads.
+// The doors on a page, each scape once, in the order the page reads. An empty
+// folder has a door too, without a `work`.
 export function pageDoors(page, entries) {
   const doors = new Map();
   for (const cell of compositionReadingOrder(page, page.cells)) {
     const id = cellScape(page, cell)?.source.compositionId;
     const entry = id && !doors.has(id) && entries.find(item => item.id === id);
-    const work = entry && doorWork(entry.draft, cell.scapeWork);
-    if (work) doors.set(id, { id, name: entry.name, count: doorWorks(entry.draft).length, work });
+    if (!entry || !cell.scapeWork || !canHaveDoor(entry.draft)) continue;
+    doors.set(id, { id, name: entry.name, count: doorWorks(entry.draft).length, work: doorWork(entry.draft, cell.scapeWork) });
   }
   return [...doors.values()];
 }
