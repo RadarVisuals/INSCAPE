@@ -95,6 +95,9 @@ function reuseUnchanged(previous, next) {
   return unchanged ? /** @type {T} */ (previous) : next;
 }
 
+const TYPING_PAUSE = 1000;
+const TYPING_LONGEST = 10_000;
+
 /**
  * @param {{profileAddress?: import('../../types/studio.js').ProfileAddress,
  * storage?: import('../../types/studio.js').DraftStorage, requireEditor?: boolean, startEmpty?: boolean}} [options]
@@ -129,6 +132,18 @@ export function createStudioDraftStore({
     return size + /** @type {number} */ (historySizes.get(entry));
   }, 0);
   /** @type {{before: WorkflowDraft, entry: HistoryEntry | null} | null} */ let historyGroup = null;
+  // Typing saves every letter. Letters in a row are one step until the maker
+  // pauses, or has typed so long that Undo would take back a whole paragraph.
+  /** @typedef {{before: WorkflowDraft, entry: HistoryEntry | null, id: string, after: WorkflowDraft, started: number, last: number}} TypingGroup */
+  /** @type {TypingGroup | null} */ let typingGroup = null;
+  /** @param {string} id @param {WorkflowDraft} before @returns {TypingGroup} */
+  const groupTyping = (id, before) => {
+    const now = Date.now(), group = typingGroup;
+    // Any other change in between, Undo included, leaves another draft here.
+    const goesOn = group?.id === id && group.after === currentDraft && (!group.entry || history().undo.at(-1) === group.entry)
+      && now - group.last < TYPING_PAUSE && now - group.started < TYPING_LONGEST;
+    return goesOn ? { ...group, last: now } : { id, before, entry: null, after: before, started: now, last: now };
+  };
   const compositionId = () => isCompositionCollection(currentRecord) ? /** @type {CompositionCollection} */ (currentRecord).activeId : FIRST_COMPOSITION_ID;
   const historyKey = (id = compositionId()) => `${activeProfileAddress}/${id}`;
   const clearProfileHistory = () => {
@@ -681,7 +696,7 @@ export function createStudioDraftStore({
     return true;
   }
   /** @param {unknown} candidate @param {import('../../types/studio.js').CommitOptions} [options] @param {ReturnType<typeof load> | null} [recovered] @param {boolean} [restore] @param {(() => void) | null} [acceptHistory] */
-  function commit(candidate, { expectedGeneration, historyLabel, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
+  function commit(candidate, { expectedGeneration, historyLabel, typing, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
       if (!writeAccess()) return reject('editor_unavailable');
       if (expectedGeneration !== generation || (!currentDraft && !restore)) return reject('stale');
       let validated;
@@ -735,14 +750,16 @@ export function createStudioDraftStore({
       if (recovered && recovered.raw !== acceptedRaw) { clearProfileHistory(); historyGroup = null; }
       if (changes.length) {
         const h = history(); h.redo = [];
-        if (historyGroup?.entry && h.undo.at(-1) === historyGroup.entry) {
-          if (historyPresentation) historyGroup.before = { ...historyGroup.before, canvas: historyPresentation };
-          historyGroup.entry.changes = draftChanges(historyGroup.before, draft);
-          historySizes.delete(historyGroup.entry);
-          if (!historyGroup.entry.changes.length) { h.undo.pop(); historyGroup.entry = null; }
+        if (!historyGroup && typing) typingGroup = { ...groupTyping(typing, historyBefore), after: draft };
+        const group = historyGroup || (typing ? typingGroup : null);
+        if (group?.entry && h.undo.at(-1) === group.entry) {
+          if (historyPresentation) group.before = { ...group.before, canvas: historyPresentation };
+          group.entry.changes = draftChanges(group.before, draft);
+          historySizes.delete(group.entry);
+          if (!group.entry.changes.length) { h.undo.pop(); group.entry = null; }
         } else {
           const entry = { changes, label: historyLabel || draftChangeLabel(changes) };
-          h.undo.push(entry); if (historyGroup) historyGroup.entry = entry;
+          h.undo.push(entry); if (group) group.entry = entry;
         }
         trimHistory(h);
       }

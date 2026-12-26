@@ -146,7 +146,8 @@ assets from your library:
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions
 - *Manage scapes*: overview of published scapes and local drafts
-- *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
+- *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile).
+  Work that is online and changed is ticked; a new draft goes only when you tick it
 
 An exhibition is made in the Studio like any scape: a wide canvas with a
 wall, decor from your library, hung works and text. Its camera points are

@@ -12,7 +12,7 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, changedOnline, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
@@ -32,6 +32,7 @@ export default function EditorPublicationRack({ galleryRemoval, ...props }) {
 
 function GalleryRemovalPublication({ galleryRemoval, ...props }) {
   const { document, ids, entries } = galleryRemoval;
+  const withoutDraft = entries.filter(entry => !entry.draft);
   const buildSnapshot = useCallback((exportedAt = document.exportedAt) => {
     if (document.profile.address !== props.profileAddress) throw new Error('This publication belongs to a different profile.');
     return buildGalleryRemoval(document, ids, exportedAt);
@@ -43,7 +44,9 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
         : `These ${entries.length} scapes leave your Gallery together.`}</p>
       <ul aria-label="Selected scapes" className="publish-list">{entries.map(entry =>
         <li key={entry.id}><span className="publish-name">{entry.name}</span></li>)}</ul>
-      <p className="studio-window-hint">The drafts stay on this device. You can delete them separately.</p>
+      <p className="studio-window-hint">{withoutDraft.length
+        ? `There is no draft of ${withoutDraft.map(entry => `“${entry.name}”`).join(' and ')} on this device. Open it in the editor first if you want to keep it.`
+        : 'The drafts stay on this device. You can delete them separately.'}</p>
     </section>}
   </PublicationDelivery>;
 }
@@ -59,9 +62,6 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     catch (error) { return { document: null, error: error.message }; }
   }, [publishedResolution, profileAddress, replaceInvalid]);
   const previous = baseline.document;
-  const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? [store?.getCompositionId()]),
-    [chosenIds, replacementAvailable, initialSelectedIds, store]);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
 
@@ -86,6 +86,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
+  const [chosenIds, setChosenIds] = useState(null);
+  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? changedOnline(changes)),
+    [chosenIds, replacementAvailable, initialSelectedIds, changes]);
   // Profile details and the shared Keeper go along with every publication
   // as soon as they differ from the published ones: they belong to every
   // scape, so there is nothing to choose.
@@ -102,15 +105,22 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
 
+  // Profile details can go along on their own later, but a first publication
+  // without a scape would show visitors nothing.
+  const nothingChosen = store && !baseline.error && !recordState.error && !selectedChanges.length
+    && (firstPublication || !publishShared);
+  const emptyNote = !nothingChosen ? null
+    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
     [publicationAssets, profile, profileAddress, studioDraft, canvas]);
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0), prepared) => {
     if (preparationError) throw new Error(preparationError);
     if (recordState.error) throw new Error(recordState.error);
     if (store && baseline.error) throw new Error(baseline.error);
+    if (emptyNote) throw new Error(emptyNote);
     return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
-  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
+  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error, emptyNote]);
   // Read the live publication again just before the wallet step, beside the
   // shared resolution: refreshing that one would mark the verified snapshot
   // stale. Only a mismatch refreshes it, so Publish offers a new preparation.
@@ -121,10 +131,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
-  const nothingChosen = store && !baseline.error && !recordState.error && !publishShared && !selectedChanges.length;
-  const emptyNote = !nothingChosen ? null
-    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
-  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared);
+  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared && !nothingChosen);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
     startLabel={startLabel} emptyNote={emptyNote}
     verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>

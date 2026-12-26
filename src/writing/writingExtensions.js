@@ -1,6 +1,6 @@
 import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
-import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, Selection, TextSelection } from '@tiptap/pm/state';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
 import { validArticleArtwork } from '../studio/text/domain/article.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
@@ -77,6 +77,38 @@ export function releaseArtwork(state, dispatch) {
   return true;
 }
 
+// Writing with a work selected goes on in an empty paragraph below it, so new
+// text never takes the place of the work.
+export function writeBelowArtwork(state, dispatch) {
+  if (!selectedArtwork(state)) return false;
+  const { to, $to } = state.selection;
+  const next = $to.nodeAfter;
+  const tr = state.tr;
+  if (next?.type.name !== 'paragraph' || next.content.size) tr.insert(to, state.schema.nodes.paragraph.create());
+  dispatch?.(tr.setSelection(TextSelection.create(tr.doc, to + 1)).scrollIntoView());
+  return true;
+}
+
+const leaveArtwork = view => {
+  writeBelowArtwork(view.state, view.dispatch);
+  return false;
+};
+
+const artworkTyping = new Plugin({
+  props: {
+    handleTextInput(view, from, to, text) {
+      if (!writeBelowArtwork(view.state, view.dispatch)) return false;
+      view.dispatch(view.state.tr.insertText(text));
+      return true;
+    },
+    // Pasting and composing go on by themselves, now in that paragraph.
+    handleDOMEvents: {
+      paste: leaveArtwork,
+      compositionstart: leaveArtwork,
+    },
+  },
+});
+
 export function changeArtwork(state, dispatch, change) {
   if (!selectedArtwork(state)) return false;
   const tr = state.tr;
@@ -96,6 +128,7 @@ const Artwork = Node.create({
   name: 'artwork',
   atom: true,
   draggable: true,
+  addProseMirrorPlugins: () => [artworkTyping],
   addAttributes: () => ({ asset: { default: null, rendered: false }, alt: { default: '', rendered: false },
     caption: { default: '', rendered: false }, layout: { default: null, rendered: false } }),
   parseHTML: () => [{ tag: 'figure[data-artwork]', getAttrs: readArtwork }],

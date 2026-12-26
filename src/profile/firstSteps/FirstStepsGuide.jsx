@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { defaultStudioRoom, overviewRoomOpeners, studioOverviewRoom, subscribeStudioRoom } from '../../studio/studioRoom.js';
+import { defaultStudioRoom, overviewRoomOpeners, publishFromEditor, studioOverviewRoom, subscribeStudioRoom } from '../../studio/studioRoom.js';
 import { useSmallScreen } from '../../studio/editor/StudioSmallScreen.jsx';
 import { LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
 import FirstSteps from './FirstSteps.jsx';
@@ -36,6 +36,11 @@ export default function FirstStepsGuide({ destination, section, unpublished, nav
       : overviewRoomOpeners(ownerDestinations.Studio).onProfile;
     return leaveFor(open)();
   };
+  // Closing Publish leads back to the editor it was opened from.
+  const publish = () => {
+    publishFromEditor(destination.worksEditorId);
+    onPublish();
+  };
   return <FirstSteps profileAddress={address} place={placeOf(destination)}
-    onOpenPage={openPage} onPublish={leaveFor(onPublish)} />;
+    onOpenPage={openPage} onPublish={leaveFor(publish)} />;
 }

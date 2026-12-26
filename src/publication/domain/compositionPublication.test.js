@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, changedOnline, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
@@ -131,6 +131,15 @@ test('scoped publication publishes selected canvases only, retains unselected re
   assert.equal(publish(record, [], next, true).identityPresentation.alias, 'Local identity edit');
   assert.equal(compositionPublicationChanges(project(record), next).find(item => item.id === 'composition:second').changed, true);
   assert.equal(compositionPublicationChanges(project(record), next).find(item => item.id === 'composition:main').changed, false);
+});
+
+test('Publish opens with what is online and changed ticked, never with new drafts', () => {
+  const record = fixture(), online = publish(record, ['composition:main']);
+  const ticked = previous => changedOnline(compositionPublicationChanges(project(record), previous));
+  assert.deepEqual(ticked(null), [], 'a first publication ticks nothing');
+  assert.deepEqual(ticked(online), [], 'a new draft beside unchanged work stays out');
+  record.compositions[0].name = 'Changed first';
+  assert.deepEqual(ticked(online), ['composition:main']);
 });
 
 test('publication rejects empty/unknown scope and invalid shared, nested, duplicate and private canvas records', () => {

@@ -45,6 +45,9 @@ export function acquireProfileEditor(profile, locks = globalThis.navigator?.lock
   return { ready, stop };
 }
 
+// Whether this tab already edits the profile.
+export const editsProfile = profile => held.has(normalizeProfileAddress(profile));
+
 export function captureProfileDraftWriteAccess(profile, storage) {
   // Injected repositories remain independently owned (unit tests and fixtures).
   // Every production store uses the actual browser Storage object.

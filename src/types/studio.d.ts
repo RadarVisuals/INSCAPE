@@ -81,6 +81,8 @@ export interface DraftStorage {
 export interface CommitOptions {
   expectedGeneration?: number;
   historyLabel?: string;
+  /** Names what is being typed in: quick edits of it in a row are one undo step. */
+  typing?: string;
   recordHistory?: boolean;
   historyPresentation?: CanvasLayout;
   cellReconciliation?: { resizeContents?: boolean; preserveMemberAnchors?: boolean; moveContents?: boolean };

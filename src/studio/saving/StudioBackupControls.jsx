@@ -8,7 +8,7 @@ import { textRecoveries } from '../text/textEditRecovery.js';
 import '../studioWindow.css';
 import './studioBackup.css';
 
-export default function StudioBackupControls({ store, storage, getDraft = () => store.getDraft(), onRestored, recoveryPending = false, disabled = false }) {
+export default function StudioBackupControls({ store, storage, getDraft = () => store.getDraft(), onRestored, recoveryPending = false, restoreBlocked = '', disabled = false }) {
   const [pending, setPending] = useState(null), [message, setMessage] = useState(''), [reading, setReading] = useState(false);
   const [mode, setMode] = useState('replace');
   const live = useRef(null), request = useRef(0);
@@ -104,7 +104,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     finally { if (token === request.current) setReading(false); }
   };
   const cancelRestore = () => { request.current++; setPending(null); setReading(false); setMessage(''); };
-  const fileDisabled = disabled || (!native && recoveryPending);
+  const fileDisabled = disabled || Boolean(restoreBlocked) || (!native && recoveryPending);
   return <div className="studio-backup" role="group" aria-label="Studio backup">
     <section className="studio-window-section">
       <header>
@@ -140,6 +140,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
         <input type="file" accept=".json,application/json" aria-label="Open Studio backup" disabled={fileDisabled}
           onChange={event => { const file = event.target.files[0]; event.target.value = ''; if (file) void read(file); }} />
       </label>
+      {restoreBlocked && <p role="status">{restoreBlocked}</p>}
       {reading && <p role="status">Opening backup…</p>}
       {pending?.plan && <div className="studio-backup-review">
         <strong>{pending.plan.legacy ? 'Backup of one scape' : 'Backup of this profile'}</strong>

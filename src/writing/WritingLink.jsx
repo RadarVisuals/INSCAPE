@@ -17,11 +17,11 @@ export default function WritingLink({ editor }) {
 
   const apply = event => {
     event.preventDefault();
+    const href = address.trim() && fullAddress(address);
+    // A refused address leaves the cursor in the field, never in the article.
+    if (href && !safeArticleLink(href)) { setError('Use a web address (https) or an email address.'); return; }
     const words = editor.chain().focus().extendMarkRange('link');
-    if (!address.trim()) { words.unsetLink().run(); close(); return; }
-    const href = fullAddress(address);
-    if (!safeArticleLink(href)) { setError('Use a web address (https) or an email address.'); return; }
-    words.setLink({ href }).run();
+    (href ? words.setLink({ href }) : words.unsetLink()).run();
     close();
   };
 

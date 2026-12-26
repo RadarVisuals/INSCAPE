@@ -66,7 +66,7 @@ export default function CompositionRemovalReview({
             ids: request.ids,
             entries: publishedCompositions(request.document)
               .filter(entry => request.ids.includes(entry.id))
-              .map(({ id, name }) => ({ id, name })),
+              .map(({ id, name }) => ({ id, name, draft: store.listCompositions().some(item => item.id === id) })),
             async verifyBaseline() {
               const latest = await onRetry();
               if (!dialog.current?.open || store.getProfileAddress() !== request.profileAddress)
@@ -114,7 +114,8 @@ export default function CompositionRemovalReview({
               onClose();
               return;
             }
-            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery. Local drafts were kept.`);
+            const kept = publication.entries.every(entry => entry.draft) ? ' Local drafts were kept.' : '';
+            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery.${kept}`);
           }}
         />
       ) : (
