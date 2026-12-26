@@ -15,7 +15,7 @@ import StudioRoom from './StudioRoom.jsx';
 import StudioRooms from './StudioRooms.jsx';
 import StudioStart from './StudioStart.jsx';
 import {
-  defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
+  defaultStudioRoom, lastVisitedRoom, markStudioRoom, openStudioRoom, studioOverviewRoom, subscribeStudioRoom,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
 import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
@@ -102,10 +102,11 @@ export default function StudioOverview({
   const profilePagePublished = document ? publicEntries.some(entry => entry.id === LANDING_ID)
     : resolution?.status === 'UNAVAILABLE' ? false : undefined;
   const room = defaultStudioRoom(chosenRoom, profilePagePublished, lastVisited);
+  useEffect(() => markStudioRoom(room), [room]);
   const rooms = {
-    onStart: () => rememberStudioRoom('start'),
-    onProfile: () => rememberStudioRoom('profile'),
-    onScapes: () => rememberStudioRoom('scapes'),
+    onStart: () => openStudioRoom('start'),
+    onProfile: () => openStudioRoom('profile'),
+    onScapes: () => openStudioRoom('scapes'),
     onWriting: ownerDestinations?.StudioWriting,
     onLibrary: ownerDestinations?.Curation,
   };
