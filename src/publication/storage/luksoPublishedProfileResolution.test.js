@@ -82,3 +82,18 @@ test('a publication opens however its JSON was written, as long as the hash on L
     assert.equal(altered.errorCode, 'HASH_MISMATCH');
   }
 });
+
+test('a profile opens without an article in an earlier form', async () => {
+  const document = buildProfileDocument({
+    assetRecords: [], createdAt: 1, exportedAt: 2, profileAddress: PROFILE,
+    profileIdentity: { name: 'Writer' },
+    studioDraft: createEmptyStudioDraft(PROFILE, { generateId: () => 'home' }),
+  });
+  const file = JSON.parse(canonicalSerializeProfileDocument(document));
+  file.articles = [{ id: 'article:earlier', introduction: '', createdAt: file.createdAt, updatedAt: file.createdAt,
+    article: { documentType: 'inscape.article', version: 1, title: 'Earlier', content: { type: 'doc', content: [] } } }];
+  const result = await repositoryFor(file).resolve(PROFILE);
+  assert.equal(result.status, PUBLISHED_PROFILE_STATUS.RESOLVED);
+  assert.equal(result.document.articles?.length ?? 0, 0);
+  assert.equal(result.document.profile.address, PROFILE);
+});

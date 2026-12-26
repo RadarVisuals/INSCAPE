@@ -141,8 +141,6 @@ test('a file with missing or unknown parts is refused', () => {
     value => { value.assets.push({ ...value.assets[0], id: `42:${CONTRACT}:0x02` }); },
     value => { delete value.compositions[0].layers[0].open; },
     value => { value.compositions[0].layers[0].type = 'video'; },
-    value => { value.articles[0].body = { type: 'doc', content: [] }; },
-    value => { value.articles[0].file.url = 'https://elsewhere.example/article.json'; },
     value => { value.companions = [{ id: 'companion:one', kind: 'ghost', name: 'Ghost', faces: 'left', asset: null }]; },
   ];
   for (const change of variants) {
@@ -150,6 +148,18 @@ test('a file with missing or unknown parts is refused', () => {
     change(copy);
     assert.throws(() => parseProfileDocumentJson(JSON.stringify(copy)));
   }
+});
+
+test('an article this version cannot read is skipped, and the rest of the profile opens', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const [article] = file.articles;
+  const older = { id: 'article:older', title: 'Older', introduction: '', font: 'literata', body: { type: 'doc', content: [] },
+    createdAt: article.createdAt, updatedAt: article.updatedAt };
+  const elsewhere = { ...article, id: 'article:elsewhere', file: { ...article.file, url: 'https://elsewhere.example/article.json' } };
+  const document = decodeProfileDocument({ ...file, articles: [older, article, null, elsewhere, article] });
+  assert.deepEqual(document.articles, [article]);
+  assert.equal(document.compositions.length, 2);
+  assert.equal(decodeProfileDocument({ ...file, articles: [older] }).articles, undefined);
 });
 
 test('a small file cannot unfold into a large one while it is read', () => {

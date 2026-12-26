@@ -1,7 +1,8 @@
-import { keccak256, sha256 } from 'viem';
+import { keccak256 } from 'viem';
 import { hasAllowedKeys, hasExactKeys } from '../../app/recordValidation.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../../publication/domain/constants.js';
+import { blockCid } from '../../publication/domain/blockCid.js';
 import { isValidCid } from '../../publication/domain/cidValidation.js';
 import { canonicalize } from '../../publication/domain/canonicalize.js';
 import { keptMedia } from '../../publication/domain/livePicture.js';
@@ -18,19 +19,6 @@ const FILE_KEYS = ['type', 'version', 'id', 'title', 'introduction', 'font', 'bo
 // How LSP3 and LSP4 prove a linked file.
 const HASH_METHOD = 'keccak256(utf8)';
 const OPENING_LENGTH = 420;
-const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
-
-// The address IPFS gives a file that fits in one block (up to 256 KiB).
-function cidOf(bytes) {
-  let bits = 0, buffer = 0, cid = 'b';
-  for (const byte of [0x01, 0x55, 0x12, 0x20, ...sha256(bytes, 'bytes')]) {
-    buffer = (buffer << 8) | byte;
-    bits += 8;
-    while (bits >= 5) { bits -= 5; cid += BASE32[(buffer >> bits) & 31]; }
-    buffer &= (1 << bits) - 1;
-  }
-  return bits ? cid + BASE32[(buffer << (5 - bits)) & 31] : cid;
-}
 
 // Entries are replaced, never changed, so each file is made and hashed once.
 const files = new WeakMap();
@@ -45,7 +33,7 @@ function writeFile({ id, introduction, article }) {
   const text = JSON.stringify(canonicalize({ type: ARTICLE_FILE_TYPE, version: ARTICLE_FILE_VERSION, id,
     title: article.title, introduction, font: article.font, body: publishedRichText(article.content) }));
   const bytes = new TextEncoder().encode(text);
-  return { text, hash: keccak256(bytes), url: 'ipfs://' + cidOf(bytes) };
+  return { text, hash: keccak256(bytes), url: 'ipfs://' + blockCid(bytes) };
 }
 
 const wordsOf = node => node.type === 'text' ? node.text : (node.content || []).map(wordsOf).join(node.type === 'listItem' ? ' ' : '');
@@ -54,10 +42,11 @@ function openingOf(entry) {
   const blocks = [];
   let room = OPENING_LENGTH;
   for (const node of entry.article.content.content || []) {
-    const text = wordsOf(node).trim().slice(0, room);
-    if (!text) continue;
-    blocks.push({ text, ...(node.type === 'heading' && { heading: true }) });
-    room -= text.length;
+    const words = wordsOf(node).trim();
+    // An emoji on the edge is left out, not cut in half.
+    const text = words.slice(0, room).replace(/\p{Surrogate}$/u, '');
+    if (text) blocks.push({ text, ...(node.type === 'heading' && { heading: true }) });
+    room -= words.length;
     if (room <= 0) break;
   }
   return blocks;
@@ -98,6 +87,10 @@ function validListing(item) {
 }
 export const validArticleListings = items => Array.isArray(items) && items.length <= MAX_ARTICLES
   && items.every(validListing) && new Set(items.map(item => item.id)).size === items.length;
+
+// One listing this version cannot read never takes the whole profile with it.
+export const readableListings = items => items.filter((item, index) => validListing(item)
+  && items.findIndex(other => other?.id === item.id) === index).slice(0, MAX_ARTICLES);
 
 // The article in a file, with the dates it is listed under.
 export function entryFromFile(file, { createdAt, updatedAt }) {
