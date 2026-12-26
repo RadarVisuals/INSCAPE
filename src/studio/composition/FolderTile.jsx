@@ -19,14 +19,13 @@ export function FolderPreview({ picked, label }) {
 }
 
 // The name of a folder, typed on its tile. Enter or a press elsewhere keeps it,
-// Escape leaves it as it was.
+// Escape leaves it as it was. A name that cannot be kept stays, to be changed.
 export function FolderName({ name, fontSize, onSave, onClose }) {
   const kept = useRef(false);
   const keep = event => {
-    if (kept.current) return;
-    kept.current = true;
     const typed = event.currentTarget.value.trim();
-    if (typed) onSave(typed);
+    if (kept.current || typed && !onSave(typed)) return;
+    kept.current = true;
     onClose();
   };
   return <input className="folder-name" aria-label="Name of this folder" placeholder="Name this folder" autoFocus maxLength={64}

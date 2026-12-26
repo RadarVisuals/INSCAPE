@@ -3,7 +3,7 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Exte
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { PageDoors, worksLabel } from '../../profile/doors.js';
+import { folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
@@ -555,7 +555,17 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const openFolder = useContext(OpenFolder);
   // The folder whose name is being typed on its tile, and what the last step did.
   const [naming, setNaming] = useState(null), [folderNotice, setFolderNotice] = useState(null);
-  const tellFolder = text => setFolderNotice({ text, generation: store.getGeneration() });
+  // The step to take back is the last one, or after an Undo that one.
+  const tellFolder = text => setFolderNotice({ text, generation: store.getGeneration(), undone: Boolean(store.getHistory().redo) });
+  // However a folder leaves the page, by its button, Delete or Undo, the maker reads where it went.
+  const foldersHere = useRef(null);
+  useEffect(() => {
+    const now = isProfilePage(store.getCompositionId()) ? folderIds(composition) : [];
+    const gone = (foldersHere.current || []).filter(id => !now.includes(id)).map(id => store.readComposition(id)?.name).filter(Boolean);
+    foldersHere.current = now;
+    if (gone.length) tellFolder(gone.length === 1 ? `“${gone[0]}” is off your page. You find it under Scapes; its works stay in your Library.`
+      : `${gone.length} folders are off your page. You find them under Scapes; their works stay in your Library.`);
+  });
   const newFolder = cellId => perform(() => {
     flush();
     view.setSelection([cellId]);
@@ -574,15 +584,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       hint: 'Click as many as you like, or drag them into the strip.', action: count => count ? `Add ${worksLabel(count)}` : 'Add works',
       onDone: add, onDrop: artwork => add([artwork]) }));
   });
-  const removeFolder = folder => perform(() => {
-    run('cellTile', [folder.cellId, null]);
-    tellFolder(`“${folder.name}” is off your page. You find it under Scapes; its works stay in your Library.`);
-  });
+  const removeFolder = folder => perform(() => run('cellTile', [folder.cellId, null]));
   const takeOutOfFolder = (folder, work) => perform(() => {
     flush(); store.folders.remove(folder.cellId, work.id);
     tellFolder(`“${librarySourceLabel(work.artwork.asset) || 'This work'}” is out of the folder. It stays in your Library.`);
   });
-  const renameFolder = (cellId, name) => perform(() => {
+  const renameFolder = (cellId, name) => attempt(() => {
     const { id } = context.folderAt(cellId);
     if (store.listCompositions().some(item => item.id !== id && item.name === name)) throw new Error(`“${name}” is the name of another folder or scape. Choose another one.`);
     store.folders.rename(cellId, name);
@@ -960,7 +967,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             onFront={work => perform(() => run('cellScapeWork', [selected.id, work]))} onAdd={() => addToFolder(selectedFolder)}
             onMove={(work, to) => perform(() => { flush(); store.folders.move(selected.id, work, to); })} onRemove={work => takeOutOfFolder(selectedFolder, work)} />}
           {folderNotice?.generation === generation && <p className="folder-notice" role="status" data-space-selection-tools>{folderNotice.text}
-            <button type="button" onClick={() => perform(() => { if (!store.undo()) throw new Error('This can no longer be undone.'); })}>Undo</button></p>}
+            <button type="button" onClick={() => perform(() => { if (!(folderNotice.undone ? store.redo() : store.undo())) throw new Error('This can no longer be undone.'); })}>{folderNotice.undone ? 'Put it back' : 'Undo'}</button></p>}
     </div>}
     {error && <p className="composition-bento-error" role="alert" data-space-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
   </>;
