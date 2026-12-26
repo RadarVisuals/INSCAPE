@@ -21,7 +21,7 @@ import {
   shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
-import { createScape, ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
+import { createScape, ensureProfilePage, knownPublication } from '../publication/storage/ownerDraftReconciliation.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -212,13 +212,20 @@ export default function StudioOverview({
     publish: ids => { setNotice(''); setPublishing({ ids: ids?.length ? ids : null }); },
   };
 
-  const openProfilePage = () => {
-    try {
-      openEditor(ensureProfilePage(store, resolution));
-    } catch (failure) {
-      setNavigationError(failure.message);
-    }
+  // What is made after reading the publication again belongs to the window it
+  // was asked in: closing that window, or leaving, calls it off.
+  const openDialog = useRef(null);
+  useEffect(() => {
+    openDialog.current = dialog;
+    return () => { openDialog.current = undefined; };
+  }, [dialog]);
+  const afterPublication = async (needed, make) => {
+    const askedIn = openDialog.current;
+    const publication = needed ? await knownPublication(store, resolution, onRetryPublication) : resolution;
+    if (openDialog.current === askedIn) make(publication);
   };
+  const openProfilePage = () => afterPublication(!landingDraft,
+    publication => openEditor(ensureProfilePage(store, publication)));
   const unpublishProfilePage = () => {
     if (actions.canRemovePublished) review('gallery', [LANDING_ID]);
     else setNavigationError('Your Profile page could not be checked. Connect this profile and try again.');
@@ -231,7 +238,10 @@ export default function StudioOverview({
     askStudio(null);
     if (small) return;
     rememberStudioRoom('start');
-    if (what === 'edit-page') openProfilePage();
+    if (what === 'edit-page') {
+      setNavigationError('');
+      openProfilePage().catch(failure => setNavigationError(failure.message));
+    }
     else unpublishProfilePage();
   };
   useEffect(() => answer.current(), [asked, small, loading]);
@@ -299,9 +309,8 @@ export default function StudioOverview({
             onCancel={closeDialog}
             hasProfilePage={scapes.some(scape => scape.landing)}
             onProfilePage={openProfilePage}
-            onSave={({ name, start }) => {
-              openEditor(createScape(store, name, { start, resolution }));
-            }}
+            onSave={({ name, start }) => afterPublication(store.getRecordState().status === 'absent',
+              publication => openEditor(createScape(store, name, { start, resolution: publication })))}
           />
         </Dialog>
       )}

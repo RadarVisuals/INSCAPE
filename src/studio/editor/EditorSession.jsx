@@ -130,7 +130,12 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   };
   const openProfilePage = () => {
     prepareDocumentChange();
-    selectDocument(ensureProfilePage(store, props.publishedResolution));
+    try { selectDocument(ensureProfilePage(store, props.publishedResolution)); }
+    catch (failure) {
+      // Read what is online again, so that trying again can succeed.
+      if (props.publishedResolution?.status === 'ERROR') void props.onRetryPublication?.();
+      throw failure;
+    }
   };
   const removeDocument = () => {
     prepareDocumentChange();

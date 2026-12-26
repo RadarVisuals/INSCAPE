@@ -73,6 +73,13 @@ function publishedProfile(resolution, profileAddress) {
   return document ? restoreSharedProfile(document) : undefined;
 }
 
+// Making a first scape or Profile page needs to know what is online. When that
+// could not be read before, it is read again here.
+export async function knownPublication(store, resolution, readAgain) {
+  const { status } = readPublishedScapes(resolution, store.getProfileAddress());
+  return status === 'ready' ? resolution : await readAgain?.() ?? resolution;
+}
+
 export function createScape(store, name, { start, resolution }) {
   const profileAddress = store.getProfileAddress();
   const known = readPublishedScapes(resolution, profileAddress).status === 'ready'

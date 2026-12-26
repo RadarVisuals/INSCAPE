@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { buildProfileDocumentAsset } from '../domain/profileDocumentAsset.js';
 import { buildProfileDocument } from '../domain/profileDocumentBuilder.js';
-import { createOwnerDraftFromPublishedProfile, ensureProfilePage, hasProfilePage } from './ownerDraftReconciliation.js';
+import { createOwnerDraftFromPublishedProfile, ensureProfilePage, hasProfilePage, knownPublication } from './ownerDraftReconciliation.js';
 import { compositionDocument } from '../domain/publishedCompositions.js';
 const first = doc => compositionDocument(doc, doc.compositions[0]);
 
@@ -70,4 +70,14 @@ test('the Profile page is opened when there is one, made when there is none, and
     assert.throws(() => ensureProfilePage(unknown, resolution), /could not check/);
     assert.equal(unknown.made(), 0);
   }
+});
+
+test('an unreadable publication is read again before something is made, a known one is not', async () => {
+  const store = { getProfileAddress: () => PROFILE };
+  const online = { status: 'RESOLVED', document: publication() };
+  let reads = 0;
+  const readAgain = async () => { reads++; return online; };
+  assert.equal(await knownPublication(store, { status: 'ERROR' }, readAgain), online);
+  assert.equal(await knownPublication(store, online, readAgain), online);
+  assert.equal(reads, 1);
 });
