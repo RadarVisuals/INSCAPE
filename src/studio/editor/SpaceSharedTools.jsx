@@ -74,7 +74,7 @@ export function SpaceInspectorTitle() {
   if (cell?.tile === 'profile') return 'Your card';
   return record ? `${cell ? 'Cell' : record.key === 'imageModules' ? 'Image' : record.key === 'texts' ? 'Text' : record.key === 'shapes' ? 'Shape' : 'Artwork'} · ${record.name || 'Untitled'}`
     : textTools?.open && textTools.source?.targetId === textTools.activeModuleId ? `Text · ${textTools.source.label || 'Article'}`
-      : view.selection.length ? 'Inspector' : isProfilePage(cells?.store.getCompositionId()) ? 'Profile page' : 'Scape';
+      : view.selection.length ? 'Inspector' : isProfilePage(cells?.store.getCompositionId()) ? 'Profile page' : cells?.inFolder ? 'Folder' : 'Scape';
 }
 
 // Sections move together with their host; module controls retain their own state.

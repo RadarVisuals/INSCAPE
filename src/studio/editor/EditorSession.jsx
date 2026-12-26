@@ -1,9 +1,7 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
-import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
-import { withWaitingPage } from '../composition/scapeTiles.js';
-import { addFirstWork } from '../composition/firstWork.js';
-import { CreatePage } from './createPageContext.js';
+import { assertCompositionName } from '../saving/domain/compositionCollection.js';
+import { OpenFolder } from '../composition/openFolderContext.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
@@ -109,9 +107,8 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     return opened;
   }, [openEditor, props.publishedResolution, composition, store]);
   const selectDocument = (id, options) => {
-    const scope = activateCanvas(id);
+    activateCanvas(id);
     updateEditorRoute(id, options);
-    return scope;
   };
   const prepareDocumentChange = () => {
     if (activation !== store.getActivation() || composition && !composition.isCurrent())
@@ -120,23 +117,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start, { placeOn, ...options } = {}) => {
+  const createDocument = (name, start) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { start, placeOn });
+    const id = store.createComposition(title, { start });
     if (!id) throw compositionSaveError(store);
-    return selectDocument(id, options);
+    selectDocument(id);
   };
-  // A new scape as a page behind a cell of the Profile page. It opens at once, to
-  // put works on it, with the first one if the maker chose it already; the way
-  // back, also with the browser, is then to the Profile page.
-  const [newPage, setNewPage] = useState(null);
-  const createPage = (cellId, name, artwork) => {
-    const page = createDocument(name, 'series-page', { step: true, placeOn: { id: LANDING_ID, label: 'Add a page',
-      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) } });
-    setNewPage(page.getCompositionId());
-    if (artwork) addFirstWork(page, artwork);
+  const openFolder = id => {
+    prepareDocumentChange();
+    selectDocument(id, { step: true });
   };
   const openProfilePage = () => {
     prepareDocumentChange();
@@ -188,17 +179,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const scope = composition?.isCurrent() ? composition : store.getCompositionScope();
   return (
     <StartupDestinationContext.Provider value={readyRequest === request ? onDestinationReady : null}>
-      <CreatePage.Provider value={createPage}><Session key={activation} sharedStore={scope}
+      <OpenFolder.Provider value={openFolder}><Session key={activation} sharedStore={scope}
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
         documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage,
-          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument, backToPage: newPage === scope.getCompositionId() }}
+          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
-      /></CreatePage.Provider>
+      /></OpenFolder.Provider>
     </StartupDestinationContext.Provider>
   );
 }

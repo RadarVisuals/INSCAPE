@@ -96,6 +96,11 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     const home = homeShown.current, now = getCamera();
     return Boolean(home) && home.scale === now.scale && home.offset.x === now.offset.x && home.offset.y === now.offset.y;
   }, [getCamera]);
+  // A canvas that is still shown whole stays whole when the free room changes.
+  const refitHome = useCallback(() => {
+    const home = !locked && showsHome() && homeCamera();
+    if (home) showHome(home);
+  }, [locked, showsHome, homeCamera, showHome]);
   const beginNavigator = useCallback(() => {
     if (disabled || locked || interaction.current.isEditing() || isPanning()) return false;
     navigatorGesture.current = getCamera(); beginPan(); return true;
@@ -250,10 +255,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
       const windowSize = `${host.clientWidth}x${host.clientHeight}`;
       const resized = measuredWindow.current && measuredWindow.current !== windowSize;
       measuredWindow.current = windowSize;
-      if (resized && !locked && showsHome()) {
-        const home = homeCamera();
-        if (home) showHome(home);
-      }
+      if (resized) refitHome();
       const controlsHeight = controls?.offsetHeight || 32;
       if (previous?.width === viewport.width && previous?.height === viewport.height && previous?.controlsHeight === controlsHeight) return;
       measuredViewport.current = { ...viewport, controlsHeight };
@@ -271,7 +273,7 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     if (controls) observer.observe(controls);
     if (toolbar) observer.observe(toolbar);
     return () => { active = false; observer.disconnect(); };
-  }, [chrome, hostRef, controlsRef, creationToolbarVisible, disabled, locked, readViewport, stopTravel, onControlsTopChange, shouldFrameOnEntry, entryFramed, setEntryFramed, homeCamera, showHome, showsHome]);
+  }, [chrome, hostRef, controlsRef, creationToolbarVisible, disabled, locked, readViewport, stopTravel, onControlsTopChange, shouldFrameOnEntry, entryFramed, setEntryFramed, homeCamera, showHome, refitHome]);
 
   const zoom = useCallback((point, factor) => {
     if (disabled || locked || interaction.current.isEditing() || isPanning()) return;
@@ -407,6 +409,6 @@ export default function useSpaceNavigation({ hostRef, controlsRef, disabled, cre
     };
   }, [hostRef, disabled, locked, hand, getCamera, isPanning, hasCapturedPointer, releaseAbandonedPan, panBy, zoomBy, resetZoom, stopTravel, endNavigator]);
 
-  return { cancelInteraction, navigationViewport, beginNavigator, moveNavigator, endNavigator, navigatorZoom, navigatorHome, offset, locked, getCamera, isPanning, hasCapturedPointer, resetView, resetZoom, moving, hand, toggleHand,
+  return { cancelInteraction, navigationViewport, beginNavigator, moveNavigator, endNavigator, navigatorZoom, navigatorHome, refitHome, offset, locked, getCamera, isPanning, hasCapturedPointer, resetView, resetZoom, moving, hand, toggleHand,
     captureView, focusDestination, goBack, canGoBack: history.length > 0, stopTravel };
 }

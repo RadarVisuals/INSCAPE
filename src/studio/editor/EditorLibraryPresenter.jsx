@@ -160,9 +160,10 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
           asset.created && asset.isOwnedByViewedProfile === false ? 'NOT OWNED' : null].filter(Boolean);
       const choices = opensCollection ? [] : libraryImageChoices(asset);
       const files = (asset.fileAttachments || asset.assetRecord?.fileAttachments || []).filter(file => resolvePublishedAssetUrl(file.url));
-      const imageCount = choices.length;
+      const imageCount = choices.length, number = workspace.pickNumber?.(asset) || 0;
       const expanded = expandedImageIds.has(id);
-      return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={isSelected}
+      return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={workspace.pickNumber ? number > 0 : isSelected}
+        data-picked={number || undefined}
         className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection || workspace.curationRole === 'source'} key={id}
@@ -183,6 +184,7 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
         <span className="library-browser-asset__media">
           {workspace.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} />}
           <LazyLibraryArtwork asset={asset} id={id} workspace={workspace} />
+          {number > 0 && <span className="library-browser-asset__picked">{number}</span>}
           {opensCollection && <span className="library-browser-asset__stack" title={asset.groupCount ? `${asset.groupCount} works in this collection` : 'Collection'}>
             <Layers3 aria-hidden="true" size={12} />{asset.groupCount || null}</span>}
         </span>

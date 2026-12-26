@@ -7,6 +7,7 @@ import { imageDropGeometry } from './imageDropGeometry.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 import { addImageModule } from './imageModuleSession.js';
 import { assertCellTakesWorks } from '../composition/scapeTiles.js';
+import { folderDropTarget } from '../composition/folderChoice.js';
 import { cellAt, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { showingPageHolds } from '../composition/cellSlides.js';
 
@@ -39,6 +40,15 @@ export default function ImageDropTarget({ targetRef, hostRef, suspended, onCreat
         const hit = document.elementFromPoint(point.x, point.y);
         const cellId = cellAt(hit, cells), editingCell = cells?.editingCellId;
         if (!live || suspended || camera.locked || !host) return null;
+        const folder = !editingCell && cells?.folderAt(hit?.closest('[data-folder-cell]')?.dataset.folderCell || cellId);
+        if (folder) return folderDropTarget(hit.closest('[data-folder-cell]') || hit.closest('[data-editor-cell-surface]') || hit, `Release to add to “${folder.name}”`,
+          () => live && !latest.current.suspended && Boolean(latest.current.cells.folderAt(folder.cellId)),
+          async (input, dimensions) => {
+            const artwork = await resolveImageLibraryArtwork(input, dimensions);
+            if (!live) return false;
+            view.store.folders.add(folder.cellId, [artwork]);
+            return true;
+          });
         const stack = !cells && host.contains(hit) && hit?.closest('[data-space-stack][data-canvas-group-drop]');
         const group = stack && view.content?.canvasGroups?.find(item => item.position && item.id === stack.dataset.spaceStack);
         const onCanvas = group || cellId || isSpaceBackground(hit, host) || onLayer(hit, host);

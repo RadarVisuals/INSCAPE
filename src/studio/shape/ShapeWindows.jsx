@@ -8,9 +8,10 @@ import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import ShapeOutlineControls, { PatternNumber } from './ShapeOutlineControls.jsx';
 import ShapeEffectsControls from './ShapeEffectsControls.jsx';
 import { gridShapeFrame } from './gridShapeGeometry.js';
-import { memo, useCallback, useEffect, useMemo, useState, useId } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useState, useId } from 'react';
 import { GripVertical } from 'lucide-react';
 import { EditorCellTools, useEditorCells, editorCellStructureActions } from '../composition/EditorCellsContext.jsx';
+import { OpenFolder } from '../composition/openFolderContext.js';
 import { COMPOSITION_CELL_LIMIT } from '../composition/compositionEditorDocument.js';
 import ShapeSurface from './ShapeSurface.jsx';
 import { SpaceWindow } from '../editor/DisplayInstrumentWindow.jsx';
@@ -113,6 +114,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       }} onChange={patch => change(patch, 'fx')} />
     {failure?.surface === 'fx' && <p role="alert">{failure.message}</p>}
   </section>;
+  const openFolder = useContext(OpenFolder), folder = cell && cellContext.folderAt(record.id);
   const fillControl = <InspectorColourControls label="Fill" {...fill} />;
   // A cell shows its fill first and keeps the rest of its look under More.
   const outlook = <>
@@ -136,7 +138,8 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       run: () => select(addShape(store, profileAddress, { canvas: view.getPresentation() }, record)) },
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
-      { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
+      folder ? { id: 'open-folder', label: 'Open folder', run: () => openFolder?.(folder.id) }
+        : { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
       { id: 'cell-settings', label: 'Scape settings', run: () => cellContext.openSettings(record.id) },
       ...editorCellStructureActions(store, record.id, view),
     ] : [{ id: 'make-cell', label: 'Turn into cell', disabled: Boolean(cellParent) || cellContext.cells.length >= COMPOSITION_CELL_LIMIT,

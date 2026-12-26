@@ -1,9 +1,9 @@
-import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, ExternalLink, Captions, Frame, Shrink, Trash2, Plus, Link2, X }
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { doorWork, PageDoors } from '../../profile/doors.js';
+import { PageDoors, worksLabel } from '../../profile/doors.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
@@ -43,6 +43,10 @@ import { slideCount, slideIndex, slideOf, showingPageHolds } from './cellSlides.
 import { wrapSlide } from './useCellSwipe.js';
 import ScapeSettings from './ScapeSettings.jsx';
 import { librarySourceLabel } from '../../library/librarySourceLabel.js';
+import { OpenFolder } from './openFolderContext.js';
+import { createFolderChoice } from './folderChoice.js';
+import { folderWorks } from './folderWorks.js';
+import { FolderActions, FolderName, FolderPreview, FolderStrip } from './FolderTile.jsx';
 import { starterCellRole } from './compositionStarters.js';
 import EditorToolbarPopover from '../editor/EditorToolbarPopover.jsx';
 import CompositionInnerLines from './CompositionInnerLines.jsx';
@@ -142,8 +146,8 @@ function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled
 const EMPTY_SPACE = 'Open space, visitors see nothing here';
 // An empty cell, or an empty slide of one, says what belongs in it. The button
 // starts just that: a work, words, a link or a scape. A template names its cells.
-// An empty cell of the Profile page (`doors`) can also become a door.
-function CellHint({ composition, cell, positions, onAdd, doors }) {
+// An empty cell of the Profile page (`folders`) can also become a folder.
+function CellHint({ composition, cell, positions, onAdd, folders }) {
   if (isEmptySpace(composition, cell)) {
     return <span className="composition-bento-page-hint"><span>{EMPTY_SPACE}</span></span>;
   }
@@ -162,10 +166,10 @@ function CellHint({ composition, cell, positions, onAdd, doors }) {
   return <span className="composition-bento-page-hint">
     <button type="button" onClick={() => onAdd(cell.id, role)}
       onPointerDown={event => event.stopPropagation()}>{slide}+ {label}</button>
-    {doors && !composition.cells.some(item => item.tile === 'profile') && <button type="button" onClick={() => onAdd(cell.id, 'card')}
+    {folders && !composition.cells.some(item => item.tile === 'profile') && <button type="button" onClick={() => onAdd(cell.id, 'card')}
       title="Your name, role and links on a card of its own" onPointerDown={event => event.stopPropagation()}>+ Your card</button>}
-    {doors && role === 'image' && !cell.slides && <button type="button" onClick={() => onAdd(cell.id, 'door')}
-      title="Shows one work of a scape. Visitors click it and go to that scape." onPointerDown={event => event.stopPropagation()}>+ Add a page</button>}
+    {folders && role === 'image' && !cell.slides && <button type="button" onClick={() => onAdd(cell.id, 'folder')}
+      title="Several works behind one tile. Visitors click it and go in." onPointerDown={event => event.stopPropagation()}>+ Add a folder</button>}
   </span>;
 }
 // While the camera glides or is dragged, the space moves without React
@@ -520,12 +524,11 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     setFrameSelected(false);
     view.selectArtwork(id);
   });
-  // The work for this cell is chosen in the docked Library. For a door that is
-  // a scape, or the first work of a new page, which then only needs its name.
-  const openImage = (cellId, { scapes = false, door = false } = {}) => perform(() => {
+  // The work for this cell is chosen in the docked Library.
+  const openImage = (cellId, { scapes = false } = {}) => perform(() => {
     flush();
     view.setSelection([cellId]);
-    const request = { label: door ? 'Choose a scape as this page, or a work to start a new one' : `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, door, captureTarget: () => {
+    const request = { label: `Choose a ${scapes ? 'scape' : 'work'} for this cell`, cellId, scapes, captureTarget: () => {
       const open = () => !request.cancelled && store.isCurrent() && store.hasWriteAccess()
         && store.getComposition().cells.some(cell => cell.id === cellId && !cell.content);
       return {
@@ -533,7 +536,6 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         async placeAsset(input, dimensions) {
           const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
           if (!open()) return false;
-          if (door) return nameNewPage(request, artwork);
           const r = compositionModuleWindow(store.getComposition(), cellId);
           if (!r) return false;
           addImageModule(store, view.profileAddress, { cellId, artwork,
@@ -550,33 +552,55 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     } };
     choices.begin(request);
   });
-  const nameNewPage = (request, artwork) => {
-    const current = choices.getSnapshot();
-    if (!current?.door || current.cellId !== request.cellId) return false;
-    const name = librarySourceLabel(artwork.asset);
-    choices.advance({ ...request, artwork, label: name ? `New page with “${name}”` : 'New page with this work' });
-    return true;
-  };
+  const openFolder = useContext(OpenFolder);
+  // The folder whose name is being typed on its tile, and what the last step did.
+  const [naming, setNaming] = useState(null), [folderNotice, setFolderNotice] = useState(null);
+  const tellFolder = text => setFolderNotice({ text, generation: store.getGeneration() });
+  const newFolder = cellId => perform(() => {
+    flush();
+    view.setSelection([cellId]);
+    choices.begin(createFolderChoice({ choices, cellId, label: 'Pick the works for this folder',
+      hint: 'Click as many as you like. The first one is the picture on the folder.', action: count => count ? `Make folder with ${worksLabel(count)}` : 'Make folder',
+      onDone: artworks => store.isCurrent() && attempt(() => {
+        flush(); store.folders.create(cellId, artworks);
+        live.current.view.setSelection([cellId]);
+        setNaming(cellId);
+      }) }));
+  });
+  const addToFolder = folder => perform(() => {
+    const add = artworks => store.isCurrent() && attempt(() => { flush(); store.folders.add(folder.cellId, artworks); });
+    flush();
+    choices.begin(createFolderChoice({ choices, cellId: folder.cellId, folder: () => context.folderAt(folder.cellId)?.draft, label: `Pick works for “${folder.name}”`,
+      hint: 'Click as many as you like, or drag them into the strip.', action: count => count ? `Add ${worksLabel(count)}` : 'Add works',
+      onDone: add, onDrop: artwork => add([artwork]) }));
+  });
+  const removeFolder = folder => perform(() => {
+    run('cellTile', [folder.cellId, null]);
+    tellFolder(`“${folder.name}” is off your page. You find it under Scapes; its works stay in your Library.`);
+  });
+  const takeOutOfFolder = (folder, work) => perform(() => {
+    flush(); store.folders.remove(folder.cellId, work.id);
+    tellFolder(`“${librarySourceLabel(work.artwork.asset) || 'This work'}” is out of the folder. It stays in your Library.`);
+  });
+  const renameFolder = (cellId, name) => perform(() => {
+    const { id } = context.folderAt(cellId);
+    if (store.listCompositions().some(item => item.id !== id && item.name === name)) throw new Error(`“${name}” is the name of another folder or scape. Choose another one.`);
+    store.folders.rename(cellId, name);
+  });
   const pickCardPicture = kind => perform(() => {
     flush();
     choices.begin(cardPictureChoice(kind, { store, choices, onError: setError }));
   });
   const [linking, setLinking] = useState(null);
   const addToCell = (cellId, role) => {
+    if (role === 'folder') return newFolder(cellId);
     if (role === 'card') return perform(() => { run('cellTile', [cellId, 'profile']); view.setSelection([cellId]); });
-    if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, { scapes: role === 'scape' || role === 'door', door: role === 'door' });
+    if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, { scapes: role === 'scape' });
     view.setSelection([cellId]);
     return role === 'link' ? setLinking(cellId) : addText(cellId);
   };
-  // A page needs a tile on the Profile page: the first cell with nothing in it.
-  const addPage = () => perform(() => {
-    const free = composition.cells.find(cell => !cell.members.length && !cell.tile && !cell.details && !cell.content
-      && !cell.strips && !cell.slides && !cell.href && !isEmptySpace(composition, cell));
-    if (!free) throw new Error('Make an empty cell first: visitors open a page from a tile of its own.');
-    addToCell(free.id, 'door');
-  });
   useEffect(() => context.registerContentActions({
-    addText, addImage: cellId => openImage(cellId), addPage, pickCardPicture,
+    addText, addImage: cellId => openImage(cellId), pickCardPicture,
   }));
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
@@ -586,15 +610,25 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     shapes: (canvas.shapes || []).map(item => transforms[item.id]?.frame ? { ...item, frame: transforms[item.id].frame } : item) } }),
   [canvas, cells, imageModules, bento, transforms]);
   const { scapeSnapshot, stripPicks, setStripPicks } = context;
-  // Another selection, or a scape picked for the cell, ends its choice.
+  // Another selection, or a scape picked for the cell, ends its choice. Only a folder takes more works.
   const choosingCell = choice?.cellId && cells.find(cell => cell.id === choice.cellId);
-  const open = Boolean(choosingCell && !choosingCell.content), aimed = open && view.selection.join() === choosingCell.id;
+  const open = Boolean(choosingCell && (!choosingCell.content || choice.pick && choosingCell.scapeWork)), aimed = open && view.selection.join() === choosingCell.id;
   const aimedChoice = useRef(null);
   useEffect(() => {
     if (!choice?.cellId) return;
     if (aimed) aimedChoice.current = choice;
     else if (!open || aimedChoice.current === choice) choices.end(choice);
   }, [choices, choice, open, aimed]);
+  // The Library opens over the page: while a cell waits for a work, the page moves aside.
+  const { refitHome } = navigation, choosesForCell = Boolean(choice?.cellId);
+  const refit = useRef(refitHome);
+  useLayoutEffect(() => { refit.current = refitHome; });
+  useEffect(() => {
+    if (!choosesForCell) return undefined;
+    const afterPaint = () => requestAnimationFrame(() => refit.current());
+    afterPaint();
+    return afterPaint;
+  }, [choosesForCell]);
   const settings = compositionBentoSettings(composition);
   // A grid has a fixed format; only a canvas without cells takes any size.
   const resizable = !cells.length && bentoFormatsFor(store.getCompositionId()).length > 1;
@@ -610,9 +644,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const selected = context.cells.find(cell => view.selection.length === 1 && view.selection[0] === cell.id);
   const cellNamed = id => composition.shapes.find(shape => shape.id === id)?.name || 'another cell';
   const selectedScape = selected && cellScape(composition, selected);
-  // A door shows one work, not a part of its scape.
-  const doorIn = cell => Boolean(doorWork(scapeSnapshot.entries.find(item => item.id === cellScape(composition, cell)?.source.compositionId)?.draft, cell.scapeWork));
-  const selectedDoor = selectedScape && doorIn(selected);
+  const folderCell = selected?.id, generation = store.getGeneration();
+  const selectedFolder = useMemo(() => {
+    const folder = folderCell && context.folderAt(folderCell);
+    return folder && { ...folder, works: folderWorks(folder.draft), generation };
+  }, [context, folderCell, generation]);
+  const goInto = folder => perform(() => { flush(); openFolder?.(folder.id); });
   const framedEntry = framing && selected?.id === framing.id && selectedScape
     && scapeSnapshot.entries.find(item => item.id === selectedScape.source.compositionId);
   const framedModel = useMemo(() => framedEntry && compositionOverviewModel(framedEntry.draft), [framedEntry]);
@@ -623,6 +660,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
   scapeProps.current = { light: lightScape, composition, run, previewSettings, cancelPreview, blocked,
+    inFolder: context.inFolder, arrangeFolder: () => replaceLayout(() => store.arrangeFolder(store.getGeneration())),
     applyStarter: id => replaceLayout(() => store.applyStarter(id, store.getGeneration())) };
   const [scapeSource] = useState(() => ({ scape: () => <ScapeSettings {...scapeProps.current} /> }));
   useSpaceToolSource('scape', scapeSource);
@@ -703,6 +741,9 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   work={cell.scapeWork} label={DOOR_NAME * view.scale * factor} />
               </div>
             </div>}
+            {choice?.picked?.length > 0 && choice.cellId === cell.id && !scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+              <FolderPreview picked={choice.picked} label={DOOR_NAME * view.scale * factor} />
+            </div>}
             {cell.strips && context.editingCellId !== cell.id && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width, height: r.height,
                 transform: `scale(${view.scale * factor})` }}>
@@ -767,11 +808,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           onDoubleClick={event => { if (event.target !== event.currentTarget || previewing || cardEditing.active) return;
             const group = view.layers.find(layer => layer.children?.includes(cell.id));
             if (group && group.id !== view.editingBlockId) view.selectLayers([cell.id], false, group.id);
-            else if (cellScape(composition, cell)) { if (!doorIn(cell)) frameScape(cell); }
+            else if (cell.scapeWork) goInto(context.folderAt(cell.id));
+            else if (cellScape(composition, cell)) frameScape(cell);
             else { context.enterCellAt(cell.id, { x: event.clientX, y: event.clientY }); hostRef.current?.focus({ preventScroll: true }); } }}
           onKeyDown={event => {
             if (event.target !== event.currentTarget || previewing) return;
-            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); context.enterCell(cell.id); }
+            if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); if (cell.scapeWork) goInto(context.folderAt(cell.id)); else context.enterCell(cell.id); }
             if (event.altKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
               event.preventDefault(); event.stopPropagation();
               const r = compositionModuleWindow(composition, cell.id), reach = settings.gap + 1;
@@ -781,8 +823,12 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               if (other) perform(() => run('swapCells', [cell.id, other]));
             }
           }}>
-          <CellHint composition={composition} cell={cell} positions={context.slidePositions}
-            onAdd={blocked || previewing ? undefined : addToCell} doors={profilePage} />
+          {choice?.pick && choice.cellId === cell.id && !cell.scapeWork
+            ? !choice.picked.length && <span className="composition-bento-page-hint"><span>Pick the works in the Library</span></span>
+            : <CellHint composition={composition} cell={cell} positions={context.slidePositions}
+              onAdd={blocked || previewing ? undefined : addToCell} folders={profilePage} />}
+          {naming === cell.id && !blocked && <FolderName name={context.folderAt(cell.id)?.name || ''} fontSize={DOOR_NAME * view.scale}
+            onSave={name => renameFolder(cell.id, name)} onClose={() => { setNaming(null); hostRef.current?.focus({ preventScroll: true }); }} />}
           {cell.tile === 'profile' && !context.doors && !previewing && <CardTurnButton frame={{ width: r.width * cardScale, height: r.height * cardScale }} scale={view.scale / cardScale}
             ink={inscapeDesignation(view.profileAddress) && hasFounderVeil(cell.profileLayout) ? LIGHT_INK
               : profileTileInk(composition.shapes.find(item => item.id === cell.id), bentoGround)}
@@ -864,9 +910,11 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               </FrameControls>
             </div>
           </>}
-          {!scapeFrame && !context.framedImageId && view.interactionTool === 'select' && selected && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+          {!scapeFrame && !context.framedImageId && view.interactionTool === 'select' && selected && !choice?.pick && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+            {selectedFolder ? <FolderActions disabled={blocked || previewing} onOpen={() => goInto(selectedFolder)}
+              onRename={() => setNaming(selected.id)} onRemove={() => removeFolder(selectedFolder)} /> : <>
             <span className="editor-object-toolbar-label">Cell</span>
-            {!blocked && !previewing && !selectedDoor && (selectedScape
+            {!blocked && !previewing && (selectedScape
               ? <ScapeTileColor key={selected.id} cell={selected} change={color => attempt(() => run('cellScapeColor', [selected.id, color]))} />
               : <CellFillAction key={selected.id} id={selected.id} />)}
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
@@ -878,7 +926,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   run('splitCell', [selected.id, axis, id]); view.selectArtwork(id);
                 })}><Icon aria-hidden="true" /></button>)}
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
-            {selectedScape && !selectedDoor && <FrameButton disabled={blocked || previewing} title="Choose which part of the scape this tile shows"
+            {selectedScape && <FrameButton disabled={blocked || previewing} title="Choose which part of the scape this tile shows"
               onClick={() => frameScape(selected)} />}
             {onlyImage && <FrameButton disabled={blocked || previewing} title="Choose which part of the image this cell shows"
               onClick={() => context.frameImage(onlyImage.id)} />}
@@ -906,7 +954,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Text" disabled={blocked || previewing || Boolean(textReason)} title={textReason || 'Add text to this cell'} onClick={() => addText(selected.id)}><Type aria-hidden="true" /></button>
             <button className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label="+ Image" disabled={blocked || previewing || Boolean(imageReason)} title={imageReason || 'Add an image to this cell'} onClick={() => { openImage(selected.id); }}><Image aria-hidden="true" /></button>
             </>}
+            </>}
           </div>}
+          {selectedFolder && view.interactionTool === 'select' && !dragging && !previewing && <FolderStrip {...selectedFolder} disabled={blocked}
+            onFront={work => perform(() => run('cellScapeWork', [selected.id, work]))} onAdd={() => addToFolder(selectedFolder)}
+            onMove={(work, to) => perform(() => { flush(); store.folders.move(selected.id, work, to); })} onRemove={work => takeOutOfFolder(selectedFolder, work)} />}
+          {folderNotice?.generation === generation && <p className="folder-notice" role="status" data-space-selection-tools>{folderNotice.text}
+            <button type="button" onClick={() => perform(() => { if (!store.undo()) throw new Error('This can no longer be undone.'); })}>Undo</button></p>}
     </div>}
     {error && <p className="composition-bento-error" role="alert" data-space-selection-tools>{error}<button type="button" onClick={() => setError('')}>Dismiss</button></p>}
   </>;

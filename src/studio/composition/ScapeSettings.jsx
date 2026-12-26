@@ -110,7 +110,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 
 // The scape itself: what the Inspector shows when nothing is selected. Size,
 // the grid when there is one, the page around it, and the templates.
-export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview, light }) {
+export default function ScapeSettings({ composition, run, applyStarter, inFolder, arrangeFolder, blocked, previewSettings, cancelPreview, light }) {
   const element = useRef(null), { store } = useEditorCells();
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
   // Clicking the Grid name asks for the light, also while this panel is already
@@ -133,7 +133,7 @@ export default function ScapeSettings({ composition, run, applyStarter, blocked,
     {profilePage && <PageOwnerSettings {...{ store, save }} disabled={blocked} />}
     {error && <p role="alert">{error}</p>}
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    <Templates {...{ composition, blocked, applyStarter, profilePage }} />
+    {inFolder ? <FolderLayout {...{ blocked, arrangeFolder }} /> : <Templates {...{ composition, blocked, applyStarter, profilePage }} />}
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
@@ -245,6 +245,18 @@ function PageStyle({ settings, change, blocked }) {
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
         value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
     </FieldRow>
+  </fieldset>;
+}
+// A folder has one layout to go back to: its card, a large first work and the rest.
+function FolderLayout({ blocked, arrangeFolder }) {
+  const [error, setError] = useState('');
+  const arrange = () => {
+    try { arrangeFolder(); setError(''); } catch (failure) { setError(failure.message); }
+  };
+  return <fieldset disabled={blocked}><legend>Layout</legend>
+    <p className="composition-bento-starter-note">Your card on the left, the first work large, the others beside it. Your works, texts, links and scapes move along.</p>
+    <Control onClick={arrange}>Arrange the folder again</Control>
+    {error && <p role="alert">{error}</p>}
   </fieldset>;
 }
 // Templates replace the layout. The works already placed move along.

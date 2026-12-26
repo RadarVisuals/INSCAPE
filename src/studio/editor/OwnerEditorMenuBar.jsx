@@ -7,9 +7,9 @@ import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate, { isForProfilePage } from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import { firstStepsSlot } from '../../profile/firstSteps/firstStepsSlot.js';
-import PageMenu from './PageMenu.jsx';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
+import { folderIds } from '../../profile/doors.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
@@ -51,14 +51,16 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const [start, setStart] = useState('empty'), [place, setPlace] = useState(null);
   const [error, setError] = useState('');
   const { items, activeId } = documentNavigation;
-  // One way back, to where the maker came from: the Profile page for a page just made there. For a scape opened in Studio that
-  // is all scapes; the Profile page has a room of its own there.
+  // One way back. A folder is on the Profile page; for a scape opened in Studio it
+  // is all scapes, and the Profile page has a room of its own there.
   const fromStudio = returnLabel === 'Studio' || returnLabel === 'Scapes';
-  const back = documentNavigation.backToPage ? { label: 'Profile page', open: () => documentNavigation.select(LANDING_ID) }
+  const back = cells?.inFolder ? { label: 'Profile page', open: () => documentNavigation.select(LANDING_ID) }
     : fromStudio && onManageCompositions && activeId !== LANDING_ID
     ? { label: 'All scapes', open: onManageCompositions }
     : { label: fromStudio ? 'Studio' : returnLabel, open: onReturnToWorks };
-  const profilePage = activeId === LANDING_ID;
+  const profilePage = activeId === LANDING_ID, inFolder = Boolean(cells?.inFolder);
+  // A folder is reached from its tile on the Profile page.
+  const folders = folderIds(cells?.store.readComposition(LANDING_ID)?.draft), scapes = items.filter(item => !folders.includes(item.id));
   // On the Profile page itself a new grid can only be a scape.
   const asksPlace = !profilePage;
   const forProfilePage = asksPlace && isForProfilePage(start, place);
@@ -93,12 +95,12 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const commands = {
     Canvas: [
       newScape,
-      { id: 'compositions', label: 'Scapes', children: items.length
-        ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
+      { id: 'compositions', label: 'Scapes', children: scapes.length
+        ? scapes.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
-      command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
+      ...(inFolder ? [] : [command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked })]),
       ...(profilePage && onUnpublishPage ? [command('unpublish', 'Unpublish Profile page…', onUnpublishPage, { disabled: blocked })] : []),
-      command('settings', profilePage ? 'Profile page settings' : 'Scape settings', () => {
+      command('settings', profilePage ? 'Profile page settings' : inFolder ? 'Folder settings' : 'Scape settings', () => {
         cells?.openSettings();
         docks.change({ type: 'open', tab: 'Inspector' });
       }, { disabled: blocked }),
@@ -144,8 +146,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           onOpen={() => { setForm(null); setError(''); }} />}
         {back.open && <button className="editor-return-link" type="button" aria-label={'Back to ' + back.label}
           disabled={blocked} onClick={() => perform(back.open)}><ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span></button>}
-        {profilePage || cells?.doors
-          ? <PageMenu activeId={activeId} disabled={blocked} onSelect={id => perform(() => documentNavigation.select(id))} />
+        {profilePage || inFolder ? <span className="editor-page-name" title={documentName}>{inFolder && <i aria-hidden="true">/</i>}{documentName}</span>
           : <span className="editor-workspace-context" title={documentName}>Scape · <span className="editor-workspace-name">{documentName}</span></span>}
       </div>
       <div ref={firstStepsSlot} className="first-steps-slot" />

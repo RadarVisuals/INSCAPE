@@ -90,9 +90,12 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   const [placing, setPlacing] = useState(false);
   useEffect(() => { onPlacingChange?.(placing); return () => onPlacingChange?.(false); }, [placing, onPlacingChange]);
   const reading = useRef(null);
+  // A choice of several works takes them one by one (see libraryChoice.js).
+  const several = placementTargetRef?.current?.pick ? placementTargetRef.current : null;
   const readDimensions = async asset => { try { return await resolveDimensions(asset); } catch { return null; } };
   const place = async (asset) => {
     if (authoringLocked || libraryClosed) return false;
+    if (several) return several.pick(asset, () => { preload(asset); return readDimensions(asset); }, () => data.onPicked?.(asset));
     // Capture the destination before resolving image dimensions.
     const receiver = placementTargetRef?.current, target = receiver?.captureTarget();
     // A choice takes one work, also when it is clicked twice while it is read.
@@ -353,7 +356,11 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       }}
       onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => curates
         ? curate([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
-      workspace={{ ...workspace, pick: pickOnClick ? (event, asset) => { if (!suppressSelection.current || event.detail === 0) activate(asset); } : null,
+      workspace={{ ...workspace, pickNumber: several?.numberOf, pick: pickOnClick ? (event, asset) => {
+        // The second click of a double-click would take the work out again.
+        if (suppressSelection.current && event.detail !== 0 || several && event.detail > 1) return;
+        if (asset.selectedMedia) place(asset); else activate(asset);
+      } : null,
         curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {
         if (!suppressSelection.current || event.detail === 0) {
           workspace.selectAsset(id, event);

@@ -41,13 +41,11 @@ function ProfileWorks({ profileAddress, ...props }) {
 
 // The Library in Studio. While a work is being picked, the maker can also pick
 // from everything on their profile, so a first page needs no Library first.
-// The Library itself stays mounted meanwhile and keeps its place. With
-// `scapesFirst` they choose a scape, and see their profile only when they ask.
-export default function LibraryPicks({ picking, scapesFirst = false, header, data, categoryCommands, open = true, ...props }) {
+// The Library itself stays mounted meanwhile and keeps its place.
+export default function LibraryPicks({ picking, header, data, categoryCommands, open = true, ...props }) {
   const [chosen, setChosen] = useState(null);
-  useEffect(() => { if (scapesFirst) setChosen(null); }, [scapesFirst]);
   const held = data.assets.length;
-  const source = chosen || scapesFirst && 'library' || lastSource || (data.workspaceReady && !held ? 'profile' : 'library');
+  const source = chosen || lastSource || (data.workspaceReady && !held ? 'profile' : 'library');
   const setSource = next => {
     lastSource = next;
     setChosen(next);
@@ -55,11 +53,11 @@ export default function LibraryPicks({ picking, scapesFirst = false, header, dat
   // Someone who starts with an empty Library keeps seeing their profile, also
   // once the first works they picked are in the Library.
   useEffect(() => {
-    if (picking && !scapesFirst && data.workspaceReady) lastSource ||= source;
-  }, [picking, scapesFirst, data.workspaceReady, source]);
+    if (picking && data.workspaceReady) lastSource ||= source;
+  }, [picking, data.workspaceReady, source]);
 
   const fromProfile = picking && source === 'profile';
-  const top = picking && !(scapesFirst && source === 'library')
+  const top = picking
     ? <div>{header}<PickerSources source={source} count={held} onChange={setSource} /></div>
     : header;
   const phase = visible => (visible ? 'open' : 'closed');

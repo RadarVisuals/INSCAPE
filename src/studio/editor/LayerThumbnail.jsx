@@ -11,9 +11,9 @@ import CompositionPresentation from '../composition/CompositionPresentation.jsx'
 import ScapeTile from '../composition/ScapeTile.jsx';
 import { slideIndex, slideOf } from '../composition/cellSlides.js';
 
-function ImageSample({ url }) {
+export function ImageSample({ url, size = 64 }) {
   const original = resolvePublishedAssetUrl(url);
-  const [src, setSrc] = useState(() => libraryPreviewUrl(url, 64));
+  const [src, setSrc] = useState(() => libraryPreviewUrl(url, size));
   return <span className="space-layer-image">
     {src ? <LibraryArtworkImage src={src} alt="" loading="lazy" decoding="async" draggable={false}
       onError={() => setSrc(src === original ? null : original)} /> : <Image />}

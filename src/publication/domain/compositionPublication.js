@@ -58,17 +58,20 @@ export function compositionPublicationCandidates({ record, assetRecords, profile
     } catch (error) { return { ...compositionDetails(item), error: error.message }; }
   });
 }
-// The names of the pages behind tiles of a scape that have no work to show yet.
-function emptyPages(content, candidates) {
-  const ids = (content?.cells || []).filter(cell => cell.scapeWork).map(cell => cellScape(content, cell)?.source.compositionId);
-  return candidates.filter(({ id, content: page }) => ids.includes(id) && page && !page.imageModules?.some(image => image.artwork?.asset))
+// The folders on a page: its tiles that show one work of the scape behind them.
+const folderIdsOn = content => (content?.cells || []).filter(cell => cell.scapeWork).map(cell => cellScape(content, cell)?.source.compositionId);
+// The names of the folders on a page that have no work to show yet.
+function emptyFolders(content, candidates) {
+  const ids = folderIdsOn(content);
+  return candidates.filter(({ id, content: folder }) => ids.includes(id) && folder && !folder.imageModules?.some(image => image.artwork?.asset))
     .map(item => item.name);
 }
 export function compositionPublicationChanges(candidates, previous) {
   const published = previous ? publishedCompositions(previous) : [];
+  const folders = folderIdsOn(candidates.find(item => item.id === LANDING_ID)?.content);
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
-    return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, emptyPages: emptyPages(entry.content, candidates),
+    return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, folder: folders.includes(entry.id), emptyFolders: emptyFolders(entry.content, candidates),
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }

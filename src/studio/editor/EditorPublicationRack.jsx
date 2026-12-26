@@ -159,12 +159,14 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 // What this publication holds, in the words of its button.
 function publishLabel(chosen, publishShared) {
   if (chosen.length === 1) return `Publish ${chosen[0].name}`;
-  if (chosen.length > 1) return `Publish ${chosen.length} scapes`;
+  const folders = chosen.filter(item => item.folder).length, scapes = chosen.length - folders;
+  const counted = [[scapes, 'scape'], [folders, 'folder']].filter(([count]) => count).map(([count, name]) => `${count} ${name}${count > 1 ? 's' : ''}`);
+  if (counted.length) return `Publish ${counted.join(' and ')}`;
   return publishShared ? 'Publish profile details' : 'Publish';
 }
 
 function changeNote(item, goesAlong) {
-  if (goesAlong) return 'Placed on a page you publish, so it goes along, also to your Gallery';
+  if (goesAlong) return `${item.folder ? 'A folder on your Profile page' : 'Placed on a page you publish'}, so it goes along, also to your Gallery`;
   return item.first ? 'Not online yet' : 'Changed since you last published';
 }
 
@@ -192,8 +194,8 @@ function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, pub
             </span>
           </label>
           {/* A selected scape's problem shows once, in the message below. */}
-          {chosen && item.emptyPages.length > 0 && <small className="publish-problem">
-            {item.emptyPages.map(name => `“${name}”`).join(' and ')} {item.emptyPages.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
+          {chosen && item.emptyFolders.length > 0 && <small className="publish-problem">
+            {item.emptyFolders.map(name => `“${name}”`).join(' and ')} {item.emptyFolders.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
           {item.error && !chosen && <small className="publish-problem">{item.error}</small>}
         </div>;
       })}

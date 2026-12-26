@@ -9,7 +9,7 @@ import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
-import { canHaveDoor, pageDoors } from '../../profile/doors.js';
+import { canHaveDoor, doorWork, folderIds, folderIn, pageDoors } from '../../profile/doors.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
@@ -68,7 +68,6 @@ export function EditorCellsProvider({ store, selection, children }) {
   const addImage = useCallback(id => contentActions.current?.addImage(id), []);
   // Another logo, wordmark or profile picture, chosen in the Library.
   const pickCardPicture = useCallback(kind => contentActions.current?.pickCardPicture(kind), []);
-  const addPage = useCallback(() => contentActions.current?.addPage(), []);
   // The text of a profile card being typed: { cellId, field, point }.
   const [cardField, setCardField] = useState(null);
   const editingCellId = useSyncExternalStore(store?.subscribe || noSubscription, store?.getEditingCell || noEditingCell, noEditingCell);
@@ -105,6 +104,15 @@ export function EditorCellsProvider({ store, selection, children }) {
     entries: placedIds ? placedScapeEntries(store.getComposition(), store.readComposition).map(asVisitorsSeeIt) : [], edits: scapeEdits }), [store, published, profileAddress, placedIds, scapeEdits]);
   const composition = store?.getComposition?.();
   const doors = useMemo(() => editorDoors({ store, composition, published }), [store, composition, published]);
+  // The folder behind a cell of the Profile page.
+  const folderAt = useCallback(id => {
+    const page = store.getComposition(), cell = store.getCompositionId() === LANDING_ID && page.cells.find(item => item.id === id);
+    const folder = cell && folderIn(page, cell), entry = folder && store.readComposition(folder);
+    return entry ? { cellId: id, id: folder, name: entry.name, draft: entry.draft, front: doorWork(entry.draft, cell.scapeWork)?.id || null } : null;
+  }, [store]);
+  // Whether the open scape is a folder of the Profile page itself.
+  const inFolder = Boolean(store?.readComposition) && store.getCompositionId() !== LANDING_ID
+    && folderIds(store.readComposition(LANDING_ID)?.draft).includes(store.getCompositionId());
   // The strip picked in each strips cell, so its details cell follows it here too.
   const [stripPicks, setStripPicks] = useState({});
   // The image being framed; its own window does the framing.
@@ -156,8 +164,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
-    store, published, scapeSnapshot, doors, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, addPage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
-  [store, published, scapeSnapshot, doors, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, addPage, pickCardPicture, cardField, framedImageId]);
+    store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
+  [store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

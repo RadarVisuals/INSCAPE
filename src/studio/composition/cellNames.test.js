@@ -32,6 +32,8 @@ test('the question before deleting says which works go along', () => {
   assert.equal(question('image:a', 'image:b'), '2 layers');
   assert.equal(question('shape:b'), 'cell “Cell 2”');
   assert.equal(deletionName(['shape:d'], [cell('shape:d', { content: 'link:x' })], new Map([['shape:d', 'HALO']])), 'tile “HALO” (its scape stays)');
+  assert.equal(deletionName(['shape:d'], [cell('shape:d', { content: 'link:x', scapeWork: 'image:x' })], new Map([['shape:d', 'HALO']])),
+    'folder “HALO” from the page (its works stay in your Library)');
   assert.equal(question('shape:a'), 'cell “Your series” and its 2 works');
   assert.equal(question('shape:a', 'shape:b'), '2 cells and their 2 works');
   assert.equal(question('shape:a', 'shape:c'), '2 cells and everything inside');

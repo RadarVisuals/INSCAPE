@@ -1,0 +1,41 @@
+/* The name being typed lies over the name painted on the tile. */
+.folder-name {
+  position: absolute; inset: auto 8px 8px; box-sizing: border-box; width: calc(100% - 16px); height: 2.4em; padding: 0 .6em;
+  border: 1px solid var(--inscape-accent); border-radius: 6px; background: #141413; color: #f6f4ef;
+  font-family: 'Visitor Google Sans', Arial, sans-serif; pointer-events: auto; cursor: text;
+}
+.folder-name::placeholder { color: rgb(246 244 239 / .6); }
+.folder-name:focus { outline: none; }
+/* Takes the place of the drawing tools, which have nothing to do with a folder. */
+body:has(.folder-strip) .space-toolbar { visibility: hidden; }
+body:has(.folder-strip) .composition-bento-error { bottom: calc(var(--workflow-dock-height, 0px) + 122px); }
+.folder-strip, .folder-notice {
+  --room: calc(100dvw - var(--space-left-dock-width, 0px) - var(--space-right-dock-width, 0px));
+  position: fixed; left: calc(var(--space-left-dock-width, 0px) + var(--room) / 2); translate: -50% 0; box-sizing: border-box;
+  max-width: calc(var(--room) - 32px); border: 1px solid var(--editor-line); border-radius: 10px;
+  background: var(--editor-panel); color: var(--editor-ink); font: 400 12px/1.4 var(--font-interface); box-shadow: 0 4px 16px #0003; pointer-events: auto;
+}
+.folder-strip { bottom: calc(var(--workflow-dock-height, 0px) + 12px); padding: 8px 10px; }
+.folder-strip > p { display: flex; gap: 10px; margin: 0 0 6px; white-space: nowrap; }
+.folder-strip > p > * { overflow: hidden; text-overflow: ellipsis; }
+.folder-strip > p > strong { flex: none; max-width: 40%; font-weight: 500; }
+.folder-strip > p > span { color: var(--editor-muted); }
+.folder-strip > div { display: flex; gap: 8px; margin: -2px; padding: 2px; overflow-x: auto; scrollbar-width: thin; }
+.folder-strip-work { position: relative; flex: none; cursor: grab; }
+.folder-strip-work[data-dragged] { opacity: .4; }
+.folder-strip-work[data-drop]::before { content: ''; position: absolute; top: 0; bottom: 0; left: -5px; width: 2px; background: var(--editor-accent); }
+.folder-strip-work[data-drop='after']::before { left: auto; right: -5px; }
+.folder-strip-work > button:first-child, .folder-strip-add { width: 58px; height: 58px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; }
+.folder-strip-work > button:first-child { position: relative; display: block; overflow: hidden; background: #111; }
+.folder-strip-work .space-layer-image, .folder-strip-work .space-layer-image > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.folder-strip-work small { position: absolute; inset: auto 0 0; background: rgb(0 0 0 / .72); color: #f6f4ef; font-size: 10px; text-align: center; }
+.folder-strip-work[data-front] > button:first-child { outline: 1.5px solid var(--inscape-accent); }
+.folder-strip-out { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: rgb(0 0 0 / .72); color: #f6f4ef; cursor: pointer; }
+.folder-strip-out > svg { width: 12px; height: 12px; }
+.folder-strip-out:hover { background: #000; }
+.folder-strip-add { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px dashed var(--editor-line); background: none; color: inherit; font: inherit; }
+.folder-strip-add > svg { width: 14px; height: 14px; }
+.folder-strip-add:hover { background: var(--editor-field); }
+.folder-strip button:focus-visible, .folder-notice > button:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: 1px; }
+.folder-notice { bottom: calc(var(--workflow-dock-height, 0px) + 122px); z-index: 1; display: flex; align-items: center; gap: 12px; width: max-content; margin: 0; padding: 6px 6px 6px 14px; }
+.folder-notice > button { flex: none; padding: 4px 12px; border: 0; border-radius: 6px; background: var(--editor-field); color: inherit; font: inherit; cursor: pointer; }

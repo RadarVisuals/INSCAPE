@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createLibraryChoice } from './libraryChoice.js';
 import { LibraryChoice, useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 import { useSideDock } from './SpaceSideDock.jsx';
-import { NewPageForm } from './NewPage.jsx';
 
 // These answer Escape themselves.
 const OWN_ESCAPE = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
@@ -35,36 +34,17 @@ export function LibraryChoiceProvider({ docks, children }) {
   return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
 }
 
-// The name form pushes the Library down. For a moment nothing below it takes
-// a press: the second one of the double-click that brought it here would land on
-// something else, and take the focus along.
-const PRESSES = ['pointerdown', 'mousedown', 'click', 'dblclick'], DOUBLE_CLICK = 500;
-function useSettledPointer() {
-  useEffect(() => {
-    const ignore = event => {
-      if (event.target.closest?.('.library-choice-panel')) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    const stop = () => PRESSES.forEach(kind => window.removeEventListener(kind, ignore, true));
-    PRESSES.forEach(kind => window.addEventListener(kind, ignore, true));
-    const timer = setTimeout(stop, DOUBLE_CLICK);
-    return () => { clearTimeout(timer); stop(); };
-  }, []);
-}
-function WorkPageForm(props) {
-  useSettledPointer();
-  return <NewPageForm {...props} />;
-}
-
-// Says above the Library what a click on a work does now. A work chosen for a
-// new page (`artwork`) waits here for the name of that page.
+// Says above the Library what a click on a work does now. For a folder the maker
+// picks several works, and says here when that is all.
 export function LibraryChoiceLine() {
   const store = useLibraryChoice(), choice = useCurrentChoice(store);
-  return choice && <div className="library-choice-panel">
-    <header className="library-choice" role="status">
-      <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
-    </header>
-    {choice.artwork && <WorkPageForm key={choice.artwork.id} cellId={choice.cellId} artwork={choice.artwork} />}
-  </div>;
+  if (!choice) return null;
+  const cancel = <button type="button" onClick={store.cancel}>Cancel</button>;
+  if (!choice.picked) return <header className="library-choice" role="status"><span>{choice.label}</span>{cancel}</header>;
+  const count = choice.picked.length;
+  return <header className="library-choice library-choice-several">
+    <p role="status">{choice.label}<small>{choice.notice || choice.hint}</small></p>
+    <button type="button" data-primary disabled={!count || choice.finishing} onClick={choice.finish}>{choice.action(count)}</button>
+    {cancel}
+  </header>;
 }

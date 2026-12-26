@@ -25,7 +25,9 @@ import {
 /** @typedef {import('../../types/studio.js').CompositionScope} CompositionScope */
 /** @typedef {import('../../types/studio.js').RecordState} RecordState */
 /** @typedef {{path: (string | number)[], before: unknown, after: unknown}} HistoryChange */
-/** @typedef {{changes: HistoryChange[], label: string}} HistoryEntry */
+/** `elsewhere`: what the same step changed on another scape. `created`: the scape it made, as it was then.
+ * @typedef {{changes: HistoryChange[], label: string, elsewhere?: {id: string, changes: HistoryChange[]},
+ * created?: CompositionCollection['compositions'][number]}} HistoryEntry */
 /** @typedef {{undo: HistoryEntry[], redo: HistoryEntry[], acceptedRaw?: string | null}} History */
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{id: string, name: string, draft: import('../../types/studio.js').WorkflowDraft, introduction: string,
@@ -286,6 +288,17 @@ export function createStudioDraftStore({
       changed.remember(label);
       return true;
     },
+    // Changes another scape from the open one, which can change along in the same
+    // save. It is a step of the open scape: Undo there takes both back.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change
+     * @param {string} label @param {(draft: WorkflowDraft) => WorkflowDraft} [changeOpen] */
+    updateSpaceFromOpen(id, change, label, changeOpen = draft => draft) {
+      const other = changedScape(withCurrentLayout(), id, change);
+      const open = changedScape(other.collection, compositionId(), changeOpen);
+      if (!persistCollection(open.collection, { checkEdits: true })) return false;
+      open.remember(label, { elsewhere: { id, changes: other.changes() } });
+      return true;
+    },
     // The maker's profile details belong to the profile, shared by every scape
     // (identityEdits.js). The editor changes them as part of its scape.
     updateIdentity(change) {
@@ -315,18 +328,27 @@ export function createStudioDraftStore({
         : detached(draft);
     },
     /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, size?: { width: number, height: number }, generateId?: () => string}} [options] */
-    // `placeOn` puts the new scape on another one in the same save: { id, label,
-    // change(draft, newId) }.
-    createComposition(name, { canvas: canvas, start, size, placeOn, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    createComposition(name, { canvas: canvas, start, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
       const collection = withCurrentLayout(canvas);
       const fresh = createStudioDraft(activeProfileAddress, start, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
-      const next = appendComposition(collection, id, name, fresh);
-      const placed = placeOn && changedScape(next, placeOn.id, draft => placeOn.change(draft, id));
-      if (!persistCollection(placed ? placed.collection : next, { changeContext: true })) return false;
-      placed?.remember(placeOn.label);
+      return persistCollection(appendComposition(collection, id, name, fresh), { changeContext: true }) ? id : false;
+    },
+    // Makes a scape while the open one stays open, and puts it there in the same
+    // save. Undo takes it off again, and the new scape with it as long as nothing
+    // was changed on it.
+    /** @param {string} name @param {{fill: (draft: WorkflowDraft) => WorkflowDraft, place: (draft: WorkflowDraft, id: import('../../types/studio.js').CompositionId) => WorkflowDraft, label: string}} options */
+    createPlacedScape(name, { fill, place, label }) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(), open = compositionId();
+      /** @type {import('../../types/studio.js').CompositionId} */
+      const id = `composition:${globalThis.crypto.randomUUID()}`;
+      const added = appendComposition(collection, id, name, fill(createStudioDraft(activeProfileAddress)));
+      const placed = changedScape({ ...added, activeId: open }, open, draft => place(draft, id));
+      if (!persistCollection(placed.collection, { checkEdits: true })) return false;
+      placed.remember(label, { created: storedScape(id) });
       return id;
     },
     // The Profile page starts as a bento whose largest cell shows the profile text.
@@ -574,24 +596,42 @@ export function createStudioDraftStore({
     }
     return false;
   }
-  /** @param {unknown} candidate @param {{changeContext?: boolean, checkEdits?: boolean, restore?: boolean}} [options] */
-  // The collection with one scape changed as its own editor would, and what
+    // The collection with one scape changed as its own editor would, and what
   // records that as an undo step of that scape once it is saved.
   /** @param {CompositionCollection} collection @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change */
   function changedScape(collection, id, change) {
     const before = projectCompositionDraft(collection, id);
     const next = reconcileCompositionCells(before, reconcileArtworkLayers(before, change(before)), { resizeContents: true, moveContents: true });
     if (changesLockedArtwork(before, next)) throw new Error('A work on that scape is locked. Unlock it there first.');
-    return { collection: replaceCompositionDraft(collection, id, next),
-      /** @param {string} label */
-      remember(label) {
+    const changes = () => draftChanges(before, projectCompositionDraft(/** @type {CompositionCollection} */ (currentRecord), id));
+    return { collection: replaceCompositionDraft(collection, id, next), changes,
+      /** @param {string} label @param {Partial<HistoryEntry>} [along] */
+      remember(label, along) {
         const h = history(id);
         h.redo = [];
-        h.undo.push({ label, changes: draftChanges(before, projectCompositionDraft(/** @type {CompositionCollection} */ (currentRecord), id)) });
+        h.undo.push({ label, changes: changes(), ...along });
         trimHistory(h);
+        notify();
       } };
   }
-  function persistCollection(candidate, { changeContext = false, checkEdits = changeContext, restore = false } = {}) {
+  /** @param {string} id */
+  const storedScape = id => /** @type {CompositionCollection} */ (currentRecord).compositions.find(item => item.id === id);
+  // What a step did beside the open scape, taken back or done again. Null when
+  // that other scape has changed since.
+  /** @param {HistoryEntry} entry @param {'undo' | 'redo'} direction @returns {CompositionCollection | null} */
+  function travelElsewhere({ elsewhere, created }, direction) {
+    const collection = withCurrentLayout();
+    if (elsewhere) {
+      const draft = storedScape(elsewhere.id) && applyDraftChanges(projectCompositionDraft(collection, elsewhere.id), elsewhere.changes, direction);
+      return draft ? replaceCompositionDraft(collection, elsewhere.id, draft) : null;
+    }
+    const made = /** @type {CompositionCollection['compositions'][number]} */ (created), now = storedScape(made.id);
+    if (direction === 'undo') return now && JSON.stringify(now.content) === JSON.stringify(made.content)
+      ? { ...collection, compositions: collection.compositions.filter(item => item.id !== made.id) } : collection;
+    return now ? collection : { ...collection, compositions: [...collection.compositions, made] };
+  }
+  /** @param {unknown} candidate @param {{changeContext?: boolean, checkEdits?: boolean, restore?: boolean, acceptHistory?: (() => void) | null}} [options] */
+  function persistCollection(candidate, { changeContext = false, checkEdits = changeContext, restore = false, acceptHistory = null } = {}) {
     if (!writeAccess()) return reject('editor_unavailable');
     if (checkEdits) {
       if (compositionId() !== null && textRecoveries(api.getCompositionScope(), activeProfileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
@@ -622,6 +662,7 @@ export function createStudioDraftStore({
     recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
     generation++;
     lastCommitFailure = null;
+    acceptHistory?.();
     notify();
     return true;
   }
@@ -711,9 +752,18 @@ export function createStudioDraftStore({
     // Move history only after storage succeeds, before acceptance is announced.
     // A failed write can notify its error without exposing provisional history.
     const other = direction === 'undo' ? 'redo' : 'undo';
-    return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, () => {
-      h[direction].pop(); h[other].push(entry);
-    });
+    // A scape that goes with its step comes back under the name it has now.
+    const made = entry.created && storedScape(entry.created.id);
+    const acceptHistory = () => {
+      h[direction].pop(); h[other].push(made ? { ...entry, created: { ...made, content: /** @type {typeof made} */ (entry.created).content } } : entry);
+    };
+    if (!entry.elsewhere && !entry.created) return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, acceptHistory);
+    const collection = travelElsewhere(entry, direction);
+    if (collection) return persistCollection(replaceCompositionDraft(collection, compositionId(), next), { acceptHistory });
+    // Steps from before that change no longer fit together.
+    h[direction] = [];
+    notify();
+    return false;
   }
   return Object.freeze(api);
 }

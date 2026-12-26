@@ -19,8 +19,7 @@ import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
 import { namedRecords } from './cellNames.js';
-import { canHaveDoor, doorWork } from '../../profile/doors.js';
-import TileShowsChoice from './TileShowsChoice.jsx';
+import { canHaveDoor } from '../../profile/doors.js';
 import MakeDoor from './MakeDoor.jsx';
 
 export default function EditorCellInspector({ record, change, disabled, historyBlocked, section, fill, appearance, effects, failure, innerLines, requestedSection, request }) {
@@ -53,9 +52,9 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const scape = cellScape(composition, cell);
   const scapeEntry = scape && context.scapeSnapshot.entries.find(item => item.id === scape.source.compositionId);
   const scapeDraft = scapeEntry?.draft;
-  const door = doorWork(scapeDraft, cell.scapeWork);
+  const folder = scape && cell.scapeWork;
   // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
-  const colour = door ? null : scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
+  const colour = folder ? null : scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
   const profilePage = isProfilePage(context.store.getCompositionId());
   const outlook = !scape && appearance;
   const showScape = () => {
@@ -90,11 +89,12 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // A newcomer sees what the cell shows, its colour and its corners; the rest waits under More.
   const cellTab = <>
     <div className="space-inspector-row" title="One cell can show each part of your profile"><span>Shows</span>
-      <select aria-label="Profile tile in this cell" value={cell.tile || (scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
+      <select aria-label="Profile tile in this cell" value={cell.tile || (folder ? 'folder' : scape ? 'scape' : cell.details ? 'details' : cell.strips ? 'strips' : '')} disabled={blocked}
         onChange={event => event.target.value === 'details' ? showDetails() : event.target.value === 'scape' ? showScape()
           : event.target.value === 'strips' ? run('cellStrips', [cell.id, true])
             : run('cellTile', [cell.id, event.target.value || null])}>
         <option value="">Work</option>
+        {folder && <option value="folder">A folder</option>}
         <option value="scape">A scape</option>
         <option value="strips">Works as strips</option>
         <option value="details">Work details</option>
@@ -102,16 +102,16 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <option value="profile">Your card</option>
         <option value="elsewhere">Elsewhere</option>
       </select></div>
-    {scape && <div className="space-inspector-row" title="Visitors click the cell to open this scape"><span>Scape</span>
+    {scape && !folder && <div className="space-inspector-row" title="Visitors click the cell to open this scape"><span>Scape</span>
       <select aria-label="Scape in this cell" value={scape.source.compositionId} disabled={blocked}
         onChange={event => run('cellScape', [cell.id, event.target.value])}>
         {placeableScapes(context.store).map(item => <option key={item.id} value={item.id} disabled={Boolean(item.reason)}>{item.name}</option>)}
       </select></div>}
-    {scape && profilePage && (canHaveDoor(scapeDraft) || cell.scapeWork ? <TileShowsChoice name={scapeEntry?.name} draft={scapeDraft} chosen={cell.scapeWork} door={door} disabled={blocked}
-      onChoose={work => run('cellScapeWork', [cell.id, work])} />
-      : <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
-        onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />)}
-    {cell.tile === 'profile' && !profilePage && !context.doors && <p className="space-inspector-muted">With your card on it, this scape can be a page of your Profile page. Open your Profile page, press “Add a page” in an empty cell and choose this scape.</p>}
+    {folder && <p className="space-inspector-muted">{canHaveDoor(scapeDraft)
+      ? `Visitors click this tile and go into “${scapeEntry?.name}”. Its works are in the strip under the page; double-click the tile to arrange them.`
+      : `“${scapeEntry?.name}” has no cell with your profile card, the way back for visitors. Double-click the tile, and put your card in an empty cell there.`}</p>}
+    {scape && !folder && profilePage && <MakeDoor key={scape.source.compositionId} scape={context.store.readComposition(scape.source.compositionId)} disabled={blocked}
+        onMake={options => context.store.placeDoor(cell.id, scape.source.compositionId, context.store.getGeneration(), view.getPresentation(), options)} />}
     {cell.details && section('Work details', <div className="space-inspector-row"
       title="Shows the name, story and traits of the work in that cell, and follows it when it swipes"><span>Of</span>
       <select aria-label="Cell whose work this cell describes" value={cell.details} disabled={blocked}

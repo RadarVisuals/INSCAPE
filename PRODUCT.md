@@ -54,13 +54,13 @@ that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
 profile's works slide in. The page empties from its edges and then fills from its
 middle, so no work slides under another.
-The Profile page is one composed screen, and grows through doors: a tile
-that shows one work, the name of the scape behind it and how many works it holds. Through a door the
+The Profile page is one composed screen, and grows through folders: a tile
+that shows one work, the name of the folder and how many works it holds. Such a tile is a door: through it the
 card goes along and becomes the way around. Large, on the Profile page, it says
-who the maker is; compact, behind a door, where you are: the way back, the name of this
-page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
-as the leading work on its own page, or on the card. It never goes deeper than Profile page,
-door, work, and every page has its own link.
+who the maker is; compact, in a folder, where you are: the way back, the name of this
+folder, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
+as the leading work in its own folder, or on the card. It never goes deeper than Profile page,
+folder, work, and every folder has its own link.
 The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
@@ -118,7 +118,7 @@ last visit. Whoever starts a new scape from a plain grid is asked whether it is
 for the Profile page or a separate scape, because the two look alike.
 The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
 the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
-selected, it holds what the card shows, its look and its back. The page menu goes to the pages behind the doors.
+selected, it holds what the card shows, its look and its back.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
@@ -128,9 +128,15 @@ assets from your library:
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
   the scape opens full screen; publishing the page publishes the scapes on it.
-  "Add a page" in an empty cell of the Profile page makes the tile a door instead: one of
-  your scapes, or a new one, becomes a page of its own. Your profile card takes an empty cell there, or a new
-  column once you agree; it never replaces a work. A work picked there starts a new page with that work. You choose which work the door shows
+  On the Profile page such a tile can become a folder: your card takes an empty cell in the scape, or a new
+  column once you agree; it never replaces a work
+- *Folder*: "Add a folder" in an empty cell of the Profile page. You pick works in the Library, the first
+  one is on the tile, and you type the name on the tile; you never leave the page. With the tile selected a
+  strip under the page holds its works: click one to put it on the tile, take one out, drag for another
+  order, or drag more in from the Library, up to fifteen. A double-click goes into the folder, a bento of
+  its own with your card on the left and the first work large; "Profile page / name" at the top leads back.
+  Works put in or taken out rearrange that bento until you arrange it yourself. Folders are not among your
+  scapes. Taking a folder off the page puts it there, and never touches your Library
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile

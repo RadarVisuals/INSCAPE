@@ -6,6 +6,7 @@ import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../gallery/presentationSources.js';
+import { folderIds } from '../profile/doors.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
@@ -141,6 +142,7 @@ export default function StudioOverview({
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
     const localIds = new Set(localSnapshot.entries.map(entry => entry.id));
+    const folders = folderIds(studioSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft);
     const toScape = (entry, draft) => ({
       id: entry.id,
       name: entry.name,
@@ -150,6 +152,7 @@ export default function StudioOverview({
       draft,
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
+      folder: folders.includes(entry.id),
     });
     return studioSnapshot.entries.map(entry => toScape(entry, localIds.has(entry.id)));
   }, [localSnapshot, studioSnapshot, publicEntries, mode]);
@@ -278,7 +281,7 @@ export default function StudioOverview({
               }} />
           ) : (
             <StudioScapes
-              scapes={scapes.filter(scape => !scape.landing)}
+              scapes={scapes.filter(scape => !scape.landing && !scape.folder)}
               actions={actions}
               canCreate={canCreate}
               onNew={small ? undefined : () => setDialog({ kind: 'new' })}

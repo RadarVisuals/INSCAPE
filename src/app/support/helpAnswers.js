@@ -64,8 +64,8 @@ export const HELP_ANSWERS = [
   },
   {
     id: 'words',
-    question: 'What are a scape, a Profile page and the Gallery?',
-    answer: 'A scape is a page or canvas you make in Studio. Your Profile page is the scape visitors see first. The Gallery shows all your other published scapes.',
+    question: 'What are a scape, a Profile page, a folder and the Gallery?',
+    answer: 'A scape is a page or canvas you make in Studio. Your Profile page is the scape visitors see first. A folder is a tile on it that visitors click to see more works. The Gallery shows all your other published scapes.',
     words: 'meaning difference terms library studio explain',
     showAt: [],
   },
