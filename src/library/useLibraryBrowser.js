@@ -110,9 +110,12 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     for (let offset = 0; offset < ids.length; offset += 48) {
       signal.throwIfAborted();
       const page = ids.slice(offset, offset + 48);
-      await Promise.all([useLibraryStore.getState().loadReferencedAssets(page, { signal }),
+      // One source can fail while the other still finds the work.
+      const reads = await Promise.allSettled([useLibraryStore.getState().loadReferencedAssets(page, { signal }),
         useRelatedCreationsStore.getState().resolveReferencedAssets(profile, page, { signal })]);
       signal.throwIfAborted();
+      const failed = reads.find(read => read.status === 'rejected');
+      if (failed) throw failed.reason;
       page.forEach(id => resolvedReferences.current.add(id));
     }
   }, [profile, useRelatedCreationsStore]);

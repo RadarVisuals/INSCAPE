@@ -111,7 +111,7 @@ export function createLibraryInventoryActions(set, get, saveCache) {
       let unresolved = [];
       const read = async repository => {
         const session = createAssetPageSession(childSignal => repository.loadProfileAssets(profile,
-          { signal: childSignal, requestedAssetIds: ids }), { timeoutMs: repository.source === 'RPC' ? 60000 : 8000 });
+          { signal: childSignal, requestedAssetIds: ids }), { timeoutMs: repository.source === 'RPC' ? 60000 : 4000 });
         const abort = () => session.cancel();
         signal?.addEventListener('abort', abort, { once: true });
         try {
