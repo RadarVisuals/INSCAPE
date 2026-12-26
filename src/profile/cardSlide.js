@@ -101,7 +101,7 @@ function namePage(prefix) {
   name(card, CARD);
   // Taken apart from the card, its words keep their size while the card
   // itself stretches into the other card's shape.
-  name(card?.querySelector(':is(.persona-swipe, .compact-card, .visitor-profile-body, .visitor-card-back)'), WORDS);
+  name(card?.querySelector(':is(.persona-swipe, .card-index, .visitor-profile-body, .visitor-card-back)'), WORDS);
   name(card?.querySelector('.profile-card-foot'), FOOT);
   name(page.querySelector('.visitor-header, .studio-visitor-bar'), HEADER);
   const out = node => wayOut(box(node), cardBox, view);

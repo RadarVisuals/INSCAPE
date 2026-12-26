@@ -1,0 +1,60 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Home } from 'lucide-react';
+import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
+import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
+import { indexLayout } from './cardIndex.js';
+import { worksLabel } from './doors.js';
+import './profileCardIndex.css';
+
+const PREVIEW_WIDTH = 240;
+
+function DoorImage({ artwork }) {
+  const { media } = artwork.asset, type = media.fileType || media.mimeType;
+  const { x, y } = artwork.crop || { x: .5, y: .5 }, { quarterTurns, mirrorX, mirrorY } = artwork.transform;
+  return <LibraryArtworkImage src={libraryPreviewUrl(media.url, PREVIEW_WIDTH, type)} fileType={type} alt="" draggable="false"
+    data-turned={quarterTurns % 2 === 1 || undefined}
+    style={{ objectPosition: `${x * 100}% ${y * 100}%`,
+      transform: `translate(-50%, -50%) scale(${mirrorX ? -1 : 1}, ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}deg)` }} />;
+}
+
+function useSize(ref) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+// The profile card in a folder: home, which is the Profile page, and every folder
+// on it as an icon with its cover, the one you are in marked. Without `onOpen`,
+// as in the editor, it only shows.
+export default function ProfileCardIndex({ name, doors, current, onOpen }) {
+  const room = useRef(null), { width, height } = useSize(room);
+  const [pointed, setPointed] = useState(null);
+  const places = [{ id: null, name: 'Home' }, ...doors];
+  const layout = indexLayout(width, height, places.length);
+  const shown = doors.find(door => door.id === pointed) || doors.find(door => door.id === current);
+  const Part = onOpen ? 'button' : 'span';
+  const pressing = place => onOpen && { type: 'button', 'aria-label': place.id ? place.name : `Home, the Profile page of ${name}`,
+    'aria-current': place.id === current ? 'page' : undefined, title: place.name,
+    onPointerEnter: () => setPointed(place.id), onPointerLeave: () => setPointed(null), onFocus: () => setPointed(place.id), onBlur: () => setPointed(null),
+    onClick: () => { if (place.id !== current) onOpen(place.id); } };
+  return <nav className="card-index" aria-label="Pages of this profile">
+    <p><b>{name}</b><span>{shown.name}<small>{worksLabel(shown.count)}</small></span></p>
+    <div ref={room} className="card-index-places">
+      {layout && <div style={{ '--icon': `${layout.icon}px`, gridTemplateColumns: `repeat(${layout.columns}, var(--icon))`, gap: `${layout.down}px ${layout.across}px` }}>
+        {places.map(place => <Part key={place.id || 'home'} className="card-index-place" data-place={place.id || ''}
+          data-current={place.id === current || undefined} {...pressing(place)}>
+          <span className="card-index-icon" data-card-door={place.id || undefined}>
+            {place.work ? <DoorImage artwork={place.work.artwork} /> : <Home aria-hidden="true" />}</span>
+          {layout.named && <span className="card-index-name">{place.name}</span>}
+        </Part>)}
+      </div>}
+    </div>
+  </nav>;
+}

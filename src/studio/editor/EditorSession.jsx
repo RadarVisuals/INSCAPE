@@ -5,6 +5,7 @@ import { OpenFolder } from '../composition/openFolderContext.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
 import { createCompositionTextMeasure } from '../composition/measureCompositionText.jsx';
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
@@ -127,7 +128,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   };
   const openFolder = id => {
     prepareDocumentChange();
-    selectDocument(id, { step: true });
+    selectDocument(id, { step: id !== LANDING_ID });
   };
   const openProfilePage = () => {
     prepareDocumentChange();

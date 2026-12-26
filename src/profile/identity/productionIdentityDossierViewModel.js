@@ -3,6 +3,7 @@ import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
 import { PROFILE_IDENTITY_STATUS, shortProfileAddress } from './domain/profileIdentity.js';
 import { resolveIdentityCard } from './domain/identityCard.js';
 import { isValidBrand } from './domain/profileBrand.js';
+import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { hasOwnBranding, inscapeDesignation } from './ownBranding.js';
 
 const cleanOverlayText = (value, maximum) => typeof value === 'string' && !/[\u0000-\u001f\u007f]/u.test(value)
@@ -63,7 +64,7 @@ export function createProductionIdentityDossierViewModel({
     ? resolveAsset(assetRecords, presentation.avatar?.stableAssetId) : null;
   const cachedAvatarUrl = cleanOverlayText(cachedIdentity?.avatarUrl, 2048) || null;
   const avatarUrl = avatarMode === 'inscape'
-    ? presentation.avatar?.selectedMedia?.url || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
+    ? presentation.avatar?.selectedMedia?.url || resolvePublishedAssetUrl(presentation.avatar?.asset?.media?.url) || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
     : metadataResolved ? officialProfileImage?.url || identity?.avatarUrl || cachedAvatarUrl : cachedAvatarUrl;
   const avatarProvenance = avatarMode === 'inscape' && avatarUrl
     ? presentationScope === 'published' ? 'INSCAPE_PUBLISHED_ASSET' : 'INSCAPE_DRAFT_ASSET'

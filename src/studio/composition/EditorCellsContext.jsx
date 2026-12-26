@@ -9,7 +9,7 @@ import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
-import { canHaveDoor, doorWork, folderIds, folderIn, pageDoors } from '../../profile/doors.js';
+import { canHaveDoor, cardLayoutOf, doorWork, folderIds, folderIn, pageDoors } from '../../profile/doors.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
@@ -50,13 +50,22 @@ export function cellAt(hit, context) {
   const id = data?.editorCellSurface || data?.editorCell || data?.cellOwner || data?.spaceViewId;
   return context?.cells.find(cell => cell.id === id || cell.members.includes(id))?.id || null;
 }
-// Behind a door of the Profile page the card is the compact one, in the editor as
-// on the page. Another publication can bring other doors.
+// In a folder of the Profile page the card is the index, in the editor as on the
+// page. Another publication can bring other doors.
 function editorDoors({ store, composition }) {
   const current = store?.getCompositionId?.();
   const page = current !== LANDING_ID && canHaveDoor(composition) && store.readComposition?.(LANDING_ID)?.draft;
   const doors = page ? pageDoors(page, placedScapeEntries(page, store.readComposition).map(asVisitorsSeeIt)) : [];
-  return doors.some(door => door.id === current) ? { doors, current } : null;
+  return doors.some(door => door.id === current) ? { doors, cardLayout: cardLayoutOf(page), current } : null;
+}
+// The place in the index on the card that lies under a point. The card takes no
+// pointer in the editor, so its places are measured.
+function indexPlaceAt({ x, y }) {
+  const place = [...document.querySelectorAll('.composition-bento-profile-card [data-place]')].find(node => {
+    const { left, top, right, bottom } = node.getBoundingClientRect();
+    return x >= left && x < right && y >= top && y < bottom;
+  });
+  return place && { id: place.dataset.place || LANDING_ID };
 }
 export function EditorCellsProvider({ store, selection, children }) {
   const contentActions = useRef(null);
@@ -129,12 +138,18 @@ export function EditorCellsProvider({ store, selection, children }) {
     if (folder) contentActions.current?.goInto(folder);
     else if (store?.setEditingCell?.(id)) setSelection([]);
   }, [store, setSelection, folderAt]);
-  // A double-click goes into the cell and picks the work it points at. A text
+  // A double-click goes into the cell and picks the work it points at; on the
+  // index it goes to the place it points at. A text
   // reads the point once its editor is there, to put the caret under it.
   const caretPoint = useRef(null);
   const enterCellAt = useCallback((id, point) => {
     const cell = cells.find(item => item.id === id);
     if (!cell) return;
+    const place = doors && cell.tile === 'profile' && indexPlaceAt(point);
+    if (place) {
+      if (place.id !== doors.current) contentActions.current?.goInto(place);
+      return;
+    }
     const shown = layerIds(view.layers).filter(work => cell.members.includes(work) && !view.editorHiddenIds.includes(work)
       && slideOf(cell, work) === slideIndex(cell, slidePositions));
     const work = cell.strips && stripAt(point.x, point.y)
@@ -142,7 +157,7 @@ export function EditorCellsProvider({ store, selection, children }) {
     enterCell(id);
     caretPoint.current = work && { id: work, left: point.x, top: point.y };
     if (work) selectArtwork(work);
-  }, [cells, view, slidePositions, enterCell, selectArtwork]);
+  }, [cells, view, slidePositions, enterCell, selectArtwork, doors]);
   // A work picked straight from the page, not from inside its cell, names
   // the cell to go back to.
   const leaveCell = useCallback((select = true, ownerId = null) => {

@@ -50,7 +50,11 @@ export function pageDoors(page, entries) {
   return [...doors.values()];
 }
 
-// { doors, current, open }: the doors of the Profile page, the one a visitor
-// went through, and how to go to another or, with null, back to the page.
+// The look of the profile card on a page, which it keeps in the folders.
+export const cardLayoutOf = page => page.cells.find(cell => cell.tile === 'profile')?.profileLayout;
+
+// { doors, cardLayout, current, open }: the doors of the Profile page, the look of
+// its card, the door a visitor went through, and how to go to another or, with
+// null, back to the page.
 export const PageDoors = createContext(null);
 export const usePageDoors = () => useContext(PageDoors);

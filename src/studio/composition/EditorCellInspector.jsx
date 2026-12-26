@@ -124,9 +124,12 @@ export default function EditorCellInspector({ record, change, disabled, historyB
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && <>
-      {section('Front', <CardFront {...card} />, 'Front', true)}
-      {section('Look', <CardLook {...card} />, 'Look', true)}
-      {section('Back', <CardBack {...card} />, 'Back')}
+      {context.doors ? <p className="space-inspector-muted">In a folder your card is the index: home, and every folder on your Profile page.
+        Visitors click to go there; here a double-click does. It looks like the card on your Profile page, so change its look there.</p> : <>
+        {section('Front', <CardFront {...card} />, 'Front', true)}
+        {section('Look', <CardLook {...card} />, 'Look', true)}
+        {section('Back', <CardBack {...card} />, 'Back')}
+      </>}
       <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
         title="Your name and picture stay at the top left. You can put the card back in any empty cell."
         onClick={() => run('cellTile', [cell.id, null])}><Trash2 />Remove card from page</button>

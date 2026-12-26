@@ -4,7 +4,7 @@ import { addCompositionBentoStrip } from './compositionBentoEdge.js';
 import { cellIsFree, compositionModuleWindow, isEmptySpace } from './compositionEditorDocument.js';
 import { asVisitorsSeeIt } from './scapeTiles.js';
 
-// Smaller than this, the pictures on the compact card are too small to press.
+// Smaller than this, the pictures of the index on the card are too small to press.
 const CARD_ROOM = { width: 240, height: 160 };
 
 // The largest empty cell the profile card fits in. A cell the maker left open
