@@ -10,7 +10,8 @@ import { lsp8CollectionMetadataResolver } from './data/lsp8TokenMetadataResolver
 const inBrowser = typeof window !== 'undefined';
 
 // Placing a work never waits longer than this for a source that is slow or
-// silent; the work then lands with what the Library already holds.
+// silent; the work then lands with what the Library already holds. Work details
+// read missing attributes again (NftDetailsCard.jsx).
 const ANSWER_MS = 1_500;
 function inTime(answer, fallback) {
   let timer;

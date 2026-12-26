@@ -44,7 +44,7 @@ export function LibraryChoiceLine() {
   const count = choice.picked.length;
   return <header className="library-choice library-choice-several">
     <p role="status">{choice.label}<small>{choice.notice || choice.hint}</small></p>
-    <button type="button" data-primary disabled={!count || choice.finishing} onClick={choice.finish}>{choice.action(count)}</button>
+    <button type="button" data-primary disabled={!count || choice.finishing} onClick={choice.finish}>{choice.finishing ? 'Reading the works…' : choice.action(count)}</button>
     {cancel}
   </header>;
 }

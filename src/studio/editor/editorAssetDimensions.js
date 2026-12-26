@@ -1,4 +1,5 @@
 import { libraryFileFormat, isResizedLibraryPreview } from '../../library/data/libraryImagePreview.js';
+import { inlineSvgShape } from '../../artwork/svgSource.js';
 import { readImageHeaderDimensions } from '../../library/data/imageHeaderDimensions.js';
 function positiveDimension(value) {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -58,6 +59,11 @@ const decodedBySource = new Map();
 const MAX_CACHED_SOURCES = 256;
 
 function decodeSourceDimensions(source, ImageConstructor, timeoutMs) {
+  // The browser gives an SVG with only a viewBox a default size of 150 pixels.
+  const shape = inlineSvgShape(source);
+  if (positiveDimension(shape?.width) && positiveDimension(shape?.height)) {
+    return Promise.resolve(Object.freeze({ source, width: shape.width, height: shape.height }));
+  }
   return new Promise((resolve) => {
     let image; let timeout; let settled = false;
     const finish = (failed = false) => {

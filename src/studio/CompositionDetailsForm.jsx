@@ -13,6 +13,8 @@ export default function CompositionDetailsForm({ selected, onSave, onProfilePage
   const input = useRef(null);
   // The suggested name is selected, so typing replaces it.
   useEffect(() => { input.current?.focus(); input.current?.select(); }, []);
+  // While it waits, the pressed button keeps the focus: a disabled one would lose
+  // it, and Escape with it.
   return <form className="composition-overview-form" onKeyDown={event => {
     if (event.key === 'Escape') { event.preventDefault(); onCancel(); }
   }} onSubmit={async event => {
@@ -32,6 +34,6 @@ export default function CompositionDetailsForm({ selected, onSave, onProfilePage
     {!creating && <label>Description <span>optional</span><textarea value={introduction} onChange={event => setIntroduction(event.target.value)} maxLength={MAX_COMPOSITION_INTRODUCTION} rows={4} />
       <small>{introduction.length} / {MAX_COMPOSITION_INTRODUCTION}</small></label>}
     {error && <p role="alert">{error}</p>}
-    <div className="composition-overview-actions"><button className="composition-overview-primary" type="submit" disabled={busy}>{busy ? 'One moment…' : forProfilePage ? 'Open Profile page' : creating ? 'Create scape' : 'Save'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    <div className="composition-overview-actions"><button className="composition-overview-primary" type="submit" aria-disabled={busy || undefined}>{busy ? 'One moment…' : forProfilePage ? 'Open Profile page' : creating ? 'Create scape' : 'Save'}</button><button type="button" onClick={onCancel}>Cancel</button></div>
   </form>;
 }

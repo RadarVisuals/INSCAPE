@@ -3,13 +3,19 @@ import { createElement, useEffect, useState } from 'react';
 import { assertArticle, articleAlignmentStyle, articleSpacingStyle, articleTextStyle, textAppearance, textContentStyle, textTitleStyle } from './domain/article.js';
 import './text.css';
 
-export function ArticleArtwork({ attrs }) {
-  const { asset, alt, caption } = attrs;
+// `unavailable` when the picture cannot be shown now; a later version can be.
+export function useArticlePicture(asset) {
   const { src, failed } = useLivePicture(assetPictureUrl(asset));
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => setUnavailable(false), [src]);
-  return <figure>{unavailable || failed ? <p role="status">Artwork unavailable.</p>
-    : <img src={src || undefined} alt={alt} loading="lazy" onError={() => setUnavailable(true)} />}
+  return { src, unavailable: unavailable || failed, onError: () => setUnavailable(true) };
+}
+
+export function ArticleArtwork({ attrs }) {
+  const { asset, alt, caption } = attrs;
+  const { src, unavailable, onError } = useArticlePicture(asset);
+  return <figure>{unavailable ? <p role="status">Artwork unavailable.</p>
+    : <img src={src || undefined} alt={alt} loading="lazy" onError={onError} />}
     {caption && <figcaption>{caption}</figcaption>}
     </figure>;
 }

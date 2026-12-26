@@ -194,3 +194,10 @@ test('fast placement still decodes JPEG orientation', async () => {
   class OrientedImage { naturalWidth = 1080; naturalHeight = 1920; decode() { return Promise.resolve(); } }
   assert.deepEqual(await decodeEditorAssetDimensions({ src: source, imageWidth: 1920, imageHeight: 1080 }, { preferMetadata: true, ImageConstructor: OrientedImage, cache: new Map() }), { source, width: 1080, height: 1920 });
 });
+
+test('an inline SVG with only a viewBox keeps the size of its viewBox', async () => {
+  // Burnt Pix: the browser would report a stand-in size of 150 pixels.
+  class StandInImage { naturalWidth = 150; naturalHeight = 150; set src(_value) { queueMicrotask(() => this.onload?.()); } }
+  const src = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1025 1025"></svg>').toString('base64')}`;
+  assert.deepEqual(await decodeEditorAssetDimensions({ src }, { ImageConstructor: StandInImage, cache: new Map() }), { source: src, width: 1025, height: 1025 });
+});
