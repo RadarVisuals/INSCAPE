@@ -14,8 +14,9 @@ import { createPublicationContext } from '../../publication/publicationContext.j
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
 import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
+import { publishedAvatarRecord } from '../../publication/domain/publishedAvatarRecord.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
-import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
+import { isCompositionCollection } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import PageLink from '../../publication/PageLink.jsx';
 import { countTiles } from '../composition/emptyTiles.js';
@@ -72,19 +73,23 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     catch (error) { return { error: error.message }; }
   }, [store, studioDraft, canvas, noSavedReplacement]);
   const record = recordState.record;
-  const referenceIds = useMemo(() => {
-    const drafts = isCompositionCollection(record) ? record.compositions.map(item => projectCompositionDraft(record, item.id)) : record ? [record] : [];
-    return [...new Set(drafts.map(draft => draft.identityPresentation.avatar.stableAssetId).filter(Boolean))];
-  }, [record]);
+  // Every scape shares the profile details, the picture among them.
+  const identity = (isCompositionCollection(record) ? record.shared : record)?.identityPresentation;
+  const publishedAvatar = useMemo(() => identity ? publishedAvatarRecord(identity, previous) : null, [identity, previous]);
+  const avatarId = identity?.avatar.mode === 'inscape' ? identity.avatar.stableAssetId : null;
+  const referenceIds = useMemo(() => avatarId && !publishedAvatar ? [avatarId] : [], [avatarId, publishedAvatar]);
   const browser = useLibraryBrowser(profileAddress, false, referenceIds);
   // The reference reader covers other canvases; the current canvas supplies
   // its refined records. Both can contain the same NFT. Reconcile that overlap
   // here, before the document builder validates one record per identity.
   const publicationAssets = useMemo(() => new Map([
-    ...(browser.records || []), ...(assetRecords || []),
-  ].map(asset => [asset.id, asset])), [browser.records, assetRecords]);
-  const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
-    assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
+    ...(browser.records || []), ...(assetRecords || []), ...(publishedAvatar ? [publishedAvatar] : []),
+  ].map(asset => [asset.id, asset])), [browser.records, assetRecords, publishedAvatar]);
+  // Without the profile picture no scape can be prepared.
+  const pictureMissing = Boolean(avatarId && !publicationAssets.has(avatarId));
+  const pictureLoading = pictureMissing && browser.referencesStatus === 'loading';
+  const candidates = useMemo(() => record && !pictureMissing ? compositionPublicationCandidates({ record, profile,
+    assetRecords: publicationAssets }) : [], [record, profile, publicationAssets, pictureMissing]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
   const [chosenIds, setChosenIds] = useState(null);
   const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? ticksAtOpening(changes, cameFrom)),
@@ -107,9 +112,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 
   // Profile details can go along on their own later, but a first publication
   // without a scape would show visitors nothing.
-  const nothingChosen = store && !baseline.error && !recordState.error && !selectedChanges.length
+  const nothingChosen = store && !baseline.error && !recordState.error && !pictureMissing && !selectedChanges.length
     && (firstPublication || !publishShared);
-  const emptyNote = !nothingChosen ? null
+  const emptyNote = pictureLoading ? 'Loading your profile picture…' : !nothingChosen ? null
     : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
     [publicationAssets, profile, profileAddress, studioDraft, canvas]);
@@ -118,9 +123,10 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     if (recordState.error) throw new Error(recordState.error);
     if (store && baseline.error) throw new Error(baseline.error);
     if (emptyNote) throw new Error(emptyNote);
+    if (pictureMissing) throw new Error('Your profile picture could not be loaded. Close Publish and open it again to retry.');
     return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
-  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error, emptyNote]);
+  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error, emptyNote, pictureMissing]);
   // Read the live publication again just before the wallet step, beside the
   // shared resolution: refreshing that one would mark the verified snapshot
   // stale. Only a mismatch refreshes it, so Publish offers a new preparation.
@@ -131,7 +137,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
-  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared && !nothingChosen);
+  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared && !nothingChosen && !pictureMissing);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
     startLabel={startLabel} emptyNote={emptyNote}
     verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
@@ -146,7 +152,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
           <input type="checkbox" checked={replaceInvalid} disabled={disabled || noSavedReplacement}
             onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
-      {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
+      {store && !noSavedReplacement && !pictureMissing && <PublishSelection changes={changes} selectedIds={selectedIds}
         selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} renderPicture={renderPicture} />}
       {emptyTiles > 0 && <p role="status" className="publish-status">{emptyTiles === 1
         ? 'One tile is still empty. Visitors see it as a plain block.'
