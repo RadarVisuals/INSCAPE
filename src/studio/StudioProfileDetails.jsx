@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, X } from 'lucide-react';
 import { BRAND_LIMITS, cleanBrand, DEFAULT_CARD, emptyBrand, PICTURE_COLOUR } from '../profile/identity/domain/profileBrand.js';
 import { useShownPageColours } from '../app/theme/interfaceTheme.js';
@@ -12,6 +12,7 @@ import PageColourChoice from './PageColourChoice.jsx';
 import useLibraryPicker from './useLibraryPicker.jsx';
 
 const OWN_COLOUR = '#7a5cff';
+const TYPING_PAUSE = 500;
 
 function ImageChoice({ label, media, onPick, onClear }) {
   // A white logo would be lost on a light thumbnail.
@@ -42,7 +43,8 @@ const wordsOf = presentation => ({
 
 // The Profile tab: the card as it stands on the page beside everything that
 // makes it: who you are, its colour and movement, and what is on its back.
-// Every change is kept as soon as a field is left or a picture chosen.
+// Every change is kept as soon as a field is left, typing pauses or a picture
+// is chosen, also when the whole room is left with the cursor still in a field.
 // `side` stands under the card, `children` under the fields.
 export default function StudioProfileDetails({ store, profileAddress, page, saved: presentation, reviewAssets, reviewCategories,
   side, children }) {
@@ -59,16 +61,38 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   const report = (work, done) => {
     try { work(); setError(''); setStatus(done); } catch (failure) { setError(failure.message); setStatus(''); }
   };
+  const typed = useRef(false);
   const keep = next => report(() => {
-    if (store.updateProfileBrand(next) === false) throw new Error('Your profile details could not be saved.');
+    typed.current = false;
+    // First, so that a row that is not finished yet does not hold it back.
     const before = wordsOf(presentation);
-    if (words.about === before.about && words.tags === before.tags) return;
-    if (store.updateProfileWords({ about: words.about, tags: tagList(words.tags) }) === false) {
+    if ((words.about !== before.about || words.tags !== before.tags)
+      && store.updateProfileWords({ about: words.about, tags: tagList(words.tags) }) === false) {
       throw new Error('Your text could not be saved.');
     }
+    if (store.updateProfileBrand(next) === false) throw new Error('Your profile details could not be saved.');
   }, 'Saved on this device. Publish to show it to visitors.');
-  // Typing changes the form; leaving a field keeps it.
-  const edit = change => setBrand(current => ({ ...current, ...change(current) }));
+  const edit = change => {
+    typed.current = true;
+    setBrand(current => ({ ...current, ...change(current) }));
+  };
+  const leave = useRef(null);
+  useLayoutEffect(() => { leave.current = () => { if (typed.current) keep(brand); }; });
+  useEffect(() => {
+    // A page that closes can be gone before its last save is stored.
+    const paused = setTimeout(() => {
+      if (!typed.current) return;
+      try { cleanBrand(brand); } catch { return; } // Not finished: its message can wait until the field is left.
+      leave.current();
+    }, TYPING_PAUSE);
+    return () => clearTimeout(paused);
+  }, [brand, words]);
+  useLayoutEffect(() => {
+    // Before editing access is given up (ProfileEditingBoundary).
+    const left = () => leave.current();
+    window.addEventListener('pagehide', left, true);
+    return () => { window.removeEventListener('pagehide', left, true); left(); };
+  }, []);
   // Pictures, choices and removed rows are kept at once.
   const change = changeOf => {
     const next = { ...brand, ...changeOf(brand) };
@@ -97,11 +121,11 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
   // The card as typed so far. A row that is not finished yet stays off it.
   const shown = useMemo(() => {
     const tags = tagList(words.tags);
-    let typed = saved;
-    try { typed = cleanBrand(brand); } catch { /* not finished */ }
+    let clean = saved;
+    try { clean = cleanBrand(brand); } catch { /* not finished */ }
     return {
       ...presentation,
-      ...(typed && { brand: typed }),
+      ...(clean && { brand: clean }),
       bio: words.about.trim() ? { mode: 'inscape', customText: words.about.replace(/\s+/gu, ' ') } : { mode: 'official', customText: '' },
       tags: { includeOfficial: !tags.length, additional: tags },
     };
@@ -121,7 +145,10 @@ export default function StudioProfileDetails({ store, profileAddress, page, save
     <input value={brand[key]} maxLength={max} placeholder={hint}
       onChange={event => { const value = event.target.value; edit(() => ({ [key]: value })); }} />
   </label>;
-  const editWords = values => setWords(current => ({ ...current, ...values }));
+  const editWords = values => {
+    typed.current = true;
+    setWords(current => ({ ...current, ...values }));
+  };
 
   return <div className="studio-profile-layout">
     <div className="studio-profile-side">

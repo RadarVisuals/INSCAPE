@@ -51,7 +51,8 @@ profile card shows the others as small pictures, three at most;
 the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
-profile's works slide in.
+profile's works slide in. The page empties from its edges and then fills from its
+middle, so no work slides under another.
 The Profile page is one composed screen, and grows through doors: a tile
 that shows one work, the name of the scape behind it and how many works it holds. Through a door the
 card goes along and becomes the way around. Large, on the Profile page, it says
