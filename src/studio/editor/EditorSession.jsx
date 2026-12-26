@@ -3,7 +3,7 @@ import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
 import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { withWaitingPage } from '../composition/scapeTiles.js';
 import { addFirstWork } from '../composition/firstWork.js';
-import { CreatePage } from './NewPage.jsx';
+import { CreatePage } from './createPageContext.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';

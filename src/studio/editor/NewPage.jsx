@@ -1,13 +1,17 @@
-import { createContext, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
+import { CreatePage } from './createPageContext.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { otherScapes } from '../composition/scapeTiles.js';
 import { nextScapeName } from '../saving/domain/compositionCollection.js';
 import './scapeShelf.css';
 
-// How the editor makes a new scape as a page behind a cell of the Profile page,
-// and opens it: (cellId, name, artwork) => void. With an artwork the page starts
-// with that work, which its tile then shows.
-export const CreatePage = createContext(null);
+// Our own messages are plain errors. Anything else is a fault in the code, which
+// says nothing to the maker.
+function reasonFor(failure) {
+  if (failure.constructor === Error) return failure.message;
+  console.error(failure);
+  return 'The page could not be made. Reload Inscape and try again.';
+}
 
 // A page that starts with a work is named after its collection, or else after
 // that work, as long as no other scape has that name.
@@ -25,7 +29,7 @@ export function NewPageForm({ cellId, artwork, onCancel }) {
   const submit = event => {
     event.preventDefault();
     if (names.includes(name.trim())) { setError('You already have a scape with this name.'); return; }
-    try { createPage(cellId, name, artwork); } catch (failure) { setError(failure.message); }
+    try { createPage(cellId, name, artwork); } catch (failure) { setError(reasonFor(failure)); }
   };
   return <form className="new-page-form" onSubmit={submit}>
     <label>Name, visitors see it on the tile
