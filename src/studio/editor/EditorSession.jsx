@@ -90,9 +90,9 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const openEditor = useCallback(id => createCompositionEditorScope(store, {
     ...createCompositionTextMeasure(), documentId: id, publication: () => publication.current,
   }), [store]);
-  const updateEditorRoute = id => {
+  const updateEditorRoute = (id, options) => {
     localNavigation.current = id;
-    onEditorDocumentChange?.(id);
+    onEditorDocumentChange?.(id, options);
   };
   // Returns the editor scope of the scape that is open now.
   const activateCanvas = useCallback(id => {
@@ -108,9 +108,9 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
     setOpeningError(null);
     return opened;
   }, [openEditor, props.publishedResolution, composition, store]);
-  const selectDocument = id => {
+  const selectDocument = (id, options) => {
     const scope = activateCanvas(id);
-    updateEditorRoute(id);
+    updateEditorRoute(id, options);
     return scope;
   };
   const prepareDocumentChange = () => {
@@ -120,21 +120,21 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start, placeOn) => {
+  const createDocument = (name, start, { placeOn, ...options } = {}) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
     const id = store.createComposition(title, { start, placeOn });
     if (!id) throw compositionSaveError(store);
-    return selectDocument(id);
+    return selectDocument(id, options);
   };
   // A new scape as a page behind a cell of the Profile page. It opens at once, to
   // put works on it, with the first one if the maker chose it already; the way
-  // back is then to the Profile page.
+  // back, also with the browser, is then to the Profile page.
   const [newPage, setNewPage] = useState(null);
   const createPage = (cellId, name, artwork) => {
-    const page = createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
-      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) });
+    const page = createDocument(name, 'series-page', { step: true, placeOn: { id: LANDING_ID, label: 'Add a page',
+      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) } });
     setNewPage(page.getCompositionId());
     if (artwork) addFirstWork(page, artwork);
   };

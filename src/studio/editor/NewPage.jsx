@@ -9,11 +9,19 @@ import './scapeShelf.css';
 // with that work, which its tile then shows.
 export const CreatePage = createContext(null);
 
+// A page that starts with a work is named after its collection, or else after
+// that work, as long as no other scape has that name.
+function proposedName(names, artwork) {
+  const { collectionName, name } = artwork?.asset || {};
+  const title = (collectionName || name || '').slice(0, 64).trim();
+  return title && !names.includes(title) ? title : nextScapeName(names);
+}
+
 // Asks for the name of the new page. Without `onCancel` its host offers the way out.
 export function NewPageForm({ cellId, artwork, onCancel }) {
   const createPage = useContext(CreatePage), { store } = useEditorCells();
   const names = otherScapes(store).map(scape => scape.name);
-  const [name, setName] = useState(() => nextScapeName(names)), [error, setError] = useState('');
+  const [name, setName] = useState(() => proposedName(names, artwork)), [error, setError] = useState('');
   const submit = event => {
     event.preventDefault();
     if (names.includes(name.trim())) { setError('You already have a scape with this name.'); return; }

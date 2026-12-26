@@ -41,6 +41,28 @@ export function LibraryChoiceProvider({ docks, children }) {
   return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
 }
 
+// The name form pushes the Library down. For a moment nothing but the form takes
+// a press: the second one of the double-click that brought it here would land on
+// something else, and take the focus along.
+const PRESSES = ['pointerdown', 'mousedown', 'click', 'dblclick'], DOUBLE_CLICK = 500;
+function useSettledPointer() {
+  useEffect(() => {
+    const ignore = event => {
+      if (event.target.closest?.('.new-page-form')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const stop = () => PRESSES.forEach(kind => window.removeEventListener(kind, ignore, true));
+    PRESSES.forEach(kind => window.addEventListener(kind, ignore, true));
+    const timer = setTimeout(stop, DOUBLE_CLICK);
+    return () => { clearTimeout(timer); stop(); };
+  }, []);
+}
+function WorkPageForm(props) {
+  useSettledPointer();
+  return <NewPageForm {...props} />;
+}
+
 // Says above the Library what a click on a work does now. A work chosen for a
 // new page (`artwork`) waits here for the name of that page.
 export function LibraryChoiceLine() {
@@ -49,6 +71,6 @@ export function LibraryChoiceLine() {
     <header className="library-choice" role="status">
       <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
     </header>
-    {choice.artwork && <NewPageForm cellId={choice.cellId} artwork={choice.artwork} />}
+    {choice.artwork && <WorkPageForm key={choice.artwork.id} cellId={choice.cellId} artwork={choice.artwork} />}
   </div>;
 }

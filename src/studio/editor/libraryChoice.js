@@ -36,6 +36,8 @@ export function createLibraryChoice(docks, sideDock) {
       docks.change({ type: 'open', tab: 'Library', focus: true });
       publish(next);
     },
+    // The same choice, one step further. Focus stays with the maker.
+    advance(next) { if (choice) publish(next); },
     end,
     cancel() {
       if (choice) choice.cancelled = true;

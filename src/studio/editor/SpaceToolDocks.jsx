@@ -78,7 +78,7 @@ export default function SpaceToolDocks({
     }
     if (tab === 'Library') {
       return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
-        <LibraryPicks {...libraryProps} picking={Boolean(choice) && !choice.scapes} embedded resizable={false}
+        <LibraryPicks {...libraryProps} picking={Boolean(choice) && (!choice.scapes || choice.door)} scapesFirst={Boolean(choice?.door)} embedded resizable={false}
           {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
             // Only a cell can hold a scape.
             data: { ...libraryProps.data, scapeShelf: choice.cellId ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}

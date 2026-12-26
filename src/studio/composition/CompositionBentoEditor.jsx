@@ -554,7 +554,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     const current = choices.getSnapshot();
     if (!current?.door || current.cellId !== request.cellId) return false;
     const name = librarySourceLabel(artwork.asset);
-    choices.begin({ ...request, artwork, label: name ? `New page with “${name}”` : 'New page with this work' });
+    choices.advance({ ...request, artwork, label: name ? `New page with “${name}”` : 'New page with this work' });
     return true;
   };
   const pickCardPicture = kind => perform(() => {
