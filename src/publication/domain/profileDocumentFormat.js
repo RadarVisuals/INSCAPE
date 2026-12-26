@@ -1,5 +1,6 @@
 import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordValidation.js';
 import { canonicalize } from './canonicalize.js';
+import { readableListings } from '../../writing/domain/articleFile.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFILE_DOCUMENT_NETWORK } from './constants.js';
 
@@ -276,6 +277,7 @@ export function decodeProfileDocument(file) {
   const address = object(file.profile, 'profile').address;
   const assets = assetResolver(file.assets);
   const identity = object(file.identityPresentation, 'identityPresentation');
+  const articles = readableListings(list(file.articles ?? [], 'articles'));
   const document = {
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, documentId: `profile:${address}`,
     revision: file.revision, createdAt: file.createdAt, exportedAt: file.publishedAt, network: { ...PROFILE_DOCUMENT_NETWORK },
@@ -286,7 +288,7 @@ export function decodeProfileDocument(file) {
       return { ...clone(item), asset: assets.resolve(asset ?? null) };
     }) }),
     compositions: list(file.compositions, 'compositions').map(scape => decodeComposition(scape, assets)),
-    ...(file.articles && { articles: clone(list(file.articles, 'articles')) }),
+    ...(articles.length && { articles: clone(articles) }),
   };
   if (assets.unused().length) fail('The publication lists works that it does not use.');
   return document;

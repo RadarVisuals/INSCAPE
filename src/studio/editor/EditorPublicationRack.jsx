@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
-import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
+import { createCanonicalPublication, PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
+import { blockCid } from '../../publication/domain/blockCid.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { useProfileDocumentPublication } from '../../publication/state/useProfileDocumentPublication.js';
@@ -221,6 +222,9 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
   const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
   const [supportIssue, setSupportIssue] = useState(null);
+  // An upload without a clear answer: first 'CHECK' whether it arrived, which
+  // needs no signature. If it did not, upload it 'AGAIN'.
+  const [unanswered, setUnanswered] = useState(null);
   const snapshotRef = useRef(snapshot);
   const snapshotDraftFingerprintRef = useRef(null);
   const snapshotGenerationRef = useRef(0);
@@ -289,6 +293,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       snapshotDraftFingerprintRef.current = draftFingerprint;
       snapshotGenerationRef.current += 1;
       setSnapshot(next);
+      setUnanswered(null);
       cidGenerationRef.current += 1;
       cidRef.current = '';
       publication.invalidate('A new snapshot was prepared; verify its CID before publication.');
@@ -336,19 +341,30 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       if (controller.signal.aborted) return;
       const verified = await publication.verifyCid(snapshot, cidRef.current, { stale: false });
       if (controller.signal.aborted) return;
+      if (!verified && unanswered) throw new Error('The upload was not found.');
+      setUnanswered(null);
       setOperationPhase(verified ? 'VERIFIED' : null);
       setMessage(verified ? 'Uploaded. Last step: confirm in your wallet.'
         : 'The upload could not be checked. Try again.');
     } catch (error) {
       if (controller.signal.aborted) return;
-      const issue = publicationUploadIssue(error, uploadPhase);
+      const missing = unanswered && uploadPhase === 'VERIFYING_CID';
+      const issue = missing ? publicationUploadIssue({ code: 'UPLOAD_NOT_FOUND' }, uploadPhase) : publicationUploadIssue(error, uploadPhase);
+      if (missing) {
+        publication.reset();
+        setUnanswered('AGAIN');
+      } else if (issue.code === 'UPLOAD_OUTCOME_UNKNOWN') {
+        cidRef.current = blockCid(createCanonicalPublication(snapshot).bytes) || '';
+        cidGenerationRef.current += 1;
+        setUnanswered(cidRef.current ? 'CHECK' : 'AGAIN');
+      }
       setMessage(issue.message);
       setSupportIssue(issue);
       setOperationPhase(null);
     } finally {
       if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
     }
-  }, [articleText, publication, snapshot, stale, verifyArticle]);
+  }, [articleText, publication, snapshot, stale, unanswered, verifyArticle]);
 
   // Preparing touches nothing outside this device, so the same press goes on to
   // the upload. The transaction always waits for a press of its own.
@@ -398,11 +414,11 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     ? 'Sent. Waiting for LUKSO to confirm…'
     : publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION
       ? 'Confirmed. Checking what is online…' : message;
-  const action = !snapshot || stale ? prepareSnapshot : verifiedReady ? publish : uploadSnapshot;
+  const action = !snapshot || stale || unanswered === 'AGAIN' ? prepareSnapshot : verifiedReady ? publish : uploadSnapshot;
   const step = published ? 4 : !snapshot || stale ? 1
     : verifiedReady || publication.transactionHash || ['BASELINE', 'WALLET'].includes(operationPhase) ? 3 : 2;
   const buttonLabel = publishButtonLabel({ operationPhase, publicationStatus: publication.status, published,
-    removalTitle, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
+    removalTitle, step, startLabel, rejectedSnapshot, unanswered, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
   const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication first.'
@@ -452,7 +468,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
 }
 
 // The main button names the step it takes, or what it is waiting for.
-function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
+function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, unanswered, uploaded, supportCode }) {
   const waiting = {
     BASELINE: 'Checking…',
     PREPARING: 'Preparing…',
@@ -471,6 +487,7 @@ function publishButtonLabel({ operationPhase, publicationStatus, published, remo
   if (step === 1) return startLabel;
   if (rejectedSnapshot) return 'This cannot be published';
   if (step === 3) return 'Confirm in wallet';
+  if (unanswered) return unanswered === 'CHECK' ? 'Check whether it arrived' : 'Upload again';
   if (uploaded) return 'Check upload again';
   if (supportCode === 'PUBLICATION_SERVICE_UPDATE_REQUIRED') return 'Try upload again';
   return 'Upload';

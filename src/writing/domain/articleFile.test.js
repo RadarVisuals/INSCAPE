@@ -42,6 +42,11 @@ test('a listing says what the small page shows and where the file is', () => {
   assert.ok(!validArticleListings([{ ...listing, file: { ...listing.file, verification: { method: 'keccak256(utf8)', data: '0x12' } } }]));
 });
 
+test('an emoji on the edge of the opening is left out, not cut in half', () => {
+  const { opening } = articleListing(article('w'.repeat(416) + '🌊 and more'));
+  assert.equal(opening.at(-1).text, 'w'.repeat(416));
+});
+
 test('only the exact file belongs to a listing', () => {
   const entry = article();
   const listing = articleListing(entry), { text } = articleFile(entry);

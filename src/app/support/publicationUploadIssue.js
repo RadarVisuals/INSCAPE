@@ -24,7 +24,8 @@ const messages = {
   UPLOAD_CONTEXT_CHANGED: 'The profile, wallet or presentation changed. Prepare the publication again.',
   UPLOAD_NOT_CONFIGURED: 'Public IPFS upload is not configured for this deployment.',
   UPLOAD_ORIGIN_INVALID: 'The publication endpoint is not permitted for this site.',
-  UPLOAD_OUTCOME_UNKNOWN: 'The upload outcome is unknown. Check the previous result before retrying.',
+  UPLOAD_OUTCOME_UNKNOWN: 'No clear answer came back, so the upload may or may not have arrived.',
+  UPLOAD_NOT_FOUND: 'Your upload cannot be found. Upload it again; your wallet asks for a new signature.',
   UPLOAD_PROFILE_INVALID: 'The service could not verify the Universal Profile on LUKSO mainnet.',
   UPLOAD_PROFILE_NOT_ADMITTED: 'This profile is not invited to publish yet. During the alpha only invited profiles can publish. Your draft stays saved.',
   UPLOAD_PROFILE_QUOTA: 'Your profile has reached its hourly upload limit.',
@@ -37,24 +38,26 @@ const messages = {
   UPLOAD_UNREACHABLE: 'The publication service did not answer. This also happens after too many attempts: wait three minutes and try again.',
   UPLOAD_UNAVAILABLE: 'The publication service is unavailable.',
   UPLOAD_CHALLENGE_FAILED: 'The upload service did not answer as expected. Try again later.',
-  UPLOAD_ARTICLE_UNREADABLE: 'Your article is uploaded, but cannot be read yet. Wait a moment and check again.',
+  UPLOAD_ARTICLE_UNREADABLE: 'Your article is uploaded, but cannot be read yet. Wait a moment and check again. If that keeps failing, close this window and publish again.',
   UPLOAD_AUTHORIZATION_FAILED: 'The wallet could not authorize the upload.',
   IPFS_UPLOAD_FAILED: 'The presentation could not be uploaded to IPFS.',
 };
+
+// Without an answer to the upload itself, nobody here knows whether it arrived.
+const UNANSWERED = ['UPLOAD_TIMEOUT', 'UPLOAD_UNREACHABLE', 'PUBLICATION_FUNCTION_UNAVAILABLE'];
 
 export const isPublicationUploadCode = code => typeof code === 'string' && Object.hasOwn(messages, code);
 
 export function publicationUploadIssue(error, stage) {
   const authorizing = stage === 'AUTHORIZING', uploading = stage === 'UPLOADING', checking = stage === 'VERIFYING_CID';
-  const code = isPublicationUploadCode(error?.code) ? error.code
+  const code = uploading && UNANSWERED.includes(error?.code) ? 'UPLOAD_OUTCOME_UNKNOWN'
+    : isPublicationUploadCode(error?.code) ? error.code
     : authorizing ? 'UPLOAD_AUTHORIZATION_FAILED' : uploading ? 'IPFS_UPLOAD_FAILED' : 'UPLOAD_CHALLENGE_FAILED';
   const phase = code === 'UPLOAD_ORIGIN_INVALID' ? 'UPLOAD_ENDPOINT'
     : authorizing ? 'UPLOAD_AUTHORIZATION' : uploading ? 'IPFS_UPLOAD' : checking ? 'UPLOAD_CHECK' : 'UPLOAD_CHALLENGE';
-  let message = messages[code];
-  if (code === 'UPLOAD_TIMEOUT' && uploading) message += ' Check the previous result before authorizing another upload.';
   const step = { UPLOAD_ENDPOINT: 'Checking the endpoint', UPLOAD_CHALLENGE: 'Requesting upload access',
     UPLOAD_AUTHORIZATION: 'Signing in your wallet', IPFS_UPLOAD: 'Uploading the presentation', UPLOAD_CHECK: 'Checking the upload' }[phase];
   const providerCategory = phase === 'UPLOAD_ENDPOINT' || code === 'UPLOAD_CONTEXT_CHANGED' ? 'LOCAL_VALIDATION'
     : authorizing ? 'WALLET' : 'PUBLICATION_SERVICE';
-  return { code, phase, providerCategory, message: step + '. ' + message };
+  return { code, phase, providerCategory, message: step + '. ' + messages[code] };
 }
