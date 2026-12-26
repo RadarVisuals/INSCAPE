@@ -236,7 +236,7 @@ export default function StudioOverview({
           </p>
         )}
         <CompositionSources snapshot={studioSnapshot}>
-          {room === 'start' ? <StudioStart profileAddress={profileAddress} {...rooms} /> : room === 'profile' ? (
+          {room === 'start' ? <StudioStart {...rooms} /> : room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
               canCreate={canCreate}
               details={{
