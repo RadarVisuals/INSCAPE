@@ -29,7 +29,7 @@ function SaveState({ profileAddress, message }) {
 }
 
 // The desk: write on, and the words fall into pages.
-export default function WritingDesk({ profileAddress, entry, update, onClose }) {
+export default function WritingDesk({ profileAddress, entry, update, onClose, state, onPublish }) {
   const [editor, setEditor] = useState(null);
   const [, refresh] = useState(0);
   const [error, setError] = useState('');
@@ -118,8 +118,14 @@ export default function WritingDesk({ profileAddress, entry, update, onClose }) 
     <SaveState profileAddress={profileAddress} message={message} />
   </>;
 
+  const end = <>
+    <button type="button" className="writing-publish" disabled={unsavedBody || state === 'online'}
+      onClick={onPublish}>{state === 'online' ? 'Published' : 'Publish'}</button>
+    {state === 'changed' && <p>Visitors still see the earlier version.</p>}
+  </>;
+
   return <div className="writing-desk">
-    <WritingBook editor={editor} entry={entry} back={back} tools={tools}>
+    <WritingBook editor={editor} entry={entry} back={back} tools={tools} end={end}>
       <time className="writing-date" dateTime={entry.createdAt}>{dateFormat.format(new Date(entry.createdAt))}</time>
       <textarea ref={title} className="writing-title" rows={1} maxLength={160} placeholder="Title" aria-label="Title"
         value={entry.article.title} spellCheck

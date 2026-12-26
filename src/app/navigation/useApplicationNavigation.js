@@ -90,9 +90,9 @@ export default function useApplicationNavigation(authority) {
     if (window.history.state?.inscapeCurationParent) window.history.back();
     else navigate({ kind: 'profile', address: current.current.address }, { replace: true });
   }, [navigate]);
-  const openWriting = useCallback(address => {
+  const openWriting = useCallback((address, articleId) => {
     const normalized = normalizeProfileAddress(address);
-    if (normalized) navigate({ kind: 'profile', address: normalized, writing: true });
+    if (normalized) navigate({ kind: 'profile', address: normalized, writing: true, ...(articleId && { articleId }) });
   }, [navigate]);
   const openCanvas = useCallback((address, target) => {
     const normalized = normalizeProfileAddress(address);

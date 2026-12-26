@@ -153,6 +153,15 @@ test('the Writing room of the Studio opens only for its owner and keeps the open
   assert.deepEqual(route('?view=' + A + '&tab=studio-writing&article=bad id'), { kind: 'profile', address: A, studioWriting: true });
 });
 
+test('a published article has its own public link, for the owner too', () => {
+  const article = { kind: 'profile', address: A, writing: true, articleId: 'article:abc' };
+  const href = applicationRouteUrl({ href: 'https://example.test/?view=' + B }, article);
+  assert.deepEqual(readApplicationRoute(new URL(href, 'https://example.test')), article);
+  for (const authority of [signedOut, owner]) {
+    assert.deepEqual(resolveApplicationDestination(article, authority), { kind: 'public', address: A, writing: true, articleId: 'article:abc' });
+  }
+});
+
 test('one public section follows from each public destination', () => {
   const sections = [{}, { canvas: true }, { canvas: true, target: { moduleId: 'm' } }, { writing: true }]
     .map(intent => publicSection(resolveApplicationDestination({ kind: 'profile', address: A, ...intent }, signedOut)));

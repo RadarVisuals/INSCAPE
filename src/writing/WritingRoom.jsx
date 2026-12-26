@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
@@ -9,54 +9,33 @@ import StudioRoom from '../studio/StudioRoom.jsx';
 import StudioRooms from '../studio/StudioRooms.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
-import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, firstArtwork, removeArticle } from './domain/writingCollection.js';
+import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import ArticleCard from './ArticleCard.jsx';
+import { articleState } from './domain/articlePublication.js';
 import WritingDesk from './WritingDesk.jsx';
 import '../profile/visitorProfile.css';
 import '../studio/studioScapes.css';
 import './writing.css';
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const WritingPublishDialog = lazy(() => import('./WritingPublishDialog.jsx'));
 
-const wordsOf = node => node.type === 'text' ? node.text : (node.content || []).map(wordsOf).join(node.type === 'listItem' ? ' ' : '');
+const STATE_NOTES = { online: 'Published', changed: 'Published, changed since' };
 
-// The first blocks of the body, for the miniature page in the overview.
-function opening(entry) {
-  const blocks = [];
-  let length = 0;
-  for (const node of entry.article.content.content || []) {
-    const text = wordsOf(node).trim();
-    if (!text) continue;
-    blocks.push({ heading: node.type === 'heading', text });
-    length += text.length;
-    if (length > 420) break;
-  }
-  return blocks;
-}
-
-function ArticleLeaf({ entry, onOpen, onRemove }) {
+function ArticleLeaf({ entry, state, onOpen, onRemove, onTakeOffline }) {
   const [confirming, setConfirming] = useState(false);
   const title = entry.article.title || 'Untitled article';
-  const cover = firstArtwork(entry);
   return <li className="writing-card">
-    <button type="button" className="writing-card-page" onClick={onOpen} aria-label={'Open ' + title}>
-      {cover && <img className="writing-card-cover" src={resolvePublishedAssetUrl(cover.attrs.asset.media.url)} alt="" loading="lazy" />}
-      <time dateTime={entry.updatedAt}>{dateFormat.format(new Date(entry.updatedAt))}</time>
-      <strong>{title}</strong>
-      {entry.introduction && <span className="writing-card-introduction">{entry.introduction}</span>}
-      <span className="writing-card-opening">
-        {opening(entry).map((block, index) => <span key={index} data-heading={block.heading || undefined}>{block.text}</span>)}
-      </span>
-    </button>
-    <div className="writing-card-actions">
+    <ArticleCard entry={entry} onOpen={onOpen} />
+    <div className="writing-card-actions" data-confirming={confirming || undefined}>
       {confirming ? <>
-        <span>Delete this article?</span>
-        <button type="button" className="writing-card-delete" onClick={onRemove}>Delete</button>
+        <span>{state === 'local' ? 'Delete this article?' : 'Visitors can read this.'}</span>
+        {state === 'local' ? <button type="button" className="writing-card-delete" onClick={onRemove}>Delete</button>
+          : <button type="button" onClick={() => { setConfirming(false); onTakeOffline(); }}>Take offline</button>}
         <button type="button" onClick={() => setConfirming(false)}>Keep</button>
-      </> : <button type="button" aria-label={'Delete ' + title} title="Delete" onClick={() => setConfirming(true)}>
+      </> : <>{STATE_NOTES[state] && <span>{STATE_NOTES[state]}</span>}<button type="button" aria-label={'Delete ' + title} title="Delete" onClick={() => setConfirming(true)}>
         <Trash2 size={15} aria-hidden="true" />
-      </button>}
+      </button></>}
     </div>
   </li>;
 }
@@ -65,12 +44,18 @@ export default function WritingRoom(props) {
   return <WorkspaceBoundary profile={props.profileAddress}><WritingWorkspace {...props} /></WorkspaceBoundary>;
 }
 
-function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinations, account, onDisconnect }) {
+function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinations, account, onDisconnect,
+  publishedResolution, getWalletPublicationContext, onPublicationConfirmed }) {
   useStartupDestinationReady();
   const small = useSmallScreen();
   const { writing, error, update } = useWriting(profileAddress);
   const [actionError, setActionError] = useState('');
+  const [publishing, setPublishing] = useState(null);
+  const published = publishedResolution?.document?.articles || [];
+  const elsewhere = writing ? published.filter(item => !writing.articles.some(entry => entry.id === item.id)) : [];
   const open = writing?.articles.find(entry => entry.id === articleId) || null;
+
+  const subject = publishing && writing?.articles.find(entry => entry.id === publishing.id);
 
   const act = action => {
     try { setActionError(''); return action(); }
@@ -92,7 +77,8 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close} />
+    {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close}
+      state={articleState(open, published)} onPublish={() => setPublishing({ id: open.id })} />
       : <>
         <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
         <StudioRoom className="writing-overview">
@@ -102,17 +88,26 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
           {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
           {writing && <>
             <div className="studio-scapes-bar writing-bar">
-              <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser.` : 'Nothing written yet.'} Articles can’t be published yet.</p>
+              <p>{writing.articles.length ? `${writing.articles.length} ${writing.articles.length === 1 ? 'article' : 'articles'} in this browser.` : 'Nothing written yet.'}</p>
               {!small && <button type="button" className="studio-accent-button writing-new" onClick={create}>
                 <Plus size={16} aria-hidden="true" />New article</button>}
             </div>
             {writing.articles.length > 0 && <ul className="writing-cards">
-              {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry}
+              {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry} state={articleState(entry, published)}
+                onTakeOffline={() => setPublishing({ id: entry.id, takeOffline: true })}
                 onOpen={() => onOpenArticle(entry.id)}
                 onRemove={() => act(() => update(current => removeArticle(current, entry.id)))} />)}
             </ul>}
+            {elsewhere.length > 0 && <p className="writing-elsewhere">
+              {elsewhere.length === 1 ? 'One published article is not in this browser.' : `${elsewhere.length} published articles are not in this browser.`}
+              <button type="button" className="studio-quiet-button" onClick={() => act(() => update(current =>
+                elsewhere.reduce((next, item) => addArticle(next, structuredClone(item)), current)))}>Bring {elsewhere.length === 1 ? 'it' : 'them'} here</button>
+            </p>}
           </>}
         </StudioRoom>
       </>}
+    {subject && <Suspense fallback={null}><WritingPublishDialog entry={subject} takeOffline={publishing.takeOffline}
+      profileAddress={profileAddress} resolution={publishedResolution} getWalletPublicationContext={getWalletPublicationContext}
+      onPublicationConfirmed={onPublicationConfirmed} onClose={() => setPublishing(null)} /></Suspense>}
   </div>;
 }

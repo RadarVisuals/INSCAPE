@@ -35,7 +35,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
     if (document.profile.address !== props.profileAddress) throw new Error('This publication belongs to a different profile.');
     return buildGalleryRemoval(document, ids, exportedAt);
   }, [document, ids, props.profileAddress]);
-  return <PublicationDelivery {...props} galleryRemoval={galleryRemoval} buildSnapshot={buildSnapshot}
+  return <PublicationDelivery {...props} removalTitle="Remove from Gallery" verifyBaseline={galleryRemoval.verifyBaseline} buildSnapshot={buildSnapshot}
     startLabel="Remove from Gallery">
     {() => <section className="studio-window-section">
       <p className="studio-window-lead">{entries.length === 1 ? 'This scape leaves your Gallery.'
@@ -213,7 +213,9 @@ function PublishProgress({ done }) {
   </div>;
 }
 
-function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWalletPublicationContext, profileAddress,
+// The steps of every publication: prepare, upload, confirm in the wallet. The
+// caller says what goes online. `removalTitle` names one that takes work offline.
+export function PublicationDelivery({ initialSnapshot = null, removalTitle, getWalletPublicationContext, profileAddress,
   onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState('');
@@ -270,6 +272,10 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const publicationBusy = ['VERIFYING_CID', 'AWAITING_WALLET', 'CONFIRMING_TRANSACTION', 'VERIFYING_PUBLICATION']
     .includes(publication.status);
   const busy = ['PREPARING', 'CHECKING_ACCESS', 'AUTHORIZING', 'UPLOADING', 'VERIFYING_CID', 'BASELINE', 'WALLET'].includes(operationPhase) || publicationBusy;
+  // The button you pressed switches off while it works; the window takes over
+  // the keyboard, so Escape still reaches it afterwards.
+  const panel = useRef(null);
+  useEffect(() => { if (busy) panel.current.focus({ preventScroll: true }); }, [busy]);
   const recovery = usePublicationRecovery(profileAddress, publication.status, busy);
 
   const prepareSnapshot = useCallback(() => {
@@ -278,7 +284,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
       setOperationPhase('PREPARING');
       if (!draftFingerprint) throw new Error(draftState.error || 'This cannot be published yet.');
       const next = buildSnapshot(new Date(), snapshot);
-      if (!galleryRemoval && onSaveSpace && !onSaveSpace(next.canvas)) throw new Error('The canvas could not be saved.');
+      if (!removalTitle && onSaveSpace && !onSaveSpace(next.canvas)) throw new Error('The canvas could not be saved.');
       snapshotRef.current = next;
       snapshotDraftFingerprintRef.current = draftFingerprint;
       snapshotGenerationRef.current += 1;
@@ -296,7 +302,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
         phase: 'PUBLICATION_SNAPSHOT', providerCategory: 'LOCAL_VALIDATION' });
       setOperationPhase(null);
     }
-  }, [buildSnapshot, draftFingerprint, draftState.error, galleryRemoval, onSaveSpace, publication, snapshot]);
+  }, [buildSnapshot, draftFingerprint, draftState.error, removalTitle, onSaveSpace, publication, snapshot]);
 
   const uploadSnapshot = useCallback(async () => {
     if (uploadControllerRef.current) return;
@@ -355,15 +361,15 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     setSupportIssue(null);
     try {
       setOperationPhase('BASELINE');
-      setMessage('Checking that your Gallery has not changed meanwhile…');
-      await (galleryRemoval ? galleryRemoval.verifyBaseline() : verifyBaseline?.());
+      setMessage('Checking that nothing changed online meanwhile…');
+      await verifyBaseline?.();
       if (!mounted.current) return;
       setOperationPhase('WALLET');
       setMessage('Confirm the transaction in your wallet.');
       const confirmed = await publication.publish();
       // Studio delivers the original submitter's verified receipt even after
       // switching workspaces. A closed Gallery review no longer owns its UI.
-      if (galleryRemoval && !mounted.current) return;
+      if (removalTitle && !mounted.current) return;
       if (!confirmed?.result?.document) {
         setMessage('Not published: the transaction was not confirmed.');
         setOperationPhase(null);
@@ -375,12 +381,12 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
         { destination: selectedIds?.length === 0 ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
-      setMessage(error?.message || 'Your Gallery could not be checked. Try again.');
+      setMessage(error?.message || 'What is online could not be checked. Try again.');
       setOperationPhase(null);
     } finally {
       publishing.current = false;
     }
-  }, [galleryRemoval, onPublished, publication, selectedIds, verifyBaseline]);
+  }, [removalTitle, onPublished, publication, selectedIds, verifyBaseline]);
 
   const verifiedReady = Boolean(publication.verified) && !publication.transactionHash;
   const rejectedSnapshot = !stale && supportIssue?.code === 'INVALID_PROFILE_DOCUMENT';
@@ -393,7 +399,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const step = published ? 4 : !snapshot || stale ? 1
     : verifiedReady || publication.transactionHash || ['BASELINE', 'WALLET'].includes(operationPhase) ? 3 : 2;
   const buttonLabel = publishButtonLabel({ operationPhase, publicationStatus: publication.status, published,
-    galleryRemoval, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
+    removalTitle, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
   const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication below first.'
@@ -401,12 +407,13 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
   };
-  return <StudioWindow title={galleryRemoval ? 'Remove from Gallery' : 'Publish'} onClose={close}
-    closeLabel={galleryRemoval ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
-    aria-label={galleryRemoval ? 'Remove from Gallery' : 'Publish'} className="publish-window"
+  return <StudioWindow title={removalTitle || 'Publish'} onClose={close}
+    closeLabel={removalTitle ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
+    panelRef={panel} tabIndex={-1}
+    aria-label={removalTitle || 'Publish'} className="publish-window"
     data-chrome data-menu-surface data-panel-phase={phase} onKeyDown={event => {
       if (event.key !== 'Escape') return;
-      if (galleryRemoval) { event.preventDefault(); event.stopPropagation(); }
+      if (removalTitle) { event.preventDefault(); event.stopPropagation(); }
       close();
     }} onTransitionEnd={(event) => {
       if (event.target === event.currentTarget && event.propertyName === 'opacity') onMotionComplete?.();
@@ -419,8 +426,8 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
     <section className="studio-window-section">
       {(busy || step > 1) && <PublishProgress done={step - 1} />}
       {statusMessage && <p role="status" className="publish-status">{statusMessage}</p>}
-      <p className="studio-window-hint">{galleryRemoval
-        ? 'Earlier versions can stay findable online, even after they leave your Gallery.'
+      <p className="studio-window-hint">{removalTitle
+        ? 'Earlier versions can stay findable online, even after this.'
         : 'Once uploaded, this version stays public, also after you change it later.'}
         {step === 1 && ' Your wallet asks twice: once to upload, once to confirm.'}</p>
     </section>
@@ -433,7 +440,7 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
          /></details>}
     </div>
     <footer className="studio-window-footer">
-      {galleryRemoval && <button type="button" className="studio-window-button" disabled={busy} onClick={close}>Cancel</button>}
+      {removalTitle && <button type="button" className="studio-window-button" disabled={busy} onClick={close}>Cancel</button>}
       <button type="button" className="studio-window-primary" data-wide
         disabled={busy || rejectedSnapshot || operationPhase === 'PUBLISHED' || recovery.blocked || Boolean(draftState.error) || Boolean(publication.transactionHash && publication.error)}
         onClick={action}>{buttonLabel}</button>
@@ -442,9 +449,9 @@ function PublicationDelivery({ initialSnapshot = null, galleryRemoval, getWallet
 }
 
 // The main button names the step it takes, or what it is waiting for.
-function publishButtonLabel({ operationPhase, publicationStatus, published, galleryRemoval, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
+function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
   const waiting = {
-    BASELINE: 'Checking Gallery…',
+    BASELINE: 'Checking…',
     PREPARING: 'Preparing…',
     CHECKING_ACCESS: 'Checking…',
     AUTHORIZING: 'Sign in your wallet…',
@@ -457,7 +464,7 @@ function publishButtonLabel({ operationPhase, publicationStatus, published, gall
     if (publicationStatus === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION) return 'Checking…';
     return 'Confirm in your wallet…';
   }
-  if (published) return galleryRemoval ? 'Removed' : 'Published';
+  if (published) return removalTitle ? 'Removed' : 'Published';
   if (step === 1) return startLabel;
   if (rejectedSnapshot) return 'This cannot be published';
   if (step === 3) return 'Confirm in wallet';
@@ -493,6 +500,6 @@ function PublicationRecovery({ recovery, publication, onSettled, onPublished }) 
         : <button type="button" className="studio-window-button" onClick={() => setForgetting(true)}>Ignore it</button>)}
     </div>
     {recovery.status === 'UNKNOWN' && forgetting && <p className="studio-window-hint">Only ignore it after checking your wallet's
-      activity. If the transaction did go through, your Gallery shows it once it is confirmed.</p>}
+      activity. If it did go through, it shows online once it is confirmed.</p>}
   </section>;
 }

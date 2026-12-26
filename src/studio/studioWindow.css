@@ -32,6 +32,8 @@
 }
 /* It slides in from its edge; in the editor also out again (see PanelPresence). */
 .public-utility-panel .studio-window { animation: studio-window-in 260ms cubic-bezier(.4, 0, .2, 1); }
+.public-utility-panel[data-reopened] .studio-window { animation: none; }
+.studio-window:focus { outline: none; }
 @keyframes studio-window-in { from { transform: translateX(100%); } }
 [data-panel-phase='entering'] > .studio-window.studio__motion-panel,
 [data-panel-phase='closing'] > .studio-window.studio__motion-panel { transform: translateX(100%); }

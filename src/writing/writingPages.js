@@ -8,7 +8,9 @@ export const PAGE_GAP = 64;
 export function pageSize({ width, height }) {
   const tall = Math.max(420, Math.floor(height));
   const pageWidth = Math.max(PAGE_MIN_WIDTH, Math.min(PAGE_MAX_WIDTH, Math.round(tall / PAGE_SHAPE), Math.floor(width)));
-  return { width: pageWidth, height: Math.min(tall, Math.round(pageWidth * PAGE_SHAPE * 1.12)),
+  // On a phone a page takes all the height there is.
+  const pageHeight = pageWidth < 420 ? tall : Math.min(tall, Math.round(pageWidth * PAGE_SHAPE * 1.12));
+  return { width: pageWidth, height: pageHeight,
     padding: pageWidth < 360 ? 28 : pageWidth < 520 ? 44 : 60, step: pageWidth + PAGE_GAP };
 }
 

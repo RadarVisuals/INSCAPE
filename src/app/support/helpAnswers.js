@@ -58,7 +58,7 @@ export const HELP_ANSWERS = [
   {
     id: 'writing',
     question: 'How do I write an article, and can I publish it?',
-    answer: 'Open Studio, then Writing, and click New article. Articles can’t be published yet: they stay in this browser, where only you see them.',
+    answer: 'Open Studio, then Writing, and click New article. Publish at the top right puts it in your Writing, once your Profile page is online.',
     words: 'writing articles story blog essay publishing',
     showAt: [],
   },

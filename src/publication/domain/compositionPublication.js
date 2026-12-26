@@ -80,7 +80,6 @@ export function sharedProfileChanged(candidates, previous) {
   const shared = document => canonical([document.identityPresentation, document.companions ?? null]);
   return shared(current) !== shared(previous);
 }
-// `articles`: the complete list of Writing articles to publish; leave it out to keep the published ones.
 // Published scapes keep the facts of an NFT (name, description, collection,
 // creators, attributes) from the day they were published, so two scapes can
 // describe the same NFT differently. Those facts are public LUKSO metadata,
@@ -93,9 +92,9 @@ export function withPlacedScapes(candidates, ids) {
   return reachedScapes(ids, content).filter(id => candidates.some(item => item.id === id));
 }
 
-export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, articles, assetRecords, exportedAt = new Date() }) {
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, assetRecords, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
-  if (!selectedIds.length && !includeShared && !articles) throw new Error('Select at least one changed scape, article or profile details.');
+  if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed scape or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
     throw new Error('The selected scape is unavailable.');
   const publishedIds = withPlacedScapes(candidates, selectedIds);
@@ -111,12 +110,22 @@ export function buildCompositionPublication({ candidates, selectedIds, includeSh
     if (index < 0) compositions.push(entry); else compositions[index] = entry;
   }
   if (!compositions.length && !previous) throw new Error('Select a scape for the first publication.');
-  const publishedArticles = articles ?? previous?.articles;
   return assertValidProfileDocument(normalizeProfileDocument(withCurrentAssetFacts({ ...structuredClone(sharedProfileFields(includeShared ? current : previous)),
     compositions: structuredClone(compositions),
-    ...(publishedArticles?.length && { articles: structuredClone(publishedArticles) }),
+    // Articles are published from Writing; here they stay as they are.
+    ...(previous?.articles?.length && { articles: structuredClone(previous.articles) }),
     createdAt: previous?.createdAt || new Date(exportedAt).toISOString(), exportedAt: new Date(exportedAt).toISOString(),
     revision: (previous?.revision || 0) + 1 }, assetRecords)));
+}
+
+// Replaces the published articles and leaves everything else as it is online.
+// Changes to scapes or profile details never go along unseen.
+export function buildWritingPublication({ previousDocument, articles, exportedAt = new Date() }) {
+  if (!previousDocument) throw new Error('Publish your Profile page first. Your articles stand beside it.');
+  const { articles: _before, ...document } = assertValidProfileDocument(structuredClone(previousDocument));
+  return assertValidProfileDocument(normalizeProfileDocument({ ...document,
+    ...(articles.length && { articles: structuredClone(articles) }),
+    revision: document.revision + 1, exportedAt: new Date(exportedAt).toISOString() }));
 }
 
 // This edit is based solely on the verified public revision. Pending local edits

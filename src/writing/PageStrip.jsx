@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { blocksByPage, pageAt, PAGE_GAP } from './writingPages.js';
+import { blocksByPage, pageAt } from './writingPages.js';
+import { flowStyle } from './WritingPages.jsx';
 
 const STRIP_WIDTH = 104;
 // Small pages follow once the writer pauses, so typing stays quick.
 const PAUSE = 220;
-
-export function flowStyle(size) {
-  const width = size.width - 2 * size.padding;
-  return { left: size.padding, top: size.padding, width, height: size.height - 2 * size.padding,
-    columnWidth: width, columnGap: 2 * size.padding + PAGE_GAP,
-    '--page-text-height': size.height - 2 * size.padding + 'px', '--page-padding': size.padding + 'px' };
-}
 
 // A copy that shows the same words; a text field only holds them as its value.
 function copyOf(element) {

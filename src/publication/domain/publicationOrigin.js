@@ -24,7 +24,7 @@ const PUBLIC_SITE = 'https://www.inscape.id';
 
 // Where visitors open a profile. A page published from a local copy of
 // Inscape is live on the public site, so its link leads there.
-export function visitorPageUrl(origin, address) {
+export function visitorPageUrl(origin, address, articleId) {
   const site = isLocalPublicationOrigin(origin) ? PUBLIC_SITE : origin;
-  return `${site}/?view=${address}`;
+  return `${site}/?view=${address}${articleId ? `&tab=writing&article=${encodeURIComponent(articleId)}` : ''}`;
 }

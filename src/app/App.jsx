@@ -220,7 +220,9 @@ function App() {
             </Suspense> : destination.kind === 'studio-writing' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Writing…</div>}>
               <WritingRoom key={destination.address} profileAddress={destination.address} articleId={destination.articleId || null}
                 onOpenArticle={id => navigation.openStudioWriting(destination.address, id)}
-                destinations={ownerDestinations} account={connectedProfile} onDisconnect={disconnectStandalone} />
+                destinations={ownerDestinations} account={connectedProfile} onDisconnect={disconnectStandalone}
+                publishedResolution={publishedResolution} getWalletPublicationContext={getWalletPublicationContext}
+                onPublicationConfirmed={onPublicationConfirmed} />
             </Suspense> : localOwnerRoute ? ownerWorkspace : <Suspense fallback={<div className="mode-loading" role="status">Opening profile…</div>}>
             <PublishedProfileBoundary address={viewedProfileAddress} resolution={publishedResolution}
             connectedProfile={connectedProfile} onConnect={requestStandaloneSignIn} ownerDestinations={ownerDestinations}
@@ -230,9 +232,10 @@ function App() {
             returnProfileAddress={connectedProfileAddress}
             onReturnToSpace={ownViewedProfile ? ownerDestinations.Studio : undefined}
             onVisitProfile={navigation.visitProfile}
-            entry={{ section, target: destination.target, scape: destination.scape }}
+            entry={{ section, target: destination.target, scape: destination.scape, articleId: destination.articleId }}
             onOpenDoor={scape => navigation.openDoor(viewedProfileAddress, scape)}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
+            onOpenArticle={id => navigation.openWriting(viewedProfileAddress, id)}
             onOpenCanvas={() => navigation.openCanvas(viewedProfileAddress)}
             onOpenOverview={() => navigation.openOverview(viewedProfileAddress)} /></Suspense>}
       </StartupDestinationBoundary>

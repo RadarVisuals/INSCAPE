@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import useHeldDialog from '../ui/useHeldDialog.js';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
 import StudioWindow from './StudioWindow.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
@@ -17,18 +18,13 @@ export default function CompositionRemovalReview({
   onClose,
   onComplete,
 }) {
-  const dialog = useRef(null),
-    localCommitted = useRef(false),
+  const dialog = useHeldDialog();
+  const localCommitted = useRef(false),
     saving = useRef(false);
   const publicDone = !request.ids.length;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const title = request.kind === 'gallery' ? 'Remove from Gallery' : 'Delete drafts';
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
   const current = () => dialog.current?.open && store.getProfileAddress() === request.profileAddress;
   const finishLocal = async () => {
     if (saving.current || !current()) return;
@@ -82,7 +78,7 @@ export default function CompositionRemovalReview({
             },
           }
         : null,
-    [request, onRetry, store]
+    [dialog, request, onRetry, store]
   );
   return (
     <dialog
@@ -91,10 +87,7 @@ export default function CompositionRemovalReview({
       data-workflow-material="tactile"
       data-workflow-finish="flat"
       aria-label={title}
-      onCancel={event => {
-        event.preventDefault();
-        if (publicDone && !saving.current) onClose();
-      }}
+      onCancel={() => { if (publicDone && !saving.current) onClose(); }}
     >
       {!publicDone ? (
         <EditorPublicationRack
