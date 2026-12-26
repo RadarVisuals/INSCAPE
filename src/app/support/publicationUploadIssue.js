@@ -15,7 +15,7 @@ const messages = {
   PUBLICATION_SERVICE_UPDATE_REQUIRED: 'The publication service must be updated for this document format. No wallet signature was requested.',
   UNSUPPORTED_MEDIA_TYPE: 'The service could not read the publication format.',
   UPLOAD_AUTH_INVALID: 'Upload authorization is invalid or expired. Authorize the upload again.',
-  UPLOAD_AUTH_NOT_COMPLETED: 'Upload authorization was not completed in the wallet.',
+  UPLOAD_AUTH_NOT_COMPLETED: 'No signature came back, so nothing was uploaded.',
   UPLOAD_AUTH_REQUIRED: 'The service requires a new upload authorization.',
   UPLOAD_AUTH_UNAVAILABLE: 'The service could not verify the upload authorization.',
   UPLOAD_AUTH_USED: 'This upload authorization has already been used.',
@@ -36,7 +36,7 @@ const messages = {
   UPLOAD_TIMEOUT: 'The publication service timed out.',
   UPLOAD_UNREACHABLE: 'The publication service did not answer. This also happens after too many attempts: wait three minutes and try again.',
   UPLOAD_UNAVAILABLE: 'The publication service is unavailable.',
-  UPLOAD_CHALLENGE_FAILED: 'The publication service could not provide an upload challenge.',
+  UPLOAD_CHALLENGE_FAILED: 'The upload service did not answer as expected. Try again later.',
   UPLOAD_AUTHORIZATION_FAILED: 'The wallet could not authorize the upload.',
   IPFS_UPLOAD_FAILED: 'The presentation could not be uploaded to IPFS.',
 };
@@ -52,7 +52,7 @@ export function publicationUploadIssue(error, stage) {
   let message = messages[code];
   if (code === 'UPLOAD_TIMEOUT' && uploading) message += ' Check the previous result before authorizing another upload.';
   const step = { UPLOAD_ENDPOINT: 'Checking the endpoint', UPLOAD_CHALLENGE: 'Requesting upload access',
-    UPLOAD_AUTHORIZATION: 'Authorizing in the wallet', IPFS_UPLOAD: 'Uploading the presentation' }[phase];
+    UPLOAD_AUTHORIZATION: 'Signing in your wallet', IPFS_UPLOAD: 'Uploading the presentation' }[phase];
   const providerCategory = phase === 'UPLOAD_ENDPOINT' || code === 'UPLOAD_CONTEXT_CHANGED' ? 'LOCAL_VALIDATION'
     : authorizing ? 'WALLET' : 'PUBLICATION_SERVICE';
   return { code, phase, providerCategory, message: step + '. ' + message };

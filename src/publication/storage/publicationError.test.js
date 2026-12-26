@@ -57,7 +57,7 @@ test('official LSP20 call-verification errors decode directly and deeply nested'
 });
 
 test('rejection, timeout, reverted receipt, replacement, and transport failures are distinct', () => {
-  assert.equal(describePublicationError({ error: { code: 4001 } }), 'Wallet request rejected by the user');
+  assert.equal(describePublicationError({ error: { code: 4001 } }), 'You declined this in your wallet, so nothing was published');
   assert.equal(describePublicationError({ name: 'WaitForTransactionReceiptTimeoutError', transactionHash: '0xabcdef' }),
     'Timed out waiting for the publication receipt; retry confirmation with the same hash (transaction 0xabcdef)');
   assert.equal(describePublicationError({ receipt: { status: 'reverted' }, transactionHash: '0xabcdef' }),
