@@ -69,10 +69,8 @@ function Step({ title, count, action, onAction, primary = true, children }) {
 
 function FillStep({ tiles, place, onOpenPage }) {
   if (!tiles) return (
-    <Step title="Make your Profile page" action="Go to your Profile page" onAction={place === 'studio' ? undefined : onOpenPage}>
-      {place === 'studio'
-        ? 'Open Profile page above and click “Make your Profile page”. It starts as a grid of tiles.'
-        : 'It is the first thing visitors see. You fill it, look at it and put it online.'}
+    <Step title="Make your Profile page" action="Go to your Profile page" onAction={onOpenPage}>
+      It is the first thing visitors see. You fill it, look at it and put it online.
     </Step>
   );
   const count = tiles.total ? `${tiles.filled} of ${tiles.total} filled` : null;

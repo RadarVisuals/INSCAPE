@@ -112,9 +112,9 @@ it: a phone is for showing, the computer is for making.
 
 **Studio** (owner only) — where the maker works. It has a Start page with one
 card for each room: Profile page, Scapes, Writing and Library. Each card has a line
-drawing that says what the room is for; it never shows the maker's own works. Studio opens on
-Start until the Profile page is published, and after that on the room of the
-last visit. Whoever starts a new scape from a plain grid is asked whether it is
+drawing that says what the room is for; it never shows the maker's own works. Pointing at a card
+gives the drawing its colours and shows what you do there. The Studio tab always opens
+Start, and above every room stands the way back to it: "Studio / Library". Whoever starts a new scape from a plain grid is asked whether it is
 for the Profile page or a separate scape, because the two look alike.
 The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
 the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
