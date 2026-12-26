@@ -1,7 +1,7 @@
 // The drawings on the Start cards: outlines in the interface's own colour, all
 // with the same line. What lies in front hides what is behind it.
-function Drawing({ height = 250, children }) {
-  return <svg className="studio-start-drawing" viewBox={`0 0 250 ${height}`}>{children}</svg>;
+function Drawing({ viewBox = '0 0 250 250', children }) {
+  return <svg className="studio-start-drawing" viewBox={viewBox}>{children}</svg>;
 }
 
 function Tiles({ frames, ...props }) {
@@ -64,7 +64,7 @@ const PROFILE_PLACES = places(8);
 const LIBRARY_PLACES = places(152);
 const CHOSEN = [1, 5, 6];
 export const LibraryPicture = () => (
-  <Drawing height={176}>
+  <Drawing viewBox="-18 0 286 176">
     <text x="53" y="18">Universal Profile</text>
     <text x="197" y="18">Library</text>
     <rect x="2" y="32" width="102" height="134" rx="6" />
