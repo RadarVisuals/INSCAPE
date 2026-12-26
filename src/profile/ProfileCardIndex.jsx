@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Home } from 'lucide-react';
+import { Folder, Home } from 'lucide-react';
 import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
 import { libraryPreviewUrl } from '../library/data/libraryImagePreview.js';
 import { indexLayout } from './cardIndex.js';
@@ -7,6 +7,8 @@ import { worksLabel } from './doors.js';
 import './profileCardIndex.css';
 
 const PREVIEW_WIDTH = 240;
+// Around the icons, as in profileCardIndex.css.
+const AROUND = { across: 28, down: 20 };
 
 function DoorImage({ artwork }) {
   const { media } = artwork.asset, type = media.fileType || media.mimeType;
@@ -35,23 +37,26 @@ function useSize(ref) {
 // as in the editor, it only shows.
 export default function ProfileCardIndex({ name, doors, current, onOpen }) {
   const room = useRef(null), { width, height } = useSize(room);
-  const [pointed, setPointed] = useState(null);
   const places = [{ id: null, name: 'Home' }, ...doors];
-  const layout = indexLayout(width, height, places.length);
-  const shown = doors.find(door => door.id === pointed) || doors.find(door => door.id === current);
+  const layout = indexLayout(width - AROUND.across, height - AROUND.down, places.length);
+  const here = doors.find(door => door.id === current);
+  // Among many, the folder you are in is in view.
+  useLayoutEffect(() => {
+    const place = room.current.querySelector('[data-current]');
+    if (place) room.current.scrollTop = place.offsetTop + place.offsetHeight - room.current.clientHeight;
+  }, [current, width, height, doors.length]);
   const Part = onOpen ? 'button' : 'span';
   const pressing = place => onOpen && { type: 'button', 'aria-label': place.id ? place.name : `Home, the Profile page of ${name}`,
     'aria-current': place.id === current ? 'page' : undefined, title: place.name,
-    onPointerEnter: () => setPointed(place.id), onPointerLeave: () => setPointed(null), onFocus: () => setPointed(place.id), onBlur: () => setPointed(null),
     onClick: () => { if (place.id !== current) onOpen(place.id); } };
   return <nav className="card-index" aria-label="Pages of this profile">
-    <p><b>{name}</b><span>{shown.name}<small>{worksLabel(shown.count)}</small></span></p>
+    <p><b>{name}</b><span><i>{here.name}</i><small>{worksLabel(here.count)}</small></span></p>
     <div ref={room} className="card-index-places">
       {layout && <div style={{ '--icon': `${layout.icon}px`, gridTemplateColumns: `repeat(${layout.columns}, var(--icon))`, gap: `${layout.down}px ${layout.across}px` }}>
         {places.map(place => <Part key={place.id || 'home'} className="card-index-place" data-place={place.id || ''}
           data-current={place.id === current || undefined} {...pressing(place)}>
           <span className="card-index-icon" data-card-door={place.id || undefined}>
-            {place.work ? <DoorImage artwork={place.work.artwork} /> : <Home aria-hidden="true" />}</span>
+            {place.work ? <DoorImage artwork={place.work.artwork} /> : place.id ? <Folder aria-hidden="true" /> : <Home aria-hidden="true" />}</span>
           {layout.named && <span className="card-index-name">{place.name}</span>}
         </Part>)}
       </div>}

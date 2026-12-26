@@ -67,11 +67,11 @@ export default function VisitorLanding({ snapshot, entry: landing, profile = nul
   // A page without a margin takes the full width of a phone.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
   return <main ref={root} tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name}
-    data-page={snapshot.profileAddress} data-scape={door?.id} data-lead={door?.work.id}
+    data-page={snapshot.profileAddress} data-scape={door?.id} data-lead={door?.work?.id}
     style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}><PageDoors.Provider value={pages}>
       <CompositionSources key={entry.id} snapshot={snapshot} artist={profile?.profile?.displayName}>
-        <NativeComposition composition={page} interactive fit showing={door?.work.id} />
+        <NativeComposition composition={page} interactive fit showing={door?.work?.id} />
       </CompositionSources>
     </PageDoors.Provider></ProfileCardModel.Provider>
   </main>;

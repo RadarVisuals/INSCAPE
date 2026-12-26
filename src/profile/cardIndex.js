@@ -14,13 +14,15 @@ function iconsOf(width, height, count, { smallest, below }) {
   return null;
 }
 
-// The size of the icons, whether their names fit under them, and how they spread
-// over the width.
+// The size of the icons, whether they have their names, and how they spread over
+// the width. Where not all of them fit they keep their names, and the index
+// scrolls. Only a card too low for one named icon shows icons alone.
 export function indexLayout(width, height, count) {
   if (!(width > 0) || !(height > 0)) return null;
-  const named = iconsOf(width, height, count, { smallest: SMALLEST_NAMED, below: NAME });
-  const icon = named || iconsOf(width, height, count, { smallest: SMALLEST, below: 0 }) || SMALLEST;
+  const named = width >= SMALLEST_NAMED && height >= SMALLEST_NAMED + NAME;
+  const icon = named ? iconsOf(width, height, count, { smallest: SMALLEST_NAMED, below: NAME }) || SMALLEST_NAMED
+    : iconsOf(width, height, count, { smallest: SMALLEST, below: 0 }) || SMALLEST;
   const columns = Math.max(1, fitting(width, icon));
   const across = columns > 1 ? Math.min(WIDEST_GAP, (width - columns * icon) / (columns - 1)) : 0;
-  return { icon, columns, named: Boolean(named), across, down: GAP };
+  return { icon, columns, named, across, down: GAP };
 }

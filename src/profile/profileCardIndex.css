@@ -2,12 +2,14 @@
    (compositionProfileCard.css). */
 .card-index { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px; }
 .card-index p { flex: none; margin: 0; padding-right: var(--card-others, 0); line-height: 1.3; }
-.card-index p > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-index p > b, .card-index p i { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-index p b { font: 500 17px/1.3 var(--card-heading-font, inherit); letter-spacing: -.01em; }
-.card-index p span { font-size: 14px; color: var(--soft); }
-.card-index p small { margin-left: .7em; font-size: 13px; opacity: .75; }
-.card-index-places { flex: 1; min-height: 0; }
-.card-index-places > div { display: grid; }
+.card-index p span { display: flex; align-items: baseline; font-size: 14px; color: var(--soft); }
+.card-index p i { font-style: normal; }
+.card-index p small { flex: none; margin-left: .7em; font-size: 13px; opacity: .75; }
+/* The room around the icons holds the ring of the one you are in, inside what scrolls. */
+.card-index-places { position: relative; flex: 1; min-height: 0; margin: -6px -14px -14px; overflow: hidden auto; scrollbar-width: none; }
+.card-index-places > div { display: grid; padding: 6px 14px 14px; }
 .card-index-place {
   appearance: none; display: block; width: var(--icon); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center;
 }
