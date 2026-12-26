@@ -5,7 +5,7 @@ import { asVisitorsSeeIt, placeableScapes, setCompositionCellScape } from '../co
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
-import { useCurrentChoice, useLibraryChoice } from './LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 import { doorNeeds } from '../composition/doorNeeds.js';
 import DoorColumnQuestion from '../composition/DoorColumnQuestion.jsx';
 import NewPage from './NewPage.jsx';

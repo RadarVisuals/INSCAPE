@@ -6,7 +6,8 @@ import SpaceSharedTools, { SpaceInspectorTitle } from './SpaceSharedTools.jsx';
 import { activeToolTab, SPACE_TOOL_GROUPS, toolGroup, toolIsVisible, visibleToolTabs } from './spaceToolDockState.js';
 import './spaceToolDocks.css';
 import { useSideDock } from './SpaceSideDock.jsx';
-import { LibraryChoiceLine, useCurrentChoice, useLibraryChoice } from './LibraryChoice.jsx';
+import { LibraryChoiceLine } from './LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 
 // Two fixed side panels: Layers and Library on the left, the Inspector on the
 // right. Tools stay mounted while closed, so they keep their state.

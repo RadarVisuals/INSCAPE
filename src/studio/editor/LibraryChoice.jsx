@@ -1,17 +1,11 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createLibraryChoice } from './libraryChoice.js';
+import { LibraryChoice, useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 import { useSideDock } from './SpaceSideDock.jsx';
 import { NewPageForm } from './NewPage.jsx';
 
-const LibraryChoice = createContext(null);
-const none = () => null, unchanging = () => () => {};
 // These answer Escape themselves.
 const OWN_ESCAPE = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
-
-// The choice being made now, or null outside the editor's Library.
-export const useLibraryChoice = () => useContext(LibraryChoice);
-export const useCurrentChoice = store =>
-  useSyncExternalStore(store?.subscribe || unchanging, store?.getSnapshot || none);
 
 export function LibraryChoiceProvider({ docks, children }) {
   const sideDock = useSideDock(), trigger = useRef(null);
@@ -41,14 +35,14 @@ export function LibraryChoiceProvider({ docks, children }) {
   return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
 }
 
-// The name form pushes the Library down. For a moment nothing but the form takes
+// The name form pushes the Library down. For a moment nothing below it takes
 // a press: the second one of the double-click that brought it here would land on
 // something else, and take the focus along.
 const PRESSES = ['pointerdown', 'mousedown', 'click', 'dblclick'], DOUBLE_CLICK = 500;
 function useSettledPointer() {
   useEffect(() => {
     const ignore = event => {
-      if (event.target.closest?.('.new-page-form')) return;
+      if (event.target.closest?.('.library-choice-panel')) return;
       event.preventDefault();
       event.stopPropagation();
     };

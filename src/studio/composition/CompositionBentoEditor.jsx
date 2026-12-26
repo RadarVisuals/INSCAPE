@@ -52,7 +52,7 @@ import { DARK_INK, LIGHT_INK, profileTileInk } from './profileTileInk.js';
 import { useProfilePageScale } from './profilePageScale.js';
 import { cardTurnPlace, hasFounderVeil } from './profileTileLayout.js';
 import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
-import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from '../editor/libraryChoiceContext.js';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import useCardEditing from './useCardEditing.js';
 import { cardPictureChoice } from './cardPictures.js';

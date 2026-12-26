@@ -14,7 +14,7 @@ import { saveImageModule, prepareImageResize, duplicateImageModule } from './ima
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { useSpaceActions, useSpaceView, useSpaceInspectionAction, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
-import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from '../editor/libraryChoiceContext.js';
 import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';

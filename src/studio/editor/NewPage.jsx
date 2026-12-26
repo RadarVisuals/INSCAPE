@@ -17,7 +17,8 @@ function reasonFor(failure) {
 // that work, as long as no other scape has that name.
 function proposedName(names, artwork) {
   const { collectionName, name } = artwork?.asset || {};
-  const title = (collectionName || name || '').slice(0, 64).trim();
+  // A cut in the middle of an emoji would leave half of it.
+  const title = (collectionName || name || '').slice(0, 64).replace(/[\uD800-\uDBFF]$/u, '').trim();
   return title && !names.includes(title) ? title : nextScapeName(names);
 }
 
