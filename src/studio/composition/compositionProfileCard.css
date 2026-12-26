@@ -197,6 +197,16 @@
 .composition-profile-card:not([data-measuring]) .visitor-copy .visitor-role[data-card-active],
 .composition-profile-card:not([data-measuring]) .visitor-copy [data-card-active] :is(p, li) { display: block; }
 .composition-profile-card:not([data-measuring]) .visitor-copy .visitor-statement[data-card-active] p { overflow: visible; }
+/* What visitors do not see for want of room is faint while the maker types. */
+.composition-profile-card:not([data-measuring]) .visitor-words:has([data-unseen]),
+.composition-profile-card:not([data-measuring]) .visitor-copy [data-unseen]:not(.visitor-tags) { display: block; }
+.composition-profile-card:not([data-measuring]) .visitor-copy .visitor-tags[data-unseen]:not([data-card-active]) { display: flex; }
+.composition-profile-card[data-form='columns']:not([data-measuring]):has(.visitor-words [data-unseen]) .visitor-copy { grid-template-columns: 1fr 1fr; }
+.composition-profile-card [data-unseen]:not([data-card-active]), .composition-profile-card [data-unseen] textarea { opacity: .45; }
+.composition-profile-card [data-cut] textarea { mask-image: linear-gradient(#000 var(--seen), rgb(0 0 0 / .45) var(--seen)); }
+.composition-profile-card .card-unseen-note { display: none; margin-right: auto; font-size: var(--small); line-height: 1.25; color: var(--soft); }
+.composition-profile-card:has([data-unseen], [data-cut]) .card-unseen-note { display: block; }
+.composition-profile-card:has([data-unseen], [data-cut]) .profile-card-foot > :not(.card-unseen-note, .profile-card-turn) { display: none; }
 /* The picture tile is the portrait alone: it fills the cell, or sits in it as a circle. */
 .composition-profile-card[data-tile='picture'] { display: grid; place-items: center; }
 .composition-profile-card[data-tile='picture'] .visitor-portrait { position: absolute; inset: 0; width: auto; aspect-ratio: auto; }

@@ -72,7 +72,8 @@ contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries
 a small founder mark at its bottom left, each with its own switch. In Studio the maker types on the card itself: a click on a text changes it, a click on a
 picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in
-Inscape, never the Universal Profile.
+Inscape, never the Universal Profile. Typing is never blocked: what does not fit turns faint while the maker types,
+because visitors do not see it at that size.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
 
