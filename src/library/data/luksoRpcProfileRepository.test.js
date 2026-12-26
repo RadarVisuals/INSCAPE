@@ -439,11 +439,6 @@ test('hydrates verified on-chain LSP4 JSON and SVG media without a network fetch
   assert.equal(asset.imageUrl, svgUrl);
   assert.equal(asset.imageWidth, 768);
   assert.equal(asset.imageHeight, 768);
-  assert.deepEqual(asset.contentReference, {
-    protocol: 'erc725y', scope: 'tokenId',
-    dataKey: '0x9afb95cacc9f95858ec44aa8c3b685511002e30ae54415823f406128b85b238e',
-    verification: metadataVerification,
-  });
   assert.equal(asset.fieldProvenance.images.source, 'LSP4MetadataForTokenId');
   assert.equal(batches[0].failures, 0);
 });

@@ -1,3 +1,4 @@
+import { livePictureUrl } from '../publication/domain/livePicture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyStudioDraft } from './saving/domain/studioDraft.js';
@@ -99,32 +100,27 @@ test('missing dimensions remain unknown through owner and v9 projection', () => 
   });
 });
 
-test('compact artwork references keep source dimensions and the public avatar retains its full source', () => {
+test('a picture on the blockchain is published by its address there, so it can keep changing', () => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1025 1025"><desc>${'x'.repeat(192_000)}</desc><rect width="1025" height="1025"/></svg>`;
   const source = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   assert.ok(source.length > 256_000, 'the fixture stays representative of the real Burnt Pix payload scale');
-  const onchainAsset = {
-    ...asset(), imageUrl: source, originalImageUrl: source, imageWidth: 768, imageHeight: 768,
-    contractAddress: '0x3983151e0442906000dab83c8b1cf3f2d2535f82',
-    tokenId: '0x00000000000000000000000085bc3f6772107468dd9edf194f114b0c8c66eb71',
-    contentReference: {
-      protocol: 'erc725y', scope: 'tokenId',
-      dataKey: '0x9afb95cacc9f95858ec44aa8c3b685511002e30ae54415823f406128b85b238e',
-      verification: { method: 'keccak256(utf8)', data: `0x${'11'.repeat(32)}` },
-    },
+  const contractAddress = '0x3983151e0442906000dab83c8b1cf3f2d2535f82';
+  const tokenId = '0x00000000000000000000000085bc3f6772107468dd9edf194f114b0c8c66eb71';
+  const burntPix = {
+    ...asset(), id: `42:${contractAddress}:${tokenId}`, contractAddress, tokenId, standard: 'LSP8',
+    imageUrl: source, originalImageUrl: source, imageWidth: 768, imageHeight: 768,
+    attributes: [{ key: 'Iterations', value: '0', type: 'number' }],
   };
-  onchainAsset.id = `42:${onchainAsset.contractAddress}:${onchainAsset.tokenId}`;
   const studioDraft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const compact = buildProfileDocumentAsset(onchainAsset, onchainAsset.id);
-  assert.deepEqual(compact.media, {
-    url: null, reference: onchainAsset.contentReference, width: 768, height: 768, type: 'image',
-  });
-  studioDraft.identityPresentation.avatar = {
-    mode: 'inscape', stableAssetId: onchainAsset.id, shape: 'square',
-  };
-  const avatarPreview = buildEditorPreviewDocument({
-    assetRecords: [onchainAsset], profile: {}, profileAddress: PROFILE, studioDraft,
-  });
-  assert.equal(avatarPreview.identityPresentation.avatar.asset.media.url, source,
-    'the synchronous identity avatar retains its already-validated media source');
+  studioDraft.identityPresentation.avatar = { mode: 'inscape', stableAssetId: burntPix.id, shape: 'square' };
+  const build = record => buildEditorPreviewDocument({
+    assetRecords: [record], profile: {}, profileAddress: PROFILE, studioDraft,
+  }).identityPresentation.avatar.asset;
+
+  const published = build(burntPix);
+  assert.equal(published.media.url, livePictureUrl({ contractAddress, tokenId }));
+  const refined = source.replace(/.{4}$/u, 'Pg==');
+  assert.deepEqual(build({ ...burntPix, imageUrl: refined, originalImageUrl: refined,
+    attributes: [{ key: 'Iterations', value: '5000', type: 'number' }] }), published,
+  'a refinement is not a change to publish');
 });

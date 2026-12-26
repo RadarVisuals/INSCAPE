@@ -10,7 +10,7 @@ test('one Library reference in two Text modules keeps authored text independent 
   const profile = `0x${'a'.repeat(40)}`, records = new Map();
   const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
   const store = createStudioDraftStore({ profileAddress: profile, storage });
-  const source = createProfileDocumentAssetResolver(sources, { compactContentReference: false })(sources[0].id);
+  const source = createProfileDocumentAssetResolver(sources)(sources[0].id);
   const originalSource = structuredClone(source);
   const addArticle = () => {
     const id = addTextModule(store.getCompositionScope(), profile);

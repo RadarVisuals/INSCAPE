@@ -1,6 +1,9 @@
 import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
+import { DOMSerializer } from '@tiptap/pm/model';
+import { livePictures } from '../artwork/livePictures.js';
+import { isLivePictureUrl } from '../publication/domain/livePicture.js';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
 import { validArticleArtwork } from '../studio/text/domain/article.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
@@ -92,6 +95,14 @@ function readArtwork(element) {
   } catch { return false; }
 }
 
+const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function artworkFigure(attrs, src) {
+  const { asset: { media: { width, height } }, alt, caption, layout } = attrs;
+  return ['figure', { 'data-artwork': JSON.stringify(attrs), ...(layout && { 'data-layout': layout }) },
+    ['img', { src, alt, draggable: 'false', ...(width && height && { width, height }) }],
+    ...(caption ? [['figcaption', {}, caption]] : [])];
+}
+
 const Artwork = Node.create({
   name: 'artwork',
   atom: true,
@@ -99,12 +110,20 @@ const Artwork = Node.create({
   addAttributes: () => ({ asset: { default: null, rendered: false }, alt: { default: '', rendered: false },
     caption: { default: '', rendered: false }, layout: { default: null, rendered: false } }),
   parseHTML: () => [{ tag: 'figure[data-artwork]', getAttrs: readArtwork }],
-  renderHTML({ node }) {
-    const { asset, alt, caption, layout } = node.attrs;
-    const { url, width, height } = asset.media;
-    return ['figure', { 'data-artwork': JSON.stringify(node.attrs), ...(layout && { 'data-layout': layout }) },
-      ['img', { src: resolvePublishedAssetUrl(url), alt, draggable: 'false', ...(width && height && { width, height }) }],
-      ...(caption ? [['figcaption', {}, caption]] : [])];
+  renderHTML: ({ node }) => artworkFigure(node.attrs, resolvePublishedAssetUrl(node.attrs.asset.media.url)),
+  // On the desk a work that lives on the blockchain shows its newest picture.
+  addNodeView: () => ({ node }) => {
+    const address = resolvePublishedAssetUrl(node.attrs.asset.media.url);
+    const live = isLivePictureUrl(address);
+    const { dom } = DOMSerializer.renderSpec(document, artworkFigure(node.attrs, live ? NO_PICTURE : address));
+    if (!live) return { dom };
+    const show = () => {
+      const { src } = livePictures.snapshot(address);
+      if (src) dom.querySelector('img').src = src;
+    };
+    const stop = livePictures.subscribe(address, show);
+    show();
+    return { dom, destroy: stop, ignoreMutation: () => true };
   },
 });
 

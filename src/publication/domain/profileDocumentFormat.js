@@ -2,6 +2,7 @@ import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordV
 import { canonicalize } from './canonicalize.js';
 import { loadableMedia, loadableMediaUrl, publishedAttributes, publishedMedia, publishedMediaUrl, publishedRichText } from './publishedMedia.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
+import { isLivePictureUrl, keptMedia } from './livePicture.js';
 import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFILE_DOCUMENT_NETWORK } from './constants.js';
 
 // The published file (`inscape.profile`, version 1) and the app's working form
@@ -44,7 +45,7 @@ function assetFacts(asset) {
     ...pick(asset, ASSET_FACTS), attributes: publishedAttributes(asset.attributes) };
 }
 function createAssetRegistry() {
-  const byId = new Map();
+  const byId = new Map(), live = new Set();
   return {
     reference(asset) {
       if (asset === null) return null;
@@ -52,9 +53,13 @@ function createAssetRegistry() {
       const known = byId.get(facts.id);
       if (!known) byId.set(facts.id, facts);
       else if (JSON.stringify(known) !== JSON.stringify(facts)) fail(`"${facts.name || 'A work'}" is described in two different ways in this scape.`);
-      return { id: facts.id, media: publishedMedia(clone(asset.media)) };
+      const media = publishedMedia(clone(keptMedia(asset)));
+      if (isLivePictureUrl(media?.url)) live.add(facts.id);
+      return { id: facts.id, media };
     },
-    list: () => [...byId.values()],
+    // The traits of a work that keeps changing are read with its picture. The
+    // file leaves them out, so a refinement is not a change to publish.
+    list: () => [...byId.values()].map(facts => live.has(facts.id) ? { ...facts, attributes: [] } : facts),
   };
 }
 // Every use of a work receives its own copy of the work's facts, so a small

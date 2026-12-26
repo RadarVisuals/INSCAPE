@@ -1,3 +1,4 @@
+import LiveImage from '../../artwork/LiveImage.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EllipsisVertical, Layers } from 'lucide-react';
@@ -70,7 +71,7 @@ export default function CanvasGroupStack({ group, previews, scene, locked, dropT
       title={!available && !onManage ? 'This group has no open windows' : undefined} aria-label={'Open ' + group.name + ' group'}
       onClick={() => { if (!scene.open(group)) onManage?.(group); }}>
       {previews.length ? previews.map(({ id, url }) => <span key={id} className="canvas-group-stack__print">
-        <img src={url} alt="" draggable={false} decoding="async" loading="lazy" />
+        <LiveImage src={url} alt="" draggable={false} decoding="async" loading="lazy" />
       </span>)
         : !group.memberIds.length && onPosition ? <span>Drop elements here</span> : <Layers aria-hidden="true" />}
     </button>

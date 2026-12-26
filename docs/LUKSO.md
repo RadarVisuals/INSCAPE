@@ -111,7 +111,12 @@ listing per article, however long the article is.
 Inscape works internally with a different shape (the way the editor stores
 its data). `src/publication/domain/profileDocumentFormat.js` translates in
 both directions. Pictures on IPFS are published by their `ipfs://` address;
-inside the app they are gateway URLs. The hash on LUKSO proves that a file is
+inside the app they are gateway URLs. A picture that is stored whole on the
+blockchain (a `data:` image in the token's LSP4Metadata, such as Burnt Pix) can
+keep changing, so it is published by its address there: a `web3://` URL
+(ERC-6860) for `getDataForTokenId(tokenId, LSP4Metadata)`. Its traits are left
+out of `assets`; a reader takes the picture and the traits from the blockchain,
+checked against the hash in the metadata (`src/artwork/livePictures.js`). The hash on LUKSO proves that a file is
 unaltered, so a reader does not ask for exact bytes; only the upload function
 does. Other types or versions are not read: publish again from Studio.
 

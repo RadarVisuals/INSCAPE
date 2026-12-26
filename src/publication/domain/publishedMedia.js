@@ -1,5 +1,6 @@
 import { PROFILE_DOCUMENT_IPFS_GATEWAY_URL } from '../../library/config.js';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
+import { isLivePictureUrl, keptMedia } from './livePicture.js';
 import { parsePublishedAssetUrl, resolvePublishedAssetUrl } from './publishedAssetUrl.js';
 
 // A published file names a picture on IPFS by its ipfs:// address, as LUKSO's
@@ -36,7 +37,9 @@ export function publishedRichText(node) {
   const used = attrs && typeof attrs === 'object'
     ? Object.fromEntries(Object.entries(attrs).filter(([, value]) => value !== null)) : attrs;
   if (node.type === 'artwork' && used?.asset) {
-    used.asset = { ...used.asset, media: publishedMedia(used.asset.media), attributes: publishedAttributes(used.asset.attributes) };
+    const media = publishedMedia(keptMedia(used.asset));
+    used.asset = { ...used.asset, media,
+      attributes: isLivePictureUrl(media?.url) ? [] : publishedAttributes(used.asset.attributes) };
   }
   return {
     ...rest,

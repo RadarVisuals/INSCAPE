@@ -14,8 +14,7 @@ const CID = 'QmYwAPJzv5CZsnAzt8auVZRnGi2CWF7rP3pVYdWrJwEmQw';
 
 test('local single-artwork Image publishes through challenge, signature and hosted upload without rewriting bytes', async () => {
   const draft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
-  const asset = createProfileDocumentAssetResolver(STUDIO_REVIEW_ASSETS,
-    { compactContentReference: false })(STUDIO_REVIEW_ASSETS[0].id);
+  const asset = createProfileDocumentAssetResolver(STUDIO_REVIEW_ASSETS)(STUDIO_REVIEW_ASSETS[0].id);
   draft.imageModules = [{ id: 'image:publication', name: 'Artwork', width: 400, height: 400,
     visibility: 'PUBLIC', artwork: { id: 'artwork:publication', asset, crop: null,
       transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } } }];

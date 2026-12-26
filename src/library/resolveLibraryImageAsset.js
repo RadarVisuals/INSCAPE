@@ -1,5 +1,7 @@
 import { createProfileDocumentAssetResolver } from '../publication/domain/profileDocumentAsset.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { withKeptMedia } from '../publication/domain/livePicture.js';
+import { livePictures } from '../artwork/livePictures.js';
 import { decodeEditorAssetDimensions } from '../studio/editor/editorAssetDimensions.js';
 import { mediaWithDecodedShape } from '../artwork/mediaRectangle.js';
 import { luksoEnvioAttributeRepository } from './data/luksoEnvioAttributeRepository.js';
@@ -18,7 +20,7 @@ async function withAttributes(asset, attributeRepository) {
 // own placement/behavior only after resolution. No cache or extra saved copy.
 export async function resolveLibraryImageAsset(input, decoded, { attributeRepository = typeof window === 'undefined' ? null : luksoEnvioAttributeRepository } = {}) {
   const id = input.stableAssetId || input.id;
-  let asset = createProfileDocumentAssetResolver([{ ...(input.assetRecord || input), id }], { compactContentReference: false })(id, input.selectedMedia);
+  let asset = createProfileDocumentAssetResolver([{ ...(input.assetRecord || input), id }])(id, input.selectedMedia);
   if (asset.media.type !== 'image' || !asset.media.url) throw new Error('Choose a Library image.');
   const src = resolvePublishedAssetUrl(asset.media.url);
   const known = decoded?.source === src || decoded?.source === asset.media.url ? decoded : null;
@@ -30,5 +32,7 @@ export async function resolveLibraryImageAsset(input, decoded, { attributeReposi
     if (!dimensions) throw new Error('The artwork dimensions could not be read. Try dropping the image again.');
     asset = { ...asset, media: { ...asset.media, width: dimensions.width, height: dimensions.height } };
   }
-  return withAttributes(asset, attributeRepository);
+  const placed = withKeptMedia(await withAttributes(asset, attributeRepository));
+  if (placed.media.url !== asset.media.url) livePictures.offer(placed.media.url, asset.media.url);
+  return placed;
 }

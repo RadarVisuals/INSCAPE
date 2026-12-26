@@ -5,6 +5,8 @@ import { projectStudioTransform, projectStudioImageRenderRectangle } from '../sa
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
+import { keptMedia } from '../../publication/domain/livePicture.js';
+import { useLivePicture } from '../../artwork/livePictures.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
@@ -26,9 +28,11 @@ function rememberDecoded(src, size) {
 const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const dropPicture = image => { image.src = NO_PICTURE; };
 
+const pictureAddress = artwork => resolvePublishedAssetUrl(keptMedia(artwork.asset).url);
+
 // The size an artwork is painted from: the decoded file's shape once known.
 export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
-  decodedSources.get(resolvePublishedAssetUrl(artwork.asset.media.url)));
+  decodedSources.get(pictureAddress(artwork)));
 
 // Where the whole artwork, turned as placed, lies around the frame that crops it.
 export function placedArtwork(artwork, media, frame, crop = artwork.crop, alignment) {
@@ -45,21 +49,30 @@ const mediaShare = (fitted, { left, top, width, height }) =>
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
-  const src = resolvePublishedAssetUrl(props.artwork.asset.media.url);
+  const { src, failed, live, retry } = useLivePicture(pictureAddress(props.artwork));
   const [attempt, setAttempt] = useState(0);
   // Retry only this artwork's media. Remounting its attempt also cancels type
   // detection and disposable WebP preparation, without replacing the artwork plane.
-  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} src={src}
-    onRetry={() => setAttempt(current => current === attempt ? current + 1 : current)} />;
+  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} src={src} unread={failed}
+    onRetry={() => {
+      if (live) retry();
+      setAttempt(current => current === attempt ? current + 1 : current);
+    }} />;
 });
 
-function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
+function ImageArtworkAttempt({ artwork, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
   const [loadState, setLoadState] = useState(() => ({ status: decodedSources.has(src) ? 'ready' : 'loading', show: false }));
   useEffect(() => {
     if (pending || svg || decodedSources.has(src)) return undefined;
+    if (!src) {
+      // A picture on the blockchain that is still being read, or cannot be.
+      setLoadState({ status: unread ? 'failed' : 'loading', show: unread });
+      const slow = setTimeout(() => setLoadState(current => ({ ...current, show: true })), 180);
+      return () => clearTimeout(slow);
+    }
     let active = true;
     setLoadState({ status: 'loading', show: false });
     const image = new Image(); image.decoding = 'async'; image.src = src;
@@ -79,7 +92,7 @@ function ImageArtworkAttempt({ artwork, src, rectangle, visible = rectangle, ali
       finish('ready');
     }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
-  }, [src, pending, svg]);
+  }, [src, pending, svg, unread]);
   const status = loadState.status;
   const native = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
   // A living SVG that follows its viewport takes the shape of its frame, so

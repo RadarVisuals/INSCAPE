@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLivePicture } from '../artwork/livePictures.js';
 
 const SAMPLE = 256;
 const VISIBLE_ALPHA = 8;
@@ -63,7 +64,8 @@ function measurePicture(url) {
 
 const measured = new Map();
 
-function useMeasuredPicture(url) {
+function useMeasuredPicture(address) {
+  const { src: url } = useLivePicture(address);
   const [picture, setPicture] = useState(UNREAD);
   useEffect(() => {
     if (!url) {

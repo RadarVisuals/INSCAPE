@@ -19,7 +19,7 @@ export function assetForPlacement(asset, placement) {
     [group.originalImageUrl, group.imageUrl, ...(group.variants || []).map(v => v.url)].some(url => publishedMediaUrl(url) === picture));
   const candidates = libraryPreviewCandidates(group || { originalImageUrl: media.url });
   const preview = asset.selectedMedia?.url === media.url && asset.previewSrc || candidates[0] || media.url;
-  return { ...asset, selectedMedia: media, contentReference: undefined, mediaType: 'image',
+  return { ...asset, selectedMedia: media, mediaType: 'image',
     decodedImageSource: undefined, decodedImageWidth: undefined, decodedImageHeight: undefined,
     previewSrc: preview, src: media.url, originalImageUrl: media.url,
     imageUrl: media.url, thumbnailUrl: preview, previewCandidates: candidates,

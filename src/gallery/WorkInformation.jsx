@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { canvasArtworkSources } from './canvasPresentationModel.js';
 import { useCompositionPresentation } from '../studio/composition/CompositionPresentation.jsx';
 import { EditorMetadataContent } from '../artwork/EditorMetadataModule.jsx';
+import LiveImage from '../artwork/LiveImage.jsx';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 
 const same = (a, b) => a?.trim().toLowerCase() === b?.trim().toLowerCase();
@@ -54,7 +55,7 @@ export default function WorkInformation({ id, entry, artist, leaving }) {
 }
 
 const SourceName = ({ source: { name, media, dossier } }) => <>
-  {media && <img src={resolvePublishedAssetUrl(media)} alt="" loading="lazy" />}
+  {media && <LiveImage src={resolvePublishedAssetUrl(media)} alt="" loading="lazy" />}
   <span>{name}{dossier?.collection && !same(dossier.collection, name) && <small>{dossier.collection}</small>}</span>
 </>;
 

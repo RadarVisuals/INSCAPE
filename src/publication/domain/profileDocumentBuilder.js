@@ -81,7 +81,7 @@ export function buildCompositionDocument({
   const created = timestamp(createdAt ?? 0, 'Document creation time');
   const exported = timestamp(exportedAt ?? createdAt ?? 0, 'Document export time');
   if (Date.parse(created) > Date.parse(exported)) throw new TypeError('Document creation time cannot follow export time');
-  const resolveAvatarAsset = createProfileDocumentAssetResolver(assetRecords, { compactContentReference: false });
+  const resolveAvatarAsset = createProfileDocumentAssetResolver(assetRecords);
   const identity = structuredClone(draft.identityPresentation);
   const avatarAsset = identity.avatar.mode === 'inscape' && identity.avatar.stableAssetId
     ? resolveAvatarAsset(identity.avatar.stableAssetId, identity.avatar.selectedMedia)

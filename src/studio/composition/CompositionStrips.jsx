@@ -3,13 +3,14 @@ import { Info, X } from 'lucide-react';
 import NftDetailsCard from './NftDetailsCard.jsx';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { libraryPreviewUrl } from '../../library/data/libraryImagePreview.js';
+import { keptMedia } from '../../publication/domain/livePicture.js';
 import './compositionStrips.css';
 
 // The light copy a strip paints: a sized preview from the image service, or
 // for on-chain SVG (Burnt Pix holds thousands of squares) a bitmap made once
 // from the vector, so opening and closing strips never redraws the vector.
 const PREVIEW_WIDTH = 640;
-const stripSource = asset => libraryPreviewUrl(asset.media.url, PREVIEW_WIDTH, asset.media.fileType || asset.media.mimeType);
+const stripSource = asset => libraryPreviewUrl(keptMedia(asset).url, PREVIEW_WIDTH, asset.media.fileType || asset.media.mimeType);
 
 // An open strip grows towards a square as tall as the cell, but never past
 // this share of its width, and the closed strips keep at least MIN_CLOSED
