@@ -235,7 +235,7 @@ function useNarrowPanel(ref) {
   return narrow;
 }
 
-export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, open = true,
+export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, landingSlowly, open = true,
   onAssetActivate, onAssetPointerDown, onCurate, reportCuration, onImageActivate, navigationTargetRef, workspace }) {
   // Temporary browsing state, retained across filtering and closing the drawer.
   // The workspace keys this presenter by profile; no authored data is changed.
@@ -671,6 +671,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
             {data.hasMore && <button type="button" disabled={data.loadingMore} onClick={data.onLoadMore}>Load more</button>}
           </p>}
         {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
+        {landingSlowly && <p className="library-browser-notice" role="status">Placing the work…</p>}
         {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
         {data.manyWorks && <div className="library-browser-notice" role="alertdialog" aria-label="Add many works">
           <span>Add {data.manyWorks.count} works to your library?</span>

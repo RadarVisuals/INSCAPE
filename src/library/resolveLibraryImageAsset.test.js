@@ -25,3 +25,12 @@ test('the metadata of any other work tells whether its picture is stored on the 
     'the address cannot say which of several pictures was chosen');
   assert.equal(await place(OTHER, { resolve: async () => { throw new Error('No answer'); } }), copy);
 });
+
+test('a source that stays silent does not hold up placing a work', { timeout: 5_000 }, async () => {
+  const silent = () => new Promise(() => {});
+  const started = Date.now();
+  const placed = await resolveLibraryImageAsset(work(OTHER), null, { metadataResolver: { resolve: silent }, attributeRepository: { enrich: silent } });
+  assert.equal(placed.media.url, copy);
+  assert.deepEqual(placed.attributes, []);
+  assert.ok(Date.now() - started < 3_000);
+});

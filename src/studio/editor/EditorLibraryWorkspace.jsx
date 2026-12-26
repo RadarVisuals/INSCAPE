@@ -44,6 +44,9 @@ function DragOverlay({ overlay, host }) {
   </>;
 }
 
+// A work that lands sooner needs no word about it.
+const SLOW_LANDING_MS = 300;
+
 export default function EditorLibraryWorkspace({ authoringLocked = false, categoryCommands, placementScope, data, onClose, phase, open = phase !== 'closing' && phase !== 'closed',
   preferences, preferenceStore, previewRecords = ownerLibraryPreviewRecords, resolveAssetDimensions, imageDropTargetRef, moduleAssetTargetRef, placementTargetRef, shortcutTargetRef, workspaceRef, className = '', label = 'Library workspace', resizable = true, pickOnClick = false, onPlacingChange, header, embedded = false }) {
   // Host closure invalidates pending drops immediately, before exit animation.
@@ -90,6 +93,20 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   const [placing, setPlacing] = useState(false);
   useEffect(() => { onPlacingChange?.(placing); return () => onPlacingChange?.(false); }, [placing, onPlacingChange]);
   const reading = useRef(null);
+  // A work can take a moment to land. Say so, and take a second click on the
+  // same work meanwhile as the impatience it is.
+  const landing = useRef(new Set());
+  const [landingSlowly, setLandingSlowly] = useState(false);
+  const whileLanding = async (asset, run) => {
+    const id = asset.stableAssetId || asset.id;
+    landing.current.add(id);
+    const slow = setTimeout(() => { if (mounted.current) setLandingSlowly(true); }, SLOW_LANDING_MS);
+    try { return await run(); } finally {
+      clearTimeout(slow);
+      landing.current.delete(id);
+      if (mounted.current && !landing.current.size) setLandingSlowly(false);
+    }
+  };
   // A choice of several works takes them one by one (see libraryChoice.js).
   const several = placementTargetRef?.current?.pick ? placementTargetRef.current : null;
   const readDimensions = async asset => { try { return await resolveDimensions(asset); } catch { return null; } };
@@ -99,14 +116,15 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     // Capture the destination before resolving image dimensions.
     const receiver = placementTargetRef?.current, target = receiver?.captureTarget();
     // A choice takes one work, also when it is clicked twice while it is read.
-    if (!target || reading.current === receiver) return false;
+    if (!target || reading.current === receiver || landing.current.has(asset.stableAssetId || asset.id)) return false;
+    setDropFeedback(null);
     if (target.waits) reading.current = receiver;
     const here = () => mounted.current && currentPlacementContext.current === placementContext;
     preload(asset);
     try {
       const dimensions = await readDimensions(asset);
       if (!dimensions || !target.waits && !here()) return false;
-      const accepted = await target.placeAsset(asset, dimensions);
+      const accepted = await whileLanding(asset, () => target.placeAsset(asset, dimensions));
       if (accepted) data.onPicked?.(asset);
       else if (here()) setDropFeedback('Artwork could not be placed here.');
       return accepted || false;
@@ -286,7 +304,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
         if (!isCurrent()) { cleanup(); return; }
         const preview = receiver.preview(dimensions);
         cleanup();
-        if (await receiver.place(dimensions, preview, isCurrent)) data.onPicked?.(asset);
+        if (await whileLanding(asset, () => receiver.place(dimensions, preview, isCurrent))) data.onPicked?.(asset);
         else reject();
       } catch (error) {
         if (dragRef.current === active) cleanup();
@@ -347,7 +365,7 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
     >
     <EditorLibraryPresenter key={data.ownerContext} categoryCommands={categoryCommands} data={data} open={!libraryClosed}
       navigationTargetRef={navigationTargetRef}
-      categoryDrag={categoryDrag} dropFeedback={dropFeedback}
+      categoryDrag={categoryDrag} dropFeedback={dropFeedback} landingSlowly={landingSlowly}
       onCurate={curate} reportCuration={reportCuration}
       onAssetActivate={(event, asset) => {
         // The click that ends a drag opens nothing.

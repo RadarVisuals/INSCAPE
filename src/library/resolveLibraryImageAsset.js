@@ -9,11 +9,20 @@ import { lsp8CollectionMetadataResolver } from './data/lsp8TokenMetadataResolver
 
 const inBrowser = typeof window !== 'undefined';
 
+// Placing a work never waits longer than this for a source that is slow or
+// silent; the work then lands with what the Library already holds.
+const ANSWER_MS = 1_500;
+function inTime(answer, fallback) {
+  let timer;
+  const tooLate = new Promise(resolve => { timer = setTimeout(resolve, ANSWER_MS, fallback); });
+  return Promise.race([answer.catch(() => fallback), tooLate]).finally(() => clearTimeout(timer));
+}
+
 // A curated Library copy keeps only what a tile shows; the NFT's attributes
 // (Burnt Pix: Iterations, Fees burnt, ...) are read when the work is placed.
 async function withAttributes(asset, attributeRepository) {
   if (asset.attributes.length || !asset.tokenId || !attributeRepository) return asset;
-  const found = await attributeRepository.enrich([asset.stableAssetId]).catch(() => []);
+  const found = await inTime(attributeRepository.enrich([asset.stableAssetId]), []);
   const attributes = found.find(entry => entry.id === asset.stableAssetId)?.attributes || [];
   return attributes.length ? { ...asset, attributes: attributes.slice(0, 128).map(({ key, value, type }) => ({
     key: String(key).slice(0, 80), value: String(value ?? '').slice(0, 400), type: type ? String(type).slice(0, 40) : null })) } : asset;
@@ -21,14 +30,10 @@ async function withAttributes(asset, attributeRepository) {
 
 // The Library may hold an indexer's copy of a picture that is stored on the
 // blockchain. Only the token's own metadata tells, so ask it once on placement.
-const CHAIN_ANSWER_MS = 4_000;
 export async function readKeptMedia(asset, metadataResolver = lsp8CollectionMetadataResolver) {
   let media = keptMedia(asset);
   if (!isLivePictureUrl(media.url) && metadataResolver && asset.tokenStandard === 'LSP8' && asset.tokenId) {
-    let timer;
-    const tooLong = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('No answer')), CHAIN_ANSWER_MS); });
-    const tokens = await Promise.race([metadataResolver.resolve(asset.contractAddress, [asset], { strict: true }), tooLong])
-      .catch(() => new Map()).finally(() => clearTimeout(timer));
+    const tokens = await inTime(metadataResolver.resolve(asset.contractAddress, [asset], { strict: true }), new Map());
     const images = tokens.get(asset.tokenId)?.images || [];
     // With several pictures the address would not say which one was chosen.
     if (images.length === 1 && /^data:/iu.test(images[0].url)) media = { ...media, url: livePictureUrl(asset) };
