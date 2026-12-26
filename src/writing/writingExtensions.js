@@ -2,11 +2,10 @@ import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 import { DOMSerializer } from '@tiptap/pm/model';
-import { livePictures } from '../artwork/livePictures.js';
+import { assetPictureUrl, livePictures } from '../artwork/livePictures.js';
 import { isLivePictureUrl } from '../publication/domain/livePicture.js';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
 import { validArticleArtwork } from '../studio/text/domain/article.js';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 
 // Starts a new page where the writer is: in the middle of a paragraph the rest
 // of it moves along, in a list or a quote the page starts after it.
@@ -110,10 +109,10 @@ const Artwork = Node.create({
   addAttributes: () => ({ asset: { default: null, rendered: false }, alt: { default: '', rendered: false },
     caption: { default: '', rendered: false }, layout: { default: null, rendered: false } }),
   parseHTML: () => [{ tag: 'figure[data-artwork]', getAttrs: readArtwork }],
-  renderHTML: ({ node }) => artworkFigure(node.attrs, resolvePublishedAssetUrl(node.attrs.asset.media.url)),
+  renderHTML: ({ node }) => artworkFigure(node.attrs, assetPictureUrl(node.attrs.asset)),
   // On the desk a work that lives on the blockchain shows its newest picture.
   addNodeView: () => ({ node }) => {
-    const address = resolvePublishedAssetUrl(node.attrs.asset.media.url);
+    const address = assetPictureUrl(node.attrs.asset);
     const live = isLivePictureUrl(address);
     const { dom } = DOMSerializer.renderSpec(document, artworkFigure(node.attrs, live ? NO_PICTURE : address));
     if (!live) return { dom };

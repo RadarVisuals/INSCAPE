@@ -1,3 +1,4 @@
+import { assetPictureUrl } from '../artwork/livePictures.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import LibraryArtworkImage from '../artwork/LibraryArtworkImage.jsx';
@@ -14,7 +15,7 @@ const NAMED = { width: 70, height: 56 };
 function DoorImage({ artwork }) {
   const { media } = artwork.asset, type = media.fileType || media.mimeType;
   const { x, y } = artwork.crop || { x: .5, y: .5 }, { quarterTurns, mirrorX, mirrorY } = artwork.transform;
-  return <LibraryArtworkImage src={libraryPreviewUrl(media.url, PREVIEW_WIDTH, type)} fileType={type} alt="" draggable="false"
+  return <LibraryArtworkImage src={libraryPreviewUrl(assetPictureUrl(artwork.asset), PREVIEW_WIDTH, type)} fileType={type} alt="" draggable="false"
     data-turned={quarterTurns % 2 === 1 || undefined}
     style={{ objectPosition: `${x * 100}% ${y * 100}%`,
       transform: `translate(-50%, -50%) scale(${mirrorX ? -1 : 1}, ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}deg)` }} />;

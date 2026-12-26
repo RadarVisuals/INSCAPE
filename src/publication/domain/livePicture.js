@@ -15,6 +15,12 @@ export function parseLivePictureUrl(url) {
 }
 export const isLivePictureUrl = url => Boolean(parseLivePictureUrl(url));
 
+// Collections known to keep their pictures there and to change them. An indexer
+// hands out a copy of such a picture on IPFS, which is soon out of date.
+const LIVING_COLLECTIONS = new Set([
+  '0x3983151e0442906000dab83c8b1cf3f2d2535f82', // Burnt Pix
+]);
+
 export const livePictureUrl = ({ contractAddress, tokenId }) =>
   `web3://${contractAddress}:${LUKSO_CHAIN_ID}/getDataForTokenId/${tokenId}/${LSP4_METADATA_KEY}`;
 
@@ -22,8 +28,7 @@ export const livePictureUrl = ({ contractAddress, tokenId }) =>
 // blockchain by its address there, any other picture as it is.
 export function keptMedia(asset) {
   const { media } = asset;
-  const onchain = asset.tokenStandard === 'LSP8' && asset.tokenId
-    && typeof media?.url === 'string' && /^data:/iu.test(media.url);
+  if (typeof media?.url !== 'string' || asset.tokenStandard === 'LSP7' || !/^0x[0-9a-f]{64}$/u.test(asset.tokenId || '')) return media;
+  const onchain = LIVING_COLLECTIONS.has(asset.contractAddress) || /^data:/iu.test(media.url);
   return onchain ? { ...media, url: livePictureUrl(asset) } : media;
 }
-export const withKeptMedia = asset => ({ ...asset, media: keptMedia(asset) });

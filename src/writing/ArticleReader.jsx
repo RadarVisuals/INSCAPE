@@ -1,7 +1,7 @@
+import { assetPictureUrl } from '../artwork/livePictures.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { renderNode } from '../studio/text/ArticleView.jsx';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 import LiveImage from '../artwork/LiveImage.jsx';
 import WritingPages, { useLoosePages } from './WritingPages.jsx';
 import './writing.css';
@@ -14,7 +14,7 @@ const SWIPE = 40;
 const PAGED_BLOCKS = {
   pageBreak: (node, key) => <hr key={key} data-page-break="" />,
   artwork: ({ attrs: { asset, alt, caption, layout } }, key) => <figure key={key} data-layout={layout || undefined}>
-    <LiveImage src={resolvePublishedAssetUrl(asset.media.url)} alt={alt} width={asset.media.width} height={asset.media.height} draggable="false" />
+    <LiveImage src={assetPictureUrl(asset)} alt={alt} width={asset.media.width} height={asset.media.height} draggable="false" />
     {caption && <figcaption>{caption}</figcaption>}
   </figure>,
 };

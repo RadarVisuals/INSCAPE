@@ -68,3 +68,24 @@ test('a picture nobody could read says so, until a retry works', async () => {
   await pictures.retry(url);
   assert.deepEqual([pictures.snapshot(url).src, pictures.snapshot(url).failed], [picture('red'), false]);
 });
+
+test('the copy stored in a page shows while the blockchain does not answer, and a newer one replaces it', async () => {
+  const { chain, pictures } = setup();
+  chain.src = null;
+  pictures.offer(url, picture('grey'));
+  pictures.subscribe(url, () => {});
+  await settle();
+  assert.deepEqual([pictures.snapshot(url).src, pictures.snapshot(url).failed], [picture('grey'), false]);
+  chain.src = picture('red');
+  await pictures.retry(url);
+  assert.equal(pictures.snapshot(url).src, picture('red'));
+});
+
+test('the last version seen is preferred over the copy stored in a page', async () => {
+  const { chain, pictures } = setup({ seen: { src: picture('blue'), attributes: [] } });
+  chain.src = null;
+  pictures.offer(url, picture('grey'));
+  pictures.subscribe(url, () => {});
+  await settle();
+  assert.equal(pictures.snapshot(url).src, picture('blue'));
+});

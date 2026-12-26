@@ -1,10 +1,13 @@
 import { createProfileDocumentAssetResolver } from '../publication/domain/profileDocumentAsset.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
-import { withKeptMedia } from '../publication/domain/livePicture.js';
+import { keptMedia, isLivePictureUrl, livePictureUrl } from '../publication/domain/livePicture.js';
 import { livePictures } from '../artwork/livePictures.js';
 import { decodeEditorAssetDimensions } from '../studio/editor/editorAssetDimensions.js';
 import { mediaWithDecodedShape } from '../artwork/mediaRectangle.js';
 import { luksoEnvioAttributeRepository } from './data/luksoEnvioAttributeRepository.js';
+import { lsp8CollectionMetadataResolver } from './data/lsp8TokenMetadataResolver.js';
+
+const inBrowser = typeof window !== 'undefined';
 
 // A curated Library copy keeps only what a tile shows; the NFT's attributes
 // (Burnt Pix: Iterations, Fees burnt, ...) are read when the work is placed.
@@ -16,9 +19,30 @@ async function withAttributes(asset, attributeRepository) {
     key: String(key).slice(0, 80), value: String(value ?? '').slice(0, 400), type: type ? String(type).slice(0, 40) : null })) } : asset;
 }
 
+// The Library may hold an indexer's copy of a picture that is stored on the
+// blockchain. Only the token's own metadata tells, so ask it once on placement.
+const CHAIN_ANSWER_MS = 4_000;
+export async function readKeptMedia(asset, metadataResolver = lsp8CollectionMetadataResolver) {
+  let media = keptMedia(asset);
+  if (!isLivePictureUrl(media.url) && metadataResolver && asset.tokenStandard === 'LSP8' && asset.tokenId) {
+    let timer;
+    const tooLong = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('No answer')), CHAIN_ANSWER_MS); });
+    const tokens = await Promise.race([metadataResolver.resolve(asset.contractAddress, [asset], { strict: true }), tooLong])
+      .catch(() => new Map()).finally(() => clearTimeout(timer));
+    const images = tokens.get(asset.tokenId)?.images || [];
+    // With several pictures the address would not say which one was chosen.
+    if (images.length === 1 && /^data:/iu.test(images[0].url)) media = { ...media, url: livePictureUrl(asset) };
+  }
+  if (media.url !== asset.media.url) livePictures.offer(media.url, resolvePublishedAssetUrl(asset.media.url));
+  return media;
+}
+
 // Canonical source metadata belongs to Library; each receiving module adds its
 // own placement/behavior only after resolution. No cache or extra saved copy.
-export async function resolveLibraryImageAsset(input, decoded, { attributeRepository = typeof window === 'undefined' ? null : luksoEnvioAttributeRepository } = {}) {
+export async function resolveLibraryImageAsset(input, decoded, {
+  attributeRepository = inBrowser ? luksoEnvioAttributeRepository : null,
+  metadataResolver = inBrowser ? lsp8CollectionMetadataResolver : null,
+} = {}) {
   const id = input.stableAssetId || input.id;
   let asset = createProfileDocumentAssetResolver([{ ...(input.assetRecord || input), id }])(id, input.selectedMedia);
   if (asset.media.type !== 'image' || !asset.media.url) throw new Error('Choose a Library image.');
@@ -32,7 +56,6 @@ export async function resolveLibraryImageAsset(input, decoded, { attributeReposi
     if (!dimensions) throw new Error('The artwork dimensions could not be read. Try dropping the image again.');
     asset = { ...asset, media: { ...asset.media, width: dimensions.width, height: dimensions.height } };
   }
-  const placed = withKeptMedia(await withAttributes(asset, attributeRepository));
-  if (placed.media.url !== asset.media.url) livePictures.offer(placed.media.url, asset.media.url);
-  return placed;
+  const [described, media] = await Promise.all([withAttributes(asset, attributeRepository), readKeptMedia(asset, metadataResolver)]);
+  return { ...described, media };
 }

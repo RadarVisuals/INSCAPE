@@ -1,9 +1,9 @@
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { assetPictureUrl } from '../artwork/livePictures.js';
 import { createProductionIdentityDossierViewModel } from './identity/productionIdentityDossierViewModel.js';
 
 function publishedAvatarAsset(identityPresentation) {
   const asset = identityPresentation?.avatar?.mode === 'inscape' ? identityPresentation.avatar.asset : null;
-  const imageUrl = resolvePublishedAssetUrl(asset?.media?.url);
+  const imageUrl = assetPictureUrl(asset);
   if (!asset?.stableAssetId || !imageUrl) return [];
   return [{
     id: asset.stableAssetId,

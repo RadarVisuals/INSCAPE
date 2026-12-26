@@ -4,6 +4,7 @@ import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
 import { PROFILE_DOCUMENT_LIMITS } from '../../publication/domain/constants.js';
 import { isValidCid } from '../../publication/domain/cidValidation.js';
 import { canonicalize } from '../../publication/domain/canonicalize.js';
+import { keptMedia } from '../../publication/domain/livePicture.js';
 import { publishedMediaUrl, publishedRichText } from '../../publication/domain/publishedMedia.js';
 import { isValidPublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { ARTICLE_ID, firstArtwork, INTRODUCTION_MAX_LENGTH, isDate, MAX_ARTICLES, validArticleEntries } from './writingCollection.js';
@@ -64,7 +65,8 @@ function openingOf(entry) {
 
 // What the small page of an article shows.
 export function articleSummary(entry) {
-  const cover = firstArtwork(entry)?.attrs.asset.media.url;
+  const work = firstArtwork(entry)?.attrs.asset;
+  const cover = work && keptMedia(work).url;
   return { id: entry.id, title: entry.article.title, introduction: entry.introduction,
     createdAt: entry.createdAt, updatedAt: entry.updatedAt, opening: openingOf(entry), ...(cover && { cover }) };
 }

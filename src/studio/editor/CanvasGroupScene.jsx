@@ -1,3 +1,4 @@
+import { assetPictureUrl } from '../../artwork/livePictures.js';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import CanvasGroupStack from './CanvasGroupStack.jsx';
@@ -5,7 +6,6 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { canvasGroupModules } from '../saving/domain/canvasGroups.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { canvasGroupLayout, compactCanvasGroupRectangles } from './canvasGroupLayout.js';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import { spaceRevealCamera } from '../../canvas/spaceNavigation.js';
 
 const EMPTY_GROUPS = Object.freeze([]);
@@ -15,7 +15,7 @@ function groupPreviews(content, group) {
   for (const id of group.memberIds) {
     const asset = content.imageModules?.find(item => item.id === id)?.artwork?.asset
       || content.companions?.find(item => item.id === id)?.asset;
-    const url = asset?.media?.url && resolvePublishedAssetUrl(asset.media.url);
+    const url = assetPictureUrl(asset);
     if (url) previews.push({ id, url });
     if (previews.length === 2) break;
   }

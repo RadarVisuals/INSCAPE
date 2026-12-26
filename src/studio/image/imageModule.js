@@ -1,8 +1,8 @@
+import { assetPictureUrl } from '../../artwork/livePictures.js';
 import { exact } from '../text/domain/article.js';
 import { MIN_CROP_PROJECTION_ZOOM } from '../../artwork/focus/focusCrop.js';
 import { CELL_IMAGE_LIMITS } from '../composition/editorCellGeometry.js';
 import { validateProfileDocumentAsset } from '../../publication/domain/profileDocumentAsset.js';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 
 export const MAX_IMAGE_MODULES = 16;
 export const IMAGE_FILL_CROP = Object.freeze({ x: .5, y: .5, zoom: 1 });
@@ -56,6 +56,6 @@ export const createImagePresentation = (id, index = 0) => ({ id, open: true, pos
 export function imageFocusEntry(artwork) {
   return { placement: { id: artwork.id, crop: artwork.crop, transform: artwork.transform,
     inspectionMode: 'LIFT' },
-  media: { src: resolvePublishedAssetUrl(artwork.asset.media.url) }, focusDimensions: { width: artwork.asset.media.width, height: artwork.asset.media.height },
+  media: { src: assetPictureUrl(artwork.asset) }, focusDimensions: { width: artwork.asset.media.width, height: artwork.asset.media.height },
   accessibleLabel: artwork.asset.name || 'Artwork' };
 }

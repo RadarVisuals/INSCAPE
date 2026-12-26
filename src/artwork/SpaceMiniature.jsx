@@ -1,9 +1,7 @@
 import { markPreviewPainted } from '../app/navigation/initialArtworkPaint.js';
 import { memo, useState } from 'react';
 import ShapeSurface from '../studio/shape/ShapeSurface.jsx';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
-import { keptMedia } from '../publication/domain/livePicture.js';
-import { useLivePicture } from './livePictures.js';
+import { assetPictureUrl, useLivePicture } from './livePictures.js';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../studio/saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from './focus/focusCrop.js';
 import { fitNativeMediaRectangle } from './mediaRectangle.js';
@@ -14,7 +12,7 @@ const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function ImageMiniature({ source, width, height }) {
   const artwork = source.artwork, media = artwork?.asset?.media;
-  const { src } = useLivePicture(resolvePublishedAssetUrl(artwork?.asset && keptMedia(artwork.asset).url));
+  const { src } = useLivePicture(assetPictureUrl(artwork?.asset));
   const [failed, setFailed] = useState(null);
   if (!media || !src || failed === src) return <div className="navigator-media-missing"><span>Image</span></div>;
   const projection = projectStudioTransform(artwork.transform, media, source.crop);

@@ -4,9 +4,8 @@ import { createPortal } from 'react-dom';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
-import { keptMedia } from '../../publication/domain/livePicture.js';
-import { useLivePicture } from '../../artwork/livePictures.js';
+import { isLivePictureUrl } from '../../publication/domain/livePicture.js';
+import { assetPictureUrl, livePictures, useLivePicture } from '../../artwork/livePictures.js';
 import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
@@ -28,11 +27,12 @@ function rememberDecoded(src, size) {
 const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const dropPicture = image => { image.src = NO_PICTURE; };
 
-const pictureAddress = artwork => resolvePublishedAssetUrl(keptMedia(artwork.asset).url);
+// A picture on the blockchain says its size with it, any other once decoded.
+const pictureShape = address => isLivePictureUrl(address) ? livePictures.snapshot(address) : decodedSources.get(address);
 
 // The size an artwork is painted from: the decoded file's shape once known.
 export const paintedArtworkMedia = artwork => mediaWithDecodedShape(artwork.asset.media,
-  decodedSources.get(pictureAddress(artwork)));
+  pictureShape(assetPictureUrl(artwork.asset)));
 
 // Where the whole artwork, turned as placed, lies around the frame that crops it.
 export function placedArtwork(artwork, media, frame, crop = artwork.crop, alignment) {
@@ -49,18 +49,19 @@ const mediaShare = (fitted, { left, top, width, height }) =>
 
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
-  const { src, failed, live, retry } = useLivePicture(pictureAddress(props.artwork));
+  const address = assetPictureUrl(props.artwork.asset);
+  const { src, failed, live, retry } = useLivePicture(address);
   const [attempt, setAttempt] = useState(0);
   // Retry only this artwork's media. Remounting its attempt also cancels type
   // detection and disposable WebP preparation, without replacing the artwork plane.
-  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} src={src} unread={failed}
+  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} address={address} src={src} unread={failed}
     onRetry={() => {
       if (live) retry();
       setAttempt(current => current === attempt ? current + 1 : current);
     }} />;
 });
 
-function ImageArtworkAttempt({ artwork, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
+function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
@@ -94,7 +95,7 @@ function ImageArtworkAttempt({ artwork, src, unread, rectangle, visible = rectan
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
   }, [src, pending, svg, unread]);
   const status = loadState.status;
-  const native = mediaWithDecodedShape(artwork.asset.media, decodedSources.get(src));
+  const native = mediaWithDecodedShape(artwork.asset.media, pictureShape(address));
   // A living SVG that follows its viewport takes the shape of its frame, so
   // neither Fit nor Fill leaves bars or cuts it off. Where the canvas cuts the
   // frame off, the visible part is its viewport.

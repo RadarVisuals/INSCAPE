@@ -12,7 +12,7 @@ import { CellPositionButton } from '../composition/EditorCellPositionControls.js
 import { transformedCellWindow } from '../composition/editorCellGeometry.js';
 import { createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
 import { createProfileDocumentAssetResolver } from '../../publication/domain/profileDocumentAsset.js';
-import { withKeptMedia } from '../../publication/domain/livePicture.js';
+import { readKeptMedia } from '../../library/resolveLibraryImageAsset.js';
 import { textAppearance, textWindowStyle, MAX_TEXT_MODULES } from './domain/article.js';
 import { isProfilePage, profilePageTextInk, withTextInk } from '../composition/profilePage.js';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
@@ -101,12 +101,14 @@ const TextInstance = memo(function TextInstance({ record, ink, index, store, pro
     return () => { colourEditor.off('focus', selectBody); colourEditor.off('selectionUpdate', selectBody); };
   }, [colourEditor]);
   const sharedColour = Boolean(spaceView.store && spaceView.toolSources);
-  const acceptImage = useCallback((asset, point) => {
+  const acceptImage = useCallback(async (asset, point) => {
     if (!edit.isCurrent() || !editor.current || editBlocked || !presentation.open || mode !== 'write') return false;
     const id = asset.stableAssetId || asset.id;
     try {
-      const resolved = withKeptMedia(createProfileDocumentAssetResolver([{ ...(asset.assetRecord || asset), id }])(id, asset.selectedMedia));
-      if (resolved.media.type !== 'image') throw new Error('Choose a Library image.');
+      const chosen = createProfileDocumentAssetResolver([{ ...(asset.assetRecord || asset), id }])(id, asset.selectedMedia);
+      if (chosen.media.type !== 'image') throw new Error('Choose a Library image.');
+      const resolved = { ...chosen, media: await readKeptMedia(chosen) };
+      if (!edit.isCurrent() || !editor.current) return false;
       return editor.current.chain().insertArticleArtwork({ asset: resolved, alt: resolved.name || '', caption: '' }, point).focus().run();
     } catch (e) { setError(e.message); return false; }
   }, [edit, editBlocked, presentation.open, mode, setError]);

@@ -1,3 +1,5 @@
+import { assetPictureUrl } from '../../artwork/livePictures.js';
+import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
 import { PROFILE_CONTRACT_FACT_STATUS } from './domain/profileContractFacts.js';
 import { PROFILE_IDENTITY_STATUS, shortProfileAddress } from './domain/profileIdentity.js';
@@ -23,6 +25,10 @@ function findTokenReference(candidates) {
   const candidate = (Array.isArray(candidates) ? candidates : []).find((entry) => entry?.kind === 'TOKEN_REFERENCE');
   return candidate ? Object.freeze({ address: candidate.address, tokenId: candidate.tokenId, provenance: candidate.source }) : null;
 }
+
+// The picture picked for a draft, by its address when it keeps changing.
+const chosenPictureUrl = avatar => avatar?.selectedMedia
+  ? assetPictureUrl({ ...parseCanonicalAssetId(avatar.stableAssetId), media: avatar.selectedMedia }) : null;
 
 function resolveAsset(assetRecords, stableAssetId) {
   if (!stableAssetId) return null;
@@ -63,7 +69,7 @@ export function createProductionIdentityDossierViewModel({
     ? resolveAsset(assetRecords, presentation.avatar?.stableAssetId) : null;
   const cachedAvatarUrl = cleanOverlayText(cachedIdentity?.avatarUrl, 2048) || null;
   const avatarUrl = avatarMode === 'inscape'
-    ? presentation.avatar?.selectedMedia?.url || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
+    ? chosenPictureUrl(presentation.avatar) || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
     : metadataResolved ? officialProfileImage?.url || identity?.avatarUrl || cachedAvatarUrl : cachedAvatarUrl;
   const avatarProvenance = avatarMode === 'inscape' && avatarUrl
     ? presentationScope === 'published' ? 'INSCAPE_PUBLISHED_ASSET' : 'INSCAPE_DRAFT_ASSET'

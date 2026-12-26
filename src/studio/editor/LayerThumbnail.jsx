@@ -1,3 +1,4 @@
+import { assetPictureUrl } from '../../artwork/livePictures.js';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { useState } from 'react';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
@@ -23,7 +24,7 @@ function ImageSample({ url }) {
 function LayerSample({ item }) {
   const record = item?.record;
   if (item?.key === 'imageModules') {
-    const url = record.artwork?.asset?.media?.url;
+    const url = assetPictureUrl(record.artwork?.asset);
     return <ImageSample key={url} url={url} />;
   }
   if (item?.key === 'texts') {

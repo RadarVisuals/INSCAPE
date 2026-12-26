@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { luksoEnvioAttributeRepository } from '../../library/data/luksoEnvioAttributeRepository.js';
 import { workStats, workTraits } from './nftDetails.js';
-import { useLivePicture } from '../../artwork/livePictures.js';
-import { keptMedia } from '../../publication/domain/livePicture.js';
+import { assetPictureUrl, useLivePicture } from '../../artwork/livePictures.js';
 import './nftDetailsCard.css';
 
 // The parts a details cell can show. All of them for now; each part stands
@@ -55,7 +54,7 @@ function readAttributes(id) {
 
 function useWithAttributes(placed) {
   // The traits of a work on the blockchain are those of the picture shown.
-  const live = useLivePicture(placed && keptMedia(placed).url);
+  const live = useLivePicture(assetPictureUrl(placed));
   const asset = live.attributes ? { ...placed, attributes: live.attributes } : placed;
   const waiting = live.live && !live.attributes && !live.failed;
   const id = asset?.tokenId && !asset.attributes?.length && !waiting ? asset.stableAssetId : null;
