@@ -603,9 +603,9 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          {/* The landing is the Profile page, so it previews as visitors will see that page. */}
+          {/* The landing is the Profile page, so it previews as visitors will see that page. So does a folder on it. */}
           {preview.entry.id === LANDING_ID
-            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview} />
+            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} folderId={preview.folderId} back="Back to editing" onClose={closePreview} />
             : <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />}
         </Suspense>
       )}

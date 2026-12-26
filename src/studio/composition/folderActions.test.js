@@ -9,6 +9,7 @@ import { createCompositionExample } from './compositionExample.js';
 import { cellIsFree } from './compositionEditorDocument.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { folderWorks } from './folderWorks.js';
+import prepareSpacePreview from '../editor/prepareSpacePreview.js';
 
 const profile = '0x' + '6'.repeat(40);
 const { artwork } = createCompositionExample().imageModules[0];
@@ -104,4 +105,18 @@ test('a folder that cannot be saved leaves nothing behind', () => {
   storage.setItem = () => { throw new Error('full'); };
   assert.throws(() => page.folders.create(page.getCells().find(cellIsFree).id, works('a')), /could not be saved/);
   assert.deepEqual(root.getBackupSnapshot(), before);
+});
+
+test('the preview of a folder is the Profile page with that folder open, as it is on this device', async () => {
+  const { root, id } = fixture();
+  root.switchComposition(id);
+  const { name, draft } = root.readComposition(id);
+  const { entry, folderId, snapshot } = await prepareSpacePreview({
+    current: () => true, activeWork: { id, name }, draft, canvas: draft.canvas,
+    profileAddress: profile, publicationProfile: { name: 'Maker' }, store: root,
+    library: { assetsById: new Map(), decodedDimensions: new Map(), records: [] },
+  });
+  assert.equal(entry.id, LANDING_ID);
+  assert.equal(folderId, id);
+  assert.equal(snapshot.entries.find(item => item.id === id).draft.imageModules.length, 3);
 });
