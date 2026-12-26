@@ -7,9 +7,10 @@ import CompositionSources from '../gallery/CompositionSources.jsx';
 import '../profile/publicUtilityPanel.css';
 
 // Publish from the Studio overview. The maker can come with a choice of scapes;
-// otherwise the panel ticks what is online and changed since.
+// otherwise the panel ticks what is online and changed since, and the scape
+// whose editor the maker came from.
 export default function StudioPublishDialog({ store, profileAddress, resolution, getWalletPublicationContext,
-  onPublicationConfirmed, onClose, initialSelectedIds, scapes, snapshot }) {
+  onPublicationConfirmed, onClose, initialSelectedIds, cameFrom, scapes, snapshot }) {
   const dialog = useHeldDialog();
   const studioDraft = useMemo(() => store.getDraft(), [store]);
   const profile = usePublicationProfile(profileAddress);
@@ -29,6 +30,7 @@ export default function StudioPublishDialog({ store, profileAddress, resolution,
       publishedResolution={resolution}
       studioDraft={studioDraft}
       initialSelectedIds={initialSelectedIds}
+      cameFrom={cameFrom}
       getWalletPublicationContext={getWalletPublicationContext}
       onClose={onClose}
       onPublished={(result, context) => { onClose(); onPublicationConfirmed?.(result, context); }}

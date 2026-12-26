@@ -21,7 +21,7 @@ import {
   shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
-import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
+import { createScape, ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -300,9 +300,7 @@ export default function StudioOverview({
             hasProfilePage={scapes.some(scape => scape.landing)}
             onProfilePage={openProfilePage}
             onSave={({ name, start }) => {
-              const id = store.createComposition(name, { start });
-              if (!id) throw compositionSaveError(store);
-              openEditor(id);
+              openEditor(createScape(store, name, { start, resolution }));
             }}
           />
         </Dialog>
@@ -375,6 +373,7 @@ export default function StudioOverview({
             profileAddress={profileAddress}
             resolution={resolution}
             initialSelectedIds={publishing.ids}
+            cameFrom={publishing.editor}
             scapes={scapes}
             snapshot={studioSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}

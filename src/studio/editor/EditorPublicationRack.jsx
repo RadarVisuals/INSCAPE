@@ -12,7 +12,7 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, changedOnline, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
@@ -52,7 +52,7 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, initialSelectedIds, renderPicture,
+  preparationError, store, initialSelectedIds, cameFrom, renderPicture,
   readLatest = address => publishedProfileResolutionStore.repository.resolve(address), ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
@@ -87,8 +87,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
   const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? changedOnline(changes)),
-    [chosenIds, replacementAvailable, initialSelectedIds, changes]);
+  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? ticksAtOpening(changes, cameFrom)),
+    [chosenIds, replacementAvailable, initialSelectedIds, changes, cameFrom]);
   // Profile details and the shared Keeper go along with every publication
   // as soon as they differ from the published ones: they belong to every
   // scape, so there is nothing to choose.

@@ -33,6 +33,7 @@ import {
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{id: string, name: string, draft: import('../../types/studio.js').WorkflowDraft, introduction: string,
  * thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null}} RecoveredScape */
+/** @typedef {Pick<WorkflowDraft, 'identityPresentation' | 'companions'>} SharedProfile */
 /** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
 export const STUDIO_DRAFT_STORAGE_VERSION = 2;
@@ -353,10 +354,10 @@ export function createStudioDraftStore({
         ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, size?: { width: number, height: number }, generateId?: () => string}} [options] */
-    createComposition(name, { canvas: canvas, start, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, published?: SharedProfile, size?: { width: number, height: number }, generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, start, published, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
-      const collection = withCurrentLayout(canvas);
+      const collection = withPublishedProfile(withCurrentLayout(canvas), published);
       const fresh = createStudioDraft(activeProfileAddress, start, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
@@ -378,8 +379,9 @@ export function createStudioDraftStore({
       return id;
     },
     // The Profile page starts as a bento whose largest cell shows the profile text.
-    createLanding({ canvas } = {}) {
-      const collection = withCurrentLayout(canvas);
+    /** @param {{canvas?: import('../../types/studio.js').CanvasLayout, published?: SharedProfile}} [options] */
+    createLanding({ canvas, published } = {}) {
+      const collection = withPublishedProfile(withCurrentLayout(canvas), published);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
       const fresh = createStudioDraft(activeProfileAddress, 'grid');
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
@@ -394,10 +396,7 @@ export function createStudioDraftStore({
       if (!id) return false;
       if (id === compositionId()) return true;
       let collection = withCurrentLayout(canvas);
-      // Without saved Studio work this device has no profile details or Keeper
-      // of its own: the recovered publication supplies them.
-      if (recovered.length && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT)
-        collection = adoptSharedProfile(collection, recovered[0].draft);
+      collection = withPublishedProfile(collection, recovered[0]?.draft);
       if (recovered.some(item => item.draft.profileAddress !== activeProfileAddress)) return reject('invalid');
       collection = withRecovered(collection, recovered);
       if (!collection.compositions.some(item => item.id === id)) return false;
@@ -608,6 +607,13 @@ export function createStudioDraftStore({
     if (!validated) throw new Error('The current canvas layout is not ready. Finish the edit and try again.');
     return isCompositionCollection(currentRecord)
       ? replaceCompositionDraft(currentRecord, compositionId(), validated) : /** @type {CompositionCollection} */ (createCompositionCollection(validated));
+  }
+  // Without saved Studio work this device has no profile details or Keeper of
+  // its own: the publication supplies them.
+  /** @param {CompositionCollection} collection @param {SharedProfile} [published] @returns {CompositionCollection} */
+  function withPublishedProfile(collection, published) {
+    return published && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT
+      ? adoptSharedProfile(collection, published) : collection;
   }
   /** @param {CompositionCollection} collection @param {RecoveredScape[]} recovered @returns {CompositionCollection} */
   function withRecovered(collection, recovered) {

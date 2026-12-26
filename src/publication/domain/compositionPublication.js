@@ -75,9 +75,11 @@ export function compositionPublicationChanges(candidates, previous) {
       changed: Boolean(error) || canonical(before) !== canonical(entry) };
   });
 }
-// What Publish has ticked when it opens: work that is online and changed since.
-// A new draft goes online only when the maker ticks it.
-export const changedOnline = changes => changes.filter(item => item.changed && !item.first).map(item => item.id);
+// What Publish has ticked when it opens: work that is online and changed since,
+// and the scape whose editor the maker came from. Other new drafts go online
+// only when the maker ticks them.
+export const ticksAtOpening = (changes, cameFrom) => changes
+  .filter(item => item.changed && (!item.first || item.id === cameFrom)).map(item => item.id);
 // Whether the profile details or the shared Keeper differ from the published
 // ones: the name, picture, aliases and the rest of the card, and the Keeper.
 export function sharedProfileChanged(candidates, previous) {
