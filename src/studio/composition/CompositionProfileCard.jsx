@@ -5,7 +5,7 @@ import { useProfileIdentity } from '../../profile/identity/state/useProfileIdent
 import { createProductionIdentityDossierViewModel } from '../../profile/identity/productionIdentityDossierViewModel.js';
 import ProfileCardContent, { ElsewhereContent, ProfileCardBack, ProfileCardModel, ProfileCardPortrait, cardBack, profileCardName }
   from '../../profile/ProfileCardContent.jsx';
-import CompactProfileCard from '../../profile/CompactProfileCard.jsx';
+import ProfileCardIndex from '../../profile/ProfileCardIndex.jsx';
 import { usePageDoors } from '../../profile/doors.js';
 import PersonaAvatars from '../../profile/linkedProfiles/PersonaAvatars.jsx';
 import PersonaSwipe from '../../profile/linkedProfiles/PersonaSwipe.jsx';
@@ -109,8 +109,9 @@ function CardGround({ model, identity, layout, founder, plain, ink }) {
 // the draft's identity settings.
 // In the editor `showBack` says which side the maker asked to see; the card
 // turns over to it. On a published page the card turns by its own button.
+// `edit` makes the texts of a selected card ones to type in (CardField.jsx).
 export default function CompositionProfileCard({ address, identityPresentation, font = null, ink: cellInk = LIGHT_INK,
-  interactive = true, tile = 'profile', layout, picture, overPicture = false, showBack }) {
+  interactive = true, tile = 'profile', layout: ownLayout, picture, overPicture = false, showBack, edit }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -126,16 +127,17 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const others = (linked ? linked.personas.slice(1) : shown).map(other => ({
     address: other, onVisit: () => linked?.visit(other),
   }));
-  // Behind a door the card says where the visitor is, and has no other side.
-  const pages = usePageDoors(), compact = Boolean(tile === 'profile' && pages?.current);
-  const editing = showBack !== undefined && !compact;
-  const back = tile === 'profile' && !compact && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
+  // In a folder the card is the index, in the look of the card on the Profile page. It has no other side.
+  const pages = usePageDoors(), index = Boolean(tile === 'profile' && pages?.current);
+  const layout = index ? pages.cardLayout : ownLayout;
+  const editing = showBack !== undefined && !index;
+  const back = tile === 'profile' && !index && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // The side the editor asks for. A turn still under way ends first; the
   // side it lands on is checked again then.
   useEffect(() => {
     if (editing && back && Boolean(showBack) !== turned) turn();
   });
-  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
+  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned} ${edit ? edit.active : false}`);
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const founder = tile === 'profile' && (model.designation || inscapeDesignation(model.address));
@@ -146,12 +148,12 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const crop = picture || DEFAULT_PROFILE_PICTURE;
   const pictureStyle = tile === 'picture' ? { '--picture-zoom': crop.zoom / 100, '--picture-x': `${crop.x}%`, '--picture-y': `${crop.y}%` } : {};
   const openDoor = interactive ? pages?.open : undefined;
-  const card = compact ? <CompactProfileCard name={profileCardName(model)} doors={pages.doors} current={pages.current} onOpen={openDoor} />
+  const card = index ? <ProfileCardIndex name={profileCardName(model)} doors={pages.doors} current={pages.current} onOpen={openDoor} />
     : turned && back ? <ProfileCardBack back={back} links={interactive} />
     : <ProfileCardContent model={model} identity={identity} Heading="h2"
-      links={interactive} portrait={false} flip={Boolean(back)} founder={false} />;
+      links={interactive} portrait={false} flip={Boolean(back)} founder={false} edit={edit} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
-    data-over-picture={overPicture || undefined} data-compact={compact || undefined}
+    data-over-picture={overPicture || undefined} data-index={index || undefined}
     style={{ ...style, ...pictureStyle, '--card-others': `${Math.min(others.length, 3) * 30}px` }} {...profileTileData(layout)}>
     {tile === 'profile' && <CardGround model={model} identity={identity} layout={layout} founder={founder} ink={ink}
       plain={overPicture || !showsFounderCard(layout)} />}
@@ -161,8 +163,9 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {/* One line along the bottom, on both sides of the card: whose mark it
         carries, the maker's other profiles and the way to the back. */}
     {tile === 'profile' && <footer className="profile-card-foot">
-      {founder && !compact && showsFounderMark(layout) && <FounderMark title={founder.title} />}
-      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={compact ? undefined : turn} />}
+      {edit?.active && <span className="card-unseen-note">Visitors don&#8217;t see the faint part at this size</span>}
+      {founder && !index && showsFounderMark(layout) && <FounderMark title={founder.title} />}
+      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={index ? undefined : turn} />}
       {shown.length > 0 && !turned && <PersonaAvatars others={shown} />}
       {/* A preview sits inside a button, and the editor lays its own in this
           one's place; neither shows this one. */}

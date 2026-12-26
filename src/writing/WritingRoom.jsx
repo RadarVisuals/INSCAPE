@@ -6,7 +6,7 @@ import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
 import StudioRoom from '../studio/StudioRoom.jsx';
-import StudioRooms from '../studio/StudioRooms.jsx';
+import StudioBreadcrumb from '../studio/StudioBreadcrumb.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
@@ -91,7 +91,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close}
       state={articleState(open, published)} onPublish={() => setPublishing({ id: open.id })} />
       : <>
-        <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
+        <StudioBreadcrumb current="writing" onStart={overviewRoomOpeners(destinations.Studio)?.onStart} />
         <StudioRoom className="writing-overview">
           <h1 className="studio-visually-hidden">Writing</h1>
           {small && <StudioSmallScreenNotice />}

@@ -1,3 +1,4 @@
+import { folderIds } from '../../profile/doors.js';
 import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { validScapeColor, validScapeView } from './scapeFraming.js';
@@ -52,11 +53,6 @@ export function setCompositionCellScapeWork(value, id, work) {
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(work && { scapeWork: work }) } : item) };
 }
 
-// A page that waits for its first work, which its tile then shows.
-export const FIRST_WORK = 'image:first';
-export const withWaitingPage = (page, cellId, source) =>
-  setCompositionCellScapeWork(setCompositionCellScape(page, cellId, source), cellId, FIRST_WORK);
-
 // The scapes a maker can place on the one being edited, those that are only
 // published included, each with the reason
 // it cannot go there, if any: a scape never shows itself, directly or through
@@ -69,8 +65,11 @@ export function placeableScapes(store) {
     return { ...item, reason: loops ? `“${item.name}” already shows this scape, so it cannot go on it.` : null };
   });
 }
-export const otherScapes = store => store.listScapes()
-  .filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId());
+// Without the folders of the Profile page, which have their place there.
+export function otherScapes(store) {
+  const folders = folderIds(store.readComposition(LANDING_ID)?.draft);
+  return store.listScapes().filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId() && !folders.includes(item.id));
+}
 
 // A scape as visitors get it: without the works kept private.
 export const asVisitorsSeeIt = scape => ({ ...scape, draft: projectCompositionEditorDocument(scape.draft) });

@@ -69,7 +69,8 @@ export function createProductionIdentityDossierViewModel({
     ? resolveAsset(assetRecords, presentation.avatar?.stableAssetId) : null;
   const cachedAvatarUrl = cleanOverlayText(cachedIdentity?.avatarUrl, 2048) || null;
   const avatarUrl = avatarMode === 'inscape'
-    ? chosenPictureUrl(presentation.avatar) || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
+    ? chosenPictureUrl(presentation.avatar) || assetPictureUrl(presentation.avatar?.asset)
+      || draftAvatarAsset?.originalImageUrl || draftAvatarAsset?.imageUrl || draftAvatarAsset?.thumbnailUrl || null
     : metadataResolved ? officialProfileImage?.url || identity?.avatarUrl || cachedAvatarUrl : cachedAvatarUrl;
   const avatarProvenance = avatarMode === 'inscape' && avatarUrl
     ? presentationScope === 'published' ? 'INSCAPE_PUBLISHED_ASSET' : 'INSCAPE_DRAFT_ASSET'

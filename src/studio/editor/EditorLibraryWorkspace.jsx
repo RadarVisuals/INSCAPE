@@ -89,22 +89,29 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
   };
   const [placing, setPlacing] = useState(false);
   useEffect(() => { onPlacingChange?.(placing); return () => onPlacingChange?.(false); }, [placing, onPlacingChange]);
+  const reading = useRef(null);
+  // A choice of several works takes them one by one (see libraryChoice.js).
+  const several = placementTargetRef?.current?.pick ? placementTargetRef.current : null;
+  const readDimensions = async asset => { try { return await resolveDimensions(asset); } catch { return null; } };
   const place = async (asset) => {
     if (authoringLocked || libraryClosed) return false;
+    if (several) return several.pick(asset, () => { preload(asset); return readDimensions(asset); }, () => data.onPicked?.(asset));
     // Capture the destination before resolving image dimensions.
-    const target = placementTargetRef?.current?.captureTarget();
-    if (!target) return false;
+    const receiver = placementTargetRef?.current, target = receiver?.captureTarget();
+    // A choice takes one work, also when it is clicked twice while it is read.
+    if (!target || reading.current === receiver) return false;
+    if (target.waits) reading.current = receiver;
     const here = () => mounted.current && currentPlacementContext.current === placementContext;
     preload(asset);
-    let dimensions;
-    try { dimensions = await resolveDimensions(asset); } catch { return false; }
-    if (!dimensions || !target.waits && !here()) return false;
     try {
+      const dimensions = await readDimensions(asset);
+      if (!dimensions || !target.waits && !here()) return false;
       const accepted = await target.placeAsset(asset, dimensions);
       if (accepted) data.onPicked?.(asset);
       else if (here()) setDropFeedback('Artwork could not be placed here.');
       return accepted || false;
     } catch (error) { if (here()) setDropFeedback(error.message); return false; }
+    finally { if (reading.current === receiver) reading.current = null; }
   };
   // Activating a work on the profile adds it to the Library, unless the host
   // receives picks: then it is placed, like any work in the Library.
@@ -349,7 +356,11 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       }}
       onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => curates
         ? curate([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
-      workspace={{ ...workspace, pick: pickOnClick ? (event, asset) => { if (!suppressSelection.current || event.detail === 0) activate(asset); } : null,
+      workspace={{ ...workspace, pickNumber: several?.numberOf, pick: pickOnClick ? (event, asset) => {
+        // The second click of a double-click would take the work out again.
+        if (suppressSelection.current && event.detail !== 0 || several && event.detail > 1) return;
+        if (asset.selectedMedia) place(asset); else activate(asset);
+      } : null,
         curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {
         if (!suppressSelection.current || event.detail === 0) {
           workspace.selectAsset(id, event);

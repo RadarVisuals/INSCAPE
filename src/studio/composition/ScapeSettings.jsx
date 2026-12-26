@@ -12,6 +12,7 @@ import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
 import { startersFor } from './compositionStarters.js';
+import PageOwnerSettings from './PageOwnerSettings.jsx';
 import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
@@ -109,7 +110,7 @@ function GeometryFields({ settings, change, commit = false, preview, getVersion,
 
 // The scape itself: what the Inspector shows when nothing is selected. Size,
 // the grid when there is one, the page around it, and the templates.
-export default function ScapeSettings({ composition, run, applyStarter, blocked, previewSettings, cancelPreview, light }) {
+export default function ScapeSettings({ composition, run, applyStarter, inFolder, arrangeFolder, blocked, previewSettings, cancelPreview, light }) {
   const element = useRef(null), { store } = useEditorCells();
   useLayoutEffect(() => cancelPreview, [cancelPreview]);
   // Clicking the Grid name asks for the light, also while this panel is already
@@ -123,9 +124,16 @@ export default function ScapeSettings({ composition, run, applyStarter, blocked,
         { outline: '2px solid transparent', outlineOffset: '-2px' }],
       { duration: 1100, easing: 'ease-out' });
   });
+  const [error, setError] = useState('');
+  const save = change => {
+    try { change(); setError(''); } catch (failure) { setError(failure.message); }
+  };
+  const profilePage = isProfilePage(store.getCompositionId());
   return <div ref={element} className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
+    {profilePage && <PageOwnerSettings {...{ store, save }} disabled={blocked} />}
+    {error && <p role="alert">{error}</p>}
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    <Templates {...{ composition, blocked, applyStarter }} profilePage={isProfilePage(store.getCompositionId())} />
+    {inFolder ? <FolderLayout {...{ blocked, arrangeFolder }} /> : <Templates {...{ composition, blocked, applyStarter, profilePage }} />}
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {
@@ -237,6 +245,18 @@ function PageStyle({ settings, change, blocked }) {
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Heading font"
         value={settings.font || ''} options={fonts} onChange={font => change({ font: font || null })} />
     </FieldRow>
+  </fieldset>;
+}
+// A folder has one layout to go back to: its card, a large first work and the rest.
+function FolderLayout({ blocked, arrangeFolder }) {
+  const [error, setError] = useState('');
+  const arrange = () => {
+    try { arrangeFolder(); setError(''); } catch (failure) { setError(failure.message); }
+  };
+  return <fieldset disabled={blocked}><legend>Layout</legend>
+    <p className="composition-bento-starter-note">Your card on the left, the first work large, the others beside it. Your works, texts, links and scapes move along.</p>
+    <Control onClick={arrange}>Arrange the folder again</Control>
+    {error && <p role="alert">{error}</p>}
   </fieldset>;
 }
 // Templates replace the layout. The works already placed move along.

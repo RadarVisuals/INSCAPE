@@ -1,3 +1,4 @@
+import { keptMedia } from './livePicture.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { parsePublishedAssetUrl } from './publishedAssetUrl.js';
 
@@ -34,3 +35,8 @@ export function buildAssetReference(asset, stableId) {
     tokenStandard: asset?.standard === 'LSP7' || asset?.standard === 'LSP8' ? asset.standard : 'UNKNOWN',
     contractAddress, tokenId, ...(cachedName ? { cachedName } : {}), ...(cachedPreviewUrl ? { cachedPreviewUrl } : {}) };
 }
+
+// The picture a draft holds for the profile, as Inscape keeps it: a draft from
+// before can hold a copy of a picture that lives on the blockchain.
+export const keptAvatarMedia = avatar => avatar?.selectedMedia
+  ? keptMedia({ ...parseCanonicalAssetId(avatar.stableAssetId), media: avatar.selectedMedia }) : null;

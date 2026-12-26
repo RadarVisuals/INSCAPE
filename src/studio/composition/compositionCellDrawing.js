@@ -3,6 +3,7 @@ import { artworkLocked, layerIds, layerMembers } from '../saving/domain/artworkL
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
 import { SHAPE_ID } from '../shape/shapes.js';
 import { compositionCellSizeLimits, compositionModuleWindow } from './compositionEditorDocument.js';
+import { newCellName } from './cellNames.js';
 import { compositionLayoutCountRange } from './compositionLayoutGenerator.js';
 import { compositionBentoSettings, compositionCellFrames, pushCompositionBentoCell } from './compositionBento.js';
 import { moduleEdgeMatch, modulePositionMatch, gridEdgeMatch } from '../editor/spaceEdgeSnap.js';
@@ -45,7 +46,7 @@ export function drawCompositionBentoCell(value, id, frame, direction, sourceId) 
   const cell = { id, members: [], radius: source?.radius || 0,
     mobile: { columns: 2, height: Math.max(80, Math.min(1200, Math.round(frame.height))) } };
   const next = { ...value, bento: { gap, padding }, cells: [...value.cells, cell],
-    shapes: [...value.shapes, { ...appearance, id, name: 'Cell ' + (value.cells.length + 1) }],
+    shapes: [...value.shapes, { ...appearance, id, name: newCellName(value.shapes) }],
     canvas: { ...value.canvas, shapes: [...value.canvas.shapes, { id, open: true, frame: frame }] } };
   return takeWorksUnder(pushCompositionBentoCell(next, id, frame, direction), id);
 }

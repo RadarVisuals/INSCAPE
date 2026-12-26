@@ -3,6 +3,7 @@ import { Menu, Settings } from 'lucide-react';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { HeaderThemeButton, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import { profileTabs } from '../app/menus/workspaceMenu.js';
+import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
@@ -82,15 +83,16 @@ export default function VisitorHeader({ model, account, works, current = works ?
 
   const own = Boolean(account?.address && account.address.toLowerCase() === model?.address?.toLowerCase());
   // The owner sees one more room, where there is space to work: the Studio.
-  const studio = !phone && own && ownerDestinations?.Studio;
-  const tabs = { Profile: onProfile, Gallery: onWorks, Writing: onWriting, ...(studio && { Studio: ownerDestinations.Studio }) };
+  const openStudio = overviewRoomOpeners(ownerDestinations?.Studio)?.onStart;
+  const studio = !phone && own && openStudio;
+  const tabs = { Profile: onProfile, Gallery: onWorks, Writing: onWriting, ...(studio && { Studio: openStudio }) };
   const tabLabels = studio ? [...profileTabs, 'Studio'] : profileTabs;
   // A visitor never meets a room with nothing in it; the owner keeps every
   // room, because an empty one is where making starts.
   const shownTabs = own ? tabLabels : tabLabels.filter(label => label === current || !emptyTabs.includes(label));
   const destinations = account && { ...(own && tabs), ...ownerDestinations };
   const accountMenu = account?.address && <ProfileStrip key={account.address} address={account.address}
-    accountStrip phone={phone} onlyMenu={phone || !own} onStudio={ownerDestinations?.Studio}
+    accountStrip phone={phone} onlyMenu={phone || !own} onStudio={openStudio}
     onProfile={ownerDestinations?.Profile} {...{ account, model, onPanel, onDisconnect }} />;
   const visited = !own && model?.address && <ProfileStrip key={model.address} address={model.address}
     {...{ account, model, phone, onProfile }} />;

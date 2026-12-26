@@ -1,35 +1,12 @@
-import { assetPictureUrl } from '../artwork/livePictures.js';
 import { createProductionIdentityDossierViewModel } from './identity/productionIdentityDossierViewModel.js';
 
-function publishedAvatarAsset(identityPresentation) {
-  const asset = identityPresentation?.avatar?.mode === 'inscape' ? identityPresentation.avatar.asset : null;
-  const imageUrl = assetPictureUrl(asset);
-  if (!asset?.stableAssetId || !imageUrl) return [];
-  return [{
-    id: asset.stableAssetId,
-    imageUrl,
-    originalImageUrl: imageUrl,
-    thumbnailUrl: imageUrl,
-  }];
-}
-
 export function createPublishedIdentityRackViewModel({ contractFacts, document, identity, locationLike = globalThis.location } = {}) {
-  const publishedPresentation = document?.identityPresentation;
-  if (!publishedPresentation) return null;
-  const identityPresentation = {
-    ...publishedPresentation,
-    avatar: {
-      mode: publishedPresentation.avatar.mode,
-      shape: publishedPresentation.avatar.shape,
-      stableAssetId: publishedPresentation.avatar.asset?.stableAssetId || null,
-    },
-  };
+  if (!document?.identityPresentation) return null;
   return createProductionIdentityDossierViewModel({
-    assetRecords: publishedAvatarAsset(publishedPresentation),
     cachedIdentity: document.profile.cachedIdentity,
     contractFacts,
     identity,
-    identityPresentation,
+    identityPresentation: document.identityPresentation,
     locationLike,
     presentationScope: 'published',
     publishedResolution: { status: 'RESOLVED', document },

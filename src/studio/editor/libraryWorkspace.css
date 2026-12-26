@@ -220,7 +220,14 @@
 .studio__library[data-library-header][data-library-rail] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .library-choice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; background: var(--tactile-selected); color: var(--tactile-ink); font: 500 12px/1.35 var(--font-interface); }
 .library-choice > button { flex: none; min-height: 24px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
-.library-choice > button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.library-choice-several { flex-wrap: wrap; justify-content: flex-start; padding: 8px 8px 8px 12px; }
+.library-choice-several > p { flex: 1 0 100%; margin: 0; }
+.library-choice-several small { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
+.library-choice > button[data-primary] { min-height: 28px; border-color: transparent; background: var(--tactile-ink); color: var(--tactile-face); }
+.library-choice > button[data-primary]:disabled { opacity: .4; cursor: default; }
+.library-browser-asset[data-picked] { outline: 2px solid var(--inscape-accent); outline-offset: 1px; }
+.library-browser-asset .library-browser-asset__picked { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; place-items: center; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: var(--inscape-accent); color: #1b1206; font: 600 12px/1 var(--font-interface); }
+.library-choice > button:not([data-primary]):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .studio__library-header > span { flex: 1; padding: 8px 10px; font: inherit; }
 .studio__library[data-library-chrome] .studio__local-rail { height: auto; }
 @media (max-width: 520px), (pointer: coarse) {

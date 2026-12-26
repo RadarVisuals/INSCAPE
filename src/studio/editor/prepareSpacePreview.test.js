@@ -21,7 +21,7 @@ function inputs(draft, composition) {
   if (composition) { const { version, ...artwork } = composition; draft = { ...draft, ...artwork }; }
   return {
     current: () => true, activeWork, draft, profileAddress,
-    store: { getProfileAddress: () => profileAddress, getGeneration: () => 1 },
+    store: { getProfileAddress: () => profileAddress, getGeneration: () => 1, readComposition: () => null },
     canvas: composition?.canvas || draft.canvas, publicationProfile: { name: 'Maker' },
     library: { assetsById: new Map(), decodedDimensions: new Map(), records: [] },
   };

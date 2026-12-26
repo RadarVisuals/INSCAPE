@@ -13,7 +13,7 @@ export default function StudioStart({ onProfile, onScapes, onWriting, onLibrary 
   const open = { profile: onProfile, scapes: onScapes, writing: onWriting, library: onLibrary };
   return (
     <section className="studio-start" aria-labelledby="studio-start-heading">
-      <h2 id="studio-start-heading">What do you want to do?</h2>
+      <h2 id="studio-start-heading" className="studio-visually-hidden">What do you want to do?</h2>
       <ul>
         {cards.map(({ key, name: room, text, Picture }) => (
           <li key={key}>

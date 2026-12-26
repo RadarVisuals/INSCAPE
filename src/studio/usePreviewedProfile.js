@@ -7,8 +7,8 @@ import { publishedProfileResolutionStore } from '../publication/state/publishedP
 // Where Preview is: on which of the maker's linked profiles, and behind which
 // door of its Profile page, if any. Going on slides as it does for visitors,
 // but stays inside Preview.
-export function usePreviewedProfile(ownAddress) {
-  const [place, setPlace] = useState({ address: ownAddress, scapeId: null });
+export function usePreviewedProfile(ownAddress, startId = null) {
+  const [place, setPlace] = useState({ address: ownAddress, scapeId: startId });
   const running = useRef(null);
   const latest = useRef(0);
   const cancel = () => {

@@ -111,7 +111,7 @@ export function saveTextRecordResult(store, profile, expected, raw, { retry = fa
     return collection.replace(draft, texts);
   };
   try {
-    const options = { expectedGeneration: generation, historyLabel: 'Edit Text' };
+    const options = { expectedGeneration: generation, historyLabel: 'Edit Text', typing: expected.id };
     // This transformation reads the accepted immutable snapshot and copies only
     // the edited record. The store still validates and detaches before accepting.
     const nextDraft = retry ? null : candidate(store.getSnapshot());

@@ -41,7 +41,7 @@ import useTextRecovery from '../text/useTextRecovery.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import useEditorLayout from './useEditorLayout.js';
 import useEditorPanels from './useEditorPanels.js';
-import { rememberStudioRoom } from '../studioRoom.js';
+import { askStudio, publishFromEditor, rememberStudioRoom } from '../studioRoom.js';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import SpaceCommandMenu from './SpaceCommandMenu.jsx';
 import EditorToolbar from './EditorToolbar.jsx';
@@ -212,7 +212,21 @@ export function SpaceSession({
     rememberStudioRoom('scapes');
     return saveAndShowOverview();
   });
-  const publishScapes = afterSave(onPublishScapes);
+  // The Profile page opened from Start, and goes back there.
+  const saveAndReturn = afterSave(onReturnToWorks);
+  const returnToWorks = saveAndReturn && (() => {
+    if (documentNavigation?.activeId === LANDING_ID) rememberStudioRoom('start');
+    return saveAndReturn();
+  });
+  // The overview reviews it, as it does for every work that goes offline.
+  const unpublishPage = returnToWorks && (() => {
+    askStudio('unpublish-page');
+    return returnToWorks();
+  });
+  const publishScapes = afterSave(onPublishScapes && (() => {
+    publishFromEditor(documentNavigation?.activeId);
+    onPublishScapes();
+  }));
   const selectDocument = id => {
     if (id !== documentNavigation.activeId) {
       saveBeforeDeparture();
@@ -221,7 +235,7 @@ export function SpaceSession({
   };
   const compositionId = documentNavigation?.activeId;
   const resolution = publishedResolution;
-  const publicationState = spacePublicationState(resolution, profileAddress, compositionId).label;
+  const { published, label: publicationState } = spacePublicationState(resolution, profileAddress, compositionId);
   const workspaceDestinations = {
     Studio: afterSave(ownerDestinations?.Studio),
     Curation: afterSave(ownerDestinations?.Curation),
@@ -418,9 +432,10 @@ export function SpaceSession({
                         documentNavigation={
                           documentNavigation && { ...documentNavigation, select: selectDocument }
                         }
-                        onReturnToWorks={afterSave(onReturnToWorks) || showCompositionOverview}
+                        onReturnToWorks={returnToWorks || showCompositionOverview}
                         onManageCompositions={showCompositionOverview}
                         onPublish={publishScapes}
+                        onUnpublishPage={published ? unpublishPage : undefined}
                         onDisconnect={afterSave(onDisconnect)}
                         returnLabel={returnLabel}
                         workspaceDestinations={workspaceDestinations}
@@ -588,9 +603,9 @@ export function SpaceSession({
       </ContextToolbarProvider>
       {preview && (
         <Suspense fallback={<p role="status">Opening scape preview.</p>}>
-          {/* The landing is the Profile page, so it previews as visitors will see that page. */}
+          {/* The landing is the Profile page, so it previews as visitors will see that page. So does a folder on it. */}
           {preview.entry.id === LANDING_ID
-            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} back="Back to editing" onClose={closePreview} />
+            ? <StudioVisitorPreview entry={preview.entry} snapshot={preview.snapshot} folderId={preview.folderId} back="Back to editing" onClose={closePreview} />
             : <CompositionPreview entry={preview.entry} snapshot={preview.snapshot} artist={publicationProfile?.name} onClose={closePreview} />}
         </Suspense>
       )}

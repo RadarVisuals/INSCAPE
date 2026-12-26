@@ -81,6 +81,8 @@ export interface DraftStorage {
 export interface CommitOptions {
   expectedGeneration?: number;
   historyLabel?: string;
+  /** Names what is being typed in: quick edits of it in a row are one undo step. */
+  typing?: string;
   recordHistory?: boolean;
   historyPresentation?: CanvasLayout;
   cellReconciliation?: { resizeContents?: boolean; preserveMemberAnchors?: boolean; moveContents?: boolean };
@@ -131,8 +133,7 @@ export interface CompositionScope {
   restoreBackup(candidate: StudioBackup, options?: RestoreOptions): SaveResult;
   createComposition(
     name: string,
-    options?: { canvas?: CanvasLayout; layout?: 'canvas' | 'bento'; generateId?: () => string;
-      placeOn?: { id: CompositionId; label: string; change: (draft: WorkflowDraft, newId: CompositionId) => WorkflowDraft } }
+    options?: { canvas?: CanvasLayout; layout?: 'canvas' | 'bento'; generateId?: () => string }
   ): CompositionId | false;
   deleteComposition(id: CompositionId): CompositionId | null | false;
   switchComposition(id: CompositionId, options?: { canvas?: CanvasLayout }): SaveResult;

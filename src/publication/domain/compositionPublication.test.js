@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
@@ -11,7 +11,7 @@ import { publishedCompositions, compositionDocument, COMPOSITION_CONTENT_KEYS } 
 import { validateProfileDocument, validateCompositionDocument, parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
-import { openStudioSpace, publishedCompositionCollection } from '../storage/ownerDraftReconciliation.js';
+import { createScape, ensureProfilePage, openStudioSpace, publishedCompositionCollection } from '../storage/ownerDraftReconciliation.js';
 
 const restorePublished = (store, document) =>
   store.restoreBackup(publishedCompositionCollection(document), { expectedGeneration: store.getGeneration() });
@@ -131,6 +131,16 @@ test('scoped publication publishes selected canvases only, retains unselected re
   assert.equal(publish(record, [], next, true).identityPresentation.alias, 'Local identity edit');
   assert.equal(compositionPublicationChanges(project(record), next).find(item => item.id === 'composition:second').changed, true);
   assert.equal(compositionPublicationChanges(project(record), next).find(item => item.id === 'composition:main').changed, false);
+});
+
+test('Publish opens with what is online and changed ticked, never with new drafts', () => {
+  const record = fixture(), online = publish(record, ['composition:main']);
+  const ticked = (previous, cameFrom) => ticksAtOpening(compositionPublicationChanges(project(record), previous), cameFrom);
+  assert.deepEqual(ticked(null), [], 'a first publication ticks nothing');
+  assert.deepEqual(ticked(online), [], 'a new draft beside unchanged work stays out');
+  assert.deepEqual(ticked(online, 'composition:second'), ['composition:second'], 'the scape the maker came from is ticked');
+  record.compositions[0].name = 'Changed first';
+  assert.deepEqual(ticked(online), ['composition:main']);
 });
 
 test('publication rejects empty/unknown scope and invalid shared, nested, duplicate and private canvas records', () => {
@@ -420,4 +430,42 @@ test('a published scape opened on a device without Studio work brings its profil
   const newer = { status: 'RESOLVED', document: publish(record, [work.id, second.id]) };
   assert.equal(openStudioSpace(local, second.id, newer), true);
   assert.equal(local.getBackupSnapshot().shared.identityPresentation.alias, 'Day');
+});
+
+test('the first scape made on a device without drafts keeps the published profile details', () => {
+  const record = fixture();
+  record.shared.identityPresentation.alias = 'The published name';
+  record.shared.identityPresentation.bio = { mode: 'inscape', customText: 'The published words' };
+  const online = publish(record, ['composition:main']);
+  const withoutScapes = buildGalleryRemoval(online, ['composition:main']);
+  const emptyDevice = () => {
+    const values = new Map();
+    return createStudioDraftStore({ profileAddress: address, startEmpty: true,
+      storage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) } });
+  };
+  const make = {
+    scape: (store, resolution) => createScape(store, 'New work', { resolution }),
+    page: (store, resolution) => ensureProfilePage(store, resolution),
+  };
+  for (const create of Object.values(make)) for (const document of [online, withoutScapes]) {
+    const store = emptyDevice();
+    const id = create(store, { status: 'RESOLVED', document });
+    const candidates = project(store.getBackupSnapshot());
+    assert.equal(sharedProfileChanged(candidates, document), false);
+    const next = buildCompositionPublication({ candidates, selectedIds: [id], previousDocument: document,
+      includeShared: sharedProfileChanged(candidates, document) });
+    assert.deepEqual(next.identityPresentation, online.identityPresentation);
+  }
+  for (const resolution of [{ status: 'LOADING' }, { status: 'ERROR' }, undefined]) {
+    const store = emptyDevice();
+    assert.throws(() => createScape(store, 'New work', { resolution }), /could not check/);
+    assert.equal(store.listCompositions().length, 0);
+  }
+  assert.ok(createScape(emptyDevice(), 'New work', { resolution: { status: 'UNAVAILABLE', address } }));
+  const used = emptyDevice();
+  createScape(used, 'First', { resolution: { status: 'UNAVAILABLE', address } });
+  const own = used.getBackupSnapshot().shared;
+  assert.ok(createScape(used, 'Second', { resolution: { status: 'ERROR' } }), 'with drafts here it also works offline');
+  createScape(used, 'Third', { resolution: { status: 'RESOLVED', document: online } });
+  assert.deepEqual(used.getBackupSnapshot().shared, own, 'details of this device are never replaced');
 });

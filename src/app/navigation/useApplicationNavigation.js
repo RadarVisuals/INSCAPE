@@ -14,13 +14,13 @@ export default function useApplicationNavigation(authority) {
 
   const historyIndex = useRef(window.history.state?.inscapeIndex ?? 0);
   const restoringIndex = useRef(null);
-  const navigate = useCallback((next, { replace = false, profileParent = null, worksParent = null } = {}) => {
+  const navigate = useCallback((next, { replace = false, profileParent = null, worksParent = null, editorParent = null } = {}) => {
     const previous = current.current;
     const origin = next.editor ? studioOrigin(previous, next.address, window.history.state?.inscapeStudioOrigin) : null;
     current.current = next;
     if (!replace) historyIndex.current++;
     window.history[replace ? 'replaceState' : 'pushState'](
-      { inscapeIndex: historyIndex.current, inscapeProfileParent: profileParent, inscapeWorksParent: worksParent, inscapeStudioOrigin: origin, ...(next.curation && { inscapeCurationParent: true }) }, '',
+      { inscapeIndex: historyIndex.current, inscapeProfileParent: profileParent, inscapeWorksParent: worksParent, inscapeStudioOrigin: origin, inscapeEditorParent: editorParent, ...(next.curation && { inscapeCurationParent: true }) }, '',
       applicationRouteUrl(window.location, next));
     changeRoute(previous, next, setRoute);
   }, [changeRoute]);
@@ -105,12 +105,16 @@ export default function useApplicationNavigation(authority) {
     navigate({ kind: 'profile', address: normalized, target },
       { profileParent: normalized });
   }, [navigate]);
-  const editWork = useCallback((address, workId, { replace = false, reviewPublication = false } = {}) => {
+  // Going from one scape to another in the editor takes the place of the first in
+  // the browser's history, unless it is a `step`: then back leads to the first.
+  const editWork = useCallback((address, workId, { replace = false, step = false, reviewPublication = false } = {}) => {
     const next = { kind: 'profile', address: normalizeProfileAddress(address), editor: 'canvas', workId, ...(reviewPublication && { reviewPublication: true }) };
     if (!workId || resolveApplicationDestination(next, authority).worksEditorId !== workId) return;
     const previous = current.current;
     const switching = Boolean(previous.workId) && previous.address === next.address;
     if (switching && previous.workId === workId) return;
+    if (switching && window.history.state?.inscapeEditorParent === workId) { window.history.back(); return; }
+    if (switching && step) { navigate(next, { editorParent: previous.workId }); return; }
     const fromWorks = (previous.gallery || previous.canvas || previous.editor === 'studio') && !previous.target && previous.address === next.address;
     const hasWorksParent = (!replace && fromWorks) || (switching && window.history.state?.inscapeWorksParent === next.address);
     navigate(next, { replace: replace || switching, worksParent: hasWorksParent ? next.address : null });
@@ -118,8 +122,9 @@ export default function useApplicationNavigation(authority) {
   const returnToWorks = useCallback(address => {
     const normalized = normalizeProfileAddress(address);
     if (!normalized || (current.current.gallery && !current.current.target && current.current.address === normalized)) return;
-    if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
-    else if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' }, { replace: true });
+    // The way back to Studio is a step like any other, so the browser's back opens the editor again.
+    if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' });
+    else if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Scapes') navigate({ kind: 'profile', address: normalized, canvas: true }, { replace: true });
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Profile') navigate({ kind: 'profile', address: normalized }, { replace: true });
     else navigate({ kind: 'profile', address: normalized, gallery: true }, { replace: Boolean(current.current.editor) });

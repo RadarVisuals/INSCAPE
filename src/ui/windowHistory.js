@@ -24,12 +24,13 @@ export function createWindowHistory(host) {
   host.addEventListener('popstate', () => {
     // A step back that was ours closes nothing more.
     if (leaving) leaving = false;
-    else for (const item of open.splice(steps()).reverse()) item.close();
+    else open.push(...open.splice(steps()).reverse().filter(item => item.close() === false).reverse());
     schedule();
   });
   // After a reload nothing is open yet, while the history still has its steps.
   schedule();
-  // `close` is called when the visitor goes back. Returns what to call when it
+  // `close` is called when the visitor goes back. It returns false to stay open,
+  // and then keeps its step. Returns what to call when it
   // closed in any other way.
   return close => {
     const item = { close };

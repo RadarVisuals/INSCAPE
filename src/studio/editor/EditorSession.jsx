@@ -1,17 +1,17 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
-import { assertCompositionName, LANDING_ID } from '../saving/domain/compositionCollection.js';
-import { withWaitingPage } from '../composition/scapeTiles.js';
-import { CreatePage } from './NewPage.jsx';
+import { assertCompositionName } from '../saving/domain/compositionCollection.js';
+import { OpenFolder } from '../composition/openFolderContext.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
 import { createSpacePreferencesStore } from './spacePreferences.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { createCompositionEditorScope } from '../composition/compositionEditorScope.js';
 import { createCompositionTextMeasure } from '../composition/measureCompositionText.jsx';
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { compositionSaveError } from './compositionActions.js';
-import { ensureProfilePage, hasProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
+import { createScape, ensureProfilePage, hasProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 
 // Replacing a profile, restored backup or active composition remounts its editor.
 export default function EditorSession({ component: Session, ...props }) {
@@ -89,24 +89,27 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const openEditor = useCallback(id => createCompositionEditorScope(store, {
     ...createCompositionTextMeasure(), documentId: id, publication: () => publication.current,
   }), [store]);
-  const updateEditorRoute = id => {
+  const updateEditorRoute = (id, options) => {
     localNavigation.current = id;
-    onEditorDocumentChange?.(id);
+    onEditorDocumentChange?.(id, options);
   };
+  // Returns the editor scope of the scape that is open now.
   const activateCanvas = useCallback(id => {
     if (composition?.isCurrent() && composition.getCompositionId() === id) {
-      setOpeningError(null); return;
+      setOpeningError(null); return composition;
     }
     if (composition?.isCurrent()) composition.checkTransition();
     // Switch first: failed persistence must leave the originating scope usable.
     if (!openStudioSpace(store, id, props.publishedResolution)) throw compositionSaveError(store);
     composition?.release();
-    setComposition(openEditor(id));
+    const opened = openEditor(id);
+    setComposition(opened);
     setOpeningError(null);
+    return opened;
   }, [openEditor, props.publishedResolution, composition, store]);
-  const selectDocument = id => {
+  const selectDocument = (id, options) => {
     activateCanvas(id);
-    updateEditorRoute(id);
+    updateEditorRoute(id, options);
   };
   const prepareDocumentChange = () => {
     if (activation !== store.getActivation() || composition && !composition.isCurrent())
@@ -115,21 +118,15 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start, placeOn) => {
+  const createDocument = (name, start) => {
     const title = name.trim();
     assertCompositionName(title);
     prepareDocumentChange();
-    const id = store.createComposition(title, { start, placeOn });
-    if (!id) throw compositionSaveError(store);
-    selectDocument(id);
-    return id;
+    selectDocument(createScape(store, title, { start, resolution: props.publishedResolution }));
   };
-  // A new scape as a page behind a cell of the Profile page. It opens at once, to
-  // put works on it; the way back is then to the Profile page.
-  const [newPage, setNewPage] = useState(null);
-  const createPage = (cellId, name) => {
-    setNewPage(createDocument(name, 'series-page', { id: LANDING_ID, label: 'Add a page',
-      change: (page, id) => withWaitingPage(page, cellId, { profileAddress: store.getProfileAddress(), compositionId: id }) }));
+  const openFolder = id => {
+    prepareDocumentChange();
+    selectDocument(id, { step: id !== LANDING_ID });
   };
   const openProfilePage = () => {
     prepareDocumentChange();
@@ -181,17 +178,17 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
   const scope = composition?.isCurrent() ? composition : store.getCompositionScope();
   return (
     <StartupDestinationContext.Provider value={readyRequest === request ? onDestinationReady : null}>
-      <CreatePage.Provider value={createPage}><Session key={activation} sharedStore={scope}
+      <OpenFolder.Provider value={openFolder}><Session key={activation} sharedStore={scope}
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
         documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage,
-          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument, backToPage: newPage === scope.getCompositionId() }}
+          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
         focusSpace={activation > 0 || Boolean(props.requestedWorkId)}
-      /></CreatePage.Provider>
+      /></OpenFolder.Provider>
     </StartupDestinationContext.Provider>
   );
 }

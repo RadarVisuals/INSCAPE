@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { compositionSaveError } from './editor/compositionActions.js';
 import { LANDING_ID, MAX_COMPOSITIONS, nextScapeName } from './saving/domain/compositionCollection.js';
@@ -6,19 +6,22 @@ import { compositionOverviewModel } from '../gallery/compositionOverviewModel.js
 import CompositionDetailsForm from './CompositionDetailsForm.jsx';
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../gallery/presentationSources.js';
+import { folderIds } from '../profile/doors.js';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
+import useBackButton from '../ui/useBackButton.js';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRoom from './StudioRoom.jsx';
-import StudioRooms from './StudioRooms.jsx';
+import StudioBreadcrumb from './StudioBreadcrumb.jsx';
 import StudioStart from './StudioStart.jsx';
 import {
-  defaultStudioRoom, lastVisitedRoom, rememberStudioRoom, studioOverviewRoom, subscribeStudioRoom,
+  askedOfStudio, askStudio, defaultStudioRoom, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
+  shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
-import { ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
+import { createScape, ensureProfilePage } from '../publication/storage/ownerDraftReconciliation.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -32,6 +35,7 @@ const CompositionPreview = lazy(() => import('../gallery/CompositionPreview.jsx'
 const StudioVisitorPreview = lazy(() => import('./StudioVisitorPreview.jsx'));
 
 function Dialog({ onClose, children }) {
+  useBackButton(true, onClose);
   return (
     <div
       className="studio-dialog"
@@ -78,12 +82,14 @@ export default function StudioOverview({
   // The menu can choose a room too, also while this page is already open.
   const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
   const [lastVisited] = useState(() => lastVisitedRoom());
+  const asked = useSyncExternalStore(subscribeStudioRoom, askedOfStudio);
   const [removal, setRemoval] = useState(null);
   const [publishing, setPublishing] = useState(null);
   // Also when this page is already open: the first steps ask for it there.
   useEffect(() => {
     if (!initialPublish) return;
-    setPublishing({ ids: null });
+    const editor = takePublishingEditor();
+    setPublishing(current => current || { ids: null, editor });
     onPublishOpened?.();
   }, [initialPublish, onPublishOpened]);
   const [notice, setNotice] = useState('');
@@ -101,11 +107,12 @@ export default function StudioOverview({
       (resolution?.status === 'UNAVAILABLE' && resolution.address === profileAddress));
   const profilePagePublished = document ? publicEntries.some(entry => entry.id === LANDING_ID)
     : resolution?.status === 'UNAVAILABLE' ? false : undefined;
-  const room = defaultStudioRoom(chosenRoom, profilePagePublished, lastVisited);
+  const room = shownStudioRoom(defaultStudioRoom(chosenRoom, profilePagePublished, lastVisited), small);
+  useEffect(() => markStudioRoom(room), [room]);
   const rooms = {
-    onStart: () => rememberStudioRoom('start'),
-    onProfile: () => rememberStudioRoom('profile'),
-    onScapes: () => rememberStudioRoom('scapes'),
+    onStart: () => openStudioRoom('start'),
+    onProfile: () => (small ? openStudioRoom('profile') : askStudio('edit-page')),
+    onScapes: () => openStudioRoom('scapes'),
     onWriting: ownerDestinations?.StudioWriting,
     onLibrary: ownerDestinations?.Curation,
   };
@@ -135,6 +142,7 @@ export default function StudioOverview({
   const scapes = useMemo(() => {
     const publishedIds = new Set(publicEntries.map(entry => entry.id));
     const localIds = new Set(localSnapshot.entries.map(entry => entry.id));
+    const folders = folderIds(studioSnapshot.entries.find(entry => entry.id === LANDING_ID)?.draft);
     const toScape = (entry, draft) => ({
       id: entry.id,
       name: entry.name,
@@ -144,6 +152,7 @@ export default function StudioOverview({
       draft,
       published: publishedIds.has(entry.id),
       landing: entry.id === LANDING_ID,
+      folder: folders.includes(entry.id),
     });
     return studioSnapshot.entries.map(entry => toScape(entry, localIds.has(entry.id)));
   }, [localSnapshot, studioSnapshot, publicEntries, mode]);
@@ -155,6 +164,10 @@ export default function StudioOverview({
     } catch (failure) {
       setNavigationError(failure.message);
     }
+  };
+  const closePublishing = () => {
+    setPublishing(null);
+    if (publishing.editor) openEditor(publishing.editor);
   };
   const review = (kind, ids, trigger, done) => {
     setNotice('');
@@ -192,17 +205,36 @@ export default function StudioOverview({
     details: scape => setDialog({ kind: 'details', scape }),
     thumbnail: scape => setDialog({ kind: 'thumbnail', scape }),
     view: scape => setDialog({ kind: scape.landing ? 'visitor' : 'view', id: scape.id, local: scape.draft }),
-    createLanding: small ? undefined : () => {
-      const id = store.createLanding();
-      if (!id) throw compositionSaveError(store);
-      openEditor(id);
-    },
     cameraPoints: scape => setDialog({ kind: 'cameraPoints', id: scape.id, local: true }),
     deleteDraft: scape => review('drafts', [scape.id]),
     removeFromGallery: scape => review('gallery', [scape.id]),
     canPublish: Boolean(authorized),
     publish: ids => { setNotice(''); setPublishing({ ids: ids?.length ? ids : null }); },
   };
+
+  const openProfilePage = () => {
+    try {
+      openEditor(ensureProfilePage(store, resolution));
+    } catch (failure) {
+      setNavigationError(failure.message);
+    }
+  };
+  const unpublishProfilePage = () => {
+    if (actions.canRemovePublished) review('gallery', [LANDING_ID]);
+    else setNavigationError('Your Profile page could not be checked. Connect this profile and try again.');
+  };
+  // Until the publication is read, a new page could take the place of a published one.
+  const answer = useRef(null);
+  answer.current = () => {
+    const what = askedOfStudio();
+    if (!what || !small && loading) return;
+    askStudio(null);
+    if (small) return;
+    rememberStudioRoom('start');
+    if (what === 'edit-page') openProfilePage();
+    else unpublishProfilePage();
+  };
+  useEffect(() => answer.current(), [asked, small, loading]);
 
   return (
     <div className="visitor-publication owner-works" data-section="compositions">
@@ -217,11 +249,12 @@ export default function StudioOverview({
         onWriting={onOpenWriting}
         ownerDestinations={{ Profile: onOpenProfile, Gallery: onOpenGallery, Writing: onOpenWriting, ...ownerDestinations }}
       />
-      <StudioRooms current={room} {...rooms} />
+      <StudioBreadcrumb current={room} onStart={rooms.onStart} />
       <StudioRoom key={room}>
         <h1 className="studio-visually-hidden">Studio</h1>
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
+        {asked && !small && <p role="status" className="visitor-notice">Opening your Profile page…</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && room !== 'start' && (
           <p role="status" className="visitor-notice">
@@ -238,7 +271,6 @@ export default function StudioOverview({
         <CompositionSources snapshot={studioSnapshot}>
           {room === 'start' ? <StudioStart {...rooms} /> : room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
-              canCreate={canCreate}
               details={{
                 store,
                 profileAddress,
@@ -249,7 +281,7 @@ export default function StudioOverview({
               }} />
           ) : (
             <StudioScapes
-              scapes={scapes.filter(scape => !scape.landing)}
+              scapes={scapes.filter(scape => !scape.landing && !scape.folder)}
               actions={actions}
               canCreate={canCreate}
               onNew={small ? undefined : () => setDialog({ kind: 'new' })}
@@ -266,11 +298,9 @@ export default function StudioOverview({
             defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
             onCancel={closeDialog}
             hasProfilePage={scapes.some(scape => scape.landing)}
-            onProfilePage={() => openEditor(ensureProfilePage(store, resolution))}
+            onProfilePage={openProfilePage}
             onSave={({ name, start }) => {
-              const id = store.createComposition(name, { start });
-              if (!id) throw compositionSaveError(store);
-              openEditor(id);
+              openEditor(createScape(store, name, { start, resolution }));
             }}
           />
         </Dialog>
@@ -343,11 +373,12 @@ export default function StudioOverview({
             profileAddress={profileAddress}
             resolution={resolution}
             initialSelectedIds={publishing.ids}
+            cameFrom={publishing.editor}
             scapes={scapes}
             snapshot={studioSnapshot}
             getWalletPublicationContext={getWalletPublicationContext}
             onPublicationConfirmed={onPublicationConfirmed}
-            onClose={() => setPublishing(null)}
+            onClose={closePublishing}
           />
         </Suspense>
       )}

@@ -1,7 +1,7 @@
 import { saveKeeperDock } from '../../keeper/keeperSession.js';
 import { removeCompositionModule } from '../saving/removeCompositionModule.js';
 import { duplicateCompositionLayers, duplicateCompositionSlide } from './duplicateCompositionLayers.js';
-import { applyCompositionStarter } from './compositionStarters.js';
+import { applyCompositionStarter, applyFolderLayout } from './compositionStarters.js';
 import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showingPageHolds, assignSlide } from './cellSlides.js';
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
@@ -16,6 +16,8 @@ import { readPublishedScapes, recoverPublishedScape } from '../../publication/st
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
   setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
 import { doorNeeds, withProfileCard } from './doorNeeds.js';
+import { createFolderActions } from './folderActions.js';
+import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
 import { moveCompositionMembers } from './compositionCellMembership.js';
@@ -67,7 +69,10 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const bringScapeHere = (cellId, id) => {
     if (isLocal(id) || !published().scapes.some(item => item.id === id)) return;
     setCompositionCellScape(underlying.getSnapshot(), cellId, { profileAddress: profile, compositionId: id });
-    if (!recoverPublishedScape(rootStore, id, options.publication()))
+    recoverScape(id);
+  };
+  const recoverScape = id => {
+    if (!isLocal(id) && !recoverPublishedScape(rootStore, id, options.publication()))
       throw new Error('The scape could not be saved on this device. Your saved work is unchanged.');
   };
   const read = () => {
@@ -161,13 +166,25 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
       ...(presentation ? { historyPresentation: before.canvas } : {}) }))
       throw new Error('The change could not be saved. Your saved work is unchanged.');
+    keepCardLook(original, composition, profile, documentId);
     return true;
   };
   const checkTransition = () => {
     for (const guard of guards) { const reason = guard(); if (reason) throw new Error(reason); }
   };
+  const folders = createFolderActions({ root: rootStore, profile, bringHere: recoverScape,
+    ready() {
+      if (!writable()) throw new Error('This scape is no longer active.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return underlying.getSnapshot();
+    },
+    changed() {
+      scapeEdits += 1;
+      listeners.forEach(listener => listener());
+    } });
   const api = Object.freeze({
     checkTransition,
+    folders,
     // The dock belongs to the profile. Its writes expire with this editor lease.
     keeper: Object.freeze({
       records: () => current() ? underlying.getSnapshot().companions : undefined,
@@ -259,6 +276,12 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       const placed = { resizeContents: false };
       return mutate(value => applyCompositionStarter(value, id), 'Apply template', undefined, placed);
     },
+    arrangeFolder(expectedGeneration) {
+      if (!current()) throw new Error('This scape is no longer active.');
+      if (expectedGeneration !== underlying.getGeneration()) throw new Error('The folder changed. Try again.');
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return mutate(applyFolderLayout, 'Arrange the folder again', undefined, { resizeContents: false });
+    },
     duplicateLayers(ids, delta, destination, expectedGeneration, presentation) {
       if (underlying.getGeneration() !== expectedGeneration) throw Error('The scape changed. Try the drag again.');
       if (textRecoveries(api, profile).length) throw Error(TEXT_RECOVERY_MESSAGE);
@@ -284,7 +307,11 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return enabled ? fitCompositionText(next, cellId, id, options.measureText) : next;
         },
         settings: setCompositionBentoSettings, cellRadius: setCompositionCellRadius, cellClip: setCompositionCellClip, cellGrain: setCompositionCellGrain, cellSingleLine: setCompositionCellSingleLine,
-        cellTile: setCompositionCellTile, cellPicture: setCompositionCellPicture,
+        cellTile: (value, id, tile) => {
+          const next = setCompositionCellTile(value, id, tile);
+          const look = tile === 'profile' && cardLookFor(value, profile, documentId);
+          return look ? setCompositionCellProfileLayout(next, id, look) : next;
+        }, cellPicture: setCompositionCellPicture,
         cellProfileLayout: setCompositionCellProfileLayout, cellHref: setCompositionCellHref,
         cellScape: (value, id, scapeId) => {
           const scape = placeableScapes(api).find(item => item.id === scapeId);
@@ -312,6 +339,11 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
     },
+    // The maker's own details (identityEdits.js), as one step of this scape's history.
+    editIdentity(change) {
+      if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
+      return mutate(value => ({ ...value, identityPresentation: change(value.identityPresentation) }), 'Edit card');
+    },
     // Makes a cell of the Profile page a door to a scape, on which the profile
     // card then has a place. `addColumn`: the maker agreed to a new column there.
     placeDoor(cellId, scapeId, expectedGeneration, presentation, { addColumn = false } = {}) {
@@ -333,7 +365,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         scapeEdits += 1;
       }
       return mutate(value => setCompositionCellScapeWork(setCompositionCellScape(value, cellId, source), cellId, work),
-        'Add a page', presentation, { resizeContents: true, moveContents: true });
+        'Make it a folder', presentation, { resizeContents: true, moveContents: true });
     },
     turnShapeIntoCell(id, presentation) {
       mutate(value => {

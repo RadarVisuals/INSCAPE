@@ -136,7 +136,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       run: () => select(addShape(store, profileAddress, { canvas: view.getPresentation() }, record)) },
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
-      { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
+      { id: 'edit-cell', label: cell.scapeWork ? 'Open folder' : 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
       { id: 'cell-settings', label: 'Scape settings', run: () => cellContext.openSettings(record.id) },
       ...editorCellStructureActions(store, record.id, view),
     ] : [{ id: 'make-cell', label: 'Turn into cell', disabled: Boolean(cellParent) || cellContext.cells.length >= COMPOSITION_CELL_LIMIT,

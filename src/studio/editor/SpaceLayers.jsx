@@ -5,7 +5,7 @@ import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
-import { artworkLocked, artworkRecords, layerMembers } from '../saving/domain/artworkLayers.js';
+import { artworkLocked, layerMembers } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { canvasGroupModules, CANVAS_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { cellLayerOutline, spaceLayerOutline } from './spaceLayerOutline.js';
@@ -14,6 +14,8 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
+import { deletionName, namedRecords } from '../composition/cellNames.js';
+import { pointedWork } from '../composition/nftDetails.js';
 import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
 
@@ -29,7 +31,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   const [grouping, setGrouping] = useState(false), [groupName, setGroupName] = useState('Group');
   const [drop, setDrop] = useState(null);
   const root = useRef(null), drag = useRef(null), returnFocus = useRef(null);
-  const records = artworkRecords(content), byId = new Map(records.map(item => [item.id, item]));
+  const records = namedRecords(content, cellContext?.scapeSnapshot.entries), byId = new Map(records.map(item => [item.id, item]));
   // Arrival retains module tools, not a layer selection or layer commands.
   const selected = view.selectionMode === 'activation' ? []
     : [...new Set(view.selection.map(id => id))].filter(id => byId.has(id));
@@ -84,26 +86,29 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   };
   // From the panel the question stands in the row. From the canvas, with the
   // panel closed, it floats above the page, so the grid stays in view.
-  const requestDelete = (ids, id, cellId = cellOwners.get(ids[0]), floating = false) => {
+  const requestDelete = (ids, id, cellId = cellOwners.get(ids[0]), floating = false, workId = null) => {
     returnFocus.current = document.activeElement;
     const parents = layers.filter(layer => layer.children?.includes(id) || layer.children?.includes(cellId)).map(layer => layer.id);
     const folderId = groupOwners.get(ids[0])?.id;
     setExpanded(current => [...new Set([...current, ...parents, ...[cellId, folderId].filter(Boolean)])]);
     if (!floating) onOpen();
-    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating });
+    const takesWorks = !workId && ids.some(item => cellsById.get(item)?.members.length);
+    setPending({ ids, rowId: `${cellId || ''}/${id}`, generation: store.getGeneration(), floating, workId, takesWorks });
     setError('');
   };
-  const pendingName = ids => {
-    if (ids.length > 1) return `${ids.length} layers`;
-    const name = byId.get(ids[0])?.name || 'this layer';
-    return cellsById.has(ids[0]) ? `cell “${name}”` : name;
-  };
-  const confirmDelete = () => {
-    if (!run({ type: 'delete', ids: pending.ids }, pending.generation)) return;
+  const pendingName = ids => deletionName(ids, cells, new Map(records.map(item => [item.id, item.name])));
+  const confirmDelete = (ids = pending.ids) => {
+    if (!run({ type: 'delete', ids }, pending.generation)) return;
     const focus = pending.floating ? hostRef.current : root.current;
     setPending(null);
-    view.clearSelection();
+    if (ids === pending.ids) view.clearSelection();
     focus?.focus({ preventScroll: true });
+  };
+  // A click on a picture selects its cell, so the maker may mean either one.
+  const workInCell = id => {
+    const cell = cellsById.get(id);
+    const work = cell && pointedWork(content, cell, cellContext.slidePositions, cellContext.stripPicks);
+    return work && !artworkLocked(content, work.id, cells) ? work.id : null;
   };
   // The host listener is installed for its lifetime, but Delete uses the current
   // composition and row action even when grouping did not change selected ids.
@@ -113,7 +118,8 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const owner = cellOwners.get(selected[0]);
     const wholeRow = block?.children.every(id => groupOwners.get(id) === groupOwners.get(selected[0]));
     const cellId = wholeRow && !outline.get(owner)?.includes(block) ? null : owner;
-    requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open);
+    const workId = selected.length === 1 ? workInCell(selected[0]) : null;
+    requestDelete(selected, wholeRow ? block.id : selected[0], cellId, !open || Boolean(workId), workId);
     return true;
   };
   useImperativeHandle(view.deleteSelectionRef, () => () => deletion.current(), []);
@@ -148,8 +154,10 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   useEffect(() => { if (!open || hidden) { setPending(null); setGrouping(false); } }, [open, hidden]);
   useLayoutEffect(() => {
     if (!pending) return;
-    // Enter deletes, Escape cancels.
-    const frame = requestAnimationFrame(() => document.querySelector('[aria-label="Confirm layer deletion"]')?.focus());
+    // Enter deletes and Escape cancels, but Enter never takes a cell with works
+    // in it: a second Delete and Enter would then remove the rest of a series.
+    const button = pending.takesWorks ? 'Cancel layer deletion' : 'Confirm layer deletion';
+    const frame = requestAnimationFrame(() => document.querySelector(`[aria-label="${button}"]`)?.focus());
     return () => cancelAnimationFrame(frame);
   }, [pending]);
   useEffect(() => {
@@ -169,8 +177,9 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     return () => host.removeEventListener('keydown', key);
   }, [hostRef, hidden]);
   if (hidden) return null;
-  if (!open) return pending?.floating ? <FloatingDeleteConfirm name={pendingName(pending.ids)}
-    onCancel={cancel} onConfirm={confirmDelete} /> : null;
+  const floatingConfirm = pending?.floating && <FloatingDeleteConfirm name={pendingName(pending.ids)} work={byId.get(pending.workId)?.name}
+    onCancel={cancel} onConfirm={() => confirmDelete()} onConfirmWork={() => confirmDelete([pending.workId])} />;
+  if (!open) return floatingConfirm || null;
   const toggleExpanded = id => setExpanded(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
   const disclosure = (id, name) => <button type="button" aria-label={`${expanded.includes(id) ? 'Collapse' : 'Expand'} ${name}`} aria-expanded={expanded.includes(id)} onClick={() => toggleExpanded(id)}>{expanded.includes(id) ? <ChevronDown /> : <ChevronRight />}</button>;
   const toggleStack = layer => {
@@ -194,7 +203,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
     const protectedRow = ids.some(id => artworkLocked(content, id, cells));
     const chosen = ids.every(id => selected.includes(id)), invisible = visibilityIds.every(id => view.editorHiddenIds.includes(id));
     const closed = ids.some(id => view.getPresentation()?.[byId.get(id)?.key]?.find(item => item.id === id)?.open === false);
-    const deleting = pending?.rowId === rowKey;
+    const deleting = !pending?.floating && pending?.rowId === rowKey;
     const acceptsDrop = () => {
       const moving = drag.current?.ids;
       if (!moving?.length) return false;
@@ -235,9 +244,9 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
           else if (edge && moving?.store === store) run({ type: 'order', direction: 'drop', ids: moving.ids, targetId: id, edge }, moving.generation);
           endDrag();
         }}>
-        {deleting ? <><span className="space-layer-confirm">Delete {pending.ids.length === 1 ? name : `${pending.ids.length} layers`}?</span>
+        {deleting ? <><span className="space-layer-confirm">Delete {pendingName(pending.ids)}?</span>
           <button type="button" aria-label="Cancel layer deletion" onClick={cancel}><X /></button>
-          <button type="button" aria-label="Confirm layer deletion" onClick={confirmDelete}><Check /></button></>
+          <button type="button" aria-label="Confirm layer deletion" onClick={() => confirmDelete()}><Check /></button></>
           : <>
             {children ? disclosure(id, name) : <span className="space-layer-indent" />}
             <button type="button" className="space-layer-name" aria-label={`Select ${name}`} aria-description={description} title={description ? `${name} · ${description}` : name} aria-pressed={chosen} onClick={event => select(ids, event.shiftKey || event.ctrlKey || event.metaKey, parent || blockOwners.get(id), owningCell)}
@@ -318,12 +327,14 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
         {partBlock && selected.length === 1 && <button type="button" title="Keep this layer on the canvas" onClick={() => { if (run({ type: 'leave', id: selected[0] })) view.leaveBlock(false); }}>Move out of group</button>}
         {grouping && <form onSubmit={event => { event.preventDefault(); if (run({ type: 'group', ids: selected, id: `composition:${crypto.randomUUID()}`, name: groupName.trim() })) setGrouping(false); }}><label>Group name<input autoFocus value={groupName} maxLength={48} onChange={event => setGroupName(event.target.value)} /></label><button type="submit">Create group</button><button type="button" onClick={() => setGrouping(false)}>Cancel</button></form>}
         {error && <p role="alert">{error}</p>}
+        {floatingConfirm}
       </div>
   );
 }
 
 // Rendered on the page itself: the closed Layers panel hides its own content.
-function FloatingDeleteConfirm({ name, onCancel, onConfirm }) {
+// With a work in view in the cell, Enter deletes that work and leaves the cell.
+function FloatingDeleteConfirm({ name, work, onCancel, onConfirm, onConfirmWork }) {
   return createPortal(<div className="space-layer-floating-confirm" role="alertdialog" aria-label={`Delete ${name}`}
     data-space-selection-tools data-workflow-material="tactile" data-workflow-palette="editor"
     onKeyDown={event => {
@@ -332,8 +343,11 @@ function FloatingDeleteConfirm({ name, onCancel, onConfirm }) {
       event.stopPropagation();
       onCancel();
     }}>
-    <span>Delete {name}?</span>
+    <span>{work ? `Delete “${work}”, or the whole cell and everything in it?` : `Delete ${name}?`}</span>
     <button type="button" aria-label="Cancel layer deletion" onClick={onCancel}>Cancel</button>
-    <button type="button" aria-label="Confirm layer deletion" onClick={onConfirm}>Delete</button>
+    {work ? <>
+      <button type="button" onClick={onConfirm}>The whole cell</button>
+      <button type="button" aria-label="Confirm layer deletion" onClick={onConfirmWork}>Only this work</button>
+    </> : <button type="button" aria-label="Confirm layer deletion" onClick={onConfirm}>Delete</button>}
   </div>, document.body);
 }

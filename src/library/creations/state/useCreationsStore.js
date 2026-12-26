@@ -77,7 +77,11 @@ export function createCreationsStore({ liveRepository = luksoCreationsRepository
       if (referencesInFlight.has(key)) return;
       const controller = new AbortController();
       referencesInFlight.set(key, controller);
-      const abort = () => controller.abort();
+      const abort = () => {
+        controller.abort();
+        // A new request for the same works must not count on the cancelled one.
+        if (referencesInFlight.get(key) === controller) referencesInFlight.delete(key);
+      };
       signal?.addEventListener('abort', abort, { once: true });
       const current = () => !controller.signal.aborted && get().profileAddress === profile;
       const ids = new Set(missing.map(reference => reference.stableAssetId));

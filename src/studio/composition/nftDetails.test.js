@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describedWork, detailsSources, setCompositionCellDetails, setCompositionCellStrips, shownWork, stripWorks, workStats, workTraits } from './nftDetails.js';
+import { describedWork, detailsSources, pointedWork, setCompositionCellDetails, setCompositionCellStrips, shownWork, stripWorks, workStats, workTraits } from './nftDetails.js';
 import { setCompositionCellTile } from './compositionBento.js';
 
 const asset = name => ({ stableAssetId: name, name, attributes: [] });
@@ -72,4 +72,17 @@ test('Burnt Pix figures read as stats, apart from the other traits', () => {
     { name: 'Gas used', value: '5.07B' }, { name: 'Tips paid', value: '107.27 µLYX' }]);
   assert.deepEqual(workTraits(burnt), [{ name: 'Eyes', value: 'Violet' }]);
   assert.deepEqual(workStats({ attributes: [{ key: 'Eyes', value: 'Violet' }] }), []);
+});
+
+test('a click on a cell points at one work, or at none when it could be several', () => {
+  const image = id => ({ id, artwork: { asset: { name: id } } });
+  const page = { imageModules: ['image:a', 'image:b', 'image:c'].map(image) };
+  const pointed = (cell, positions = {}, picks = {}) => pointedWork(page, { id: 'shape:x', ...cell }, positions, picks)?.id;
+  const members = ['image:a', 'image:b'];
+  assert.equal(pointed({ members: ['image:a'] }), 'image:a');
+  assert.equal(pointed({ members: [] }), undefined);
+  assert.equal(pointed({ members }), undefined);
+  assert.equal(pointed({ members, slides: [['image:b']] }, { 'shape:x': 1 }), 'image:b');
+  assert.equal(pointed({ members, strips: true }), undefined);
+  assert.equal(pointed({ members, strips: true }, {}, { 'shape:x': 'image:b' }), 'image:b');
 });

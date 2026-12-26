@@ -4,7 +4,7 @@ import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.
 import CompositionSources from '../gallery/CompositionSources.jsx';
 import NativeComposition from '../gallery/NativeComposition.jsx';
 import { ProfileCardModel } from './ProfileCardContent.jsx';
-import { PageDoors, pageDoors } from './doors.js';
+import { cardLayoutOf, PageDoors, pageDoors } from './doors.js';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
 import { profilePageView } from '../studio/composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
@@ -58,8 +58,8 @@ export default function VisitorLanding({ snapshot, entry: landing, profile = nul
   const door = doors.find(item => item.id === scapeId) || null;
   const entry = door ? snapshot.entries.find(item => item.id === door.id) : landing;
   const leave = useArrival(root, door?.id || null);
-  const pages = useMemo(() => ({ doors, current: door?.id || null,
-    open: onOpenDoor && (id => { leave(); onOpenDoor(id); }) }), [doors, door, onOpenDoor, leave]);
+  const pages = useMemo(() => ({ doors, cardLayout: cardLayoutOf(landing.draft), current: door?.id || null,
+    open: onOpenDoor && (id => { leave(); onOpenDoor(id); }) }), [landing, doors, door, onOpenDoor, leave]);
   const area = entry.draft.canvas?.area;
   const aspect = area?.width > 0 && area?.height > 0 ? area.width / area.height : undefined;
   const { mode } = useInterfaceTheme();
@@ -67,11 +67,11 @@ export default function VisitorLanding({ snapshot, entry: landing, profile = nul
   // A page without a margin takes the full width of a phone.
   const bleed = compositionBentoSettings(entry.draft).padding === 0;
   return <main ref={root} tabIndex={-1} data-bleed={bleed || undefined} data-published-focus-fallback className="visitor-landing" aria-label={entry.name}
-    data-page={snapshot.profileAddress} data-scape={door?.id} data-lead={door?.work.id}
+    data-page={snapshot.profileAddress} data-scape={door?.id} data-lead={door?.work?.id}
     style={aspect && { '--landing-aspect': aspect }}>
     <ProfileCardModel.Provider value={profile}><PageDoors.Provider value={pages}>
       <CompositionSources key={entry.id} snapshot={snapshot} artist={profile?.profile?.displayName}>
-        <NativeComposition composition={page} interactive fit showing={door?.work.id} />
+        <NativeComposition composition={page} interactive fit showing={door?.work?.id} />
       </CompositionSources>
     </PageDoors.Provider></ProfileCardModel.Provider>
   </main>;

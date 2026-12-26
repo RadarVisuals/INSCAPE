@@ -2,6 +2,7 @@ import { cellScape } from '../../publication/domain/compositionLinks.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { editCellSlides, assignSlide, setCellCaption, slideCount, slideOf } from './cellSlides.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
+import { folderRectangles, MAX_FOLDER_WORKS } from './folderWorks.js';
 import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
@@ -109,16 +110,6 @@ export const COMPOSITION_STARTERS = Object.freeze([
     ],
   },
   {
-    id: 'series-page', place: 'scape', label: 'Series page', live: 'Visitors open works',
-    description: 'A series with your profile card beside it, made to be a page of your Profile page. The card is the way back.',
-    ...LANDSCAPE, ...EDGE_TO_EDGE,
-    cells: [
-      [0, 0, 3, 8, 'card', 'Profile card'],
-      [3, 0, 6, 8, 'strips', 'Your series'],
-      [9, 0, 3, 8, 'details', 'Work details'],
-    ],
-  },
-  {
     id: 'poster', place: 'scape', label: 'Poster',
     description: 'Upright, made for a phone: one work, a title and its details.',
     ...PORTRAIT, ...EDGE_TO_EDGE,
@@ -130,7 +121,7 @@ export const COMPOSITION_STARTERS = Object.freeze([
   },
 ]);
 const SLIDES = 3;
-// The Profile page always holds the profile card; a scape only as a page of it.
+// The templates of the Profile page have a place for the profile card.
 export const startersFor = profilePage =>
   COMPOSITION_STARTERS.filter(starter => (starter.place === 'profile') === profilePage);
 const ROLES = new Map(COMPOSITION_STARTERS.flatMap(starter => starter.cells).map(cell => [cell[5], cell[4]]));
@@ -152,10 +143,27 @@ export function starterLayout(starter) {
 export function applyCompositionStarter(value, id) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
+  return moveInto(value, starter, starterLayout(starter));
+}
+
+// Lays a folder out again, as when it was new: the card, a large first work and
+// the others beside it. Everything in the folder moves along.
+export function applyFolderLayout(value) {
+  const { works, links, scapes } = takeContents(value), count = works.length + links.length + scapes.length;
+  if (count > MAX_FOLDER_WORKS) throw new Error(`A folder holds ${MAX_FOLDER_WORKS} works at most. Take some out first.`);
+  const radius = value.cells.find(item => item.tile === 'profile')?.radius || 0, cell = (role, name) => [0, 0, 0, 0, role, name];
+  const cells = [cell('card', 'Profile card'), ...Array.from({ length: Math.max(1, count) }, (_, index) => cell('image', `Cell ${index + 1}`))];
+  return moveInto(value, { place: 'scape', ...SPACED, radius, cells }, { ...LANDSCAPE, radius, rectangles: folderRectangles(count) });
+}
+
+function moveInto(value, starter, layout) {
   const { emptied, works, links, scapes, profileLayout } = takeContents(value);
-  let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
-  const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
-  next = prepareCells(next, starter, profileLayout);
+  const withoutCard = starter.place === 'profile' && value.cells.length > 0 && !value.cells.some(cell => cell.tile === 'profile');
+  let next = placeCompositionLayout(emptied, layout, starter);
+  // A maker who took their card off the page keeps it off: a work can go there.
+  const roleOf = role => (withoutCard && role === 'card' ? 'image' : role);
+  const roles = new Map(next.cells.map((cell, index) => [cell.id, roleOf(starter.cells[index][4])]));
+  next = prepareCells(next, starter, profileLayout, withoutCard);
   const free = new Set(next.cells.map(cell => cell.id));
   next = placeScapes(next, scapes, roles, free);
   next = placeLinks(next, links, roles, free);
@@ -199,13 +207,13 @@ function worksInFront(previous, value) {
 
 // Every cell starts in the plain grid's grey, which shows on light and dark
 // alike. Only deliberate space stays clear.
-function prepareCells(value, starter, profileLayout) {
+function prepareCells(value, starter, profileLayout, withoutCard) {
   const swipeLink = `swipe:${crypto.randomUUID()}`;
   const described = value.cells[starter.cells.findIndex(cell => cell[4] === 'strips' || cell[4] === 'image')]?.id;
   const cells = value.cells.map((cell, index) => {
     const [, , , , role, , turnsTogether] = starter.cells[index];
     return { ...cell, radius: starter.radius,
-      ...(role === 'card' && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
+      ...(role === 'card' && !withoutCard && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
       ...(role === 'strips' && { strips: true }),
       ...(role === 'details' && { details: described }),
       ...(turnsTogether && { swipeLink, slides: Array.from({ length: SLIDES - 1 }, () => []) }) };
@@ -214,7 +222,7 @@ function prepareCells(value, starter, profileLayout) {
   const shapes = value.shapes.map(shape => {
     if (!order.has(shape.id)) return shape;
     const [, , , , role, name] = starter.cells[order.get(shape.id)];
-    return { id: shape.id, name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
+    return { id: shape.id, name: withoutCard && role === 'card' ? 'Work' : name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
   });
   return { ...value, showFrame: false, cells, shapes };
 }
@@ -247,14 +255,15 @@ function takeContents(value) {
 
 function cellWorks(value, cell) {
   const from = compositionModuleWindow(value, cell.id);
-  const pages = Array.from({ length: slideCount(cell) }, (_, page) => page);
-  return pages.map(page => {
-    const members = cell.members.filter(id => slideOf(cell, id) === page);
+  // Each strip is a work of its own.
+  const pages = cell.strips ? cell.members.map(id => [id])
+    : Array.from({ length: slideCount(cell) }, (_, page) => cell.members.filter(id => slideOf(cell, id) === page));
+  return pages.map((members, page) => {
     const inPage = list => (list || []).filter(id => members.includes(id));
     const frames = Object.fromEntries(members.map(id => [id, compositionModuleWindow(value, id)]));
     const anchors = (cell.memberAnchors || []).filter(anchor => anchor.members.every(id => members.includes(id)));
     return { members, frames, from, anchors, fitText: inPage(cell.fitText),
-      lockedMembers: inPage(cell.lockedMembers), caption: cell.captions?.[page] || '' };
+      lockedMembers: inPage(cell.lockedMembers), caption: !cell.strips && cell.captions?.[page] || '' };
   }).filter(work => work.members.length);
 }
 

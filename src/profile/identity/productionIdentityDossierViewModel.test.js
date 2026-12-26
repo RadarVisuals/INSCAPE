@@ -116,6 +116,13 @@ test('omits unresolved facts and the runtime epoch placeholder instead of emitti
   assert.equal(JSON.stringify(model).includes('1970-01-01'), false);
 });
 
+test('a composition document shows its own Inscape picture, wherever its card is drawn', () => {
+  const asset = { stableAssetId: 'asset-1', media: { url: 'https://assets.test/chosen.png' } };
+  const model = createProductionIdentityDossierViewModel({ contractFacts: { address: { value: `0x${'1'.repeat(40)}` } },
+    identityPresentation: { avatar: { mode: 'inscape', asset, shape: 'square' } } });
+  assert.equal(model.profile.avatarUrl, 'https://assets.test/chosen.png');
+});
+
 test('uses active INSCAPE avatar and bio while respecting visibility projections', () => {
   const presentation = createIdentityPresentation();
   presentation.avatar = { mode: 'inscape', stableAssetId: 'asset-1', shape: 'square' };

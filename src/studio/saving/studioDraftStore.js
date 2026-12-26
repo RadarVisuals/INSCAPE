@@ -8,7 +8,7 @@ import { captureProfileDraftWriteAccess } from './profileEditorLease.js';
 import { createStudioDraft, currentStudioDraft } from './domain/studioComposition.js';
 import { createBlankCompositionDraft } from './domain/studioDraft.js';
 import { validCameraPoints } from './domain/cameraPoints.js';
-import { cleanBrand } from '../../profile/identity/domain/profileBrand.js';
+import { withAbout, withAvatar, withBrand, withTags } from '../../profile/identity/domain/identityEdits.js';
 import { loadSpaceLayout } from '../editor/spaceLayoutStorage.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from './readCompositionRecord.js';
@@ -25,11 +25,15 @@ import {
 /** @typedef {import('../../types/studio.js').CompositionScope} CompositionScope */
 /** @typedef {import('../../types/studio.js').RecordState} RecordState */
 /** @typedef {{path: (string | number)[], before: unknown, after: unknown}} HistoryChange */
-/** @typedef {{changes: HistoryChange[], label: string}} HistoryEntry */
+/** `elsewhere`: what the same step changed on another scape. `created`: the scape it made, as it was then.
+ * `renamed`: the scape it gave another name.
+ * @typedef {{changes: HistoryChange[], label: string, elsewhere?: {id: string, changes: HistoryChange[]},
+ * created?: CompositionCollection['compositions'][number], renamed?: {id: string, before: string, after: string}}} HistoryEntry */
 /** @typedef {{undo: HistoryEntry[], redo: HistoryEntry[], acceptedRaw?: string | null}} History */
 /** @typedef {import('./readCompositionRecord.js').LoadedDraft} LoadedDraft */
 /** @typedef {{id: string, name: string, draft: import('../../types/studio.js').WorkflowDraft, introduction: string,
  * thumbnailCrop: import('../../types/studio.js').ThumbnailCrop | null}} RecoveredScape */
+/** @typedef {Pick<WorkflowDraft, 'identityPresentation' | 'companions'>} SharedProfile */
 /** @typedef {{activation: number, snapshot: WorkflowDraft | null, generation: number, profile: string, id: import('../../types/studio.js').CompositionId, api?: CompositionScope}} ScopedSession */
 
 export const STUDIO_DRAFT_STORAGE_VERSION = 2;
@@ -92,6 +96,9 @@ function reuseUnchanged(previous, next) {
   return unchanged ? /** @type {T} */ (previous) : next;
 }
 
+const TYPING_PAUSE = 1000;
+const TYPING_LONGEST = 10_000;
+
 /**
  * @param {{profileAddress?: import('../../types/studio.js').ProfileAddress,
  * storage?: import('../../types/studio.js').DraftStorage, requireEditor?: boolean, startEmpty?: boolean}} [options]
@@ -126,6 +133,18 @@ export function createStudioDraftStore({
     return size + /** @type {number} */ (historySizes.get(entry));
   }, 0);
   /** @type {{before: WorkflowDraft, entry: HistoryEntry | null} | null} */ let historyGroup = null;
+  // Typing saves every letter. Letters in a row are one step until the maker
+  // pauses, or has typed so long that Undo would take back a whole paragraph.
+  /** @typedef {{before: WorkflowDraft, entry: HistoryEntry | null, id: string, after: WorkflowDraft, started: number, last: number}} TypingGroup */
+  /** @type {TypingGroup | null} */ let typingGroup = null;
+  /** @param {string} id @param {WorkflowDraft} before @returns {TypingGroup} */
+  const groupTyping = (id, before) => {
+    const now = Date.now(), group = typingGroup;
+    // Any other change in between, Undo included, leaves another draft here.
+    const goesOn = group?.id === id && group.after === currentDraft && (!group.entry || history().undo.at(-1) === group.entry)
+      && now - group.last < TYPING_PAUSE && now - group.started < TYPING_LONGEST;
+    return goesOn ? { ...group, last: now } : { id, before, entry: null, after: before, started: now, last: now };
+  };
   const compositionId = () => isCompositionCollection(currentRecord) ? /** @type {CompositionCollection} */ (currentRecord).activeId : FIRST_COMPOSITION_ID;
   const historyKey = (id = compositionId()) => `${activeProfileAddress}/${id}`;
   const clearProfileHistory = () => {
@@ -286,49 +305,40 @@ export function createStudioDraftStore({
       changed.remember(label);
       return true;
     },
-    // The maker's profile details (name, role, marks, other names and places)
-    // belong to the profile, shared by every scape like the rest of its identity.
-    updateProfileBrand(input) {
-      const brand = cleanBrand(input);
+    // Changes another scape from the open one, which can change along in the same
+    // save. It is a step of the open scape: Undo there takes both back.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change
+     * @param {string} label @param {(draft: WorkflowDraft) => WorkflowDraft} [changeOpen] */
+    updateSpaceFromOpen(id, change, label, changeOpen = draft => draft) {
+      const other = changedScape(withCurrentLayout(), id, change);
+      const open = changedScape(other.collection, compositionId(), changeOpen);
+      if (!persistCollection(open.collection, { checkEdits: true })) return false;
+      open.remember(label, { elsewhere: { id, changes: other.changes() } });
+      return true;
+    },
+    // Gives another scape a new name, as a step of the open one.
+    /** @param {import('../../types/studio.js').CompositionId} id @param {string} name @param {string} label */
+    renameSpaceFromOpen(id, name, label) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(), before = storedScape(id).name;
+      const open = changedScape(renamedIn(collection, id, name), compositionId(), draft => draft);
+      if (!persistCollection(open.collection, { checkEdits: true })) return false;
+      open.remember(label, { renamed: { id, before, after: name } });
+      return true;
+    },
+    // The maker's profile details belong to the profile, shared by every scape
+    // (identityEdits.js). The editor changes them as part of its scape.
+    updateIdentity(change) {
       const collection = withCurrentLayout();
       const id = collection.activeId || collection.compositions[0]?.id;
       if (!id) return false;
       const draft = projectCompositionDraft(collection, id);
       return persistCollection(replaceCompositionDraft(collection, id,
-        { ...draft, identityPresentation: { ...draft.identityPresentation, brand } }), { checkEdits: true });
+        { ...draft, identityPresentation: change(draft.identityPresentation) }), { checkEdits: true });
     },
-    // The maker's own text and tags for Inscape. Left empty, the Universal
-    // Profile's are shown; that profile itself is unchanged.
-    updateProfileWords({ about, tags }) {
-      const customText = String(about ?? '').replace(/\s+/gu, ' ').trim();
-      const additional = [...new Set(tags.map(tag => tag.replace(/\s+/gu, ' ').trim()).filter(Boolean))];
-      if (customText.length > 480) throw new Error('Keep the text to 480 characters.');
-      if (additional.length > 16) throw new Error('Keep it to 16 tags.');
-      if (additional.some(tag => tag.length > 48)) throw new Error('Keep each tag to 48 characters.');
-      const collection = withCurrentLayout();
-      const id = collection.activeId || collection.compositions[0]?.id;
-      if (!id) return false;
-      const draft = projectCompositionDraft(collection, id);
-      return persistCollection(replaceCompositionDraft(collection, id, { ...draft, identityPresentation: {
-        ...draft.identityPresentation,
-        bio: customText ? { mode: 'inscape', customText } : { mode: 'official', customText: '' },
-        tags: { includeOfficial: !additional.length, additional },
-      } }), { checkEdits: true });
-    },
-    // The profile picture visitors see in Inscape: a Library image, or null for
-    // the Universal Profile's own picture. The Universal Profile is unchanged.
-    updateProfileAvatar(choice) {
-      const collection = withCurrentLayout();
-      const id = collection.activeId || collection.compositions[0]?.id;
-      if (!id) return false;
-      const draft = projectCompositionDraft(collection, id);
-      const { shape } = draft.identityPresentation.avatar;
-      const avatar = choice
-        ? { mode: 'inscape', stableAssetId: choice.stableAssetId, shape, selectedMedia: choice.media }
-        : { mode: 'official', stableAssetId: null, shape };
-      return persistCollection(replaceCompositionDraft(collection, id,
-        { ...draft, identityPresentation: { ...draft.identityPresentation, avatar } }), { checkEdits: true });
-    },
+    updateProfileBrand: input => api.updateIdentity(identity => withBrand(identity, input)),
+    updateProfileWords: ({ about, tags }) => api.updateIdentity(identity => withTags(withAbout(identity, about), tags)),
+    updateProfileAvatar: choice => api.updateIdentity(identity => withAvatar(identity, choice)),
     /** @param {import('../../types/studio.js').CompositionId[]} ids */
     reorderSpaces(ids) {
       const collection = withCurrentLayout();
@@ -344,24 +354,34 @@ export function createStudioDraftStore({
         ? assertValidCompositionCollection(replaceCompositionDraft(currentRecord, compositionId(), draft))
         : detached(draft);
     },
-    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, size?: { width: number, height: number }, generateId?: () => string}} [options] */
-    // `placeOn` puts the new scape on another one in the same save: { id, label,
-    // change(draft, newId) }.
-    createComposition(name, { canvas: canvas, start, size, placeOn, generateId = () => globalThis.crypto.randomUUID() } = {}) {
+    /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout, start?: string, published?: SharedProfile, size?: { width: number, height: number }, generateId?: () => string}} [options] */
+    createComposition(name, { canvas: canvas, start, published, size, generateId = () => globalThis.crypto.randomUUID() } = {}) {
       assertCompositionName(name);
-      const collection = withCurrentLayout(canvas);
+      const collection = withPublishedProfile(withCurrentLayout(canvas), published);
       const fresh = createStudioDraft(activeProfileAddress, start, size);
       /** @type {import('../../types/studio.js').CompositionId} */
       const id = `composition:${generateId()}`;
-      const next = appendComposition(collection, id, name, fresh);
-      const placed = placeOn && changedScape(next, placeOn.id, draft => placeOn.change(draft, id));
-      if (!persistCollection(placed ? placed.collection : next, { changeContext: true })) return false;
-      placed?.remember(placeOn.label);
+      return persistCollection(appendComposition(collection, id, name, fresh), { changeContext: true }) ? id : false;
+    },
+    // Makes a scape while the open one stays open, and puts it there in the same
+    // save. Undo takes it off again, and the new scape with it as long as nothing
+    // was changed on it.
+    /** @param {string} name @param {{fill: (draft: WorkflowDraft) => WorkflowDraft, place: (draft: WorkflowDraft, id: import('../../types/studio.js').CompositionId) => WorkflowDraft, label: string}} options */
+    createPlacedScape(name, { fill, place, label }) {
+      assertCompositionName(name);
+      const collection = withCurrentLayout(), open = compositionId();
+      /** @type {import('../../types/studio.js').CompositionId} */
+      const id = `composition:${globalThis.crypto.randomUUID()}`;
+      const added = appendComposition(collection, id, name, fill(createStudioDraft(activeProfileAddress)));
+      const placed = changedScape({ ...added, activeId: open }, open, draft => place(draft, id));
+      if (!persistCollection(placed.collection, { checkEdits: true })) return false;
+      placed.remember(label, { created: storedScape(id) });
       return id;
     },
     // The Profile page starts as a bento whose largest cell shows the profile text.
-    createLanding({ canvas } = {}) {
-      const collection = withCurrentLayout(canvas);
+    /** @param {{canvas?: import('../../types/studio.js').CanvasLayout, published?: SharedProfile}} [options] */
+    createLanding({ canvas, published } = {}) {
+      const collection = withPublishedProfile(withCurrentLayout(canvas), published);
       if (collection.compositions.some(item => item.id === LANDING_ID)) return LANDING_ID;
       const fresh = createStudioDraft(activeProfileAddress, 'grid');
       const area = cell => { const frame = compositionModuleWindow(fresh, cell.id); return frame.width * frame.height; };
@@ -376,10 +396,7 @@ export function createStudioDraftStore({
       if (!id) return false;
       if (id === compositionId()) return true;
       let collection = withCurrentLayout(canvas);
-      // Without saved Studio work this device has no profile details or Keeper
-      // of its own: the recovered publication supplies them.
-      if (recovered.length && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT)
-        collection = adoptSharedProfile(collection, recovered[0].draft);
+      collection = withPublishedProfile(collection, recovered[0]?.draft);
       if (recovered.some(item => item.draft.profileAddress !== activeProfileAddress)) return reject('invalid');
       collection = withRecovered(collection, recovered);
       if (!collection.compositions.some(item => item.id === id)) return false;
@@ -591,6 +608,13 @@ export function createStudioDraftStore({
     return isCompositionCollection(currentRecord)
       ? replaceCompositionDraft(currentRecord, compositionId(), validated) : /** @type {CompositionCollection} */ (createCompositionCollection(validated));
   }
+  // Without saved Studio work this device has no profile details or Keeper of
+  // its own: the publication supplies them.
+  /** @param {CompositionCollection} collection @param {SharedProfile} [published] @returns {CompositionCollection} */
+  function withPublishedProfile(collection, published) {
+    return published && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT
+      ? adoptSharedProfile(collection, published) : collection;
+  }
   /** @param {CompositionCollection} collection @param {RecoveredScape[]} recovered @returns {CompositionCollection} */
   function withRecovered(collection, recovered) {
     return recovered.reduce((next, { id, name, draft, introduction, thumbnailCrop }) =>
@@ -604,24 +628,45 @@ export function createStudioDraftStore({
     }
     return false;
   }
-  /** @param {unknown} candidate @param {{changeContext?: boolean, checkEdits?: boolean, restore?: boolean}} [options] */
-  // The collection with one scape changed as its own editor would, and what
+    // The collection with one scape changed as its own editor would, and what
   // records that as an undo step of that scape once it is saved.
   /** @param {CompositionCollection} collection @param {import('../../types/studio.js').CompositionId} id @param {(draft: WorkflowDraft) => WorkflowDraft} change */
   function changedScape(collection, id, change) {
     const before = projectCompositionDraft(collection, id);
     const next = reconcileCompositionCells(before, reconcileArtworkLayers(before, change(before)), { resizeContents: true, moveContents: true });
     if (changesLockedArtwork(before, next)) throw new Error('A work on that scape is locked. Unlock it there first.');
-    return { collection: replaceCompositionDraft(collection, id, next),
-      /** @param {string} label */
-      remember(label) {
+    const changes = () => draftChanges(before, projectCompositionDraft(/** @type {CompositionCollection} */ (currentRecord), id));
+    return { collection: replaceCompositionDraft(collection, id, next), changes,
+      /** @param {string} label @param {Partial<HistoryEntry>} [along] */
+      remember(label, along) {
         const h = history(id);
         h.redo = [];
-        h.undo.push({ label, changes: draftChanges(before, projectCompositionDraft(/** @type {CompositionCollection} */ (currentRecord), id)) });
+        h.undo.push({ label, changes: changes(), ...along });
         trimHistory(h);
+        notify();
       } };
   }
-  function persistCollection(candidate, { changeContext = false, checkEdits = changeContext, restore = false } = {}) {
+  /** @param {string} id */
+  const storedScape = id => /** @type {CompositionCollection} */ (currentRecord).compositions.find(item => item.id === id);
+  /** @param {CompositionCollection} collection @param {string} id @param {string} name @returns {CompositionCollection} */
+  const renamedIn = (collection, id, name) => ({ ...collection, compositions: collection.compositions.map(item => item.id === id ? { ...item, name } : item) });
+  // What a step did beside the open scape, taken back or done again. Null when
+  // that other scape has changed since.
+  /** @param {HistoryEntry} entry @param {'undo' | 'redo'} direction @returns {CompositionCollection | null} */
+  function travelElsewhere({ elsewhere, created, renamed }, direction) {
+    const collection = withCurrentLayout();
+    if (renamed) return renamedIn(collection, renamed.id, direction === 'undo' ? renamed.before : renamed.after);
+    if (elsewhere) {
+      const draft = storedScape(elsewhere.id) && applyDraftChanges(projectCompositionDraft(collection, elsewhere.id), elsewhere.changes, direction);
+      return draft ? replaceCompositionDraft(collection, elsewhere.id, draft) : null;
+    }
+    const made = /** @type {CompositionCollection['compositions'][number]} */ (created), now = storedScape(made.id);
+    if (direction === 'undo') return now && JSON.stringify(now.content) === JSON.stringify(made.content)
+      ? { ...collection, compositions: collection.compositions.filter(item => item.id !== made.id) } : collection;
+    return now ? collection : { ...collection, compositions: [...collection.compositions, made] };
+  }
+  /** @param {unknown} candidate @param {{changeContext?: boolean, checkEdits?: boolean, restore?: boolean, acceptHistory?: (() => void) | null}} [options] */
+  function persistCollection(candidate, { changeContext = false, checkEdits = changeContext, restore = false, acceptHistory = null } = {}) {
     if (!writeAccess()) return reject('editor_unavailable');
     if (checkEdits) {
       if (compositionId() !== null && textRecoveries(api.getCompositionScope(), activeProfileAddress).length) throw new Error(TEXT_RECOVERY_MESSAGE);
@@ -652,11 +697,12 @@ export function createStudioDraftStore({
     recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
     generation++;
     lastCommitFailure = null;
+    acceptHistory?.();
     notify();
     return true;
   }
   /** @param {unknown} candidate @param {import('../../types/studio.js').CommitOptions} [options] @param {ReturnType<typeof load> | null} [recovered] @param {boolean} [restore] @param {(() => void) | null} [acceptHistory] */
-  function commit(candidate, { expectedGeneration, historyLabel, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
+  function commit(candidate, { expectedGeneration, historyLabel, typing, recordHistory = true, historyPresentation, cellReconciliation } = {}, recovered = null, restore = false, acceptHistory = null) {
       if (!writeAccess()) return reject('editor_unavailable');
       if (expectedGeneration !== generation || (!currentDraft && !restore)) return reject('stale');
       let validated;
@@ -710,14 +756,16 @@ export function createStudioDraftStore({
       if (recovered && recovered.raw !== acceptedRaw) { clearProfileHistory(); historyGroup = null; }
       if (changes.length) {
         const h = history(); h.redo = [];
-        if (historyGroup?.entry && h.undo.at(-1) === historyGroup.entry) {
-          if (historyPresentation) historyGroup.before = { ...historyGroup.before, canvas: historyPresentation };
-          historyGroup.entry.changes = draftChanges(historyGroup.before, draft);
-          historySizes.delete(historyGroup.entry);
-          if (!historyGroup.entry.changes.length) { h.undo.pop(); historyGroup.entry = null; }
+        if (!historyGroup && typing) typingGroup = { ...groupTyping(typing, historyBefore), after: draft };
+        const group = historyGroup || (typing ? typingGroup : null);
+        if (group?.entry && h.undo.at(-1) === group.entry) {
+          if (historyPresentation) group.before = { ...group.before, canvas: historyPresentation };
+          group.entry.changes = draftChanges(group.before, draft);
+          historySizes.delete(group.entry);
+          if (!group.entry.changes.length) { h.undo.pop(); group.entry = null; }
         } else {
           const entry = { changes, label: historyLabel || draftChangeLabel(changes) };
-          h.undo.push(entry); if (historyGroup) historyGroup.entry = entry;
+          h.undo.push(entry); if (group) group.entry = entry;
         }
         trimHistory(h);
       }
@@ -741,9 +789,18 @@ export function createStudioDraftStore({
     // Move history only after storage succeeds, before acceptance is announced.
     // A failed write can notify its error without exposing provisional history.
     const other = direction === 'undo' ? 'redo' : 'undo';
-    return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, () => {
-      h[direction].pop(); h[other].push(entry);
-    });
+    // A scape that goes with its step comes back under the name it has now.
+    const made = entry.created && storedScape(entry.created.id);
+    const acceptHistory = () => {
+      h[direction].pop(); h[other].push(made ? { ...entry, created: { ...made, content: /** @type {typeof made} */ (entry.created).content } } : entry);
+    };
+    if (!entry.elsewhere && !entry.created && !entry.renamed) return commit(next, { expectedGeneration: generation, recordHistory: false }, null, false, acceptHistory);
+    const collection = travelElsewhere(entry, direction);
+    if (collection) return persistCollection(replaceCompositionDraft(collection, compositionId(), next), { acceptHistory });
+    // Steps from before that change no longer fit together.
+    h[direction] = [];
+    notify();
+    return false;
   }
   return Object.freeze(api);
 }

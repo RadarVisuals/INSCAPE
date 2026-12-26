@@ -35,6 +35,14 @@ function restoredIdentity(identity) {
   };
 }
 
+// The published profile details and shared Keeper, for a device without its own.
+export function restoreSharedProfile(document) {
+  return {
+    identityPresentation: restoredIdentity(document.identityPresentation),
+    ...(document.companions ? { companions: restoreKeeperDocks(document.companions) } : {}),
+  };
+}
+
 // Restores one published composition document (see publishedCompositions.js)
 // through the module boundaries, keeping private local work.
 export function reconcileStudioDraftFromProfileDocument(documentInput, currentDraftInput = null) {
