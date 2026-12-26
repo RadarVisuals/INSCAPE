@@ -66,6 +66,20 @@
   .studio-start-text { font-size: 15px; }
   .studio-start-drawing { width: 108px; height: 108px; }
 }
+/* With room to spare the page stands a little above the middle, not under the tabs. */
+@media (min-width: 701px) and (min-height: 860px) {
+  .studio-overview:has(.studio-start) { padding-bottom: 48px; }
+  .studio-start { display: flex; flex-direction: column; min-height: 100%; }
+  .studio-start::before { flex: 2; content: ''; }
+  .studio-start::after { flex: 3; content: ''; }
+}
+/* On a large screen the drawing stands above the words, a quarter larger. */
+@media (min-width: 1240px) and (min-height: 1160px) {
+  .studio-start h2 { font-size: 32px; }
+  .studio-start button { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; height: 438px; padding: 36px; text-align: center; }
+  .studio-start-picture { grid-row: 1; place-items: start center; }
+  .studio-start-drawing { width: 270px; height: 270px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .studio-start button { transition: none; }
 }
