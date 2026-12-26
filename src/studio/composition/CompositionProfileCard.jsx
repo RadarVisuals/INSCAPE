@@ -162,6 +162,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     {/* One line along the bottom, on both sides of the card: whose mark it
         carries, the maker's other profiles and the way to the back. */}
     {tile === 'profile' && <footer className="profile-card-foot">
+      {edit?.active && <span className="card-unseen-note">Visitors don&#8217;t see the faint part at this size</span>}
       {founder && !compact && showsFounderMark(layout) && <FounderMark title={founder.title} />}
       {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={compact ? undefined : turn} />}
       {shown.length > 0 && !turned && <PersonaAvatars others={shown} />}

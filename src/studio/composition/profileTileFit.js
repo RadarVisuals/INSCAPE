@@ -52,6 +52,43 @@ function showInvites(tile, copy, invites) {
   fitName(tile);
 }
 
+// While the maker types, marks what visitors do not see for want of room: a
+// text or logo that was let go, and the lines cut off the text being typed.
+// Runs while the tile is measured, so as visitors see it.
+function markUnseen(tile, copy) {
+  for (const node of copy.querySelectorAll('[data-unseen], [data-cut]')) {
+    delete node.dataset.unseen;
+    delete node.dataset.cut;
+  }
+  const typing = copy.querySelector('[data-card-active]');
+  if (!typing) return;
+  for (const node of copy.querySelectorAll('[data-card-field]:not([data-card-invite])')) {
+    const hiddenByMaker = tile.hasAttribute(`data-hide-${node.dataset.cardField}`);
+    if (!hiddenByMaker && !node.getClientRects().length) node.dataset.unseen = '';
+  }
+  const lines = typing.querySelector('p') || typing;
+  if (typing.dataset.unseen === undefined && lines.scrollHeight > lines.clientHeight + 1) {
+    typing.dataset.cut = '';
+    typing.style.setProperty('--seen', `${lines.clientHeight}px`);
+  }
+}
+
+// Scrolls the card just far enough to show the line the maker types on.
+function showCaret(copy) {
+  const input = copy.querySelector('[data-card-active] textarea');
+  const text = copy.querySelector('[data-card-active] .card-typing-copy')?.firstChild;
+  if (!input || !text) return;
+  const range = document.createRange();
+  range.setStart(text, Math.max(0, Math.min(input.selectionEnd, text.length) - 1));
+  range.setEnd(text, Math.min(range.startOffset + 1, text.length));
+  const line = range.getBoundingClientRect();
+  const view = copy.getBoundingClientRect();
+  const scale = view.height / copy.offsetHeight;
+  const bottom = view.top + copy.clientHeight * scale;
+  if (line.bottom > bottom) copy.scrollTop += (line.bottom - bottom) / scale;
+  else if (line.top < view.top) copy.scrollTop -= (view.top - line.top) / scale;
+}
+
 // Keeps the tile's data-form and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
@@ -68,13 +105,17 @@ export function useProfileFit(ref, model, settings) {
         fitName(tile);
         return !overflows(copy);
       };
+      const scrolled = copy.scrollTop;
       // Measured as visitors see it, without what only the maker sees.
       const invites = [...copy.querySelectorAll('[data-card-invite]')];
       invites.forEach(invite => { invite.hidden = true; });
       tile.dataset.measuring = '';
       fits(chooseProfileFit(fits));
+      markUnseen(tile, copy);
       delete tile.dataset.measuring;
       if (invites.length) showInvites(tile, copy, invites);
+      copy.scrollTop = scrolled;
+      showCaret(copy);
     };
     fit();
     const resize = new ResizeObserver(fit);
