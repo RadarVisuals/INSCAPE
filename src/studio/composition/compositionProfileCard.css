@@ -188,10 +188,16 @@
   background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: inherit; overflow-wrap: inherit; caret-color: var(--ink);
 }
 .composition-profile-card .card-typing textarea::placeholder { color: inherit; opacity: .45; }
+/* Emptied, a text falls back to the Universal Profile's: visitors see that one. */
+.composition-profile-card .card-typing textarea[data-official]::placeholder { opacity: .72; }
 .composition-profile-card .visitor-copy [data-card-active] { text-wrap: wrap; outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: 6px; border-radius: 1px; }
 .composition-profile-card .visitor-copy [data-card-active], .composition-profile-card .visitor-copy [data-card-active] :is(p, li) { position: relative; }
 .composition-profile-card:not([data-measuring]) .visitor-copy:has([data-card-active]) { overflow: auto; scrollbar-width: none; }
-.composition-profile-card[data-form='columns']:not([data-measuring]) .visitor-copy:has([data-card-active]) { align-items: safe end; }
+.composition-profile-card[data-form='columns']:not([data-measuring]) .visitor-copy:has([data-card-active]) { grid-template-rows: minmax(0, 1fr); align-items: safe end; overflow: hidden; }
+/* The padding leaves room for the line around the field. */
+.composition-profile-card[data-form='columns']:not([data-measuring]) .visitor-copy > :has([data-card-active]) {
+  max-width: 536px; max-height: calc(100% + 16px); margin: -8px; padding: 8px; overflow: auto; scrollbar-width: none;
+}
 .composition-profile-card:not([data-measuring]) .visitor-words:has([data-card-active]),
 .composition-profile-card:not([data-measuring]) .visitor-copy .visitor-words [data-card-active],
 .composition-profile-card:not([data-measuring]) .visitor-copy .visitor-role[data-card-active],
