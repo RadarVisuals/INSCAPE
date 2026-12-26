@@ -3,9 +3,12 @@ import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
 import { interfaceTheme } from '../app/theme/interfaceTheme.js';
+import { styleSignInModal } from './signInModalStyle.js';
 import { STANDALONE_WALLET_STORAGE_KEY } from './standaloneWalletLoader.js';
 
 export const isEmbeddedApplication = () => typeof window !== 'undefined' && window.parent !== window;
+
+styleSignInModal();
 
 let sharedSessionPromise = null;
 let sharedConsumers = 0;
