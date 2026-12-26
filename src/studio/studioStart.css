@@ -48,8 +48,6 @@
 }
 .studio-start-drawing * { vector-effect: non-scaling-stroke; }
 .studio-start-drawing [data-chosen] { fill: currentColor; }
-.studio-start-drawing [data-free] { stroke-dasharray: 3 4; opacity: .5; }
-.studio-start-drawing text { fill: currentColor; stroke: none; font-size: 15px; text-anchor: middle; }
 .studio-start-shown { fill: #fff; stroke: none; }
 .studio-start-hidden { fill: #000; stroke: none; }
 
@@ -60,7 +58,6 @@
   .studio-start button { grid-template-columns: minmax(0, 130px) minmax(0, 1fr); column-gap: 16px; height: 170px; padding: 14px; }
   .studio-start-name { font-size: 21px; }
   .studio-start-text { font-size: 15px; }
-  .studio-start-drawing :is(text, [data-free]) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-start button { transition: none; }

@@ -1,7 +1,8 @@
 // The drawings on the Start cards: outlines in the interface's own colour, all
 // with the same line. What lies in front hides what is behind it.
-function Drawing({ viewBox = '0 0 250 250', children }) {
-  return <svg className="studio-start-drawing" viewBox={viewBox}>{children}</svg>;
+// They all fill the same square, 18 from each edge.
+function Drawing({ children }) {
+  return <svg className="studio-start-drawing" viewBox="0 0 250 250">{children}</svg>;
 }
 
 function Tiles({ frames, ...props }) {
@@ -51,28 +52,26 @@ export const ScapePicture = () => (
 // A written page and a pen.
 export const ArticlePicture = () => (
   <Drawing>
-    <path d="M34 28h96l28 28v162a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V32a4 4 0 0 1 4-4zM130 28v24a4 4 0 0 0 4 4h24" />
-    <path d="M52 66h36M52 96h84M52 114h84M52 132h84M52 150h56" />
-    <path d="M187 110V62c0-20 6-34 12-34s12 14 12 34v48zM211 54c7 0 10 5 10 13v34" />
-    <path d="M189 110l3 78h14l3-78M192 188l-3 12 10 24 10-24-3-12M199 224v-14" />
+    <g transform="translate(-7.9 -12.9) scale(1.103)">
+      <path d="M34 28h96l28 28v162a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4V32a4 4 0 0 1 4-4zM130 28v24a4 4 0 0 0 4 4h24" />
+      <path d="M52 66h36M52 96h84M52 114h84M52 132h84M52 150h56" />
+      <path d="M187 110V62c0-20 6-34 12-34s12 14 12 34v48zM211 54c7 0 10 5 10 13v34" />
+      <path d="M189 110l3 78h14l3-78M192 188l-3 12 10 24 10-24-3-12M199 224v-14" />
+    </g>
   </Drawing>
 );
 
 // Two inventories. The chosen works are in both: they stay on the profile.
-const places = left => Array.from({ length: 12 }, (_, index) => [left + (index % 3) * 32, 38 + Math.floor(index / 3) * 32, 26, 26]);
-const PROFILE_PLACES = places(8);
-const LIBRARY_PLACES = places(152);
-const CHOSEN = [1, 5, 6];
+const ROWS = [28, 79, 130, 181];
+const PLACES = ROWS.flatMap(y => [28, 68].map(x => [x, y, 30, 41]));
+const CHOSEN = [1, 4];
 export const LibraryPicture = () => (
-  <Drawing viewBox="-18 0 286 176">
-    <text x="53" y="18">Universal Profile</text>
-    <text x="197" y="18">Library</text>
-    <rect x="2" y="32" width="102" height="134" rx="6" />
-    <Tiles frames={PROFILE_PLACES.filter((_, index) => !CHOSEN.includes(index))} />
-    <Tiles frames={CHOSEN.map(index => PROFILE_PLACES[index])} data-chosen />
-    <path d="M111 92h14V80l14 19-14 19v-12h-14z" />
-    <rect x="146" y="32" width="102" height="134" rx="6" />
-    <Tiles frames={LIBRARY_PLACES.slice(0, CHOSEN.length)} data-chosen />
-    <Tiles frames={LIBRARY_PLACES.slice(CHOSEN.length)} data-free />
+  <Drawing>
+    <rect x="18" y="18" width="90" height="214" rx="6" />
+    <Tiles frames={PLACES.filter((_, index) => !CHOSEN.includes(index))} />
+    <Tiles frames={CHOSEN.map(index => PLACES[index])} data-chosen />
+    <path d="M113 118h10v-12l14 19-14 19v-12h-10z" />
+    <rect x="142" y="18" width="90" height="214" rx="6" />
+    <g transform="translate(124)"><Tiles frames={PLACES.slice(0, CHOSEN.length)} data-chosen /></g>
   </Drawing>
 );

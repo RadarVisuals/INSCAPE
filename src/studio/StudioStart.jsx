@@ -5,7 +5,7 @@ const cards = [
   { key: 'profile', name: 'Profile page', text: 'Fill a grid of tiles, each in its own size. Visitors see it first.', Picture: PagePicture },
   { key: 'scapes', name: 'Scapes', text: 'Layer your works, text and colour on one canvas.', Picture: ScapePicture },
   { key: 'writing', name: 'Writing', text: 'Write a story about your work.', Picture: ArticlePicture },
-  { key: 'library', name: 'Library', text: 'Choose which of your works you want to use here.', Picture: LibraryPicture },
+  { key: 'library', name: 'Library', text: 'Pick works from your Universal Profile to use here.', Picture: LibraryPicture },
 ];
 
 // The Start room: what you can do in Studio, one card for each other room.
