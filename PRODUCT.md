@@ -60,7 +60,7 @@ who the maker is; compact, behind a door, where you are: the way back, the name 
 page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
 as the leading work on its own page, or on the card. It never goes deeper than Profile page,
 door, work, and every page has its own link.
-The browser's back button takes one step at a time: it closes an open work first, then goes back a page. In Studio every room is a page.
+The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
