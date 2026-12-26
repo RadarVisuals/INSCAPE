@@ -13,7 +13,7 @@ export default function PublishedWriting({ articles = [], articleId, onOpenArtic
   const canWrite = !useSmallScreen() && onCreate;
   const open = articles.find(item => item.id === articleId);
   const { entry, failed, retry } = useLoadedArticle(open);
-  if (entry) return <div className="writing-room"><ArticleReader key={open.file.hash} entry={entry} onClose={onClose} /></div>;
+  if (entry) return <div className="writing-room"><ArticleReader key={open.file.verification.data} entry={entry} onClose={onClose} /></div>;
   if (open) return <main className="published-work-list published-writing writing-room" data-published-focus-fallback tabIndex={-1}>
     <button type="button" className="writing-back" onClick={onClose}><ArrowLeft size={16} aria-hidden="true" />Writing</button>
     <h1>{open.title}</h1>

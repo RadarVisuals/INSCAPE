@@ -97,7 +97,7 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   const { file: where, ...listing } = file.articles[0];
   assert.deepEqual(listing, { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?',
     opening: [{ text: 'It bends here.' }], createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
-  assert.deepEqual(Object.keys(where), ['hash', 'url'], 'the words stand in a file of their own');
+  assert.deepEqual(Object.keys(where), ['url', 'verification'], 'the words stand in a file of their own');
 });
 
 test('publishing Writing changes the articles and nothing else that is online', () => {

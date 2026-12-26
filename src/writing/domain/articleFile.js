@@ -13,6 +13,8 @@ import { ARTICLE_ID, firstArtwork, INTRODUCTION_MAX_LENGTH, isDate, MAX_ARTICLES
 export const ARTICLE_FILE_TYPE = 'inscape.article';
 export const ARTICLE_FILE_VERSION = 1;
 const FILE_KEYS = ['type', 'version', 'id', 'title', 'introduction', 'font', 'body'];
+// How LSP3 and LSP4 prove a linked file.
+const HASH_METHOD = 'keccak256(utf8)';
 const OPENING_LENGTH = 420;
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
@@ -79,11 +81,17 @@ const validCover = cover => typeof cover === 'string' && cover.length <= PROFILE
 export function articleListing(entry) {
   const { cover, ...summary } = articleSummary(entry);
   const { hash, url } = articleFile(entry);
+  const file = { url, verification: { method: HASH_METHOD, data: hash } };
   // A picture stored whole on the blockchain is too large to list twice.
-  return { ...summary, ...(validCover(cover) && { cover }), file: { hash, url } };
+  return { ...summary, ...(validCover(cover) && { cover }), file };
 }
 
 const string = (value, maximum) => typeof value === 'string' && value.length <= maximum;
+function validFile(file) {
+  return hasExactKeys(file, ['url', 'verification']) && string(file.url, 200) && file.url.startsWith('ipfs://') && isValidCid(file.url.slice(7))
+    && hasExactKeys(file.verification, ['method', 'data']) && file.verification.method === HASH_METHOD
+    && string(file.verification.data, 66) && /^0x[0-9a-f]{64}$/u.test(file.verification.data);
+}
 function validListing(item) {
   return hasAllowedKeys(item, ['id', 'title', 'introduction', 'createdAt', 'updatedAt', 'opening', 'file'], ['cover'])
     && string(item.id, 100) && ARTICLE_ID.test(item.id) && string(item.title, 160) && string(item.introduction, INTRODUCTION_MAX_LENGTH)
@@ -91,8 +99,7 @@ function validListing(item) {
     && Array.isArray(item.opening) && item.opening.length <= OPENING_LENGTH
     && item.opening.every(block => hasAllowedKeys(block, ['text'], ['heading']) && string(block.text, OPENING_LENGTH) && [undefined, true].includes(block.heading))
     && item.opening.reduce((total, block) => total + block.text.length, 0) <= OPENING_LENGTH
-    && hasExactKeys(item.file, ['hash', 'url']) && string(item.file.hash, 66) && /^0x[0-9a-f]{64}$/u.test(item.file.hash)
-    && string(item.file.url, 200) && item.file.url.startsWith('ipfs://') && isValidCid(item.file.url.slice(7));
+    && validFile(item.file);
 }
 export const validArticleListings = items => Array.isArray(items) && items.length <= MAX_ARTICLES
   && items.every(validListing) && new Set(items.map(item => item.id)).size === items.length;
@@ -112,5 +119,5 @@ export function listingOfFile(text, listings = []) {
   const listing = listings.find(item => item.id === file?.id);
   if (!listing) return null;
   const written = articleFile(entryFromFile(file, listing));
-  return written.text === text && written.hash === listing.file.hash && written.url === listing.file.url ? listing : null;
+  return written.text === text && written.hash === listing.file.verification.data && written.url === listing.file.url ? listing : null;
 }

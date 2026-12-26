@@ -39,7 +39,7 @@ test('a listing says what the small page shows and where the file is', () => {
   assert.ok(validArticleListings([listing]));
   assert.ok(!validArticleListings([listing, listing]), 'one article is listed once');
   assert.ok(!validArticleListings([{ ...listing, cover: 'javascript:alert(1)' }]));
-  assert.ok(!validArticleListings([{ ...listing, file: { ...listing.file, hash: '0x12' } }]));
+  assert.ok(!validArticleListings([{ ...listing, file: { ...listing.file, verification: { method: 'keccak256(utf8)', data: '0x12' } } }]));
 });
 
 test('only the exact file belongs to a listing', () => {
@@ -57,7 +57,7 @@ test('a reader gets the article only when its file has the listed hash', async (
   const reply = body => async () => new Response(body, { headers: { 'content-type': 'application/json' } });
   await assert.rejects(loadArticle(listing, { fetchImpl: reply(text.replace('Read me.', 'Changed.')) }));
   const other = articleFile({ ...entry, id: 'article:other' }).text;
-  const wrong = { ...listing, file: { ...listing.file, hash: keccak256(new TextEncoder().encode(other)) } };
+  const wrong = { ...listing, file: { ...listing.file, verification: { ...listing.file.verification, data: keccak256(new TextEncoder().encode(other)) } } };
   await assert.rejects(loadArticle(wrong, { fetchImpl: reply(other) }), /another article/u);
   const loaded = await loadArticle(listing, { fetchImpl: reply(text) });
   assert.equal(articleFile(loaded).text, text);

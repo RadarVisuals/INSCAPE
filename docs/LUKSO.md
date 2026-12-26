@@ -99,7 +99,8 @@ One JSON file per profile, on IPFS, referenced from the profile key
   `canvasGroups`, `cameraPoints`. A bento cell is stored as `cell` in its shape.
 - `articles`: a listing of each published Writing article: `id`, `title`,
   `introduction`, `opening` (its first words), optionally `cover`, its dates,
-  and `file` with the `url` and `hash` (keccak256) of its own file.
+  and `file`: the `url` of its own file and its `verification`, written as in
+  LSP3 and LSP4 (`{ method: "keccak256(utf8)", data }`).
 
 The words of an article are not in this document. Each article is one JSON
 file on IPFS (`inscape.article`, version 1) with `id`, `title`,

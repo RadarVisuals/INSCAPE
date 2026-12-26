@@ -5,7 +5,7 @@ import { articleIsEmpty } from './writingCollection.js';
 export function articleState(entry, published) {
   const online = published.find(item => item.id === entry.id);
   if (!online) return 'local';
-  return online.file.hash === articleFile(entry).hash ? 'online' : 'changed';
+  return online.file.verification.data === articleFile(entry).hash ? 'online' : 'changed';
 }
 
 export function articlesWith(published, entry) {
