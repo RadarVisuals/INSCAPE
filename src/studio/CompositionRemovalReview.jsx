@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import useBackButton from '../ui/useBackButton.js';
 import useHeldDialog from '../ui/useHeldDialog.js';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
 import StudioWindow from './StudioWindow.jsx';
@@ -25,6 +26,8 @@ export default function CompositionRemovalReview({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const title = request.kind === 'gallery' ? 'Remove from Gallery' : 'Delete drafts';
+  // The other part of the removal, taking work offline, closes itself.
+  useBackButton(publicDone, () => (saving.current ? false : onClose()));
   const current = () => dialog.current?.open && store.getProfileAddress() === request.profileAddress;
   const finishLocal = async () => {
     if (saving.current || !current()) return;
