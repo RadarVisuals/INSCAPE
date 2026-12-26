@@ -9,6 +9,7 @@ import { publishedPresentationSnapshot, studioPresentationSnapshot } from '../ga
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
+import useBackButton from '../ui/useBackButton.js';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRoom from './StudioRoom.jsx';
@@ -32,6 +33,7 @@ const CompositionPreview = lazy(() => import('../gallery/CompositionPreview.jsx'
 const StudioVisitorPreview = lazy(() => import('./StudioVisitorPreview.jsx'));
 
 function Dialog({ onClose, children }) {
+  useBackButton(true, onClose);
   return (
     <div
       className="studio-dialog"

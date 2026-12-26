@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
+import useBackButton from '../../ui/useBackButton.js';
 import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
@@ -405,8 +406,11 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
   const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication first.'
     : supportIssue ? message : publication.error || (draftState.error ? null : progressMessage);
   const close = () => {
-    if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
+    if (busy || publishing.current || uploadControllerRef.current) return false;
+    onClose?.();
+    return true;
   };
+  useBackButton(true, close);
   return <StudioWindow title={removalTitle || 'Publish'} onClose={close}
     closeLabel={removalTitle ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
     panelRef={panel} tabIndex={-1}
