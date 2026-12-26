@@ -177,6 +177,10 @@
 /* A founder's moving background reaches the card's spare pixel all round. */
 .composition-bento-profile-card .composition-profile-card:has(> .founder-veil) { overflow: visible; }
 .composition-bento-profile-card .founder-veil { inset: -6px; }
+/* While the maker types on the card, it takes the pointer from the cell over it. */
+.composition-bento-profile-card[data-card-typing] { pointer-events: auto; cursor: text; }
+.composition-bento-cell[data-card-typing] { pointer-events: none; }
+.composition-bento-cell[data-card-typing] > .composition-bento-card-turn { pointer-events: auto; }
 /* The card's turn button over a profile card, like the one on the page. */
 .composition-bento-card-turn {
   position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;

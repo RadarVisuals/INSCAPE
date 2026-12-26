@@ -25,10 +25,10 @@ export function ProfileCardPortrait({ identity, model }) {
 const brandCandidates = media => [{ kind: 'URL', url: media.url, width: media.width, height: media.height }];
 
 // A logo, wordmark or other picture the maker chose, sized to where it shows.
-export function BrandImage({ media, alt = '', className }) {
+export function BrandImage({ media, alt = '', className, field }) {
   const inset = useTransparentInset(media.url);
   const style = inset ? { '--brand-trim': `inset(${inset})` } : undefined;
-  return <span className={className} style={style}>
+  return <span className={className} style={style} data-card-field={field}>
     <ProfileAvatar candidates={brandCandidates(media)} url={media.url} alt={alt} />
   </span>;
 }
@@ -95,7 +95,7 @@ export function ProfileCardBack({ back, links }) {
   const empty = !names && !back.contacts.length && !back.elsewhere.length;
   return <section className="visitor-card-back" aria-label="Also known as and links">
     {empty && <p className="visitor-card-back-empty">Your links and other places show here.
-      Add them in Studio, Profile page.</p>}
+      Add them under Back, beside your card.</p>}
     {names > 0 && <div><h3>Also known as</h3><ul>
       {back.personas.map(persona => <PersonaRow key={persona.address} {...persona} links={links} />)}
       {back.aliases.map((alias, index) => <AliasRow key={index} alias={alias} personas={back.personas}>
@@ -115,11 +115,18 @@ export function profileCardName(model) {
   return model?.brand?.displayName || model?.officialProfile?.name || '';
 }
 
+// One text of the card, or nothing without it. In the editor `edit` brings the
+// field in which the maker types it, on its place (CardField.jsx).
+function CardText({ edit, field, as: Tag, inner, text, children = text, ...props }) {
+  if (edit) return <edit.Field {...{ edit, field, inner, text }} as={Tag} {...props}>{children}</edit.Field>;
+  return text ? <Tag {...props}>{children}</Tag> : null;
+}
+
 // Portrait, name, role, statement, tags, facts and links: the one profile card.
 // With `flip`, the card's back holds the maker's links and other names.
 // `founder` false leaves a founder's mark off.
 export default function ProfileCardContent({ model, identity, Heading = 'h1', headingId, links = true, portrait = true,
-  flip = false, founder = true }) {
+  flip = false, founder = true, edit }) {
   const { authoredProfile, profile } = model;
   const brand = model.brand;
   const name = profileCardName(model);
@@ -132,16 +139,24 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
     <section className="visitor-copy">
       <header>
         <div className="visitor-name">
-          {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" />}
-          <Heading id={headingId}>{brand?.wordmark ? <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" /> : name}</Heading>
+          {brand?.logo && <BrandImage media={brand.logo} className="visitor-logo" field={edit && 'logo'} />}
+          {brand?.wordmark
+            ? <Heading id={headingId}>
+              <BrandImage media={brand.wordmark} alt={name} className="visitor-wordmark" field={edit && 'wordmark'} />
+            </Heading>
+            : <CardText edit={edit} field="name" as={Heading} id={headingId} text={name} />}
         </div>
-        {role && <p className="visitor-role">{role}</p>}
+        <CardText edit={edit} field="role" as="p" className="visitor-role" text={role} />
       </header>
       <div className="visitor-words">
-        {brand?.title && <p className="visitor-title">{brand.title}</p>}
-        {paragraphs.length > 0 && <div className="visitor-statement">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>}
-        {profile.tags.length > 0 && <ul className="visitor-tags" aria-label="Disciplines">
-          {profile.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>}
+        <CardText edit={edit} field="title" as="p" className="visitor-title" text={brand?.title} />
+        <CardText edit={edit} field="about" as="div" inner="p" className="visitor-statement" text={paragraphs.join(' ')}>
+          {paragraphs.map((p, i) => <p key={i}>{p}</p>)}
+        </CardText>
+        <CardText edit={edit} field="tags" as="ul" inner="li" className="visitor-tags" aria-label="Disciplines"
+          text={profile.tags.join(', ')}>
+          {profile.tags.map(tag => <li key={tag}>{tag}</li>)}
+        </CardText>
         {model.card?.fields?.length > 0 && <dl className="visitor-profile-facts">{model.card.fields.map(field =>
           <div key={field.id}><dt>{field.label}</dt><dd>{field.type === 'list' ? field.value.join(' · ') : field.value}</dd></div>)}
         </dl>}

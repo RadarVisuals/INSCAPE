@@ -109,8 +109,9 @@ function CardGround({ model, identity, layout, founder, plain, ink }) {
 // the draft's identity settings.
 // In the editor `showBack` says which side the maker asked to see; the card
 // turns over to it. On a published page the card turns by its own button.
+// `edit` makes the texts of a selected card ones to type in (CardField.jsx).
 export default function CompositionProfileCard({ address, identityPresentation, font = null, ink: cellInk = LIGHT_INK,
-  interactive = true, tile = 'profile', layout, picture, overPicture = false, showBack }) {
+  interactive = true, tile = 'profile', layout, picture, overPicture = false, showBack, edit }) {
   const provided = useContext(ProfileCardModel);
   const identity = useProfileIdentity(address);
   const built = useMemo(() => createProductionIdentityDossierViewModel({
@@ -135,7 +136,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   useEffect(() => {
     if (editing && back && Boolean(showBack) !== turned) turn();
   });
-  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned}`);
+  useProfileFit(tileRef, model, `${tile} ${font} ${JSON.stringify(layout)} ${turned} ${edit ? edit.active : false}`);
   if (!model) return null;
   const family = ARTICLE_FONTS.find(item => item.id === font)?.family;
   const founder = tile === 'profile' && (model.designation || inscapeDesignation(model.address));
@@ -149,7 +150,7 @@ export default function CompositionProfileCard({ address, identityPresentation, 
   const card = compact ? <CompactProfileCard name={profileCardName(model)} doors={pages.doors} current={pages.current} onOpen={openDoor} />
     : turned && back ? <ProfileCardBack back={back} links={interactive} />
     : <ProfileCardContent model={model} identity={identity} Heading="h2"
-      links={interactive} portrait={false} flip={Boolean(back)} founder={false} />;
+      links={interactive} portrait={false} flip={Boolean(back)} founder={false} edit={edit} />;
   return <div ref={tileRef} className="composition-profile-card" data-tile={tile} data-shape={tile === 'picture' ? crop.shape : undefined}
     data-over-picture={overPicture || undefined} data-compact={compact || undefined}
     style={{ ...style, ...pictureStyle, '--card-others': `${Math.min(others.length, 3) * 30}px` }} {...profileTileData(layout)}>

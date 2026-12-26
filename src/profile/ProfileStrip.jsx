@@ -11,6 +11,9 @@ import { VisitorPortrait } from './VisitorProfile.jsx';
 import StudioOnComputer from '../studio/StudioOnComputer.jsx';
 import { profileCardName } from './ProfileCardContent.jsx';
 import { inscapeAvatarUrl } from './profilePicture.js';
+import { useLinkedPersonas } from './linkedProfiles/LinkedProfiles.jsx';
+import { usePersona } from './linkedProfiles/usePersona.js';
+import ProfileAvatar from './ProfileAvatar.jsx';
 import './profileStrip.css';
 
 function viewTitle(view, name) {
@@ -18,6 +21,13 @@ function viewTitle(view, name) {
   if (view === 'address') return 'UP address';
   if (view === 'studio') return 'Studio';
   return 'Tip ' + name;
+}
+
+function OtherProfile({ address, onVisit }) {
+  const { name, avatarUrl, avatarCandidates } = usePersona(address);
+  return <button type="button" onClick={() => onVisit(address)}>
+    <span className="strip-other-picture"><ProfileAvatar candidates={avatarCandidates} url={avatarUrl} alt=""
+      fallback={<UserRound size={13} aria-hidden="true" />} /></span>{name}</button>;
 }
 
 // With `onlyMenu`, the header has no Inscape menu, so this one holds every tool.
@@ -41,6 +51,8 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   const name = cardName || (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);
+  // Also without a card on the page, the maker's other profiles are in reach.
+  const linked = useLinkedPersonas(accountStrip ? null : address);
   const close = () => drawer.current?.hidePopover();
   const openPanel = panel => {
     close();
@@ -131,6 +143,11 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
               <LogOut size={15} />Disconnect</button>}
           </>}
         </div>
+        {linked && <nav className="strip-actions strip-others" aria-label="This maker's other profiles">
+          <small>Also {name}</small>
+          {linked.personas.slice(1).map(other => <OtherProfile key={other} address={other}
+            onVisit={next => { close(); linked.visit(next); }} />)}
+        </nav>}
         {links?.length > 0 && <details className="strip-links"><summary>Links</summary><nav aria-label="Official profile links">{links.map(link =>
           <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={12} /></a>)}</nav></details>}
       </> : <>

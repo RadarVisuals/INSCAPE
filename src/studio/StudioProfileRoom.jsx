@@ -2,8 +2,9 @@ import { ScapeCard } from './StudioScapes.jsx';
 import StudioProfileDetails from './StudioProfileDetails.jsx';
 import StudioLinkedProfiles from './StudioLinkedProfiles.jsx';
 
-// The Profile room: the Profile page visitors see first, apart from the scapes.
-export default function StudioProfileRoom({ landing, actions, canCreate, details }) {
+// The Profile room on a phone, where the editor does not open: the Profile
+// page visitors see first, and the form for the card on it.
+export default function StudioProfileRoom({ landing, actions, details }) {
   const thumbnail = landing && <ul className="studio-scapes-grid">
     <ScapeCard scape={landing} actions={actions} selecting={false} selected={false} onToggle={() => {}} />
   </ul>;
@@ -28,12 +29,7 @@ export default function StudioProfileRoom({ landing, actions, canCreate, details
         </StudioProfileDetails> : thumbnail
       ) : (
         <div className="studio-scapes-empty">
-          <p>You have no Profile page yet.{actions.createLanding && ' It starts as a grid with your profile tile.'}</p>
-          {actions.createLanding && (
-            <button type="button" className="studio-accent-button" disabled={!canCreate} onClick={actions.createLanding}>
-              Make your Profile page
-            </button>
-          )}
+          <p>You have no Profile page yet. You make one in Studio on a computer.</p>
         </div>
       )}
     </section>

@@ -7,6 +7,7 @@ import { withCtrl, withCtrlShift } from './editorActions.js';
 import CompositionStartTemplate, { isForProfilePage } from '../../ui/CompositionStartTemplate.jsx';
 import { ArrowLeft } from 'lucide-react';
 import { firstStepsSlot } from '../../profile/firstSteps/firstStepsSlot.js';
+import PageMenu from './PageMenu.jsx';
 import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
@@ -19,7 +20,7 @@ import './editorMenuBar.css';
 
 // The bar owns its screen boundary and name form. The document session saves
 // composition changes and guards every transition.
-export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish, onDisconnect,
+export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, documentNavigation, onManageCompositions, onPublish, onUnpublishPage, onDisconnect,
   navigationRef, hostRef, navigation, focusOnMount, onPreview, onOpenPanel, onLibrary, onReturnToWorks, workspaceDestinations, returnLabel = 'Gallery', saveState, publicationState, dirty, history, onHistory, historyBlocked,
   preferences, onPreferencesChange, editorPreferences, artworkLayersOpen, onToggleLayers, creationBarVisible, onCreationBarChange, onSearchCommands, openPanels, commandSource }) {
   const cells = useEditorCells();
@@ -96,7 +97,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
         ? items.map(item => check(item.id, item.name, activeId === item.id, () => documentNavigation.select(item.id)))
         : [command('empty', 'Create your first scape with + New scape.', undefined, { disabled: true })] },
       command('delete', 'Delete this draft…', () => setForm('delete'), { disabled: blocked }),
-      command('settings', 'Scape settings', () => {
+      ...(profilePage && onUnpublishPage ? [command('unpublish', 'Unpublish Profile page…', onUnpublishPage, { disabled: blocked })] : []),
+      command('settings', profilePage ? 'Profile page settings' : 'Scape settings', () => {
         cells?.openSettings();
         docks.change({ type: 'open', tab: 'Inspector' });
       }, { disabled: blocked }),
@@ -142,7 +144,9 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
           onOpen={() => { setForm(null); setError(''); }} />}
         {back.open && <button className="editor-return-link" type="button" aria-label={'Back to ' + back.label}
           disabled={blocked} onClick={() => perform(back.open)}><ArrowLeft size={16} aria-hidden="true" /><span>{back.label}</span></button>}
-        <span className="editor-workspace-context" title={documentName}>{!profilePage && 'Scape · '}<span className="editor-workspace-name">{documentName}</span>{profilePage && ' · Visitors see this first'}</span>
+        {profilePage || cells?.doors
+          ? <PageMenu activeId={activeId} disabled={blocked} onSelect={id => perform(() => documentNavigation.select(id))} />
+          : <span className="editor-workspace-context" title={documentName}>Scape · <span className="editor-workspace-name">{documentName}</span></span>}
       </div>
       <div ref={firstStepsSlot} className="first-steps-slot" />
       <EditorHeaderActions key={activeId}

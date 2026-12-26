@@ -53,6 +53,9 @@
 .strip-actions svg { opacity: .7; }
 .strip-links summary { cursor: pointer; padding: 6px 8px; }
 .strip-links nav { display: grid; }
+.strip-others > small { padding: 6px 8px 2px; color: var(--editor-menu-heading); }
+.strip-other-picture { position: relative; display: grid; place-items: center; width: 18px; height: 18px; overflow: hidden; border-radius: 50%; }
+.strip-other-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .strip-drawer code { font: 12px/1.5 var(--font-technical); overflow-wrap: anywhere; user-select: all; }
 .strip-qr,.strip-drawer form,.strip-drawer label { display: grid; gap: 8px; }
 .strip-qr,.strip-drawer form,.strip-drawer > [role="status"],.strip-drawer > strong,.strip-studio { padding: 6px 8px; }

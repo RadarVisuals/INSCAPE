@@ -37,14 +37,15 @@ Use these words everywhere, in the buttons and in the code:
 
 **Profile** — an artist's first page. The maker builds it in Studio as
 their own Profile page: a scape that starts as a grid with the profile
-tile, a card based on the LSP3 data of the Universal Profile. Until a
+tile, a card based on the LSP3 data of the Universal Profile. The card may be
+left out: the name and picture at the top left then say who the maker is. Until a
 Profile page is published, visitors see that profile card on its own.
 The page has no colour of its own: Inscape's background lies around and between
 its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
 own, equally strong for everyone, lies on all that is Inscape's: that background,
 bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, also when it
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
-A maker with several profiles (personas) can link them in Studio, Profile page:
+A maker with several profiles (personas) can link them in Studio, Profile page, under "Also you":
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. The header names only the profile on show. The
 profile card shows the others as small pictures, three at most;
@@ -69,7 +70,9 @@ line. It picks its own text sizes, in fixed steps by the size of its tile, and l
 phone it is always a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries
-a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
+a small founder mark at its bottom left, each with its own switch. In Studio the maker types on the card itself: a click on a text changes it, a click on a
+picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in
+Inscape, never the Universal Profile.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
 
@@ -112,6 +115,9 @@ drawing that says what the room is for; it never shows the maker's own works. St
 Start until the Profile page is published, and after that on the room of the
 last visit. Whoever starts a new scape from a plain grid is asked whether it is
 for the Profile page or a separate scape, because the two look alike.
+The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
+the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
+selected, it holds what the card shows, its look and its back. The page menu goes to the pages behind the doors.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping

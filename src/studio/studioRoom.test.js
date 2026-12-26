@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  defaultStudioRoom, followStudioRoomHistory, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
-  studioOverviewRoom, subscribeStudioRoom,
+  askedOfStudio, askStudio, defaultStudioRoom, followStudioRoomHistory, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
+  overviewRoomOpeners, shownStudioRoom, studioOverviewRoom, subscribeStudioRoom,
 } from './studioRoom.js';
 
 const memoryStorage = () => {
@@ -96,4 +96,22 @@ test('the room that shows is not another step, and an open window does not come 
   history.pushState({ ...before, inscapeWindow: 1 });
   open('profile');
   assert.deepEqual(history.state, { inscapeIndex: 2, inscapeWindow: 0, inscapeStudioRoom: 'profile' });
+});
+
+test('only a phone has a room for the Profile page; a computer shows Start', () => {
+  assert.equal(shownStudioRoom('profile', true), 'profile');
+  assert.equal(shownStudioRoom('profile', false), 'start');
+  assert.equal(shownStudioRoom('scapes', false), 'scapes');
+});
+
+test('the Profile page chosen elsewhere is asked of Studio once', () => {
+  let opened = 0, heard = 0;
+  const stop = subscribeStudioRoom(() => { heard += 1; });
+  overviewRoomOpeners(() => { opened += 1; }).onProfile();
+  assert.equal(askedOfStudio(), 'edit-page');
+  assert.equal(opened, 1);
+  assert.ok(heard > 0, 'an open overview hears it');
+  askStudio(null);
+  stop();
+  assert.equal(askedOfStudio(), null);
 });

@@ -23,6 +23,10 @@ export const DEFAULT_PROFILE_TILE_LAYOUT = Object.freeze({
   title: true,
 });
 
+// Two more the maker can hide. Left out, they show.
+const HIDEABLE = ['about', 'tags'];
+export const showsText = (layout, field) => layout?.[field] !== false;
+
 // Settings the card no longer has: it places and sizes its own text, and the
 // founder's background its own rim, scale and turbulence. Pages published
 // before that still carry them; they are read and left out of the next save.
@@ -50,8 +54,8 @@ const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 
 export function isValidProfileTileLayout(value) {
-  return hasAllowedKeys(value, KEYS, ['founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES, ...RETIRED])
-    && ['founderCard', 'founderMark'].every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
+  return hasAllowedKeys(value, KEYS, [...HIDEABLE, 'founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES, ...RETIRED])
+    && [...HIDEABLE, 'founderCard', 'founderMark'].every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
     && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
     && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
     && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))
@@ -68,8 +72,8 @@ export function profileTileLayout(cell) {
 
 // The tile's settings as data attributes on the tile.
 export const profileTileData = (layout = DEFAULT_PROFILE_TILE_LAYOUT) => ({
-  'data-hide-role': layout.role ? undefined : '',
-  'data-hide-title': layout.title ? undefined : '',
+  ...Object.fromEntries(['role', 'title', ...HIDEABLE].map(field =>
+    [`data-hide-${field}`, showsText(layout, field) ? undefined : ''])),
 });
 
 // Where the card's turn button sits from the card's right and bottom edge,

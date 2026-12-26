@@ -12,6 +12,7 @@ import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
 import { startersFor } from './compositionStarters.js';
+import PageOwnerSettings from './PageOwnerSettings.jsx';
 import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
 const Control = props => <button className="workflow-tactile-control" type="button" {...props} />;
@@ -123,9 +124,16 @@ export default function ScapeSettings({ composition, run, applyStarter, blocked,
         { outline: '2px solid transparent', outlineOffset: '-2px' }],
       { duration: 1100, easing: 'ease-out' });
   });
+  const [error, setError] = useState('');
+  const save = change => {
+    try { change(); setError(''); } catch (failure) { setError(failure.message); }
+  };
+  const profilePage = isProfilePage(store.getCompositionId());
   return <div ref={element} className="composition-bento-settings scape-settings" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
+    {profilePage && <PageOwnerSettings {...{ store, save }} disabled={blocked} />}
+    {error && <p role="alert">{error}</p>}
     <ScapeLayout {...{ composition, run, blocked, previewSettings, cancelPreview }} />
-    <Templates {...{ composition, blocked, applyStarter }} profilePage={isProfilePage(store.getCompositionId())} />
+    <Templates {...{ composition, blocked, applyStarter, profilePage }} />
   </div>;
 }
 function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview }) {

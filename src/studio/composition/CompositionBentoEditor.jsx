@@ -53,6 +53,8 @@ import { cardTurnPlace, hasFounderVeil } from './profileTileLayout.js';
 import { inscapeDesignation } from '../../profile/identity/ownBranding.js';
 import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
 import NftDetailsCard from './NftDetailsCard.jsx';
+import useCardEditing from './useCardEditing.js';
+import { cardPictureChoice } from './cardPictures.js';
 import { describedWork, stripWorks } from './nftDetails.js';
 import CompositionStrips, { stripAt } from './CompositionStrips.jsx';
 import CellCaption from './CellCaption.jsx';
@@ -159,6 +161,8 @@ function CellHint({ composition, cell, positions, onAdd, doors }) {
   return <span className="composition-bento-page-hint">
     <button type="button" onClick={() => onAdd(cell.id, role)}
       onPointerDown={event => event.stopPropagation()}>{slide}+ {label}</button>
+    {doors && !composition.cells.some(item => item.tile === 'profile') && <button type="button" onClick={() => onAdd(cell.id, 'card')}
+      title="Your name, role and links on a card of its own" onPointerDown={event => event.stopPropagation()}>+ Your card</button>}
     {doors && role === 'image' && !cell.slides && <button type="button" onClick={() => onAdd(cell.id, 'door')}
       title="Shows one work of a scape. Visitors click it and go to that scape." onPointerDown={event => event.stopPropagation()}>+ Add a page</button>}
   </span>;
@@ -284,7 +288,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     sideDock?.reveal('tools:inspector');
     onOpenInspector?.();
   };
-  const stripPress = useRef(null);
+  const cellPress = useRef(null);
   const hasSelection = view.selection.length > 0;
   useEffect(() => { if (hasSelection) setFrameSelected(false); }, [hasSelection]);
   useEffect(() => {
@@ -543,13 +547,27 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     } };
     choices.begin(request);
   });
-  useEffect(() => context.registerContentActions({ addText, addImage: cellId => openImage(cellId) }));
+  const pickCardPicture = kind => perform(() => {
+    flush();
+    choices.begin(cardPictureChoice(kind, { store, choices, onError: setError }));
+  });
   const [linking, setLinking] = useState(null);
   const addToCell = (cellId, role) => {
+    if (role === 'card') return perform(() => { run('cellTile', [cellId, 'profile']); view.setSelection([cellId]); });
     if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, { scapes: role === 'scape' || role === 'door', door: role === 'door' });
     view.setSelection([cellId]);
     return role === 'link' ? setLinking(cellId) : addText(cellId);
   };
+  // A page needs a tile on the Profile page: the first cell with nothing in it.
+  const addPage = () => perform(() => {
+    const free = composition.cells.find(cell => !cell.members.length && !cell.tile && !cell.details && !cell.content
+      && !cell.strips && !cell.slides && !cell.href && !isEmptySpace(composition, cell));
+    if (!free) throw new Error('Make an empty cell first: visitors open a page from a tile of its own.');
+    addToCell(free.id, 'door');
+  });
+  useEffect(() => context.registerContentActions({
+    addText, addImage: cellId => openImage(cellId), addPage, pickCardPicture,
+  }));
   const { canvas: canvas, cells, imageModules, bento } = composition, transforms = view.transforms;
   // Read-only geometry projection. Authored frames stay in the Composition document;
   // Native geometry and previews use the same frames. Empty shape presentation is
@@ -590,6 +608,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const framedModel = useMemo(() => framedEntry && compositionOverviewModel(framedEntry.draft), [framedEntry]);
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
+  const cardEditing = useCardEditing({ context, selected, host: cardLayer, onError: setError,
+    disabled: blocked || previewing || Boolean(dragging || context.doors || context.editingCellId) });
   // One stable source; the Inspector re-renders with the scape and reads the latest settings.
   const scapeProps = useRef(null);
   scapeProps.current = { light: lightScape, composition, run, previewSettings, cancelPreview, blocked,
@@ -642,7 +662,17 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           const inset = { left: left - cover.left, top: top - cover.top };
           const scape = cellScape(composition, cell);
           return <Fragment key={cell.id}>
-            {cell.tile && <div className="composition-bento-profile-card" data-cell-id={cell.id} style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
+            {cell.tile && <div className="composition-bento-profile-card" data-cell-id={cell.id}
+              data-card-typing={selected?.id === cell.id && cardEditing.active || undefined}
+              data-space-selection-tools={selected?.id === cell.id && cardEditing.active ? '' : undefined}
+              style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}
+              onPointerDown={event => {
+                // Only while typing the card takes the pointer itself.
+                event.stopPropagation();
+                if (event.target.matches('textarea')) return;
+                event.preventDefault();
+                if (!cardEditing.openAt(cell.id, event)) cardEditing.close(cardEditing.active);
+              }}>
               {/* Laid out at its size on the page and scaled to the zoom, so zooming
                   never changes what the tile shows. */}
               <div className="composition-bento-profile-scale" style={{ ...inset, width: r.width * cardScale, height: r.height * cardScale,
@@ -652,7 +682,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
                   ink={profileTileInk(shape, bentoGround)} interactive={false}
                   tile={cell.tile} layout={cell.profileLayout} picture={cell.picture}
                   overPicture={cell.members.some(id => id.startsWith('image:'))}
-                  showBack={cell.tile === 'profile' ? cardBacks.has(cell.id) : undefined} /></Suspense>
+                  showBack={cell.tile === 'profile' ? cardBacks.has(cell.id) : undefined}
+                  edit={selected?.id === cell.id ? cardEditing.edit : undefined} /></Suspense>
               </div>
             </div>}
             {scape && <div className="composition-bento-profile-card" style={{ ...cover, borderRadius: (cell.radius || 0) * view.scale * factor }}>
@@ -703,23 +734,27 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
           data-empty-space={isEmptySpace(composition, cell) || undefined}
           data-unfilled={!cell.members.length && !cell.content && !cell.tile && !cell.details || undefined}
           data-swipe-linked={linked || undefined}
+          data-card-typing={active && cardEditing.active || undefined}
           hidden={view.hiddenModuleIds.includes(cell.id)} data-editor-cell-surface={cell.id} style={{ ...project(r), borderRadius: (cell.radius || 0) * view.scale }} tabIndex={0}
           title="Drag onto another cell to swap places, or beside the Grid to make it a whole column or row. Alt+Arrow swaps with the neighbouring cell."
           role="group" aria-label={`${composition.shapes.find(item => item.id === cell.id)?.name || 'Cell'} grid cell`}
           onPointerDown={event => {
             if (event.target !== event.currentTarget) return;
-            stripPress.current = cell.strips ? { id: cell.id, x: event.clientX, y: event.clientY } : null;
+            cellPress.current = { id: cell.id, x: event.clientX, y: event.clientY, again: active };
             start(event, cell.id);
           }}
           onClick={event => {
+            const press = cellPress.current; cellPress.current = null;
+            if (press?.id !== cell.id || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+            // A second click on the card opens the text or picture under it.
+            if (press.again && cell.tile === 'profile') cardEditing.openAt(cell.id, event);
             // A click (not a drag) on a strips cell picks the strip under it.
-            const press = stripPress.current; stripPress.current = null;
-            if (!cell.strips || press?.id !== cell.id || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+            if (!cell.strips) return;
             const id = stripAt(event.clientX, event.clientY);
             if (id) setStripPicks(current => ({ ...current, [cell.id]: id }));
           }}
 
-          onDoubleClick={event => { if (event.target !== event.currentTarget || previewing) return;
+          onDoubleClick={event => { if (event.target !== event.currentTarget || previewing || cardEditing.active) return;
             const group = view.layers.find(layer => layer.children?.includes(cell.id));
             if (group && group.id !== view.editingBlockId) view.selectLayers([cell.id], false, group.id);
             else if (cellScape(composition, cell)) { if (!doorIn(cell)) frameScape(cell); }

@@ -130,7 +130,8 @@ export const COMPOSITION_STARTERS = Object.freeze([
   },
 ]);
 const SLIDES = 3;
-// The Profile page always holds the profile card; a scape only as a page of it.
+// The templates of the Profile page have a place for the profile card, those of
+// a scape only as a page of it.
 export const startersFor = profilePage =>
   COMPOSITION_STARTERS.filter(starter => (starter.place === 'profile') === profilePage);
 const ROLES = new Map(COMPOSITION_STARTERS.flatMap(starter => starter.cells).map(cell => [cell[5], cell[4]]));
@@ -153,9 +154,12 @@ export function applyCompositionStarter(value, id) {
   const starter = COMPOSITION_STARTERS.find(item => item.id === id);
   if (!starter) throw new Error('Choose an available start.');
   const { emptied, works, links, scapes, profileLayout } = takeContents(value);
+  const withoutCard = starter.place === 'profile' && value.cells.length > 0 && !value.cells.some(cell => cell.tile === 'profile');
   let next = placeCompositionLayout(emptied, starterLayout(starter), starter);
-  const roles = new Map(next.cells.map((cell, index) => [cell.id, starter.cells[index][4]]));
-  next = prepareCells(next, starter, profileLayout);
+  // A maker who took their card off the page keeps it off: a work can go there.
+  const roleOf = role => (withoutCard && role === 'card' ? 'image' : role);
+  const roles = new Map(next.cells.map((cell, index) => [cell.id, roleOf(starter.cells[index][4])]));
+  next = prepareCells(next, starter, profileLayout, withoutCard);
   const free = new Set(next.cells.map(cell => cell.id));
   next = placeScapes(next, scapes, roles, free);
   next = placeLinks(next, links, roles, free);
@@ -199,13 +203,13 @@ function worksInFront(previous, value) {
 
 // Every cell starts in the plain grid's grey, which shows on light and dark
 // alike. Only deliberate space stays clear.
-function prepareCells(value, starter, profileLayout) {
+function prepareCells(value, starter, profileLayout, withoutCard) {
   const swipeLink = `swipe:${crypto.randomUUID()}`;
   const described = value.cells[starter.cells.findIndex(cell => cell[4] === 'strips' || cell[4] === 'image')]?.id;
   const cells = value.cells.map((cell, index) => {
     const [, , , , role, , turnsTogether] = starter.cells[index];
     return { ...cell, radius: starter.radius,
-      ...(role === 'card' && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
+      ...(role === 'card' && !withoutCard && { tile: 'profile', ...(profileLayout && { profileLayout }) }),
       ...(role === 'strips' && { strips: true }),
       ...(role === 'details' && { details: described }),
       ...(turnsTogether && { swipeLink, slides: Array.from({ length: SLIDES - 1 }, () => []) }) };
@@ -214,7 +218,7 @@ function prepareCells(value, starter, profileLayout) {
   const shapes = value.shapes.map(shape => {
     if (!order.has(shape.id)) return shape;
     const [, , , , role, name] = starter.cells[order.get(shape.id)];
-    return { id: shape.id, name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
+    return { id: shape.id, name: withoutCard && role === 'card' ? 'Work' : name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
   });
   return { ...value, showFrame: false, cells, shapes };
 }
