@@ -118,8 +118,9 @@ export default function useApplicationNavigation(authority) {
   const returnToWorks = useCallback(address => {
     const normalized = normalizeProfileAddress(address);
     if (!normalized || (current.current.gallery && !current.current.target && current.current.address === normalized)) return;
-    if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
-    else if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' }, { replace: true });
+    // The way back to Studio is a step like any other, so the browser's back opens the editor again.
+    if (current.current.editor && (window.history.state?.inscapeStudioOrigin ?? 'Studio') === 'Studio') navigate({ kind: 'profile', address: normalized, editor: 'studio' });
+    else if (current.current.editor && window.history.state?.inscapeWorksParent === normalized) window.history.back();
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Scapes') navigate({ kind: 'profile', address: normalized, canvas: true }, { replace: true });
     else if (current.current.editor && window.history.state?.inscapeStudioOrigin === 'Profile') navigate({ kind: 'profile', address: normalized }, { replace: true });
     else navigate({ kind: 'profile', address: normalized, gallery: true }, { replace: Boolean(current.current.editor) });
