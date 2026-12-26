@@ -9,7 +9,8 @@ import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { ungroupedAssetIds } from '../../library/browser/ownedCollectionGroups.js';
 import { clearEditorDocumentSelection } from './editorSelection.js';
-import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
+import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices } from './EditorLibraryImages.jsx';
+import { librarySourceLabel } from '../../library/librarySourceLabel.js';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import {
@@ -129,6 +130,8 @@ function useTileBatches(assets) {
 
 function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
   const { shown: assets, more, endRef } = useTileBatches(allAssets);
+  // The second click of a double-click must not place a work the first one picked.
+  const picked = useRef(false);
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
@@ -163,10 +166,14 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
         className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection || workspace.curationRole === 'source'} key={id}
-        onClick={(event) => opensCollection ? onActivate?.(event, asset)
-          : workspace.pick ? workspace.pick(event, asset) : workspace.selectAsset(id, event)}
+        onClick={(event) => {
+          if (event.detail < 2) picked.current = Boolean(workspace.pick);
+          if (opensCollection) onActivate?.(event, asset);
+          else if (workspace.pick) workspace.pick(event, asset);
+          else workspace.selectAsset(id, event);
+        }}
         onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContext?.(event, asset); }}
-        onDoubleClick={(event) => { if (!opensCollection && !workspace.pick) onActivate?.(event, asset); }}
+        onDoubleClick={(event) => { if (!opensCollection && !picked.current) onActivate?.(event, asset); }}
         onPointerDown={(event) => onPointerDown?.(event, asset)}
         onDragStart={(event) => { event.dataTransfer.effectAllowed = 'copy';
           event.dataTransfer.setData('application/x-inscape-asset', id); event.preventDefault(); }}

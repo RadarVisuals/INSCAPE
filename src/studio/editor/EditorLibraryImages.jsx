@@ -1,3 +1,4 @@
+import { librarySourceLabel } from '../../library/librarySourceLabel.js';
 import { Check, Minus } from 'lucide-react';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
 import { useState } from 'react';
@@ -89,14 +90,4 @@ function ImageChoicePreview({ asset, choice, number, onActivate, onPointerDown, 
       {workspace && <small>{librarySourceLabel(asset)}</small>}
       {dimensions && <small>{dimensions.width} × {dimensions.height}</small>}</span>}
   </button>;
-}
-
-export function librarySourceLabel(asset) {
-  const tokenId = asset.assetRecord?.tokenId || asset.tokenId || asset.stableAssetId?.split(':')[2];
-  let token = null;
-  if (/^0x[0-9a-f]+$/iu.test(tokenId || '')) {
-    const decimal = BigInt(tokenId).toString();
-    token = decimal.length <= 10 ? '#' + decimal : tokenId.slice(0, 8) + '…' + tokenId.slice(-4);
-  }
-  return [asset.title || asset.name, token].filter(Boolean).join(' · ');
 }

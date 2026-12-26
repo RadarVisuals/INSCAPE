@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { namedRecords, newCellName } from './cellNames.js';
+
+const cell = (id, content = {}) => ({ id, members: [], ...content });
+const image = (id, title, name = 'Image') => ({ id, name, artwork: { asset: { name: title, tokenId: title && '0x' + '4'.padStart(64, '0') } } });
+
+test('a new cell takes the lowest number that is free', () => {
+  assert.equal(newCellName([]), 'Cell 1');
+  assert.equal(newCellName(['Cell 1', 'Cell 3', 'Title'].map(name => ({ name }))), 'Cell 2');
+});
+
+test('a numbered cell goes by what it shows, and a name of its own stays', () => {
+  const draft = {
+    shapes: ['Cell 1', 'Cell 5', 'Cell 5', 'Cell 7', 'Cell 7', 'Best one'].map((name, index) => ({ id: `shape:${index}`, name })),
+    imageModules: [image('image:a', 'Creep'), image('image:b', null), image('image:c', 'Creep #9', 'My favourite')],
+    texts: [],
+    links: [{ id: 'link:x', source: { compositionId: 'composition:halo' } }],
+    cells: [cell('shape:0'), cell('shape:1', { members: ['image:a'] }), cell('shape:2', { members: ['image:c', 'image:b'] }),
+      cell('shape:3', { tile: 'profile' }), cell('shape:4', { content: 'link:x' }), cell('shape:5', { members: ['image:a'] })],
+  };
+  const names = Object.fromEntries(namedRecords(draft, [{ id: 'composition:halo', name: 'HALO' }]).map(item => [item.id, item.name]));
+  assert.deepEqual(names, { 'image:a': 'Creep · #4', 'image:b': 'Image', 'image:c': 'My favourite', 'shape:0': 'Cell 1', 'shape:1': 'Creep · #4',
+    'shape:2': 'My favourite +1', 'shape:3': 'Your card', 'shape:4': 'HALO', 'shape:5': 'Best one' });
+});

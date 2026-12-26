@@ -5,7 +5,7 @@ import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, ChevronDown, Lock, LockOpen, Eye, EyeOff, Trash2, X, Check, Group, Ungroup, Scan, Layers, Monitor } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
-import { artworkLocked, artworkRecords, layerMembers } from '../saving/domain/artworkLayers.js';
+import { artworkLocked, layerMembers } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { canvasGroupModules, CANVAS_GROUP_STACK_SIZE } from '../saving/domain/canvasGroups.js';
 import { cellLayerOutline, spaceLayerOutline } from './spaceLayerOutline.js';
@@ -14,6 +14,7 @@ import ArtworkOrderControls from '../../ui/ArtworkOrderControls.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 
 import { slideOf } from '../composition/cellSlides.js';
+import { namedRecords } from '../composition/cellNames.js';
 import LayerThumbnail, { CellThumbnail } from './LayerThumbnail.jsx';
 import { SPACE_GRID_STEP } from './spaceGrid.js';
 
@@ -29,7 +30,7 @@ export default function SpaceLayers({ open, hidden, onOpen, historyBlocked, host
   const [grouping, setGrouping] = useState(false), [groupName, setGroupName] = useState('Group');
   const [drop, setDrop] = useState(null);
   const root = useRef(null), drag = useRef(null), returnFocus = useRef(null);
-  const records = artworkRecords(content), byId = new Map(records.map(item => [item.id, item]));
+  const records = namedRecords(content, cellContext?.scapeSnapshot.entries), byId = new Map(records.map(item => [item.id, item]));
   // Arrival retains module tools, not a layer selection or layer commands.
   const selected = view.selectionMode === 'activation' ? []
     : [...new Set(view.selection.map(id => id))].filter(id => byId.has(id));

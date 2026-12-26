@@ -5,7 +5,7 @@ import { Lock, LockOpen, Eye, EyeOff, Image, Type, Link2, CornerDownRight, Grid2
 import { useEditorCells, editorCellStructureActions } from './EditorCellsContext.jsx';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
-import { artworkRecords, layerIds } from '../saving/domain/artworkLayers.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
 import { compositionModuleWindow, compositionModuleSizeReason } from './compositionEditorDocument.js';
 import { compositionCellSizeControl } from './compositionCellSizing.js';
 import EditorCellPositionControls from './EditorCellPositionControls.jsx';
@@ -18,6 +18,7 @@ import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
+import { namedRecords } from './cellNames.js';
 import { canHaveDoor, doorWork } from '../../profile/doors.js';
 import TileShowsChoice from './TileShowsChoice.jsx';
 import MakeDoor from './MakeDoor.jsx';
@@ -30,7 +31,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // Undo/delete can remove the cell before its registered inspector source is
   // replaced. The next source will render the Shape inspector or empty state.
   if (!cell) return null;
-  const frame = compositionModuleWindow(composition, cell.id), records = artworkRecords(view.content);
+  const frame = compositionModuleWindow(composition, cell.id), records = namedRecords(view.content, context.scapeSnapshot.entries);
   const blocked = disabled || historyBlocked || Object.keys(view.transforms).length > 0;
   const run = (action, args) => {
     if (blocked) return;
@@ -46,7 +47,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   // A details cell describes the work in another cell; it starts with a
   // strips cell if there is one, made to be read beside one, else the first.
   const sources = detailsSources(composition, cell.id);
-  const cellName = id => composition.shapes.find(item => item.id === id)?.name || 'Cell';
+  const cellName = id => records.find(item => item.id === id)?.name || 'Cell';
   const showDetails = () => sources.length ? run('cellDetails', [cell.id, (sources.find(item => item.strips) || sources[0]).id])
     : setError('Put a work in another cell first; this cell then shows its details.');
   const scape = cellScape(composition, cell);
