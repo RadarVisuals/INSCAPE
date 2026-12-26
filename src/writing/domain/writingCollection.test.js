@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  addArticle, articleIsEmpty, articlesByRecentChange, assertValidWriting, changeArticle, createEmptyWriting,
+  addArticle, articleIsEmpty, articlesByRecentChange, assertValidWriting, bodyIsEmpty, changeArticle, createEmptyWriting,
   createWritingArticle, MAX_ARTICLES, readWriting, removeArticle,
 } from './writingCollection.js';
 import { mergeBackup } from '../../studio/saving/workspaceBackupMerge.js';
@@ -42,6 +42,7 @@ test('an article with nothing written counts as empty', () => {
   assert.equal(articleIsEmpty(entry), true);
   assert.equal(articleIsEmpty(words(entry, 'The eye looks back.')), false);
   assert.equal(articleIsEmpty({ ...entry, introduction: 'Hello' }), false);
+  assert.equal(bodyIsEmpty({ ...entry, introduction: 'Hello' }), true);
 });
 
 test('Writing holds a limited number of articles', () => {
