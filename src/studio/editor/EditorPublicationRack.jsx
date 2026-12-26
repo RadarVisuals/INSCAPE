@@ -402,7 +402,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     removalTitle, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
-  const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication below first.'
+  const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication first.'
     : supportIssue ? message : publication.error || (draftState.error ? null : progressMessage);
   const close = () => {
     if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();

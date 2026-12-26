@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { lukso } from 'viem/chains';
 import { applicationRouteUrl } from '../app/navigation/applicationNavigation.js';
@@ -9,6 +10,8 @@ import './publicationConfirmation.css';
 
 export default function PublicationConfirmation({ confirmation, onClose }) {
   const { profileAddress, transactionHash, destination, articleId, removedTitles = [] } = confirmation;
+  const panel = useRef(null);
+  useEffect(() => panel.current.focus({ preventScroll: true }), []);
   const removed = removedTitles.length > 0;
   const writing = destination === 'writing';
   const place = writing ? 'Writing' : 'Gallery', things = writing ? 'articles' : 'scapes';
@@ -20,6 +23,7 @@ export default function PublicationConfirmation({ confirmation, onClose }) {
     && <a className="studio-window-button" href={transactionUrl} target="_blank" rel="noopener noreferrer">View transaction</a>;
   return createPortal(<StudioWindow title={removed ? `Removed from ${place}` : writing ? 'Your article is live' : 'Your page is live'} onClose={onClose} closeLabel="Dismiss publication confirmation"
     className="publication-confirmation" data-corner data-menu-surface
+    panelRef={panel} tabIndex={-1} onKeyDown={event => { if (event.key === 'Escape') onClose(); }}
     aria-label="Publication complete">
     <div className="studio-window-body">
     <div role="status" aria-live="polite" aria-atomic="true">

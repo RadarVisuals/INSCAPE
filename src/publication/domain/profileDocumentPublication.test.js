@@ -303,7 +303,7 @@ test('wallet rejection and a pre-hash provider failure release the lock for one 
     await assert.rejects(() => publisher.publish(verified));
     const result = await publisher.publish(verified);
     assert.equal(result.transactionHash, '0xretry'); assert.equal(calls, 2);
-    if (failure.code === 4001) assert.equal(describePublicationError(failure), 'Wallet request rejected by the user');
+    if (failure.code === 4001) assert.equal(describePublicationError(failure), 'You declined this in your wallet, so nothing was published');
   }
 });
 
@@ -399,7 +399,7 @@ test('provider, account, and chain changes after the hash preserve the submitted
 });
 
 test('provider and LSP6 failures are decoded accurately', () => {
-  assert.equal(describePublicationError({ code: 4001 }), 'Wallet request rejected by the user');
+  assert.equal(describePublicationError({ code: 4001 }), 'You declined this in your wallet, so nothing was published');
   const noPermissions = new Error('execution reverted');
   noPermissions.cause = { data: `0xf292052a${'0'.repeat(24)}${PROFILE_A.slice(2)}` };
   assert.equal(describePublicationError(noPermissions), `NoPermissionsSet: ${PROFILE_A} has no LSP6 permissions`);
