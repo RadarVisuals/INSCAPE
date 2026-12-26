@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { profilePictureUrl, readPicture, readPictures } from './profilePicture.js';
+import { readPicture, readPictures, useProfilePictureUrl } from './profilePicture.js';
 import { releaseCanvas } from './releaseCanvas.js';
 import { DEFAULT_CARD, PICTURE_COLOUR } from './identity/domain/profileBrand.js';
 import './cardContours.css';
@@ -134,7 +134,8 @@ const fromHex = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
 export default function CardContours({ model, identity, card = DEFAULT_CARD, dark = false }) {
   const canvas = useRef(null);
   const lines = useRef(null);
-  const url = card.colour === PICTURE_COLOUR ? profilePictureUrl(model, identity) : null;
+  const picture = useProfilePictureUrl(model, identity);
+  const url = card.colour === PICTURE_COLOUR ? picture : null;
   const [accent, setAccent] = useState(() => readPictures.get(url)?.palette.accent || null);
   useEffect(() => {
     try { lines.current = startContours(canvas.current); }
@@ -147,7 +148,7 @@ export default function CardContours({ model, identity, card = DEFAULT_CARD, dar
   useEffect(() => {
     if (card.colour !== PICTURE_COLOUR) return undefined;
     let gone = false;
-    readPicture(url).then(picture => { if (!gone) setAccent(picture.palette.accent); });
+    readPicture(url).then(({ palette }) => { if (!gone) setAccent(palette.accent); });
     return () => { gone = true; };
   }, [url, card.colour]);
   const shown = card.colour === PICTURE_COLOUR ? accent : fromHex(card.colour);

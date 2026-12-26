@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useLivePicture } from './livePictures.js';
-import { inlineSvgShape, svgPreview } from './svgSource.js';
+import { inlineSvgShape, isRecovering, svgPreview } from './svgSource.js';
 
 const VISIBLE_MARGIN = '300px';
 
@@ -66,7 +66,7 @@ export default function LibraryArtworkImage({
   loadTimeoutMs = 0,
   ...props
 }) {
-  const { src, failed } = useLivePicture(address);
+  const { src } = useLivePicture(address);
   const [recovering, setRecovering] = useState(null);
   const [preview, setPreview] = useState(null);
   const [painted, setPainted] = useState(null);
@@ -74,7 +74,6 @@ export default function LibraryArtworkImage({
   const reported = useRef(null);
   const errorRef = useRef(onError);
   errorRef.current = onError;
-  useEffect(() => { if (failed) errorRef.current?.(); }, [failed]);
   const imageRef = useRef(null);
   const settledRef = useRef(false);
   const near = useNearScreen(imageRef, deferUntilVisible);
@@ -91,7 +90,7 @@ export default function LibraryArtworkImage({
   }, [near, src, loadTimeoutMs, recovering]);
 
   useEffect(() => {
-    if (recovering !== src) return undefined;
+    if (!isRecovering(src, recovering)) return undefined;
     const controller = new AbortController();
     let disposed = false, objectUrl;
     const timer = setTimeout(() => controller.abort(), 15000);

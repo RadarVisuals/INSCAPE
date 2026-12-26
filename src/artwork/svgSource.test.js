@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inlineSvgShape, readSvgArtwork } from './svgSource.js';
+import { isRecovering, inlineSvgShape, readSvgArtwork } from './svgSource.js';
 
 const base64 = svg => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 
@@ -26,4 +26,10 @@ test('every part of a download that arrives is reported, so a slow one is not gi
   // There is no DOMParser here: only the download matters.
   await assert.rejects(readSvgArtwork('https://example.com/art.svg', undefined, arrived));
   assert.equal(arrived.mock.callCount(), 3);
+});
+
+test('a picture that is still being read does not count as one that failed to load', () => {
+  assert.equal(isRecovering(null, null), false);
+  assert.equal(isRecovering('https://a.example/art.svg', null), false);
+  assert.equal(isRecovering('https://a.example/art.svg', 'https://a.example/art.svg'), true);
 });

@@ -1,15 +1,15 @@
-import { assetPictureUrl } from '../../artwork/livePictures.js';
+import { assetPictureUrl, useLivePicture } from '../../artwork/livePictures.js';
 import { createElement, useEffect, useState } from 'react';
 import { assertArticle, articleAlignmentStyle, articleSpacingStyle, articleTextStyle, textAppearance, textContentStyle, textTitleStyle } from './domain/article.js';
-import LiveImage from '../../artwork/LiveImage.jsx';
 import './text.css';
 
 export function ArticleArtwork({ attrs }) {
   const { asset, alt, caption } = attrs;
+  const { src, failed } = useLivePicture(assetPictureUrl(asset));
   const [unavailable, setUnavailable] = useState(false);
-  useEffect(() => setUnavailable(false), [asset.media.url]);
-  return <figure>{unavailable ? <p role="status">Artwork unavailable.</p>
-    : <LiveImage src={assetPictureUrl(asset)} alt={alt} loading="lazy" onError={() => setUnavailable(true)} />}
+  useEffect(() => setUnavailable(false), [src]);
+  return <figure>{unavailable || failed ? <p role="status">Artwork unavailable.</p>
+    : <img src={src || undefined} alt={alt} loading="lazy" onError={() => setUnavailable(true)} />}
     {caption && <figcaption>{caption}</figcaption>}
     </figure>;
 }

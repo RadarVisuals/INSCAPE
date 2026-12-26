@@ -1,4 +1,4 @@
-import { assetPictureUrl } from '../../artwork/livePictures.js';
+import { assetPictureUrl, useLivePicture } from '../../artwork/livePictures.js';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { useState } from 'react';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
@@ -12,7 +12,12 @@ import CompositionPresentation from '../composition/CompositionPresentation.jsx'
 import ScapeTile from '../composition/ScapeTile.jsx';
 import { slideIndex, slideOf } from '../composition/cellSlides.js';
 
-export function ImageSample({ url, size = 64 }) {
+export function ImageSample({ url, size }) {
+  const { src } = useLivePicture(url);
+  return <PictureSample key={src} url={src} size={size} />;
+}
+
+function PictureSample({ url, size = 64 }) {
   const original = resolvePublishedAssetUrl(url);
   const [src, setSrc] = useState(() => libraryPreviewUrl(url, size));
   return <span className="space-layer-image">
