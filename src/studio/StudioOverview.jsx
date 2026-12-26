@@ -13,7 +13,7 @@ import useBackButton from '../ui/useBackButton.js';
 import useDeferredFocusReturn from '../ui/useDeferredFocusReturn.js';
 import StudioScapes from './StudioScapes.jsx';
 import StudioRoom from './StudioRoom.jsx';
-import StudioRooms from './StudioRooms.jsx';
+import StudioBreadcrumb from './StudioBreadcrumb.jsx';
 import StudioStart from './StudioStart.jsx';
 import {
   defaultStudioRoom, lastVisitedRoom, markStudioRoom, openStudioRoom, studioOverviewRoom, subscribeStudioRoom,
@@ -220,7 +220,7 @@ export default function StudioOverview({
         onWriting={onOpenWriting}
         ownerDestinations={{ Profile: onOpenProfile, Gallery: onOpenGallery, Writing: onOpenWriting, ...ownerDestinations }}
       />
-      <StudioRooms current={room} {...rooms} />
+      <StudioBreadcrumb current={room} onStart={rooms.onStart} />
       <StudioRoom key={room}>
         <h1 className="studio-visually-hidden">Studio</h1>
         {small && <StudioSmallScreenNotice />}

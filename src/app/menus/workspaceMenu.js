@@ -25,7 +25,8 @@ export function workspaceMenu({ current, destinations, groups, editorActions = [
   const commands = [
     ...(groups ? [{ id: 'search', label: 'Search commands...', disabled: !onSearch, run: onSearch }] : []),
     ...[...profileTabs, 'Studio'].map(label => ({ id: 'destination:' + label, label,
-      checkable: true, selected: label === current, disabled: !destinations[label] || blocked, run: destinations[label] })),
+      checkable: true, selected: label === current, disabled: !destinations[label] || blocked,
+      run: label === 'Studio' ? studioRooms?.onStart : destinations[label] })),
     ...Object.keys(groups || {}).map((label, index) => ({ id: label, label, section: index === 0 ? 'Editor' : undefined })),
     ...editorActions,
     ...Object.entries({ activity: 'Activity', settings: 'Settings', ...(groups && { backup: 'Backup' }),
