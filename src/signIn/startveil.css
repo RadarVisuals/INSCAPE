@@ -13,6 +13,9 @@
   --up-modal-btn-radius: 2px;
   --up-modal-border-radius: 2px;
 }
+/* LUKSO draws a blue-grey glow around the modal and offers no option for it.
+   The glow takes its colour from this inherited variable when it is set. */
+connect-modal { --tw-shadow-color: transparent; }
 
 .startveil {
   position: fixed;
