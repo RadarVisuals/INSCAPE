@@ -4,6 +4,7 @@ import { PublicationDelivery } from '../studio/editor/EditorPublicationRack.jsx'
 import { assertPublicationBaselineCurrent, buildWritingPublication, resolvePublicationBaseline } from '../publication/domain/compositionPublication.js';
 import { publishedProfileResolutionStore } from '../publication/state/publishedProfileResolutionStore.js';
 import { articlesWith, articlesWithout } from './domain/articlePublication.js';
+import { bodyIsEmpty } from './domain/writingCollection.js';
 import '../profile/publicUtilityPanel.css';
 
 // Puts one article online, or takes it offline. Everything else on the profile
@@ -46,6 +47,7 @@ export default function WritingPublishDialog({ entry, takeOffline = false, profi
         <p className="studio-window-lead">{takeOffline ? `“${title}” leaves your Writing.` : `“${title}” appears in your Writing.`}</p>
         <p className="studio-window-hint">{takeOffline ? 'The article stays in this browser.'
           : 'Everyone can read it, with the works in it. Changes to your scapes and profile do not go along.'}</p>
+        {!takeOffline && bodyIsEmpty(entry) && <p>This article has no text yet.</p>}
       </section>}
     </PublicationDelivery>
   </dialog>;

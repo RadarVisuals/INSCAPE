@@ -106,7 +106,7 @@ export function formatAlphaSupportEvidence(evidence) {
 
 export function classifyPublicationSupportCode(error, described = '') {
   const text = `${error?.name || ''} ${error?.code || ''} ${error?.message || ''} ${described}`;
-  if (Number(error?.code) === 4001 || /rejected by the user|UserRejected/iu.test(text)) return ALPHA_SUPPORT_CODES.WALLET_REJECTED;
+  if (Number(error?.code) === 4001 || /declined this in your wallet|rejected by the user|UserRejected/iu.test(text)) return ALPHA_SUPPORT_CODES.WALLET_REJECTED;
   if (/replaced|repriced|cancelled/iu.test(text)) return ALPHA_SUPPORT_CODES.TRANSACTION_REPLACED;
   if (/receipt.*tim(?:e|ed)\s*out|RECEIPT_TIMEOUT/iu.test(text)) return ALPHA_SUPPORT_CODES.TRANSACTION_TIMEOUT;
   if (/revert|RECEIPT_REVERTED/iu.test(text)) return ALPHA_SUPPORT_CODES.TRANSACTION_REVERTED;

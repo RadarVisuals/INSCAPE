@@ -48,6 +48,7 @@ test('route classification never retains a full URL or query value', () => {
 
 test('publication support classification reuses bounded publication outcomes', () => {
   assert.equal(classifyPublicationSupportCode({ code: 4001 }), ALPHA_SUPPORT_CODES.WALLET_REJECTED);
+  assert.equal(classifyPublicationSupportCode(new Error('Request rejected by the user')), ALPHA_SUPPORT_CODES.WALLET_REJECTED);
   assert.equal(classifyPublicationSupportCode({ code: 'RECEIPT_TIMEOUT' }), ALPHA_SUPPORT_CODES.TRANSACTION_TIMEOUT);
   assert.equal(classifyPublicationSupportCode({ code: 'RECEIPT_REVERTED' }), ALPHA_SUPPORT_CODES.TRANSACTION_REVERTED);
   assert.equal(classifyPublicationSupportCode({ reason: 'replaced' }, 'transaction replaced'), ALPHA_SUPPORT_CODES.TRANSACTION_REPLACED);

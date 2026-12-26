@@ -97,7 +97,7 @@ function describeDecoded(decoded) {
 export function describePublicationError(error) {
   const inspected = inspectErrorGraph(error);
   const suffix = transactionSuffix(inspected.nodes);
-  if (inspected.rejected) return `Wallet request rejected by the user${suffix}`;
+  if (inspected.rejected) return `You declined this in your wallet, so nothing was published${suffix}`;
   const decoded = describeDecoded(inspected.decoded);
   if (decoded) return `${decoded}${suffix}`;
 
