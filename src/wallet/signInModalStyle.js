@@ -1,28 +1,39 @@
-// Builds LUKSO's sign-in modal into Inscape's landing drawing: the eye and the
-// stem are the left edge of the frame, "nscape" stands at the stem's foot and
-// the tail of its p runs on to the bottom of the screen.
+// Builds LUKSO's sign-in modal into Inscape's landing drawing: marble over the
+// whole screen, the eye and the stem as the left edge of the frame, the word at
+// the stem's foot and the tail of its p running on to the bottom of the screen.
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
-const FRAME_LINE = 'color-mix(in srgb, var(--interface-ink) 35%, transparent)';
+const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
+const flat = colour => `linear-gradient(${colour}, ${colour})`;
+const FRAME_LINE = ink(35);
 
 // The dialog's bottom edge is the baseline of the word. The stem and the p are
 // long drawings cut off where they end, so the frame follows the height of the
-// content while the shapes keep their size.
+// content while the shapes keep their size. The stem stops 34px above the
+// baseline; the dot and the foot of the i are in the drawing of the word.
 const FRAME = `
   [data-testid='modal'] { background: var(--interface-environment); }
   [data-testid='modal'] > div { overflow: clip; }
-  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all. */
+  [data-testid='modal']::before,
   [data-testid='modal']::after {
     content: '';
     position: fixed;
     inset: 0;
-    z-index: 2000;
-    background: url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px));
     pointer-events: none;
   }
+  [data-testid='modal']::before {
+    z-index: -1;
+    background: ${ink(2)};
+    mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
+  }
+  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all. */
+  [data-testid='modal']::after {
+    z-index: 2000;
+    background: url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px));
+  }
   [style*='--lukso-modal-resolved-bg'] {
-    --line: linear-gradient(${FRAME_LINE}, ${FRAME_LINE});
+    --panel: color-mix(in srgb, color-mix(in srgb, var(--interface-ink) 2.5%, var(--interface-environment)) 84%, transparent);
     position: relative;
     box-sizing: border-box;
     min-height: 582px;
@@ -30,9 +41,14 @@ const FRAME = `
     border-radius: 0 !important;
     box-shadow: none;
     background:
-      var(--line) 100% 0 / calc(100% - 150px) 2px no-repeat,
-      var(--line) 100% 2px / 2px calc(100% - 14px) no-repeat,
-      var(--line) 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
+      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
+      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
+      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat,
+      ${flat(ink(2))} 9px 9px / calc(100% - 18px) 3px no-repeat,
+      ${flat(ink(2))} 9px calc(100% - 19px) / calc(100% - 18px) 3px no-repeat,
+      ${flat(ink(2))} 9px 12px / 3px calc(100% - 34px) no-repeat,
+      ${flat(ink(2))} calc(100% - 9px) 12px / 3px calc(100% - 34px) no-repeat,
+      ${flat('var(--panel)')} 9px 9px / calc(100% - 18px) calc(100% - 28px) no-repeat !important;
   }
   [style*='--lukso-modal-resolved-bg']::before,
   [style*='--lukso-modal-resolved-bg']::after {
@@ -44,12 +60,12 @@ const FRAME = `
   }
   [style*='--lukso-modal-resolved-bg']::before {
     top: 0;
-    bottom: 0;
+    bottom: 34px;
     width: 132px;
     mask: url('/assets/brand/sign-in-eye-stem.svg') 0 0 / 132px 2400px no-repeat;
   }
   [style*='--lukso-modal-resolved-bg']::after {
-    top: calc(100% - 24px);
+    top: calc(100% - 34px);
     width: 144px;
     height: 2400px;
     mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
@@ -72,6 +88,7 @@ const HEADER = `
 `;
 
 const QR_CODE = `
+  modal-header + div { padding-top: 12px; }
   @media (max-height: 719px) { lukso-qr-code { zoom: .75; } }
   @media (max-width: 639px) {
     modal-header + div { padding-top: 32px; }
