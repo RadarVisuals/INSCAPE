@@ -306,6 +306,7 @@ test('the first colour of a new cell shows in full, a chosen opacity stays', () 
   const orange = { color: '#ff6600' };
   assert.deepEqual(chosenCellFill(STARTING_CELL_FILL, orange), { ...orange, opacity: 1 });
   assert.deepEqual(chosenCellFill({ ...STARTING_CELL_FILL, opacity: 0 }, orange), { ...orange, opacity: 1 });
+  assert.deepEqual(chosenCellFill({ color: '#0000ff', opacity: 0 }, orange), { ...orange, opacity: 1 });
   assert.deepEqual(chosenCellFill({ ...STARTING_CELL_FILL, opacity: 0.6 }, orange), orange);
   assert.deepEqual(chosenCellFill({ color: '#0000ff', opacity: 0.25 }, orange), orange);
   assert.deepEqual(chosenCellFill(STARTING_CELL_FILL, { opacity: 0.4 }), { opacity: 0.4 });

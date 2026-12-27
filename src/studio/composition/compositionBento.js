@@ -3,6 +3,7 @@ import { canvasArea, validCanvasArea } from '../saving/domain/canvasArea.js';
 import { ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { compositionModuleWindow, withCompositionModuleWindow, compositionCellResizeReason, compositionCellSizeLimits,
   validCompositionMemberAnchor, withCompositionMemberAnchors, validCompositionInnerLines, MIN_COMPOSITION_CELL_SIZE, validPageTexture } from './compositionEditorDocument.js';
+import { restingImageCrop } from '../image/imageFraming.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
 import { isValidProfileTileLayout, profileTileLayout, PROFILE_TILES, isValidProfilePicture, profilePicture } from './profileTileLayout.js';
 import { validateCompositionBentoGeometry, COMPOSITION_LAYOUT_DEFAULTS } from './compositionLayoutGenerator.js';
@@ -242,6 +243,15 @@ export function setCompositionCellSingleLine(value, id, singleLine) {
   return { ...value, cells: value.cells.map(cell => cell.id === id ? { ...cell, singleLine } : cell) };
 }
 
+// An image its maker dragged to a place in its frame follows a new alignment again.
+function withRestingImage(value, id) {
+  return { ...value, imageModules: value.imageModules.map(image => {
+    if (image.id !== id || !image.artwork?.crop) return image;
+    const { asset, transform, crop } = image.artwork;
+    return { ...image, artwork: { ...image.artwork, crop: restingImageCrop({ media: asset.media, transform, size: image }, crop) } };
+  }) };
+}
+
 export function setCompositionCellMemberAnchor(value, id, members, placement) {
   const cell = value.cells.find(item => item.id === id), frame = compositionModuleWindow(value, id);
   if (!cell || !frame || !Array.isArray(members) || !members.length || new Set(members).size !== members.length
@@ -257,6 +267,8 @@ export function setCompositionCellMemberAnchor(value, id, members, placement) {
   if (anchor) {
     const frames = Object.fromEntries(members.map(id => [id, compositionModuleWindow(value, id)]));
     for (const [id, window] of Object.entries(positionCompositionMembers(frame, frames, anchor))) next = withCompositionModuleWindow(next, id, window);
+    const moved = !intersecting.some(item => item.alignX === anchor.alignX && item.alignY === anchor.alignY);
+    if (moved && members.length === 1) next = withRestingImage(next, members[0]);
   }
   return next;
 }

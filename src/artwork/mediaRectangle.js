@@ -12,7 +12,11 @@ export function fitNativeMediaRectangle(rectangle, media, alignment) {
   const scale = Math.min(rectangle.width / media.width, rectangle.height / media.height);
   const width = media.width * scale;
   const height = media.height * scale;
-  return alignContainedMediaRectangle(rectangle, { left: rectangle.left, top: rectangle.top, width, height }, alignment);
+  return alignContainedMediaRectangle(rectangle, {
+    left: rectangle.left + (rectangle.width - width) / 2,
+    top: rectangle.top + (rectangle.height - height) / 2,
+    width, height,
+  }, alignment);
 }
 
 // The part of a frame that lies on the canvas, measured from the frame itself.
@@ -24,11 +28,15 @@ export function visibleFramePart(frame, canvas) {
   return width > 0 && height > 0 ? { left, top, width, height } : { left: 0, top: 0, width: frame.width, height: frame.height };
 }
 
-// Only position letterboxed axes. Overflowing axes keep their authored crop.
+// The cell's alignment places media that rests in the middle of its room. An axis
+// that overflows, or that the maker dragged from the middle, stays where it is.
+const CENTRED = 1e-6;
+const aligned = (start, room, at, length, share) =>
+  length <= room && Math.abs(at - start - (room - length) / 2) < CENTRED ? start + (room - length) * share : at;
 export function alignContainedMediaRectangle(frame, image, alignment) {
   return { ...image,
-    left: image.width <= frame.width ? frame.left + (frame.width - image.width) * ({ left: 0, right: 1 }[alignment?.alignX] ?? .5) : image.left,
-    top: image.height <= frame.height ? frame.top + (frame.height - image.height) * ({ top: 0, bottom: 1 }[alignment?.alignY] ?? .5) : image.top };
+    left: aligned(frame.left, frame.width, image.left, image.width, { left: 0, right: 1 }[alignment?.alignX] ?? .5),
+    top: aligned(frame.top, frame.height, image.top, image.height, { top: 0, bottom: 1 }[alignment?.alignY] ?? .5) };
 }
 
 // Some NFT metadata declares a size that doesn't match the file (or ignores a
