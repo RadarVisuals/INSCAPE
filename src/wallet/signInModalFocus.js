@@ -2,7 +2,7 @@ const RETURN_MS = 3000;
 
 // The page is drawn anew when sign-in closes, so the button that opened it may
 // be another element by then. Wait for it, unless the visitor moves on first.
-function returnToSignInButton() {
+export function returnToSignInButton() {
   const watching = new AbortController();
   const until = performance.now() + RETURN_MS;
   for (const type of ['keydown', 'pointerdown', 'popstate']) {
