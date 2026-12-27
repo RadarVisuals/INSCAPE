@@ -87,8 +87,6 @@ const HEADER = `
   modal-header > button > lukso-icon { display: none; }
   modal-header > [slot='right']::after { content: 'Close'; }
   modal-header > [slot='left']::after { content: 'Back'; }
-  /* Close stays where it was when Back joins it. */
-  modal-header > [slot='left'] { position: absolute; right: calc(50% + 36px); }
 `;
 
 // The cube, in the greys of the drawing, and the buttons say enough; the title
@@ -101,7 +99,9 @@ const START = `
 
 // The frame never changes size, so the code's text stands beside the drawing
 // and the code itself is just small enough for the room under it.
+// One word stands at the foot of each step: Back takes the place of Close here.
 const QR_CODE = `
+  modal-header > [slot='right'] { display: none; }
   modal-header + div { padding-top: 36px; }
   modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
   modal-header + div > h2 { top: 44px; }

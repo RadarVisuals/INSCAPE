@@ -2,12 +2,15 @@ import { disconnect as disconnectWagmi, getConnection, reconnect, watchConnectio
 import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
+import { holdSignInModal } from './signInModalFocus.js';
 import { styleSignInModal } from './signInModalStyle.js';
+import { nameSignInButtons } from './signInModalText.js';
 import { STANDALONE_WALLET_STORAGE_KEY } from './standaloneWalletLoader.js';
 
 export const isEmbeddedApplication = () => typeof window !== 'undefined' && window.parent !== window;
 
 styleSignInModal();
+nameSignInButtons();
 
 let sharedSessionPromise = null;
 let sharedConsumers = 0;
@@ -104,7 +107,9 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
         await ensureUniversalProfileExtensionConnector({
           wagmiConfig: connector.wagmiConfig
         });
-        if (!disposed) connector.showSignInModal();
+        if (disposed) return;
+        connector.showSignInModal();
+        holdSignInModal(document.querySelector('connect-modal'));
       })().finally(() => {
         showSignInPromise = null;
       });
