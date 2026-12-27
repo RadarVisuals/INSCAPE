@@ -30,6 +30,20 @@ function assertCrop(crop) {
   return crop;
 }
 
+// An axis on which the media leaves room in its mask. One that only just covers
+// it, give or take a rounding, leaves none.
+export const leavesRoom = (length, room) => room - length > room * 1e-6;
+
+// On an axis that overflows, the crop is the point of the media in the middle of
+// the mask. On one that leaves room, it is the part of that room before the media.
+const focusRange = (length, room) => {
+  if (leavesRoom(length, room)) return { minimum: 0, maximum: 1 };
+  const inset = Math.min(0.5, room / (2 * length));
+  return { minimum: inset, maximum: 1 - inset };
+};
+const placedAt = (start, room, length, focus) =>
+  start + (leavesRoom(length, room) ? (room - length) * focus : (room / 2) - (focus * length));
+
 export function cropFocusBounds(maskRectangle, media, zoom) {
   const mask = assertRectangle(maskRectangle);
   const source = assertMedia(media);
@@ -39,12 +53,9 @@ export function cropFocusBounds(maskRectangle, media, zoom) {
   const scale = Math.max(mask.width / source.width, mask.height / source.height) * zoom;
   const width = source.width * scale;
   const height = source.height * scale;
-  // Center an axis that fits inside the mask; only overflowing axes can pan.
-  const insetX = Math.min(0.5, mask.width / (2 * width));
-  const insetY = Math.min(0.5, mask.height / (2 * height));
   return {
-    x: { minimum: insetX, maximum: 1 - insetX },
-    y: { minimum: insetY, maximum: 1 - insetY },
+    x: focusRange(width, mask.width),
+    y: focusRange(height, mask.height),
     renderedSize: { width, height },
   };
 }
@@ -64,8 +75,8 @@ export function projectCroppedMediaRectangle(maskRectangle, media, crop) {
   const normalized = normalizeCropForMask(crop, mask, media);
   const { renderedSize } = cropFocusBounds(mask, media, normalized.zoom);
   return {
-    left: mask.left + (mask.width / 2) - (normalized.x * renderedSize.width),
-    top: mask.top + (mask.height / 2) - (normalized.y * renderedSize.height),
+    left: placedAt(mask.left, mask.width, renderedSize.width, normalized.x),
+    top: placedAt(mask.top, mask.height, renderedSize.height, normalized.y),
     width: renderedSize.width,
     height: renderedSize.height,
   };

@@ -37,3 +37,11 @@ test('enforces actual byte length even without an honest content-length header',
       fetchImpl: async () => new Response('{"value":123}', { headers }) }), { code: 'METADATA_TOO_LARGE' });
   }
 });
+
+test('metadata whose maker gave no hash (LSP2 method 0x00000000) is read, a wrong hash is not', async () => {
+  const fetchImpl = async () => new Response('{"name":"Unhashed"}', { headers: { 'content-type': 'application/json' } });
+  const read = verification => fetchMetadataJson('https://assets.example/metadata.json', { fetchImpl, verification });
+  assert.deepEqual(await read({ method: '0x00000000', data: '0x' }), { name: 'Unhashed' });
+  await assert.rejects(read({ method: 'keccak256(utf8)', data: `0x${'00'.repeat(32)}` }), { code: 'METADATA_HASH_MISMATCH' });
+  await assert.rejects(read({ method: '0x12345678', data: '0x' }), { code: 'METADATA_HASH_MISMATCH' });
+});

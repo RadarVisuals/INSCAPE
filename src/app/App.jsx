@@ -46,7 +46,8 @@ function App() {
   const navigation = useApplicationNavigation({ restoringSession, status: authorityLifecycleStatus,
     profileAddress: verifiedOwnerProfileAddress, signedInAddress: connectedProfileAddress, ownershipVerified });
   const { destination } = navigation;
-  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone } = useStandaloneWallet(navigation);
+  const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, signInFailed, landing } = useStandaloneWallet({
+    beginDisconnect: navigation.beginDisconnect, onLanding: destination.kind === 'entry' });
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -211,9 +212,10 @@ function App() {
           code={ALPHA_SUPPORT_CODES.AUTHORITY_INITIALIZATION_FAILED} phase="OWNER_AUTHORITY"
           providerCategory="UP_PROVIDER" profileAddress={viewedProfileAddress} routeClass="AUTHORITY_ENTRY"
            />}
-        {standaloneSignInActive || showStartveilSignIn ? null : destination.kind === 'pending'
+        {showStartveilSignIn ? null
+            : standaloneSignInActive || signInFailed ? <ProfileSignIn failed={!standaloneSignInActive} /> : destination.kind === 'pending'
             ? <div className="mode-loading" role="status">Resolving profile...</div>
-            : destination.kind === 'entry' ? <ProfileSignIn onConnect={requestStandaloneSignIn} />
+            : destination.kind === 'entry' ? <ProfileSignIn {...landing} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
               <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
                 account={connectedProfile} onDisconnect={disconnectStandalone} />
@@ -255,7 +257,7 @@ function App() {
       {revealStage !== 'complete' && <Startveil
         ready={entryDestinationReady}
         portal={showStartveilSignIn}
-        onConnect={requestStandaloneSignIn}
+        landing={landing}
         onRevealInterface={() => setRevealStage('interface')}
         onComplete={() => setRevealStage('complete')}
       />}

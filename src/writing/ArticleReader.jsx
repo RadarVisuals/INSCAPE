@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { renderNode } from '../studio/text/ArticleView.jsx';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { renderNode, useArticlePicture } from '../studio/text/ArticleView.jsx';
 import WritingPages, { useLoosePages } from './WritingPages.jsx';
 import './writing.css';
 
@@ -9,14 +8,22 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'lo
 const KEYS = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
 const SWIPE = 40;
 
-// The same blocks as on the desk, so an article reads as it was written.
-const PAGED_BLOCKS = {
-  pageBreak: (node, key) => <hr key={key} data-page-break="" />,
-  artwork: ({ attrs: { asset, alt, caption, layout } }, key) => <figure key={key} data-layout={layout || undefined}>
-    <img src={resolvePublishedAssetUrl(asset.media.url)} alt={alt} width={asset.media.width} height={asset.media.height} draggable="false" />
+function PagedArtwork({ attrs: { asset, alt, caption, layout }, onLaidOut }) {
+  const { src, unavailable, onError } = useArticlePicture(asset);
+  // The message is not as high as the work, so the pages are counted again.
+  useEffect(onLaidOut, [onLaidOut, unavailable]);
+  return <figure data-layout={layout || undefined}>
+    {unavailable ? <p role="status">Artwork unavailable.</p>
+      : <img src={src || undefined} alt={alt} width={asset.media.width} height={asset.media.height} draggable="false" onError={onError} />}
     {caption && <figcaption>{caption}</figcaption>}
-  </figure>,
-};
+  </figure>;
+}
+
+// The same blocks as on the desk, so an article reads as it was written.
+const pagedBlocks = onLaidOut => ({
+  pageBreak: (node, key) => <hr key={key} data-page-break="" />,
+  artwork: ({ attrs }, key) => <PagedArtwork key={key} attrs={attrs} onLaidOut={onLaidOut} />,
+});
 
 // The empty lines a writer leaves at the end would make an empty last page.
 function readBlocks({ content: { content } }) {
@@ -26,6 +33,7 @@ function readBlocks({ content: { content } }) {
 
 export default function ArticleReader({ entry, onClose }) {
   const pages = useLoosePages(entry);
+  const blocks = useMemo(() => pagedBlocks(pages.measure), [pages.measure]);
   const [page, setPage] = useState(0);
   const current = Math.min(page, pages.count - 1);
   const touch = useRef(null);
@@ -66,7 +74,7 @@ export default function ArticleReader({ entry, onClose }) {
         <h1 className="writing-title">{entry.article.title}</h1>
         {entry.introduction && <p className="writing-introduction">{entry.introduction}</p>}
         <div className="writing-body-host"><div className="writing-body">
-          {readBlocks(entry.article).map((node, index) => renderNode(node, index, PAGED_BLOCKS))}
+          {readBlocks(entry.article).map((node, index) => renderNode(node, index, blocks))}
         </div></div>
       </WritingPages>
     </div>

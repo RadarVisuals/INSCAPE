@@ -1,5 +1,9 @@
 import { isRecord as record, hasExactKeys as exactKeys } from '../../app/recordValidation.js';
+import { canonicalize } from './canonicalize.js';
+import { loadableMedia, loadableMediaUrl, publishedAttributes, publishedMedia, publishedMediaUrl, publishedRichText } from './publishedMedia.js';
+import { readableListings } from '../../writing/domain/articleFile.js';
 import { ARTICLE_TYPE } from '../../studio/text/domain/article.js';
+import { isLivePictureUrl, keptMedia } from './livePicture.js';
 import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFILE_DOCUMENT_NETWORK } from './constants.js';
 
 // The published file (`inscape.profile`, version 1) and the app's working form
@@ -10,10 +14,11 @@ import { INSCAPE_PROFILE_DOCUMENT_TYPE, INSCAPE_PROFILE_DOCUMENT_VERSION, PROFIL
 //   encodeProfileDocument(working) -> file
 //   decodeProfileDocument(file)    -> working
 //
-// decode only rearranges; validation runs on the working form. Fields this
-// version does not know are skipped, so a file written by a newer Inscape still
-// opens here without them. Every field it does know must read back exactly as
-// Inscape writes it, so missing or altered fields can never slip through.
+// decode only rearranges; validation runs on the working form. The file does
+// not have to be byte for byte what this version writes: the hash on LUKSO
+// already proves nobody altered it, and an owner must never lose their page
+// because Inscape now writes a field differently. Fields this version does not
+// know in a scape, a layer or a cell are skipped.
 
 export class ProfileDocumentFormatError extends Error {
   constructor(message) { super(message); this.name = 'ProfileDocumentFormatError'; }
@@ -23,10 +28,12 @@ const has = (value, key) => Object.hasOwn(value, key);
 const clone = value => structuredClone(value);
 const requires = (value, keys) => record(value) && keys.every(key => has(value, key));
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => has(value, key)).map(key => [key, clone(value[key])]));
-const point = value => ({ x: value.left, y: value.top });
-const position = value => ({ left: value.x, top: value.y });
-const rect = value => ({ x: value.left, y: value.top, width: value.width, height: value.height });
-const frame = value => ({ left: value.x, top: value.y, width: value.width, height: value.height });
+// Dragging leaves rounding noise such as 0.9999999999979536; a thousandth of a pixel is plenty.
+const pixels = value => Number.isFinite(value) ? Math.round(value * 1000) / 1000 || 0 : value;
+const point = value => ({ x: pixels(value.left), y: pixels(value.top) });
+const position = value => ({ left: pixels(value.x), top: pixels(value.y) });
+const rect = value => ({ ...point(value), width: pixels(value.width), height: pixels(value.height) });
+const frame = value => ({ ...position(value), width: pixels(value.width), height: pixels(value.height) });
 const list = (value, label) => Array.isArray(value) ? value : fail(`${label} must be a list.`);
 const object = (value, label) => record(value) ? value : fail(`${label} must be an object.`);
 
@@ -36,10 +43,10 @@ const ASSET_FACTS = ['name', 'description', 'collectionName', 'creators', 'attri
 
 function assetFacts(asset) {
   return { id: asset.stableAssetId, standard: asset.tokenStandard, contract: asset.contractAddress, tokenId: asset.tokenId,
-    ...pick(asset, ASSET_FACTS) };
+    ...pick(asset, ASSET_FACTS), attributes: publishedAttributes(asset.attributes) };
 }
 function createAssetRegistry() {
-  const byId = new Map();
+  const byId = new Map(), live = new Set();
   return {
     reference(asset) {
       if (asset === null) return null;
@@ -47,9 +54,13 @@ function createAssetRegistry() {
       const known = byId.get(facts.id);
       if (!known) byId.set(facts.id, facts);
       else if (JSON.stringify(known) !== JSON.stringify(facts)) fail(`"${facts.name || 'A work'}" is described in two different ways in this scape.`);
-      return { id: facts.id, media: clone(asset.media) };
+      const media = publishedMedia(clone(keptMedia(asset)));
+      if (isLivePictureUrl(media?.url)) live.add(facts.id);
+      return { id: facts.id, media };
     },
-    list: () => [...byId.values()],
+    // The traits of a work that keeps changing are read with its picture. The
+    // file leaves them out, so a refinement is not a change to publish.
+    list: () => [...byId.values()].map(facts => live.has(facts.id) ? { ...facts, attributes: [] } : facts),
   };
 }
 // Every use of a work receives its own copy of the work's facts, so a small
@@ -78,7 +89,8 @@ function assetResolver(assets) {
       return { stableAssetId: facts.id, network: PROFILE_DOCUMENT_NETWORK.name, chainId: PROFILE_DOCUMENT_NETWORK.chainId,
         tokenStandard: facts.standard, contractAddress: facts.contract, tokenId: facts.tokenId,
         name: facts.name, description: facts.description, collectionName: facts.collectionName,
-        media: clone(reference.media), creators: clone(facts.creators), attributes: clone(facts.attributes) };
+        media: loadableMedia(clone(reference.media)), creators: clone(facts.creators),
+        attributes: publishedAttributes(clone(facts.attributes)) };
     },
     unused: () => [...byId.keys()].filter(id => !used.has(id)),
   };
@@ -164,7 +176,7 @@ function encodeLayer(id, content, assets, links) {
     // `frame` is the place of a layer in the file, so the text's own frame switch is `framed`.
     const style = appearance && (({ frame: framed, ...rest }) => ({ ...clone(rest), ...(has(appearance, 'frame') && { framed }) }))(appearance);
     return { id, type: 'text', open: placed.open, frame: rect(placed.frame),
-      title, font, body: clone(body), ...(style && { style }) };
+      title, font, body: publishedRichText(clone(body)), ...(style && { style }) };
   }
   const image = find('imageModules');
   if (image) {
@@ -191,7 +203,7 @@ function decodeLayer(layer, content, assets, cells, links) {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'title', 'font', 'body'])) fail(`Missing field in text ${id}.`);
     const appearance = layer.style && (({ framed, ...rest }) => ({ ...clone(rest), ...(has(layer.style, 'framed') && { frame: framed }) }))(object(layer.style, 'style'));
     content.texts.push({ id, article: { documentType: ARTICLE_TYPE, version: 1, title: layer.title, font: layer.font,
-      content: clone(layer.body), ...(appearance && { appearance }) } });
+      content: publishedRichText(clone(layer.body)), ...(appearance && { appearance }) } });
     content.canvas.texts.push({ id, open, frame: frame(box) });
   } else if (type === 'image') {
     if (!requires(layer, ['id', 'type', 'open', 'frame', 'name', 'asset'])) fail(`Missing field in image ${id}.`);
@@ -244,14 +256,16 @@ function decodeComposition(scape, assets) {
   return { id: scape.id, name: scape.name, introduction: scape.introduction, thumbnailCrop: clone(scape.thumbnailCrop), content };
 }
 
-// -------------------------------------------------------------- articles ---
-const encodeArticle = entry => ({ id: entry.id, title: entry.article.title, introduction: entry.introduction, font: entry.article.font,
-  body: clone(entry.article.content), createdAt: entry.createdAt, updatedAt: entry.updatedAt });
-function decodeArticle(article) {
-  if (!exactKeys(article, ['id', 'title', 'introduction', 'font', 'body', 'createdAt', 'updatedAt'])) fail('Invalid article.');
-  return { id: article.id, createdAt: article.createdAt, updatedAt: article.updatedAt, introduction: article.introduction,
-    article: { documentType: ARTICLE_TYPE, version: 1, title: article.title, font: article.font, content: clone(article.body) } };
+// -------------------------------------------------------------- identity ---
+function brandWith(brand, convert) {
+  if (!record(brand)) return brand;
+  return { ...brand, logo: convert(brand.logo), wordmark: convert(brand.wordmark),
+    elsewhere: Array.isArray(brand.elsewhere)
+      ? brand.elsewhere.map(item => record(item) ? { ...item, image: convert(item.image) } : item) : brand.elsewhere };
 }
+const identityWith = (identity, avatar, convert) => ({ ...clone(identity), avatar,
+  ...(has(identity, 'brand') && { brand: brandWith(clone(identity.brand), convert) }) });
+const cachedIdentityWith = (cached, convert) => ({ ...clone(cached), ...(has(cached, 'avatarUrl') && { avatarUrl: convert(cached.avatarUrl) }) });
 
 // -------------------------------------------------------------- document ---
 export function encodeProfileDocument(document) {
@@ -265,12 +279,12 @@ export function encodeProfileDocument(document) {
   return {
     type: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, revision: document.revision,
     createdAt: document.createdAt, publishedAt: document.exportedAt, chainId: document.network.chainId,
-    profile: { address: document.profile.address, cachedIdentity },
-    identityPresentation: { ...clone(identity), avatar },
+    profile: { address: document.profile.address, cachedIdentity: cachedIdentityWith(cachedIdentity, publishedMediaUrl) },
+    identityPresentation: identityWith(identity, avatar, publishedMedia),
     assets: assets.list(),
     ...(companions && { companions }),
     compositions,
-    ...(document.articles && { articles: document.articles.map(encodeArticle) }),
+    ...(document.articles && { articles: clone(document.articles) }),
   };
 }
 
@@ -284,44 +298,26 @@ export function decodeProfileDocument(file) {
   const address = object(file.profile, 'profile').address;
   const assets = assetResolver(file.assets);
   const identity = object(file.identityPresentation, 'identityPresentation');
+  const articles = readableListings(list(file.articles ?? [], 'articles'));
   const document = {
     documentType: INSCAPE_PROFILE_DOCUMENT_TYPE, version: INSCAPE_PROFILE_DOCUMENT_VERSION, documentId: `profile:${address}`,
     revision: file.revision, createdAt: file.createdAt, exportedAt: file.publishedAt, network: { ...PROFILE_DOCUMENT_NETWORK },
-    profile: { address, cachedIdentity: { address, ...clone(object(file.profile.cachedIdentity, 'cachedIdentity')) } },
-    identityPresentation: { ...clone(identity), avatar: { ...clone(object(identity.avatar, 'avatar')), asset: assets.resolve(identity.avatar.asset ?? null) } },
+    profile: { address, cachedIdentity: { address, ...cachedIdentityWith(object(file.profile.cachedIdentity, 'cachedIdentity'), loadableMediaUrl) } },
+    identityPresentation: identityWith(identity, { ...clone(object(identity.avatar, 'avatar')), asset: assets.resolve(identity.avatar.asset ?? null) }, loadableMedia),
     ...(file.companions && { companions: list(file.companions, 'companions').map(({ kind, asset, ...item }) => {
       if (kind !== 'keeper') fail(`Unknown companion kind ${String(kind)}.`);
       return { ...clone(item), asset: assets.resolve(asset ?? null) };
     }) }),
     compositions: list(file.compositions, 'compositions').map(scape => decodeComposition(scape, assets)),
-    ...(file.articles && { articles: list(file.articles, 'articles').map(decodeArticle) }),
+    ...(articles.length && { articles: clone(articles) }),
   };
   if (assets.unused().length) fail('The publication lists works that it does not use.');
   return document;
 }
 
-// Sorted keys, so the same publication always produces the same bytes.
-function canonicalize(value) {
-  if (Array.isArray(value)) return value.map(canonicalize);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalize(value[key])]));
-}
 export const canonicalProfileFile = document => canonicalize(encodeProfileDocument(document));
 
-// Everything Inscape writes for this content must be in the file exactly as
-// written. Extra fields from a newer version are left out of the comparison.
-const covers = (file, expected) => {
-  if (Array.isArray(expected)) return Array.isArray(file) && file.length === expected.length && expected.every((item, index) => covers(file[index], item));
-  if (record(expected)) return record(file) && Object.keys(expected).every(key => has(file, key) && covers(file[key], expected[key]));
-  return Object.is(file, expected);
-};
-export function assertCanonicalProfileFile(file, document) {
-  if (!covers(file, canonicalProfileFile(document))) {
-    fail('The publication is not in the exact form Inscape writes. Publish again from Studio.');
-  }
-}
-
 // Inscape builds publications in the form a file reads back as. Anything the
-// file does not keep (the order of links) is settled before
+// file does not keep (the order of links, a gateway URL) is settled before
 // publishing, so a fresh build and the published copy compare equal.
 export const normalizeProfileDocument = document => decodeProfileDocument(encodeProfileDocument(document));

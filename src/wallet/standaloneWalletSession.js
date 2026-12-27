@@ -2,10 +2,19 @@ import { disconnect as disconnectWagmi, getConnection, reconnect, watchConnectio
 import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
-import { interfaceTheme } from '../app/theme/interfaceTheme.js';
+import { holdSignInModal } from './signInModalFocus.js';
+import { addSignInNote, noteSignIn } from './signInModalNote.js';
+import { styleSignInModal } from './signInModalStyle.js';
+import { nameSignInButtons } from './signInModalText.js';
 import { STANDALONE_WALLET_STORAGE_KEY } from './standaloneWalletLoader.js';
 
 export const isEmbeddedApplication = () => typeof window !== 'undefined' && window.parent !== window;
+
+styleSignInModal();
+nameSignInButtons();
+addSignInNote();
+
+const signInModal = () => document.querySelector('connect-modal');
 
 let sharedSessionPromise = null;
 let sharedConsumers = 0;
@@ -23,9 +32,17 @@ export async function cancelAbandonedSignIn(config, {
   return true;
 }
 
-export async function createStandaloneWalletSession({ initializeWallet, disposeWallet, beginWalletTransition, onError, onSignInClose }) {
+// A code that was declined or has expired is of no use: LUKSO keeps showing it,
+// so go back to the buttons and say why.
+export function leaveEndedAttempt(modal) {
+  if (!modal?.open || modal.modalView !== 'qr_code') return;
+  modal.modalView = 'up_connection';
+  noteSignIn(modal, new Error('The sign-in ended.'));
+}
+
+export async function createStandaloneWalletSession({ initializeWallet, disposeWallet, beginWalletTransition, onError, onSignInClose, onSignInGone }) {
   const connector = await setupLuksoConnector({
-    theme: interfaceTheme.getSnapshot().mode,
+    theme: 'dark',
     chains: { defaultChainId: 42 },
     connectors: { eoa: false },
     storage: { key: STANDALONE_WALLET_STORAGE_KEY },
@@ -33,16 +50,20 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
       cancelAbandonedSignIn(connector.wagmiConfig).catch((error) => onError?.(error));
       onSignInClose?.();
     },
-    onError: (event) => onError?.(event?.detail?.error || new Error('Universal Profile connection failed.'))
+    onError: (event) => {
+      const error = event?.detail?.error || new Error('Universal Profile connection failed.');
+      noteSignIn(signInModal(), error);
+      onError?.(error);
+    }
   });
 
-  const syncTheme = () => connector.setTheme(interfaceTheme.getSnapshot().mode);
-  syncTheme();
-  const stopTheme = interfaceTheme.subscribe(syncTheme);
+  // An existing modal keeps the theme it was made with, so say it again.
+  connector.setTheme('dark');
 
   let syncGeneration = 0;
   let disposed = false;
   let showSignInPromise = null;
+  let releasePage = null;
 
   const syncConnection = async (connection) => {
     const generation = ++syncGeneration;
@@ -63,11 +84,15 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
       if (disposed || generation !== syncGeneration || !provider) return false;
       return initializeWallet({
         provider,
-        resolveContextAccounts: resolveStandaloneUniversalProfile
+        resolveContextAccounts: context => resolveStandaloneUniversalProfile(context).catch((error) => {
+          noteSignIn(signInModal(), error);
+          throw error;
+        })
       });
     } catch (error) {
       if (!disposed && generation === syncGeneration) {
         disposeWallet();
+        noteSignIn(signInModal(), error);
         onError?.(error);
       }
       return false;
@@ -92,18 +117,30 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
   }
 
   const stopWatching = watchConnection(connector.wagmiConfig, {
-    onChange: (connection) => { void syncConnection(connection); }
+    onChange: (connection) => {
+      if (connection.status === 'disconnected') leaveEndedAttempt(signInModal());
+      void syncConnection(connection);
+    }
   });
   await syncConnection(getConnection(connector.wagmiConfig));
 
   return {
-    showSignIn: () => {
-      if (showSignInPromise) return showSignInPromise;
+    showSignIn: function showSignIn({ landing = false, wanted = () => true } = {}) {
+      // A call that was cancelled on the way opens nothing, so this one still has to.
+      if (showSignInPromise) return showSignInPromise.then(() => (signInModal()?.open || !wanted()
+        ? undefined : showSignIn({ landing, wanted })));
       showSignInPromise = (async () => {
         await ensureUniversalProfileExtensionConnector({
           wagmiConfig: connector.wagmiConfig
         });
-        if (!disposed) connector.showSignInModal();
+        // An account that was turned down is still connected, and would close the
+        // modal the moment it opens.
+        if (landing && getConnection(connector.wagmiConfig).status === 'connected') await disconnectWagmi(connector.wagmiConfig);
+        if (disposed || !wanted()) return;
+        if (!landing) noteSignIn(signInModal());
+        connector.showSignInModal();
+        signInModal().toggleAttribute('data-landing', landing);
+        releasePage = holdSignInModal(signInModal(), { landing, onGone: onSignInGone }) || releasePage;
       })().finally(() => {
         showSignInPromise = null;
       });
@@ -119,8 +156,8 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
       disposed = true;
       syncGeneration += 1;
       stopWatching?.();
-      stopTheme();
       connector.destroyModal();
+      releasePage?.();
       disposeWallet();
     }
   };

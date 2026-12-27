@@ -1,3 +1,5 @@
+import { keccak256 } from 'viem';
+import { listingOfFile } from '../../writing/domain/articleFile.js';
 import { assertPublicationContext, createCanonicalPublication, normalizeProfileDocumentCid } from '../domain/profileDocumentPublication.js';
 import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
 import { assertUploadPermit, uploadAuthorizationMessage, PUBLICATION_UPLOAD_PATH } from '../domain/uploadAuthorization.js';
@@ -50,10 +52,15 @@ async function requestJson(endpoint, init, { fetchImpl, timeoutMs, signal }) {
 
 export async function uploadProfileDocument(snapshot, {
   origin = globalThis.location?.origin, endpoint = publicationUploadEndpoint(origin),
-  fetchImpl = fetch, timeoutMs = DEFAULT_UPLOAD_TIMEOUT_MS, getContext, signal, onPhase = () => {}, now = Date.now,
+  articleText = null, fetchImpl = fetch, timeoutMs = DEFAULT_UPLOAD_TIMEOUT_MS, getContext, signal, onPhase = () => {}, now = Date.now,
 } = {}) {
   assertValidProfileDocument(snapshot);
   const artifact = createCanonicalPublication(snapshot);
+  if (articleText !== null && !listingOfFile(articleText, snapshot.articles)) throw new ProfileDocumentUploadError('The article changed. Prepare it again.', 'UPLOAD_CONTEXT_CHANGED');
+  // One signature covers both: the document, and on the next line its new article.
+  const body = articleText === null ? artifact.text : `${artifact.text}\n${articleText}`;
+  const bodyBytes = new TextEncoder().encode(body);
+  const bodyHash = keccak256(bodyBytes);
   const initial = getContext?.();
   const originalWalletClient = initial?.walletClient;
   const originalProvider = initial?.provider;
@@ -85,13 +92,13 @@ export async function uploadProfileDocument(snapshot, {
   const options = { fetchImpl, timeoutMs, signal };
   const challenge = await requestJson(`${target.href}/challenge`, {
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ profile: artifact.document.profile.address, hash: artifact.hash, bytes: artifact.bytes.byteLength }),
+    body: JSON.stringify({ profile: artifact.document.profile.address, hash: bodyHash, bytes: bodyBytes.byteLength }),
   }, options);
   assertFresh();
   try {
     const permit = assertUploadPermit(challenge.permit, now());
-    if (permit.profile !== artifact.document.profile.address || permit.origin !== origin || permit.hash !== artifact.hash
-      || permit.bytes !== artifact.bytes.byteLength || challenge.message !== uploadAuthorizationMessage(permit)
+    if (permit.profile !== artifact.document.profile.address || permit.origin !== origin || permit.hash !== bodyHash
+      || permit.bytes !== bodyBytes.byteLength || challenge.message !== uploadAuthorizationMessage(permit)
       || typeof challenge.authorization !== 'string' || challenge.authorization.length > 2048) throw Error();
   } catch { throw new ProfileDocumentUploadError('The service returned invalid upload authorization. Nothing was signed.', 'UPLOAD_CHALLENGE_INVALID'); }
   if (!Array.isArray(challenge.capabilities) || !challenge.capabilities.includes(PROFILE_PUBLICATION_FORMAT)) {
@@ -111,7 +118,7 @@ export async function uploadProfileDocument(snapshot, {
   assertFresh();
   const payload = await requestJson(target.href, {
     headers: { 'content-type': 'application/json', 'x-inscape-upload-authorization': challenge.authorization, 'x-inscape-upload-signature': signature },
-    body: artifact.text,
+    body,
   }, options);
   assertFresh();
 

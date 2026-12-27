@@ -33,17 +33,20 @@ test('focus and zoom clamp to values that never expose empty mask area', () => {
   });
 });
 
-test('zooming below fill centers free space and keeps the native aspect ratio', () => {
+test('zooming below fill keeps the native aspect ratio, and the crop places the media in its room', () => {
   for (const media of [{ width: 200, height: 400 }, { width: 400, height: 200 }, { width: 300, height: 300 }]) {
-    const result = projectCroppedMediaRectangle(square, media, { x: 0, y: 1, zoom: .25 });
+    const result = projectCroppedMediaRectangle(square, media, { x: .5, y: .5, zoom: .25 });
     assert.equal(result.width / result.height, media.width / media.height);
     assert.equal(result.left + result.width / 2, square.left + square.width / 2);
     assert.equal(result.top + result.height / 2, square.top + square.height / 2);
     assert.ok(result.width < square.width && result.height < square.height);
+    const corner = projectCroppedMediaRectangle(square, media, { x: 0, y: 1, zoom: .25 });
+    assert.equal(corner.left, square.left);
+    assert.equal(corner.top + corner.height, square.top + square.height);
   }
   assert.deepEqual(normalizeCropForMask({ x: 0, y: 1, zoom: .75 }, square, { width: 200, height: 400 }), {
-    x: .5, y: 1 - 1 / 3, zoom: .75,
-  }, 'a portrait can still pan vertically while its horizontal margins stay even');
+    x: 0, y: 1 - 1 / 3, zoom: .75,
+  }, 'a portrait can pan vertically and stand at the side');
 });
 
 test('crop projection rejects speculative or invalid values', () => {

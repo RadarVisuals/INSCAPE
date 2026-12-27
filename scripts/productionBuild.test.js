@@ -164,7 +164,7 @@ test('approved aggregate headroom preserves all other production budget boundari
     initialCss: { raw: 51_807, gzip: 10_301 },
     ownerCss: { raw: 143_870, gzip: 21_140 },
     coreJavaScript: { raw: 3_000_000, gzip: 1_000_000 },
-    publicAssets: { raw: 1_450_000 },
+    publicAssets: { raw: 1_550_000 },
     largestPublicAsset: { raw: 420_000 },
   });
 

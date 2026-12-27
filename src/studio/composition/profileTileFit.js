@@ -42,6 +42,59 @@ function fitName(tile) {
   if (over() > 1.01) tile.dataset.nameBreak = '';
 }
 
+// In the editor the empty texts of a selected card show as faint lines. They
+// never take room from what visitors see: each shows only where it still fits
+// while the tile is measured, so beside what visitors see.
+function showInvites(tile, copy, invites) {
+  for (const invite of invites) {
+    invite.hidden = false;
+    if (overflows(copy) || !invite.getClientRects().length) invite.hidden = true;
+  }
+  fitName(tile);
+}
+
+// While the maker types, marks what visitors do not see for want of room: a
+// text or logo that was let go, and the lines cut off the text being typed.
+// Runs while the tile is measured, so as visitors see it.
+function markUnseen(tile, copy) {
+  for (const node of copy.querySelectorAll('[data-unseen], [data-cut]')) {
+    delete node.dataset.unseen;
+    delete node.dataset.cut;
+  }
+  const typing = copy.querySelector('[data-card-active]');
+  if (!typing) return;
+  for (const node of copy.querySelectorAll('[data-card-field]:not([data-card-invite])')) {
+    const hiddenByMaker = tile.hasAttribute(`data-hide-${node.dataset.cardField}`);
+    if (!hiddenByMaker && !node.getClientRects().length) node.dataset.unseen = '';
+  }
+  const lines = typing.querySelector('p') || typing;
+  if (typing.dataset.unseen === undefined && lines.scrollHeight > lines.clientHeight + 1) {
+    typing.dataset.cut = '';
+    typing.style.setProperty('--seen', `${lines.clientHeight}px`);
+  }
+}
+
+// What scrolls while the maker types: one of the two columns, so the other one
+// stays in place, or else the whole text.
+const typingScroller = (tile, copy) => (tile.dataset.form === 'columns'
+  && [...copy.children].find(column => column.querySelector('[data-card-active]'))) || copy;
+
+// Scrolls just far enough to show the line the maker types on.
+function showCaret(copy, scroller) {
+  const input = copy.querySelector('[data-card-active] textarea');
+  const text = copy.querySelector('[data-card-active] .card-typing-copy')?.firstChild;
+  if (!input || !text) return;
+  const range = document.createRange();
+  range.setStart(text, Math.max(0, Math.min(input.selectionEnd, text.length) - 1));
+  range.setEnd(text, Math.min(range.startOffset + 1, text.length));
+  const line = range.getBoundingClientRect();
+  const view = scroller.getBoundingClientRect();
+  const scale = view.height / scroller.offsetHeight;
+  const bottom = copy.getBoundingClientRect().top + copy.clientHeight * scale;
+  if (line.bottom > bottom) scroller.scrollTop += (line.bottom - bottom) / scale;
+  else if (line.top < view.top) scroller.scrollTop -= (view.top - line.top) / scale;
+}
+
 // Keeps the tile's data-form and data-fit at what fits, again whenever the
 // tile changes size, its text changes or its fonts arrive. data-fit lists
 // every level up to the chosen one: [data-fit~='3'] means "3 or more".
@@ -58,7 +111,18 @@ export function useProfileFit(ref, model, settings) {
         fitName(tile);
         return !overflows(copy);
       };
+      const scrolled = typingScroller(tile, copy).scrollTop;
+      // Measured as visitors see it, without what only the maker sees.
+      const invites = [...copy.querySelectorAll('[data-card-invite]')];
+      invites.forEach(invite => { invite.hidden = true; });
+      tile.dataset.measuring = '';
       fits(chooseProfileFit(fits));
+      markUnseen(tile, copy);
+      if (invites.length) showInvites(tile, copy, invites);
+      delete tile.dataset.measuring;
+      const scroller = typingScroller(tile, copy);
+      scroller.scrollTop = scrolled;
+      showCaret(copy, scroller);
     };
     fit();
     const resize = new ResizeObserver(fit);

@@ -37,7 +37,9 @@ export function useProfileDocumentPublication(getContext, freshnessKey) {
     try { return await publisher.verifyCid(snapshot, cid, options); }
     catch (error) {
       setState({ ...createProfileDocumentPublicationState(), status: PROFILE_DOCUMENT_PUBLICATION_STATUS.ERROR,
-        supportCode: ALPHA_SUPPORT_CODES.CID_VERIFICATION_FAILED, error: describePublicationError(error) });
+        supportCode: ALPHA_SUPPORT_CODES.CID_VERIFICATION_FAILED, error: error?.endpointClass === 'GATEWAY'
+          ? 'Your upload cannot be read yet. Wait a moment and check again. If that keeps failing, close this window and publish again.'
+          : describePublicationError(error) });
       return null;
     }
   }, [publisher]);

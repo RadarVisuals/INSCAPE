@@ -35,6 +35,12 @@ test('a tile is a door once a work is chosen for it, and shows the largest in vi
   assert.equal(doorWork(draft, 'image:gone').id, 'image:large');
 });
 
+test('an empty folder still has a door, without a work', () => {
+  const [door] = pageDoors(page([{ id: 'composition:night', left: 0, scapeWork: 'image:gone' }]),
+    [{ id: 'composition:night', name: 'Night', draft: scape([]) }]);
+  assert.deepEqual(door, { id: 'composition:night', name: 'Night', count: 0, work: null });
+});
+
 test('only a scape with the profile card has a door, once, in reading order', () => {
   const entries = [
     { id: 'composition:night', name: 'Night', draft: scape([{ id: 'image:a', width: 100 }]) },

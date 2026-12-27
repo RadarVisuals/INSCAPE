@@ -21,7 +21,7 @@ import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
 import { useSpaceHostView, useSpaceView, spaceModuleTransform, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
-import { createShapePresentation, MAX_SHAPES } from './shapes.js';
+import { chosenCellFill, createShapePresentation, MAX_SHAPES } from './shapes.js';
 import { addShape, editShape, prepareShapeResize } from './shapeSession.js';
 import '../editor/displayInstruments.css';
 import '../editor/moduleSurface.css';
@@ -79,8 +79,10 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
   // The module owns its settings, presentation, saving and history; the dock
   // only presents this source for the current Space selection.
   const disabled = !editable || !presentation.open;
+  const chosenFill = patch => cell ? chosenCellFill(record, patch) : patch;
   const fill = { color: painted.color, disabled, scopeKey: `${profileAddress}:${record.id}:fill`, getVersion: () => store.getGeneration(),
-    onChange: patch => change(patch, 'color'), onPreview: patch => setColorPreview(patch ? { record, patch } : null) };
+    onChange: patch => change(chosenFill(patch), 'color'),
+    onPreview: patch => setColorPreview(patch ? { record, patch: chosenFill(patch) } : null) };
   const opacity = <CommittedOpacityControl {...fill} opacity={painted.opacity} label={kind === 'texture' ? 'Noise strength' : 'Fill opacity'}
     caption={kind === 'texture' ? 'Strength' : 'Opacity'} />;
   const fillButton = <ShapeFillButton fill={fill} opacity={painted.opacity} title={cell ? 'Cell fill' : kind === 'grid' ? 'Lines' : kind === 'texture' ? 'Texture' : 'Fill'}
@@ -136,7 +138,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       run: () => select(addShape(store, profileAddress, { canvas: view.getPresentation() }, record)) },
     // Structure checks run when the menu requests them, not on every body edit.
     get items() { return cellContext && kind === 'rectangle' ? cell ? [
-      { id: 'edit-cell', label: 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
+      { id: 'edit-cell', label: cell.scapeWork ? 'Open folder' : 'Edit cell contents', run: () => cellContext.enterCell(record.id) },
       { id: 'cell-settings', label: 'Scape settings', run: () => cellContext.openSettings(record.id) },
       ...editorCellStructureActions(store, record.id, view),
     ] : [{ id: 'make-cell', label: 'Turn into cell', disabled: Boolean(cellParent) || cellContext.cells.length >= COMPOSITION_CELL_LIMIT,
@@ -187,7 +189,8 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
         width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top}
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
         surfaceStyle={{ zIndex: index + 1 }}>
-        <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>
+        {/* Between the edges of a folder's stack the page shows, as it does for visitors. */}
+        {!cell?.scapeWork && <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>}
         {hidesContent && <span className="editor-cell-content-note">{cell.content.startsWith('link:') ? 'Linked canvas content' : 'Profile content'} · visible in Preview</span>}
         {kind === 'grid' && editable && <div className="shape-grid-border" aria-hidden="true">
           {['n', 'e', 's', 'w'].map(edge => <span key={edge} className={`is-${edge}`} />)}

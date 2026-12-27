@@ -37,29 +37,31 @@ Use these words everywhere, in the buttons and in the code:
 
 **Profile** — an artist's first page. The maker builds it in Studio as
 their own Profile page: a scape that starts as a grid with the profile
-tile, a card based on the LSP3 data of the Universal Profile. Until a
+tile, a card based on the LSP3 data of the Universal Profile. The card may be
+left out: the name and picture at the top left then say who the maker is. Until a
 Profile page is published, visitors see that profile card on its own.
 The page has no colour of its own: Inscape's background lies around and between
 its tiles, light or dark as the visitor chose. One fine film grain of Inscape's
 own, equally strong for everyone, lies on all that is Inscape's: that background,
 bars, menus, panels, dialogs and the viewer, beneath their words. A tile has only the grain its maker gives it, also when it
 shows a scape with a grain of its own, and an opened work keeps the grain of its tile.
-A maker with several profiles (personas) can link them in Studio, Profile page:
+A maker with several profiles (personas) can link them in Studio, Profile page, under "Also you":
 each profile confirms the link with its own transaction, so nobody can
 claim someone else's profile. The header names only the profile on show. The
 profile card shows the others as small pictures, three at most;
 the rest are on its back. A press on one, or a swipe over the card, goes to
 that profile as a whole: the card stays and takes the shape
 of the other card, while the works slide away as tiles and the other
-profile's works slide in.
-The Profile page is one composed screen, and grows through doors: a tile
-that shows one work, the name of the scape behind it and how many works it holds. Through a door the
-card goes along and becomes the way around. Large, on the Profile page, it says
-who the maker is; compact, behind a door, where you are: the way back, the name of this
-page, and a small picture with a name for every door. Each door's picture is always in one place: on its tile,
-as the leading work on its own page, or on the card. It never goes deeper than Profile page,
-door, work, and every page has its own link.
-The browser's back button takes one step at a time: it closes an open work first, then goes back a page.
+profile's works slide in. The page empties from its edges and then fills from its
+middle, so no work slides under another.
+The Profile page is one composed screen, and grows through folders: a tile
+that shows one work in front of the edges of a stack, the name of the folder and how many works it holds. Such a tile is a door: through it the
+card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it is a clean
+menu: an arrow back to the Profile page, and every folder as an icon with its cover, like the apps on a phone, with the one you are in marked. No text stands on it; a folder's name shows on hover.
+Icons keep their size whatever the card's. The index looks like the card on the Profile page until you give it a background of its own, which then holds in every folder. It is the same in the editor,
+in Preview and for visitors. Each door's picture is on its tile, on the index, and as the leading work in its own folder. It never goes deeper than Profile page,
+folder, work, and every folder has its own link.
+The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
 Studio's Preview does the same without leaving Preview. It shows the maker's own
 draft, and the other profile as it is published.
 The profile card arranges itself, in one of two forms: who the maker is above
@@ -68,7 +70,10 @@ line. It picks its own text sizes, in fixed steps by the size of its tile, and l
 phone it is always a square. Every card may have one quiet movement: slow
 contour lines in one colour, from the profile picture or chosen by the maker.
 A founder's card can have a moving background of its own instead, and carries
-a small founder mark at its bottom left, each with its own switch. Studio, Profile shows the card live beside the fields that make it.
+a small founder mark at its bottom left, each with its own switch. In Studio the maker types on the card itself: a click on a text changes it, a click on a
+picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in
+Inscape, never the Universal Profile. Typing is never blocked: what does not fit turns faint while the maker types,
+because visitors do not see it at that size.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
 
@@ -106,11 +111,14 @@ artist's name at the top, and everything else in one menu. Studio is not in
 it: a phone is for showing, the computer is for making.
 
 **Studio** (owner only) — where the maker works. It has a Start page with one
-card for each room: Profile page, Scapes, Writing and Library. Each card has a line
-drawing that says what the room is for; it never shows the maker's own works. Studio opens on
-Start until the Profile page is published, and after that on the room of the
-last visit. Whoever starts a new scape from a plain grid is asked whether it is
+card for each room: Profile page, Scapes, Writing and Library. Each card has a
+drawing in tones of the theme's accent that says what the room is for; it never shows the maker's
+own works. Pointing at a card makes it rise and shows what you do there. The Studio tab always opens
+Start, and above every room stands the way back to it: "Studio / Library". Whoever starts a new scape from a plain grid is asked whether it is
 for the Profile page or a separate scape, because the two look alike.
+The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
+the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
+selected, it holds what the card shows, its look and its back.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
 assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
@@ -120,9 +128,17 @@ assets from your library:
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
   the scape opens full screen; publishing the page publishes the scapes on it.
-  "Add a page" in an empty cell of the Profile page makes the tile a door instead: one of
-  your scapes, or a new one, becomes a page of its own. Your profile card takes an empty cell there, or a new
-  column once you agree; it never replaces a work. You choose which work the door shows
+  On the Profile page such a tile can become a folder: your card takes an empty cell in the scape, or a new
+  column once you agree; it never replaces a work
+- *Folder*: "Add a folder" in an empty cell of the Profile page. You pick works in the Library, the first
+  one is on the tile, and you type the name on the tile; you never leave the page. With the tile selected a
+  strip under the page holds its works: click one to put it on the tile, take one out, drag for another
+  order, or drag more in from the Library, up to fifteen. Like any cell the tile has a Frame and a colour of its
+  own; the name lies on that colour. A double-click goes into the folder, a bento of
+  its own with your card, now the index, on the left and the first work large; "Profile page / name" at the top leads back.
+  You can move and size that index, but not remove it: for visitors it is the way back.
+  Works put in or taken out rearrange that bento until you arrange it yourself. Folders are not among your
+  scapes. Taking a folder off the page puts it there, and never touches your Library
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile
@@ -132,7 +148,9 @@ assets from your library:
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions
 - *Manage scapes*: overview of published scapes and local drafts
-- *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile)
+- *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile).
+  Ticked are work that is online and changed, and the scape you came from; other
+  new drafts go only when you tick them
 
 An exhibition is made in the Studio like any scape: a wide canvas with a
 wall, decor from your library, hung works and text. Its camera points are
@@ -181,7 +199,8 @@ canvas. Published means: it is in Writing.
 
 - The maker publishes one article at a time, or takes it offline. Scapes and
   profile details never go along unseen. It needs a published Profile page
-  first. Every article has its own link.
+  first. Every article has its own link, and its words are a file of their own
+  on IPFS: the profile document only lists it.
 
 Done: the Writing room in the Studio (writing in pages, works from the
 Library, saving locally), publishing and the reading view. Still to do: the

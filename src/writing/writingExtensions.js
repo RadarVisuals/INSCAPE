@@ -1,9 +1,11 @@
 import { Node } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
-import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, Selection, TextSelection } from '@tiptap/pm/state';
+import { DOMSerializer } from '@tiptap/pm/model';
+import { assetPictureUrl, livePictures } from '../artwork/livePictures.js';
+import { isLivePictureUrl } from '../publication/domain/livePicture.js';
 import { articleExtensions } from '../studio/text/articleExtensions.js';
 import { validArticleArtwork } from '../studio/text/domain/article.js';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
 
 // Starts a new page where the writer is: in the middle of a paragraph the rest
 // of it moves along, in a list or a quote the page starts after it.
@@ -77,6 +79,38 @@ export function releaseArtwork(state, dispatch) {
   return true;
 }
 
+// Writing with a work selected goes on in an empty paragraph below it, so new
+// text never takes the place of the work.
+export function writeBelowArtwork(state, dispatch) {
+  if (!selectedArtwork(state)) return false;
+  const { to, $to } = state.selection;
+  const next = $to.nodeAfter;
+  const tr = state.tr;
+  if (next?.type.name !== 'paragraph' || next.content.size) tr.insert(to, state.schema.nodes.paragraph.create());
+  dispatch?.(tr.setSelection(TextSelection.create(tr.doc, to + 1)).scrollIntoView());
+  return true;
+}
+
+const leaveArtwork = view => {
+  writeBelowArtwork(view.state, view.dispatch);
+  return false;
+};
+
+const artworkTyping = new Plugin({
+  props: {
+    handleTextInput(view, from, to, text) {
+      if (!writeBelowArtwork(view.state, view.dispatch)) return false;
+      view.dispatch(view.state.tr.insertText(text));
+      return true;
+    },
+    // Pasting and composing go on by themselves, now in that paragraph.
+    handleDOMEvents: {
+      paste: leaveArtwork,
+      compositionstart: leaveArtwork,
+    },
+  },
+});
+
 export function changeArtwork(state, dispatch, change) {
   if (!selectedArtwork(state)) return false;
   const tr = state.tr;
@@ -92,19 +126,36 @@ function readArtwork(element) {
   } catch { return false; }
 }
 
+const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function artworkFigure(attrs, src) {
+  const { asset: { media: { width, height } }, alt, caption, layout } = attrs;
+  return ['figure', { 'data-artwork': JSON.stringify(attrs), ...(layout && { 'data-layout': layout }) },
+    ['img', { src, alt, draggable: 'false', ...(width && height && { width, height }) }],
+    ...(caption ? [['figcaption', {}, caption]] : [])];
+}
+
 const Artwork = Node.create({
   name: 'artwork',
   atom: true,
   draggable: true,
+  addProseMirrorPlugins: () => [artworkTyping],
   addAttributes: () => ({ asset: { default: null, rendered: false }, alt: { default: '', rendered: false },
     caption: { default: '', rendered: false }, layout: { default: null, rendered: false } }),
   parseHTML: () => [{ tag: 'figure[data-artwork]', getAttrs: readArtwork }],
-  renderHTML({ node }) {
-    const { asset, alt, caption, layout } = node.attrs;
-    const { url, width, height } = asset.media;
-    return ['figure', { 'data-artwork': JSON.stringify(node.attrs), ...(layout && { 'data-layout': layout }) },
-      ['img', { src: resolvePublishedAssetUrl(url), alt, draggable: 'false', ...(width && height && { width, height }) }],
-      ...(caption ? [['figcaption', {}, caption]] : [])];
+  renderHTML: ({ node }) => artworkFigure(node.attrs, assetPictureUrl(node.attrs.asset)),
+  // On the desk a work that lives on the blockchain shows its newest picture.
+  addNodeView: () => ({ node }) => {
+    const address = assetPictureUrl(node.attrs.asset);
+    const live = isLivePictureUrl(address);
+    const { dom } = DOMSerializer.renderSpec(document, artworkFigure(node.attrs, live ? NO_PICTURE : address));
+    if (!live) return { dom };
+    const show = () => {
+      const { src } = livePictures.snapshot(address);
+      if (src) dom.querySelector('img').src = src;
+    };
+    const stop = livePictures.subscribe(address, show);
+    show();
+    return { dom, destroy: stop, ignoreMutation: () => true };
   },
 });
 

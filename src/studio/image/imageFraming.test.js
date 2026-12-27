@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isImageFill, panImageCrop, zoomImageCrop } from './imageFraming.js';
+import { isImageFill, panImageCrop, restingImageCrop, zoomImageCrop } from './imageFraming.js';
 import { IMAGE_FILL_CROP } from './imageModule.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { alignContainedMediaRectangle, fitNativeMediaRectangle } from '../../artwork/mediaRectangle.js';
@@ -50,6 +50,30 @@ test('Fit and Fill stay what they are when there is nothing to move', () => {
   assert.equal(isImageFill({ ...fill, zoom: 1.5 }), false);
   assert.equal(isImageFill({ ...fill, x: .4 }), false);
   assert.equal(isImageFill(null), false);
+});
+
+test('an image smaller than its frame moves anywhere inside it, however it is turned', () => {
+  for (const transform of transforms) {
+    const image = { transform, media, size }, crop = { x: .5, y: .5, zoom: .2 };
+    const before = painted(image, crop), moved = panImageCrop(image, crop, { x: .1, y: -.1 }), after = painted(image, moved);
+    near(after.left - before.left, 40);
+    near(after.top - before.top, -20);
+    const corner = painted(image, panImageCrop(image, moved, { x: -9, y: 9 }));
+    near(corner.left, 0);
+    near(corner.top + corner.height, size.height);
+    // Zooming keeps it at that side.
+    near(painted(image, zoomImageCrop(image, panImageCrop(image, moved, { x: -9, y: 9 }), .8, { x: .9, y: .1 })).left, 0);
+    assert.deepEqual(restingImageCrop(image, moved), { x: .5, y: .5, zoom: .2 });
+  }
+});
+
+test('a shown whole image can go to the side, also in a cell that aligns it', () => {
+  const image = { transform: plain, media, size, alignment: { alignX: 'left', alignY: 'center' } };
+  assert.equal(painted(image, null).left, 0);
+  const middle = panImageCrop(image, null, { x: .36, y: 0 }), after = painted(image, middle);
+  assert.ok(Math.abs(after.left + after.width / 2 - size.width / 2) < 3);
+  assert.equal(painted(image, panImageCrop(image, middle, { x: -.36, y: 0 })).left, 0);
+  near(painted(image, panImageCrop(image, null, { x: 9, y: 0 })).left + after.width, size.width);
 });
 
 test('zoom stops at its limits', () => {

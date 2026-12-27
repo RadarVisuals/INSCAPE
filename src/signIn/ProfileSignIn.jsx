@@ -1,22 +1,29 @@
+import { useEffect } from 'react';
 import './startveil.css';
-import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
+import { followWithEye } from './signInEye.js';
+import { NO_PROFILE_YET, UNIVERSAL_PROFILE_URL, signInFrame, signInInside, signInLink } from './signInFrame.js';
 
-const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
+const STYLE = signInFrame('.profile-sign-in', '.profile-sign-in__frame')
+  + signInInside('.profile-sign-in__inside') + signInLink('.profile-sign-in a');
 
-// Inside the startveil the sign-in sits in another landmark, so it cannot be <main>.
-export default function ProfileSignIn({ onConnect, nested = false }) {
+// The landing, and the step before the modal on a visited page: the drawing
+// alone, until the sign-in modal lies over it with its buttons. Inside the startveil it sits in another landmark, so it cannot be <main>.
+export default function ProfileSignIn({ failed = false, embedded = false, nested = false }) {
   const Landmark = nested ? 'section' : 'main';
+  useEffect(() => followWithEye(), []);
   return <Landmark className="profile-sign-in" aria-label="Connect profile">
-    <div className="profile-sign-in__content">
-      <h1 className="profile-sign-in__title">
-        <InscapeWordmark className="startveil__intro-wordmark" />
-        <span className="profile-sign-in__name">Inscape</span>
-      </h1>
-      <p>Curate, create and show your work on your Universal Profile.</p>
-      <button type="button" onClick={onConnect}>Connect profile</button>
-      <a href={UNIVERSAL_PROFILE_URL} target="_blank" rel="noopener noreferrer">
-        No Universal Profile yet?
-      </a>
+    <style>{STYLE}</style>
+    <div className="profile-sign-in__room">
+      <div className="profile-sign-in__frame">
+        <div className="profile-sign-in__inside" />
+        <h1 className="profile-sign-in__name">Inscape</h1>
+        {!failed && !embedded && <p className="profile-sign-in__loading">One moment…</p>}
+        {(failed || embedded) && <div className="profile-sign-in__instead" role="status">
+          <p>{failed ? 'Signing in could not load. Check your connection.' : 'Connect your Universal Profile on this page to continue.'}</p>
+          {failed && <button type="button" onClick={() => window.location.reload()}>Try again</button>}
+        </div>}
+        <a href={UNIVERSAL_PROFILE_URL} target="_blank" rel="noopener noreferrer">{NO_PROFILE_YET}</a>
+      </div>
     </div>
   </Landmark>;
 }

@@ -12,8 +12,10 @@ const FOOT = 'slide-foot';
 const HEADER = 'slide-header';
 // How long the new page may hold up the slide while its pictures load.
 const PICTURE_WAIT = 700;
-const LEAVE = { duration: 480, stagger: 50, easing: 'cubic-bezier(.6, 0, .8, .4)' };
-const ARRIVE = { duration: 640, delay: 290, stagger: 80, easing: 'cubic-bezier(.15, .7, .2, 1)' };
+// Each tile starts `stagger` after the one before it, and the last one at most
+// `spread` after the first.
+const LEAVE = { duration: 420, stagger: 35, spread: 210, easing: 'cubic-bezier(.6, 0, .8, .4)' };
+const ARRIVE = { duration: 600, stagger: 60, spread: 360, easing: 'cubic-bezier(.15, .7, .2, 1)' };
 
 const overlaps = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
 
@@ -57,6 +59,18 @@ function mediaOf(node) {
   return { left: left + (width - wide * scale) * x, top: top + (height - high * scale) * y, width: wide * scale, height: high * scale };
 }
 
+// The flat colour a work stands on. It travels apart from the work, so it can
+// turn into the colour of the other place, a pixel within the work's edge so it
+// never shows as a line around it; one with a texture stays in the picture.
+function groundOf(node) {
+  const ground = node.querySelector('[data-door-ground]');
+  if (ground) return { node: ground, color: getComputedStyle(ground).backgroundColor };
+  const fill = node.querySelector(':scope > .composition-document-cell > .composition-document-cell-surface .shape-fill[data-shape-kind="rectangle"]');
+  if (!fill || fill.querySelector('.module-surface-grain') || getComputedStyle(fill.parentElement).filter !== 'none') return null;
+  const { color, opacity } = getComputedStyle(fill);
+  return { node: fill, color: `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)` };
+}
+
 // The pictures of the doors in view, each on the one place it has now: the work
 // on the page behind its door, its picture on the card, or the door itself.
 function doorPictures(landing, inView) {
@@ -72,7 +86,9 @@ function doorPictures(landing, inView) {
   for (const node of landing.querySelectorAll('[data-card-door]')) if (!insideTile(node)) place(node.dataset.cardDoor, node, false);
   if (!scape) for (const node of landing.querySelectorAll('[data-door]')) {
     const cell = node.closest('[data-cell-group]');
-    if (cell && !insideTile(cell)) place(node.dataset.door, cell, true, node);
+    if (!cell || insideTile(cell)) continue;
+    const front = node.querySelector('.composition-door-edge ~ .composition-door-front');
+    place(node.dataset.door, front || cell, true, node);
   }
   return [...places.values()];
 }
@@ -82,14 +98,14 @@ const pageShown = () => document.querySelector('.studio-visitor-preview') || doc
 
 // Names the card, the tiles and the doors on the page now shown, and says how
 // each tile leaves it. The card can be out of view on a phone; null without a page.
-function namePage(prefix) {
+function namePage(prefix, leaves = false) {
   const page = pageShown(), landing = page.querySelector('.visitor-landing');
   if (!landing) return null;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   const inView = node => overlaps(box(node), view);
   const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => !insideTile(cell) && inView(cell));
   const card = cells.find(cell => [...cell.querySelectorAll('.composition-profile-card[data-tile="profile"]')].some(node => !insideTile(node)));
-  const named = [];
+  const named = [], grounds = [];
   const name = (node, value) => {
     if (!node) return;
     node.style.viewTransitionName = value;
@@ -99,32 +115,75 @@ function namePage(prefix) {
   name(card, CARD);
   // Taken apart from the card, its words keep their size while the card
   // itself stretches into the other card's shape.
-  name(card?.querySelector(':is(.persona-swipe, .compact-card, .visitor-profile-body, .visitor-card-back)'), WORDS);
+  name(card?.querySelector(':is(.persona-swipe, .card-index, .visitor-profile-body, .visitor-card-back)'), WORDS);
   name(card?.querySelector('.profile-card-foot'), FOOT);
   name(page.querySelector('.visitor-header, .studio-visitor-bar'), HEADER);
   const out = node => wayOut(box(node), cardBox, view);
   const doors = doorPictures(landing, inView).map(door => {
     name(door.node, door.name);
-    return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node) };
+    const ground = groundOf(door.node);
+    if (ground) grounds.push(ground.node);
+    return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node), ground: ground?.color };
   });
-  const tiles = cells.filter(cell => !named.includes(cell)).map((cell, index) => {
+  const tiles = cells.filter(cell => !named.some(node => cell.contains(node))).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
-  return { tiles, doors, corners: card ? cornersOf(card) : '0px',
-    clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
+  // What does not travel along: a name of its own keeps a part out of the picture
+  // around it. On the page that leaves nothing is hidden, as it stays on the
+  // screen as last painted until the other one is in; there the words and the
+  // edges of a door fade out in their place. On the page that arrives they fade
+  // in once the work is there.
+  const labels = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
+  const apart = (nodes, kind) => nodes.map((node, index) => {
+    name(node, `${prefix}-${kind}-${index}`);
+    return `${prefix}-${kind}-${index}`;
+  });
+  const still = apart(grounds, 'ground');
+  const fading = leaves ? apart(labels, 'label') : [];
+  if (!leaves) labels.forEach(node => { node.dataset.travelling = ''; });
+  return { tiles, doors, still, fading, corners: card ? cornersOf(card) : '0px',
+    clear: () => {
+      named.forEach(node => node.style.removeProperty('view-transition-name'));
+      labels.forEach(node => { delete node.dataset.travelling; });
+    } };
 }
 
 const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 const pictures = page => Promise.allSettled([...page.querySelectorAll('.visitor-landing [data-cell-group] img')].map(image => image.decode()));
+// A work drawn in an SVG says itself when it is in. The page stands still
+// meanwhile, so this looks with a timer.
+async function drawings(page) {
+  const until = performance.now() + PICTURE_WAIT;
+  while (page.querySelector('.visitor-landing [data-cell-group] [data-media-state="loading"]') && performance.now() < until) await wait(30);
+}
 
 const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
+// A picture that moves without its other place takes its own ground along.
+const onGround = ({ ground, corners }) => ground ? `background: ${ground}; border-radius: ${corners};` : '';
 // Each tile's way in or out as a CSS animation, which the browser itself ends
 // with the page change. Script animations on these snapshots outlive a change
 // that is cut short, and could crash the browser tab.
-const tileRule = (state, { name, x, y }, index, keyframes, { duration, delay = 0, stagger, easing }) =>
-  `${RULE}-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
-    animation: ${keyframes} ${duration}ms ${delay + index * stagger}ms ${easing} both; }`;
+const tileRule = (state, { name, x, y, delay, ...tile }, keyframes, { duration, easing }) =>
+  `${RULE}-${state}(${name}) { ${onGround(tile)} --slide-x: ${x}px; --slide-y: ${y}px;
+    animation: ${keyframes} ${duration}ms ${delay}ms ${easing} both; }`;
+
+const travel = ({ x, y }) => Math.abs(x + y);
+const sameWay = (a, b) => Math.sign(a.x) === Math.sign(b.x) && Math.sign(a.y) === Math.sign(b.y);
+
+// When and how far each tile slides, so that none slides under another. The new
+// page fills from its middle to its edges, once the old one has emptied from its
+// edges to its middle. Tiles that go the same way go equally far, so one never
+// catches up with the one before it.
+export function slideOrder(leaving, arriving) {
+  const timed = (tiles, { stagger, spread }, start) => tiles.map((tile, index) => {
+    const far = Math.max(...tiles.filter(other => sameWay(tile, other)).map(travel)) / travel(tile);
+    return { ...tile, x: tile.x * far, y: tile.y * far, delay: Math.round(start + index * Math.min(stagger, spread / (tiles.length - 1 || 1))) };
+  });
+  const out = timed(leaving.toSorted((a, b) => travel(a) - travel(b)), LEAVE, 0);
+  const emptied = out.length ? out.at(-1).delay + LEAVE.duration : 0;
+  return { leaving: out, arriving: timed(arriving.toSorted((a, b) => travel(b) - travel(a)), ARRIVE, emptied) };
+}
 
 const TRAVEL = '560ms 120ms cubic-bezier(.65, 0, .2, 1) both';
 const widthOf = ({ box, media }) => media?.width || box.right - box.left;
@@ -218,16 +277,17 @@ function travelRules(from, to) {
     ${fillsItsBox(from) ? '' : `${RULE}-new(${from.name}) { animation: ${moves('new')}, slide-fade-in ${BESIDE} ease both; }`}`;
   const { keyframes, animation } = closingRules(from, to);
   return `${keyframes}
+    @keyframes ${from.name}-ground { from { background-color: ${from.ground || 'transparent'}; } to { background-color: ${to.ground || 'transparent'}; } }
     ${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
       animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
     ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
-      overflow: clip; animation: slide-corners 560ms 120ms ease both${animation}; }
+      overflow: clip; padding: 1px; background-clip: content-box; animation: slide-corners 560ms 120ms ease both, ${from.name}-ground ${TRAVEL}${animation}; }
     ${drawing('old', from)}
     ${drawing('new', to)}
     ${fades}`;
 }
-const fadeRule = (state, { name }) => `${RULE}-group(${name}) { z-index: 3; }
-  ${RULE}-${state}(${name}) { animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
+const fadeRule = (state, { name, ...door }) => `${RULE}-group(${name}) { z-index: 3; }
+  ${RULE}-${state}(${name}) { ${onGround(door)} animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
 
 // How everything on both pages moves, as one style sheet.
 export function slideRules(before, after) {
@@ -235,9 +295,14 @@ export function slideRules(before, after) {
   const alone = (doors, others) => doors.filter(door => !partner(others, door));
   const left = alone(before.doors, after.doors), arrived = alone(after.doors, before.doors);
   const tiles = (page, doors) => [...page.tiles, ...doors.filter(door => door.tile)];
+  const { leaving, arriving } = slideOrder(tiles(before, left), tiles(after, arrived));
   return [
-    ...tiles(before, left).map((tile, index) => tileRule('old', tile, index, 'slide-tile-leave', LEAVE)),
-    ...tiles(after, arrived).map((tile, index) => tileRule('new', tile, index, 'slide-tile-arrive', ARRIVE)),
+    // Not `display: none`: Chromium can crash the tab on a snapshot without a box.
+    ...[...before.still, ...after.still].map(name => `${RULE}-group(${name}) { visibility: hidden; }`),
+    ...before.fading.map(name => `${RULE}-group(${name}) { z-index: 3; }
+      ${RULE}-old(${name}) { animation: slide-fade-out 150ms ease both; }`),
+    ...leaving.map(tile => tileRule('old', tile, 'slide-tile-leave', LEAVE)),
+    ...arriving.map(tile => tileRule('new', tile, 'slide-tile-arrive', ARRIVE)),
     ...before.doors.filter(door => partner(after.doors, door)).map(door => travelRules(door, partner(after.doors, door))),
     ...left.filter(door => !door.tile).map(door => fadeRule('old', door)),
     ...arrived.filter(door => !door.tile).map(door => fadeRule('new', door)),
@@ -249,7 +314,7 @@ export function slideRules(before, after) {
 // Prepares a slide from the page now shown, or null when it cannot slide.
 export function startCardSlide() {
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
-  const before = namePage('slide-from');
+  const before = namePage('slide-from', true);
   if (!before) return null;
   let after = null;
   let ended = false;
@@ -258,10 +323,10 @@ export function startCardSlide() {
     // The other page is laid out: once its pictures are in, name its tiles.
     async arrived() {
       before.clear();
-      await Promise.race([pictures(pageShown()), wait(PICTURE_WAIT)]);
+      await Promise.race([Promise.all([pictures(pageShown()), drawings(pageShown())]), wait(PICTURE_WAIT)]);
       if (ended) return;
       after = namePage('slide-to');
-      moves.textContent = slideRules(before, after || { tiles: [], doors: [], corners: before.corners });
+      moves.textContent = slideRules(before, after || { tiles: [], doors: [], still: [], corners: before.corners });
       document.head.append(moves);
     },
     // Finished, or cut short by the next page change, which may name the same

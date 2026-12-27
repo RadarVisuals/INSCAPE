@@ -1,6 +1,7 @@
 import { PROFILE_DOCUMENT_IPFS_GATEWAY_URL } from '../../library/config.js';
 import { isSafeOnchainSvgDataUri } from '../../library/data/onchainDataUri.js';
 import { isValidCid } from './cidValidation.js';
+import { isLivePictureUrl } from './livePicture.js';
 
 const FORBIDDEN = /[\s\u0000-\u001f\u007f\\<>"']/u;
 const ENCODED_CONTROL = /%(?:0[0-9a-f]|1[0-9a-f]|7f)/iu;
@@ -18,6 +19,7 @@ export function parsePublishedAssetUrl(value) {
     return isSafeOnchainSvgDataUri(value) ? { scheme: 'data', value } : null;
   }
   if (value.length > 2048 || FORBIDDEN.test(value) || ENCODED_CONTROL.test(value) || value.startsWith('//')) return null;
+  if (isLivePictureUrl(value)) return { scheme: 'web3', value };
   if (/^ipfs:\/\//iu.test(value)) {
     const reference = value.slice(7);
     const [cid, ...parts] = reference.split('/');
@@ -31,10 +33,11 @@ export function parsePublishedAssetUrl(value) {
 
 export function isValidPublishedAssetUrl(value) { return Boolean(parsePublishedAssetUrl(value)); }
 
+// A picture on the blockchain (web3://) keeps its address: useLivePicture reads it.
 export function resolvePublishedAssetUrl(value, { ipfsGateway = PROFILE_DOCUMENT_IPFS_GATEWAY_URL } = {}) {
   const parsed = parsePublishedAssetUrl(value);
   if (!parsed) return null;
-  if (parsed.scheme === 'https' || parsed.scheme === 'data') return parsed.value;
+  if (parsed.scheme !== 'ipfs') return parsed.value;
   const gateway = parseHttps(String(ipfsGateway || ''));
   if (!gateway) return null;
   const target = new URL(gateway);

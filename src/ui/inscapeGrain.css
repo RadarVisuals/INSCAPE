@@ -1,6 +1,7 @@
 /* Inscape's own film grain, on everything that belongs to Inscape: the background,
    the bars, menus, panels and dialogs, and the ground and drawer of the viewer.
-   It is part of a surface's fill, so words, icons and works on it stay clean.
+   It is part of a surface's fill, so words, icons and works on it stay clean;
+   only the drawings on Studio's Start cards lie under it.
    Tiles have only the grain their maker gives them. The picture is grain-mono
    at 10%, the same for everyone; one grain to a screen pixel. */
 .inscape-grain,
@@ -8,11 +9,11 @@
 .visitor-publication > .visitor-header::before, .visitor-header .visitor-tabs,
 .visitor-popover, .strip-drawer, .visitor-header .strip-trigger, .strip-trigger::before, .visitor-grid-world__dock,
 .published-profile-status, .published-profile-status__card, .published-status-page,
-.composition-text-reader, .composition-overview, .keeper-conversation, .startveil, .profile-sign-in,
+.composition-text-reader, .composition-overview, .keeper-conversation, .startveil,
 .workspace-header.editor-menu-bar, .destination-opening .workspace-header, .workspace-header-error,
 .rack-menu-surface, .editor-menu-form, .editor-menu-error, [data-workflow-menu],
 .studio__select-popover, .studio__filter-popover, .editor-toolbar-popover, .editor-object-toolbar,
-.studio-scape-menu, .studio-selection-bar, .studio-dialog > *, .studio-window,
+.studio-start button::before, .studio-scape-menu, .studio-selection-bar, .studio-dialog > *, .studio-window,
 .space-tool-panel, .space-tool-panel-header, .space-toolbar__bar, .space-toolbar__popup, .space-view-controls,
 .space-layers, .space-layer-floating-confirm, .space-inspector-cell-errors, .text-isolated-inspector,
 /* A text or work on the canvas stands in such a window too, but is the maker's. */

@@ -16,7 +16,7 @@ import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixtu
 import { projectFocusMediaMotion } from '../../artwork/focus/focusArtworkMotion.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 const profile = `0x${'1'.repeat(40)}`;
-const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
+const asset = createProfileDocumentAssetResolver(assets)(assets[0].id);
 const artwork = id => ({ id: `artwork:${id}`, asset: structuredClone(asset), crop: { x: .4, y: .5, zoom: 2 }, transform: { quarterTurns: 1, mirrorX: true, mirrorY: false } });
 function fixture() {
   const entries = new Map(); let failed = false;

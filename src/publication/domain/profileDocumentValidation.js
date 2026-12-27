@@ -18,8 +18,8 @@ import {
   PROFILE_DOCUMENT_NETWORK,
 } from './constants.js';
 import { isValidPublishedAssetUrl } from './publishedAssetUrl.js';
-import { assertCanonicalProfileFile, decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
-import { validArticleEntries } from '../../writing/domain/writingCollection.js';
+import { decodeProfileDocument, ProfileDocumentFormatError } from './profileDocumentFormat.js';
+import { validArticleListings } from '../../writing/domain/articleFile.js';
 import { validateProfileDocumentAsset } from './profileDocumentAsset.js';
 import { isValidIdentityCard } from '../../profile/identity/domain/identityCard.js';
 import { isValidBrand } from '../../profile/identity/domain/profileBrand.js';
@@ -143,7 +143,7 @@ function validateDocument(input, { rawSize } = {}, envelope) {
   validateIdentity(input.identityPresentation, fail);
   if (COMPOSITION_LAYOUT_KEYS.some(key => Object.hasOwn(input, key)) && !validCompositionArtwork(input, true))
     fail('cells', 'invalid_composition', 'Invalid published Studio artwork or cells');
-  if (Object.hasOwn(input, 'articles') && !validArticleEntries(input.articles)) fail('articles', 'invalid_articles', 'Invalid published article');
+  if (Object.hasOwn(input, 'articles') && !validArticleListings(input.articles)) fail('articles', 'invalid_articles', 'Invalid published article');
   if (Object.hasOwn(input, 'companions') && !validKeeperDocks(input.companions, true)) fail('companions', 'invalid_keepers', 'Invalid published Keeper');
   if (Array.isArray(input.canvas?.companions) && input.canvas.companions.some(item => !Array.isArray(input.companions) || !input.companions.some(keeper => keeper?.id === item?.id))) fail('canvas.companions', 'unknown_companion', 'The canvas refers to an unavailable Keeper');
   if (Object.hasOwn(input, 'texts') && !validTextModules(input.texts, true)) fail('texts', 'invalid_texts', 'Invalid published Text element');
@@ -198,12 +198,9 @@ export function parseProfileDocumentJson(raw) {
   try { file = JSON.parse(raw); } catch {
     throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_json', message: 'Malformed JSON' }]);
   }
-  // Read the file into Inscape's working form, check that, and accept the file
-  // only if it is exactly what Inscape writes for that content.
+  // Read the file into Inscape's working form and check that.
   try {
-    const document = assertValidProfileDocument(decodeProfileDocument(file), { rawSize: size });
-    assertCanonicalProfileFile(file, document);
-    return document;
+    return assertValidProfileDocument(decodeProfileDocument(file), { rawSize: size });
   } catch (error) {
     if (error instanceof ProfileDocumentFormatError) throw new ProfileDocumentValidationError([{ path: '$', code: 'invalid_format', message: error.message }]);
     throw error;

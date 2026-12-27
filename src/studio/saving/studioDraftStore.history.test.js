@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore, studioDraftKey } from './studioDraftStore.js';
 import { addShape } from '../shape/shapeSession.js';
+import { addTextModule, saveTextModuleResult } from '../text/textSession.js';
 
 const profileA = '0x1111111111111111111111111111111111111111';
 const profileB = '0x2222222222222222222222222222222222222222';
@@ -101,4 +102,41 @@ test('an own text and tags replace those of the Universal Profile, and empty bri
   assert.equal(store.getDraft().identityPresentation.bio.mode, 'official');
   assert.equal(store.getDraft().identityPresentation.tags.includeOfficial, true);
   assert.throws(() => store.updateProfileWords({ about: 'x'.repeat(481), tags: [] }), /480/);
+});
+
+test('typing in a row is one undo step, and a pause or another change starts a new one', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  const { store } = setup();
+  const first = addTextModule(store, profileA), second = addTextModule(store, profileA);
+  const read = id => store.getSnapshot().texts.find(item => item.id === id);
+  const title = id => read(id).article.title;
+  const type = (id, words, pause = 100) => {
+    for (let end = 1; end <= words.length; end++) {
+      const text = read(id);
+      const next = { ...text, article: { ...text.article, title: words.slice(0, end) } };
+      assert.ok(saveTextModuleResult(store, profileA, text, next).saved);
+      t.mock.timers.tick(pause);
+    }
+  };
+  const start = title(first);
+
+  type(first, 'Hello');
+  t.mock.timers.tick(1000);
+  type(first, 'Hello there');
+  type(second, 'Other');
+  store.undo();
+  assert.equal(title(second), start, 'another text is its own step');
+  store.undo();
+  assert.equal(title(first), 'Hello', 'a pause starts a new step');
+  store.undo();
+  assert.equal(title(first), start);
+  store.redo();
+  assert.equal(title(first), 'Hello');
+  type(first, 'Hello again');
+  store.undo();
+  assert.equal(title(first), 'Hello', 'typing after Undo or Redo is a new step');
+
+  type(first, 'A long line without any pause at all', 500);
+  store.undo();
+  assert.notEqual(title(first), 'Hello', 'a long stretch never goes in one step');
 });

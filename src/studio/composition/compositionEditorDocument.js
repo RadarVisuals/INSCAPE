@@ -9,6 +9,7 @@ import { validShapes, validShapeOutline, projectShapes, restoreShapes, isEmptySh
 import { validImageModules, projectImageModules, restoreImageModules, imageSizeLimits } from '../image/imageModule.js';
 import { validTextModules, projectTextModules, restoreTextModules, exact, ARTICLE_FONTS, safeArticleLink } from '../text/domain/article.js';
 import { createDefaultCanvasLayout, isValidCanvasLayout, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS } from '../../publication/domain/canvasLayout.js';
+import { validDoorView } from './doorFraming.js';
 import { validScapeColor, validScapeView } from './scapeFraming.js';
 import { cellScape, validCompositionLinks } from '../../publication/domain/compositionLinks.js';
 import { artworkLayers, layerIds, validArtworkLayers, reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
@@ -153,7 +154,7 @@ export function validCompositionArtwork(value, published = false) {
       || Object.hasOwn(cell.mobile, 'referenceWidth') && !number(cell.mobile.referenceWidth, 1, 16384)
       || !Number.isInteger(cell.mobile.height) || !number(cell.mobile.height, 80, 1200)) return false;
     if (!validSlides(cell)) return false;
-    if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validScapeView(cell.scapeView))) return false;
+    if (Object.hasOwn(cell, 'scapeView') && (!cellScape(value, cell) || !validScapeView(cell.scapeView) && !validDoorView(cell.scapeView))) return false;
     if (Object.hasOwn(cell, 'scapeColor') && (!cellScape(value, cell) || !validScapeColor(cell.scapeColor))) return false;
     if (Object.hasOwn(cell, 'scapeWork') && (!cellScape(value, cell) || !/^image:./u.test(cell.scapeWork) || cell.scapeWork.length > 160)) return false;
     if (cellScape(value, cell) && !cellIsFree({ ...cell, content: null })) return false;

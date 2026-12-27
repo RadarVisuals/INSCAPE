@@ -50,11 +50,12 @@ function OtherPageNote({ address }) {
 
 // "View as visitor" for the landing: the Profile page as published (with its
 // publication), or as it will look once this device's draft is published. A
-// swipe to the maker's other profile shows that page here too.
-export default function StudioVisitorPreview({ snapshot, entry, publication, back: backLabel = 'Back to Profile', onClose }) {
+// swipe to the maker's other profile shows that page here too. With a folderId it
+// starts in that folder of the page.
+export default function StudioVisitorPreview({ snapshot, entry, publication, folderId = null, back: backLabel = 'Back to Profile', onClose }) {
   const back = useRef(null), published = Boolean(publication);
   const ownAddress = snapshot.profileAddress;
-  const { address, scapeId, visit, openDoor } = usePreviewedProfile(ownAddress);
+  const { address, scapeId, visit, openDoor } = usePreviewedProfile(ownAddress, folderId);
   const doors = { scapeId, onOpenDoor: openDoor };
   const own = address === ownAddress;
   // The browser's back button: to the maker's own Profile page first, then out.

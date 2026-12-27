@@ -1,16 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createLibraryChoice } from './libraryChoice.js';
+import { LibraryChoice, useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 import { useSideDock } from './SpaceSideDock.jsx';
 
-const LibraryChoice = createContext(null);
-const none = () => null, unchanging = () => () => {};
 // These answer Escape themselves.
 const OWN_ESCAPE = 'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]';
-
-// The choice being made now, or null outside the editor's Library.
-export const useLibraryChoice = () => useContext(LibraryChoice);
-export const useCurrentChoice = store =>
-  useSyncExternalStore(store?.subscribe || unchanging, store?.getSnapshot || none);
 
 export function LibraryChoiceProvider({ docks, children }) {
   const sideDock = useSideDock(), trigger = useRef(null);
@@ -40,10 +34,17 @@ export function LibraryChoiceProvider({ docks, children }) {
   return <LibraryChoice.Provider value={store}>{children}</LibraryChoice.Provider>;
 }
 
-// Says above the Library what a click on a work does now.
+// Says above the Library what a click on a work does now. For a folder the maker
+// picks several works, and says here when that is all.
 export function LibraryChoiceLine() {
   const store = useLibraryChoice(), choice = useCurrentChoice(store);
-  return choice && <header className="library-choice" role="status">
-    <span>{choice.label}</span><button type="button" onClick={store.cancel}>Cancel</button>
+  if (!choice) return null;
+  const cancel = <button type="button" onClick={store.cancel}>Cancel</button>;
+  if (!choice.picked) return <header className="library-choice" role="status"><span>{choice.label}</span>{cancel}</header>;
+  const count = choice.picked.length;
+  return <header className="library-choice library-choice-several">
+    <p role="status">{choice.label}<small>{choice.notice || choice.hint}</small></p>
+    <button type="button" data-primary disabled={!count || choice.finishing} onClick={choice.finish}>{choice.finishing ? 'Reading the works…' : choice.action(count)}</button>
+    {cancel}
   </header>;
 }

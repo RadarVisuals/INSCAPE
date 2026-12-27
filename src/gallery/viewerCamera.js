@@ -19,16 +19,22 @@ export function homeCamera(area, size, fill = false) {
 // times the whole work, so a detail of a small scape is as near as one of a large.
 export const closestScale = (area, size) => Math.max(4, homeCamera(area, size).scale * 12);
 
-// A single work cannot get lost: enlarged, it always covers the place where it
-// opened, which still lets any point of it stay under the pointer. At that size
-// or smaller it stays in the middle. `aside`: how far it hangs from there.
-export function keptAroundHome(camera, area, size, aside = { x: 0, y: 0 }) {
-  const home = homeCamera(area, size).scale;
-  const axis = (value, start, length, room, moved) => {
-    const centred = moved + room / 2 - (start + length / 2) * camera.scale, spare = Math.max(0, length * (camera.scale - home) / 2);
-    return Math.min(centred + spare, Math.max(centred - spare, value));
+// A single work can be dragged at any size, but never gets lost: its middle stays
+// on the screen or, enlarged, it covers the place where it opened. Zooming brings
+// it back around that place, unless the visitor dragged it further away: then it
+// keeps that extra distance. `previous`: the camera this one follows from.
+// `aside`: how far the work hangs from the middle of the screen.
+export function keptAroundHome(camera, area, size, aside = { x: 0, y: 0 }, previous = camera) {
+  const home = homeCamera(area, size).scale, zooming = previous.scale !== camera.scale;
+  const axis = (value, before, start, length, room, moved) => {
+    const centred = scale => moved + room / 2 - (start + length / 2) * scale;
+    const covering = scale => Math.max(0, length * (scale - home) / 2);
+    const dragged = Math.max(0, Math.abs(before - centred(previous.scale)) - covering(previous.scale));
+    const spare = zooming ? covering(camera.scale) + dragged : Math.max(room / 2, covering(camera.scale));
+    return Math.min(centred(camera.scale) + spare, Math.max(centred(camera.scale) - spare, value));
   };
-  const x = axis(camera.offset.x, area.left, area.width, size.width, aside.x), y = axis(camera.offset.y, area.top, area.height, size.height, aside.y);
+  const x = axis(camera.offset.x, previous.offset.x, area.left, area.width, size.width, aside.x);
+  const y = axis(camera.offset.y, previous.offset.y, area.top, area.height, size.height, aside.y);
   return Math.abs(x - camera.offset.x) < 1e-6 && Math.abs(y - camera.offset.y) < 1e-6 ? camera : { ...camera, offset: { x, y } };
 }
 

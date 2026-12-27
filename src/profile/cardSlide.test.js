@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closing, drawingAt, fills, slideRules, wayOut } from './cardSlide.js';
+import { closing, drawingAt, fills, slideOrder, slideRules, wayOut } from './cardSlide.js';
 import { areLinkedProfiles, rememberConfirmedLinks } from './linkedProfiles/confirmedLinks.js';
 
 const view = { left: 0, top: 0, right: 1400, bottom: 900 };
@@ -17,6 +17,18 @@ test('a tile never crosses the card on its way out', () => {
   assert.deepEqual(wayOut(beside, card, view), { x: 0, y: 820 });
 });
 
+test('a page fills from its middle to its edges, once the other one is empty', () => {
+  const edge = { name: 'edge', x: -300, y: 0 }, middle = { name: 'middle', x: -700, y: 0 }, below = { name: 'below', x: 0, y: 400 };
+  const { leaving, arriving } = slideOrder([middle, edge, below], [edge, below, middle]);
+  assert.deepEqual(leaving.map(tile => tile.name), ['edge', 'below', 'middle']);
+  assert.deepEqual(arriving.map(tile => tile.name), ['middle', 'below', 'edge']);
+  // The same way, equally far.
+  assert.deepEqual(arriving.map(tile => [tile.x, tile.y]), [[-700, 0], [0, 400], [-700, 0]]);
+  assert.ok(arriving[0].delay > leaving.at(-1).delay);
+  assert.ok(arriving[0].delay < arriving[1].delay && arriving[1].delay < arriving[2].delay);
+  assert.equal(slideOrder([], [edge]).arriving[0].delay, 0);
+});
+
 test('only confirmed links count as the same maker', () => {
   const own = `0x${'a'.repeat(40)}`, other = `0x${'b'.repeat(40)}`;
   assert.equal(areLinkedProfiles(own, other), false);
@@ -27,7 +39,7 @@ test('only confirmed links count as the same maker', () => {
 test('a door travels when both pages show it, and leaves or fades when only one does', () => {
   const door = (name, tile, size) => ({ name, tile, corners: '4px', x: 10, y: 0,
     box: { left: 0, top: 0, right: size, bottom: size }, media: null, painted: true });
-  const page = doors => ({ tiles: [], doors, corners: '4px' });
+  const page = doors => ({ tiles: [], still: [], fading: [], doors, corners: '4px' });
   const rules = slideRules(page([door('both', true, 900), door('gone', true, 400)]), page([door('both', false, 90), door('new', false, 90)]));
   assert.match(rules, /-group\(both\)[^}]*560ms/);
   assert.match(rules, /-old\(gone\)[^}]*slide-tile-leave/);
@@ -75,4 +87,14 @@ test('two crops of a work never show an outline with steps', () => {
   for (const crop of [tall, small]) for (const [from, to] of [[whole, crop], [crop, whole]]) assert.equal(closing(from, to), null);
   // A work that leaves room around it in its cell keeps the cell in view.
   assert.equal(closing({ ...tall, drawn: box(0, 0, 300, 300) }, wide), null);
+});
+
+test('the colour a work stands on turns into that of its other place, and goes along when there is none', () => {
+  const door = (name, ground) => ({ name, tile: true, corners: '4px', x: 10, y: 0, ground,
+    box: { left: 0, top: 0, right: 90, bottom: 90 }, media: null, painted: true });
+  const page = doors => ({ tiles: [], still: [], fading: [], doors, corners: '4px' });
+  const rules = slideRules(page([door('both', 'gold'), door('gone', 'red')]), page([door('both')]));
+  assert.match(rules, /both-ground \{ from \{ background-color: gold; \} to \{ background-color: transparent; \}/);
+  assert.match(rules, /-image-pair\(both\)[^}]*both-ground 560ms 120ms/);
+  assert.match(rules, /-old\(gone\)[^}]*background: red/);
 });

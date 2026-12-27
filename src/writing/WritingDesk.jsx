@@ -66,7 +66,7 @@ export default function WritingDesk({ profileAddress, entry, update, onClose, st
   const picker = useLibraryPicker({ profileAddress, side: 'right', onError: setError });
   const pickArtwork = () => picker.open('Choose a work for your article', asset => {
     const attrs = { asset, alt: asset.name, caption: '', layout: null };
-    // A work that is stored whole on the blockchain comes along whole.
+    // Only its address and facts come along, but a long article can be full.
     if (bytesOf(editor.getJSON()) + bytesOf(attrs) > ARTICLE_MAX_BYTES - 4096) {
       throw new Error('This work is too large to fit in this article.');
     }

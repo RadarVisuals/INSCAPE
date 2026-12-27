@@ -1,0 +1,34 @@
+/* The profile card in a folder. Its ink and font come from the tile it lies on
+   (compositionProfileCard.css). */
+.card-index { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+.card-index-back { appearance: none; flex: none; display: block; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.card-index-back > svg { display: block; width: 24px; height: 24px; stroke-width: 1.75; }
+/* The room around the icons holds the ring of the one you are in, inside what scrolls. */
+.card-index-places { position: relative; flex: 1; min-height: 0; margin: -6px -14px -14px; overflow: hidden auto; scrollbar-width: none; }
+.card-index-places > div { display: grid; padding: 6px 14px 14px; }
+.card-index-place {
+  appearance: none; display: block; width: var(--icon); padding: 0; border: 0; background: none; color: inherit;
+}
+.card-index-icon {
+  position: relative; display: grid; place-items: center; width: var(--icon); height: var(--icon); overflow: hidden;
+  border-radius: 23%; container-type: size; isolation: isolate;
+}
+.card-index-ground { position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.card-index-icon img { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.card-index-icon img[data-turned] { width: 100cqh; height: 100cqw; }
+.card-index-icon svg { width: 42cqw; height: 42cqw; stroke-width: 1.75; }
+/* Where you are. */
+.card-index-place[data-current] > .card-index-icon { outline: 2px solid var(--ink); outline-offset: 2px; }
+.card-index button { cursor: pointer; pointer-events: auto; }
+.card-index button[aria-current] { cursor: default; }
+.card-index-back:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+.card-index-place:focus-visible { outline: none; }
+.card-index-place:focus-visible > .card-index-icon { outline: 2px dashed var(--ink); outline-offset: 3px; }
+@media (hover: hover) {
+  .card-index button:not([aria-current]):hover > .card-index-icon { filter: brightness(1.2); }
+  .card-index button.card-index-back:hover { translate: -2px; }
+}
+/* On a low card the arrow stands beside the icons. */
+@container (max-height: 130px) { .card-index { flex-direction: row; align-items: center; } .card-index-places { align-self: stretch; } }
+/* On a narrow card everything stands in one line down the middle. */
+@container (max-width: 130px) { .card-index-back { align-self: center; } .card-index-places > div { justify-content: center; } }

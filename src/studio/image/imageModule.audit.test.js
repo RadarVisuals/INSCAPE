@@ -7,7 +7,7 @@ import { buildCompositionDocument, countCompositionDocumentAssets } from '../../
 import { reconcileStudioDraftFromProfileDocument } from '../../publication/domain/profileDocumentReconciliation.js';
 import { STUDIO_REVIEW_ASSETS as assets } from '../editor/editorDevelopmentFixture.js';
 const profileAddress = `0x${'1'.repeat(40)}`;
-const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
+const asset = createProfileDocumentAssetResolver(assets)(assets[0].id);
 const record = index => ({ id: `image:audit-${index}`, name: 'Audit image', width: 4096, height: 32, visibility: 'PUBLIC',
   artwork: { id: `artwork:${index}`, asset: structuredClone(asset), crop: { x: .5, y: .5, zoom: 1 }, transform: { quarterTurns: index % 4, mirrorX: false, mirrorY: false } } });
 const build = draft => buildCompositionDocument({ profileAddress, studioDraft: draft, assetRecords: [] });

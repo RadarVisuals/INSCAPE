@@ -251,16 +251,7 @@ function toNormalizedAsset(holding, ownerAddress, tokenDocument, collectionDocum
       attributes: metadataAttributes(tokenDocument?.document), asset: contractMetadata,
       metadataSource: tokenDocument?.source || 'LSP4MetadataForTokenId' }
   } : { id: `rpc:${holding.address}`, balance: holding.balance, asset_id: holding.address, asset: contractMetadata };
-  const normalized = normalizeProfileAsset(rawHolding, ownerAddress, options);
-  const verification = tokenDocument?.pointer?.verification;
-  const compactOnchainReference = normalized?.imageUrl?.startsWith('data:image/svg+xml;base64,')
-    && tokenDocument?.pointer?.url?.startsWith('data:application/json')
-    && typeof verification?.method === 'string' && /^0x[0-9a-f]{64}$/iu.test(verification?.data || '')
-    ? {
-      protocol: 'erc725y', scope: 'tokenId', dataKey: LSP4_METADATA_KEY,
-      verification: { method: verification.method, data: verification.data.toLowerCase() },
-    } : null;
-  return compactOnchainReference ? { ...normalized, contentReference: compactOnchainReference } : normalized;
+  return normalizeProfileAsset(rawHolding, ownerAddress, options);
 }
 
 async function mapConcurrent(items, concurrency, mapper) {

@@ -7,6 +7,8 @@ import { createCompositionCollection } from '../src/studio/saving/domain/composi
 import { buildCompositionPublication, buildGalleryRemoval, compositionPublicationCandidates, resolvePublicationBaseline } from '../src/publication/domain/compositionPublication.js';
 import { canonicalSerializeProfileDocument } from '../src/publication/domain/profileDocumentSerialization.js';
 import { createPinProfileDocumentHandler } from '../netlify/functions/pin-profile-document.mjs';
+import { articleFile, articleListing } from '../src/writing/domain/articleFile.js';
+import { createWritingArticle } from '../src/writing/domain/writingCollection.js';
 import { memoryQuotaStore, uploadTestPolicy, uploadTestChallenge, uploadTestVerifier, UPLOAD_TEST_NOW, UPLOAD_TEST_SIGNER } from './fixtures/publicationUpload.mjs';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -123,4 +125,51 @@ test('Netlify publication upload asks for authorization before decoding any v1-v
   }
   assert.equal(credentialReads, 0);
   assert.equal(pinataCalls, 0);
+});
+
+async function uploadWithArticle(articleText, { pinnedArticleCid } = {}) {
+  const article = createWritingArticle('2026-12-26T10:00:00.000Z', 'article:one');
+  article.article.title = 'Stairs';
+  article.introduction = 'Down';
+  const listing = articleListing(article);
+  const document = { ...publication(), articles: [listing] };
+  const documentText = canonicalSerializeProfileDocument(document);
+  const body = `${documentText}\n${articleText ?? articleFile(article).text}`;
+  const challenge = uploadTestChallenge(document, { body });
+  const signature = await UPLOAD_TEST_SIGNER.signMessage({ message: challenge.message });
+  const pinned = [];
+  const handler = createPinProfileDocumentHandler({ now: () => UPLOAD_TEST_NOW,
+    getPolicy: () => uploadTestPolicy(), getQuotaStore: () => memoryQuotaStore(), verifySignature: uploadTestVerifier(PROFILE),
+    getJwt: () => 'server-only-jwt', fetchImpl: async (_url, init) => {
+      pinned.push(await init.body.get('file').text());
+      return Response.json({ data: { cid: pinned.length === 1 ? pinnedArticleCid || listing.file.url.slice(7) : CID } });
+    } });
+  const response = await handler(requestFor(body, { headers: {
+    'x-inscape-upload-authorization': challenge.authorization, 'x-inscape-upload-signature': signature,
+  } }));
+  return { response, result: await response.json(), pinned, documentText, article };
+}
+
+test('one signature puts an article and the document that lists it on IPFS, the article first', async () => {
+  const { response, result, pinned, documentText, article } = await uploadWithArticle();
+  assert.equal(response.status, 201);
+  assert.deepEqual(result, { cid: CID });
+  assert.deepEqual(pinned, [articleFile(article).text, documentText]);
+});
+
+test('an article that is not the one in the document reaches no storage', async () => {
+  const other = createWritingArticle('2026-12-26T10:00:00.000Z', 'article:one');
+  other.article.title = 'Other words';
+  for (const text of [articleFile(other).text, articleFile({ ...other, id: 'article:two' }).text, '{}', '']) {
+    const { response, pinned } = await uploadWithArticle(text);
+    assert.equal(response.status, 422);
+    assert.deepEqual(pinned, []);
+  }
+});
+
+test('the document stays off IPFS when its article landed at another address', async () => {
+  const { response, result, pinned } = await uploadWithArticle(undefined, { pinnedArticleCid: CID });
+  assert.equal(response.status, 502);
+  assert.equal(result.error.code, 'IPFS_UPLOAD_REJECTED');
+  assert.equal(pinned.length, 1);
 });

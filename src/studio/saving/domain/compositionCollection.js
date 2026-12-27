@@ -80,7 +80,7 @@ export function replaceCompositionDraft(collection, id, draft) {
 }
 
 export function appendComposition(collection, id, name, draft, details = {}) {
-  if (collection.compositions.length >= MAX_COMPOSITIONS) throw new Error(`You can keep up to ${MAX_COMPOSITIONS} local scapes.`);
+  if (collection.compositions.length >= MAX_COMPOSITIONS) throw new Error(`You can keep up to ${MAX_COMPOSITIONS} scapes and folders together.`);
   // Build a candidate; the persistence boundary validates all IDs and names
   // together before writing or activating it.
   const { content } = splitDraft(draft);

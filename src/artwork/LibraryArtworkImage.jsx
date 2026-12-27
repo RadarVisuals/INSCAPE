@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { inlineSvgShape, svgPreview } from './svgSource.js';
+import { useLivePicture } from './livePictures.js';
+import { inlineSvgShape, isRecovering, svgPreview } from './svgSource.js';
 
 const VISIBLE_MARGIN = '300px';
 
@@ -57,7 +58,7 @@ function useNearScreen(imageRef, enabled) {
 // onError({ timedOut: true }), so the caller can try another source without
 // treating a slow source as gone.
 export default function LibraryArtworkImage({
-  src,
+  src: address,
   fileType,
   onError,
   onLoad,
@@ -65,6 +66,7 @@ export default function LibraryArtworkImage({
   loadTimeoutMs = 0,
   ...props
 }) {
+  const { src } = useLivePicture(address);
   const [recovering, setRecovering] = useState(null);
   const [preview, setPreview] = useState(null);
   const [painted, setPainted] = useState(null);
@@ -88,7 +90,7 @@ export default function LibraryArtworkImage({
   }, [near, src, loadTimeoutMs, recovering]);
 
   useEffect(() => {
-    if (recovering !== src) return undefined;
+    if (!isRecovering(src, recovering)) return undefined;
     const controller = new AbortController();
     let disposed = false, objectUrl;
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -103,7 +105,7 @@ export default function LibraryArtworkImage({
   const shown = raster?.source === src ? raster.url : preview?.source === src ? preview.url : src;
   const imageProps = deferUntilVisible ? { ...props, loading: undefined } : props;
   // data-loaded lets a grid fade each image in, instead of tiles popping.
-  return <img {...imageProps} ref={imageRef} src={near ? shown : undefined}
+  return <img {...imageProps} ref={imageRef} src={near && shown || undefined}
     data-loaded={painted && (painted === shown || painted === src) || undefined}
     onLoad={event => {
       settledRef.current = true;

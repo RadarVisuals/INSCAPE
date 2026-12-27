@@ -6,12 +6,14 @@ import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
 import StudioRoom from '../studio/StudioRoom.jsx';
-import StudioRooms from '../studio/StudioRooms.jsx';
+import StudioBreadcrumb from '../studio/StudioBreadcrumb.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import { addArticle, articleIsEmpty, articlesByRecentChange, createWritingArticle, removeArticle } from './domain/writingCollection.js';
 import { useWriting } from './writingStore.js';
 import ArticleCard from './ArticleCard.jsx';
+import { articleSummary } from './domain/articleFile.js';
+import { loadArticle } from './loadArticle.js';
 import { articleState } from './domain/articlePublication.js';
 import WritingDesk from './WritingDesk.jsx';
 import '../profile/visitorProfile.css';
@@ -26,7 +28,7 @@ function ArticleLeaf({ entry, state, onOpen, onRemove, onTakeOffline }) {
   const [confirming, setConfirming] = useState(false);
   const title = entry.article.title || 'Untitled article';
   return <li className="writing-card">
-    <ArticleCard entry={entry} onOpen={onOpen} />
+    <ArticleCard summary={articleSummary(entry)} onOpen={onOpen} />
     <div className="writing-card-actions" data-confirming={confirming || undefined}>
       {confirming ? <>
         <span>{state === 'local' ? 'Delete this article?' : 'Visitors can read this.'}</span>
@@ -51,6 +53,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
   const { writing, error, update } = useWriting(profileAddress);
   const [actionError, setActionError] = useState('');
   const [publishing, setPublishing] = useState(null);
+  const [fetching, setFetching] = useState(false);
   const published = publishedResolution?.document?.articles || [];
   const elsewhere = writing ? published.filter(item => !writing.articles.some(entry => entry.id === item.id)) : [];
   const open = writing?.articles.find(entry => entry.id === articleId) || null;
@@ -66,6 +69,14 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     update(current => addArticle(current, entry));
     onOpenArticle(entry.id);
   });
+  const bringHere = async () => {
+    setFetching(true);
+    try {
+      const entries = await Promise.all(elsewhere.map(item => loadArticle(item)));
+      act(() => update(current => entries.reduce(addArticle, current)));
+    } catch { setActionError('Your published articles could not be loaded. Try again.'); }
+    setFetching(false);
+  };
   // An article you opened and left empty is not kept.
   const close = () => {
     if (open && articleIsEmpty(open)) act(() => update(current => removeArticle(current, open.id)));
@@ -80,7 +91,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close}
       state={articleState(open, published)} onPublish={() => setPublishing({ id: open.id })} />
       : <>
-        <StudioRooms current="writing" {...overviewRoomOpeners(destinations.Studio)} onLibrary={destinations.Curation} />
+        <StudioBreadcrumb current="writing" onStart={overviewRoomOpeners(destinations.Studio)?.onStart} />
         <StudioRoom className="writing-overview">
           <h1 className="studio-visually-hidden">Writing</h1>
           {small && <StudioSmallScreenNotice />}
@@ -100,8 +111,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
             </ul>}
             {elsewhere.length > 0 && <p className="writing-elsewhere">
               {elsewhere.length === 1 ? 'One published article is not in this browser.' : `${elsewhere.length} published articles are not in this browser.`}
-              <button type="button" className="studio-quiet-button" onClick={() => act(() => update(current =>
-                elsewhere.reduce((next, item) => addArticle(next, structuredClone(item)), current)))}>Bring {elsewhere.length === 1 ? 'it' : 'them'} here</button>
+              <button type="button" className="studio-quiet-button" disabled={fetching} onClick={bringHere}>{fetching ? 'Loading…' : `Bring ${elsewhere.length === 1 ? 'it' : 'them'} here`}</button>
             </p>}
           </>}
         </StudioRoom>

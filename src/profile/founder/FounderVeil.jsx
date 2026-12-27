@@ -1,6 +1,6 @@
 import { releaseCanvas } from '../releaseCanvas.js';
 import { useEffect, useRef, useState } from 'react';
-import { NO_PICTURE, profilePictureUrl, readPicture, readPictures } from '../profilePicture.js';
+import { NO_PICTURE, readPicture, readPictures, useProfilePictureUrl } from '../profilePicture.js';
 
 // How long one look, picture or set of colours takes to flow into the next.
 const BLEND_SECONDS = 1.6;
@@ -492,7 +492,7 @@ export default function FounderVeil({ model, identity, look = 'ink', strength = 
   const canvas = useRef(null);
   const smoke = useRef(null);
   const [fallback, setFallback] = useState(false);
-  const url = profilePictureUrl(model, identity);
+  const url = useProfilePictureUrl(model, identity);
   // The picture's colours, once read: until then the foil keeps its silver.
   const [palette, setPalette] = useState(() => readPictures.get(url)?.palette || null);
   useEffect(() => {

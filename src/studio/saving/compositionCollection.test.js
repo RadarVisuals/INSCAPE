@@ -282,7 +282,7 @@ test('Undo and redo belong to the originating space; switching is not a history 
 
 test('using the same Library source never shares mutable Image crop, artwork or dimensions', () => {
   const { store, storage } = fixture();
-  const asset = createProfileDocumentAssetResolver(assets, { compactContentReference: false })(assets[0].id);
+  const asset = createProfileDocumentAssetResolver(assets)(assets[0].id);
   const side = { id: 'artwork:source', asset, crop: null, transform: { quarterTurns: 0, mirrorX: false, mirrorY: false } };
   addImageModule(store, profile);
   edit(store, draft => { draft.imageModules[0].artwork = side; });

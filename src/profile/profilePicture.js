@@ -1,4 +1,5 @@
 import { avatarSource } from './identity/domain/avatarSource.js';
+import { useLivePicture } from '../artwork/livePictures.js';
 import { picturePalette } from './founder/founderPalette.js';
 
 // The profile picture as the moving backgrounds of a card use it: small,
@@ -17,6 +18,10 @@ export function profilePictureUrl(model, identity) {
   const original = inscapeAvatarUrl(model) || resolved || model.officialProfile.avatarUrl;
   return original ? avatarSource([], original, 256) : null;
 }
+
+// The same as something an image can load: a picture on the blockchain is read
+// first, and gives another address when it changes.
+export const useProfilePictureUrl = (model, identity) => useLivePicture(profilePictureUrl(model, identity)).src;
 
 // The picture, filling a small square as large as it goes, softened, a dark
 // one brightened so its smoke is seen.

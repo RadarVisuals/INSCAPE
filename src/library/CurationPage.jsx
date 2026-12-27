@@ -7,7 +7,7 @@ import LibraryWorkspace from '../studio/editor/EditorLibraryWorkspace.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import StudioOnComputer from '../studio/StudioOnComputer.jsx';
-import StudioRooms from '../studio/StudioRooms.jsx';
+import StudioBreadcrumb from '../studio/StudioBreadcrumb.jsx';
 import { overviewRoomOpeners } from '../studio/studioRoom.js';
 import VisitorLightField from '../profile/VisitorLightField.jsx';
 import '../profile/visitorProfile.css';
@@ -54,7 +54,7 @@ function LibraryRoom({ profileAddress, destinations, account, onDisconnect, chil
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    <StudioRooms current="library" {...overviewRoomOpeners(destinations.Studio)} onWriting={destinations.StudioWriting} />
+    <StudioBreadcrumb current="library" onStart={overviewRoomOpeners(destinations.Studio)?.onStart} />
     {children}
   </div>;
 }

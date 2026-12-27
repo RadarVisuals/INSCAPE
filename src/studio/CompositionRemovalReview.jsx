@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import useBackButton from '../ui/useBackButton.js';
 import useHeldDialog from '../ui/useHeldDialog.js';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
 import StudioWindow from './StudioWindow.jsx';
@@ -25,6 +26,8 @@ export default function CompositionRemovalReview({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const title = request.kind === 'gallery' ? 'Remove from Gallery' : 'Delete drafts';
+  // The other part of the removal, taking work offline, closes itself.
+  useBackButton(publicDone, () => (saving.current ? false : onClose()));
   const current = () => dialog.current?.open && store.getProfileAddress() === request.profileAddress;
   const finishLocal = async () => {
     if (saving.current || !current()) return;
@@ -63,7 +66,7 @@ export default function CompositionRemovalReview({
             ids: request.ids,
             entries: publishedCompositions(request.document)
               .filter(entry => request.ids.includes(entry.id))
-              .map(({ id, name }) => ({ id, name })),
+              .map(({ id, name }) => ({ id, name, draft: store.listCompositions().some(item => item.id === id) })),
             async verifyBaseline() {
               const latest = await onRetry();
               if (!dialog.current?.open || store.getProfileAddress() !== request.profileAddress)
@@ -111,7 +114,8 @@ export default function CompositionRemovalReview({
               onClose();
               return;
             }
-            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery. Local drafts were kept.`);
+            const kept = publication.entries.every(entry => entry.draft) ? ' Local drafts were kept.' : '';
+            onComplete(`${request.ids.length} ${request.ids.length === 1 ? 'scape' : 'scapes'} removed from Gallery.${kept}`);
           }}
         />
       ) : (

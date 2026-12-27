@@ -56,6 +56,7 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
   const [browse, setBrowse] = useState(null);
   const [categoryLimit, setCategoryLimit] = useState(48);
   const [categoryRead, setCategoryRead] = useState({ key: '', loading: false, error: null });
+  const [referencesRead, setReferencesRead] = useState({ key: '', status: 'ready' });
   const [metadataError, setMetadataError] = useState(null);
   const [retryVersion, setRetryVersion] = useState(0);
   const owned = useLibraryStore();
@@ -109,16 +110,20 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
     for (let offset = 0; offset < ids.length; offset += 48) {
       signal.throwIfAborted();
       const page = ids.slice(offset, offset + 48);
-      await Promise.all([useLibraryStore.getState().loadReferencedAssets(page, { signal }),
+      // One source can fail while the other still finds the work.
+      const reads = await Promise.allSettled([useLibraryStore.getState().loadReferencedAssets(page, { signal }),
         useRelatedCreationsStore.getState().resolveReferencedAssets(profile, page, { signal })]);
       signal.throwIfAborted();
+      const failed = reads.find(read => read.status === 'rejected');
+      if (failed) throw failed.reason;
       page.forEach(id => resolvedReferences.current.add(id));
     }
   }, [profile, useRelatedCreationsStore]);
   useEffect(() => {
     if (!profileReady || !createdReady || !referencesKey) return undefined;
     const controller = new AbortController();
-    void resolveReferences(referencesKey.split(','), controller.signal).catch(() => {});
+    const settle = status => { if (!controller.signal.aborted) setReferencesRead({ key: referencesKey, status }); };
+    void resolveReferences(referencesKey.split(','), controller.signal).then(() => settle('ready'), () => settle('error'));
     return () => controller.abort();
   }, [profileReady, createdReady, referencesKey, resolveReferences]);
   useEffect(() => {
@@ -232,5 +237,6 @@ export default function useLibraryBrowser(profileAddress, inventoryEnabled = tru
       setCategoryAssets: (id, assets, value) => base.setCategoryAssets(id, assets, value, accepted),
       setCategoryImage: (id, asset, url, value) => base.setCategoryImage(id, asset, url, value, accepted) };
   }, [profile, union.assets, records]);
-  return { data, records, commands: profileReady && !activeCollection ? commands : null, retryCreated: created.retry };
+  const referencesStatus = referencesRead.key === referencesKey ? referencesRead.status : 'loading';
+  return { data, records, referencesStatus, commands: profileReady && !activeCollection ? commands : null, retryCreated: created.retry };
 }

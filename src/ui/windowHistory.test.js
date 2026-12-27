@@ -17,7 +17,7 @@ function setup(entries = [{ page: 'before' }, { page: 'here' }]) {
   const step = () => waiting.shift()();
   const run = () => { while (waiting.length) waiting.shift()(); };
   const closed = [], open = createWindowHistory(host);
-  return { run, step, closed, history: host.history, open: name => open(() => closed.push(name)),
+  return { run, step, closed, history: host.history, open: (name, stays = () => false) => open(() => stays() ? false : closed.push(name)),
     back(steps = 1) { go(-steps); run(); }, forward() { go(1); run(); } };
 }
 
@@ -50,6 +50,18 @@ test('what closes in another way takes its step along', () => {
   assert.deepEqual(closed, []);
   back();
   assert.deepEqual(history.state, { page: 'before' });
+});
+
+test('a window that may not close yet stays, and back closes it later', () => {
+  const { open, back, closed, run, history } = setup();
+  let busy = true;
+  open('publish', () => busy); run();
+  back();
+  assert.deepEqual(closed, []);
+  assert.deepEqual(history.state, { page: 'here', inscapeWindow: 1 });
+  busy = false; back();
+  assert.deepEqual(closed, ['publish']);
+  assert.deepEqual(history.state, { page: 'here' });
 });
 
 test('one window in place of another uses the same step', () => {

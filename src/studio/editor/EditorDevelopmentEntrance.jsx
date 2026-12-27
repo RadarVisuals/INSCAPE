@@ -20,7 +20,7 @@ export default function EditorDevelopmentEntrance() {
     initialPublicationReview={publish} onPublicationReviewOpened={() => setPublish(false)}
     onEditorDocumentChange={setWorkId} reviewAssets={STUDIO_REVIEW_ASSETS} reviewCategories={STUDIO_REVIEW_CATEGORIES}
     reviewActivity={STUDIO_REVIEW_ACTIVITY}
-    publishedResolution={{ status: 'UNAVAILABLE' }}
+    publishedResolution={{ status: 'UNAVAILABLE', address: STUDIO_REVIEW_PROFILE }}
     reviewProfile={{
       name: 'RADAR VISUALS',
       avatarUrl: null,

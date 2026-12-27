@@ -107,3 +107,7 @@ export function inlineSvgShape(src) {
   const width = Number(box?.[1]), height = Number(box?.[2]);
   return width > 0 && height > 0 ? { width, height } : null;
 }
+
+// Whether an image that failed to load is being read as an SVG file instead.
+// One that has no source yet did not fail: its picture is still being read.
+export const isRecovering = (src, failedSrc) => Boolean(src) && src === failedSrc;

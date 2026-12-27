@@ -1,14 +1,21 @@
+import { assetPictureUrl, useLivePicture } from '../../artwork/livePictures.js';
 import { createElement, useEffect, useState } from 'react';
 import { assertArticle, articleAlignmentStyle, articleSpacingStyle, articleTextStyle, textAppearance, textContentStyle, textTitleStyle } from './domain/article.js';
-import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import './text.css';
+
+// `unavailable` when the picture cannot be shown now; a later version can be.
+export function useArticlePicture(asset) {
+  const { src, failed } = useLivePicture(assetPictureUrl(asset));
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => setUnavailable(false), [src]);
+  return { src, unavailable: unavailable || failed, onError: () => setUnavailable(true) };
+}
 
 export function ArticleArtwork({ attrs }) {
   const { asset, alt, caption } = attrs;
-  const [unavailable, setUnavailable] = useState(false);
-  useEffect(() => setUnavailable(false), [asset.media.url]);
+  const { src, unavailable, onError } = useArticlePicture(asset);
   return <figure>{unavailable ? <p role="status">Artwork unavailable.</p>
-    : <img src={resolvePublishedAssetUrl(asset.media.url)} alt={alt} loading="lazy" onError={() => setUnavailable(true)} />}
+    : <img src={src || undefined} alt={alt} loading="lazy" onError={onError} />}
     {caption && <figcaption>{caption}</figcaption>}
     </figure>;
 }

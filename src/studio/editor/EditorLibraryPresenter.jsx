@@ -9,7 +9,8 @@ import LibraryBrowseControls from './LibraryBrowseControls.jsx';
 import RackMenu from '../../app/menus/RackMenu.jsx';
 import { ungroupedAssetIds } from '../../library/browser/ownedCollectionGroups.js';
 import { clearEditorDocumentSelection } from './editorSelection.js';
-import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices, librarySourceLabel } from './EditorLibraryImages.jsx';
+import { CurationMark, ImageChoice, libraryCategoryImage, libraryImageChoices } from './EditorLibraryImages.jsx';
+import { librarySourceLabel } from '../../library/librarySourceLabel.js';
 import LibraryArtworkImage from '../../artwork/LibraryArtworkImage.jsx';
 import { resolvePublishedAssetUrl } from '../../publication/domain/publishedAssetUrl.js';
 import {
@@ -129,6 +130,8 @@ function useTileBatches(assets) {
 
 function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onActivate, onContext, onPointerDown, onToggleImages, onImageActivate, workspace }) {
   const { shown: assets, more, endRef } = useTileBatches(allAssets);
+  // The second click of a double-click must not place a work the first one picked.
+  const picked = useRef(false);
   if (!assets.length) return <p className="library-browser-status">{emptyLabel}</p>;
   const selected = new Set(workspace.selectedAssetIds);
   const size = Math.min(BROWSER_ASSET_SIZE.MAXIMUM, Math.max(BROWSER_ASSET_SIZE.MINIMUM,
@@ -157,16 +160,21 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
           asset.created && asset.isOwnedByViewedProfile === false ? 'NOT OWNED' : null].filter(Boolean);
       const choices = opensCollection ? [] : libraryImageChoices(asset);
       const files = (asset.fileAttachments || asset.assetRecord?.fileAttachments || []).filter(file => resolvePublishedAssetUrl(file.url));
-      const imageCount = choices.length;
+      const imageCount = choices.length, number = workspace.pickNumber?.(asset) || 0;
       const expanded = expandedImageIds.has(id);
-      return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={isSelected}
+      return [<div className="studio__library-item" data-library-asset-id={id} key={id}><button aria-label={[asset.title || id, asset.collection].filter(Boolean).join(' / ')} aria-pressed={workspace.pickNumber ? number > 0 : isSelected}
+        data-picked={number || undefined}
         className="library-browser-asset" data-collection={opensCollection || undefined}
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection || workspace.curationRole === 'source'} key={id}
-        onClick={(event) => opensCollection ? onActivate?.(event, asset)
-          : workspace.pick ? workspace.pick(event, asset) : workspace.selectAsset(id, event)}
+        onClick={(event) => {
+          if (event.detail < 2) picked.current = Boolean(workspace.pick);
+          if (opensCollection) onActivate?.(event, asset);
+          else if (workspace.pick) workspace.pick(event, asset);
+          else workspace.selectAsset(id, event);
+        }}
         onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContext?.(event, asset); }}
-        onDoubleClick={(event) => { if (!opensCollection && !workspace.pick) onActivate?.(event, asset); }}
+        onDoubleClick={(event) => { if (!opensCollection && !picked.current) onActivate?.(event, asset); }}
         onPointerDown={(event) => onPointerDown?.(event, asset)}
         onDragStart={(event) => { event.dataTransfer.effectAllowed = 'copy';
           event.dataTransfer.setData('application/x-inscape-asset', id); event.preventDefault(); }}
@@ -176,6 +184,7 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
         <span className="library-browser-asset__media">
           {workspace.curationRole === 'source' && <CurationMark entries={workspace.curatedImages?.get(id)} />}
           <LazyLibraryArtwork asset={asset} id={id} workspace={workspace} />
+          {number > 0 && <span className="library-browser-asset__picked">{number}</span>}
           {opensCollection && <span className="library-browser-asset__stack" title={asset.groupCount ? `${asset.groupCount} works in this collection` : 'Collection'}>
             <Layers3 aria-hidden="true" size={12} />{asset.groupCount || null}</span>}
         </span>
@@ -226,7 +235,7 @@ function useNarrowPanel(ref) {
   return narrow;
 }
 
-export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, open = true,
+export default function EditorLibraryPresenter({ categoryCommands, categoryDrag, data, dropFeedback, landingSlowly, open = true,
   onAssetActivate, onAssetPointerDown, onCurate, reportCuration, onImageActivate, navigationTargetRef, workspace }) {
   // Temporary browsing state, retained across filtering and closing the drawer.
   // The workspace keys this presenter by profile; no authored data is changed.
@@ -662,6 +671,7 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
             {data.hasMore && <button type="button" disabled={data.loadingMore} onClick={data.onLoadMore}>Load more</button>}
           </p>}
         {data.curationRole !== 'source' && data.hasMore && <p className="library-browser-notice">{assets.length} assets loaded</p>}
+        {landingSlowly && <p className="library-browser-notice" role="status">Placing the work…</p>}
         {dropFeedback && <div className="library-browser-notice" data-error role="status">{dropFeedback}</div>}
         {data.manyWorks && <div className="library-browser-notice" role="alertdialog" aria-label="Add many works">
           <span>Add {data.manyWorks.count} works to your library?</span>

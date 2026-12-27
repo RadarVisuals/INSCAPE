@@ -6,7 +6,8 @@ import SpaceSharedTools, { SpaceInspectorTitle } from './SpaceSharedTools.jsx';
 import { activeToolTab, SPACE_TOOL_GROUPS, toolGroup, toolIsVisible, visibleToolTabs } from './spaceToolDockState.js';
 import './spaceToolDocks.css';
 import { useSideDock } from './SpaceSideDock.jsx';
-import { LibraryChoiceLine, useCurrentChoice, useLibraryChoice } from './LibraryChoice.jsx';
+import { LibraryChoiceLine } from './LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 
 // Two fixed side panels: Layers and Library on the left, the Inspector on the
 // right. Tools stay mounted while closed, so they keep their state.
@@ -80,8 +81,8 @@ export default function SpaceToolDocks({
       return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
         <LibraryPicks {...libraryProps} picking={Boolean(choice) && !choice.scapes} embedded resizable={false}
           {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
-            // Only a cell can hold a scape.
-            data: { ...libraryProps.data, scapeShelf: choice.cellId ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
+            // Only a cell can hold a scape, and a folder holds works.
+            data: { ...libraryProps.data, scapeShelf: choice.cellId && !choice.pick ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
           open={isVisible(tab)} />
       </div>;
     }

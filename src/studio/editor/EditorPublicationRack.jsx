@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
-import { PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
+import { createCanonicalPublication, PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
+import { blockCid } from '../../publication/domain/blockCid.js';
+import useBackButton from '../../ui/useBackButton.js';
 import { profileDocumentContentFingerprint } from '../../publication/domain/profileDocumentSerialization.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { useProfileDocumentPublication } from '../../publication/state/useProfileDocumentPublication.js';
@@ -11,10 +13,11 @@ import { publicationUploadIssue } from '../../app/support/publicationUploadIssue
 import { ALPHA_SUPPORT_CODES } from '../../app/support/alphaSupport.js';
 import { createPublicationContext } from '../../publication/publicationContext.js';
 import { buildEditorPublicationDocument } from '../editorPreviewDocument.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
+import { publishedAvatarRecord } from '../../publication/domain/publishedAvatarRecord.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
-import { isCompositionCollection, projectCompositionDraft } from '../saving/domain/compositionCollection.js';
+import { isCompositionCollection } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import PageLink from '../../publication/PageLink.jsx';
 import { countTiles } from '../composition/emptyTiles.js';
@@ -31,6 +34,7 @@ export default function EditorPublicationRack({ galleryRemoval, ...props }) {
 
 function GalleryRemovalPublication({ galleryRemoval, ...props }) {
   const { document, ids, entries } = galleryRemoval;
+  const withoutDraft = entries.filter(entry => !entry.draft);
   const buildSnapshot = useCallback((exportedAt = document.exportedAt) => {
     if (document.profile.address !== props.profileAddress) throw new Error('This publication belongs to a different profile.');
     return buildGalleryRemoval(document, ids, exportedAt);
@@ -42,13 +46,15 @@ function GalleryRemovalPublication({ galleryRemoval, ...props }) {
         : `These ${entries.length} scapes leave your Gallery together.`}</p>
       <ul aria-label="Selected scapes" className="publish-list">{entries.map(entry =>
         <li key={entry.id}><span className="publish-name">{entry.name}</span></li>)}</ul>
-      <p className="studio-window-hint">The drafts stay on this device. You can delete them separately.</p>
+      <p className="studio-window-hint">{withoutDraft.length
+        ? `There is no draft of ${withoutDraft.map(entry => `“${entry.name}”`).join(' and ')} on this device. Open it in the editor first if you want to keep it.`
+        : 'The drafts stay on this device. You can delete them separately.'}</p>
     </section>}
   </PublicationDelivery>;
 }
 
 function StudioPublication({ assetRecords, profile, profileAddress, publishedResolution, studioDraft, canvas: canvas,
-  preparationError, store, initialSelectedIds, renderPicture,
+  preparationError, store, initialSelectedIds, cameFrom, renderPicture,
   readLatest = address => publishedProfileResolutionStore.repository.resolve(address), ...delivery }) {
   const [replacementConsent, setReplacementConsent] = useState(null);
   const replacementAvailable = canReplaceInvalidPublication(publishedResolution, profileAddress);
@@ -58,9 +64,6 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     catch (error) { return { document: null, error: error.message }; }
   }, [publishedResolution, profileAddress, replaceInvalid]);
   const previous = baseline.document;
-  const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? [store?.getCompositionId()]),
-    [chosenIds, replacementAvailable, initialSelectedIds, store]);
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
 
@@ -71,20 +74,27 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     catch (error) { return { error: error.message }; }
   }, [store, studioDraft, canvas, noSavedReplacement]);
   const record = recordState.record;
-  const referenceIds = useMemo(() => {
-    const drafts = isCompositionCollection(record) ? record.compositions.map(item => projectCompositionDraft(record, item.id)) : record ? [record] : [];
-    return [...new Set(drafts.map(draft => draft.identityPresentation.avatar.stableAssetId).filter(Boolean))];
-  }, [record]);
+  // Every scape shares the profile details, the picture among them.
+  const identity = (isCompositionCollection(record) ? record.shared : record)?.identityPresentation;
+  const publishedAvatar = useMemo(() => identity ? publishedAvatarRecord(identity, previous) : null, [identity, previous]);
+  const avatarId = identity?.avatar.mode === 'inscape' ? identity.avatar.stableAssetId : null;
+  const referenceIds = useMemo(() => avatarId && !publishedAvatar ? [avatarId] : [], [avatarId, publishedAvatar]);
   const browser = useLibraryBrowser(profileAddress, false, referenceIds);
   // The reference reader covers other canvases; the current canvas supplies
   // its refined records. Both can contain the same NFT. Reconcile that overlap
   // here, before the document builder validates one record per identity.
   const publicationAssets = useMemo(() => new Map([
-    ...(browser.records || []), ...(assetRecords || []),
-  ].map(asset => [asset.id, asset])), [browser.records, assetRecords]);
-  const candidates = useMemo(() => record ? compositionPublicationCandidates({ record, profile,
-    assetRecords: publicationAssets }) : [], [record, profile, publicationAssets]);
+    ...(browser.records || []), ...(assetRecords || []), ...(publishedAvatar ? [publishedAvatar] : []),
+  ].map(asset => [asset.id, asset])), [browser.records, assetRecords, publishedAvatar]);
+  // Without the profile picture no scape can be prepared.
+  const pictureMissing = Boolean(avatarId && !publicationAssets.has(avatarId));
+  const pictureLoading = pictureMissing && browser.referencesStatus === 'loading';
+  const candidates = useMemo(() => record && !pictureMissing ? compositionPublicationCandidates({ record, profile,
+    assetRecords: publicationAssets }) : [], [record, profile, publicationAssets, pictureMissing]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
+  const [chosenIds, setChosenIds] = useState(null);
+  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? ticksAtOpening(changes, cameFrom)),
+    [chosenIds, replacementAvailable, initialSelectedIds, changes, cameFrom]);
   // Profile details and the shared Keeper go along with every publication
   // as soon as they differ from the published ones: they belong to every
   // scape, so there is nothing to choose.
@@ -101,15 +111,23 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
     assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
 
+  // Profile details can go along on their own later, but a first publication
+  // without a scape would show visitors nothing.
+  const nothingChosen = store && !baseline.error && !recordState.error && !pictureMissing && !selectedChanges.length
+    && (firstPublication || !publishShared);
+  const emptyNote = pictureLoading ? 'Loading your profile picture…' : !nothingChosen ? null
+    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
     [publicationAssets, profile, profileAddress, studioDraft, canvas]);
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0), prepared) => {
     if (preparationError) throw new Error(preparationError);
     if (recordState.error) throw new Error(recordState.error);
     if (store && baseline.error) throw new Error(baseline.error);
+    if (emptyNote) throw new Error(emptyNote);
+    if (pictureMissing) throw new Error('Your profile picture could not be loaded. Close Publish and open it again to retry.');
     return store ? buildCompositionPublication({ ...collectionInput, exportedAt })
       : buildEditorPublicationDocument({ ...builderInput, exportedAt, previousDocument: prepared || previous });
-  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error]);
+  }, [builderInput, preparationError, store, collectionInput, baseline.error, previous, recordState.error, emptyNote, pictureMissing]);
   // Read the live publication again just before the wallet step, beside the
   // shared resolution: refreshing that one would mark the verified snapshot
   // stale. Only a mismatch refreshes it, so Publish offers a new preparation.
@@ -120,10 +138,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
-  const nothingChosen = store && !baseline.error && !recordState.error && !publishShared && !selectedChanges.length;
-  const emptyNote = !nothingChosen ? null
-    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
-  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared);
+  const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared && !nothingChosen && !pictureMissing);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
     startLabel={startLabel} emptyNote={emptyNote}
     verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
@@ -138,7 +153,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
           <input type="checkbox" checked={replaceInvalid} disabled={disabled || noSavedReplacement}
             onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
-      {store && !noSavedReplacement && <PublishSelection changes={changes} selectedIds={selectedIds}
+      {store && !noSavedReplacement && !pictureMissing && <PublishSelection changes={changes} selectedIds={selectedIds}
         selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} renderPicture={renderPicture} />}
       {emptyTiles > 0 && <p role="status" className="publish-status">{emptyTiles === 1
         ? 'One tile is still empty. Visitors see it as a plain block.'
@@ -158,12 +173,14 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
 // What this publication holds, in the words of its button.
 function publishLabel(chosen, publishShared) {
   if (chosen.length === 1) return `Publish ${chosen[0].name}`;
-  if (chosen.length > 1) return `Publish ${chosen.length} scapes`;
+  const folders = chosen.filter(item => item.folder).length, scapes = chosen.length - folders;
+  const counted = [[scapes, 'scape'], [folders, 'folder']].filter(([count]) => count).map(([count, name]) => `${count} ${name}${count > 1 ? 's' : ''}`);
+  if (counted.length) return `Publish ${counted.join(' and ')}`;
   return publishShared ? 'Publish profile details' : 'Publish';
 }
 
 function changeNote(item, goesAlong) {
-  if (goesAlong) return 'Placed on a page you publish, so it goes along, also to your Gallery';
+  if (goesAlong) return `${item.folder ? 'A folder on your Profile page' : 'Placed on a page you publish'}, so it goes along, also to your Gallery`;
   return item.first ? 'Not online yet' : 'Changed since you last published';
 }
 
@@ -191,8 +208,8 @@ function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, pub
             </span>
           </label>
           {/* A selected scape's problem shows once, in the message below. */}
-          {chosen && item.emptyPages.length > 0 && <small className="publish-problem">
-            {item.emptyPages.map(name => `“${name}”`).join(' and ')} {item.emptyPages.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
+          {chosen && item.emptyFolders.length > 0 && <small className="publish-problem">
+            {item.emptyFolders.map(name => `“${name}”`).join(' and ')} {item.emptyFolders.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
           {item.error && !chosen && <small className="publish-problem">{item.error}</small>}
         </div>;
       })}
@@ -216,11 +233,14 @@ function PublishProgress({ done }) {
 // The steps of every publication: prepare, upload, confirm in the wallet. The
 // caller says what goes online. `removalTitle` names one that takes work offline.
 export function PublicationDelivery({ initialSnapshot = null, removalTitle, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, articleText = null, verifyArticle, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
   const [supportIssue, setSupportIssue] = useState(null);
+  // An upload without a clear answer: first 'CHECK' whether it arrived, which
+  // needs no signature. If it did not, upload it 'AGAIN'.
+  const [unanswered, setUnanswered] = useState(null);
   const snapshotRef = useRef(snapshot);
   const snapshotDraftFingerprintRef = useRef(null);
   const snapshotGenerationRef = useRef(0);
@@ -289,6 +309,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       snapshotDraftFingerprintRef.current = draftFingerprint;
       snapshotGenerationRef.current += 1;
       setSnapshot(next);
+      setUnanswered(null);
       cidGenerationRef.current += 1;
       cidRef.current = '';
       publication.invalidate('A new snapshot was prepared; verify its CID before publication.');
@@ -317,7 +338,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
         setOperationPhase('CHECKING_ACCESS');
         setMessage('Checking access to the upload service…');
         const uploaded = await uploadProfileDocument(snapshot, {
-          getContext: () => uploadContextRef.current(), signal: controller.signal,
+          getContext: () => uploadContextRef.current(), signal: controller.signal, articleText,
           onPhase: phase => {
             if (controller.signal.aborted) return;
             uploadPhase = phase;
@@ -331,21 +352,35 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       }
       setOperationPhase('VERIFYING_CID');
       setMessage('Checking the upload…');
+      uploadPhase = 'VERIFYING_CID';
+      await verifyArticle?.(controller.signal);
+      if (controller.signal.aborted) return;
       const verified = await publication.verifyCid(snapshot, cidRef.current, { stale: false });
       if (controller.signal.aborted) return;
+      if (!verified && unanswered) throw new Error('The upload was not found.');
+      setUnanswered(null);
       setOperationPhase(verified ? 'VERIFIED' : null);
       setMessage(verified ? 'Uploaded. Last step: confirm in your wallet.'
         : 'The upload could not be checked. Try again.');
     } catch (error) {
       if (controller.signal.aborted) return;
-      const issue = publicationUploadIssue(error, uploadPhase);
+      const missing = unanswered && uploadPhase === 'VERIFYING_CID';
+      const issue = missing ? publicationUploadIssue({ code: 'UPLOAD_NOT_FOUND' }, uploadPhase) : publicationUploadIssue(error, uploadPhase);
+      if (missing) {
+        publication.reset();
+        setUnanswered('AGAIN');
+      } else if (issue.code === 'UPLOAD_OUTCOME_UNKNOWN') {
+        cidRef.current = blockCid(createCanonicalPublication(snapshot).bytes) || '';
+        cidGenerationRef.current += 1;
+        setUnanswered(cidRef.current ? 'CHECK' : 'AGAIN');
+      }
       setMessage(issue.message);
       setSupportIssue(issue);
       setOperationPhase(null);
     } finally {
       if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
     }
-  }, [publication, snapshot, stale]);
+  }, [articleText, publication, snapshot, stale, unanswered, verifyArticle]);
 
   // Preparing touches nothing outside this device, so the same press goes on to
   // the upload. The transaction always waits for a press of its own.
@@ -395,18 +430,21 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     ? 'Sent. Waiting for LUKSO to confirm…'
     : publication.status === PROFILE_DOCUMENT_PUBLICATION_STATUS.VERIFYING_PUBLICATION
       ? 'Confirmed. Checking what is online…' : message;
-  const action = !snapshot || stale ? prepareSnapshot : verifiedReady ? publish : uploadSnapshot;
+  const action = !snapshot || stale || unanswered === 'AGAIN' ? prepareSnapshot : verifiedReady ? publish : uploadSnapshot;
   const step = published ? 4 : !snapshot || stale ? 1
     : verifiedReady || publication.transactionHash || ['BASELINE', 'WALLET'].includes(operationPhase) ? 3 : 2;
   const buttonLabel = publishButtonLabel({ operationPhase, publicationStatus: publication.status, published,
-    removalTitle, step, startLabel, rejectedSnapshot, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
+    removalTitle, step, startLabel, rejectedSnapshot, unanswered, uploaded: Boolean(cidRef.current), supportCode: supportIssue?.code });
   const showSupport = Boolean(publication.error || supportIssue);
 
   const statusMessage = !busy && recovery.blocked ? 'Finish the earlier publication first.'
     : supportIssue ? message : publication.error || (draftState.error ? null : progressMessage);
   const close = () => {
-    if (!busy && !publishing.current && !uploadControllerRef.current) onClose?.();
+    if (busy || publishing.current || uploadControllerRef.current) return false;
+    onClose?.();
+    return true;
   };
+  useBackButton(true, close);
   return <StudioWindow title={removalTitle || 'Publish'} onClose={close}
     closeLabel={removalTitle ? 'Close removal' : 'Close Publication'} closeDisabled={busy} aria-busy={busy}
     panelRef={panel} tabIndex={-1}
@@ -449,7 +487,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
 }
 
 // The main button names the step it takes, or what it is waiting for.
-function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, uploaded, supportCode }) {
+function publishButtonLabel({ operationPhase, publicationStatus, published, removalTitle, step, startLabel, rejectedSnapshot, unanswered, uploaded, supportCode }) {
   const waiting = {
     BASELINE: 'Checking…',
     PREPARING: 'Preparing…',
@@ -468,6 +506,7 @@ function publishButtonLabel({ operationPhase, publicationStatus, published, remo
   if (step === 1) return startLabel;
   if (rejectedSnapshot) return 'This cannot be published';
   if (step === 3) return 'Confirm in wallet';
+  if (unanswered) return unanswered === 'CHECK' ? 'Check whether it arrived' : 'Upload again';
   if (uploaded) return 'Check upload again';
   if (supportCode === 'PUBLICATION_SERVICE_UPDATE_REQUIRED') return 'Try upload again';
   return 'Upload';

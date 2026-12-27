@@ -97,12 +97,28 @@ One JSON file per profile, on IPFS, referenced from the profile key
   `layers` (every part once, with `type` `text`, `image` or `shape`;
   the order is the layer order), and optionally `companions`,
   `canvasGroups`, `cameraPoints`. A bento cell is stored as `cell` in its shape.
-- `articles`: the published Writing articles.
+- `articles`: a listing of each published Writing article: `id`, `title`,
+  `introduction`, `opening` (its first words), optionally `cover`, its dates,
+  and `file`: the `url` of its own file and its `verification`, written as in
+  LSP3 and LSP4 (`{ method: "keccak256(utf8)", data }`).
+
+The words of an article are not in this document. Each article is one JSON
+file on IPFS (`inscape.article`, version 1) with `id`, `title`,
+`introduction`, `font` and `body`. A reader fetches it when the article is
+opened and checks it against the hash. So the document grows by a short
+listing per article, however long the article is.
 
 Inscape works internally with a different shape (the way the editor stores
 its data). `src/publication/domain/profileDocumentFormat.js` translates in
-both directions. A file is only accepted if it is exactly what Inscape itself
-writes. Other types or versions are not read: publish again from Studio.
+both directions. Pictures on IPFS are published by their `ipfs://` address;
+inside the app they are gateway URLs. A picture that is stored whole on the
+blockchain (a `data:` image in the token's LSP4Metadata, such as Burnt Pix) can
+keep changing, so it is published by its address there: a `web3://` URL
+(ERC-6860) for `getDataForTokenId(tokenId, LSP4Metadata)`. Its traits are left
+out of `assets`; a reader takes the picture and the traits from the blockchain,
+checked against the hash in the metadata (`src/artwork/livePictures.js`). The hash on LUKSO proves that a file is
+unaltered, so a reader does not ask for exact bytes; only the upload function
+does. Other types or versions are not read: publish again from Studio.
 
 ## Linked profiles (`LinkedProfiles[]`)
 

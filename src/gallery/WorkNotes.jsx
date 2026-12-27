@@ -2,10 +2,7 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } fr
 import { Scan, Trash2 } from 'lucide-react';
 import { balloonPlace, notesInView, onScreen, onWork, spotOf } from './cameraNotes.js';
 import { DEFAULT_NOTE_COLOR, NOTE_MAX_LENGTH } from '../studio/saving/domain/cameraPoints.js';
-import { relativeLuminance } from '../ui/colorContrast.js';
-
-const channels = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
-const inkOn = color => relativeLuminance(channels(color)) > .18 ? '#111111' : '#ffffff';
+import { inkOn } from '../ui/colorContrast.js';
 
 // The part of the work that open information leaves in sight: it covers the
 // left side, or the bottom on a phone.

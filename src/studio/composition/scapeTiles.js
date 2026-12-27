@@ -1,5 +1,7 @@
+import { folderIds } from '../../profile/doors.js';
 import { cellScape, placedScapes, reachedScapes } from '../../publication/domain/compositionLinks.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+import { validDoorView } from './doorFraming.js';
 import { validScapeColor, validScapeView } from './scapeFraming.js';
 import { cellIsFree, projectCompositionEditorDocument } from './compositionEditorDocument.js';
 
@@ -26,11 +28,12 @@ export function setCompositionCellScape(value, id, source) {
   return { ...value, links: [...used, link], cells };
 }
 
-// The part of its scape this tile shows; null fits everything on it.
+// The part of its scape this tile shows; null fits everything on it. On a folder
+// it is a part of the work on the tile, and null covers the tile.
 export function setCompositionCellScapeView(value, id, view) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
-  if (view && !validScapeView(view)) throw new Error('This part of the scape cannot be shown.');
+  if (view && !(cell.scapeWork ? validDoorView : validScapeView)(view)) throw new Error('This part of the scape cannot be shown.');
   const { scapeView: _previous, ...rest } = cell;
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(view && { scapeView: view }) } : item) };
 }
@@ -45,17 +48,14 @@ export function setCompositionCellScapeColor(value, id, color) {
 }
 
 // The one work a tile shows, which makes it a door to its scape (doors.js); null shows the scape.
+// The part that showed belonged to the previous picture.
 export function setCompositionCellScapeWork(value, id, work) {
   const cell = value.cells.find(item => item.id === id);
   if (!cell || !cellScape(value, cell)) throw new Error('Place a scape in this cell first.');
-  const { scapeWork: _previous, ...rest } = cell;
+  if (cell.scapeWork === work) return value;
+  const { scapeWork: _previous, scapeView: _view, ...rest } = cell;
   return { ...value, cells: value.cells.map(item => item === cell ? { ...rest, ...(work && { scapeWork: work }) } : item) };
 }
-
-// A page that waits for its first work, which its tile then shows.
-export const FIRST_WORK = 'image:first';
-export const withWaitingPage = (page, cellId, source) =>
-  setCompositionCellScapeWork(setCompositionCellScape(page, cellId, source), cellId, FIRST_WORK);
 
 // The scapes a maker can place on the one being edited, those that are only
 // published included, each with the reason
@@ -69,8 +69,11 @@ export function placeableScapes(store) {
     return { ...item, reason: loops ? `“${item.name}” already shows this scape, so it cannot go on it.` : null };
   });
 }
-export const otherScapes = store => store.listScapes()
-  .filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId());
+// Without the folders of the Profile page, which have their place there.
+export function otherScapes(store) {
+  const folders = folderIds(store.readComposition(LANDING_ID)?.draft);
+  return store.listScapes().filter(item => item.id !== LANDING_ID && item.id !== store.getCompositionId() && !folders.includes(item.id));
+}
 
 // A scape as visitors get it: without the works kept private.
 export const asVisitorsSeeIt = scape => ({ ...scape, draft: projectCompositionEditorDocument(scape.draft) });

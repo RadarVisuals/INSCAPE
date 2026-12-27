@@ -1,7 +1,7 @@
 import { markPreviewPainted } from '../app/navigation/initialArtworkPaint.js';
 import { memo, useState } from 'react';
 import ShapeSurface from '../studio/shape/ShapeSurface.jsx';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { assetPictureUrl, useLivePicture } from './livePictures.js';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../studio/saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from './focus/focusCrop.js';
 import { fitNativeMediaRectangle } from './mediaRectangle.js';
@@ -12,14 +12,15 @@ const sameGeometry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function ImageMiniature({ source, width, height }) {
   const artwork = source.artwork, media = artwork?.asset?.media;
+  const { src } = useLivePicture(assetPictureUrl(artwork?.asset));
   const [failed, setFailed] = useState(null);
-  if (!media || failed === media.url) return <div className="navigator-media-missing"><span>Image</span></div>;
+  if (!media || !src || failed === src) return <div className="navigator-media-missing"><span>Image</span></div>;
   const projection = projectStudioTransform(artwork.transform, media, source.crop);
   const rectangle = { left: 0, top: 0, width, height };
   const fitted = source.crop ? projectCroppedMediaRectangle(rectangle, projection.dimensions, projection.crop) : fitNativeMediaRectangle(rectangle, projection.dimensions);
   const image = projectStudioImageRenderRectangle(fitted, projection);
-  return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"><image key={media.url} data-preview-paint="pending" onLoad={markPreviewPainted} href={resolvePublishedAssetUrl(media.url)}
-    x={image.left} y={image.top} width={image.width} height={image.height} preserveAspectRatio="none" onError={() => setFailed(media.url)}
+  return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"><image key={src} data-preview-paint="pending" onLoad={markPreviewPainted} href={src}
+    x={image.left} y={image.top} width={image.width} height={image.height} preserveAspectRatio="none" onError={() => setFailed(src)}
     transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${artwork.transform.mirrorX ? -1 : 1} ${artwork.transform.mirrorY ? -1 : 1}) rotate(${artwork.transform.quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} /></svg>;
 }
 export default memo(function SpaceMiniature({ item, paint }) {

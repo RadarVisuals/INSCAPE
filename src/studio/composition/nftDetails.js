@@ -36,6 +36,15 @@ export function describedWork(composition, cell, positions, page = null, picks =
   return shownWork(composition, source, page ?? slideIndex(source, positions));
 }
 
+// The one work a click on this cell points at: the strip that was picked, or
+// the only work on the slide showing. Null where that could be more than one.
+export function pointedWork(composition, cell, positions, picks) {
+  const works = stripWorks(composition, cell);
+  const inView = cell.strips ? works : works.filter(item => slideOf(cell, item.id) === slideIndex(cell, positions));
+  const picked = cell.strips && works.find(item => item.id === picks[cell.id]);
+  return picked || (inView.length === 1 ? inView[0] : null);
+}
+
 // The cells a details cell can follow: every other cell that holds a work.
 export function detailsSources(composition, id) {
   const works = new Set(composition.imageModules.filter(item => item.artwork?.asset).map(item => item.id));

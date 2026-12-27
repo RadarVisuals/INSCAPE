@@ -1,0 +1,38 @@
+/* Above a room of Studio: back to Start, and the room you are in. It stands
+   still while the room below it scrolls. */
+.studio-breadcrumb {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(1240px, 100%);
+  min-height: 80px;
+  margin: 0 auto;
+  padding: 40px 40px 0;
+  color: color-mix(in srgb, var(--interface-ink) 66%, transparent);
+  font-family: 'Visitor Google Sans', Arial, sans-serif;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.studio-breadcrumb > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-breadcrumb > button:hover:not(:disabled),
+.studio-breadcrumb > [aria-current] { color: var(--interface-ink); }
+.studio-breadcrumb > button:disabled { cursor: default; }
+.studio-breadcrumb > button:focus-visible { outline: 2px solid var(--inscape-accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .studio-breadcrumb { min-height: 72px; padding: 32px 20px 0; font-size: 16px; }
+}

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { SpaceWindow } from '../studio/editor/DisplayInstrumentWindow.jsx';
 import SpaceUtilityPanel from '../studio/editor/SpaceUtilityPanel.jsx';
 import { removeCompositionModule } from '../studio/saving/removeCompositionModule.js';
-import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { assetPictureUrl, useLivePicture } from '../artwork/livePictures.js';
 import { resolveLibraryImageAsset } from '../library/resolveLibraryImageAsset.js';
 import { KEEPER_DOCK_SIZE, KEEPER_SIZE, keeperSize, keeperMovement } from './keeper.js';
 import { saveKeeperDock } from './keeperSession.js';
@@ -43,11 +43,12 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
   const dock = useRef(null), actor = useRef(null), rigActor = useRef(null), latest = useRef(record), request = useRef(0), live = useRef(false);
   latest.current = record;
   const editable = Boolean(store) && !suspended;
-  const src = record.asset ? resolvePublishedAssetUrl(record.asset.media.url) : null;
+  const address = assetPictureUrl(record.asset);
+  const { src, failed: unread, retry: readAgain } = useLivePicture(address);
   const movement = keeperMovement(record), rigged = movement === 'swim' || movement === 'svg';
   const layered = useKeeperRig(src, rigged && (!suspended || exiting), attempt);
   const wrongSvg = movement === 'svg' && layered.status === 'ready' && layered.rig?.kind !== 'octopus';
-  const status = wrongSvg ? 'failed' : rigged ? layered.status : imageState.src === src ? imageState.status : 'loading';
+  const status = unread || wrongSvg ? 'failed' : rigged ? layered.status : imageState.src === src ? imageState.status : 'loading';
   const size = keeperSize(record), swim = keeperSwim(record);
   const { getSelection } = useSpaceActions();
   const snake = movement === 'swim' && layered.rig?.kind === 'snake';
@@ -100,12 +101,12 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
     registerTarget(record.id, { get node() { return dock.current; }, label: hasAsset ? 'Replace Keeper artwork' : 'Give this Keeper an inhabitant', placeAsset: acceptImage });
     return () => registerTarget(record.id, null);
   }, [editable, registerTarget, record.id, hasAsset, acceptImage]);
-  const retry = () => { setImageState({ src, status: 'loading' }); setAttempt(value => value + 1); };
+  const retry = () => { if (unread) { readAgain(); return; } setImageState({ src, status: 'loading' }); setAttempt(value => value + 1); };
   const navigatorFrame = editable && settings ? view.utilityWindows?.get('navigator')?.getBoundingClientRect() : null;
   const settingsBeside = navigatorFrame && navigatorFrame.left >= 320 && innerWidth >= 700;
   const settingsBottom = Math.min(position.top, navigatorFrame?.top ?? Infinity) - 8;
   const settingsAbove = !settingsBeside && settingsBottom > 72;
-  const label = !src ? 'Drop a Library image here' : status === 'failed' ? 'Retry Keeper artwork'
+  const label = !address ? 'Drop a Library image here' : status === 'failed' ? 'Retry Keeper artwork'
     : status === 'loading' ? 'Loading Keeper artwork' : phase === 'free' ? 'Return Keeper' : 'Release Keeper';
   const closeConversation = () => { setTalking(false); head.current?.focus({ preventScroll: true }); };
   const headControl = { ref: head, 'aria-label': `Talk to ${record.name}`, title: 'Click to talk',
@@ -123,9 +124,9 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
         onClick={() => settings ? closeSettings() : setSettings(true)}><Settings2 size={14} strokeWidth={1.6} /></button>}
       minimumWidth={160} minimumHeight={120} frame={utility.frame} onFrameChange={utility.commit} onLayoutChange={layout}>
       <div ref={dock} className="keeper-dock" aria-busy={loading || src && status === 'loading' || undefined}>
-        <button type="button" data-space-selection-tools aria-label={label} title={label} onClick={event => { if (!loading && !suspended) { if (status === 'failed' && src) retry(); else toggle(event); } }}
+        <button type="button" data-space-selection-tools aria-label={label} title={label} onClick={event => { if (!loading && !suspended) { if (status === 'failed' && address) retry(); else toggle(event); } }}
           aria-disabled={!src || loading || status === 'loading' || suspended || undefined} aria-pressed={phase !== 'docked'}>
-          <KeeperDockContent empty={!src} away={phase !== 'docked'} label={loading || src && status === 'loading' ? 'Loading…' : !src ? 'Drop artwork' : status === 'failed' ? 'Retry' : phase === 'free' ? 'Return' : phase === 'returning' ? 'Returning' : 'Release'}>
+          <KeeperDockContent empty={!address} away={phase !== 'docked'} label={loading || address && status === 'loading' ? 'Loading…' : !address ? 'Drop artwork' : status === 'failed' ? 'Retry' : phase === 'free' ? 'Return' : phase === 'returning' ? 'Returning' : 'Release'}>
           {src && (rigged ? layered.rig && !wrongSvg && <span className="keeper-dock-preview" aria-hidden="true"><KeeperRigArtwork rig={layered.rig} movement={movement} /></span>
             : <img key={`${src}:${attempt}`} src={src} alt="" draggable={false}
               onLoad={() => setImageState({ src, status: 'ready' })} onError={() => setImageState({ src, status: 'failed' })} />)}
@@ -182,7 +183,7 @@ function KeeperDock({ record, index, initialPresentation, store, profileAddress,
           {rigged && <p>Release, then click empty space to swim there. Hold the right mouse button to follow your cursor.</p>}
           {record.asset && <p>Click the released character's head to open its dialogue.</p>}
         </details>
-        {src && status === 'failed' && <p role="alert">{wrongSvg ? 'SVG float needs a prepared SVG with vector tentacles and eyes. Use Layered swim for image-layer tentacles or a snake.' : rigged ? layered.error : 'The artwork could not be loaded.'} Use Retry on the dock.</p>}
+        {address && status === 'failed' && <p role="alert">{wrongSvg ? 'SVG float needs a prepared SVG with vector tentacles and eyes. Use Layered swim for image-layer tentacles or a snake.' : rigged ? layered.error : 'The artwork could not be loaded.'} Use Retry on the dock.</p>}
         {rigged && <KeeperSwimControls value={swim} snake={snake} onChange={next => change({ swim: next }, record)} />}
         <div className="space-inspector-section">
           <div className="space-inspector-actions">

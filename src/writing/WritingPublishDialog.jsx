@@ -3,6 +3,8 @@ import useHeldDialog from '../ui/useHeldDialog.js';
 import { PublicationDelivery } from '../studio/editor/EditorPublicationRack.jsx';
 import { assertPublicationBaselineCurrent, buildWritingPublication, resolvePublicationBaseline } from '../publication/domain/compositionPublication.js';
 import { publishedProfileResolutionStore } from '../publication/state/publishedProfileResolutionStore.js';
+import { articleFile, articleListing } from './domain/articleFile.js';
+import { loadArticle } from './loadArticle.js';
 import { articlesWith, articlesWithout } from './domain/articlePublication.js';
 import { bodyIsEmpty } from './domain/writingCollection.js';
 import '../profile/publicUtilityPanel.css';
@@ -31,10 +33,18 @@ export default function WritingPublishDialog({ entry, takeOffline = false, profi
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
+  const articleText = useMemo(() => takeOffline ? null : articleFile(entry).text, [entry, takeOffline]);
+  // Nothing goes on LUKSO before the article can be read where it says it is.
+  const verifyArticle = useCallback(async signal => {
+    if (takeOffline) return;
+    try { await loadArticle(articleListing(entry), { signal }); }
+    catch { throw Object.assign(new Error('The article cannot be read yet.'), { code: 'UPLOAD_ARTICLE_UNREADABLE' }); }
+  }, [entry, takeOffline]);
   const title = entry.article.title || 'Untitled article';
   return <dialog ref={dialog} className="public-utility-panel studio__token-scope" data-workflow-material="tactile"
     data-workflow-finish="flat" aria-label={takeOffline ? 'Take offline' : 'Publish'}>
     <PublicationDelivery profileAddress={profileAddress} buildSnapshot={buildSnapshot} verifyBaseline={verifyBaseline}
+      articleText={articleText} verifyArticle={verifyArticle}
       removalTitle={takeOffline ? 'Take offline' : undefined} startLabel={takeOffline ? 'Take offline' : 'Publish article'}
       getWalletPublicationContext={getWalletPublicationContext} onClose={onClose}
       onPublished={result => {

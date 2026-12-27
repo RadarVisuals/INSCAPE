@@ -7,6 +7,8 @@ import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { MetadataDockContent, useSharedDisplayTools } from './SharedDisplayTools.jsx';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { useSharedTextTools, SharedTextToolsInspectorContent } from '../text/SharedTextTools.jsx';
+import { isProfilePage } from '../composition/profilePage.js';
+import { namedRecords } from '../composition/cellNames.js';
 import InspectorColourPreferences from '../colour/InspectorColourPreferences.jsx';
 import './spaceSharedTools.css';
 
@@ -67,10 +69,12 @@ export function SpaceInspectorTitle() {
   const cells = useEditorCells(), textTools = useSharedTextTools();
   useSyncExternalStore(view.subscribe, view.snapshot);
   const ids = [...new Set(view.selection.map(id => id))];
-  const record = ids.length === 1 && artworkRecords(view.content).find(item => item.id === ids[0]);
-  return record ? `${cells?.cells.some(cell => cell.id === record.id) ? 'Cell' : record.key === 'imageModules' ? 'Image' : record.key === 'texts' ? 'Text' : record.key === 'shapes' ? 'Shape' : 'Artwork'} · ${record.name || 'Untitled'}`
+  const record = ids.length === 1 && namedRecords(view.content, cells?.scapeSnapshot.entries).find(item => item.id === ids[0]);
+  const cell = record && cells?.cells.find(item => item.id === record.id);
+  if (cell?.tile === 'profile') return 'Your card';
+  return record ? `${cell ? 'Cell' : record.key === 'imageModules' ? 'Image' : record.key === 'texts' ? 'Text' : record.key === 'shapes' ? 'Shape' : 'Artwork'} · ${record.name || 'Untitled'}`
     : textTools?.open && textTools.source?.targetId === textTools.activeModuleId ? `Text · ${textTools.source.label || 'Article'}`
-      : view.selection.length ? 'Inspector' : 'Scape';
+      : view.selection.length ? 'Inspector' : isProfilePage(cells?.store.getCompositionId()) ? 'Profile page' : cells?.inFolder ? 'Folder' : 'Scape';
 }
 
 // Sections move together with their host; module controls retain their own state.

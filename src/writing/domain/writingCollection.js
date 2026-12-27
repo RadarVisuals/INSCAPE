@@ -9,7 +9,7 @@ export const MAX_ARTICLES = 64;
 export const INTRODUCTION_MAX_LENGTH = 600;
 export const ARTICLE_ID = /^article:[A-Za-z0-9_-]{1,80}$/u;
 
-const isDate = value => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
+export const isDate = value => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 
 export function createEmptyWriting(profileAddress) {
   const profile = normalizeProfileAddress(profileAddress);
@@ -28,7 +28,6 @@ export function assertValidWriting(value, profileAddress) {
   return value;
 }
 
-// The same article entries live in Writing and, once published, in the profile document.
 function assertArticleEntries(entries) {
   const ids = new Set();
   for (const entry of entries) {

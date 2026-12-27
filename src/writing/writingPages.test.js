@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getSchema } from '@tiptap/core';
-import { EditorState, TextSelection } from '@tiptap/pm/state';
+import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { blocksByPage, pageAt, pageCount, PAGE_GAP, pageSize } from './writingPages.js';
 import { buildProfileDocumentAsset } from '../publication/domain/profileDocumentAsset.js';
-import { changeArtwork, placeArtwork, releaseArtwork, removeBreakBefore, selectedArtwork, startNewPage, writingExtensions } from './writingExtensions.js';
+import { changeArtwork, placeArtwork, releaseArtwork, removeBreakBefore, selectedArtwork, startNewPage, writeBelowArtwork, writingExtensions } from './writingExtensions.js';
 import { changeArticle, addArticle, createEmptyWriting, createWritingArticle, firstArtwork } from './domain/writingCollection.js';
 
 const WORK = `42:0x${'1'.repeat(40)}:0x01`;
@@ -82,4 +82,16 @@ test('a work takes the place of an empty line, keeps its choices and saves', () 
   assert.throws(() => saves([{ type: 'artwork', attrs: { ...changed.content[1].attrs, layout: 'huge' } }]), /Invalid artwork/u);
   const between = run(place, open([paragraph('Look closer'), paragraph('After')], 6));
   assert.deepEqual(between.content.map(node => node.type), ['paragraph', 'artwork', 'paragraph'], 'a paragraph is never cut in two');
+  const typed = run((state, dispatch) => dispatch(state.tr.insertText('More')), run(writeBelowArtwork, between.state).state);
+  assert.deepEqual(typed.content.map(node => node.content?.[0].text ?? node.type), ['Look closer', 'artwork', 'More', 'After'],
+    'writing on keeps the work and starts a paragraph below it');
+  const pair = run(place, placed.state).content;
+  assert.deepEqual(pair.map(node => node.type), ['paragraph', 'artwork', 'artwork', 'paragraph']);
+  const doc = schema.nodeFromJSON({ type: 'doc', content: pair });
+  const firstOfTwo = EditorState.create({ doc, selection: NodeSelection.create(doc, doc.child(0).nodeSize) });
+  assert.deepEqual(run(writeBelowArtwork, firstOfTwo).content.map(node => node.type),
+    ['paragraph', 'artwork', 'paragraph', 'artwork', 'paragraph'], 'between two works the text gets its own paragraph');
+  const last = run(writeBelowArtwork, placed.state);
+  assert.deepEqual(last.content, placed.content, 'an empty paragraph below the work is used as it is');
+  assert.equal(run(writeBelowArtwork, last.state).done, false, 'without a selected work nothing changes');
 });

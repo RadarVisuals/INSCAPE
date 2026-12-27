@@ -1,13 +1,16 @@
 import { createContext, memo, useContext, useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import { resolvePresentationSource } from '../../gallery/presentationSources.js';
 import '../../gallery/compositionOverview.css';
 import './compositionDocument.css';
 import { canvasColor } from './scapeColors.js';
+import { DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
+import { inkOn } from '../../ui/colorContrast.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
-import { doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
+import { canHaveDoor, doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
 import { CompositionImage } from './CompositionImage.jsx';
 
 // A scape on a tile can show tiles itself. Two deep is as far as the eye
@@ -29,20 +32,26 @@ export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   </div>;
 });
 
-// The scape behind a door as one work that covers the tile, with the scape's
-// name under it. Previews without a `label` size show the work alone.
+// A folder as one of its works, with its name under it and, when it holds more,
+// the edges of a stack behind it. The name lies on the colour of the tile, so it
+// reads on any colour and over any work.
+// Previews without a `label` size show the work alone; an empty folder has none.
 // The size of that name, in pixels at the page's own size.
 export const DOOR_NAME = 20;
-const MIDDLE = Object.freeze({ x: .5, y: .5, zoom: 1 });
-function DoorPicture({ entry, work, label }) {
+export const doorSize = label => `min(${label}px, 10cqw)`;
+function DoorPicture({ entry, work, view, color, label }) {
   const { name, draft } = entry;
-  const covering = useMemo(() => {
-    const crop = work.artwork.crop || MIDDLE;
-    return { ...work, artwork: { ...work.artwork, crop: { ...crop, zoom: Math.max(1, crop.zoom) } } };
-  }, [work]);
-  return <div className="composition-door" data-door={entry.id} style={{ background: canvasColor(draft) || undefined }}>
-    <CompositionImage record={covering} decorative />
-    {label > 0 && <p className="composition-door-name" style={{ fontSize: `min(${label}px, 10cqw)` }}>{name}<small>{worksLabel(doorWorks(draft).length)}</small></p>}
+  const framed = useMemo(() => work && { ...work, artwork: { ...work.artwork, crop: doorCrop(work, view) } }, [work, view]);
+  const ground = color || canvasColor(draft), count = doorWorks(draft).length, edges = label > 0 ? doorEdges(count) : 0;
+  return <div className="composition-door" data-door={entry.id}
+    style={{ '--door-size': doorSize(label), '--door-peek': `${DOOR_PEEK}em`, '--door-edges': edges,
+      ...(ground && { '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' }) }}>
+    {Array.from({ length: edges }, (_, index) => <span key={index} className="composition-door-edge" style={{ '--edge': index }} />)}
+    <div className="composition-door-front">
+      <span className="composition-door-ground" data-door-ground />
+      {framed && <CompositionImage record={framed} decorative />}
+      {label > 0 && <p className="composition-door-name">{name}{'\u00a0'}<ArrowRight aria-hidden="true" /><small>{worksLabel(count)}</small></p>}
+    </div>
   </div>;
 }
 
@@ -56,8 +65,8 @@ export default function ScapeTile({ link, view, color, work: chosen, label }) {
   if (!entry) return presentation?.snapshot?.loading ? null : <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      {work ? <DoorPicture entry={entry} work={work} label={label} />
-        : <ScapePicture entry={entry} view={view} color={color} />}
+      {work || chosen && canHaveDoor(entry.draft) ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
+        : <ScapePicture entry={entry} view={chosen ? null : view} color={color} />}
     </div>
   </TileDepth.Provider>;
 }

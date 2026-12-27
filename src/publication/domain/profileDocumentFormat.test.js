@@ -10,6 +10,7 @@ import { canonicalSerializeProfileDocument } from './profileDocumentSerializatio
 import { parseProfileDocumentJson } from './profileDocumentValidation.js';
 import { decodeProfileDocument, encodeProfileDocument } from './profileDocumentFormat.js';
 import { createWritingArticle } from '../../writing/domain/writingCollection.js';
+import { articleListing } from '../../writing/domain/articleFile.js';
 
 const profileAddress = '0x' + '1'.repeat(40);
 const CONTRACT = '0x' + '2'.repeat(40);
@@ -52,9 +53,10 @@ function publication() {
   collection.activeId = collection.compositions[0].id;
   const article = { ...createWritingArticle('2026-12-03T19:20:00.000Z', 'article:bend'), introduction: 'Where does the thread surface?' };
   article.article.title = 'The bend in the thread';
+  article.article.content.content[0].content = [{ type: 'text', text: 'It bends here.' }];
   const previousDocument = buildCompositionPublication({ candidates: compositionPublicationCandidates({ record: collection, assetRecords: [], profile: { name: 'nomad' } }),
     selectedIds: ['composition:main', 'composition:story'], includeShared: true, exportedAt: '2026-12-03T19:25:00.000Z' });
-  return buildWritingPublication({ previousDocument, articles: [article], exportedAt: '2026-12-03T19:30:00.000Z' });
+  return buildWritingPublication({ previousDocument, articles: [articleListing(article)], exportedAt: '2026-12-03T19:30:00.000Z' });
 }
 
 test('a publication is written as inscape.profile 1: layers, one canvas object, every NFT once', () => {
@@ -92,8 +94,10 @@ test('a publication is written as inscape.profile 1: layers, one canvas object, 
   assert.deepEqual(main.cameraPoints.points[0].spot, { x: 40, y: 50 });
   assert.equal(main.cameraPoints.color, '#c00d0d');
   assert.deepEqual(main.cameraPoints.tour, { travel: 2.5, pause: 3 });
-  assert.deepEqual(file.articles[0], { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?', font: 'literata',
-    body: { type: 'doc', content: [{ type: 'paragraph' }] }, createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+  const { file: where, ...listing } = file.articles[0];
+  assert.deepEqual(listing, { id: 'article:bend', title: 'The bend in the thread', introduction: 'Where does the thread surface?',
+    opening: [{ text: 'It bends here.' }], createdAt: '2026-12-03T19:20:00.000Z', updatedAt: '2026-12-03T19:20:00.000Z' });
+  assert.deepEqual(Object.keys(where), ['url', 'verification'], 'the words stand in a file of their own');
 });
 
 test('publishing Writing changes the articles and nothing else that is online', () => {
@@ -129,7 +133,7 @@ test('a file written by a newer Inscape opens without the fields this version do
   assert.deepEqual(parseProfileDocumentJson(JSON.stringify(file)), document);
 });
 
-test('a file is accepted only when every field Inscape knows reads back exactly', () => {
+test('a file with missing or unknown parts is refused', () => {
   const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
   const variants = [
     value => { value.version = 11; },
@@ -146,6 +150,18 @@ test('a file is accepted only when every field Inscape knows reads back exactly'
   }
 });
 
+test('an article this version cannot read is skipped, and the rest of the profile opens', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const [article] = file.articles;
+  const older = { id: 'article:older', title: 'Older', introduction: '', font: 'literata', body: { type: 'doc', content: [] },
+    createdAt: article.createdAt, updatedAt: article.updatedAt };
+  const elsewhere = { ...article, id: 'article:elsewhere', file: { ...article.file, url: 'https://elsewhere.example/article.json' } };
+  const document = decodeProfileDocument({ ...file, articles: [older, article, null, elsewhere, article] });
+  assert.deepEqual(document.articles, [article]);
+  assert.equal(document.compositions.length, 2);
+  assert.equal(decodeProfileDocument({ ...file, articles: [older] }).articles, undefined);
+});
+
 test('a small file cannot unfold into a large one while it is read', () => {
   const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
   const main = file.compositions.find(item => item.id === 'composition:main');
@@ -160,4 +176,52 @@ test('a small file cannot unfold into a large one while it is read', () => {
   const target = many.compositions.find(item => item.id === 'composition:main');
   target.layers.push(...Array.from({ length: 1000 }, (_, index) => ({ ...structuredClone(image), id: 'image:copy' + index })));
   assert.throws(() => decodeProfileDocument(many), /describes its works too many times/);
+});
+
+const GATEWAY = 'https://api.universalprofile.cloud';
+const CID = 'QmT7n8oS9GpYeWjfDCPzLVtm21wNA2LtHchupWRYzRct7E';
+
+// A publication as older versions wrote it: gateway links, "undefined" types,
+// empty text settings and rounding noise.
+function olderFile() {
+  const file = JSON.parse(canonicalSerializeProfileDocument(publication()));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  const [first, second] = main.layers.filter(layer => layer.type === 'image');
+  first.asset.media.url = `${GATEWAY}/image/${CID}/art%20work.webp`;
+  second.asset.media.url = `${GATEWAY}/ipfs/${CID}/detail.webp`;
+  first.frame.x = 9.9999999999979536;
+  file.assets[0].attributes = [{ key: 'Form', value: 'Humanoid', type: 'undefined' }];
+  file.identityPresentation.brand.logo = { url: `${GATEWAY}/image/${CID}/logo.webp`, width: 10, height: 10 };
+  file.identityPresentation.brand.elsewhere = [{ name: 'Shop', url: 'https://shop.example', image: { url: `${GATEWAY}/ipfs/${CID}`, width: 10, height: 10 } }];
+  file.profile.cachedIdentity.avatarUrl = `${GATEWAY}/image/${CID}`;
+  main.layers.find(layer => layer.type === 'text').body = { type: 'doc', content: [{ type: 'paragraph', attrs: { lineHeight: null, spaceAfter: 4 },
+    content: [{ type: 'text', text: 'Hi', marks: [{ type: 'textStyle', attrs: { color: null, fontSize: 20 } }] }] }] };
+  return file;
+}
+
+test('pictures are published by their ipfs:// address and load through the gateway in the app', () => {
+  const document = parseProfileDocumentJson(JSON.stringify(olderFile()));
+  const image = document.compositions.find(item => item.id === 'composition:main').content.imageModules[0];
+  assert.equal(image.artwork.asset.media.url, `${GATEWAY}/ipfs/${CID}/art%20work.webp`);
+  assert.equal(document.profile.cachedIdentity.avatarUrl, `${GATEWAY}/ipfs/${CID}`);
+
+  const text = canonicalSerializeProfileDocument(document);
+  assert.doesNotMatch(text, /api\.universalprofile\.cloud/u);
+  const file = JSON.parse(text);
+  const images = file.compositions.find(item => item.id === 'composition:main').layers.filter(layer => layer.type === 'image');
+  assert.deepEqual(images.map(layer => layer.asset.media.url), [`ipfs://${CID}/art%20work.webp`, `ipfs://${CID}/detail.webp`]);
+  assert.equal(file.identityPresentation.brand.logo.url, `ipfs://${CID}/logo.webp`);
+  assert.equal(file.identityPresentation.brand.elsewhere[0].image.url, `ipfs://${CID}`);
+  assert.equal(file.identityPresentation.brand.elsewhere[0].url, 'https://shop.example', 'a link stays a link');
+  assert.equal(file.profile.cachedIdentity.avatarUrl, `ipfs://${CID}`);
+  assert.deepEqual(parseProfileDocumentJson(text), document);
+});
+
+test('a published file holds no leftovers from the editor or the indexer', () => {
+  const file = JSON.parse(canonicalSerializeProfileDocument(parseProfileDocumentJson(JSON.stringify(olderFile()))));
+  const main = file.compositions.find(item => item.id === 'composition:main');
+  assert.deepEqual(file.assets[0].attributes, [{ key: 'Form', value: 'Humanoid', type: null }]);
+  assert.equal(main.layers.find(layer => layer.type === 'image').frame.x, 10);
+  assert.deepEqual(main.layers.find(layer => layer.type === 'text').body.content[0], { type: 'paragraph', attrs: { spaceAfter: 4 },
+    content: [{ type: 'text', text: 'Hi', marks: [{ type: 'textStyle', attrs: { fontSize: 20 } }] }] });
 });

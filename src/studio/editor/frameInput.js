@@ -3,7 +3,8 @@ import { createZoomGlide } from '../../canvas/zoomGlide.js';
 
 const NUDGE = 20; // Screen pixels per arrow key.
 export const FRAME_ZOOM_STEP = 1.25;
-const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+// The picture moves the way the arrow points, as it does under the pointer.
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // Input for choosing which part of a work shows in its frame. Everything that
 // ends it keeps the result: Escape, Enter, a press or focus elsewhere, a

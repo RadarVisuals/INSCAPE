@@ -14,7 +14,7 @@ import { saveImageModule, prepareImageResize, duplicateImageModule } from './ima
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
 import { moveSpaceSelection } from '../saving/moveSpaceSelection.js';
 import { useSpaceActions, useSpaceView, useSpaceInspectionAction, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
-import { useCurrentChoice, useLibraryChoice } from '../editor/LibraryChoice.jsx';
+import { useCurrentChoice, useLibraryChoice } from '../editor/libraryChoiceContext.js';
 import { useSpaceMiniature } from '../editor/spaceMiniatures.js';
 import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
@@ -22,6 +22,7 @@ import { EditorMetadataContent } from '../../artwork/EditorMetadataModule.jsx';
 import { createProfileDocumentAssetDossier } from '../../profile/profileDocumentAssetDossier.js';
 import ImageLift from './ImageLift.jsx';
 import { projectedSvgArtworkFor } from '../../artwork/ProjectedSvgArtwork.jsx';
+import { useLivePicture } from '../../artwork/livePictures.js';
 import '../editor/displayInstruments.css';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { compositionMemberAnchor } from '../composition/editorCellGeometry.js';
@@ -72,7 +73,10 @@ const ImageInstance = memo(function ImageInstance({ record, index, store, profil
   const presented = Boolean(spaceView.presentationTransforms?.[record.id]);
   const dossier = useMemo(() => createProfileDocumentAssetDossier(artwork?.asset), [artwork?.asset]);
   const editable = Boolean(store) && !suspended && !presented && !ownerCell?.lockedMembers?.includes(record.id);
-  const liftEntry = useMemo(() => artwork ? imageFocusEntry(artwork) : null, [artwork]);
+  // The entry holds the picture as it is painted, also of a work on the blockchain.
+  const focusEntry = useMemo(() => artwork ? imageFocusEntry(artwork) : null, [artwork]);
+  const { src: paintedSrc } = useLivePicture(focusEntry?.media.src);
+  const liftEntry = useMemo(() => focusEntry && { ...focusEntry, media: { src: paintedSrc } }, [focusEntry, paintedSrc]);
   const inactive = suspended || !presentation.open;
   const framing = cells?.framedImageId === record.id && Boolean(artwork) && editable && !inactive;
   const prepareInspection = () => {

@@ -1,6 +1,7 @@
 import { normalizeProfileAddress } from '../../library/config.js';
-import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile } from '../domain/profileDocumentReconciliation.js';
+import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishedProfile, restoreSharedProfile } from '../domain/profileDocumentReconciliation.js';
 import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
+import { canReplaceInvalidPublication } from '../domain/canReplaceInvalidPublication.js';
 import { compositionDocument, publishedCompositions } from '../domain/publishedCompositions.js';
 import { compositionSaveError } from '../../studio/editor/compositionActions.js';
 import { createCompositionCollection, appendComposition, LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
@@ -64,6 +65,32 @@ export const hasProfilePage = (store, resolution) => store.listCompositions().so
     && resolution.document?.profile.address === normalizeProfileAddress(store.getProfileAddress())
     && resolution.document.compositions.some(item => item.id === LANDING_ID);
 
+// A new scape carries the maker's profile details, and Publish sends those along
+// when they differ. On a device without drafts they come from the publication,
+// or the first scape made there would replace them with empty ones.
+function publishedProfile(resolution, profileAddress) {
+  const document = publicationOf(resolution, profileAddress);
+  return document ? restoreSharedProfile(document) : undefined;
+}
+
+// Making a first scape or Profile page needs to know what is online. When that
+// could not be read before, it is read again here.
+export async function knownPublication(store, resolution, readAgain) {
+  const { status } = readPublishedScapes(resolution, store.getProfileAddress());
+  return status === 'ready' ? resolution : await readAgain?.() ?? resolution;
+}
+
+export function createScape(store, name, { start, resolution }) {
+  const profileAddress = store.getProfileAddress();
+  const known = readPublishedScapes(resolution, profileAddress).status === 'ready'
+    || canReplaceInvalidPublication(resolution, profileAddress);
+  if (store.getRecordState().status === 'absent' && !known)
+    throw new Error('Inscape could not check yet what you already published. Try again in a moment.');
+  const id = store.createComposition(name, { start, published: publishedProfile(resolution, profileAddress) });
+  if (!id) throw compositionSaveError(store);
+  return id;
+}
+
 // The id of the maker's Profile page, made here only when there is none yet.
 // While the publication is unknown a new one could later replace a published page.
 export function ensureProfilePage(store, resolution) {
@@ -71,7 +98,7 @@ export function ensureProfilePage(store, resolution) {
   const { status, scapes } = readPublishedScapes(resolution, store.getProfileAddress());
   if (scapes.some(scape => scape.id === LANDING_ID)) return LANDING_ID;
   if (status !== 'ready') throw new Error('Inscape could not check yet whether you already have a Profile page. Try again in a moment.');
-  const id = store.createLanding();
+  const id = store.createLanding({ published: publishedProfile(resolution, store.getProfileAddress()) });
   if (!id) throw compositionSaveError(store);
   return id;
 }

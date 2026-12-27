@@ -6,6 +6,8 @@ import { canonicalSerializeProfileDocument } from '../domain/profileDocumentSeri
 import { uploadProfileDocument } from './profileDocumentUploadClient.js';
 import { buildGalleryRemoval } from '../domain/compositionPublication.js';
 import { FIRST_COMPOSITION_ID } from '../../studio/saving/domain/compositionCollection.js';
+import { articleFile, articleListing } from '../../writing/domain/articleFile.js';
+import { createWritingArticle } from '../../writing/domain/writingCollection.js';
 import { uploadTestContext, uploadTestChallenge, UPLOAD_TEST_NOW, UPLOAD_TEST_ORIGIN } from '../../../scripts/fixtures/publicationUpload.mjs';
 
 const PROFILE = '0x1111111111111111111111111111111111111111';
@@ -51,7 +53,7 @@ test('the service must accept the current document format before any wallet sign
   const empty = buildGalleryRemoval(document, [FIRST_COMPOSITION_ID], 3);
   for (const snapshot of [document, empty]) {
     const challenge = uploadTestChallenge(snapshot);
-    for (const capabilities of [undefined, ['v9-gallery-placements'], ['v9-studio-publication-2'], ['v9-studio-publication-3'], ['v9-studio-publication-4']]) {
+    for (const capabilities of [undefined, ['v9-gallery-placements'], ['v9-studio-publication-2'], ['v9-studio-publication-3'], ['v9-studio-publication-4'], ['inscape.profile-1']]) {
       const olderService = clientFixture({ snapshot, challenge: { ...challenge, capabilities } });
       await assert.rejects(uploadProfileDocument(snapshot, olderService.options), { code: 'PUBLICATION_SERVICE_UPDATE_REQUIRED' });
       assert.equal(olderService.requests.length, 1);
@@ -190,3 +192,19 @@ test('cross-deployment endpoint and stale snapshot are rejected without any requ
   assert.equal(fixture.requests.length, 0);
 });
 
+test('an article travels with the document that lists it, under one signature', async () => {
+  const article = createWritingArticle('2026-12-26T10:00:00.000Z', 'article:one');
+  article.article.title = 'Stairs';
+  const snapshot = { ...document, articles: [articleListing(article)] };
+  const articleText = articleFile(article).text;
+  const body = `${canonicalSerializeProfileDocument(snapshot)}\n${articleText}`;
+  const fixture = clientFixture({ snapshot, challenge: uploadTestChallenge(snapshot, { body }) });
+  assert.equal((await uploadProfileDocument(snapshot, { ...fixture.options, articleText })).cid, CID);
+  assert.equal(fixture.signatures.length, 1);
+  assert.equal(fixture.requests[1].init.body, body);
+
+  const changed = clientFixture({ snapshot });
+  const otherText = articleFile({ ...article, introduction: 'Down' }).text;
+  await assert.rejects(uploadProfileDocument(snapshot, { ...changed.options, articleText: otherText }), { code: 'UPLOAD_CONTEXT_CHANGED' });
+  assert.equal(changed.requests.length, 0);
+});

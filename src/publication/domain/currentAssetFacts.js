@@ -28,7 +28,7 @@ const richness = facts => (facts.description?.length || 0) + (facts.collectionNa
 function libraryFacts(records, id) {
   if (!records.has(id)) return null;
   try {
-    return pickFacts(buildProfileDocumentAsset(records.get(id), id, { compactContentReference: false }));
+    return pickFacts(buildProfileDocumentAsset(records.get(id), id));
   } catch {
     return null;
   }

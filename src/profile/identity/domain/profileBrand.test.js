@@ -29,6 +29,15 @@ test('a card has contours or stays still, in the colour of the picture or one of
   assert.equal(Object.hasOwn(cleanBrand(emptyBrand()), 'card'), false);
 });
 
+test('the index in the folders follows the card until it has a background of its own', () => {
+  const withIndex = index => ({ ...emptyBrand(), index });
+  const own = { founderLook: 'lava', founderStrength: 20, card: { look: 'still', colour: 'picture' } };
+  assert.deepEqual(cleanBrand(withIndex(own)).index, own);
+  assert.equal(isValidBrand(withIndex({})), true);
+  assert.equal(Object.hasOwn(cleanBrand(withIndex(null)), 'index'), false);
+  for (const index of [null, { founderLook: 'purple' }, { role: true }, { card: { look: 'lava', colour: 'picture' } }]) assert.equal(isValidBrand(withIndex(index)), false);
+});
+
 test('a page stands in one of Inscape’s palettes or in a hue', () => {
   const withColours = colours => ({ ...emptyBrand(), colours });
   assert.equal(isValidBrand(withColours('charcoal')), true);

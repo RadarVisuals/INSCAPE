@@ -5,7 +5,8 @@ import { toolIsVisible } from './spaceToolDockState.js';
 // A choice has a label, the cellId or imageId it is for, and captureTarget(),
 // which gives the receiver of the work (see EditorLibraryWorkspace). A work takes
 // a moment to be read: with `waits` it still lands when the maker has moved on by
-// then, unless they cancelled the choice.
+// then, unless they cancelled the choice. A choice of several works has pick()
+// instead, and goes on until the maker says that is all (see folderChoice.js).
 export function createLibraryChoice(docks, sideDock) {
   let choice = null, putBack = null;
   const listeners = new Set();
@@ -36,6 +37,8 @@ export function createLibraryChoice(docks, sideDock) {
       docks.change({ type: 'open', tab: 'Library', focus: true });
       publish(next);
     },
+    // The same choice, one step further. Focus stays with the maker.
+    advance(next) { if (choice) publish(next); },
     end,
     cancel() {
       if (choice) choice.cancelled = true;
