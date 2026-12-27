@@ -63,8 +63,7 @@ function mediaOf(node) {
 // turn into the colour of the other place, a pixel within the work's edge so it
 // never shows as a line around it; one with a texture stays in the picture.
 function groundOf(node) {
-  const flat = '.composition-door-front, .card-index-icon';
-  const ground = node.matches(flat) ? node : node.querySelector(flat);
+  const ground = node.querySelector('[data-door-ground]');
   if (ground) return { node: ground, color: getComputedStyle(ground).backgroundColor };
   const fill = node.querySelector(':scope > .composition-document-cell > .composition-document-cell-surface .shape-fill[data-shape-kind="rectangle"]');
   if (!fill || fill.querySelector('.module-surface-grain') || getComputedStyle(fill.parentElement).filter !== 'none') return null;
@@ -99,7 +98,7 @@ const pageShown = () => document.querySelector('.studio-visitor-preview') || doc
 
 // Names the card, the tiles and the doors on the page now shown, and says how
 // each tile leaves it. The card can be out of view on a phone; null without a page.
-function namePage(prefix) {
+function namePage(prefix, leaves = false) {
   const page = pageShown(), landing = page.querySelector('.visitor-landing');
   if (!landing) return null;
   const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
@@ -126,16 +125,24 @@ function namePage(prefix) {
     if (ground) grounds.push(ground.node);
     return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node), ground: ground?.color };
   });
-  const parts = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name'), ...grounds];
-  parts.forEach(node => { node.dataset.travelling = ''; });
   const tiles = cells.filter(cell => !named.some(node => cell.contains(node))).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
-  return { tiles, doors, corners: card ? cornersOf(card) : '0px',
+  // What does not travel along: a name of its own keeps a part out of the picture
+  // around it. On the page that leaves nothing is hidden, as it stays on the
+  // screen as last painted until the other one is in. On the page that arrives
+  // the words and the edges fade in once the work is there.
+  const labels = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
+  const still = (leaves ? [...labels, ...grounds] : grounds).map((node, index) => {
+    name(node, `${prefix}-still-${index}`);
+    return `${prefix}-still-${index}`;
+  });
+  if (!leaves) labels.forEach(node => { node.dataset.travelling = ''; });
+  return { tiles, doors, still, corners: card ? cornersOf(card) : '0px',
     clear: () => {
       named.forEach(node => node.style.removeProperty('view-transition-name'));
-      parts.forEach(node => { delete node.dataset.travelling; });
+      labels.forEach(node => { delete node.dataset.travelling; });
     } };
 }
 
@@ -287,6 +294,7 @@ export function slideRules(before, after) {
   const tiles = (page, doors) => [...page.tiles, ...doors.filter(door => door.tile)];
   const { leaving, arriving } = slideOrder(tiles(before, left), tiles(after, arrived));
   return [
+    ...[...before.still, ...after.still].map(name => `${RULE}-group(${name}) { display: none; }`),
     ...leaving.map(tile => tileRule('old', tile, 'slide-tile-leave', LEAVE)),
     ...arriving.map(tile => tileRule('new', tile, 'slide-tile-arrive', ARRIVE)),
     ...before.doors.filter(door => partner(after.doors, door)).map(door => travelRules(door, partner(after.doors, door))),
@@ -300,7 +308,7 @@ export function slideRules(before, after) {
 // Prepares a slide from the page now shown, or null when it cannot slide.
 export function startCardSlide() {
   if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return null;
-  const before = namePage('slide-from');
+  const before = namePage('slide-from', true);
   if (!before) return null;
   let after = null;
   let ended = false;
@@ -312,7 +320,7 @@ export function startCardSlide() {
       await Promise.race([Promise.all([pictures(pageShown()), drawings(pageShown())]), wait(PICTURE_WAIT)]);
       if (ended) return;
       after = namePage('slide-to');
-      moves.textContent = slideRules(before, after || { tiles: [], doors: [], corners: before.corners });
+      moves.textContent = slideRules(before, after || { tiles: [], doors: [], still: [], corners: before.corners });
       document.head.append(moves);
     },
     // Finished, or cut short by the next page change, which may name the same

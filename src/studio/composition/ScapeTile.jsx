@@ -48,6 +48,7 @@ function DoorPicture({ entry, work, view, color, label }) {
       ...(ground && { '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' }) }}>
     {Array.from({ length: edges }, (_, index) => <span key={index} className="composition-door-edge" style={{ '--edge': index }} />)}
     <div className="composition-door-front">
+      <span className="composition-door-ground" data-door-ground />
       {framed && <CompositionImage record={framed} decorative />}
       {label > 0 && <p className="composition-door-name">{name}{'\u00a0'}<ArrowRight aria-hidden="true" /><small>{worksLabel(count)}</small></p>}
     </div>
