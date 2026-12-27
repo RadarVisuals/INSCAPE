@@ -39,7 +39,7 @@ test('only confirmed links count as the same maker', () => {
 test('a door travels when both pages show it, and leaves or fades when only one does', () => {
   const door = (name, tile, size) => ({ name, tile, corners: '4px', x: 10, y: 0,
     box: { left: 0, top: 0, right: size, bottom: size }, media: null, painted: true });
-  const page = doors => ({ tiles: [], still: [], doors, corners: '4px' });
+  const page = doors => ({ tiles: [], still: [], fading: [], doors, corners: '4px' });
   const rules = slideRules(page([door('both', true, 900), door('gone', true, 400)]), page([door('both', false, 90), door('new', false, 90)]));
   assert.match(rules, /-group\(both\)[^}]*560ms/);
   assert.match(rules, /-old\(gone\)[^}]*slide-tile-leave/);
@@ -92,7 +92,7 @@ test('two crops of a work never show an outline with steps', () => {
 test('the colour a work stands on turns into that of its other place, and goes along when there is none', () => {
   const door = (name, ground) => ({ name, tile: true, corners: '4px', x: 10, y: 0, ground,
     box: { left: 0, top: 0, right: 90, bottom: 90 }, media: null, painted: true });
-  const page = doors => ({ tiles: [], still: [], doors, corners: '4px' });
+  const page = doors => ({ tiles: [], still: [], fading: [], doors, corners: '4px' });
   const rules = slideRules(page([door('both', 'gold'), door('gone', 'red')]), page([door('both')]));
   assert.match(rules, /both-ground \{ from \{ background-color: gold; \} to \{ background-color: transparent; \}/);
   assert.match(rules, /-image-pair\(both\)[^}]*both-ground 560ms 120ms/);
