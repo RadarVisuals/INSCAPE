@@ -1,11 +1,12 @@
 import { createContext, memo, useContext, useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import CompositionOverviewPreview from '../../gallery/CompositionOverviewPreview.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import { resolvePresentationSource } from '../../gallery/presentationSources.js';
 import '../../gallery/compositionOverview.css';
 import './compositionDocument.css';
 import { canvasColor } from './scapeColors.js';
-import { doorCrop } from './doorFraming.js';
+import { DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
 import { inkOn } from '../../ui/colorContrast.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
@@ -31,19 +32,25 @@ export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   </div>;
 });
 
-// A folder as one of its works, with its name under it. The name lies on the
-// colour of the tile, so it reads on any colour and over any work.
+// A folder as one of its works, with its name under it and, when it holds more,
+// the edges of a stack behind it. The name lies on the colour of the tile, so it
+// reads on any colour and over any work.
 // Previews without a `label` size show the work alone; an empty folder has none.
 // The size of that name, in pixels at the page's own size.
 export const DOOR_NAME = 20;
+export const doorSize = label => `min(${label}px, 10cqw)`;
 function DoorPicture({ entry, work, view, color, label }) {
   const { name, draft } = entry;
   const framed = useMemo(() => work && { ...work, artwork: { ...work.artwork, crop: doorCrop(work, view) } }, [work, view]);
-  const ground = color || canvasColor(draft);
+  const ground = color || canvasColor(draft), count = doorWorks(draft).length, edges = label > 0 ? doorEdges(count) : 0;
   return <div className="composition-door" data-door={entry.id}
-    style={ground ? { background: ground, '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' } : undefined}>
-    {framed && <CompositionImage record={framed} decorative />}
-    {label > 0 && <p className="composition-door-name" style={{ fontSize: `min(${label}px, 10cqw)` }}>{name}<small>{worksLabel(doorWorks(draft).length)}</small></p>}
+    style={{ '--door-size': doorSize(label), '--door-peek': `${DOOR_PEEK}em`, '--door-edges': edges,
+      ...(ground && { '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' }) }}>
+    {Array.from({ length: edges }, (_, index) => <span key={index} className="composition-door-edge" style={{ '--edge': index }} />)}
+    <div className="composition-door-front">
+      {framed && <CompositionImage record={framed} decorative />}
+      {label > 0 && <p className="composition-door-name">{name}{'\u00a0'}<ArrowRight aria-hidden="true" /><small>{worksLabel(count)}</small></p>}
+    </div>
   </div>;
 }
 

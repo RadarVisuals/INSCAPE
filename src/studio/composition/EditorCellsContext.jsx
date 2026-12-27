@@ -67,6 +67,11 @@ function indexPlaceAt({ x, y }) {
   });
   return place && { id: place.dataset.place || LANDING_ID };
 }
+// What the index on the card says about the place under a point, for the hint.
+function indexHintAt(doors, point) {
+  const place = indexPlaceAt(point);
+  return place && (doors.doors.find(door => door.id === place.id)?.name || 'Back to the Profile page');
+}
 export function EditorCellsProvider({ store, selection, children }) {
   const contentActions = useRef(null);
   const registerContentActions = useCallback(actions => {
@@ -158,6 +163,7 @@ export function EditorCellsProvider({ store, selection, children }) {
     caretPoint.current = work && { id: work, left: point.x, top: point.y };
     if (work) selectArtwork(work);
   }, [cells, view, slidePositions, enterCell, selectArtwork, doors]);
+  const cellHintAt = useCallback((cell, point) => doors && cell.tile === 'profile' && indexHintAt(doors, point), [doors]);
   // A work picked straight from the page, not from inside its cell, names
   // the cell to go back to.
   const leaveCell = useCallback((select = true, ownerId = null) => {
@@ -184,9 +190,9 @@ export function EditorCellsProvider({ store, selection, children }) {
     store.showSlide(id, Math.max(0, index - 1));
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
-  const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings,
+  const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings,
     store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
-  [store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
+  [store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

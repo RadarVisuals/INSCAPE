@@ -96,7 +96,7 @@ function CardGround({ model, identity, layout, founder, plain, ink }) {
       accent={layout?.founderAccent} second={layout?.founderSecond} />;
   }
   const chosen = founder && showsFounderCard(layout)
-    ? { look: 'contours', colour: layout?.founderColours === 'custom' && layout.founderAccent || PICTURE_COLOUR } : model.brand?.card;
+    ? { look: 'contours', colour: layout?.founderColours === 'custom' && layout.founderAccent || PICTURE_COLOUR } : layout?.card || model.brand?.card;
   const card = chosen || (plain ? null : DEFAULT_CARD);
   if (card?.look !== 'contours') return null;
   return <CardContours model={model} identity={identity} card={card} dark={ink === DARK_INK} />;
@@ -118,20 +118,22 @@ export default function CompositionProfileCard({ address, identityPresentation, 
     identity, identityPresentation, contractFacts: { address: { value: address } },
   }), [identity, identityPresentation, address]);
   const model = provided || built;
+  // In a folder the card is the index, which only leads to the page and its folders.
+  const pages = usePageDoors(), index = Boolean(tile === 'profile' && pages?.current);
+  const who = tile === 'profile' && !index;
   // On a published page, the profile tile leads to the maker's other profiles.
-  const linked = useLinkedPersonas(interactive && tile === 'profile' ? address : null);
+  const linked = useLinkedPersonas(interactive && who ? address : null);
   // In the Studio it only shows them, so the maker sees the card as it will be.
-  const shown = useOtherPersonas(!interactive && tile === 'profile' ? address : null);
+  const shown = useOtherPersonas(!interactive && who ? address : null);
   const tileRef = useRef(null);
   const [turned, turn] = useCardTurn(tileRef);
   const others = (linked ? linked.personas.slice(1) : shown).map(other => ({
     address: other, onVisit: () => linked?.visit(other),
   }));
-  // In a folder the card is the index, in the look of the card on the Profile page. It has no other side.
-  const pages = usePageDoors(), index = Boolean(tile === 'profile' && pages?.current);
-  const layout = index ? pages.cardLayout : ownLayout;
+  // The index looks like the card on the Profile page until it gets a background of its own.
+  const layout = index ? { ...pages.cardLayout, ...model?.brand?.index } : ownLayout;
   const editing = showBack !== undefined && !index;
-  const back = tile === 'profile' && !index && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
+  const back = who && model ? cardBack(model, others) || (editing ? EMPTY_BACK : null) : null;
   // The side the editor asks for. A turn still under way ends first; the
   // side it lands on is checked again then.
   useEffect(() => {
@@ -162,10 +164,10 @@ export default function CompositionProfileCard({ address, identityPresentation, 
         : linked ? <PersonaSwipe personas={linked.personas} onVisit={linked.visit}>{card}</PersonaSwipe> : card}
     {/* One line along the bottom, on both sides of the card: whose mark it
         carries, the maker's other profiles and the way to the back. */}
-    {tile === 'profile' && <footer className="profile-card-foot">
+    {who && <footer className="profile-card-foot">
       {edit?.active && <span className="card-unseen-note">Visitors don&#8217;t see the faint part at this size</span>}
-      {founder && !index && showsFounderMark(layout) && <FounderMark title={founder.title} />}
-      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={index ? undefined : turn} />}
+      {founder && showsFounderMark(layout) && <FounderMark title={founder.title} />}
+      {linked && !turned && <PersonaAvatars others={linked.personas.slice(1)} onVisit={linked.visit} onMore={turn} />}
       {shown.length > 0 && !turned && <PersonaAvatars others={shown} />}
       {/* A preview sits inside a button, and the editor lays its own in this
           one's place; neither shows this one. */}

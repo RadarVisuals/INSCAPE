@@ -74,7 +74,9 @@ function doorPictures(landing, inView) {
   for (const node of landing.querySelectorAll('[data-card-door]')) if (!insideTile(node)) place(node.dataset.cardDoor, node, false);
   if (!scape) for (const node of landing.querySelectorAll('[data-door]')) {
     const cell = node.closest('[data-cell-group]');
-    if (cell && !insideTile(cell)) place(node.dataset.door, cell, true, node);
+    if (!cell || insideTile(cell)) continue;
+    const front = node.querySelector('.composition-door-edge ~ .composition-door-front');
+    place(node.dataset.door, front || cell, true, node);
   }
   return [...places.values()];
 }
@@ -109,16 +111,27 @@ function namePage(prefix) {
     name(door.node, door.name);
     return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node) };
   });
-  const tiles = cells.filter(cell => !named.includes(cell)).map((cell, index) => {
+  const parts = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
+  parts.forEach(node => { node.dataset.travelling = ''; });
+  const tiles = cells.filter(cell => !named.some(node => cell.contains(node))).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
   return { tiles, doors, corners: card ? cornersOf(card) : '0px',
-    clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
+    clear: () => {
+      named.forEach(node => node.style.removeProperty('view-transition-name'));
+      parts.forEach(node => { delete node.dataset.travelling; });
+    } };
 }
 
 const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 const pictures = page => Promise.allSettled([...page.querySelectorAll('.visitor-landing [data-cell-group] img')].map(image => image.decode()));
+// A work drawn in an SVG says itself when it is in. The page stands still
+// meanwhile, so this looks with a timer.
+async function drawings(page) {
+  const until = performance.now() + PICTURE_WAIT;
+  while (page.querySelector('.visitor-landing [data-cell-group] [data-media-state="loading"]') && performance.now() < until) await wait(30);
+}
 
 const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
 // Each tile's way in or out as a CSS animation, which the browser itself ends
@@ -278,7 +291,7 @@ export function startCardSlide() {
     // The other page is laid out: once its pictures are in, name its tiles.
     async arrived() {
       before.clear();
-      await Promise.race([pictures(pageShown()), wait(PICTURE_WAIT)]);
+      await Promise.race([Promise.all([pictures(pageShown()), drawings(pageShown())]), wait(PICTURE_WAIT)]);
       if (ended) return;
       after = namePage('slide-to');
       moves.textContent = slideRules(before, after || { tiles: [], doors: [], corners: before.corners });

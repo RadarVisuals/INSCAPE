@@ -5,6 +5,7 @@ import { splitCompositionBentoCell } from './compositionBentoGrid.js';
 import { editCellSlides, slideOf, withCaptions } from './cellSlides.js';
 import { placeCompositionLayout } from './compositionLayoutGenerator.js';
 import { compositionReadingOrder } from './compositionResponsiveImages.js';
+import { MENU_CELL } from './doorNeeds.js';
 import { cellIsFree, compositionModuleWindow, isEmptySpace, reconcileCompositionCells, withCompositionModuleWindow } from './compositionEditorDocument.js';
 
 // The bento inside a folder of the Profile page, changed from outside it: the
@@ -118,7 +119,7 @@ export const addFolderWorks = (value, artworks) => artworks.reduce(addWork, valu
 export function newFolder(draft, artworks, radius = 0) {
   const { shapes, cells, ...page } = arrange(draft, 0, radius);
   const [card] = cells;
-  const named = shapes.map(shape => shape.id === card.id ? { ...shape, name: 'Profile card' } : shape);
+  const named = shapes.map(shape => shape.id === card.id ? { ...shape, name: MENU_CELL } : shape);
   const empty = { ...page, showFrame: false, shapes: named, cells: cells.map(cell => cell === card ? { ...cell, tile: 'profile' } : cell) };
   return addFolderWorks(step(draft, empty), artworks);
 }

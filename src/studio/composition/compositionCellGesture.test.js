@@ -141,3 +141,13 @@ test('a new cell takes the loose works it is drawn over and leaves a larger back
   assert.deepEqual(scope.getComposition(), before);
   scope.release();
 });
+
+test('a halved cell\'s line can be brought level with the one beside it again', () => {
+  const f=fixture(), [a,b]=f.ids;
+  for (const [id,below] of [[a,'shape:below-a'],[b,'shape:below-b']]) assert.ok(save(f,{action:'splitCell',args:[id,'y',below]}));
+  const level=frame(f.scope.getComposition(),b).height;
+  const drag=dy=>save(f,createCompositionCellGesture(f.scope.getComposition(),a,'s',1)({x:0,y:dy}));
+  assert.ok(drag(60)); assert.notEqual(frame(f.scope.getComposition(),a).height,level);
+  assert.ok(drag(level-frame(f.scope.getComposition(),a).height+5));
+  assert.equal(frame(f.scope.getComposition(),a).height,level);
+});

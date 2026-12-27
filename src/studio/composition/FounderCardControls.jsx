@@ -15,7 +15,7 @@ const FOUNDER_COLOURS = [
 // A founder's emblem, and what moves under their card. A slider drag is one
 // undo step. It begins once more on focus: a colour field left for the slider
 // ends its own step just after the press.
-export default function FounderCardControls({ layout: chosen, store, disabled, onChange }) {
+export default function FounderCardControls({ layout: chosen, store, disabled, emblem, onChange }) {
   const layout = { founderLook: 'ink', founderStrength: 50, founderTempo: 50, founderColours: 'picture',
     founderAccent: '#7a2cff', founderSecond: '#2a0a4a', ...chosen };
   const set = change => onChange(change);
@@ -35,9 +35,9 @@ export default function FounderCardControls({ layout: chosen, store, disabled, o
       onBlur={() => store.endHistoryGroup()}
       onChange={event => set({ [key]: Number(event.target.value) })} /></div>;
   return <>
-    <label className="space-inspector-check">
+    {emblem && <label className="space-inspector-check">
       <input type="checkbox" checked={showsFounderMark(layout)} disabled={disabled}
-        onChange={event => set({ founderMark: event.target.checked })} />Founder emblem</label>
+        onChange={event => set({ founderMark: event.target.checked })} />Founder emblem</label>}
     <label className="space-inspector-check">
       <input type="checkbox" checked={showsFounderCard(layout)} disabled={disabled}
         onChange={event => set({ founderCard: event.target.checked })} />Founder background</label>

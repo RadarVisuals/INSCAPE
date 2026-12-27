@@ -8,15 +8,14 @@ test('icons keep one size however large the card or however few there are', () =
   assert.equal(indexLayout(1200, 950, 2).icon, 72);
 });
 
-test('icons get smaller to fit, and lose their names only on a low card', () => {
-  assert.deepEqual(indexLayout(330, 250, 9), { icon: 52, columns: 5, named: true, across: 17.5, down: 14 });
-  assert.equal(indexLayout(330, 60, 4).named, false);
-  assert.equal(indexLayout(60, 60, 16).icon, 24);
+test('icons get smaller to fit, and smallest on a low card', () => {
+  assert.deepEqual(indexLayout(330, 200, 12), { icon: 56, columns: 4, across: (330 - 4 * 56) / 3, down: 14 });
+  assert.equal(indexLayout(330, 40, 4).icon, 40);
+  assert.equal(indexLayout(40, 40, 16).icon, 24);
 });
 
-test('on a phone many icons keep their names, and the index scrolls', () => {
-  const { icon, columns, named } = indexLayout(330, 266, 16);
-  assert.deepEqual({ icon, columns, named }, { icon: 48, columns: 5, named: true });
+test('icons that do not all fit stay large enough to press, and the index scrolls', () => {
+  assert.equal(indexLayout(330, 120, 16).icon, 48);
 });
 
 test('the icons spread over the width of the card', () => {

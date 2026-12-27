@@ -51,15 +51,20 @@ export const showsFounderMark = layout => layout?.founderMark !== false;
 export const hasFounderVeil = layout => showsFounderCard(layout) && layout?.founderLook !== 'contours';
 const level = value => Number.isInteger(value) && value >= 0 && value <= 100;
 
+const FOUNDER_KEYS = ['founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES];
+export const isValidFounderLook = value => hasAllowedKeys(value, [], FOUNDER_KEYS)
+  && ['founderCard', 'founderMark'].every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
+  && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
+  && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
+  && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))
+  && FOUNDER_LEVELS.every(key => !Object.hasOwn(value, key) || level(value[key]));
+export const founderLookOf = layout => Object.fromEntries(Object.entries(layout || {}).filter(([key]) => FOUNDER_KEYS.includes(key)));
+
 const KEYS = Object.keys(DEFAULT_PROFILE_TILE_LAYOUT);
 
 export function isValidProfileTileLayout(value) {
-  return hasAllowedKeys(value, KEYS, [...HIDEABLE, 'founderCard', 'founderMark', 'founderLook', ...FOUNDER_LEVELS, 'founderColours', ...FOUNDER_HUES, ...RETIRED])
-    && [...HIDEABLE, 'founderCard', 'founderMark'].every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
-    && (!Object.hasOwn(value, 'founderLook') || FOUNDER_LOOKS.includes(value.founderLook))
-    && (!Object.hasOwn(value, 'founderColours') || FOUNDER_COLOURS.includes(value.founderColours))
-    && FOUNDER_HUES.every(key => !Object.hasOwn(value, key) || hex(value[key]))
-    && FOUNDER_LEVELS.every(key => !Object.hasOwn(value, key) || level(value[key]))
+  return hasAllowedKeys(value, KEYS, [...HIDEABLE, ...FOUNDER_KEYS, ...RETIRED])
+    && isValidFounderLook(founderLookOf(value)) && HIDEABLE.every(key => !Object.hasOwn(value, key) || typeof value[key] === 'boolean')
     && RETIRED.every(key => !Object.hasOwn(value, key) || ['string', 'number', 'boolean'].includes(typeof value[key]))
     && [value.role, value.title].every(shown => typeof shown === 'boolean');
 }
