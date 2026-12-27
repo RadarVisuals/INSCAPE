@@ -8,7 +8,26 @@
   padding: 0;
   list-style: none;
 }
+/* A card stands out from the page: lit from above, with its shadow under it. It
+   rises when you point at it and gives way when you press. */
+.studio-start {
+  --start-surface: color-mix(in srgb, var(--interface-ink) 13%, var(--interface-environment));
+  --start-edge: rgb(255 255 255 / 22%);
+  --start-side: rgb(255 255 255 / 7%);
+  --start-shade: rgb(0 0 0 / 50%);
+  --start-paper: .92;
+  --start-hollow: rgb(0 0 0 / 28%);
+}
+:root[data-interface-theme='light'] .studio-start {
+  --start-surface: color-mix(in srgb, #fff 42%, var(--interface-environment));
+  --start-edge: rgb(255 255 255 / 90%);
+  --start-side: rgb(255 255 255 / 40%);
+  --start-shade: rgb(40 32 22 / 26%);
+  --start-paper: .985;
+  --start-hollow: rgb(40 32 22 / 13%);
+}
 .studio-start button {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
   grid-template-rows: 1fr auto auto 1fr;
@@ -16,16 +35,25 @@
   width: 100%;
   height: clamp(208px, round(down, 50dvh - 72px, 2px), 290px); /* both rows fit a small laptop */
   padding: 20px;
-  border: 1px solid var(--studio-line);
-  border-radius: 14px;
-  background: var(--studio-well);
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(color-mix(in srgb, #fff 6%, var(--start-surface)), color-mix(in srgb, #000 14%, var(--start-surface)));
+  box-shadow: inset 0 1px var(--start-edge), inset 0 0 0 1px var(--start-side), 0 1px 2px var(--start-shade), 0 8px 14px -4px var(--start-shade), 0 26px 40px -12px var(--start-shade);
   color: var(--studio-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 160ms ease;
+  transition: transform 260ms cubic-bezier(.2, .8, .3, 1), box-shadow 260ms ease;
 }
-.studio-start button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--interface-ink) 45%, transparent); }
+.studio-start button:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: inset 0 1px var(--start-edge), inset 0 0 0 1px var(--start-side), 0 2px 4px var(--start-shade), 0 16px 26px -6px var(--start-shade), 0 44px 60px -16px var(--start-shade);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-start button:is(:hover, :focus-visible):not(:disabled) { transform: translateY(-6px); }
+  .studio-start button:active:not(:disabled) { transform: translateY(-1px); transition-duration: 80ms; }
+  /* Keeps hold of the pointer at the bottom edge while the card rises. */
+  .studio-start button:hover::after { position: absolute; inset: 100% 0 -6px; content: ''; }
+}
 .studio-start-picture { display: grid; grid-row: 1 / -1; place-items: center; min-height: 0; }
 .studio-start-name { grid-row: 2; font-size: 27px; line-height: 1.2; }
 .studio-start-text {
@@ -42,36 +70,30 @@
   height: 216px;
   overflow: visible;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 2px;
+  stroke-width: 4px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.studio-start-drawing * { vector-effect: non-scaling-stroke; }
-.studio-start-shown { fill: #fff; stroke: none; }
-.studio-start-hidden { fill: #000; stroke: none; }
-.studio-start-hidden[data-wide] { stroke: #000; stroke-width: 7px; }
 
-/* The colours: one part has its own at rest, the others get theirs when you
-   point at the card. A touch screen has nothing to point with and shows them all. */
-.studio-start {
-  --start-rose: #cf6176;
-  --start-blue: #5f86c9;
-  --start-gold: #d9ab4e;
-  --start-green: #4f9d80;
-}
-.studio-start-drawing [data-tone] { fill-opacity: 0; transition: fill-opacity 320ms ease; }
-.studio-start-drawing [data-tone='accent'] { fill: var(--inscape-accent); }
-.studio-start-drawing [data-tone='rose'] { fill: var(--start-rose); }
-.studio-start-drawing [data-tone='blue'] { fill: var(--start-blue); }
-.studio-start-drawing [data-tone='gold'] { fill: var(--start-gold); }
-.studio-start-drawing [data-tone='green'] { fill: var(--start-green); }
-.studio-start-drawing [data-tone='ink'] { fill: currentColor; }
-.studio-start-drawing [data-lit],
-.studio-start button:is(:hover, :focus-visible) [data-tone] { fill-opacity: 1; }
-@media (hover: none) {
-  .studio-start-drawing [data-tone] { fill-opacity: 1; }
-}
+/* The tones: neighbours of the accent, a quiet one across from it, and paper. */
+.studio-start-tones { position: absolute; width: 0; height: 0; }
+.studio-start-tones [data-tone='accent'] { --tone: var(--inscape-accent); }
+.studio-start-tones [data-tone='deep'] { --tone: oklch(from var(--inscape-accent) .46 calc(max(c, .1) * .75) calc(h - 14)); }
+.studio-start-tones [data-tone='rose'] { --tone: oklch(from var(--inscape-accent) .64 max(c, .1) calc(h - 36)); }
+.studio-start-tones [data-tone='gold'] { --tone: oklch(from var(--inscape-accent) .82 calc(max(c, .1) * .8) calc(h + 28)); }
+.studio-start-tones [data-tone='slate'] { --tone: oklch(from var(--inscape-accent) .6 .055 calc(h + 180)); }
+.studio-start-tones [data-tone='paper'] { --tone: oklch(from var(--inscape-accent) var(--start-paper) .012 h); }
+.studio-start-tones stop { stop-color: color-mix(in oklab, #fff 16%, var(--tone)); }
+.studio-start-tones stop + stop { stop-color: var(--tone); }
+.studio-start-raised { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 22%)) drop-shadow(0 4px 5px rgb(0 0 0 / 22%)); }
+.studio-start-text-line { stroke: oklch(from var(--inscape-accent) .5 .03 h / 60%); }
+.studio-start-title-line { stroke: var(--inscape-accent); stroke-width: 6px; }
+.studio-start-clip { stroke: oklch(from var(--inscape-accent) .82 calc(max(c, .1) * .8) calc(h + 28)); }
+.studio-start-nib { stroke: rgb(0 0 0 / 45%); stroke-width: 2px; }
+.studio-start-arrow { stroke: color-mix(in srgb, var(--interface-ink) 60%, transparent); stroke-width: 3px; }
+.studio-start-tray { fill: color-mix(in srgb, var(--interface-ink) 15%, var(--start-surface)); }
+.studio-start-well { fill: var(--start-hollow); }
+.studio-start-pointer { fill: #fff; stroke: #1c1a17; stroke-width: 3px; }
 
 .studio-start-back-sheet { transform: rotate(-18deg); transform-origin: 108px 108px; }
 
@@ -80,11 +102,11 @@
 @media (prefers-reduced-motion: no-preference) {
   .studio-start-resizes {
     x: var(--x); y: var(--y); width: var(--width); height: var(--height);
-    transition: fill-opacity 320ms ease, x 520ms var(--start-ease), y 520ms var(--start-ease), width 520ms var(--start-ease), height 520ms var(--start-ease);
+    transition: x 520ms var(--start-ease), y 520ms var(--start-ease), width 520ms var(--start-ease), height 520ms var(--start-ease);
   }
   .studio-start { --start-ease: cubic-bezier(.3, 1.3, .5, 1); }
   .studio-start-drawing :is(.studio-start-back-sheet, .studio-start-back-work, .studio-start-middle-work, .studio-start-front-work, .studio-start-pen) {
-    transition: fill-opacity 320ms ease, transform 520ms var(--start-ease);
+    transition: transform 520ms var(--start-ease);
   }
   .studio-start button:is(:hover, :focus-visible) {
     .studio-start-resizes { x: var(--x-to); y: var(--y-to); width: var(--width-to); height: var(--height-to); }
@@ -123,7 +145,6 @@
   42%, 100% { fill-opacity: 1; }
 }
 
-/* Three quarters and half the size keep the lines on whole pixels. */
 @media (max-height: 659px) {
   .studio-start-drawing { width: 162px; height: 162px; }
 }
