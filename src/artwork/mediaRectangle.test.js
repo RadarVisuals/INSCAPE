@@ -26,10 +26,12 @@ test('whole-image fitting follows all cell alignments without cropping or changi
 
 test('crop letterboxing shares Fit alignment while overflowing axes retain their crop position', () => {
   const frame = { left: 20, top: 30, width: 400, height: 300 };
-  const cropped = { left: -80, top: 100, width: 600, height: 150 }, before = { ...cropped };
+  const cropped = { left: -80, top: 105, width: 600, height: 150 }, before = { ...cropped };
   assert.deepEqual(alignContainedMediaRectangle(frame, cropped, { alignX: 'right', alignY: 'bottom' }),
     { left: -80, top: 180, width: 600, height: 150 });
   assert.deepEqual(cropped, before);
+  const dragged = { ...cropped, top: 60 };
+  assert.deepEqual(alignContainedMediaRectangle(frame, dragged, { alignX: 'right', alignY: 'bottom' }), dragged);
 });
 
 test('a frame that hangs over the canvas only counts where it is visible', () => {

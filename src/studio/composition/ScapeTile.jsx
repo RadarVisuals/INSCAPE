@@ -5,6 +5,8 @@ import { resolvePresentationSource } from '../../gallery/presentationSources.js'
 import '../../gallery/compositionOverview.css';
 import './compositionDocument.css';
 import { canvasColor } from './scapeColors.js';
+import { doorCrop } from './doorFraming.js';
+import { inkOn } from '../../ui/colorContrast.js';
 import { contentRegion, SCAPE_FILL } from './scapeFraming.js';
 import { useCompositionPresentation } from './CompositionPresentation.jsx';
 import { canHaveDoor, doorWork, doorWorks, usePageDoors, worksLabel } from '../../profile/doors.js';
@@ -29,20 +31,18 @@ export const ScapePicture = memo(function ScapePicture({ entry, view, color }) {
   </div>;
 });
 
-// A folder as one of its works that covers the tile, with its name under it.
+// A folder as one of its works, with its name under it. The name lies on the
+// colour of the tile, so it reads on any colour and over any work.
 // Previews without a `label` size show the work alone; an empty folder has none.
 // The size of that name, in pixels at the page's own size.
 export const DOOR_NAME = 20;
-const MIDDLE = Object.freeze({ x: .5, y: .5, zoom: 1 });
-function DoorPicture({ entry, work, label }) {
+function DoorPicture({ entry, work, view, color, label }) {
   const { name, draft } = entry;
-  const covering = useMemo(() => {
-    if (!work) return null;
-    const crop = work.artwork.crop || MIDDLE;
-    return { ...work, artwork: { ...work.artwork, crop: { ...crop, zoom: Math.max(1, crop.zoom) } } };
-  }, [work]);
-  return <div className="composition-door" data-door={entry.id} style={{ background: canvasColor(draft) || undefined }}>
-    {covering && <CompositionImage record={covering} decorative />}
+  const framed = useMemo(() => work && { ...work, artwork: { ...work.artwork, crop: doorCrop(work, view) } }, [work, view]);
+  const ground = color || canvasColor(draft);
+  return <div className="composition-door" data-door={entry.id}
+    style={ground ? { background: ground, '--door-ground': ground, '--door-ink': inkOn(ground), '--door-veil': '100%' } : undefined}>
+    {framed && <CompositionImage record={framed} decorative />}
     {label > 0 && <p className="composition-door-name" style={{ fontSize: `min(${label}px, 10cqw)` }}>{name}<small>{worksLabel(doorWorks(draft).length)}</small></p>}
   </div>;
 }
@@ -57,8 +57,8 @@ export default function ScapeTile({ link, view, color, work: chosen, label }) {
   if (!entry) return presentation?.snapshot?.loading ? null : <p className="composition-scape-missing">This scape is not available.</p>;
   return <TileDepth.Provider value={depth + 1}>
     <div className="composition-scape-tile" data-scape-tile={entry.id}>
-      {work || chosen && canHaveDoor(entry.draft) ? <DoorPicture entry={entry} work={work} label={label} />
-        : <ScapePicture entry={entry} view={view} color={color} />}
+      {work || chosen && canHaveDoor(entry.draft) ? <DoorPicture entry={entry} work={work} view={view} color={color} label={label} />
+        : <ScapePicture entry={entry} view={chosen ? null : view} color={color} />}
     </div>
   </TileDepth.Provider>;
 }

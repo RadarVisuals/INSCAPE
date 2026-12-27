@@ -14,15 +14,29 @@ test('a work opens whole and in the middle, a wide scape fills an upright phone 
   assert.equal(phone.bottom - phone.top, 600);
 });
 
-test('a single work stays in the middle when small and never drifts away when enlarged', () => {
-  const { scale } = homeCamera(area, size), home = box({ scale, offset: homeCamera(area, size).offset });
-  const small = box(keptAroundHome({ scale: scale / 3, offset: { x: -900, y: 700 } }, area, size));
-  assert.ok(Math.abs((small.left + small.right) / 2 - size.width / 2) < 1e-9);
-  assert.ok(Math.abs((small.top + small.bottom) / 2 - size.height / 2) < 1e-9);
+test('a single work can be dragged at any size but never off the screen', () => {
+  const { scale, offset } = homeCamera(area, size), home = box({ scale, offset });
+  for (const small of [scale / 3, scale]) {
+    const moved = { scale: small, offset: { x: size.width * .4 - area.width * small / 2, y: size.height * .8 - area.height * small / 2 } };
+    assert.equal(keptAroundHome(moved, area, size), moved);
+    const lost = box(keptAroundHome({ scale: small, offset: { x: -9000, y: 7000 } }, area, size));
+    assert.ok(Math.abs((lost.left + lost.right) / 2) < 1e-9 && Math.abs((lost.top + lost.bottom) / 2 - size.height) < 1e-9);
+  }
   const large = box(keptAroundHome({ scale: scale * 3, offset: { x: 5000, y: -9000 } }, area, size));
   assert.ok(large.left <= home.left + 1e-9 && large.right >= home.right - 1e-9 && large.top <= home.top + 1e-9 && large.bottom >= home.bottom - 1e-9);
   const free = { scale: scale * 3, offset: { x: size.width / 2 - area.width * scale * 1.5, y: size.height / 2 - area.height * scale * 1.5 } };
   assert.equal(keptAroundHome(free, area, size), free);
+});
+
+test('zooming out brings a work back to the middle, unless the visitor dragged it away', () => {
+  const { scale, offset } = homeCamera(area, size), middle = camera => camera.offset.x + area.width * camera.scale / 2;
+  // Zoomed in on its left edge, then out again around the right of the screen.
+  const near = { scale: scale * 2, offset: { x: offset.x, y: offset.y } };
+  const out = keptAroundHome({ scale, offset: { x: offset.x - 300, y: offset.y } }, area, size, undefined, near);
+  assert.ok(Math.abs(middle(out) - size.width / 2) < 1e-9);
+  const dragged = { scale, offset: { x: offset.x - 200, y: offset.y } };
+  const smaller = keptAroundHome({ scale: scale / 2, offset: { x: -900, y: offset.y } }, area, size, undefined, dragged);
+  assert.ok(Math.abs(middle(smaller) - (size.width / 2 - 200)) < 1e-9);
 });
 
 test('a work the visitor moved comes back exactly after any round of window sizes', () => {

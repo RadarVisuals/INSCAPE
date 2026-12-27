@@ -7,6 +7,7 @@ import { projectCompositionCellMembers } from './editorCellGeometry.js';
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
 import { reconcileArtworkLayers } from '../saving/domain/artworkLayers.js';
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
+import { STARTING_CELL_FILL } from '../shape/shapes.js';
 
 // Ready-made layouts. Each cell sits on a 12 × 8 grid as
 // [column, row, columns wide, rows high, role, name, slides turn together].
@@ -222,7 +223,7 @@ function prepareCells(value, starter, profileLayout, withoutCard) {
   const shapes = value.shapes.map(shape => {
     if (!order.has(shape.id)) return shape;
     const [, , , , role, name] = starter.cells[order.get(shape.id)];
-    return { id: shape.id, name: withoutCard && role === 'card' ? 'Work' : name, color: '#808080', opacity: role === 'open' ? 0 : 0.25, visibility: shape.visibility };
+    return { id: shape.id, name: withoutCard && role === 'card' ? 'Work' : name, ...STARTING_CELL_FILL, ...(role === 'open' && { opacity: 0 }), visibility: shape.visibility };
   });
   return { ...value, showFrame: false, cells, shapes };
 }

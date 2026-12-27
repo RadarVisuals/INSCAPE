@@ -35,6 +35,15 @@ export function validShapes(items, published = false) {
 }
 export const createShapePresentation = (id, index = 0) => ({ id, open: true,
   frame: { left: 120 + index * 24, top: 120 + index * 24, width: 288, height: 288 } });
+// A new cell starts as a faint grey that shows on light and dark pages alike.
+export const STARTING_CELL_FILL = Object.freeze({ color: '#808080', opacity: 0.25 });
+// The first colour chosen for a starting cell shows in full, and so does one
+// chosen for a clear cell. Otherwise its opacity is the maker's own.
+export function chosenCellFill(shape, patch) {
+  const untouched = shape.color.toLowerCase() === STARTING_CELL_FILL.color && shape.opacity === STARTING_CELL_FILL.opacity;
+  const unseen = shape.opacity === 0;
+  return (untouched || unseen) && patch?.color && !('opacity' in patch) ? { ...patch, opacity: 1 } : patch;
+}
 // A rectangle that paints nothing: no fill, no grain and no outline.
 export const isEmptyShape = shape => shape.opacity === 0 && !shape.grain && !(shape.outline?.width > 0);
 export const projectShapes = items => structuredClone(items.filter(item => item.visibility === 'PUBLIC').map(({ visibility, ...item }) => item));

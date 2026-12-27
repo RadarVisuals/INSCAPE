@@ -3,11 +3,14 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Exte
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
 import { contentRegion, fillRegion, panRegion, SCAPE_FILL, zoomRegion } from './scapeFraming.js';
+import { DOOR_FIT, doorCrop } from './doorFraming.js';
+import { panImageCrop, zoomImageCrop } from '../image/imageFraming.js';
+import { paintedArtworkMedia } from '../image/ImageArtwork.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
 import CompositionPresentation from './CompositionPresentation.jsx';
 import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js';
@@ -73,6 +76,17 @@ const pageInk = page => {
   const ink = profileTileInk(null, page);
   return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
 };
+// Framing the work on the tile of a folder, like an image in any other cell.
+function folderFrame(work, view, size, change, onFinish) {
+  const value = doorCrop(work, view), covering = doorCrop(work, null);
+  const image = { media: paintedArtworkMedia(work.artwork), transform: work.artwork.transform, size };
+  return { label: 'work', value, onFinish,
+    pan: (crop, move) => panImageCrop(image, crop, move),
+    zoom: (crop, factor, point) => zoomImageCrop(image, crop, factor, point),
+    fitted: value === null, onFit: () => change(DOOR_FIT),
+    filled: Object.keys(covering).every(key => value?.[key] === covering[key]), onFill: () => change(null),
+    onChange: crop => { if (crop !== value) change(crop); } };
+}
 const BENTO_RESIZE_OUTSET = 12; // Screen pixels; never part of saved Grid geometry.
 const BENTO_ADD_OUTSET = 16; // Close enough to stay clear of the side panels.
 const BENTO_ADD_LABELS = { left: 'Add a column on the left', right: 'Add a column on the right',
@@ -358,7 +372,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     } catch { /* Too large to grow: the scape keeps its shape. */ }
   });
   const perform = action => { try { action(); setError(''); } catch (failure) { setError(failure.message); } };
-  // Framing the scape on a tile previews here; leaving it is one saved step.
+  // Framing the scape or folder on a tile previews here; leaving it is one saved step.
   const [framing, setFraming] = useState(null);
   const finishFraming = () => {
     if (!framing) return;
@@ -656,7 +670,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const goInto = folder => perform(() => { flush(); openFolder?.(folder.id); });
   const framedEntry = framing && selected?.id === framing.id && selectedScape
     && scapeSnapshot.entries.find(item => item.id === selectedScape.source.compositionId);
-  const framedModel = useMemo(() => framedEntry && compositionOverviewModel(framedEntry.draft), [framedEntry]);
+  const framedWork = framedEntry && doorWork(framedEntry.draft, selected.scapeWork);
+  const framedModel = useMemo(() => framedEntry && !framedWork && compositionOverviewModel(framedEntry.draft), [framedEntry, framedWork]);
   const slide = selected ? slideIndex(selected, context.slidePositions) : 0;
   const blocked = disabled || camera.locked;
   const cardEditing = useCardEditing({ context, selected, host: cardLayer, onError: setError,
@@ -681,6 +696,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     zoom: (region, factor, point) => zoomRegion(region, screen, factor, framedModel.area, point),
     fitted: !framing.view, onFit: () => changeFrame(null), filled: framing.view === SCAPE_FILL, onFill: () => changeFrame(SCAPE_FILL),
     onChange: changeFrame, onFinish: finishFraming };
+  const doorFrame = framedWork && screen && folderFrame(framedWork, framing.view, screen, changeFrame, finishFraming);
+  const tileFrame = scapeFrame || doorFrame;
   const framedDraft = scapeFrame && store.readComposition(framedEntry.id).draft;
   // The only image a cell shows can be framed without going into the cell.
   const shownImages = selected && !selected.strips ? imageModules.filter(item => selected.members.includes(item.id)
@@ -900,13 +917,13 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
       {drawingFrame && <div className="composition-bento-insertion" aria-hidden="true" data-bento-draw-preview
         style={{ ...project(drawingFrame.frame), borderRadius: drawingFrame.radius * view.scale }} />}
       <SpaceSnapGuideOverlay node={snapHost.current} guides={snapGuides} />
-          {scapeFrame && <>
-            <FrameSurface {...scapeFrame} style={{ ...screen, borderRadius: (selected.radius || 0) * view.scale }} />
+          {tileFrame && <>
+            <FrameSurface {...tileFrame} style={{ ...screen, borderRadius: (selected.radius || 0) * view.scale }} />
             <div className="composition-bento-cell-actions editor-object-toolbar" data-frame-mode data-workflow-material="tactile"
-              data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Frame the scape"
+              data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label={`Frame the ${tileFrame.label}`}
               style={actionPosition} onPointerDown={event => event.stopPropagation()}>
-              <FrameControls {...scapeFrame}>
-                {framedDraft.cameraPoints?.points.length > 0 && <select className="editor-object-toolbar-button" aria-label="Frame a camera point" value=""
+              <FrameControls {...tileFrame}>
+                {framedDraft?.cameraPoints?.points.length > 0 && <select className="editor-object-toolbar-button" aria-label="Frame a camera point" value=""
                   onChange={event => changeFrame({ ...resolveCameraPoint(framedDraft.cameraPoints.points.find(point => point.id === event.target.value), framedDraft) })}>
                   <option value="" disabled>Camera point</option>
                   {framedDraft.cameraPoints.points.map(point => <option key={point.id} value={point.id}>{point.name}</option>)}
@@ -914,13 +931,17 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
               </FrameControls>
             </div>
           </>}
-          {!scapeFrame && !context.framedImageId && view.interactionTool === 'select' && selected && !choice?.pick && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
-            {selectedFolder ? <FolderActions disabled={blocked || previewing} onOpen={() => goInto(selectedFolder)}
-              onRename={() => setNaming(selected.id)} onRemove={() => removeFolder(selectedFolder)} /> : <>
-            <span className="editor-object-toolbar-label">Cell</span>
+          {!tileFrame && !context.framedImageId && view.interactionTool === 'select' && selected && !choice?.pick && !context.editingCellId && !dragging && <div className="composition-bento-cell-actions editor-object-toolbar" data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor" role="toolbar" aria-label="Selected cell actions" style={actionPosition} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
+            <span className="editor-object-toolbar-label">{selectedFolder ? 'Folder' : 'Cell'}</span>
             {!blocked && !previewing && (selectedScape
               ? <ScapeTileColor key={selected.id} cell={selected} change={color => attempt(() => run('cellScapeColor', [selected.id, color]))} />
               : <CellFillAction key={selected.id} id={selected.id} />)}
+            {selectedFolder ? <>
+              {selectedFolder.works.length > 0 && <FrameButton disabled={blocked || previewing}
+                title="Choose which part of the work this tile shows" onClick={() => frameScape(selected)} />}
+              <FolderActions disabled={blocked || previewing} onOpen={() => goInto(selectedFolder)}
+                onRename={() => setNaming(selected.id)} onRemove={() => removeFolder(selectedFolder)} />
+            </> : <>
             {selected.members.length > 0 && <CellPositionButton key={selected.id + '-position'} cellId={selected.id} disabled={blocked || previewing} />}
             {[['x', 'Split into columns', Columns2], ['y', 'Split into rows', Rows2]].map(([axis, label, Icon]) =>
               <button key={axis} className="editor-object-toolbar-button" type="button" data-icon-only="true" aria-label={label} title={label}

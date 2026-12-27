@@ -8,7 +8,7 @@ export const MAX_IMAGE_MODULES = 16;
 export const IMAGE_FILL_CROP = Object.freeze({ x: .5, y: .5, zoom: 1 });
 export const IMAGE_MODULE_ID = /^image:[A-Za-z0-9_-]{1,80}$/u;
 const number = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
-const validCrop = (crop, minimumZoom) => crop === null || exact(crop, ['x', 'y', 'zoom']) && number(crop.x, 0, 1) && number(crop.y, 0, 1) && number(crop.zoom, minimumZoom, 4);
+export const validImageCrop = (crop, minimumZoom) => crop === null || exact(crop, ['x', 'y', 'zoom']) && number(crop.x, 0, 1) && number(crop.y, 0, 1) && number(crop.zoom, minimumZoom, 4);
 export const IMAGE_SIZE_LIMITS = Object.freeze({ minimumWidth: 32, minimumHeight: 32, maximumWidth: 4096, maximumHeight: 4096 });
 export const imageSizeLimits = inCell => inCell ? CELL_IMAGE_LIMITS : IMAGE_SIZE_LIMITS;
 export const imageSize = (v, min = IMAGE_SIZE_LIMITS.minimumWidth, max = IMAGE_SIZE_LIMITS.maximumWidth) => Number.isInteger(v) && number(v, min, max);
@@ -42,7 +42,7 @@ export function validImageModules(items, published = false, { minimumCropZoom = 
       || !validateProfileDocumentAsset(artwork.asset) || artwork.asset.media.type !== 'image' || !artwork.asset.media.url
       || !Number.isSafeInteger(artwork.asset.media.width) || artwork.asset.media.width <= 0
       || !Number.isSafeInteger(artwork.asset.media.height) || artwork.asset.media.height <= 0
-      || !validCrop(artwork.crop, minimumCropZoom)
+      || !validImageCrop(artwork.crop, minimumCropZoom)
       || !exact(artwork.transform, ['quarterTurns', 'mirrorX', 'mirrorY'])
       || !Number.isInteger(artwork.transform.quarterTurns) || !number(artwork.transform.quarterTurns, 0, 3)
       || typeof artwork.transform.mirrorX !== 'boolean' || typeof artwork.transform.mirrorY !== 'boolean') return false;

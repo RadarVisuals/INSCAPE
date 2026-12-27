@@ -89,7 +89,7 @@ const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 // A presentation has no editor store. Camera memory belongs to the surrounding
 // collection session, keyed by composition, and never enters authored content.
 // `whole`: a single work instead of a scape. It opens whole on a phone too, and
-// stays around the place where it opened instead of moving freely.
+// never leaves the screen, however far it is dragged.
 export default function useCanvasViewport({ hostRef, area, destinations, memory, whole = false, onCamera }) {
   // The camera as last come to rest, and the one the scape is drawn at.
   const [{ camera, drawing }, setDrawn] = useState({ camera: null, drawing: null });
@@ -140,7 +140,8 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const show = useCallback((wanted, { rest = false, target } = {}) => {
     if (!wanted) return;
     chosen.current = null;
-    const next = latest.current.whole && !target ? keptAroundHome(wanted, latest.current.area, size.current, aside.current) : wanted;
+    const next = latest.current.whole && !target
+      ? keptAroundHome(wanted, latest.current.area, size.current, aside.current, rest ? wanted : live.current || wanted) : wanted;
     live.current = next; remember(next);
     latest.current.onCamera?.(next);
     if (!rendered.current) { settle(); return; }

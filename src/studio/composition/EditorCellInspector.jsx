@@ -54,7 +54,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const scapeDraft = scapeEntry?.draft;
   const folder = scape && cell.scapeWork;
   // A scape tile covers the cell, its fill and outline included; the tile has its own colour.
-  const colour = folder ? null : scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
+  const colour = scape ? <ScapeTileColor key={cell.id} inspector cell={cell} disabled={blocked} change={color => run('cellScapeColor', [cell.id, color])} /> : fill;
   const profilePage = isProfilePage(context.store.getCompositionId());
   const outlook = !scape && appearance;
   const showScape = () => {
