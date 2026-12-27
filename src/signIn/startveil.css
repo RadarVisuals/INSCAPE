@@ -69,14 +69,14 @@ connect-modal[data-landing] { --sign-in-close: none; }
 .profile-sign-in { pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto; color: var(--interface-ink); }
 .profile-sign-in__room { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .profile-sign-in__name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.profile-sign-in__instead { position: absolute; top: 260px; left: 48px; right: 48px; display: grid; justify-items: center; gap: 20px; text-align: center; }
+.profile-sign-in__instead { position: absolute; top: 320px; left: 48px; right: 24px; display: grid; justify-items: center; gap: 20px; text-align: center; }
 .profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 20px; }
 /* Only a slow connection gets to see this. */
-.profile-sign-in .profile-sign-in__loading { position: absolute; top: 300px; left: 48px; right: 48px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
+.profile-sign-in .profile-sign-in__loading { position: absolute; top: 380px; left: 48px; right: 24px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
 @keyframes profile-sign-in-loading { from { opacity: 0; } }
 .profile-sign-in button {
-  min-height: 48px; padding: 8px 24px; border: 1px solid color-mix(in srgb, var(--interface-ink) 35%, transparent); border-radius: 0;
-  background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer;
+  min-height: 48px; padding: 8px 24px; border: 0; border-radius: 8px;
+  background: color-mix(in srgb, var(--interface-ink) 12%, transparent); color: inherit; font: inherit; font-weight: 500; cursor: pointer;
 }
-.profile-sign-in button:hover { border-color: currentColor; }
+.profile-sign-in button:hover { background: color-mix(in srgb, var(--interface-ink) 22%, transparent); }
 .profile-sign-in button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -5,14 +5,11 @@ export const UNIVERSAL_PROFILE_URL = 'https://my.universalprofile.cloud';
 export const NO_PROFILE_YET = 'No Universal Profile yet?';
 
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
-const flat = colour => `linear-gradient(${colour}, ${colour})`;
-export const FRAME_LINE = ink(35);
 const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
 
-// The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so should LUKSO's content ever outgrow the
-// frame, it grows along while the shapes keep their size. The stem stops 34px above the
-// baseline; the dot and the foot of the i are in the drawing of the word.
+// The dialog's bottom edge is the baseline of the word. The black panel and the tail
+// of the p run on below it to the bottom of the screen, so should LUKSO's content
+// ever outgrow the frame, it grows along while the drawing keeps its size.
 export const signInFrame = (screen, dialog) => `
   ${screen} { height: 100dvh; background: var(--interface-environment); }
   ${screen} > div { min-height: 100dvh; padding-bottom: 24px; overflow: clip; }
@@ -36,73 +33,59 @@ export const signInFrame = (screen, dialog) => `
   }
   ${dialog} {
     --scale: 1;
-    --line: calc(2px / var(--scale));
     zoom: var(--scale);
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
-    width: min(440px, 100%);
-    min-height: 582px;
-    padding: 132px 0 64px;
+    width: min(416px, 100%);
+    min-height: 584px;
+    padding: 194px 0 64px;
     border-radius: 0 !important;
     box-shadow: none;
-    background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) var(--line) no-repeat,
-      ${flat(FRAME_LINE)} 100% var(--line) / var(--line) calc(100% - 12px - var(--line)) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) var(--line) no-repeat !important;
+    background: none !important;
   }
-  /* A computer has the room for a larger drawing, as long as all of it stays in view. */
-  @media (min-width: 700px) and (min-height: 692px) { ${dialog} { --scale: 1.1; } }
-  @media (min-width: 700px) and (min-height: 750px) { ${dialog} { --scale: 1.2; } }
+  /* A tall screen has the room for a larger drawing. */
+  @media (min-width: 700px) and (min-height: 1100px) { ${dialog} { --scale: 1.2; } }
   ${dialog}::before,
-  ${dialog}::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    background: var(--interface-ink);
-    pointer-events: none;
-  }
+  ${dialog}::after { content: ''; position: absolute; pointer-events: none; }
   ${dialog}::before {
-    top: 0;
-    bottom: 34px;
-    width: 132px;
-    mask: url('/assets/brand/sign-in-eye-stem.svg') 0 0 / 132px 2400px no-repeat;
+    z-index: -3;
+    inset: 0 0 auto;
+    height: 1000px;
+    border-radius: 24px 24px 0 0;
+    background: linear-gradient(230.7deg, #000 270px, transparent 630px) 100% 0 / 416px 100%;
   }
   ${dialog}::after {
-    top: calc(100% - 34px);
-    width: 144px;
+    z-index: -2;
+    top: -12px;
+    left: -22px;
+    width: 280px;
     height: 2400px;
-    mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
+    background: url('/assets/brand/sign-in-drawing.svg') no-repeat;
   }
 `;
 
-// An element in the frame whose two halves lie under the drawing: the marble goes
-// soft up to the frame's line, fading out where that line is open, and the pupil
-// of the eye, which signInEye.js moves.
+// An element in the frame that carries the pupil of the eye, which signInEye.js moves.
 export const signInInside = inside => `
-  ${inside}::before,
-  ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  ${inside}::before {
-    inset: 3px 3px 13px 0;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
-    mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
-  }
   ${inside}::after {
-    top: 3.13px;
-    left: 44.6px;
-    width: 25.54px;
-    height: 25.54px;
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 50px;
+    left: 41px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
-    background: ${ink(60)};
+    background: radial-gradient(circle at 39.4px 17.1px, #e5e3de 8px, #000 8.6px);
     translate: var(--eye-x, 0) var(--eye-y, 0);
+    pointer-events: none;
   }
 `;
 
 // The way out for a newcomer, under the two buttons.
 export const signInLink = link => `
   :is(${link}) {
-    position: absolute; top: 380px; left: 50%; translate: -50% 0;
+    position: absolute; top: 466px; left: calc(50% + 12px); translate: -50% 0;
     display: inline-flex; align-items: center; min-height: 44px; margin: 0;
     color: var(--color-text-secondary); font-size: 13px; line-height: 20px; white-space: nowrap;
     text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;

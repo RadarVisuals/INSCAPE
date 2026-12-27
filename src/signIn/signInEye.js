@@ -1,24 +1,21 @@
 // The pupil in the sign-in drawing looks at the mouse, slowly. On a touch screen
 // it stands still and only glances aside now and then. Reduced motion keeps it
 // where it is drawn. All sizes are in the drawing's own pixels.
-const EYE = { x: 34.3, y: 26.1 };
-const PUPIL = { x: 57.4, y: 15.9 };
-const REACH = 25.2;
+const PUPIL = { x: 68, y: 77 };
+const REACH = { left: 13, right: 7, up: 1, down: 6 };
 const NEAR = 140;
 const SLOWNESS_MS = 260;
 const GLANCE_MS = 1100;
 
 // Where the pupil goes, measured from where it is drawn, to look at a point
-// measured from the frame's corner. It keeps the drawn distance to the white, and
-// never leaves the drawing at the top or the left.
+// measured from the frame's corner. It never leaves the white of the eye.
 export function lookAt(x, y) {
-  const across = x - EYE.x;
-  const down = y - EYE.y;
-  const distance = Math.hypot(across, down) || 1;
-  const reach = REACH * Math.min(1, distance / NEAR);
+  const across = x - PUPIL.x;
+  const down = y - PUPIL.y;
+  const far = Math.max(NEAR, Math.hypot(across, down));
   return {
-    x: Math.max(PUPIL.y, EYE.x + across / distance * reach) - PUPIL.x,
-    y: Math.max(PUPIL.y, EYE.y + down / distance * reach) - PUPIL.y,
+    x: across / far * (across < 0 ? REACH.left : REACH.right),
+    y: down / far * (down < 0 ? REACH.up : REACH.down),
   };
 }
 
@@ -64,8 +61,8 @@ function start() {
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const box = document.querySelector('.profile-sign-in__frame')?.getBoundingClientRect() || modalFrame();
-    // The drawing is larger on a computer (signInFrame.js).
-    const scale = box?.height / 582;
+    // The drawing is larger on a tall screen (signInFrame.js).
+    const scale = box?.height / 584;
     if (box) look(lookAt((event.clientX - box.left) / scale, (event.clientY - box.top) / scale));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
@@ -74,7 +71,7 @@ function start() {
   const glance = () => {
     timer = setTimeout(() => {
       const angle = Math.random() * Math.PI;
-      look(lookAt(EYE.x + Math.cos(angle) * NEAR, EYE.y + Math.sin(angle) * NEAR));
+      look(lookAt(PUPIL.x + Math.cos(angle) * NEAR, PUPIL.y + Math.sin(angle) * NEAR));
       timer = setTimeout(() => { look(REST); glance(); }, GLANCE_MS);
     }, 6000 + Math.random() * 6000);
   };
