@@ -40,17 +40,6 @@ export function leaveEndedAttempt(modal) {
   noteSignIn(modal, new Error('The sign-in ended.'));
 }
 
-// On a phone LUKSO readies the link to the UP! App while the buttons show, and it
-// expires after five minutes. The landing can stand open longer, so ready a new
-// one. A link that fails at once, as without a connection, is left alone.
-const LINK_WAS_GOOD_MS = 60_000;
-export function renewAppLink(modal) {
-  const view = modal?.open && modal.shadowRoot?.querySelector('connection-view');
-  if (!view?.device?.isMobile || view.isConnecting || !view.prewarmConnectPromise) return;
-  view.prewarmedDeepLink = '';
-  void Promise.resolve(view.prewarmWalletConnectUri?.()).catch(() => {});
-}
-
 export async function createStandaloneWalletSession({ initializeWallet, disposeWallet, beginWalletTransition, onError, onSignInClose, onSignInGone }) {
   const connector = await setupLuksoConnector({
     theme: 'dark',
@@ -127,14 +116,9 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
     onError?.(error);
   }
 
-  let connectingSince = 0;
   const stopWatching = watchConnection(connector.wagmiConfig, {
     onChange: (connection) => {
-      if (connection.status === 'connecting') connectingSince = Date.now();
-      if (connection.status === 'disconnected') {
-        leaveEndedAttempt(signInModal());
-        if (Date.now() - connectingSince > LINK_WAS_GOOD_MS) renewAppLink(signInModal());
-      }
+      if (connection.status === 'disconnected') leaveEndedAttempt(signInModal());
       void syncConnection(connection);
     }
   });
