@@ -8,7 +8,7 @@ import InscapeWordmark from '../app/menus/InscapeWordmark.jsx';
 
 const INTRO_MS = 720;
 
-export default function PortalStartveil({ portal = false, onConnect, ready: destinationReady, onRevealInterface, onComplete }) {
+export default function PortalStartveil({ portal = false, landing, ready: destinationReady, onRevealInterface, onComplete }) {
   const [sequenceReady, setSequenceReady] = useState(false);
   const { state, enter, reducedMotion, shortened, canEnter } = useStartveil({
     ready: destinationReady, onRevealInterface, onComplete,
@@ -41,7 +41,7 @@ export default function PortalStartveil({ portal = false, onConnect, ready: dest
     data-portal={portal || undefined} data-ready={ready || undefined}
     data-reduced-motion={reducedMotion || undefined} data-sequence={shortened ? 'short' : 'full'}
     data-state={state} data-exiting={exiting || undefined} data-menu-surface >
-    {portal && ready ? <ProfileSignIn nested onConnect={onConnect} /> : intro}
+    {portal ? <ProfileSignIn nested {...landing} /> : intro}
     <span aria-live="polite" className="startveil__status">
       {exiting ? 'Opening INSCAPE.' : portal && ready ? 'Connect your profile to continue.'
         : ready ? 'INSCAPE ready.' : destinationReady ? 'Resolving INSCAPE.' : 'Preparing INSCAPE.'}

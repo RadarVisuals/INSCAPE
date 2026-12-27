@@ -9,8 +9,7 @@ const introStyles = read('./startveil.css');
 const walletSession = read('../wallet/standaloneWalletSession.js');
 
 test('bare entry uses an isolated sign-in surface with no directory acquisition', () => {
-  assert.match(startveil, /portal && ready \? <ProfileSignIn nested onConnect=\{onConnect\}/);
-  assert.match(login, /<button type="button" data-sign-in-return onClick=\{onConnect\}>Connect profile</);
+  assert.match(startveil, /portal \? <ProfileSignIn nested/);
   assert.match(login, /href={UNIVERSAL_PROFILE_URL} target="_blank" rel="noopener noreferrer"/);
   assert.doesNotMatch(startveil + login, /DiscoverDirectory|usePublishedProfile|useProfileDiscoveryController|PublishedWorldCard|selectFeaturedWorld/);
 });

@@ -48,7 +48,7 @@ const button = () => ({
 test('the page is out of reach while sign-in is open, and Escape closes it', () => {
   const page = { inert: false };
   const modal = new Modal();
-  holdSignInModal(modal, page);
+  holdSignInModal(modal, { page });
   assert.equal(page.inert, true);
   press('a');
   assert.equal(modal.open, true);
@@ -68,7 +68,7 @@ test('the page comes back however the modal goes away', () => {
   for (const [way, leave] of Object.entries(ways)) {
     const page = { inert: false };
     const modal = new Modal();
-    leave(modal, holdSignInModal(modal, page));
+    leave(modal, holdSignInModal(modal, { page }));
     assert.equal(page.inert, false, way);
     assert.equal(observers.size, 0, way);
     assert.equal(frames.length, 0, `${way}: only a visitor who closes it returns to the button`);
@@ -77,7 +77,7 @@ test('the page comes back however the modal goes away', () => {
 
 test('closing returns to the sign-in button, also when the page draws it later', () => {
   const modal = new Modal();
-  holdSignInModal(modal, { inert: false });
+  holdSignInModal(modal, { page: { inert: false } });
   modal.handleClose();
   frames.shift()();
   buttons = [button()];
@@ -88,7 +88,7 @@ test('closing returns to the sign-in button, also when the page draws it later',
 
 test('a visitor who already moves on keeps their own place', () => {
   const modal = new Modal();
-  holdSignInModal(modal, { inert: false });
+  holdSignInModal(modal, { page: { inert: false } });
   modal.handleClose();
   buttons = [button()];
   press('Tab');
@@ -99,11 +99,30 @@ test('a visitor who already moves on keeps their own place', () => {
 test('going back in the browser closes sign-in and leaves the focus to the new page', () => {
   const page = { inert: false };
   const modal = new Modal();
-  holdSignInModal(modal, page);
+  holdSignInModal(modal, { page });
   buttons = [button()];
   window.dispatchEvent(new Event('popstate'));
   assert.equal(modal.open, false);
   assert.equal(page.inert, false);
   frames.forEach(frame => frame());
   assert.equal(buttons[0].focused, 0);
+});
+
+test('on the landing Escape and a click beside it keep the modal, and Escape leaves the QR code', () => {
+  const modal = new Modal();
+  let gone = 0;
+  holdSignInModal(modal, { page: { inert: false }, landing: true, onGone: () => { gone += 1; } });
+  modal.modalView = 'qr_code';
+  press('Escape');
+  assert.equal(modal.open, true);
+  assert.equal(modal.modalView, 'up_connection');
+  const beside = new Event('on-backdrop-click', { bubbles: true });
+  let stopped = false;
+  beside.stopPropagation = () => { stopped = true; };
+  window.dispatchEvent(beside);
+  assert.equal(stopped, true, 'the click never reaches the modal');
+  window.dispatchEvent(new Event('popstate'));
+  assert.equal(modal.open, false);
+  assert.equal(gone, 1);
+  assert.equal(frames.length, 0);
 });

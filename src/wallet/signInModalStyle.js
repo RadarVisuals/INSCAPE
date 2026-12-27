@@ -4,73 +4,12 @@
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
-const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
-const flat = colour => `linear-gradient(${colour}, ${colour})`;
-const FRAME_LINE = ink(35);
+import { FRAME_LINE, signInFrame, signInLink } from '../signIn/signInFrame.js';
 
-// The dialog's bottom edge is the baseline of the word. The stem and the p are
-// long drawings cut off where they end, so should LUKSO's content ever outgrow the
-// frame, it grows along while the shapes keep their size. The stem stops 34px above the
-// baseline; the dot and the foot of the i are in the drawing of the word.
-const FRAME = `
-  [data-testid='modal'] { background: var(--interface-environment); }
-  [data-testid='modal'] > div { overflow: clip; }
-  [data-testid='modal']::before,
-  [data-testid='modal']::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-  }
-  [data-testid='modal']::before {
-    z-index: -1;
-    background: ${ink(2)};
-    mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
-  }
-  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all. */
-  [data-testid='modal']::after {
-    z-index: 2000;
-    background: url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px));
-  }
-  [style*='--lukso-modal-resolved-bg'] {
-    --panel: color-mix(in srgb, color-mix(in srgb, var(--interface-ink) 2.5%, var(--interface-environment)) 84%, transparent);
-    position: relative;
-    box-sizing: border-box;
-    width: min(440px, 100%);
-    min-height: 582px;
-    padding: 132px 0 64px;
-    border-radius: 0 !important;
-    box-shadow: none;
-    background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
-      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat,
-      ${flat(ink(2))} 9px 9px / calc(100% - 18px) 3px no-repeat,
-      ${flat(ink(2))} 9px calc(100% - 19px) / calc(100% - 18px) 3px no-repeat,
-      ${flat(ink(2))} 9px 12px / 3px calc(100% - 34px) no-repeat,
-      ${flat(ink(2))} calc(100% - 9px) 12px / 3px calc(100% - 34px) no-repeat,
-      ${flat('var(--panel)')} 9px 9px / calc(100% - 18px) calc(100% - 28px) no-repeat !important;
-  }
-  [style*='--lukso-modal-resolved-bg']::before,
-  [style*='--lukso-modal-resolved-bg']::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    background: var(--interface-ink);
-    pointer-events: none;
-  }
-  [style*='--lukso-modal-resolved-bg']::before {
-    top: 0;
-    bottom: 34px;
-    width: 132px;
-    mask: url('/assets/brand/sign-in-eye-stem.svg') 0 0 / 132px 2400px no-repeat;
-  }
-  [style*='--lukso-modal-resolved-bg']::after {
-    top: calc(100% - 34px);
-    width: 144px;
-    height: 2400px;
-    mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
-  }
+// On the landing the drawing already stands there, so the modal does not fade in.
+const MODAL = `
+  ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
+  [data-testid='modal'] { animation-duration: var(--sign-in-fade, 300ms); }
 `;
 
 const CONTENT = `
@@ -87,6 +26,7 @@ const HEADER = `
     --lukso-icon-color: var(--color-text-secondary);
     cursor: pointer;
   }
+  modal-header > button[slot='right'] { display: var(--sign-in-close, grid); }
   modal-header > button:hover { --lukso-icon-color: var(--interface-ink); }
   modal-header lukso-icon.cursor-pointer:hover { opacity: 1; }
   modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
@@ -98,6 +38,10 @@ const START = `
   modal-header + div { padding-top: 32px; }
   modal-header + div > img { margin-bottom: 44px; filter: grayscale(1) brightness(1.15); }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sign-in-note {
+    position: absolute; top: 432px; left: 48px; right: 48px; margin: 0;
+    color: var(--color-text-secondary); font-size: 14px; line-height: 20px; text-align: center;
+  }
 `;
 
 // The frame never changes size, so the code's text stands beside the drawing
@@ -135,9 +79,9 @@ const BUTTON = `
 `;
 
 const SHEETS = {
-  'lukso-modal': FRAME,
+  'lukso-modal': MODAL,
   'connect-modal': CONTENT,
-  'connection-view': HEADER + START,
+  'connection-view': HEADER + START + signInLink('modal-header ~ .sign-in-link, modal-header + div > a'),
   'qr-code-view': HEADER + QR_CODE,
   'up-modal-button': BUTTON,
 };
