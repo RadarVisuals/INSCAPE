@@ -28,7 +28,7 @@ connect-modal {
   --tw-shadow-color: transparent;
 }
 /* Nothing lies behind the landing, so there is nothing to close. */
-connect-modal[data-landing] { --sign-in-close: none; --sign-in-fade: 0s; }
+connect-modal[data-landing] { --sign-in-close: none; }
 
 .startveil {
   position: fixed;
@@ -71,6 +71,9 @@ connect-modal[data-landing] { --sign-in-close: none; --sign-in-fade: 0s; }
 .profile-sign-in__name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .profile-sign-in__instead { position: absolute; top: 260px; left: 48px; right: 48px; display: grid; justify-items: center; gap: 20px; text-align: center; }
 .profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 20px; }
+/* Only a slow connection gets to see this. */
+.profile-sign-in .profile-sign-in__loading { position: absolute; top: 300px; left: 48px; right: 48px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
+@keyframes profile-sign-in-loading { from { opacity: 0; } }
 .profile-sign-in button {
   min-height: 48px; padding: 8px 24px; border: 1px solid color-mix(in srgb, var(--interface-ink) 35%, transparent); border-radius: 0;
   background: transparent; color: inherit; font: inherit; font-weight: 500; cursor: pointer;

@@ -212,8 +212,8 @@ function App() {
           code={ALPHA_SUPPORT_CODES.AUTHORITY_INITIALIZATION_FAILED} phase="OWNER_AUTHORITY"
           providerCategory="UP_PROVIDER" profileAddress={viewedProfileAddress} routeClass="AUTHORITY_ENTRY"
            />}
-        {standaloneSignInActive || showStartveilSignIn ? null
-            : signInFailed ? <ProfileSignIn failed /> : destination.kind === 'pending'
+        {showStartveilSignIn ? null
+            : standaloneSignInActive || signInFailed ? <ProfileSignIn failed={!standaloneSignInActive} /> : destination.kind === 'pending'
             ? <div className="mode-loading" role="status">Resolving profile...</div>
             : destination.kind === 'entry' ? <ProfileSignIn {...landing} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
