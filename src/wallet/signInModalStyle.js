@@ -33,11 +33,11 @@ const HEADER = `
   modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
 `;
 
-// The cube, in the greys of the drawing, and the buttons say enough; the title
+// The cube, in LUKSO's own purple, and the buttons say enough; the title
 // is still read out.
 const START = `
   modal-header + div { padding-top: 32px; }
-  modal-header + div > img { margin-bottom: 44px; filter: grayscale(1) brightness(1.15); }
+  modal-header + div > img { margin-bottom: 44px; }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sign-in-note {
     position: absolute; top: 432px; left: 48px; right: 48px; margin: 0;
@@ -52,7 +52,7 @@ const QR_CODE = `
   modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
   modal-header + div > h2 { top: 44px; }
   modal-header + div > .mb-4:not(h2) { top: 78px; font-size: 14px; line-height: 20px; }
-  lukso-qr-code { zoom: .9; filter: grayscale(1); }
+  lukso-qr-code { zoom: .9; }
   @media (max-width: 639px) {
     modal-header + div { padding-top: 56px; }
     modal-header + div > h2 { top: 28px; }

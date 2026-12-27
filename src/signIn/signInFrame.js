@@ -7,6 +7,7 @@ export const NO_PROFILE_YET = 'No Universal Profile yet?';
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
 const flat = colour => `linear-gradient(${colour}, ${colour})`;
 export const FRAME_LINE = ink(35);
+const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
 
 // The dialog's bottom edge is the baseline of the word. The stem and the p are
 // long drawings cut off where they end, so should LUKSO's content ever outgrow the
@@ -27,10 +28,11 @@ export const signInFrame = (screen, dialog) => `
     background: ${ink(2)};
     mask: url('/assets/brand/sign-in-marble.svg') 50% 50% / cover no-repeat;
   }
-  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all. */
+  /* Inscape's grain (inscapeGrain.css) over the whole screen, logo and all, laid
+     twice: here it may show a little more than in the rest of the site. */
   ${screen}::after {
     z-index: 2000;
-    background: url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px));
+    background: ${GRAIN}, ${GRAIN};
   }
   ${dialog} {
     position: relative;
