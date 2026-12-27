@@ -106,9 +106,9 @@ artist's name at the top, and everything else in one menu. Studio is not in
 it: a phone is for showing, the computer is for making.
 
 **Studio** (owner only) — where the maker works. It has a Start page with one
-card for each room: Profile page, Scapes, Writing and Library. Each card has a line
-drawing that says what the room is for; it never shows the maker's own works. Pointing at a card
-gives the drawing its colours and shows what you do there. The Studio tab always opens
+card for each room: Profile page, Scapes, Writing and Library. Each card has a
+drawing in tones of the theme's accent that says what the room is for; it never shows the maker's
+own works. Pointing at a card makes it rise and shows what you do there. The Studio tab always opens
 Start, and above every room stands the way back to it: "Studio / Library". Whoever starts a new scape from a plain grid is asked whether it is
 for the Profile page or a separate scape, because the two look alike.
 Scapes and the Profile page open in the editor: a canvas on which you drag and arrange
