@@ -104,7 +104,7 @@ export default function PersonaSwipe({ personas, onVisit, children }) {
   };
 
   return <div className="persona-swipe" style={{ '--persona-shift': `${offset}px` }}
-    data-dragging={offset !== 0 || undefined}
+    data-dragging={offset !== 0 || undefined} data-own-swipe
     tabIndex={0} role="group" aria-roledescription="persona"
     aria-label="Swipe for the maker's other profiles"
     onPointerDown={onPointerDown} onPointerMove={onPointerMove}
