@@ -114,7 +114,7 @@
   }
   .studio-start-pen { transition: transform 520ms ease-in-out, translate 520ms ease-in-out; }
   .studio-start-written { transition: transform 260ms ease-in-out; }
-  .studio-start-dragged { transition: transform 620ms ease-in, translate 620ms ease-out; }
+  .studio-start-dragged { transition: --start-drag 800ms cubic-bezier(.45, 0, .25, 1); }
   .studio-start-arrives { transition: fill-opacity 300ms ease; }
   .studio-start button:is(:hover, :focus-visible) {
     .studio-start-resizes { x: var(--x-to); y: var(--y-to); width: var(--width-to); height: var(--height-to); }
@@ -124,13 +124,17 @@
     .studio-start-front-work { transform: translate(-4px, 12px); }
     .studio-start-pen { transform: translate(24px, 156px) rotate(45deg) scale(.8) translate(-192px, -216px); translate: 60px 0; transition: transform 480ms ease-in-out, translate 700ms ease-in-out 480ms; }
     .studio-start-written { transform: none; transition: transform 700ms ease-in-out 480ms; }
-    /* Out along the arrow, then down: each direction has its own pace. */
-    .studio-start-dragged { transform: translateX(80px) scale(.667); translate: 0 120px; transition: transform 760ms ease-out, translate 760ms ease-in; }
+    .studio-start-dragged { --start-drag: 1; }
     .studio-start-arrives { fill-opacity: 0; transition-duration: 160ms; }
   }
 }
 .studio-start-written { transform: scaleX(0); transform-origin: 24px 156px; }
-.studio-start-dragged { transform-origin: 108px 24px; }
+/* The work and the pointer follow one quarter turn, as far as --start-drag says. */
+@property --start-drag { syntax: '<number>'; inherits: false; initial-value: 0; }
+.studio-start-dragged {
+  transform-origin: 108px 24px;
+  transform: translate(calc(80px * sin(90deg * var(--start-drag))), calc(120px * (1 - cos(90deg * var(--start-drag))))) scale(calc(1 - var(--start-drag) / 3));
+}
 
 @media (max-height: 659px) {
   .studio-start-drawing { width: 162px; height: 162px; }
