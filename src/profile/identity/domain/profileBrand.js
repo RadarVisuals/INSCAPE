@@ -1,6 +1,7 @@
 import { hasAllowedKeys, hasExactKeys as exact } from '../../../app/recordValidation.js';
 import { isValidPlacementMedia } from '../../../studio/saving/domain/placementMedia.js';
 import { DEFAULT_PALETTE, isPageColours } from '../../../app/theme/pageColours.js';
+import { isValidFounderLook } from '../../../studio/composition/profileTileLayout.js';
 import { safeArticleLink } from '../../../studio/text/domain/article.js';
 
 // The maker's own name and marks, kept by Inscape beside the Universal Profile:
@@ -17,6 +18,10 @@ export const DEFAULT_CARD = Object.freeze({ look: 'contours', colour: PICTURE_CO
 const isValidCard = value => exact(value, ['look', 'colour']) && CARD_LOOKS.includes(value.look)
   && (value.colour === PICTURE_COLOUR || typeof value.colour === 'string' && /^#[0-9a-f]{6}$/iu.test(value.colour));
 
+// What lies behind the index in the folders, once it has its own: the same
+// choices as the card, a founder's among them. Left out, it follows the card.
+const isValidIndex = ({ card, ...founder }) => isValidFounderLook(founder) && (card === undefined || isValidCard(card));
+
 export const emptyBrand = () => ({ displayName: '', role: '', title: '', logo: null, wordmark: null, aliases: [], elsewhere: [] });
 
 const line = (value, max) => typeof value === 'string' && value.length <= max && !/[\u0000-\u001f\u007f]/u.test(value);
@@ -24,8 +29,9 @@ const media = value => value === null || isValidPlacementMedia(value);
 const link = value => value === '' || safeArticleLink(value);
 
 export function isValidBrand(value) {
-  return hasAllowedKeys(value, ['displayName', 'role', 'title', 'logo', 'wordmark', 'aliases', 'elsewhere'], ['card', 'colours'])
+  return hasAllowedKeys(value, ['displayName', 'role', 'title', 'logo', 'wordmark', 'aliases', 'elsewhere'], ['card', 'index', 'colours'])
     && (!Object.hasOwn(value, 'card') || isValidCard(value.card))
+    && (!Object.hasOwn(value, 'index') || Boolean(value.index) && isValidIndex(value.index))
     && (!Object.hasOwn(value, 'colours') || isPageColours(value.colours))
     && line(value.displayName, BRAND_LIMITS.name) && line(value.role, BRAND_LIMITS.role) && line(value.title, BRAND_LIMITS.title)
     && media(value.logo) && media(value.wordmark)
@@ -51,6 +57,7 @@ export function cleanBrand(input) {
     elsewhere: (input.elsewhere || []).map(item => ({ name: text(item.name), url: address(item.url), image: item.image ?? null }))
       .filter(item => item.name || item.url || item.image),
     ...(input.card && { card: { look: input.card.look, colour: input.card.colour } }),
+    ...(input.index && { index: input.index }),
     // The default is no choice, so a maker can take their colours off again.
     ...(Object.hasOwn(input, 'colours') && input.colours !== DEFAULT_PALETTE && { colours: input.colours }),
   };

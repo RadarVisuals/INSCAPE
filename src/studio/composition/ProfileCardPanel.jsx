@@ -9,7 +9,7 @@ import { BrandImage } from '../../profile/ProfileCardContent.jsx';
 import { EditorSelectMenu } from '../editor/EditorWorkspaceControls.jsx';
 import { withCardPicture } from './cardPictures.js';
 import FounderCardControls from './FounderCardControls.jsx';
-import { profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
+import { founderLookOf, profileTileLayout, showsFounderCard, showsText } from './profileTileLayout.js';
 import './profileCardPanel.css';
 
 const TEXTS = [
@@ -90,18 +90,35 @@ export function CardFront({ cell, context, address, disabled, save, onLayout }) 
   </div>;
 }
 
+export function CardLook({ cell, store, address, disabled, save, onLayout }) {
+  const { brand } = store.getComposition().identityPresentation;
+  return <CardGroundControls layout={profileTileLayout(cell)} card={brand?.card} {...{ store, address, disabled }} emblem onLayout={onLayout}
+    onCard={card => save(presentation => withBrand(presentation, { card }))} />;
+}
+
+// The background of the index in every folder: that of the card, or its own.
+export function IndexLook({ cardLayout, store, address, disabled, save }) {
+  const { brand } = store.getComposition().identityPresentation, own = brand?.index;
+  const keep = index => save(presentation => withBrand(presentation, { index }));
+  const change = part => keep({ ...own, ...part });
+  return <>
+    <label className="space-inspector-check"><input type="checkbox" checked={!own} disabled={disabled}
+      onChange={event => keep(event.target.checked ? null : { ...founderLookOf(cardLayout), ...(brand?.card && { card: brand.card }) })} />
+      Same as your profile card</label>
+    {own && <CardGroundControls layout={own} card={own.card} {...{ store, address, disabled }} onLayout={change} onCard={card => change({ card })} />}
+  </>;
+}
+
 // What moves behind the words: a founder's own background, or the quiet
 // contour lines every maker has.
-export function CardLook({ cell, store, address, disabled, save, onLayout }) {
+function CardGroundControls({ layout, card: chosen, store, address, disabled, emblem = false, onLayout, onCard }) {
   const founder = Boolean(inscapeDesignation(address));
-  const layout = profileTileLayout(cell);
   const plain = founder && !showsFounderCard(layout);
-  const { brand } = store.getComposition().identityPresentation;
-  const card = brand?.card || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
-  const setCard = change => save(presentation => withBrand(presentation, { card: { ...card, ...change } }));
+  const card = chosen || (plain ? { ...DEFAULT_CARD, look: 'still' } : DEFAULT_CARD);
+  const setCard = change => onCard({ ...card, ...change });
   const own = card.colour !== PICTURE_COLOUR;
   return <div className="profile-tile-controls">
-    {founder && <FounderCardControls layout={layout} store={store} disabled={disabled} onChange={onLayout} />}
+    {founder && <FounderCardControls layout={layout} store={store} disabled={disabled} emblem={emblem} onChange={onLayout} />}
     {(!founder || plain) && <>
       <div className="space-inspector-row"><span>Movement</span>
         <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Movement behind your card"

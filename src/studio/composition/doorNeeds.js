@@ -1,8 +1,12 @@
-import { canHaveDoor, doorWorks } from '../../profile/doors.js';
+import { canHaveDoor, doorWorks, folderIds } from '../../profile/doors.js';
 import { setCompositionCellTile } from './compositionBento.js';
 import { addCompositionBentoStrip } from './compositionBentoEdge.js';
 import { cellIsFree, compositionModuleWindow, isEmptySpace } from './compositionEditorDocument.js';
 import { asVisitorsSeeIt } from './scapeTiles.js';
+import { LANDING_ID } from '../saving/domain/compositionCollection.js';
+
+// What a new folder calls the cell of its card.
+export const MENU_CELL = 'Profile card';
 
 // Smaller than this, the pictures of the index on the card are too small to press.
 const CARD_ROOM = { width: 240, height: 160 };
@@ -37,4 +41,24 @@ export function withProfileCard(draft, { card, cellId }) {
   if (card === 'cell') return setCompositionCellTile(draft, cellId, 'profile');
   const column = `shape:${crypto.randomUUID()}`;
   return setCompositionCellTile(addCompositionBentoStrip(draft, 'left', column), column, 'profile');
+}
+
+export const MENU_STAYS = 'The menu stays in the folder: it is the way back for your visitors. You can move it and change its size.';
+// The card in a folder is its menu, and the only way back on the page itself.
+const isFolder = (store, id) => folderIds(store.readComposition(LANDING_ID)?.draft).includes(id);
+// A cell that is being deleted has lost its shape first.
+const hasMenu = ({ cells, shapes }) => cells.some(cell => cell.tile === 'profile' && shapes.some(shape => shape.id === cell.id));
+export function assertMenuStays(store, id, before, after) {
+  if (hasMenu(before) && !hasMenu(after) && isFolder(store, id))
+    throw new Error(MENU_STAYS);
+}
+
+// Gives a folder that lost its menu one again: in the cell it had, or in the
+// place a scape gives it when it becomes a folder.
+export function restoreMenu(store, id) {
+  const scape = store.readComposition(id);
+  if (!scape || canHaveDoor(scape.draft) || !isFolder(store, id)) return;
+  const own = scape.draft.cells.find(cell => cellIsFree(cell) && scape.draft.shapes.some(shape => shape.id === cell.id && shape.name === MENU_CELL));
+  const cellId = own?.id || cellForCard(scape.draft, asVisitorsSeeIt(scape).draft);
+  store.updateSpaceContent(id, draft => withProfileCard(draft, { card: cellId ? 'cell' : 'column', cellId }), 'Put the menu back');
 }

@@ -56,9 +56,9 @@ profile's works slide in. The page empties from its edges and then fills from it
 middle, so no work slides under another.
 The Profile page is one composed screen, and grows through folders: a tile
 that shows one work in front of the edges of a stack, the name of the folder and how many works it holds. Such a tile is a door: through it the
-card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it holds a
-home button and every folder as an icon with its cover and name, like the apps on a phone, with the one you are in marked.
-Icons keep their size whatever the card's. The index looks like the card on the Profile page, and is the same in the editor,
+card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it is a clean
+menu without your name: an arrow back to the Profile page, and every folder as an icon with its cover and name, like the apps on a phone, with the one you are in marked.
+Icons keep their size whatever the card's. The index looks like the card on the Profile page until you give it a background of its own, which then holds in every folder. It is the same in the editor,
 in Preview and for visitors. Each door's picture is on its tile, on the index, and as the leading work in its own folder. It never goes deeper than Profile page,
 folder, work, and every folder has its own link.
 The browser's back button takes one step at a time: it closes an open work or window first, then goes back a page. In Studio every room is a page.
@@ -136,6 +136,7 @@ assets from your library:
   order, or drag more in from the Library, up to fifteen. Like any cell the tile has a Frame and a colour of its
   own; the name lies on that colour. A double-click goes into the folder, a bento of
   its own with your card, now the index, on the left and the first work large; "Profile page / name" at the top leads back.
+  You can move and size that index, but not remove it: for visitors it is the way back.
   Works put in or taken out rearrange that bento until you arrange it yourself. Folders are not among your
   scapes. Taking a folder off the page puts it there, and never touches your Library
 - *Formats*: a grid is 16:9, square or 9:16; the Profile page is always 16:9.

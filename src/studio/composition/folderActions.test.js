@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createStudioComposition } from '../saving/domain/studioComposition.js';
+import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import { pageDoors } from '../../profile/doors.js';
 import { compositionPublicationCandidates, compositionPublicationChanges } from '../../publication/domain/compositionPublication.js';
 import { createCompositionExample } from './compositionExample.js';
+import { setCompositionCellTile } from './compositionBento.js';
 import { cellIsFree } from './compositionEditorDocument.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
+import { restoreMenu } from './doorNeeds.js';
 import { folderWorks } from './folderWorks.js';
 import prepareSpacePreview from '../editor/prepareSpacePreview.js';
 
@@ -125,4 +128,25 @@ test('the preview of a folder is the Profile page with that folder open, as it i
   assert.equal(entry.id, LANDING_ID);
   assert.equal(folderId, id);
   assert.equal(snapshot.entries.find(item => item.id === id).draft.imageModules.length, 3);
+});
+
+test('the menu of a folder stays, and a folder that lost it gets it back', () => {
+  const { root, page, id: folder } = fixture();
+  const draft = () => root.readComposition(folder).draft;
+  const menu = () => draft().cells.find(cell => cell.tile === 'profile');
+  const { id } = menu(), others = draft().cells.filter(cell => cell.id !== id);
+  page.release();
+  root.switchComposition(folder);
+  const scope = createCompositionEditorScope(root);
+  assert.throws(() => scope.editBento('cellTile', [id, null], scope.getGeneration()), /menu stays/);
+  assert.throws(() => editArtworkLayers(scope, scope.getProfileAddress(), { type: 'delete', ids: [id] }, scope.getGeneration()), /menu stays/);
+  scope.release();
+  root.updateSpaceContent(folder, value => setCompositionCellTile(value, id, null), 'Remove the menu');
+  assert.equal(menu(), undefined);
+  restoreMenu(root, folder);
+  assert.equal(menu().id, id);
+  assert.deepEqual(draft().cells.filter(cell => cell.id !== id), others);
+  const before = root.getGeneration();
+  restoreMenu(root, folder);
+  assert.equal(root.getGeneration(), before);
 });

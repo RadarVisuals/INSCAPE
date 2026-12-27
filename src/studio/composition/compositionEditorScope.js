@@ -15,7 +15,7 @@ import { setCompositionCellDetails, setCompositionCellStrips } from './nftDetail
 import { readPublishedScapes, recoverPublishedScape } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertCellTakesWorks, placeableScapes, setCompositionCellScape, setCompositionCellScapeColor,
   setCompositionCellScapeView, setCompositionCellScapeWork, asVisitorsSeeIt } from './scapeTiles.js';
-import { doorNeeds, withProfileCard } from './doorNeeds.js';
+import { assertMenuStays, doorNeeds, withProfileCard } from './doorNeeds.js';
 import { createFolderActions } from './folderActions.js';
 import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
@@ -145,6 +145,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
   const commit = (candidate, opts = {}, targetCell = editingCell) => {
     commitFailure = null;
     if (!writable()) return reject('editor_unavailable');
+    assertMenuStays(rootStore, documentId, underlying.getSnapshot(), candidate);
     pendingPage = null;
     try {
       const saved = underlying.commitCompletedOperation(completeCellEdit(candidate, undefined, targetCell, opts.newText, opts.asLayer), opts);
@@ -161,6 +162,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     const before = presentation ? reconcileCompositionCells(original,
       { ...original, canvas: compositionSpace(structuredClone(presentation), original.canvas) }) : original;
     const composition = make(before);
+    assertMenuStays(rootStore, documentId, original, composition);
     if (changesLockedArtwork(original, composition)) throw lockedLayerError();
     if (same(composition, original)) return true;
     if (!underlying.commitCompletedOperation(composition, { expectedGeneration: generation, historyLabel: label, cellReconciliation: reconciliationOptions,
@@ -334,7 +336,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
         cellSize: 'Resize Grid cell', fitText: 'Fit box to text', moveMembers: 'Move Grid layers', merge: 'Merge Grid cells', cellSingleLine: 'Change single-line text',
         cellTile: 'Profile tile', cellPicture: 'Profile picture', cellProfileLayout: 'Profile tile', cellHref: 'Link tile', cellCaption: 'Slide caption', cellDetails: 'Work details', cellStrips: 'Work strips',
-        cellScape: 'Place scape', cellScapeView: 'Frame scape', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
+        cellScape: 'Place scape', cellScapeView: 'Frame tile', cellScapeColor: 'Change tile color', cellScapeWork: 'Change what the tile shows' };
       if (!operations[action]) throw new Error('Choose an available grid action.');
       return mutate(value => operations[action](value, ...args), labels[action], presentation,
         { resizeContents: action !== 'merge', preserveMemberAnchors: action === 'anchorMembers' || action === 'duplicateSlide', moveContents: action !== 'merge' });
