@@ -1,4 +1,4 @@
-import { PROFILE_DOCUMENT_IPFS_GATEWAY_URL } from '../../library/config.js';
+import { IPFS_GATEWAY_URL } from '../../library/config.js';
 import { isSafeOnchainSvgDataUri } from '../../library/data/onchainDataUri.js';
 import { isValidCid } from './cidValidation.js';
 import { isLivePictureUrl } from './livePicture.js';
@@ -33,8 +33,10 @@ export function parsePublishedAssetUrl(value) {
 
 export function isValidPublishedAssetUrl(value) { return Boolean(parsePublishedAssetUrl(value)); }
 
+// Pictures load from the artwork gateway: the profile gateway may serve only the
+// profile files that were uploaded through it.
 // A picture on the blockchain (web3://) keeps its address: useLivePicture reads it.
-export function resolvePublishedAssetUrl(value, { ipfsGateway = PROFILE_DOCUMENT_IPFS_GATEWAY_URL } = {}) {
+export function resolvePublishedAssetUrl(value, { ipfsGateway = IPFS_GATEWAY_URL } = {}) {
   const parsed = parsePublishedAssetUrl(value);
   if (!parsed) return null;
   if (parsed.scheme !== 'ipfs') return parsed.value;

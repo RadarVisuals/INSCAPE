@@ -1,4 +1,4 @@
-import { PROFILE_DOCUMENT_IPFS_GATEWAY_URL } from '../../library/config.js';
+import { IPFS_GATEWAY_URL, PROFILE_DOCUMENT_IPFS_GATEWAY_URL } from '../../library/config.js';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
 import { isLivePictureUrl, keptMedia } from './livePicture.js';
 import { parsePublishedAssetUrl, resolvePublishedAssetUrl } from './publishedAssetUrl.js';
@@ -8,8 +8,9 @@ import { parsePublishedAssetUrl, resolvePublishedAssetUrl } from './publishedAss
 // same picture is a gateway URL that the browser can load.
 export function publishedMediaUrl(url) {
   if (typeof url !== 'string' || !/^https:/iu.test(url)) return url;
-  const address = url.startsWith(PROFILE_DOCUMENT_IPFS_GATEWAY_URL)
-    ? `ipfs://${url.slice(PROFILE_DOCUMENT_IPFS_GATEWAY_URL.length).split(/[?#]/u)[0]}`
+  const gateway = [IPFS_GATEWAY_URL, PROFILE_DOCUMENT_IPFS_GATEWAY_URL].find(base => url.startsWith(base));
+  const address = gateway
+    ? `ipfs://${url.slice(gateway.length).split(/[?#]/u)[0]}`
     : imageResourceIdentity(url);
   return /^ipfs:/u.test(address) && parsePublishedAssetUrl(address)?.value || url;
 }
