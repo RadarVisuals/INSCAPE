@@ -161,6 +161,9 @@ export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
       suppressClick.current = false;
       if (!event.isPrimary || event.button !== 0 || event.target.closest('a,button,input,select,textarea,[contenteditable="true"]')) return;
       const key = slideKey(cell), prior = gesture.current;
+      // Content with a swipe of its own, the profile card, takes this press. A
+      // cell linked to it that is still gliding glides on.
+      if (prior?.coast && event.target.closest('[data-own-swipe]')) return;
       stopCoast(prior);
       const active = prior?.key === key ? Math.round(prior.position) : slideIndex(cell, positions);
       if (prior && prior.key !== key) commit(prior.key, wrapSlide(Math.round(prior.position), prior.count));
