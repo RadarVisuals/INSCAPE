@@ -14,7 +14,7 @@ test('standalone sign-in reports an explicit modal close signal', () => {
 
 test('the sign-in modal gates provisional public status surfaces during Startveil handoff', () => {
   const activateIndex = walletSource.indexOf('setStandaloneSignInActive(true)');
-  const showIndex = walletSource.indexOf('return session.showSignIn()');
+  const showIndex = walletSource.indexOf('return session.showSignIn({ wanted })');
   assert.ok(activateIndex >= 0 && activateIndex < showIndex);
   assert.match(appSource, /showStartveilSignIn \? null\s*: standaloneSignInActive \|\| signInFailed \? <ProfileSignIn/);
   assert.match(walletSource, /onSignInClose: \(\) => setStandaloneSignInActive\(false\)/);

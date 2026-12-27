@@ -125,8 +125,10 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
   await syncConnection(getConnection(connector.wagmiConfig));
 
   return {
-    showSignIn: ({ landing = false } = {}) => {
-      if (showSignInPromise) return showSignInPromise;
+    showSignIn: function showSignIn({ landing = false, wanted = () => true } = {}) {
+      // A call that was cancelled on the way opens nothing, so this one still has to.
+      if (showSignInPromise) return showSignInPromise.then(() => (signInModal()?.open || !wanted()
+        ? undefined : showSignIn({ landing, wanted })));
       showSignInPromise = (async () => {
         await ensureUniversalProfileExtensionConnector({
           wagmiConfig: connector.wagmiConfig
@@ -134,7 +136,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
         // An account that was turned down is still connected, and would close the
         // modal the moment it opens.
         if (landing && getConnection(connector.wagmiConfig).status === 'connected') await disconnectWagmi(connector.wagmiConfig);
-        if (disposed) return;
+        if (disposed || !wanted()) return;
         if (!landing) noteSignIn(signInModal());
         connector.showSignInModal();
         signInModal().toggleAttribute('data-landing', landing);

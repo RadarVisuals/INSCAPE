@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWalletStore } from '../wallet/useWalletStore.js';
 import { createStandaloneWalletLoader, hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
+import { returnToSignInButton } from '../wallet/signInModalFocus.js';
 import { reportControlledError } from './diagnostics.js';
 
 // The wallet session of the standalone site: embedded in a LUKSO host it uses
@@ -10,6 +11,7 @@ export default function useStandaloneWallet({ beginDisconnect, onLanding = false
   const [standaloneSignInActive, setStandaloneSignInActive] = useState(false);
   // On the landing the modal opens by itself: 'closed', 'open' or 'failed' to load.
   const [landingModal, setLandingModal] = useState('closed');
+  const loadingSignIn = useRef(null);
   const [signInFailed, setSignInFailed] = useState(false);
   const visitorWalletConnected = useWalletStore((state) => state.isWalletConnected);
   const authorityLifecycleStatus = useWalletStore((state) => state.authorityLifecycleStatus);
@@ -57,11 +59,29 @@ export default function useStandaloneWallet({ beginDisconnect, onLanding = false
     if (window.parent !== window) return;
     const loader = standaloneWalletSessionRef.current;
     if (!loader) return;
+    // Until the modal is there to listen itself, Escape and the browser's Back
+    // call the sign-in off, and what still loads then opens nothing.
+    loadingSignIn.current?.abort();
+    const loading = new AbortController();
+    loadingSignIn.current = loading;
+    const { signal } = loading;
+    const wanted = () => !signal.aborted;
+    const callOff = () => { loading.abort(); setStandaloneSignInActive(false); };
+    window.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      callOff();
+      returnToSignInButton();
+    }, { signal });
+    window.addEventListener('popstate', callOff, { signal });
     setStandaloneSignInActive(true);
     void loader.getSession().then((session) => {
-      if (!session) { setStandaloneSignInActive(false); return null; }
-      return session.showSignIn();
-    }).catch((error) => {
+      if (!wanted()) return null;
+      if (!session) { callOff(); return null; }
+      return session.showSignIn({ wanted });
+    }).then(() => loading.abort()).catch((error) => {
+      if (!wanted()) return;
+      loading.abort();
       setStandaloneSignInActive(false);
       setSignInFailed(true);
       reportControlledError('standalone-wallet-sign-in', error);
