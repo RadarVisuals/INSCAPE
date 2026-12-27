@@ -13,7 +13,7 @@ export default function ProfileSignIn({ onConnect, nested = false }) {
         <span className="profile-sign-in__name">Inscape</span>
       </h1>
       <p>Curate, create and show your work on your Universal Profile.</p>
-      <button type="button" onClick={onConnect}>Connect profile</button>
+      <button type="button" data-sign-in-return onClick={onConnect}>Connect profile</button>
       <a href={UNIVERSAL_PROFILE_URL} target="_blank" rel="noopener noreferrer">
         No Universal Profile yet?
       </a>

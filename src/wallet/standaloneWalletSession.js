@@ -47,6 +47,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
   let syncGeneration = 0;
   let disposed = false;
   let showSignInPromise = null;
+  let releasePage = null;
 
   const syncConnection = async (connection) => {
     const generation = ++syncGeneration;
@@ -109,7 +110,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
         });
         if (disposed) return;
         connector.showSignInModal();
-        holdSignInModal(document.querySelector('connect-modal'));
+        releasePage = holdSignInModal(document.querySelector('connect-modal')) || releasePage;
       })().finally(() => {
         showSignInPromise = null;
       });
@@ -126,6 +127,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
       syncGeneration += 1;
       stopWatching?.();
       connector.destroyModal();
+      releasePage?.();
       disposeWallet();
     }
   };

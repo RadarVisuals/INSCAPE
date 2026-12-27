@@ -119,7 +119,7 @@ export default function VisitorHeader({ model, account, works, current = works ?
       <HeaderThemeButton />
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
-      {accountMenu || (onConnect && <button className="visitor-connect" type="button" onClick={onConnect}>Connect profile</button>)}
+      {accountMenu || (onConnect && <button className="visitor-connect" type="button" data-sign-in-return onClick={onConnect}>Connect profile</button>)}
       {!account?.address && <VisitorMenu onPanel={onPanel} onConnect={onConnect} />}
     </div>
   </header>;
@@ -151,7 +151,7 @@ function VisitorMenu({ onPanel, onConnect }) {
     action();
   };
   return <div className="visitor-menu visitor-more" ref={root}>
-    <button ref={button} type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
+    <button ref={button} type="button" data-sign-in-return={onConnect ? '' : undefined} aria-label="Menu" aria-haspopup="menu" aria-expanded={open}
       onClick={() => setOpen(value => !value)}><Menu size={19} aria-hidden="true" /></button>
     {open && <div className="visitor-popover" role="menu">
       {onPanel && <>
