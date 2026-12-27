@@ -131,15 +131,18 @@ function namePage(prefix, leaves = false) {
   });
   // What does not travel along: a name of its own keeps a part out of the picture
   // around it. On the page that leaves nothing is hidden, as it stays on the
-  // screen as last painted until the other one is in. On the page that arrives
-  // the words and the edges fade in once the work is there.
+  // screen as last painted until the other one is in; there the words and the
+  // edges of a door fade out in their place. On the page that arrives they fade
+  // in once the work is there.
   const labels = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
-  const still = (leaves ? [...labels, ...grounds] : grounds).map((node, index) => {
-    name(node, `${prefix}-still-${index}`);
-    return `${prefix}-still-${index}`;
+  const apart = (nodes, kind) => nodes.map((node, index) => {
+    name(node, `${prefix}-${kind}-${index}`);
+    return `${prefix}-${kind}-${index}`;
   });
+  const still = apart(grounds, 'ground');
+  const fading = leaves ? apart(labels, 'label') : [];
   if (!leaves) labels.forEach(node => { node.dataset.travelling = ''; });
-  return { tiles, doors, still, corners: card ? cornersOf(card) : '0px',
+  return { tiles, doors, still, fading, corners: card ? cornersOf(card) : '0px',
     clear: () => {
       named.forEach(node => node.style.removeProperty('view-transition-name'));
       labels.forEach(node => { delete node.dataset.travelling; });
@@ -294,7 +297,10 @@ export function slideRules(before, after) {
   const tiles = (page, doors) => [...page.tiles, ...doors.filter(door => door.tile)];
   const { leaving, arriving } = slideOrder(tiles(before, left), tiles(after, arrived));
   return [
-    ...[...before.still, ...after.still].map(name => `${RULE}-group(${name}) { display: none; }`),
+    // Not `display: none`: Chromium can crash the tab on a snapshot without a box.
+    ...[...before.still, ...after.still].map(name => `${RULE}-group(${name}) { visibility: hidden; }`),
+    ...before.fading.map(name => `${RULE}-group(${name}) { z-index: 3; }
+      ${RULE}-old(${name}) { animation: slide-fade-out 150ms ease both; }`),
     ...leaving.map(tile => tileRule('old', tile, 'slide-tile-leave', LEAVE)),
     ...arriving.map(tile => tileRule('new', tile, 'slide-tile-arrive', ARRIVE)),
     ...before.doors.filter(door => partner(after.doors, door)).map(door => travelRules(door, partner(after.doors, door))),
