@@ -1,3 +1,5 @@
+import { followWithEye } from '../signIn/signInEye.js';
+
 const RETURN_MS = 3000;
 
 // The page is drawn anew when sign-in closes, so the button that opened it may
@@ -27,8 +29,10 @@ export function holdSignInModal(modal, { page = document.getElementById('root'),
   if (!modal?.open || !page || page.inert) return null;
   const held = new AbortController();
   const { signal } = held;
+  const restEye = followWithEye();
   const release = () => {
     if (signal.aborted) return;
+    restEye();
     held.abort();
     observer.disconnect();
     page.inert = false;

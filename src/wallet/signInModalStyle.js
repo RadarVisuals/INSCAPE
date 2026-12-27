@@ -4,7 +4,7 @@
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
-import { FRAME_LINE, signInFrame, signInLink } from '../signIn/signInFrame.js';
+import { FRAME_LINE, signInFrame, signInInside, signInLink } from '../signIn/signInFrame.js';
 
 // The drawing already stands there, so the modal does not fade in.
 const MODAL = `
@@ -13,6 +13,7 @@ const MODAL = `
 `;
 
 const CONTENT = `
+  ${signInInside('lukso-modal > div.p-6')}
   lukso-modal > div.p-6 { box-sizing: border-box; width: 100%; }
   @media (min-width: 640px) { lukso-modal > div.p-6 { padding-inline: 58px; } }
 `;
