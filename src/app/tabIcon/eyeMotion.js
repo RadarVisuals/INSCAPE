@@ -2,7 +2,6 @@
 // drawing's own pixels, measured from where the iris is drawn.
 
 export const LOOK_AROUND_SECONDS = 9.6;
-export const GLANCE_SECONDS = 2;
 const RING_SECONDS = 2.4;
 
 const AHEAD = [-100, 10];
@@ -17,9 +16,8 @@ const LOOK_AROUND = [
   [2.4, RIGHT], [3.5, [-225, -40]], [3.8, AHEAD], [4.1, LEFT], [4.9, RIGHT],
   [5.2, [60, 95]], [5.5, RIGHT], [6.1, LEFT], [6.4, AHEAD],
 ];
-const GLANCE = [[0, LEFT], [0.5, RIGHT], [0.9, LEFT], [1.3, RIGHT], [1.7, AHEAD]];
 
-const lookAt = (looks, time) => looks.findLast(([start]) => start <= time)[1];
+const lookAt = time => LOOK_AROUND.findLast(([start]) => start <= time)[1];
 
 const ease = value => {
   const part = Math.min(Math.max(value, 0), 1);
@@ -40,12 +38,9 @@ function ringAt(time) {
 // Something arrived: a smaller eye that looks around, with rings going out.
 export const alertAt = time => ({
   scale: 0.8,
-  look: lookAt(LOOK_AROUND, time % LOOK_AROUND_SECONDS),
+  look: lookAt(time % LOOK_AROUND_SECONDS),
   ring: ringAt(time),
 });
 
 // The same without motion, for people who prefer that.
 export const STILL_ALERT = { scale: 0.8, look: [0, 0], ring: ringAt(0.8) };
-
-// Nothing arrived, the eye is only nervous. No ring: that one means something.
-export const glanceAt = time => ({ scale: 1, look: lookAt(GLANCE, time), ring: null });
