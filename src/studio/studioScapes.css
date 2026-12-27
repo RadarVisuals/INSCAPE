@@ -422,7 +422,7 @@
 .studio-overview > .visitor-notice {
   margin: 20px 0 0;
   text-align: left;
-  color: var(--studio-muted);
+  color: color-mix(in srgb, var(--interface-ink) 88%, transparent);
 }
 .studio-overview > .visitor-notice button {
   padding: 0;
