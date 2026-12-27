@@ -133,7 +133,8 @@ assets from your library:
 - *Folder*: "Add a folder" in an empty cell of the Profile page. You pick works in the Library, the first
   one is on the tile, and you type the name on the tile; you never leave the page. With the tile selected a
   strip under the page holds its works: click one to put it on the tile, take one out, drag for another
-  order, or drag more in from the Library, up to fifteen. A double-click goes into the folder, a bento of
+  order, or drag more in from the Library, up to fifteen. Like any cell the tile has a Frame and a colour of its
+  own; the name lies on that colour. A double-click goes into the folder, a bento of
   its own with your card, now the index, on the left and the first work large; "Profile page / name" at the top leads back.
   Works put in or taken out rearrange that bento until you arrange it yourself. Folders are not among your
   scapes. Taking a folder off the page puts it there, and never touches your Library

@@ -10,7 +10,7 @@ import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { publishedPresentationSnapshot, resolvePresentationSource, studioPresentationSnapshot } from '../../gallery/presentationSources.js';
 import { openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
-import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout } from './compositionEditorDocument.js';
+import { cellTakesText, compositionModuleWindow, compositionResponsiveLayout, validCompositionArtwork } from './compositionEditorDocument.js';
 import { addTextModule } from '../text/textSession.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
 import { asVisitorsSeeIt, placeableScapes, placedScapeEntries } from './scapeTiles.js';
@@ -398,3 +398,43 @@ test('the work on a door survives publication and leaves with its scape', () => 
     assert.equal(chosen(), undefined);
   });
 });
+
+test('a folder frames the work on its tile, and another work or a visitor page never gets a wrong frame', () => {
+  const { root, waves } = fixture(), crop = { x: .25, y: .5, zoom: .5 };
+  edit(root, LANDING_ID, scope => {
+    const cell = freeCell(scope), run = (action, ...values) => scope.editBento(action, [cell, ...values], scope.getGeneration());
+    const tile = () => scope.getCells().find(item => item.id === cell);
+    place(scope, cell, waves);
+    assert.throws(() => run('cellScapeView', crop));
+    run('cellScapeWork', 'image:chosen');
+    assert.throws(() => run('cellScapeView', { left: 0, top: 0, width: 640, height: 360 }));
+    assert.throws(() => run('cellScapeView', { ...crop, zoom: 9 }));
+    run('cellScapeView', 'fit');
+    run('cellScapeView', crop);
+    run('cellScapeColor', '#ff2d8a');
+    const document = publish(root, [LANDING_ID, waves]);
+    assertValidProfileDocument(document);
+    const published = publishedPresentationSnapshot(document).entries.find(entry => entry.id === LANDING_ID).draft.cells.find(item => item.id === cell);
+    assert.deepEqual([published.scapeView, published.scapeColor], [crop, '#ff2d8a']);
+    run('merge', 'right');
+    assert.deepEqual([tile().scapeView, tile().scapeWork], [crop, 'image:chosen']);
+    run('cellScapeWork', 'image:other');
+    assert.deepEqual([tile().scapeView, tile().scapeColor, tile().scapeWork], [undefined, '#ff2d8a', 'image:other']);
+  });
+});
+
+test('a scape framed before it became a folder still opens', () => {
+  const { root, waves } = fixture();
+  const cell = placeFramed(root, waves);
+  const draft = root.readComposition(LANDING_ID).draft;
+  const folder = { ...draft, cells: draft.cells.map(item => item.id === cell ? { ...item, scapeWork: 'image:chosen' } : item) };
+  assert.equal(validCompositionArtwork(folder), true);
+});
+function placeFramed(root, scape) {
+  return edit(root, LANDING_ID, scope => {
+    const cell = freeCell(scope);
+    place(scope, cell, scape);
+    scope.editBento('cellScapeView', [cell, { left: 0, top: 0, width: 640, height: 360 }], scope.getGeneration());
+    return cell;
+  });
+}
