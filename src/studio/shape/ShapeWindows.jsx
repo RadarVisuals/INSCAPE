@@ -187,7 +187,8 @@ const ShapeArtworkWindow = memo(function ShapeArtworkWindow({ record, painted, c
         width={presentation.frame.width} initialHeight={presentation.frame.height} initialX={presentation.frame.left} initialY={presentation.frame.top}
         onLayoutChange={layout} resizeTarget={resizeTarget} committedFrame={committedFrame}
         surfaceStyle={{ zIndex: index + 1 }}>
-        <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>
+        {/* Between the edges of a folder's stack the page shows, as it does for visitors. */}
+        {!cell?.scapeWork && <ShapeSurface record={painted} hideGrain={Boolean(cell && cell.grainOverContent !== false)} continuousFill={Boolean(cell && continuousFill)} radius={cell?.radius || 0} hideOutline={Boolean(cell && hideOutline)}>{kind === 'grid' && <GridPaint record={painted} />}</ShapeSurface>}
         {hidesContent && <span className="editor-cell-content-note">{cell.content.startsWith('link:') ? 'Linked canvas content' : 'Profile content'} · visible in Preview</span>}
         {kind === 'grid' && editable && <div className="shape-grid-border" aria-hidden="true">
           {['n', 'e', 's', 'w'].map(edge => <span key={edge} className={`is-${edge}`} />)}

@@ -82,16 +82,29 @@
 .composition-document-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
 /* A door: one work of the scape behind it, with that scape's name. */
-.composition-door { position: absolute; inset: 0; container-type: inline-size; background: var(--interface-environment); }
-.composition-door > .composition-image { min-height: 0; transition: filter 200ms ease; }
+/* The stack in it is as round as the cell, so each box around it passes that on. */
+.composition-scape-tile, .composition-door { border-radius: inherit; }
+.composition-door { position: absolute; inset: 0; container-type: inline-size; }
+.composition-door .composition-image { min-height: 0; transition: filter 200ms ease; }
+.composition-door-front, .composition-door-edge { position: absolute; font-size: var(--door-size); border-radius: inherit; transition: translate 200ms ease, opacity 200ms ease; }
+/* The front of a stack travels between two pages without it (cardSlide.js). */
+.composition-door-edge[data-travelling] { opacity: 0; transition: none; }
+.composition-door-front { inset: calc(var(--door-edges) * var(--door-peek)) 0 0; overflow: hidden; background: var(--door-ground, var(--interface-environment)); }
+.composition-door-edge {
+  --behind: calc(var(--door-edges) - var(--edge));
+  inset: calc(var(--edge) * var(--door-peek)) calc(var(--behind) * .55em) auto; height: 2em;
+  background: color-mix(in srgb, var(--door-ink, #f6f4ef) calc(34% - var(--behind) * 9%), var(--door-ground, #111));
+}
 .composition-door-name {
-  position: absolute; inset: auto 0 0; margin: 0; padding: 1.6em .95em .85em; overflow-wrap: anywhere;
+  position: absolute; inset: auto 0 0; margin: 0; padding: 1.6em .95em .85em; overflow-wrap: anywhere; font-size: var(--door-size);
   color: var(--door-ink, #f6f4ef); text-align: left;
   background: linear-gradient(transparent, color-mix(in srgb, var(--door-ground, #000) var(--door-veil, 62%), transparent) 1.6em); font-family: 'Visitor Google Sans', Arial, sans-serif; line-height: 1.2;
 }
+.composition-door-name svg { width: .9em; height: .9em; vertical-align: -.1em; }
 .composition-door-name small { display: block; margin-top: .15em; font-size: .72em; }
 @media (hover: hover) {
-  .composition-cell-group:has(> .composition-scape-open:hover) .composition-door > .composition-image { filter: brightness(1.14); }
+  .composition-cell-group:has(> .composition-scape-open:hover) .composition-door .composition-image { filter: brightness(1.14); }
+  .composition-cell-group:has(> .composition-scape-open:hover) .composition-door-edge ~ .composition-door-front { translate: 0 .3em; }
 }
 /* One pixel over the cell's edge all round, which the cell cuts off: a preview
    is as large as whole pixels allow and would leave a line of the cell showing. */

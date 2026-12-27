@@ -3,12 +3,12 @@ import { Image, Type, Columns2, Rows2, Columns4, ChevronLeft, ChevronRight, Exte
   from 'lucide-react';
 import { cellScape } from '../../publication/domain/compositionLinks.js';
 import ScapeTile, { DOOR_NAME } from './ScapeTile.jsx';
-import { doorWork, folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
+import { doorWork, doorWorks, folderIds, PageDoors, worksLabel } from '../../profile/doors.js';
 import ScapeTileColor from './ScapeTileColor.jsx';
 import { FrameButton, FrameControls, FrameSurface } from '../editor/FrameMode.jsx';
 import { resolveCameraPoint } from '../saving/domain/cameraPoints.js';
 import { contentRegion, fillRegion, panRegion, SCAPE_FILL, zoomRegion } from './scapeFraming.js';
-import { DOOR_FIT, doorCrop } from './doorFraming.js';
+import { DOOR_FIT, DOOR_PEEK, doorCrop, doorEdges } from './doorFraming.js';
 import { panImageCrop, zoomImageCrop } from '../image/imageFraming.js';
 import { paintedArtworkMedia } from '../image/ImageArtwork.jsx';
 import { compositionOverviewModel } from '../../gallery/compositionOverviewModel.js';
@@ -76,6 +76,8 @@ const pageInk = page => {
   const ink = profileTileInk(null, page);
   return { '--page-ink': ink, '--page-ground': ink === DARK_INK ? LIGHT_INK : DARK_INK };
 };
+// The size of the picture on a tile, under the edges of the stack behind it.
+const doorFront = ({ width, height }, label, count) => ({ width, height: height - doorEdges(count) * DOOR_PEEK * Math.min(label, width / 10) });
 // Framing the work on the tile of a folder, like an image in any other cell.
 function folderFrame(work, view, size, change, onFinish) {
   const value = doorCrop(work, view), covering = doorCrop(work, null);
@@ -696,7 +698,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
     zoom: (region, factor, point) => zoomRegion(region, screen, factor, framedModel.area, point),
     fitted: !framing.view, onFit: () => changeFrame(null), filled: framing.view === SCAPE_FILL, onFill: () => changeFrame(SCAPE_FILL),
     onChange: changeFrame, onFinish: finishFraming };
-  const doorFrame = framedWork && screen && folderFrame(framedWork, framing.view, screen, changeFrame, finishFraming);
+  const doorFrame = framedWork && screen && folderFrame(framedWork, framing.view, doorFront(screen, DOOR_NAME * view.scale, doorWorks(framedEntry.draft).length), changeFrame, finishFraming);
   const tileFrame = scapeFrame || doorFrame;
   const framedDraft = scapeFrame && store.readComposition(framedEntry.id).draft;
   // The only image a cell shows can be framed without going into the cell.

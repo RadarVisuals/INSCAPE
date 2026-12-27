@@ -74,7 +74,10 @@ function doorPictures(landing, inView) {
   for (const node of landing.querySelectorAll('[data-card-door]')) if (!insideTile(node)) place(node.dataset.cardDoor, node, false);
   if (!scape) for (const node of landing.querySelectorAll('[data-door]')) {
     const cell = node.closest('[data-cell-group]');
-    if (cell && !insideTile(cell)) place(node.dataset.door, cell, true, node);
+    if (!cell || insideTile(cell)) continue;
+    // From a stack only the front travels.
+    const front = node.querySelector('.composition-door-edge ~ .composition-door-front');
+    place(node.dataset.door, front || cell, true, node);
   }
   return [...places.values()];
 }
@@ -109,12 +112,17 @@ function namePage(prefix) {
     name(door.node, door.name);
     return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node) };
   });
-  const tiles = cells.filter(cell => !named.includes(cell)).map((cell, index) => {
+  const edges = [...landing.querySelectorAll('.composition-door-edge')];
+  edges.forEach(edge => { edge.dataset.travelling = ''; });
+  const tiles = cells.filter(cell => !named.some(node => cell.contains(node))).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
     return { name: `${prefix}-${index}`, ...out(cell) };
   });
   return { tiles, doors, corners: card ? cornersOf(card) : '0px',
-    clear: () => named.forEach(node => node.style.removeProperty('view-transition-name')) };
+    clear: () => {
+      named.forEach(node => node.style.removeProperty('view-transition-name'));
+      edges.forEach(edge => { delete edge.dataset.travelling; });
+    } };
 }
 
 const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });

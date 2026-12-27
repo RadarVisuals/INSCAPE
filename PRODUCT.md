@@ -55,7 +55,7 @@ of the other card, while the works slide away as tiles and the other
 profile's works slide in. The page empties from its edges and then fills from its
 middle, so no work slides under another.
 The Profile page is one composed screen, and grows through folders: a tile
-that shows one work, the name of the folder and how many works it holds. Such a tile is a door: through it the
+that shows one work in front of the edges of a stack, the name of the folder and how many works it holds. Such a tile is a door: through it the
 card goes along and turns into the index. On the Profile page it says who the maker is; in a folder it holds a
 home button and every folder as an icon with its cover and name, like the apps on a phone, with the one you are in marked.
 Icons keep their size whatever the card's. The index looks like the card on the Profile page, and is the same in the editor,

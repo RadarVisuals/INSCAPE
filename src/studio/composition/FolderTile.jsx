@@ -4,6 +4,7 @@ import { worksLabel } from '../../profile/doors.js';
 import { librarySourceLabel } from '../../library/librarySourceLabel.js';
 import { ImageSample } from '../editor/LayerThumbnail.jsx';
 import { CompositionImage } from './CompositionImage.jsx';
+import { doorSize } from './ScapeTile.jsx';
 import { MAX_FOLDER_WORKS } from './folderWorks.js';
 import './folderTile.css';
 
@@ -12,9 +13,9 @@ const nameOf = work => librarySourceLabel(work.artwork.asset) || 'Untitled';
 // A folder while its works are being picked: the first one on the tile already.
 export function FolderPreview({ picked, label }) {
   const [first] = picked;
-  return <div className="composition-door">
+  return <div className="composition-door" style={{ '--door-size': doorSize(label) }}>
     {first.artwork && <CompositionImage record={{ id: 'image:picked', name: 'Image', artwork: first.artwork }} decorative />}
-    <p className="composition-door-name" style={{ fontSize: `min(${label}px, 10cqw)` }}><small>{worksLabel(picked.length)}</small></p>
+    <p className="composition-door-name"><small>{worksLabel(picked.length)}</small></p>
   </div>;
 }
 
