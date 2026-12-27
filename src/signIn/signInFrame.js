@@ -75,7 +75,7 @@ export const signInInside = inside => `
   ${inside}::before,
   ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
   ${inside}::before {
-    inset: 2px 2px 12px 0;
+    inset: 3px 3px 13px 0;
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
