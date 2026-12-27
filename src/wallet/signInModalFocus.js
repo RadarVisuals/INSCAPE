@@ -21,8 +21,9 @@ function returnToSignInButton() {
 
 // While the sign-in modal is open the page behind it cannot be reached, and
 // Escape closes it the way its own Close does. LUKSO's modal does neither.
-// Returns the release, for an owner that takes the modal away itself.
-export function holdSignInModal(modal, page = document.getElementById('root')) {
+// On the landing there is nothing to close it for: there Escape only leaves the
+// QR code. Returns the release, for an owner that takes the modal away itself.
+export function holdSignInModal(modal, { page = document.getElementById('root'), landing = false, onGone } = {}) {
   if (!modal?.open || !page || page.inert) return null;
   const held = new AbortController();
   const { signal } = held;
@@ -31,6 +32,7 @@ export function holdSignInModal(modal, page = document.getElementById('root')) {
     held.abort();
     observer.disconnect();
     page.inert = false;
+    onGone?.();
   };
   const releaseWhenGone = () => { if (!modal.open || !modal.isConnected) release(); };
 
@@ -44,15 +46,17 @@ export function holdSignInModal(modal, page = document.getElementById('root')) {
   modal.addEventListener('on-close', () => {
     if (modal.open) return;
     release();
-    if (!leaving) returnToSignInButton();
+    if (!leaving && !landing) returnToSignInButton();
   }, { signal });
 
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    modal.handleClose();
+    if (landing) modal.modalView = 'up_connection';
+    else modal.handleClose();
   }, { capture: true, signal });
+  if (landing) window.addEventListener('on-backdrop-click', event => event.stopPropagation(), { capture: true, signal });
   // The browser's own Back still works here, and sign-in belongs to the page it left.
   window.addEventListener('popstate', () => {
     leaving = true;
