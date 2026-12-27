@@ -78,15 +78,18 @@ const CONTENT = `
   @media (min-width: 640px) { lukso-modal > div.p-6 { padding-inline: 58px; } }
 `;
 
-// Words at the foot instead of an X, so a phone and a keyboard keep a way out.
+// Close keeps to the panel's bottom right corner, with Back beside it, so
+// neither step moves the other's button.
 const HEADER = `
-  modal-header { position: absolute; left: 0; right: 0; bottom: 32px; display: flex; justify-content: center; z-index: 1; }
-  modal-header > button { min-height: 44px; padding: 0 16px; font-size: 14px; color: var(--color-text-secondary); cursor: pointer; }
-  modal-header > button:hover { color: var(--interface-ink); }
-  modal-header > button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-  modal-header > button > lukso-icon { display: none; }
-  modal-header > [slot='right']::after { content: 'Close'; }
-  modal-header > [slot='left']::after { content: 'Back'; }
+  modal-header { position: absolute; right: 16px; bottom: 26px; z-index: 1; }
+  modal-header > button {
+    display: grid; place-items: center; width: 44px; height: 44px;
+    --lukso-icon-color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  modal-header > button:hover { --lukso-icon-color: var(--interface-ink); }
+  modal-header lukso-icon.cursor-pointer:hover { opacity: 1; }
+  modal-header > button:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: -2px; }
 `;
 
 // The cube, in the greys of the drawing, and the buttons say enough; the title
@@ -99,9 +102,7 @@ const START = `
 
 // The frame never changes size, so the code's text stands beside the drawing
 // and the code itself is just small enough for the room under it.
-// One word stands at the foot of each step: Back takes the place of Close here.
 const QR_CODE = `
-  modal-header > [slot='right'] { display: none; }
   modal-header + div { padding-top: 36px; }
   modal-header + div > :is(h2, .mb-4) { position: absolute; left: 150px; right: 28px; margin: 0; text-align: left; }
   modal-header + div > h2 { top: 44px; }
