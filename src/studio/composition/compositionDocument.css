@@ -89,7 +89,8 @@
 .composition-door-front, .composition-door-edge { position: absolute; font-size: var(--door-size); border-radius: inherit; transition: translate 200ms ease, opacity 200ms ease; }
 /* The picture of a door travels between two pages alone (cardSlide.js). */
 .composition-door [data-travelling] { opacity: 0; transition: none; }
-.composition-door-front { inset: calc(var(--door-edges) * var(--door-peek)) 0 0; overflow: hidden; background: var(--door-ground, var(--interface-environment)); }
+.composition-door-front { inset: calc(var(--door-edges) * var(--door-peek)) 0 0; overflow: hidden; isolation: isolate; }
+.composition-door-ground { position: absolute; z-index: -1; inset: 0; background: var(--door-ground, var(--interface-environment)); }
 .composition-door-edge {
   --behind: calc(var(--door-edges) - var(--edge));
   inset: calc(var(--edge) * var(--door-peek)) calc(var(--behind) * .55em) auto; height: 2em;

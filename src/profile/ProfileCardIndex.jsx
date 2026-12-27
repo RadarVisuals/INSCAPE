@@ -55,6 +55,7 @@ export default function ProfileCardIndex({ name, doors, current, onOpen }) {
         {doors.map(place => <Part key={place.id} className="card-index-place" data-place={place.id}
           data-current={place.id === current || undefined} {...pressing(place)}>
           <span className="card-index-icon" data-card-door={place.id}>
+            <span className="card-index-ground" data-door-ground />
             {place.work ? <DoorImage artwork={place.work.artwork} /> : <Folder aria-hidden="true" />}</span>
         </Part>)}
       </div>}
