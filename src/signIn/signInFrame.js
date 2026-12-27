@@ -33,8 +33,8 @@ export const signInFrame = (screen, dialog) => `
     background: url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px));
   }
   ${dialog} {
-    --panel: color-mix(in srgb, color-mix(in srgb, var(--interface-ink) 2.5%, var(--interface-environment)) 84%, transparent);
     position: relative;
+    isolation: isolate;
     box-sizing: border-box;
     width: min(440px, 100%);
     min-height: 582px;
@@ -44,12 +44,7 @@ export const signInFrame = (screen, dialog) => `
     background:
       ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
       ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat,
-      ${flat(ink(2))} 9px 9px / calc(100% - 18px) 3px no-repeat,
-      ${flat(ink(2))} 9px calc(100% - 19px) / calc(100% - 18px) 3px no-repeat,
-      ${flat(ink(2))} 9px 12px / 3px calc(100% - 34px) no-repeat,
-      ${flat(ink(2))} calc(100% - 9px) 12px / 3px calc(100% - 34px) no-repeat,
-      ${flat('var(--panel)')} 9px 9px / calc(100% - 18px) calc(100% - 28px) no-repeat !important;
+      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
   }
   ${dialog}::before,
   ${dialog}::after {
@@ -70,6 +65,29 @@ export const signInFrame = (screen, dialog) => `
     width: 144px;
     height: 2400px;
     mask: url('/assets/brand/sign-in-letters.svg') 0 0 / 144px 2400px no-repeat;
+  }
+`;
+
+// An element in the frame whose two halves lie under the drawing: the marble goes
+// soft up to the frame's line, fading out where that line is open, and the pupil
+// of the eye, which signInEye.js moves.
+export const signInInside = inside => `
+  ${inside}::before,
+  ${inside}::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+  ${inside}::before {
+    inset: 2px 2px 12px 0;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    mask: linear-gradient(to right, transparent 130px, #000 170px), linear-gradient(transparent, #000 32px calc(100% - 32px), transparent);
+  }
+  ${inside}::after {
+    top: 3.13px;
+    left: 44.6px;
+    width: 25.54px;
+    height: 25.54px;
+    border-radius: 50%;
+    background: ${ink(60)};
+    translate: var(--eye-x, 0) var(--eye-y, 0);
   }
 `;
 
