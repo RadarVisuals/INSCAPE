@@ -64,7 +64,9 @@ function start() {
   window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return;
     const box = document.querySelector('.profile-sign-in__frame')?.getBoundingClientRect() || modalFrame();
-    if (box) look(lookAt(event.clientX - box.left, event.clientY - box.top));
+    // The drawing is larger on a computer (signInFrame.js).
+    const scale = box?.height / 582;
+    if (box) look(lookAt((event.clientX - box.left) / scale, (event.clientY - box.top) / scale));
   }, { signal, passive: true });
   document.documentElement.addEventListener('pointerleave', () => look(REST), { signal });
   still.addEventListener('change', () => look(REST), { signal });

@@ -65,17 +65,18 @@ const QR_CODE = `
   }
 `;
 
-// Open boxes in the frame's own line; the line lights up under the pointer.
+// Boxes in the frame's own line with a breath of ink in them; both light up
+// under the pointer.
 const BUTTON = `
   .btn, .btn:hover:not(:disabled) {
     min-height: 48px;
     border: 1px solid ${FRAME_LINE};
     border-radius: 0;
-    background: transparent;
+    background: color-mix(in srgb, var(--interface-ink) 4%, transparent);
     box-shadow: none;
     font-weight: 500;
   }
-  .btn:hover:not(:disabled) { border-color: var(--interface-ink); }
+  .btn:hover:not(:disabled) { border-color: var(--interface-ink); background: color-mix(in srgb, var(--interface-ink) 10%, transparent); }
   .btn:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
 `;
 

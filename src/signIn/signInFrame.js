@@ -35,6 +35,9 @@ export const signInFrame = (screen, dialog) => `
     background: ${GRAIN}, ${GRAIN};
   }
   ${dialog} {
+    --scale: 1;
+    --line: calc(2px / var(--scale));
+    zoom: var(--scale);
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
@@ -44,10 +47,13 @@ export const signInFrame = (screen, dialog) => `
     border-radius: 0 !important;
     box-shadow: none;
     background:
-      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) 2px no-repeat,
-      ${flat(FRAME_LINE)} 100% 2px / 2px calc(100% - 14px) no-repeat,
-      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) 2px no-repeat !important;
+      ${flat(FRAME_LINE)} 100% 0 / calc(100% - 150px) var(--line) no-repeat,
+      ${flat(FRAME_LINE)} 100% var(--line) / var(--line) calc(100% - 12px - var(--line)) no-repeat,
+      ${flat(FRAME_LINE)} 100% calc(100% - 10px) / calc(100% - 150px) var(--line) no-repeat !important;
   }
+  /* A computer has the room for a larger drawing, as long as all of it stays in view. */
+  @media (min-width: 700px) and (min-height: 692px) { ${dialog} { --scale: 1.1; } }
+  @media (min-width: 700px) and (min-height: 750px) { ${dialog} { --scale: 1.2; } }
   ${dialog}::before,
   ${dialog}::after {
     content: '';
