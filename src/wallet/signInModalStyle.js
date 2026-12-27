@@ -6,10 +6,10 @@
 // version renames an element, that part falls back to LUKSO's own look.
 import { FRAME_LINE, signInFrame, signInLink } from '../signIn/signInFrame.js';
 
-// On the landing the drawing already stands there, so the modal does not fade in.
+// The drawing already stands there, so the modal does not fade in.
 const MODAL = `
   ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
-  [data-testid='modal'] { animation-duration: var(--sign-in-fade, 300ms); }
+  [data-testid='modal'] { animation: none; }
 `;
 
 const CONTENT = `

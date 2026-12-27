@@ -7,6 +7,7 @@ import './app/theme/interfaceTheme.js';
 import './ui/inscapeGrain.css';
 // From the start, so a reload with a work open leaves no empty step behind.
 import './ui/useBackButton.js';
+import { reloadForNewVersion } from './app/reloadForNewVersion.js';
 import { trackKeyboardFocus } from './app/focus/keyboardFocus.js';
 
 trackKeyboardFocus();
@@ -16,12 +17,7 @@ const setDevicePixel = () => document.documentElement.style.setProperty('--devic
 setDevicePixel();
 window.addEventListener('resize', setDevicePixel);
 
-if (import.meta.env.PROD) {
-  window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    window.location.reload();
-  }, { once: true });
-}
+if (import.meta.env.PROD) reloadForNewVersion();
 
 const developmentPath = window.location.pathname.replace(/\/+$/, '');
 const studioDevelopmentRoute = import.meta.env.DEV

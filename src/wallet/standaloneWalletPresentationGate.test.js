@@ -16,7 +16,7 @@ test('the sign-in modal gates provisional public status surfaces during Startvei
   const activateIndex = walletSource.indexOf('setStandaloneSignInActive(true)');
   const showIndex = walletSource.indexOf('return session.showSignIn()');
   assert.ok(activateIndex >= 0 && activateIndex < showIndex);
-  assert.match(appSource, /standaloneSignInActive \|\| showStartveilSignIn \? null/);
+  assert.match(appSource, /showStartveilSignIn \? null\s*: standaloneSignInActive \|\| signInFailed \? <ProfileSignIn/);
   assert.match(walletSource, /onSignInClose: \(\) => setStandaloneSignInActive\(false\)/);
   assert.match(walletSource, /visitorWalletConnected && authorityLifecycleStatus === 'complete'/);
   assert.doesNotMatch(appSource, /standaloneSignInActive \? <PublishedProfileBoundary/);
