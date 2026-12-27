@@ -114,7 +114,9 @@ export default function LibraryArtworkImage({
       const copy = raster?.source === src ? raster : null;
       if (reported.current !== src) {
         reported.current = src;
-        onLoad?.(copy ? { currentTarget: { naturalWidth: copy.width, naturalHeight: copy.height } } : event);
+        // The artwork's own size, which decides how large it is placed.
+        const own = copy || inlineSvgShape(src);
+        onLoad?.(own ? { currentTarget: { naturalWidth: own.width, naturalHeight: own.height } } : event);
       }
       if (copy || !isSvg(src, fileType) || !image.naturalWidth || !image.naturalHeight) return;
       Promise.resolve().then(() => rasterize(image, src)).then(made => { if (made) setRaster({ source: src, ...made }); })
