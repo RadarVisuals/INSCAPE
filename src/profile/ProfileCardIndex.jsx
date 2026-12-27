@@ -32,7 +32,8 @@ function useSize(ref) {
 }
 
 // The profile card in a folder: an arrow back to the Profile page, and every folder
-// on it as an icon with its cover, the one you are in marked. The arrow always goes
+// on it as an icon with its cover, the one you are in marked. No text stands on it;
+// the name of a folder shows on hover. The arrow always goes
 // to that page, also for a visitor who came straight to the folder. Without
 // `onOpen`, as in the editor, it only shows.
 export default function ProfileCardIndex({ name, doors, current, onOpen }) {
@@ -54,7 +55,6 @@ export default function ProfileCardIndex({ name, doors, current, onOpen }) {
           data-current={place.id === current || undefined} {...pressing(place)}>
           <span className="card-index-icon" data-card-door={place.id}>
             {place.work ? <DoorImage artwork={place.work.artwork} /> : <Folder aria-hidden="true" />}</span>
-          {layout.named && <span className="card-index-name">{place.name}</span>}
         </Part>)}
       </div>}
     </div>

@@ -46,8 +46,9 @@ export function withProfileCard(draft, { card, cellId }) {
 export const MENU_STAYS = 'The menu stays in the folder: it is the way back for your visitors. You can move it and change its size.';
 // The card in a folder is its menu, and the only way back on the page itself.
 const isFolder = (store, id) => folderIds(store.readComposition(LANDING_ID)?.draft).includes(id);
-// A cell that is being deleted has lost its shape first.
-const hasMenu = ({ cells, shapes }) => cells.some(cell => cell.tile === 'profile' && shapes.some(shape => shape.id === cell.id));
+// A cell that is being deleted loses its shape first; a private one is never published.
+const hasMenu = ({ cells, shapes }) => cells.some(cell => cell.tile === 'profile'
+  && shapes.some(shape => shape.id === cell.id && shape.visibility === 'PUBLIC'));
 export function assertMenuStays(store, id, before, after) {
   if (hasMenu(before) && !hasMenu(after) && isFolder(store, id))
     throw new Error(MENU_STAYS);
@@ -55,10 +56,20 @@ export function assertMenuStays(store, id, before, after) {
 
 // Gives a folder that lost its menu one again: in the cell it had, or in the
 // place a scape gives it when it becomes a folder.
-export function restoreMenu(store, id) {
+function restoreMenu(store, id) {
   const scape = store.readComposition(id);
-  if (!scape || canHaveDoor(scape.draft) || !isFolder(store, id)) return;
+  if (!scape || canHaveDoor(scape.draft)) return;
   const own = scape.draft.cells.find(cell => cellIsFree(cell) && scape.draft.shapes.some(shape => shape.id === cell.id && shape.name === MENU_CELL));
   const cellId = own?.id || cellForCard(scape.draft, asVisitorsSeeIt(scape).draft);
   store.updateSpaceContent(id, draft => withProfileCard(draft, { card: cellId ? 'cell' : 'column', cellId }), 'Put the menu back');
+}
+
+// On opening the Profile page every folder on it has its menu, or its tile is no
+// door; on opening a folder that one. One without room for it stays as it is:
+// its tile says what is missing.
+export function restoreMenus(store, opened) {
+  const folders = folderIds(store.readComposition(LANDING_ID)?.draft);
+  for (const id of opened === LANDING_ID ? folders : folders.filter(folder => folder === opened)) {
+    try { restoreMenu(store, id); } catch { /* No room. */ }
+  }
 }

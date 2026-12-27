@@ -10,7 +10,7 @@ import { createCompositionExample } from './compositionExample.js';
 import { setCompositionCellTile } from './compositionBento.js';
 import { cellIsFree } from './compositionEditorDocument.js';
 import { createCompositionEditorScope } from './compositionEditorScope.js';
-import { restoreMenu } from './doorNeeds.js';
+import { restoreMenus } from './doorNeeds.js';
 import { folderWorks } from './folderWorks.js';
 import prepareSpacePreview from '../editor/prepareSpacePreview.js';
 
@@ -143,10 +143,15 @@ test('the menu of a folder stays, and a folder that lost it gets it back', () =>
   scope.release();
   root.updateSpaceContent(folder, value => setCompositionCellTile(value, id, null), 'Remove the menu');
   assert.equal(menu(), undefined);
-  restoreMenu(root, folder);
+  restoreMenus(root, folder);
   assert.equal(menu().id, id);
   assert.deepEqual(draft().cells.filter(cell => cell.id !== id), others);
   const before = root.getGeneration();
-  restoreMenu(root, folder);
+  restoreMenus(root, folder);
   assert.equal(root.getGeneration(), before);
+  // The Profile page puts back those of all its folders.
+  root.updateSpaceContent(folder, value => setCompositionCellTile(value, id, null), 'Remove the menu');
+  root.switchComposition(LANDING_ID);
+  restoreMenus(root, LANDING_ID);
+  assert.equal(menu().id, id);
 });

@@ -129,7 +129,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         <p className="space-inspector-muted">In a folder your card is the menu: an arrow back to your Profile page, and every folder on it.
           Visitors click to go there; here a double-click does.</p>
         {section('Background', <><IndexLook {...card} cardLayout={context.doors.cardLayout} />
-          <p className="space-inspector-muted">For the menu in every folder.</p></>, 'Look', true)}
+          <p className="space-inspector-muted">For the menu in every folder.</p></>, 'Background', true)}
       </> : <>
         {section('Front', <CardFront {...card} />, 'Front', true)}
         {section('Look', <CardLook {...card} />, 'Look', true)}
@@ -158,8 +158,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       {section('Responsive', <CompositionCellReadingControls cell={cell} disabled={blocked}
         onChange={enabled => run('cellSingleLine', [cell.id, enabled])} />, 'Responsive reading')}
       {effectsSection}{gridSection}
-      <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
-        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>
+      {!menu && <label className="space-inspector-check"><input type="checkbox" checked={record.visibility === 'PUBLIC'} disabled={blocked}
+        onChange={event => change({ visibility: event.target.checked ? 'PUBLIC' : 'PRIVATE' })} />Include in publication</label>}
     </>, 'More', requestedSection === 'FX')}
   </>;
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
