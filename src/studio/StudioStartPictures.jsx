@@ -65,14 +65,14 @@ export const ScapePicture = () => (
   </Drawing>
 );
 
-// A written page and a pen, which writes the last line.
+// A written page and a pen, which adds a line.
 export const ArticlePicture = () => (
   <Drawing>
     <path className="studio-start-raised" d="M8 0h100l32 32v176a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill={filled('paper')} />
     <path className="studio-start-raised" d="M108 0v24a8 8 0 0 0 8 8h24z" fill={filled('gold')} />
     <path className="studio-start-title-line" d="M24 44h48" />
-    <path className="studio-start-text-line" d="M24 76h92M24 96h92M24 116h92" />
-    <path className="studio-start-text-line studio-start-written" d="M24 136h60" />
+    <path className="studio-start-text-line" d="M24 76h92M24 96h92M24 116h92M24 136h92" />
+    <path className="studio-start-text-line studio-start-written" d="M24 156h60" />
     <g className="studio-start-pen"><g className="studio-start-raised">
       <path className="studio-start-clip" d="M208 28c5 0 7 4 7 10v42" />
       <path d="M180 86l4 92h16l4-92z" fill={filled('deep')} />
@@ -84,7 +84,7 @@ export const ArticlePicture = () => (
 );
 
 // Two inventories, with a work dragged from one to the other. The full tiles are
-// that same work: it stays on the profile and is in the Library too.
+// that same work: it stays on the profile and lands in the Library.
 const inventory = left => [[12, 12], [56, 12], [12, 56], [56, 56]].map(([x, y]) =>
   [left + x, 116 + y, 32, 32]);
 const ON_PROFILE = ['accent', 'slate', 'rose', 'gold'];
