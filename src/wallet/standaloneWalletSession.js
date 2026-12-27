@@ -2,10 +2,15 @@ import { disconnect as disconnectWagmi, getConnection, reconnect, watchConnectio
 import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
-import { interfaceTheme } from '../app/theme/interfaceTheme.js';
+import { holdSignInModal } from './signInModalFocus.js';
+import { styleSignInModal } from './signInModalStyle.js';
+import { nameSignInButtons } from './signInModalText.js';
 import { STANDALONE_WALLET_STORAGE_KEY } from './standaloneWalletLoader.js';
 
 export const isEmbeddedApplication = () => typeof window !== 'undefined' && window.parent !== window;
+
+styleSignInModal();
+nameSignInButtons();
 
 let sharedSessionPromise = null;
 let sharedConsumers = 0;
@@ -25,7 +30,7 @@ export async function cancelAbandonedSignIn(config, {
 
 export async function createStandaloneWalletSession({ initializeWallet, disposeWallet, beginWalletTransition, onError, onSignInClose }) {
   const connector = await setupLuksoConnector({
-    theme: interfaceTheme.getSnapshot().mode,
+    theme: 'dark',
     chains: { defaultChainId: 42 },
     connectors: { eoa: false },
     storage: { key: STANDALONE_WALLET_STORAGE_KEY },
@@ -36,13 +41,13 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
     onError: (event) => onError?.(event?.detail?.error || new Error('Universal Profile connection failed.'))
   });
 
-  const syncTheme = () => connector.setTheme(interfaceTheme.getSnapshot().mode);
-  syncTheme();
-  const stopTheme = interfaceTheme.subscribe(syncTheme);
+  // An existing modal keeps the theme it was made with, so say it again.
+  connector.setTheme('dark');
 
   let syncGeneration = 0;
   let disposed = false;
   let showSignInPromise = null;
+  let releasePage = null;
 
   const syncConnection = async (connection) => {
     const generation = ++syncGeneration;
@@ -103,7 +108,9 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
         await ensureUniversalProfileExtensionConnector({
           wagmiConfig: connector.wagmiConfig
         });
-        if (!disposed) connector.showSignInModal();
+        if (disposed) return;
+        connector.showSignInModal();
+        releasePage = holdSignInModal(document.querySelector('connect-modal')) || releasePage;
       })().finally(() => {
         showSignInPromise = null;
       });
@@ -119,8 +126,8 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
       disposed = true;
       syncGeneration += 1;
       stopWatching?.();
-      stopTheme();
       connector.destroyModal();
+      releasePage?.();
       disposeWallet();
     }
   };

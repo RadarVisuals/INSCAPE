@@ -255,7 +255,9 @@ export const PRODUCTION_BUDGETS = Object.freeze({
   coreJavaScript: Object.freeze({ raw: 3_000_000, gzip: 1_000_000 }),
   // Fonts are woff2 and development-only images stay out of production.
   // Measured copied assets: 1,361,365 bytes; largest file is Literata.woff2.
-  publicAssets: Object.freeze({ raw: 1_450_000 }),
+  // The sign-in screen's marble is one 128 kB drawing (46 kB compressed), fetched
+  // when someone signs in. Smaller pictures of it lost its edges.
+  publicAssets: Object.freeze({ raw: 1_550_000 }),
   largestPublicAsset: Object.freeze({ raw: 420_000 })
 });
 

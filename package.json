@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@erc725/erc725.js": "^0.28.2",
+    "@lukso/core": "1.10.4",
     "@lukso/up-modal": "1.0.2",
     "@lukso/up-provider": "^0.3.7",
     "@netlify/blobs": "11.1.4",
