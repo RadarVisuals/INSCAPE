@@ -21,7 +21,7 @@ import { SharedDisplayToolContent } from '../editor/SharedDisplayTools.jsx';
 import { ArtworkInfoButton, LayerNameInput } from '../editor/ArtworkToolbarControls.jsx';
 import { useSpaceHostView, useSpaceView, spaceModuleTransform, useArtworkOpener, useClosedArtworkLayout, useSpaceToolSource } from '../editor/SpaceViewContext.js';
 import { commitSpaceSelectionResize } from '../saving/resizeSpaceSelection.js';
-import { createShapePresentation, MAX_SHAPES } from './shapes.js';
+import { chosenCellFill, createShapePresentation, MAX_SHAPES } from './shapes.js';
 import { addShape, editShape, prepareShapeResize } from './shapeSession.js';
 import '../editor/displayInstruments.css';
 import '../editor/moduleSurface.css';
@@ -79,8 +79,10 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
   // The module owns its settings, presentation, saving and history; the dock
   // only presents this source for the current Space selection.
   const disabled = !editable || !presentation.open;
+  const chosenFill = patch => cell ? chosenCellFill(record, patch) : patch;
   const fill = { color: painted.color, disabled, scopeKey: `${profileAddress}:${record.id}:fill`, getVersion: () => store.getGeneration(),
-    onChange: patch => change(patch, 'color'), onPreview: patch => setColorPreview(patch ? { record, patch } : null) };
+    onChange: patch => change(chosenFill(patch), 'color'),
+    onPreview: patch => setColorPreview(patch ? { record, patch: chosenFill(patch) } : null) };
   const opacity = <CommittedOpacityControl {...fill} opacity={painted.opacity} label={kind === 'texture' ? 'Noise strength' : 'Fill opacity'}
     caption={kind === 'texture' ? 'Strength' : 'Opacity'} />;
   const fillButton = <ShapeFillButton fill={fill} opacity={painted.opacity} title={cell ? 'Cell fill' : kind === 'grid' ? 'Lines' : kind === 'texture' ? 'Texture' : 'Fill'}

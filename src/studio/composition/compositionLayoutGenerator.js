@@ -1,4 +1,4 @@
-import { MAX_SHAPES } from '../shape/shapes.js';
+import { MAX_SHAPES, STARTING_CELL_FILL } from '../shape/shapes.js';
 import { validCanvasArea, canvasArea } from '../saving/domain/canvasArea.js';
 import { COMPOSITION_CELL_LIMIT, MIN_COMPOSITION_CELL_SIZE, withCompositionModuleWindow, compositionCellResizeReason } from './compositionEditorDocument.js';
 import { newCellName } from './cellNames.js';
@@ -83,7 +83,7 @@ export function placeCompositionLayout(value, layout, { gap, padding }) {
     ...(value.arrangement ? { arrangement: { groups: [] } } : {}) };
   while (next.cells.length < count) {
     const id = `shape:${crypto.randomUUID()}`;
-    next.shapes.push({ id, name: newCellName(next.shapes), color: '#808080', opacity: 0.25, visibility: 'PUBLIC' });
+    next.shapes.push({ id, name: newCellName(next.shapes), ...STARTING_CELL_FILL, visibility: 'PUBLIC' });
     next.cells.push({ id, members: [], mobile: { columns: 2, height: 240 } });
   }
   const placedCells = next.cells.map((cell, index) => {
