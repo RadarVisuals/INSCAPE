@@ -59,6 +59,19 @@ function mediaOf(node) {
   return { left: left + (width - wide * scale) * x, top: top + (height - high * scale) * y, width: wide * scale, height: high * scale };
 }
 
+// The flat colour a work stands on. It travels apart from the work, so it can
+// turn into the colour of the other place, a pixel within the work's edge so it
+// never shows as a line around it; one with a texture stays in the picture.
+function groundOf(node) {
+  const flat = '.composition-door-front, .card-index-icon';
+  const ground = node.matches(flat) ? node : node.querySelector(flat);
+  if (ground) return { node: ground, color: getComputedStyle(ground).backgroundColor };
+  const fill = node.querySelector(':scope > .composition-document-cell > .composition-document-cell-surface .shape-fill[data-shape-kind="rectangle"]');
+  if (!fill || fill.querySelector('.module-surface-grain') || getComputedStyle(fill.parentElement).filter !== 'none') return null;
+  const { color, opacity } = getComputedStyle(fill);
+  return { node: fill, color: `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)` };
+}
+
 // The pictures of the doors in view, each on the one place it has now: the work
 // on the page behind its door, its picture on the card, or the door itself.
 function doorPictures(landing, inView) {
@@ -93,7 +106,7 @@ function namePage(prefix) {
   const inView = node => overlaps(box(node), view);
   const cells = [...landing.querySelectorAll('[data-cell-group]')].filter(cell => !insideTile(cell) && inView(cell));
   const card = cells.find(cell => [...cell.querySelectorAll('.composition-profile-card[data-tile="profile"]')].some(node => !insideTile(node)));
-  const named = [];
+  const named = [], grounds = [];
   const name = (node, value) => {
     if (!node) return;
     node.style.viewTransitionName = value;
@@ -109,9 +122,11 @@ function namePage(prefix) {
   const out = node => wayOut(box(node), cardBox, view);
   const doors = doorPictures(landing, inView).map(door => {
     name(door.node, door.name);
-    return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node) };
+    const ground = groundOf(door.node);
+    if (ground) grounds.push(ground.node);
+    return { ...door, ...(door.tile && out(door.node)), box: box(door.node), corners: cornersOf(door.node), ground: ground?.color };
   });
-  const parts = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name')];
+  const parts = [...landing.querySelectorAll('.composition-door-edge, .composition-door-name'), ...grounds];
   parts.forEach(node => { node.dataset.travelling = ''; });
   const tiles = cells.filter(cell => !named.some(node => cell.contains(node))).map((cell, index) => {
     name(cell, `${prefix}-${index}`);
@@ -134,11 +149,13 @@ async function drawings(page) {
 }
 
 const RULE = ':root:active-view-transition-type(card-slide)::view-transition';
+// A picture that moves without its other place takes its own ground along.
+const onGround = ({ ground, corners }) => ground ? `background: ${ground}; border-radius: ${corners};` : '';
 // Each tile's way in or out as a CSS animation, which the browser itself ends
 // with the page change. Script animations on these snapshots outlive a change
 // that is cut short, and could crash the browser tab.
-const tileRule = (state, { name, x, y, delay }, keyframes, { duration, easing }) =>
-  `${RULE}-${state}(${name}) { --slide-x: ${x}px; --slide-y: ${y}px;
+const tileRule = (state, { name, x, y, delay, ...tile }, keyframes, { duration, easing }) =>
+  `${RULE}-${state}(${name}) { ${onGround(tile)} --slide-x: ${x}px; --slide-y: ${y}px;
     animation: ${keyframes} ${duration}ms ${delay}ms ${easing} both; }`;
 
 const travel = ({ x, y }) => Math.abs(x + y);
@@ -250,16 +267,17 @@ function travelRules(from, to) {
     ${fillsItsBox(from) ? '' : `${RULE}-new(${from.name}) { animation: ${moves('new')}, slide-fade-in ${BESIDE} ease both; }`}`;
   const { keyframes, animation } = closingRules(from, to);
   return `${keyframes}
+    @keyframes ${from.name}-ground { from { background-color: ${from.ground || 'transparent'}; } to { background-color: ${to.ground || 'transparent'}; } }
     ${RULE}-group(${from.name}) { z-index: 3; animation-duration: 560ms; animation-delay: 120ms;
       animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-fill-mode: both; }
     ${RULE}-image-pair(${from.name}) { --corners-from: ${from.corners}; --corners-to: ${to.corners};
-      overflow: clip; animation: slide-corners 560ms 120ms ease both${animation}; }
+      overflow: clip; padding: 1px; background-clip: content-box; animation: slide-corners 560ms 120ms ease both, ${from.name}-ground ${TRAVEL}${animation}; }
     ${drawing('old', from)}
     ${drawing('new', to)}
     ${fades}`;
 }
-const fadeRule = (state, { name }) => `${RULE}-group(${name}) { z-index: 3; }
-  ${RULE}-${state}(${name}) { animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
+const fadeRule = (state, { name, ...door }) => `${RULE}-group(${name}) { z-index: 3; }
+  ${RULE}-${state}(${name}) { ${onGround(door)} animation: ${state === 'old' ? 'slide-fade-out 200ms 60ms' : 'slide-fade-in 280ms 380ms'} ease both; }`;
 
 // How everything on both pages moves, as one style sheet.
 export function slideRules(before, after) {

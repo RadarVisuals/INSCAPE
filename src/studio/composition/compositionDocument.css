@@ -88,7 +88,9 @@
 .composition-door .composition-image { min-height: 0; transition: filter 200ms ease; }
 .composition-door-front, .composition-door-edge { position: absolute; font-size: var(--door-size); border-radius: inherit; transition: translate 200ms ease, opacity 200ms ease; }
 /* The picture of a door travels between two pages alone (cardSlide.js). */
-.composition-door [data-travelling] { opacity: 0; transition: none; }
+:is(.composition-door-edge, .composition-door-name)[data-travelling] { opacity: 0; transition: none; }
+.composition-document-cell-surface .shape-fill[data-travelling] { opacity: 0 !important; }
+:is(.composition-door-front, .card-index-icon)[data-travelling] { background: none; }
 .composition-door-front { inset: calc(var(--door-edges) * var(--door-peek)) 0 0; overflow: hidden; background: var(--door-ground, var(--interface-environment)); }
 .composition-door-edge {
   --behind: calc(var(--door-edges) - var(--edge));

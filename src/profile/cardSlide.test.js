@@ -88,3 +88,13 @@ test('two crops of a work never show an outline with steps', () => {
   // A work that leaves room around it in its cell keeps the cell in view.
   assert.equal(closing({ ...tall, drawn: box(0, 0, 300, 300) }, wide), null);
 });
+
+test('the colour a work stands on turns into that of its other place, and goes along when there is none', () => {
+  const door = (name, ground) => ({ name, tile: true, corners: '4px', x: 10, y: 0, ground,
+    box: { left: 0, top: 0, right: 90, bottom: 90 }, media: null, painted: true });
+  const page = doors => ({ tiles: [], doors, corners: '4px' });
+  const rules = slideRules(page([door('both', 'gold'), door('gone', 'red')]), page([door('both')]));
+  assert.match(rules, /both-ground \{ from \{ background-color: gold; \} to \{ background-color: transparent; \}/);
+  assert.match(rules, /-image-pair\(both\)[^}]*both-ground 560ms 120ms/);
+  assert.match(rules, /-old\(gone\)[^}]*background: red/);
+});
