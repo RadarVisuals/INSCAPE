@@ -16,6 +16,11 @@
   --start-side: rgb(255 255 255 / 7%);
   --start-shade: rgb(0 0 0 / 50%);
   --start-paper: .92;
+  --start-pale: color-mix(in oklab, var(--inscape-accent) 42%, var(--interface-ink));
+  --start-ground: var(--interface-environment);
+  --start-softness: 58%;
+  --start-depth: 34%;
+  --start-face: color-mix(in oklab, var(--inscape-accent) 24%, var(--interface-environment));
   --start-hollow: rgb(0 0 0 / 28%);
 }
 :root[data-interface-theme='light'] .studio-start {
@@ -24,6 +29,11 @@
   --start-side: rgb(255 255 255 / 40%);
   --start-shade: rgb(40 32 22 / 26%);
   --start-paper: .985;
+  --start-pale: color-mix(in oklab, var(--inscape-accent) 44%, #fff);
+  --start-ground: #fff;
+  --start-softness: 66%;
+  --start-depth: 80%;
+  --start-face: oklch(from var(--inscape-accent) var(--start-paper) .012 h);
   --start-hollow: rgb(40 32 22 / 13%);
 }
 .studio-start button {
@@ -78,20 +88,21 @@
   stroke-linejoin: round;
 }
 
-/* The tones: neighbours of the accent, a quiet one across from it, and paper. */
+/* The tones: the theme's accent, mixed calmer with its own light and ground. */
 .studio-start-tones { position: absolute; width: 0; height: 0; }
-.studio-start-tones [data-tone='accent'] { --tone: var(--inscape-accent); }
-.studio-start-tones [data-tone='deep'] { --tone: oklch(from var(--inscape-accent) .46 calc(max(c, .1) * .75) calc(h - 14)); }
-.studio-start-tones [data-tone='rose'] { --tone: oklch(from var(--inscape-accent) .64 max(c, .1) calc(h - 36)); }
-.studio-start-tones [data-tone='gold'] { --tone: oklch(from var(--inscape-accent) .82 calc(max(c, .1) * .8) calc(h + 28)); }
-.studio-start-tones [data-tone='slate'] { --tone: oklch(from var(--inscape-accent) .6 .055 calc(h + 180)); }
+.studio-start-tones [data-tone='accent'] { --tone: color-mix(in oklab, var(--inscape-accent) 90%, var(--interface-environment)); }
+.studio-start-tones [data-tone='soft'] { --tone: color-mix(in oklab, var(--inscape-accent) var(--start-softness), var(--start-ground)); }
+.studio-start-tones [data-tone='deep'] { --tone: color-mix(in oklab, var(--inscape-accent) var(--start-depth), var(--interface-environment)); }
+.studio-start-tones [data-tone='pale'] { --tone: var(--start-pale); }
+.studio-start-tones [data-tone='quiet'] { --tone: color-mix(in oklab, var(--interface-ink) 40%, var(--interface-environment)); }
 .studio-start-tones [data-tone='paper'] { --tone: oklch(from var(--inscape-accent) var(--start-paper) .012 h); }
+.studio-start-tones [data-tone='face'] { --tone: var(--start-face); }
 .studio-start-tones stop { stop-color: color-mix(in oklab, #fff 16%, var(--tone)); }
 .studio-start-tones stop + stop { stop-color: var(--tone); }
 .studio-start-raised { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 22%)) drop-shadow(0 4px 5px rgb(0 0 0 / 22%)); }
 .studio-start-text-line { stroke: oklch(from var(--inscape-accent) .5 .03 h / 60%); }
-.studio-start-title-line { stroke: var(--inscape-accent); stroke-width: 6px; }
-.studio-start-clip { stroke: oklch(from var(--inscape-accent) .82 calc(max(c, .1) * .8) calc(h + 28)); }
+.studio-start-title-line { stroke: oklch(from var(--inscape-accent) min(l, .64) max(c, .05) h); stroke-width: 6px; }
+.studio-start-clip { stroke: var(--start-pale); }
 .studio-start-nib { stroke: rgb(0 0 0 / 45%); stroke-width: 2px; }
 .studio-start-arrow { stroke: color-mix(in srgb, var(--interface-ink) 60%, transparent); stroke-width: 3px; }
 .studio-start-tray { fill: color-mix(in srgb, var(--interface-ink) 15%, var(--start-surface)); }
