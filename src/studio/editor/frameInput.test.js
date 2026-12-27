@@ -45,7 +45,7 @@ test('wheel and keys zoom and move the work instead of the canvas', () => {
   assert.ok(factor > 1);
   assert.deepEqual(point, { x: .25, y: .5 });
   f.send('keydown', { key: 'ArrowLeft' });
-  assert.deepEqual(f.changes.pop(), { value: 'start', move: { x: .1, y: 0 } });
+  assert.deepEqual(f.changes.pop(), { value: 'start', move: { x: -.1, y: 0 } });
   assert.deepEqual(f.send('wheel', { target: f.elsewhere, deltaY: 5 }), { prevented: false, stopped: false });
   // Delete must not reach the editor, but the browser keeps its own keys.
   assert.deepEqual(f.send('keydown', { key: 'Delete' }), { prevented: false, stopped: true });
