@@ -1,0 +1,22 @@
+.canvas-start {
+  position: absolute;
+  z-index: 60;
+  display: flex;
+  gap: 6px;
+  translate: -50% -50%;
+}
+.canvas-start button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  color: #f4f2ee;
+  background: rgb(24 24 22 / .78);
+  box-shadow: inset 0 0 0 1px rgb(244 242 238 / .22);
+  font: 500 13px/1.3 var(--font-interface);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.canvas-start button:hover { background: rgb(24 24 22 / .92); }
+.canvas-start button:focus-visible { outline: 2px solid var(--editor-accent); outline-offset: 2px; }
+/* A work dragged from the Library lands under the buttons too. */
+.studio:has([data-workflow-dragging]) .canvas-start { pointer-events: none; opacity: .4; }

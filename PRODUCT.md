@@ -163,6 +163,9 @@ library, in folders and sections. The studio then loads only that selection.
 That keeps it workable for people with thousands of NFTs. "+ Add a work" in a
 tile also shows the works on your profile directly: the one you pick is
 placed and kept in your library, so a first page needs no library first.
+An empty scape without a grid offers "+ Add a work" and "+ Add text" in the
+middle of its canvas. There a click on a work in the Library, or on your
+profile, places it: in the middle, and the next ones beside it.
 
 **First steps and Help** — until a first page is published, a small card
 walks along from the Profile into the Studio and shows the one thing to do

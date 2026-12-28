@@ -16,6 +16,7 @@ export default function spaceCommands({
   workspaceRef,
   setNotice,
   activateArtwork,
+  onTextAdded,
   setTextToolsOpen,
   openLibrary,
   openPreview,
@@ -43,17 +44,18 @@ export default function spaceCommands({
   const runCommand = (id, placement) => {
     try {
       switch (id) {
-        case 'text':
-          activateArtwork(
-            addTextModule(
-              store,
-              profileAddress,
-              placement,
-              compositionTextDefaults(draft, store.getEditingCell?.(), interfaceTheme.getSnapshot().mode, store.getCompositionId?.())
-            )
+        case 'text': {
+          const textId = addTextModule(
+            store,
+            profileAddress,
+            placement,
+            compositionTextDefaults(draft, store.getEditingCell?.(), interfaceTheme.getSnapshot().mode, store.getCompositionId?.())
           );
+          activateArtwork(textId);
+          onTextAdded?.(textId);
           setTextToolsOpen(true);
           break;
+        }
         case 'image':
           activateArtwork(addImageModule(store, profileAddress));
           break;

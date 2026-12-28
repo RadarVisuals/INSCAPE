@@ -29,6 +29,7 @@ import { ContextToolbarProvider } from './ContextToolbar.jsx';
 import { SharedTextToolsProvider } from '../text/SharedTextTools.jsx';
 import SpaceAlignmentGrid from './SpaceAlignmentGrid.jsx';
 import ImageDropTarget from '../image/ImageDropTarget.jsx';
+import CanvasStart from './CanvasStart.jsx';
 import useDraftUndo from './useDraftUndo.js';
 import EditorPanelLayer from './EditorPanelLayer.jsx';
 import useEditorActivity from './useEditorActivity.js';
@@ -37,6 +38,7 @@ import usePublicationProfile from './usePublicationProfile.js';
 import { spacePublicationState } from './spacePublicationState.js';
 import useSpaceSelection from './useSpaceSelection.js';
 import useSpacePreview from './useSpacePreview.js';
+import useEmptyTextCleanup from '../text/useEmptyTextCleanup.js';
 import useTextRecovery from '../text/useTextRecovery.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import useEditorLayout from './useEditorLayout.js';
@@ -302,6 +304,13 @@ export function SpaceSession({
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
+  const emptyText = useEmptyTextCleanup({
+    store: sharedStore,
+    profileAddress,
+    targetId: activeModuleId,
+    canvas,
+    onError: setNotice,
+  });
   const { addCommands, runCommand } = spaceCommands({
     store: sharedStore,
     draft: spaceController.draft,
@@ -309,6 +318,7 @@ export function SpaceSession({
     workspaceRef,
     setNotice,
     activateArtwork,
+    onTextAdded: emptyText.remember,
     setTextToolsOpen,
     openLibrary,
     openPreview,
@@ -480,6 +490,11 @@ export function SpaceSession({
                     onCreated={activateArtwork}
                     onError={setNotice}
                   />
+                  <CanvasStart
+                    hidden={canvasSuspended || pendingText.length > 0}
+                    onAddWork={openLibrary}
+                    onAddText={placement => runCommand('text', placement)}
+                  />
                   <SharedDisplayToolWindows
                     fallbackFocus={workspaceRef}
 
@@ -501,6 +516,8 @@ export function SpaceSession({
                     colourPreference={editorPreferences.section('colourPickers')}
                     hidden={Boolean(preview) || panelOccupied}
 
+                    onPlacingWork={emptyText.leave}
+                    onWorkPlaced={activateArtwork}
                     navigationRef={spaceNavigationRef}
                     hostRef={workspaceRef}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
