@@ -4,7 +4,6 @@ import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { canvasColor, themeCanvasColor } from '../composition/scapeColors.js';
-import { isProfilePage } from '../composition/profilePage.js';
 import { profileTileInk } from '../composition/profileTileInk.js';
 import VisitorLightField from '../../profile/VisitorLightField.jsx';
 import '../../profile/visitorProfile.css';
@@ -36,9 +35,9 @@ export default function CanvasArea({ hostRef }) {
   const appearance = { ...composition, ...cells?.paintedAppearance };
   // The editor shows the grid outline only when the page shows it too.
   const showFrame = composition ? composition.showFrame === true : true;
-  // The Profile page has no canvas to see: Inscape's background lies behind its
+  // The Profile page and its folders have no canvas to see: Inscape's background lies behind its
   // tiles, as visitors see it.
-  const groundless = Boolean(composition) && isProfilePage(cells.store.getCompositionId());
+  const groundless = Boolean(cells?.onProfile);
   const ground = groundless ? null : canvasColor(appearance);
   const guideInk = profileTileInk(null, themeCanvasColor(mode));
   const colors = useRef(null); colors.current = composition ? { ...appearance, ground, groundless, guideInk } : null;

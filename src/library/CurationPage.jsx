@@ -15,6 +15,7 @@ import useProfileSource from './useProfileSource.js';
 import { useLibraryStore } from './state/useLibraryStore.js';
 import { createLibraryCategoryCommands } from './useLibraryBrowser.js';
 import { ungroupedAssetIds } from './browser/ownedCollectionGroups.js';
+import { createLibraryPagePreferences } from './libraryPagePreferences.js';
 import { curatedDisplayAssets, withLivePreview } from './curationStore.js';
 import '../studio/editor/editor.css';
 import './curation.css';
@@ -38,11 +39,12 @@ function LibraryPane({ role, boundsRef, active, onActivate, data, commands }) {
     return { width: role === 'source' ? sourceWidth : total - gap - sourceWidth, height,
       left: role === 'source' ? left : left + sourceWidth + gap, top: Math.round((innerHeight - 44 - height) / 2) };
   });
+  const [preferences] = useState(() => createLibraryPagePreferences({ role, profile: data.ownerContext, storage: globalThis.localStorage }));
   return <ToolPanel title={title} label={title} frame={frame} onFrameChange={setFrame} boundsRef={boundsRef}
     minimumWidth={230} minimumHeight={160} active={active} onActivate={onActivate} chrome="flat"
     className="curation-library" data-curation-pane={role} data-workflow-material="tactile" data-workflow-finish="flat" data-workflow-palette="editor">
     {renderHeader => <>{renderHeader()}<LibraryWorkspace embedded previewRecords={null} resizable={false} phase="open" label={title + ' assets'}
-      preferences={{ hideLabels: true, assetSize: 88, ...(role === 'destination' && { sort: 'curated' }) }} data={data} categoryCommands={commands} /></>}
+      preferenceStore={preferences} data={data} categoryCommands={commands} /></>}
   </ToolPanel>;
 }
 
@@ -104,7 +106,7 @@ function CurationWorkspace(props) {
   [workspace, ids, records]);
   const destination = { ownerContext: profileAddress, favorites: workspace?.favorites || [],
     assets, categories: workspace?.folders || [], categoryOrganization: workspace?.categoryOrganization,
-    status: workspace ? 'ready' : 'loading', persistenceError,
+    status: workspace ? 'ready' : 'loading', workspaceReady: Boolean(workspace), persistenceError,
     curationRole: 'destination', curatedCount: ids.length,
     curatedImages: images, onCurationAction: (items, folder, url, urls) => change('remove', items, null, url, urls), onReorder: (items, before) => change('reorder', items, before) };
   return <LibraryRoom {...props}>

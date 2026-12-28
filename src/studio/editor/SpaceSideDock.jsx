@@ -1,5 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { PanelLeft, PanelRight } from 'lucide-react';
 import { useSpaceView } from './SpaceViewContext.js';
 import { createSideDockStore, dockSide, sideDockFrames } from './spaceSideDockState.js';
 import './spaceSideDock.css';
@@ -50,6 +51,7 @@ function SideDockSurface({ controller }) {
     const width = widths[side];
     const collapsed = Boolean(state.layout.collapsed?.[side]);
     if (!width) return null;
+    const Panel = side === 'left' ? PanelLeft : PanelRight;
     return <aside key={side} aria-label={`${side === 'left' ? 'Left' : 'Right'} tool dock`}
       className="space-side-dock" data-dock-side={side} data-space-selection-tools
       data-workflow-material="tactile" data-workflow-finish="flat" data-collapsed={collapsed || undefined}
@@ -57,7 +59,7 @@ function SideDockSurface({ controller }) {
       <button type="button" className="space-side-dock-toggle" data-reopen-side={side}
         aria-label={(collapsed ? 'Expand ' : 'Collapse ') + side + ' sidebar'} aria-expanded={!collapsed}
         title={(collapsed ? 'Show ' : 'Hide ') + side + ' panels'}
-        onClick={() => controller.setCollapsed(side, !collapsed)}><span /></button>
+        onClick={() => controller.setCollapsed(side, !collapsed)}><Panel aria-hidden="true" /></button>
     </aside>;
   }), host);
 }

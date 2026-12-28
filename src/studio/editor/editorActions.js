@@ -1,4 +1,4 @@
-// What the Actions popup lists before anything is typed: what the maker can do
+// What the command search lists before anything is typed: what the maker can do
 // with the selection, then the page and the view. The creation tools are on
 // the toolbar already, so they are only found by searching.
 const PAGE = ['Canvas:preview', 'Canvas:settings', 'Tools:library'];

@@ -381,7 +381,8 @@ export default function EditorLibraryPresenter({ categoryCommands, categoryDrag,
     } else {
       const categoryId = commandId.slice('membership:'.length);
       const category = data.categories.find(({ id }) => id === categoryId);
-      if (category) assign(category.id, true);
+      // A ticked folder lets go of the work again.
+      if (category) assign(category.id, categoryMembershipState(category, membershipIds, contextMenu.imageUrl) !== 'all');
     }
     closeContextMenu();
   };
