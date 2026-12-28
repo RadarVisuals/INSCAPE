@@ -56,6 +56,7 @@
 
 /* A picture that arrives after its page fades in instead of popping. */
 @media (prefers-reduced-motion: no-preference) {
-  .image-module__artwork[data-media-arrived] image { animation: image-arrive 600ms ease-out both; }
+  /* A scape in a preview arrives as one picture (useWholeArrival). */
+  .image-module__artwork[data-media-arrived]:not(.composition-overview-canvas *) image { animation: image-arrive 600ms ease-out both; }
 }
 @keyframes image-arrive { from { opacity: 0; } }

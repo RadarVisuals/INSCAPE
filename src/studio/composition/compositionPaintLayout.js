@@ -23,6 +23,9 @@ export function compositionPaintRectangle(rect, density = 1, origin = { left: 0,
 export const solidShape = shape => (shape.kind || 'rectangle') === 'rectangle' && (shape.opacity ?? 1) === 1
   && !shape.blur && !shape.outline?.width;
 
+// In pixels as painted.
+const BARELY_OVER = 2;
+
 // Works less than one canvas pixel apart were meant to touch, and so was a work
 // that close to the edge of the canvas. Give them one edge, or rounding shows
 // the hairline between them at some sizes.
@@ -37,9 +40,16 @@ function closeHairlines({ windows: authored, scale = 1, ...canvas }, ids) {
   for (const [side, size, across, depth] of [['left', 'width', 'top', 'height'], ['top', 'height', 'left', 'width']]) {
     for (const id of ids) {
       const rect = windows[id], end = rect[side] + rect[size];
-      const next = ids.map(other => windows[other]).find(other => other !== rect && Math.abs(other[side] - end) <= scale * 1.001
+      const beyond = ids.map(other => windows[other]).filter(other => other !== rect
         && other[side] > rect[side] && other[across] < rect[across] + rect[depth] && rect[across] < other[across] + other[depth]);
-      if (!next) continue;
+      const next = beyond.find(other => Math.abs(other[side] - end) <= scale * 1.001);
+      // Works laid slightly over each other keep their own edges, but shown this
+      // small, too little of that overlap is left to hide the line.
+      const barelyOver = beyond.some(other => end > other[side] && end - other[side] < BARELY_OVER);
+      if (!next) {
+        if (barelyOver) seams[id] = { ...seams[id], [size]: true };
+        continue;
+      }
       closed[id] = { ...closed[id], [size]: next[side] - rect[side] };
       seams[id] = { ...seams[id], [size]: true };
     }

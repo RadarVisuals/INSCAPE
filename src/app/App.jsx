@@ -17,6 +17,7 @@ import { shownPageColours } from '../profile/identity/ownBranding.js';
 import AlphaSupportPanel from './support/AlphaSupportPanel.jsx';
 import { ALPHA_SUPPORT_CODES } from './support/alphaSupport.js';
 import { hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
+import useProfileNotifications from './tabIcon/useProfileNotifications.js';
 import useStandaloneWallet from './useStandaloneWallet.js';
 import { normalizeProfileAddress } from '../library/config.js';
 import useMediaQuery, { PHONE_WIDTH } from '../ui/useMediaQuery.js';
@@ -37,6 +38,7 @@ function App() {
   const [publicationConfirmation, setPublicationConfirmation] = useState(null);
   const visitorWalletConnected = useWalletStore((state) => state.isWalletConnected);
   const connectedProfileAddress = useWalletStore(getConnectedProfileAddress);
+  useProfileNotifications(connectedProfileAddress);
   const walletProfileMetadata = useWalletStore((state) => state.profileMetadata);
   const ownershipVerified = useWalletStore((state) => state.isHostProfileOwner);
   const verifiedOwnerProfileAddress = useWalletStore((state) => state.hostProfileAddress);

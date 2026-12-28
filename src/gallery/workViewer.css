@@ -57,9 +57,9 @@
 /* A scape's canvas has no colour of its own, unless its maker gave it one. */
 .work-journey, .composition-explorer-viewport { --thumbnail-background: transparent; --interface-environment: transparent; }
 
-/* The canvas of a scape ends a pixel before the works that reach its edge, or it
+/* The canvas of a scape stays a pixel within the works that reach its edge, or it
    shows as a thin line around them where a screen pixel is only half covered. */
-:is(.work-journey, .composition-explorer-viewport) .composition-document-canvas { box-sizing: border-box; padding: 0 1px 1px 0; background-clip: content-box !important; }
+:is(.work-journey, .composition-explorer-viewport) .composition-document-canvas { box-sizing: border-box; padding: 1px; background-clip: content-box !important; }
 .composition-explorer-stage, .work-room { position: absolute; inset: 0; }
 .composition-explorer-viewport {
   position: absolute; inset: 0 0 var(--work-controls-height); overflow: hidden; outline: none; cursor: grab;

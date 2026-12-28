@@ -168,9 +168,12 @@ function LibraryResults({ assets: allAssets, emptyLabel, expandedImageIds, onAct
         data-multi-selected={isSelected && selected.size > 1 || undefined} data-selected={isSelected || undefined}
         draggable={!opensCollection || workspace.curationRole === 'source'} key={id}
         onClick={(event) => {
-          if (event.detail < 2) picked.current = Boolean(workspace.pick);
+          // Ctrl, Cmd and Shift still select works, to file several in a folder.
+          const selects = !workspace.pickNumber && (event.ctrlKey || event.metaKey || event.shiftKey);
+          const picks = Boolean(workspace.pick) && !selects;
+          if (event.detail < 2) picked.current = picks;
           if (opensCollection) onActivate?.(event, asset);
-          else if (workspace.pick) workspace.pick(event, asset);
+          else if (picks) workspace.pick(event, asset);
           else workspace.selectAsset(id, event);
         }}
         onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); onContext?.(event, asset); }}

@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { lsp8CollectionMetadataResolver } from '../library/data/lsp8TokenMetadataResolver.js';
 import { selectImageUrls } from '../library/data/resolveContentUrl.js';
 import { rememberArtworkPreview } from '../library/data/libraryImagePreview.js';
@@ -123,4 +123,20 @@ export function useLivePicture(address) {
   const snapshot = () => url ? livePictures.snapshot(url) : WAITING;
   const live = useSyncExternalStore(subscribe, snapshot, snapshot);
   return { ...live, src: url ? live.src : address, live: Boolean(url), retry: () => url && livePictures.retry(url) };
+}
+
+// How long a picture may be read before a view shows something in its place.
+const READING_MS = 2_000;
+// Whether there is nothing to show for `picture` (from useLivePicture): it
+// cannot be read, or it takes too long. It can still arrive later.
+export function useMissingPicture({ live, src, failed }) {
+  const reading = live && !src && !failed;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!reading) return undefined;
+    const timer = setTimeout(() => setSlow(true), READING_MS);
+    return () => clearTimeout(timer);
+  }, [reading]);
+  return failed || reading && slow;
 }

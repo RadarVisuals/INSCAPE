@@ -49,6 +49,11 @@ function onScreenPixels({ scale, offset }, area, host) {
 // camera still moves and the switch does not show.
 const LANDING = 1.02;
 
+// A browser draws a layer anew by itself once it is shown at less than a quarter
+// of its size: halfway a pixel, so touching works part, and work by work, so
+// some are missing for a moment. The scape is drawn again before that.
+const SMALLEST = .3;
+
 // Drawn ahead of a camera that zooms in, so it redraws once per doubling.
 const ZOOM_HEADROOM = 2;
 function drawingAhead(camera, size, target, closest) {
@@ -149,6 +154,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!rest && drawn !== target) {
       if (next.scale > drawn.scale * 1.001) draw(drawingAhead(next, size.current, target, closest()), false);
       else if (target && target.scale < drawn.scale && next.scale <= target.scale * LANDING) draw(target, false);
+      else if (next.scale < drawn.scale * SMALLEST) draw(next, false);
     }
     const node = layer();
     if (node) {

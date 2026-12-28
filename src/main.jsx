@@ -8,9 +8,11 @@ import './ui/inscapeGrain.css';
 // From the start, so a reload with a work open leaves no empty step behind.
 import './ui/useBackButton.js';
 import { reloadForNewVersion } from './app/reloadForNewVersion.js';
+import { startTabIcon } from './app/tabIcon/tabIcon.js';
 import { trackKeyboardFocus } from './app/focus/keyboardFocus.js';
 
 trackKeyboardFocus();
+startTabIcon();
 
 // Grain draws one dot per screen pixel, at every zoom and on every display.
 const setDevicePixel = () => document.documentElement.style.setProperty('--device-pixel', `${1 / window.devicePixelRatio}px`);
