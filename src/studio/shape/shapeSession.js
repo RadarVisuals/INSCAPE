@@ -1,4 +1,5 @@
 import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
+import { artworkLayers } from '../saving/domain/artworkLayers.js';
 import { gridShapeFrame } from './gridShapeGeometry.js';
 import { MAX_SHAPES, validShapes, createShapePresentation } from './shapes.js';
 import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
@@ -35,7 +36,9 @@ export function addShape(store, profile, placed, source = null) {
   if (!original && record.kind === 'grid') presentation.frame = gridShapeFrame(presentation.frame, record.grid.spacing, { bounds: { right: presentation.frame.left + 3984, bottom: presentation.frame.top + 3984 } });
   const position = original ? { left: original.frame.left + 24, top: original.frame.top + 24 } : placed?.position || presentation.frame;
   presentation.frame = { ...presentation.frame, ...clampSpacePosition(position, presentation.frame, canvasAreaBounds(canvasArea(layout))) };
-  commit(store, profile, { ...draft, shapes: [...(draft.shapes || []), record],
+  // Without an order of its own a canvas paints shapes under works; a new shape is seen on top.
+  const order = [...artworkLayers(draft), record.id];
+  commit(store, profile, { ...draft, shapes: [...(draft.shapes || []), record], artworkLayers: order,
     canvas: { ...layout, shapes: [...(layout.shapes || []), presentation] } }, source ? 'Duplicate Shape' : 'Add Shape');
   return record.id;
 }

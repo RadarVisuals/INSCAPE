@@ -193,6 +193,24 @@ export function attachSpaceSelectionInput({
       moveByKey(event, [headerId], event.shiftKey ? 10 : 1);
       return;
     }
+    // After drawing or clicking a free element the canvas itself has the focus.
+    const cellIds = new Set(cellContext?.cells.map(cell => cell.id));
+    if (
+      eventTarget === host &&
+      isSpaceArrowKey(event.key) &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !gestures.isActive() &&
+      current.selectionMode !== 'activation' &&
+      current.selection.length &&
+      !current.selection.some(id => cellIds.has(id))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      moveByKey(event, current.selection, event.shiftKey ? 10 : 1);
+      return;
+    }
     if (
       event.key === 'Escape' &&
       (gestures.isActive() ||
@@ -359,10 +377,13 @@ export function attachSpaceSelectionInput({
       beginMove(event, selectedLayer ? current.selection : [moduleId]);
       return;
     }
+    // A text that is being typed in keeps Shift-click for selecting words.
+    const pickedText =
+      event.shiftKey && target.closest('.text-window') && !module?.contains(document.activeElement);
     if (
       module &&
       event.shiftKey &&
-      target.closest('[data-space-selectable]') &&
+      (pickedText || target.closest('[data-space-selectable]')) &&
       !target.closest('[role="separator"], button:not([data-space-selectable]), a')
     ) {
       const id = viewId;
@@ -372,6 +393,7 @@ export function attachSpaceSelectionInput({
       readView().setSelection(values =>
         values.includes(id) ? values.filter(value => value !== id) : [...values, id]
       );
+      if (pickedText) host.focus({ preventScroll: true });
       return;
     }
     if (

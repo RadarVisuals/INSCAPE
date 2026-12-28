@@ -14,8 +14,8 @@ import { isSpaceBackground } from '../../canvas/useSpacePan.js';
 import { artworkLocked, artworkRecords } from '../saving/domain/artworkLayers.js';
 import { isShapeCommand, SHAPE_COMMAND_KINDS } from '../shape/shapes.js';
 import { compositionLayoutCountRange } from '../composition/compositionLayoutGenerator.js';
-import { cellAt, useEditorCells, isEditorCellSurface } from '../composition/EditorCellsContext.jsx';
-import { cellTakesText } from '../composition/compositionEditorDocument.js';
+import { cellAt, useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { assertCellTakesWorks } from '../composition/scapeTiles.js';
 
 const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
 // Icons of the Inscape menu's commands in the Actions popup.
@@ -40,18 +40,21 @@ const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
 const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
-// A work in a cell can be a button of its own; clicking it with the text tool means its cell.
-const TEXT_CONTROLS = `${EDITING},button:not([data-space-selectable]),a,summary,[role=separator]`;
-const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
+// A new text or shape can start on a work, but not on its handles or a window over the canvas.
+const CREATION_CONTROLS = `${OVERLAYS},[role=separator],[role=dialog],[role=menu],[data-immersive]`;
 
-// Adapts Studio commands to the toolbar. It does not own module content,
-// camera state, tool windows, or a second command/persistence implementation.
-const creationControls = tool => `${OVERLAYS},${tool === 'text' ? TEXT_CONTROLS : CREATION_CONTROLS}`;
-
-// Whether the text tool can do something at this point; a cell with a scape takes no text.
-function takesText(hit, cells) {
-  const id = cellAt(hit, cells);
-  return !id || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
+// Where a drawing can start: the empty canvas, or any work or cell on it.
+function startsOnCanvas(target, host, content) {
+  if (target.closest(CREATION_CONTROLS)) return false;
+  if (isSpaceBackground(target, host)) return true;
+  const id = target.closest('[data-space-view-id]')?.dataset.spaceViewId;
+  return artworkRecords(content).some(item => item.id === id);
+}
+// A text that can be typed in now takes a click of the text tool itself.
+function opensText(target, cells) {
+  if (!target.closest('.text-window [contenteditable=true], .text-window textarea')) return false;
+  const cellId = cellAt(target, cells);
+  return !cellId || cellId === cells.editingCellId;
 }
 // The text tool on a cell: an existing text opens under the pointer, any other
 // place in the cell gets a new text, ready to type in.
@@ -61,6 +64,8 @@ function writeInCell(cells, cellId, hit, point) {
   else cells.addText(cellId);
 }
 
+// Adapts Studio commands to the toolbar. It does not own module content,
+// camera state, tool windows, or a second command/persistence implementation.
 export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onOpenLibrary, libraryOpen, commandSource,
   hidden, onRevealCreationTools, exiting = false, historyBlocked, onNotice, onOpenSharedTool, searchRequest, searchEnabled = true }) {
   const { bounds: areaBounds } = useCanvasArea();
@@ -113,13 +118,12 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       const current = latest.current, tool = current.view.interactionTool;
       if (tool === 'cell' || gesture.current || !isCreationTool(tool) || current.hidden || current.camera.locked || space.current
         || host.hasAttribute('data-space-pan-ready') || event.button !== 0 || event.isPrimary === false
-        || event.ctrlKey || event.metaKey || (event.altKey && tool !== 'cell') || event.target.closest(creationControls(tool))) return;
+        || event.ctrlKey || event.metaKey || event.altKey || !startsOnCanvas(event.target, host, current.view.content)) return;
+      if (tool === 'text' && opensText(event.target, current.cells)) { current.view.setInteractionTool('select'); return; }
       const point = { x: event.clientX, y: event.clientY };
-      if (tool === 'text' && !takesText(event.target, current.cells)) return;
-      const background = (!current.cells?.editingCellId && isSpaceBackground(event.target, host)) || isEditorCellSurface(event.target, current.cells);
-      if (!background && !(tool === 'text' && cellAt(event.target, current.cells))) return;
       event.preventDefault(); event.stopPropagation();
-      gesture.current = { tool, start: point, pointerId: event.pointerId, host, camera: current.camera.getCamera(), cellId: current.cells?.editingCellId };
+      gesture.current = { tool, start: point, on: event.target, pointerId: event.pointerId, host,
+        camera: current.camera.getCamera(), cellId: current.cells?.editingCellId };
       suppressedPointer.current = event.pointerId;
       host.setPointerCapture(event.pointerId);
       host.focus({ preventScroll: true });
@@ -129,7 +133,8 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       if (!active || active.pointerId !== event.pointerId) return;
       if (!(event.buttons & 1) || !sameCreationCamera(active.camera, latest.current.camera.getCamera())) { cancel(); return; }
       event.preventDefault(); event.stopPropagation();
-      if (isShapeCommand(active.tool)) setGhost({ left: Math.min(active.start.x, event.clientX), top: Math.min(active.start.y, event.clientY),
+      if (active.tool === 'text' && cellAt(active.on, latest.current.cells)) return;
+      setGhost({ left: Math.min(active.start.x, event.clientX), top: Math.min(active.start.y, event.clientY),
         width: Math.abs(event.clientX - active.start.x), height: Math.abs(event.clientY - active.start.y) });
     };
     const finish = event => {
@@ -138,17 +143,22 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       event.preventDefault(); event.stopPropagation(); cancel();
       const current = latest.current;
       if (current.hidden || current.camera.locked || active.tool !== current.view.interactionTool || active.cellId !== current.cells?.editingCellId || !sameCreationCamera(active.camera, current.camera.getCamera())) return;
-      const point = { x: event.clientX, y: event.clientY }, hit = document.elementFromPoint(point.x, point.y);
-      const placed = spaceCreationPlacement(active.start, point, active.camera, isShapeCommand(active.tool), current.areaBounds);
-      if (!placed || !host.contains(hit) || hit?.closest(creationControls(active.tool))) return;
-      if (active.tool === 'text' && !takesText(hit, current.cells)) return;
-      const cellId = active.tool === 'text' && cellAt(hit, current.cells);
-      if (cellId && cellId !== active.cellId) {
-        writeInCell(current.cells, cellId, hit, point);
-        current.view.setInteractionTool('select');
-        return;
+      const point = { x: event.clientX, y: event.clientY }, { cells } = current;
+      // Where the drawing starts says what it belongs to: that cell, or the page itself.
+      const cellId = cellAt(active.on, cells);
+      if (cellId) {
+        try { assertCellTakesWorks(cells.store.getComposition(), cellId); }
+        catch (error) { current.onNotice(error.message); return; }
       }
-      if (active.tool === 'text' && !isSpaceBackground(hit, host) && !isEditorCellSurface(hit, current.cells)) return;
+      if (cellId && cellId !== active.cellId) {
+        if (active.tool === 'text') {
+          writeInCell(cells, cellId, active.on, active.start);
+          current.view.setInteractionTool('select');
+          return;
+        }
+        cells.enterCell(cellId);
+      } else if (!cellId && active.cellId) cells.leaveCell(false);
+      const placed = spaceCreationPlacement(active.start, point, active.camera, isShapeCommand(active.tool), current.areaBounds);
       current.onCommand(active.tool, { ...placed, canvas: current.view.getPresentation() });
       current.view.setInteractionTool('select');
     };
@@ -224,7 +234,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       shapeCommands={shapeCommands} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
       onOpenLibrary={trigger => { chooseTool('select'); onOpenLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
     {!hidden && creating && <p className="space-creation-hint" role="status" data-studio-overlay>
-      {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? cells?.cells.length ? 'Click a cell or the page to type.' : 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
+      {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? cells?.cells.length ? 'Click a cell or the page to type.' : 'Click to type, or drag a box for your text.' : `Click or drag to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
     </p>}
     {!hidden && ghost && <div className="space-creation-ghost" style={ghost} aria-hidden="true" />}
   </>;

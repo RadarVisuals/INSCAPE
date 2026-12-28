@@ -2,7 +2,7 @@ import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 
 const NEW_TEXT = 'Add Text';
 
-const holdsNothing = article => !article.title.trim()
+export const holdsNothing = article => !article.title.trim()
   && (article.content.content || []).every(block => block.type === 'paragraph' && !block.content?.length);
 
 const looksNew = (article, created) => article.font === created.font
