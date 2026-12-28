@@ -156,6 +156,21 @@ export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
     }
     coast.timers.push(setTimeout(finish, duration));
   };
+  // The slides linked to a cell, wherever they are on the page.
+  const nodesOf = key => [...canvas.current.querySelectorAll('[data-swipe-key]')].filter(node => node.dataset.swipeKey === key);
+  // Glides to the next slide, for a visitor who presses instead of swipes.
+  const turn = cell => {
+    const key = slideKey(cell), prior = gesture.current, same = prior?.key === key;
+    const landing = same && (prior.coast?.to ?? Math.round(prior.position));
+    stopCoast(prior);
+    if (prior && !same) commit(prior.key, wrapSlide(Math.round(prior.position), prior.count));
+    const active = same ? landing : slideIndex(cell, positions), position = same ? prior.position : active;
+    clear();
+    const g = { key, count: slideCount(cell), pointer: null, dragging: true, nodes: nodesOf(key) };
+    gesture.current = g;
+    paint(g, position);
+    settle(g, active + 1);
+  };
   const events = cell => ({
     onPointerDown(event) {
       suppressClick.current = false;
@@ -173,7 +188,7 @@ export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
       const box = event.currentTarget.getBoundingClientRect();
       const g = { key, count: slideCount(cell), pointer: event.pointerId, active, position, origin: position, x: event.clientX, y: event.clientY,
         axis: xAxis ? 'clientX' : 'clientY', sign: xAxis || yAxis, extent: xAxis ? box.width : box.height, lastDelta: 0, time: event.timeStamp, speed: 0,
-        dragging: prior?.key === key && prior.pointer === null, nodes: [...canvas.current.querySelectorAll('[data-swipe-key]')].filter(node => node.dataset.swipeKey === key) };
+        dragging: prior?.key === key && prior.pointer === null, nodes: nodesOf(key) };
       gesture.current = g;
       if (g.dragging) { paint(g, position); event.currentTarget.setPointerCapture(event.pointerId); }
     },
@@ -234,9 +249,13 @@ export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
     onKeyDown(event) {
       const [x, y] = swipeOffset(cell);
       const delta = { ArrowLeft: -x, ArrowRight: x, ArrowUp: -y, ArrowDown: y }[event.key];
-      if (event.target !== event.currentTarget || !delta) return;
-      event.preventDefault(); step(cell, delta);
+      // The work in it is a button of its own, and leaves with its slide.
+      const onWork = event.target.matches('.composition-artwork') && !event.target.closest('[data-live]');
+      if (event.target !== event.currentTarget && !onWork || !delta) return;
+      event.preventDefault();
+      event.currentTarget.focus({ preventScroll: true });
+      step(cell, delta);
     },
   });
-  return { positions, range: range?.owner === owner ? range : null, warm, events };
+  return { positions, range: range?.owner === owner ? range : null, warm, turn, events };
 }
