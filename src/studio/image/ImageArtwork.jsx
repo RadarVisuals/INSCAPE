@@ -6,7 +6,7 @@ import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
 import { isLivePictureUrl } from '../../publication/domain/livePicture.js';
 import { assetPictureUrl, livePictures, useLivePicture } from '../../artwork/livePictures.js';
-import { useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
+import { isPictureSource, useArtworkMediaType } from '../../artwork/useSvgArtwork.js';
 import ProjectedSvgArtwork from '../../artwork/ProjectedSvgArtwork.jsx';
 
 // Sources decoded once in this page, with their real pixel size. A copy of an
@@ -19,6 +19,19 @@ function rememberDecoded(src, size) {
   decodedSources.delete(src);
   decodedSources.set(src, size);
   if (decodedSources.size > DECODED_LIMIT) decodedSources.delete(decodedSources.keys().next().value);
+}
+
+// Loads a picture ahead, so that its artwork paints at once when it is opened.
+// A living SVG runs its own document and is left alone.
+export async function prepareArtworkPicture(asset) {
+  const address = assetPictureUrl(asset);
+  const src = isLivePictureUrl(address) ? livePictures.snapshot(address).src : address;
+  if (!src || decodedSources.has(src) || !await isPictureSource(src)) return;
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = src;
+  await image.decode();
+  rememberDecoded(src, { width: image.naturalWidth, height: image.naturalHeight });
 }
 
 // Stops loading a picture that is no longer needed. Without a source its
