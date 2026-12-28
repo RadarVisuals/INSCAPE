@@ -47,13 +47,6 @@ function closeHairlines({ windows: authored, scale = 1, ...canvas }, ids) {
   return { closed, seams };
 }
 
-// How many drawn pixels works that touch overlap while their drawing shows at
-// `ratio` of its size, so that at least one screen pixel is left of it. It doubles
-// instead of following every frame: each new value paints the works again.
-export function seamOverlap(ratio) {
-  return ratio < 1 ? 2 ** Math.ceil(-Math.log2(ratio)) : 1;
-}
-
 // Zero-gap cells and their contents share one set of physical paint edges.
 // Include the canvas origin: a vertically centred canvas can start on half a pixel.
 // Positive authored gaps retain their fractional coverage. Works outside the

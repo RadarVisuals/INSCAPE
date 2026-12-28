@@ -8,6 +8,7 @@ import '../studio/editor/navigator.css';
 import '../studio/text/text.css';
 import { fitCanvasRegion } from './fitCanvasRegion.js';
 import { projectCroppedMediaRectangle } from '../artwork/focus/focusCrop.js';
+import useWholeArrival from './useWholeArrival.js';
 import { spacePaintGeometry } from '../canvas/spacePaintGeometry.js';
 
 const NativeComposition = lazy(() => import('./NativeComposition.jsx'));
@@ -87,6 +88,7 @@ export default function CompositionOverviewPreview({ model, name, region = model
     const dx = origin.left + x - bounds.left, dy = origin.top + y - bounds.top;
     if (Math.abs(dx) > 1e-7 || Math.abs(dy) > 1e-7) node.style.transform = `matrix(1,0,0,1,${dx},${dy})`;
   }, [native, sidePreview, left, top, density, size.width, size.height]);
+  useWholeArrival(canvas, Boolean(native) && scale > 0);
   const interactive = native && presenting && !thumbnail && !sidePreview;
   return <div className="composition-overview-preview" ref={host} role={interactive ? 'group' : 'img'} aria-label={`${presenting ? 'Canvas' : 'Preview'} of ${name}`} data-presenting={presenting || undefined}>
     <div ref={canvas} className="composition-overview-canvas" data-world-width={area.width} data-native-interactive={interactive || undefined}

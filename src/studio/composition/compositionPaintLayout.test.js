@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compositionPaintLayout, projectCompositionLayout, seamOverlap, solidShape } from './compositionPaintLayout.js';
+import { compositionPaintLayout, projectCompositionLayout, solidShape } from './compositionPaintLayout.js';
 import { compositionResponsiveLayout, createCompositionEditorDocument, withCompositionModuleWindow } from './compositionEditorDocument.js';
 import { createArticle } from '../text/domain/article.js';
 
@@ -47,14 +47,6 @@ test('images a hairline apart share one edge in both directions, and a real gap 
     assert.ok(Math.abs(a.top + a.height - below.top) < 1e-9);
     assert.deepEqual(seams, { 'image:a': { width: true, height: true } });
   }
-});
-
-test('touching works keep at least one screen pixel of overlap when their drawing is shown smaller', () => {
-  for (const ratio of [1, .97, .5, .19, .08, .03]) {
-    const shown = seamOverlap(ratio) * ratio;
-    assert.ok(shown >= 1 && shown < 2, `${ratio} leaves ${shown}`);
-  }
-  assert.equal(seamOverlap(1.6), 1);
 });
 
 test('a solid shape that touches an image shares its edge and overlaps it', () => {

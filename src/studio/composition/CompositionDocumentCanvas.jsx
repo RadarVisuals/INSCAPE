@@ -198,10 +198,7 @@ export default function CompositionDocumentCanvas({
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
           transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})`, '--device-pixel': '1px' }),
-        ...(seam && {
-          '--seam-width': seam.width ? screenPixel / rect.width : 0,
-          '--seam-height': seam.height ? screenPixel / rect.height : 0,
-        }),
+        ...(seam && { '--seam-scale': `${seam.width ? 1 + screenPixel / rect.width : 1} ${seam.height ? 1 + screenPixel / rect.height : 1}` }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={onPixels ? paintScale * density : paintScale}

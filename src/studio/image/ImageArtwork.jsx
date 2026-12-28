@@ -140,7 +140,7 @@ function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible
   return <><svg className="image-module__artwork" data-media-state={status} data-media-share={share}
     data-media-arrived={waited && !preview && status === 'ready' || undefined}
     viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
-    <image href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
+    <image decoding="sync" href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
       preserveAspectRatio="none" transform={`translate(${fitted.left + fitted.width / 2} ${fitted.top + fitted.height / 2}) scale(${mirrorX ? -1 : 1} ${mirrorY ? -1 : 1}) rotate(${quarterTurns * 90}) translate(${-image.left - image.width / 2} ${-image.top - image.height / 2})`} />
   </svg>
     {status !== 'ready' && loadState.show && (!preview || status === 'failed')

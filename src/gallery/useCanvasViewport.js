@@ -8,7 +8,6 @@ import { spacePanCoast } from '../canvas/spaceInertia.js';
 import { createPanGlide, createZoomGlide } from '../canvas/zoomGlide.js';
 import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation, closestScale } from './viewerCamera.js';
 import { regionCamera } from './cameraNotes.js';
-import { seamOverlap } from '../studio/composition/compositionPaintLayout.js';
 
 const galleryHome = Symbol('gallery home');
 // Only an upright phone fills the frame with a scape; everywhere else the
@@ -35,11 +34,6 @@ function motionTransform(rendered, live, canvas, base) {
   return `matrix(${ratio * a},0,0,${ratio * a},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
 }
 
-function overlapSeams(canvas, ratio) {
-  const overlap = String(seamOverlap(ratio));
-  if (canvas.style.getPropertyValue('--seam-overlap') !== overlap) canvas.style.setProperty('--seam-overlap', overlap);
-}
-
 // A scape rests on whole screen pixels. A camera that aims there from the start
 // lands without a last jump.
 function onScreenPixels({ scale, offset }, area, host) {
@@ -54,6 +48,11 @@ function onScreenPixels({ scale, offset }, area, host) {
 // On the way out the final drawing takes over just before the end, while the
 // camera still moves and the switch does not show.
 const LANDING = 1.02;
+
+// A browser draws a layer anew by itself once it is shown at less than a quarter
+// of its size: halfway a pixel, so touching works part, and work by work, so
+// some are missing for a moment. The scape is drawn again before that.
+const SMALLEST = .3;
 
 // Drawn ahead of a camera that zooms in, so it redraws once per doubling.
 const ZOOM_HEADROOM = 2;
@@ -121,7 +120,6 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const draw = useCallback((next, atRest) => {
     const node = layer();
     if (node && resting.current !== null) node.style.transform = resting.current;
-    if (node) overlapSeams(node, 1);
     resting.current = null;
     rendered.current = next;
     const update = () => setDrawn(drawn => ({ camera: atRest ? next : drawn.camera, drawing: next }));
@@ -156,12 +154,12 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (!rest && drawn !== target) {
       if (next.scale > drawn.scale * 1.001) draw(drawingAhead(next, size.current, target, closest()), false);
       else if (target && target.scale < drawn.scale && next.scale <= target.scale * LANDING) draw(target, false);
+      else if (next.scale < drawn.scale * SMALLEST) draw(next, false);
     }
     const node = layer();
     if (node) {
       if (resting.current === null) resting.current = node.style.transform;
       node.style.transform = motionTransform(rendered.current, next, node, resting.current);
-      overlapSeams(node, next.scale / rendered.current.scale);
     }
     clearTimeout(settleTimer.current);
     if (rest) settle();

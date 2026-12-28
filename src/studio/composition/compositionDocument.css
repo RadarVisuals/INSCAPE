@@ -12,13 +12,8 @@
 .composition-document-layer .composition-image { min-height: 0; }
 /* A preview is scaled as one picture while it moves, where an edge can fall
    between two screen pixels. Works that touch overlap by a pixel there, so no
-   line of the canvas shows between them. At rest too: ending it would jump.
-   A drawing shown much smaller than it is drawn asks for a larger overlap
-   (seamOverlap), or less than a screen pixel would be left of it. */
-.composition-document-layer[data-seam] > :is(.composition-image, .shape-paint) {
-  scale: calc(1 + var(--seam-overlap, 1) * var(--seam-width)) calc(1 + var(--seam-overlap, 1) * var(--seam-height));
-  transform-origin: 0 0;
-}
+   line of the canvas shows between them. At rest too: ending it would jump. */
+.composition-document-layer[data-seam] > :is(.composition-image, .shape-paint) { scale: var(--seam-scale); transform-origin: 0 0; }
 .composition-text-preview { height: 100%; min-height: 0; }
 .composition-text-excerpt { max-height: 100%; overflow: hidden; }
 .composition-text-excerpt > div { display: flow-root; }

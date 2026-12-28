@@ -21,14 +21,14 @@ function playGrain([upon, around], { from, to }, homeward) {
 
 function play(node, canvas, { from, to, rest, base }, grainMoves, finish) {
   const options = { duration: JOURNEY_MS, fill: 'both' }, linear = { ...options, easing: 'linear' };
-  const { frames, paints, corners, seams } = journeyFrames({ from, to, rest, base });
+  const { frames, paints, corners } = journeyFrames({ from, to, rest, base });
   // Safari can paint a frame before or after a compositor animation without
   // applying it. Underneath, the flight therefore always shows the pose of the
   // current end: the tile when it starts, the destination once it lands.
   const pose = index => { node.style.transform = frames.at(index).transform; canvas.style.transform = paints.at(index).transform; };
   node.style.transformOrigin = canvas.style.transformOrigin = '0 0';
   pose(0);
-  const animations = [node.animate(frames, linear), canvas.animate(paints, linear), canvas.animate(seams, linear)];
+  const animations = [node.animate(frames, linear), canvas.animate(paints, linear)];
   if (from.radius || to.radius) animations.push(node.animate(corners, linear));
   const ground = from.ground && to.ground && from.ground !== to.ground && canvas.querySelector(CANVAS_GROUND);
   if (ground) animations.push(ground.animate([{ backgroundColor: from.ground, easing: 'cubic-bezier(.4,0,.2,1)' }, { backgroundColor: to.ground }], options));
