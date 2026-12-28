@@ -10,6 +10,7 @@ import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import { canHaveDoor, cardLayoutOf, doorWork, folderIds, folderIn, pageDoors } from '../../profile/doors.js';
+import { isProfilePage } from './profilePage.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
@@ -127,6 +128,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   // Whether the open scape is a folder of the Profile page itself.
   const inFolder = Boolean(store?.readComposition) && store.getCompositionId() !== LANDING_ID
     && folderIds(store.readComposition(LANDING_ID)?.draft).includes(store.getCompositionId());
+  // Visitors see the Profile page and its folders on Inscape's own background.
+  const onProfile = inFolder || isProfilePage(store?.getCompositionId?.());
   // The strip picked in each strips cell, so its details cell follows it here too.
   const [stripPicks, setStripPicks] = useState({});
   // The image being framed; its own window does the framing.
@@ -195,8 +198,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings,
-    store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
-  [store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
+    store, published, scapeSnapshot, doors, folderAt, inFolder, onProfile, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
+  [store, published, scapeSnapshot, doors, folderAt, inFolder, onProfile, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

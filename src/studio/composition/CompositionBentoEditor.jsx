@@ -17,7 +17,7 @@ import { useSpaceView, useSpaceToolSource } from '../editor/SpaceViewContext.js'
 import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useSideDock } from '../editor/SpaceSideDock.jsx';
 import { useCanvasArea } from '../editor/CanvasAreaContext.jsx';
-import { addImageModule } from '../image/imageModuleSession.js';
+import { fillCellWithWork } from '../image/imageModuleSession.js';
 import { resolveImageLibraryArtwork } from '../image/imageLibraryArtwork.js';
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme, useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
@@ -553,10 +553,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
         async placeAsset(input, dimensions) {
           const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
           if (!open()) return false;
-          const r = compositionModuleWindow(store.getComposition(), cellId);
-          if (!r) return false;
-          addImageModule(store, view.profileAddress, { cellId, artwork,
-            position: { left: r.left, top: r.top }, size: { width: Math.round(r.width), height: Math.round(r.height) } });
+          fillCellWithWork(store, view.profileAddress, cellId, artwork);
           // A maker who went on to something else keeps that selected.
           if (choices.getSnapshot() !== request) return true;
           choices.end(request);
@@ -715,10 +712,10 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   const colors = { ...composition, ...context.paintedAppearance };
   const profilePage = isProfilePage(store.getCompositionId());
   const cardScale = useProfilePageScale(profilePage || context.doors ? composition : null);
-  const bentoGround = !profilePage && canvasColor(colors) || themeCanvasColor(mode);
+  const bentoGround = !context.onProfile && canvasColor(colors) || themeCanvasColor(mode);
   const surroundInk = pageInk(themeCanvasColor(mode));
   return <>
-    {!profilePage && <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
+    {!context.onProfile && <PageTexture texture={context.paintedAppearance?.texture !== undefined ? context.paintedAppearance.texture : composition.texture}
       className="page-texture-editor" />}
     <div className="composition-cell-grain-layer" style={{ clipPath: `inset(${view.navigationTop}px 0 0 0)` }}>
       <PageDoors.Provider value={context.doors}><CompositionPresentation snapshot={scapeSnapshot}><div ref={cardLayer} className="composition-camera-follow">

@@ -1,5 +1,5 @@
 import { createElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Hand, Image, MousePointer2, Search, Square, Type, Zap } from 'lucide-react';
+import { Check, ChevronDown, Hand, Image, MousePointer2, Search, Square, Type } from 'lucide-react';
 import { searchActions } from './editorActions.js';
 import './workflowTactile.css';
 import './workflowFlat.css';
@@ -19,7 +19,7 @@ function CommandIcon({ icon }) {
 // This view owns only its popup and keyboard focus. Space supplies current
 // tool/selection state and commands; module actions retain their existing owners.
 export default function SpaceToolbar({
-  activeTool = 'select', onToolChange, onOpenCommandSearch, onOpenLibrary, libraryOpen = false,
+  activeTool = 'select', onToolChange, onOpenCommandSearch, onToggleLibrary, libraryOpen = false,
   getActions, addCommands = EMPTY_COMMANDS, shapeCommands = EMPTY_COMMANDS, shapePreference,
   hidden = false, searchRequest = null, searchScopeRef, searchEnabled = true,
 }) {
@@ -213,9 +213,9 @@ export default function SpaceToolbar({
         {menuButton('shapes', ChevronDown, 'Shapes')}
       </div>
       {toolButton('Text tool', Type, () => onToolChange?.('text'), { 'aria-keyshortcuts': 'T', 'aria-pressed': activeTool === 'text', disabled: textTool?.disabled })}
-      {toolButton('Artwork library', Image, onOpenLibrary, { 'aria-expanded': libraryOpen })}
+      {toolButton('Artwork library', Image, onToggleLibrary, { 'aria-expanded': libraryOpen })}
       <span className="space-toolbar__divider" aria-hidden="true" />
-      {menuButton('commands', Zap, 'Actions', { 'aria-keyshortcuts': 'Control+k Meta+k', disabled: !searchEnabled })}
+      {menuButton('commands', Search, 'Search commands', { 'aria-keyshortcuts': 'Control+k Meta+k', disabled: !searchEnabled })}
     </div>
   </div>;
 }

@@ -11,7 +11,6 @@ import EditorHeaderActions from './EditorHeaderActions.jsx';
 import { LANDING_ID, MAX_COMPOSITIONS } from '../saving/domain/compositionCollection.js';
 import { folderIds } from '../../profile/doors.js';
 import { EditorCellEditingNotice, useEditorCells } from '../composition/EditorCellsContext.jsx';
-import { toolIsVisible } from './spaceToolDockState.js';
 import { useSpaceCamera } from './SpaceCamera.jsx';
 import { useCanvasArea } from './CanvasAreaContext.jsx';
 import { useSpaceView } from './SpaceViewContext.js';
@@ -29,7 +28,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
   const appShowsAccount = useUpAppBrowser();
   const camera = useSpaceCamera(), canvas = useCanvasArea();
   const docks = editorPreferences.tools;
-  const layout = useSyncExternalStore(docks.subscribe, docks.getSnapshot);
+  const inspectorShown = useSyncExternalStore(docks.subscribe, () => docks.shown('Inspector'));
   const navigatorPreference = editorPreferences.section('navigator');
   const navigatorOpen = useSyncExternalStore(navigatorPreference.subscribe, navigatorPreference.getSnapshot) === true;
   const bar = useRef(null), trigger = useRef(null), input = useRef(null);
@@ -102,7 +101,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...(profilePage && onUnpublishPage ? [command('unpublish', 'Unpublish Profile page…', onUnpublishPage, { disabled: blocked })] : []),
       command('settings', profilePage ? 'Profile page settings' : inFolder ? 'Folder settings' : 'Scape settings', () => {
         cells?.openSettings();
-        docks.change({ type: 'open', tab: 'Inspector' });
+        docks.change({ type: 'open', tab: 'Inspector', focus: true });
       }, { disabled: blocked }),
       command('preview', 'Preview', () => onPreview(trigger.current), { disabled: blocked }),
     ],
@@ -120,8 +119,8 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
       ...(navigation.openGroups ? [command('groups', 'Groups', navigation.openGroups, { disabled: camera.locked })] : []),
       check('drawing', 'Drawing toolbar', creationBarVisible, () => onCreationBarChange(!creationBarVisible)),
       check('Layers', 'Layers', artworkLayersOpen, onToggleLayers),
-      check('Inspector', 'Inspector', toolIsVisible(layout, 'Inspector'),
-        () => docks.change({ type: toolIsVisible(layout, 'Inspector') ? 'close' : 'open', tab: 'Inspector' })),
+      check('Inspector', 'Inspector', inspectorShown,
+        () => docks.change(inspectorShown ? { type: 'close', tab: 'Inspector' } : { type: 'open', tab: 'Inspector', focus: true })),
       check('navigator', 'Navigator', navigatorOpen, () => navigatorPreference.update(!navigatorOpen)),
     ],
   };
@@ -129,7 +128,7 @@ export default function OwnerEditorMenuBar({ busy, hidden, preserveHeaderSpace, 
     onDisconnect: appShowsAccount ? undefined : onDisconnect,
     onSearch: !camera.locked && onSearchCommands,
     editorActions: onManageCompositions ? [command('manage', 'All scapes', onManageCompositions, { disabled: blocked })] : [] };
-  // The Actions popup searches this same menu, and the buttons beside it.
+  // The command search looks through this same menu, and the buttons beside it.
   useLayoutEffect(() => {
     commandSource.current = () => [
       ...workspaceMenuCommands(workspaceMenu(menu)),
