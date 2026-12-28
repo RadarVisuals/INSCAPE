@@ -4,6 +4,8 @@ import { slideCount, slideIndex, slideKey, swipeOffset } from './cellSlides.js';
 
 const FIRST_SLIDES = Object.freeze({});
 export const wrapSlide = (index, count) => ((index % count) + count) % count;
+// What takes a press for itself, so that no swipe starts there.
+const OWN_PRESS = 'a,button:not(.composition-slide-dots),input,select,textarea,[contenteditable="true"]';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 // The fractional track is continuous. Split a layer's translation only where
@@ -174,8 +176,11 @@ export function useCellSwipe(owner, canvas, start = FIRST_SLIDES) {
   const events = cell => ({
     onPointerDown(event) {
       suppressClick.current = false;
-      if (!event.isPrimary || event.button !== 0 || event.target.closest('a,button,input,select,textarea,[contenteditable="true"]')) return;
+      if (!event.isPrimary || event.button !== 0 || event.target.closest(OWN_PRESS)) return;
       const key = slideKey(cell), prior = gesture.current;
+      // A swipe may start on the dots. While the tile still glides, a press
+      // there asks for the slide after it, and must not halt the glide.
+      if (prior?.coast && event.target.closest('.composition-slide-dots')) return;
       // Content with a swipe of its own, the profile card, takes this press. A
       // cell linked to it that is still gliding glides on.
       if (prior?.coast && event.target.closest('[data-own-swipe]')) return;
