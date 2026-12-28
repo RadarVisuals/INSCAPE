@@ -304,7 +304,7 @@ export function SpaceSession({
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
-  const rememberNewText = useEmptyTextCleanup({
+  const emptyText = useEmptyTextCleanup({
     store: sharedStore,
     profileAddress,
     targetId: activeModuleId,
@@ -318,7 +318,7 @@ export function SpaceSession({
     workspaceRef,
     setNotice,
     activateArtwork,
-    onTextAdded: rememberNewText,
+    onTextAdded: emptyText.remember,
     setTextToolsOpen,
     openLibrary,
     openPreview,
@@ -516,6 +516,7 @@ export function SpaceSession({
                     colourPreference={editorPreferences.section('colourPickers')}
                     hidden={Boolean(preview) || panelOccupied}
 
+                    onPlacingWork={emptyText.leave}
                     onWorkPlaced={activateArtwork}
                     navigationRef={spaceNavigationRef}
                     hostRef={workspaceRef}

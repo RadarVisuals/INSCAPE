@@ -14,7 +14,7 @@ import useClickedWork, { useFreeCanvas } from '../image/useClickedWork.js';
 // right. Tools stay mounted while closed, so they keep their state.
 export default function SpaceToolDocks({
   controller, hidden, navigationRef, historyBlocked, hostRef, colourPreference,
-  libraryProps, libraryOnly = false, returnFocusRefs, onWorkPlaced,
+  libraryProps, libraryOnly = false, returnFocusRefs, onPlacingWork, onWorkPlaced,
 }) {
   const prefix = useId();
   const layout = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -22,7 +22,7 @@ export default function SpaceToolDocks({
   const tabs = useRef(new Map());
   const dispatch = controller.change;
   const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
-  const clickedWork = useClickedWork({ hostRef, onPlaced: onWorkPlaced });
+  const clickedWork = useClickedWork({ hostRef, onPlacing: onPlacingWork, onPlaced: onWorkPlaced });
   const freeCanvas = useFreeCanvas();
   const allowed = tab => !libraryOnly || tab === 'Library';
   const isVisible = tab => !hidden && allowed(tab) && toolIsVisible(layout, tab);

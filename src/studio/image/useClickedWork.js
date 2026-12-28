@@ -40,13 +40,13 @@ function placedFrames({ imageModules = [] }, canvas) {
 
 // Takes a work that is clicked in the Library while no cell or image asked for
 // one. On a free canvas it lands in the middle; cells have a place of their own.
-export default function useClickedWork({ hostRef, onPlaced }) {
+export default function useClickedWork({ hostRef, onPlacing, onPlaced }) {
   const view = useSpaceView();
   const camera = useSpaceCamera();
   const { area, bounds } = useCanvasArea();
   const free = useFreeCanvas();
   const latest = useRef(null);
-  latest.current = { view, camera, area, bounds, free, onPlaced };
+  latest.current = { view, camera, area, bounds, free, onPlacing, onPlaced };
   return useMemo(() => ({
     captureTarget() {
       const { store } = latest.current.view;
@@ -54,6 +54,9 @@ export default function useClickedWork({ hostRef, onPlaced }) {
       return {
         async placeAsset(input, dimensions) {
           if (!latest.current.free) throw new Error(CELLS_CHOOSE);
+          // An empty text goes first, as a step of its own, and the canvas is drawn without it.
+          latest.current.onPlacing();
+          await new Promise(resolve => setTimeout(resolve));
           const artwork = await resolveImageLibraryArtwork(input, dimensions);
           const { view, camera, area, bounds, free, onPlaced } = latest.current;
           const host = hostRef.current;

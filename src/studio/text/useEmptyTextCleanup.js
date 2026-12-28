@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { newText, removeEmptyText } from './emptyText.js';
 
 // A new text that is left empty goes once the maker selects something else.
-// Returns the function that tells which text was just added.
+// Returns remember, which tells which text was just added, and leave, for a step
+// that is about to select something else.
 export default function useEmptyTextCleanup({ store, profileAddress, targetId, canvas, onError }) {
   const created = useRef(null);
   // The selection of the new text arrives a render after the text itself.
@@ -11,11 +12,10 @@ export default function useEmptyTextCleanup({ store, profileAddress, targetId, c
   const latest = useRef(null);
   latest.current = { store, profileAddress, targetId, canvas, onError };
 
-  const cleanUp = useCallback(() => {
-    const { store, profileAddress, targetId, canvas, onError } = latest.current;
+  const leave = useCallback(() => {
+    const { store, profileAddress, canvas, onError } = latest.current;
     const text = created.current;
-    // A press may start a drag, which must not find the canvas changed.
-    if (!text || !seen.current || pressed.current || targetId === text.id) return;
+    if (!text) return;
     created.current = null;
     try {
       removeEmptyText(store, profileAddress, text, canvas);
@@ -23,6 +23,11 @@ export default function useEmptyTextCleanup({ store, profileAddress, targetId, c
       onError(error.message);
     }
   }, []);
+  const cleanUp = useCallback(() => {
+    // A press may start a drag, which must not find the canvas changed.
+    if (!seen.current || pressed.current || latest.current.targetId === created.current?.id) return;
+    leave();
+  }, [leave]);
 
   useEffect(() => {
     const press = () => { pressed.current = true; };
@@ -47,8 +52,9 @@ export default function useEmptyTextCleanup({ store, profileAddress, targetId, c
     cleanUp();
   }, [targetId, cleanUp]);
 
-  return useCallback(id => {
+  const remember = useCallback(id => {
     seen.current = false;
     created.current = newText(latest.current.store, id);
   }, []);
+  return { remember, leave };
 }
