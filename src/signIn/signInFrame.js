@@ -64,7 +64,7 @@ export const signInFrame = (screen, dialog) => `
     height: 2400px;
     background:
       url('/assets/brand/sign-in-drawing.svg') 100% 0 / 120px 1083px no-repeat,
-      linear-gradient(rgb(0 0 0 / .03), rgb(0 0 0 / .04) 67px, rgb(0 0 0 / .16) 198px, rgb(0 0 0 / .31) 310px) 0 773px / 3079px 100% no-repeat;
+      linear-gradient(transparent, rgb(0 0 0 / .04) 67px, rgb(0 0 0 / .16) 198px, rgb(0 0 0 / .31) 310px) 0 773px / 3079px 100% no-repeat;
   }
 `;
 
