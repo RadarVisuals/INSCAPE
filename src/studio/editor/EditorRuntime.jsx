@@ -29,6 +29,7 @@ import { ContextToolbarProvider } from './ContextToolbar.jsx';
 import { SharedTextToolsProvider } from '../text/SharedTextTools.jsx';
 import SpaceAlignmentGrid from './SpaceAlignmentGrid.jsx';
 import ImageDropTarget from '../image/ImageDropTarget.jsx';
+import CanvasStart from './CanvasStart.jsx';
 import useDraftUndo from './useDraftUndo.js';
 import EditorPanelLayer from './EditorPanelLayer.jsx';
 import useEditorActivity from './useEditorActivity.js';
@@ -480,6 +481,11 @@ export function SpaceSession({
                     onCreated={activateArtwork}
                     onError={setNotice}
                   />
+                  <CanvasStart
+                    hidden={canvasSuspended || pendingText.length > 0}
+                    onAddWork={openLibrary}
+                    onAddText={placement => runCommand('text', placement)}
+                  />
                   <SharedDisplayToolWindows
                     fallbackFocus={workspaceRef}
 
@@ -501,6 +507,7 @@ export function SpaceSession({
                     colourPreference={editorPreferences.section('colourPickers')}
                     hidden={Boolean(preview) || panelOccupied}
 
+                    onWorkPlaced={activateArtwork}
                     navigationRef={spaceNavigationRef}
                     hostRef={workspaceRef}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}

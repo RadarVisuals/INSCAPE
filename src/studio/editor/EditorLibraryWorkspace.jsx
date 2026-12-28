@@ -375,8 +375,8 @@ export default function EditorLibraryWorkspace({ authoringLocked = false, catego
       onAssetPointerDown={beginAssetDrag} onImageActivate={(_event, asset) => curates
         ? curate([asset.stableAssetId || asset.id], null, asset.selectedMedia.url) : place(asset)}
       workspace={{ ...workspace, pickNumber: several?.numberOf, pick: pickOnClick ? (event, asset) => {
-        // The second click of a double-click would take the work out again.
-        if (suppressSelection.current && event.detail !== 0 || several && event.detail > 1) return;
+        // The second click of a double-click would place the work twice, or take it out again.
+        if (suppressSelection.current && event.detail !== 0 || event.detail > 1) return;
         if (asset.selectedMedia) place(asset); else activate(asset);
       } : null,
         curatedPicker: data.curatedPicker, curationRole: data.curationRole, collectionContext:data.collectionContext, curatedImages: data.curatedImages, selectedImage: imageChoice, selectAsset: (id, event, media = null) => {

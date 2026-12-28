@@ -12,7 +12,16 @@ const SOURCES = [
   { id: 'library', label: 'In your Library' },
 ];
 
-function PickerSources({ source, count, onChange }) {
+const HINTS = {
+  cell: { profile: 'Pick a work. It is placed here and kept in your Library.' },
+  canvas: {
+    profile: 'Click a work to place it, or drag it to its spot. It is also kept in your Library.',
+    library: 'Click a work to place it, or drag it to its spot.',
+  },
+};
+
+function PickerSources({ source, count, onChange, onCanvas }) {
+  const hint = HINTS[onCanvas ? 'canvas' : 'cell'][source];
   return (
     <div className="library-picker-sources">
       <div className="studio-window-segments" role="group" aria-label="Where to pick from">
@@ -22,7 +31,7 @@ function PickerSources({ source, count, onChange }) {
           </button>
         ))}
       </div>
-      {source === 'profile' && <p>Pick a work. It is placed here and kept in your Library.</p>}
+      {hint && <p>{hint}</p>}
     </div>
   );
 }
@@ -42,7 +51,7 @@ function ProfileWorks({ profileAddress, ...props }) {
 // The Library in Studio. While a work is being picked, the maker can also pick
 // from everything on their profile, so a first page needs no Library first.
 // The Library itself stays mounted meanwhile and keeps its place.
-export default function LibraryPicks({ picking, header, data, categoryCommands, open = true, ...props }) {
+export default function LibraryPicks({ picking, onCanvas = false, header, data, categoryCommands, open = true, ...props }) {
   const [chosen, setChosen] = useState(null);
   const held = data.assets.length;
   const source = chosen || lastSource || (data.workspaceReady && !held ? 'profile' : 'library');
@@ -58,7 +67,7 @@ export default function LibraryPicks({ picking, header, data, categoryCommands, 
 
   const fromProfile = picking && source === 'profile';
   const top = picking
-    ? <div>{header}<PickerSources source={source} count={held} onChange={setSource} /></div>
+    ? <div>{header}<PickerSources source={source} count={held} onChange={setSource} onCanvas={onCanvas} /></div>
     : header;
   const phase = visible => (visible ? 'open' : 'closed');
   return (
