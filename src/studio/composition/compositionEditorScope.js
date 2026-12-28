@@ -6,7 +6,7 @@ import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showi
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
 import { fitCompositionCanvas, resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
-import { followText } from '../text/freeTextBox.js';
+import { followText, followWidth } from '../text/freeTextBox.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
@@ -93,12 +93,16 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     if (!options.measureText) return next;
     for (const { id, article } of candidate.texts) {
       const old = before.texts.find(text => text.id === id)?.article;
-      if (!old || same(old, article) || candidate.cells.some(cell => cell.members.includes(id))) continue;
-      const frame = compositionModuleWindow(next, id);
-      const fitted = followText({ before: old, after: article, frame, canvas: next.canvas,
-        measure: options.measureText, fitted: fittedText.get(id) });
+      const inCell = value => value.cells.some(cell => cell.members.includes(id));
+      if (!old || inCell(before) || inCell(candidate)) continue;
+      const frame = compositionModuleWindow(next, id), measure = options.measureText;
+      const fitted = same(old, article)
+        ? followWidth({ article, before: compositionModuleWindow(before, id), frame, canvas: next.canvas, measure })
+        : followText({ before: old, after: article, frame, canvas: next.canvas, measure, fitted: fittedText.get(id) });
       if (fitted === frame) continue;
-      fittedText.set(id, fitted);
+      // Only a box that takes the width of its words gets another width here.
+      if (fitted.width !== frame.width) fittedText.set(id, fitted);
+      else fittedText.delete(id);
       next = withCompositionModuleWindow(next, id, fitted);
     }
     return next;

@@ -306,7 +306,8 @@ export function SpaceWindow({ avoidControls, children, background, compact, chro
   return <EditorDetachedWindow ariaLabel={`${label} — ${title}`} ref={node} viewId={registerView ? viewId : undefined} active={active} spacePan={transformed && !anchored}
     className={`studio__instrument-window ${externalControls ? 'space-window--external-controls' : ''} ${className}`} title={`${label} · ${title}`}
     objectToolbar={objectToolbar} headerRef={setHeader} renderChrome={externalControlsHost ? (bar, handles) => createPortal(<div className={externalControlsClassName}>
-      <div ref={externalControlNode} className={`space-window--external-controls space-window-controls ${className}`} data-window-chrome={chrome}>{bar}{handles}{frameControls}</div>
+      <div ref={externalControlNode} className={`space-window--external-controls space-window-controls ${className}`} data-window-chrome={chrome}
+        style={{ '--space-controls-gap': `${controlsGap}px` }}>{bar}{handles}{frameControls}</div>
     </div>, externalControlsHost) : undefined}
     headerPointerProps={{ 'aria-label': `Move ${label} window`, 'data-space-selectable': registerView && viewId ? true : undefined,
       'data-space-view-id': externalControlsHost ? viewId : undefined,

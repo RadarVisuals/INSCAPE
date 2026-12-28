@@ -664,7 +664,7 @@ test('a clicked free text grows with its words, also after a reload, and Undo ta
   reopened.release();
 });
 
-test('a free text box the maker drew, resized or saved before keeps its size while typing', () => {
+test('a free text box with a size of its own keeps it while typing; with only a width its height follows', () => {
   const { scope } = fixture({ measureText: measureLetters });
   const drawn = addTextModule(scope, profile, { position: { left: 100, top: 100 }, size: { width: 400, height: 300 } }, freeTextStyle);
   assert.deepEqual(typeInto(scope, drawn, 'Hallo'), { left: 100, top: 100, width: 400, height: 300 });
@@ -674,9 +674,17 @@ test('a free text box the maker drew, resized or saved before keeps its size whi
   assert.deepEqual(typeInto(scope, saved, 'Hallo'), before);
   const resized = addTextModule(scope, profile, { position: { left: 600, top: 500 } }, freeTextStyle);
   typeInto(scope, resized, 'Hallo');
-  const wide = { ...compositionModuleWindow(scope.getComposition(), resized), width: 300 };
-  scope.commitCompletedOperation(withCompositionModuleWindow(scope.getDraft(), resized, wide), { expectedGeneration: scope.getGeneration() });
-  assert.deepEqual(typeInto(scope, resized, 'Hallo wereld'), wide);
+  const resize = change => {
+    const frame = { ...compositionModuleWindow(scope.getComposition(), resized), ...change };
+    scope.commitCompletedOperation(withCompositionModuleWindow(scope.getDraft(), resized, frame), { expectedGeneration: scope.getGeneration() });
+    return compositionModuleWindow(scope.getComposition(), resized);
+  };
+  const size = ({ width, height }) => [width, height];
+  assert.deepEqual(size(resize({ width: 300 })), [300, 46]);
+  assert.deepEqual(size(typeInto(scope, resized, 'x'.repeat(50))), [300, 76]);
+  assert.deepEqual(size(resize({ width: 200 })), [200, 106]);
+  assert.deepEqual(size(resize({ height: 60 })), [200, 60]);
+  assert.deepEqual(size(typeInto(scope, resized, 'x'.repeat(90))), [200, 60]);
   scope.release();
 });
 

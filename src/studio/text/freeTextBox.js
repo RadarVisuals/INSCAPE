@@ -45,34 +45,53 @@ export function drawnTextFrame(article, position, size, bounds) {
   return { ...clampSpacePosition(position, drawn, bounds), ...drawn };
 }
 
+// The height the words need in a box of this width.
+function heightOfWords(article, width, measure) {
+  const { height } = measure(article, { width });
+  return height ? Math.max(Math.ceil(height), holdsNothing(article) ? emptySize(article).height : 0) : null;
+}
+
 function sizeOfWords(article, frame, bounds, measure) {
   const widest = Math.max(NARROWEST, Math.min(WIDEST, bounds.right - frame.left));
   const measured = measure(article, { width: widest });
   if (!measured.width || !measured.height) return null;
-  if (holdsNothing(article)) {
-    const { width, height } = emptySize(article);
-    return { width, height: Math.max(height, Math.ceil(measured.height)) };
-  }
+  const height = heightOfWords(article, widest, measure);
+  if (holdsNothing(article)) return { width: emptySize(article).width, height };
   // Letters round differently at another zoom; without some room a line would break there.
   const room = 2 + measured.width * .02;
-  return { width: Math.min(widest, Math.ceil(measured.width + room)), height: Math.ceil(measured.height) };
+  return { width: Math.min(widest, Math.ceil(measured.width + room)), height };
 }
 
-const sameSize = (one, other) => Boolean(one && other)
-  && Math.abs(one.width - other.width) <= 2 && Math.abs(one.height - other.height) <= 2;
+const close = (one, other) => one !== null && Math.abs(one - other) <= 2;
+const sameSize = (one, other) => Boolean(one) && close(one.width, other.width) && close(one.height, other.height);
 
-// The box after an edit. Only a box that fitted its words before the edit follows
-// them; one the maker drew or resized stays as it is.
-export function followText({ before, after, frame, canvas, measure, fitted }) {
-  if (showsPicture(before)) return frame;
-  const bounds = canvasAreaBounds(canvasArea(canvas));
-  if (!sameSize(fitted, frame) && !sameSize(sizeOfWords(before, frame, bounds, measure), frame)) return frame;
-  // A picture has no size of its own in a text; it gets the room of a standard text.
-  const { width, height } = createTextPresentation('').frame;
-  const size = showsPicture(after) ? { width, height } : sizeOfWords(after, frame, bounds, measure);
-  if (!size) return frame;
-  // A text at the bottom of the canvas grows upwards, so its last line stays in sight.
+// A text at the bottom of the canvas grows upwards, so its last line stays in sight.
+function resized(frame, size, bounds) {
   const inside = frame.top + frame.height <= bounds.bottom;
   const top = inside ? Math.min(frame.top, Math.max(bounds.top, bounds.bottom - size.height)) : frame.top;
   return { left: frame.left, top, ...size };
+}
+
+// The box after an edit of its words. A box that fitted them follows them. In one
+// with a width of its own only the height follows, until the maker sets that too.
+export function followText({ before, after, frame, canvas, measure, fitted }) {
+  if (showsPicture(before)) return frame;
+  const bounds = canvasAreaBounds(canvasArea(canvas));
+  // A picture has no size of its own in a text; it gets the room of a standard text.
+  const standard = showsPicture(after) && createTextPresentation('').frame;
+  if (sameSize(fitted, frame) || sameSize(sizeOfWords(before, frame, bounds, measure), frame)) {
+    const size = standard ? { width: standard.width, height: standard.height } : sizeOfWords(after, frame, bounds, measure);
+    return size ? resized(frame, size, bounds) : frame;
+  }
+  if (!close(heightOfWords(before, frame.width, measure), frame.height)) return frame;
+  const height = standard ? standard.height : heightOfWords(after, frame.width, measure);
+  return height ? resized(frame, { width: frame.width, height }, bounds) : frame;
+}
+
+// The box after the maker made it wider or narrower: the height follows the lines.
+export function followWidth({ article, before, frame, canvas, measure }) {
+  if (before.width === frame.width || before.height !== frame.height || showsPicture(article)) return frame;
+  if (!close(heightOfWords(article, before.width, measure), before.height)) return frame;
+  const height = heightOfWords(article, frame.width, measure);
+  return height ? resized(frame, { width: frame.width, height }, canvasAreaBounds(canvasArea(canvas))) : frame;
 }

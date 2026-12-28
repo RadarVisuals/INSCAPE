@@ -40,8 +40,8 @@ const LABELS = { cell: 'Cell', text: 'Text', image: 'Image', shape: 'Rectangle',
 const isCreationTool = tool => tool === 'cell' || tool === 'text' || isShapeCommand(tool);
 const EDITING = 'input,textarea,select,[contenteditable=true],[role=textbox],[role=slider],[role=dialog],[role=menu],iframe,[data-immersive]';
 const OVERLAYS = '[data-space-toolbar],[data-studio-overlay],[data-studio-panel],[data-shared-display-tools],[data-shared-text-tools],.space-view-controls,[data-canvas-group-tools],[data-space-selection-tools]';
-// A new text or shape can start on a work, but not on its handles or a window over the canvas.
-const CREATION_CONTROLS = `${OVERLAYS},[role=separator],[role=dialog],[role=menu],[data-immersive]`;
+// A new text or shape can start on a work, but not on its toolbar, its handles or a window over the canvas.
+const CREATION_CONTROLS = `${OVERLAYS},.space-window-controls,[role=separator],[role=dialog],[role=menu],[data-immersive]`;
 
 // Where a drawing can start: the empty canvas, or any work or cell on it.
 function startsOnCanvas(target, host, content) {
@@ -51,9 +51,13 @@ function startsOnCanvas(target, host, content) {
   return artworkRecords(content).some(item => item.id === id);
 }
 // A text that can be typed in now takes a click of the text tool itself.
-function opensText(target, cells) {
-  if (!target.closest('.text-window [contenteditable=true], .text-window textarea')) return false;
+// A selected text takes it on its whole box, any other text on its words.
+function opensText(target, cells, selection) {
+  const textId = target.closest('[data-text-id]')?.dataset.textId;
   const cellId = cellAt(target, cells);
+  if (!textId) return false;
+  if (!cellId && selection.includes(textId)) return true;
+  if (!target.closest('[contenteditable=true], textarea')) return false;
   return !cellId || cellId === cells.editingCellId;
 }
 // The text tool on a cell: an existing text opens under the pointer, any other
@@ -119,7 +123,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       if (tool === 'cell' || gesture.current || !isCreationTool(tool) || current.hidden || current.camera.locked || space.current
         || host.hasAttribute('data-space-pan-ready') || event.button !== 0 || event.isPrimary === false
         || event.ctrlKey || event.metaKey || event.altKey || !startsOnCanvas(event.target, host, current.view.content)) return;
-      if (tool === 'text' && opensText(event.target, current.cells)) { current.view.setInteractionTool('select'); return; }
+      if (tool === 'text' && opensText(event.target, current.cells, current.view.selection)) { current.view.setInteractionTool('select'); return; }
       const point = { x: event.clientX, y: event.clientY };
       event.preventDefault(); event.stopPropagation();
       gesture.current = { tool, start: point, on: event.target, pointerId: event.pointerId, host,
