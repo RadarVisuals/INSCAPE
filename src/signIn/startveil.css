@@ -2,7 +2,8 @@
    or the visited page shows. Colours mixed from others are mixed again here. */
 .startveil[data-portal], .profile-sign-in, connect-modal {
   color-scheme: dark;
-  --interface-environment: #171717;
+  --interface-environment: #2c2c2c;
+  --sign-in-font: 'Inscape Wordmark', 'Inscape Sora', sans-serif;
   --interface-panel: #080808;
   --interface-ink: #ebece7;
   --interface-hover: color-mix(in srgb, var(--interface-ink) 10%, var(--interface-panel));
@@ -13,7 +14,7 @@
 /* The Universal Profile sign-in modal in the sign-in screen's ground, its ink
    and its quiet buttons. */
 connect-modal {
-  --up-modal-font-family: "Inscape Sora", sans-serif;
+  --up-modal-font-family: var(--sign-in-font);
   --up-modal-font-color: var(--interface-ink);
   --up-modal-font-dark-color: var(--interface-ink);
   --up-modal-bg: var(--interface-environment);
@@ -66,17 +67,17 @@ connect-modal[data-landing] { --sign-in-close: none; }
 @media (prefers-reduced-motion: reduce) { .startveil__intro { animation: none !important; } }
 
 /* The landing holds the drawing where LUKSO's modal will lay the same one. */
-.profile-sign-in { pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto; color: var(--interface-ink); }
+.profile-sign-in { pointer-events: auto; position: fixed; inset: 0; isolation: isolate; overflow-y: auto; color: var(--interface-ink); font-family: var(--sign-in-font); }
 .profile-sign-in__room { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .profile-sign-in__name { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.profile-sign-in__instead { position: absolute; top: 320px; left: 48px; right: 24px; display: grid; justify-items: center; gap: 20px; text-align: center; }
+.profile-sign-in__instead { position: absolute; top: 300px; left: 48px; right: 48px; display: grid; justify-items: center; gap: 20px; text-align: center; }
 .profile-sign-in p { margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 20px; }
 /* Only a slow connection gets to see this. */
-.profile-sign-in .profile-sign-in__loading { position: absolute; top: 380px; left: 48px; right: 24px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
+.profile-sign-in .profile-sign-in__loading { position: absolute; top: 360px; left: 48px; right: 48px; text-align: center; animation: profile-sign-in-loading 300ms 2s both; }
 @keyframes profile-sign-in-loading { from { opacity: 0; } }
 .profile-sign-in button {
   min-height: 48px; padding: 8px 24px; border: 0; border-radius: 8px;
-  background: color-mix(in srgb, var(--interface-ink) 12%, transparent); color: inherit; font: inherit; font-weight: 500; cursor: pointer;
+  background: rgb(23 23 23 / .7); color: inherit; font: inherit; font-size: 16px; cursor: pointer;
 }
-.profile-sign-in button:hover { background: color-mix(in srgb, var(--interface-ink) 22%, transparent); }
+.profile-sign-in button:hover { background: color-mix(in srgb, var(--interface-ink) 16%, transparent); }
 .profile-sign-in button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
