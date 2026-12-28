@@ -107,7 +107,7 @@
 .studio-start-arrow { stroke: color-mix(in srgb, var(--interface-ink) 60%, transparent); stroke-width: 3px; }
 .studio-start-tray { fill: color-mix(in srgb, var(--interface-ink) 15%, var(--start-surface)); }
 .studio-start-well { fill: var(--start-hollow); }
-.studio-start-pointer { fill: #fff; stroke: #1c1a17; stroke-width: 3px; }
+.studio-start-pointer { fill: color-mix(in oklab, var(--interface-ink) 86%, var(--inscape-accent)); stroke: color-mix(in oklab, var(--interface-ink) 86%, var(--inscape-accent)); stroke-width: 3px; }
 
 .studio-start-back-sheet { transform: rotate(-18deg); transform-origin: 108px 108px; }
 

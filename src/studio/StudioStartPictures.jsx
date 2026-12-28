@@ -98,7 +98,7 @@ export const LibraryPicture = () => (
     <Tile frame={inventory(116)[1]} tone="accent" className="studio-start-arrives" />
     <g className="studio-start-dragged">
       <Tile frame={[84, 0, 48, 48]} tone="accent" className="studio-start-raised" />
-      <path className="studio-start-pointer" d="M122 30v34l9-8 7 15 8-4-7-14h13z" />
+      <path className="studio-start-pointer studio-start-raised" d="M124 40v24l7-6h10z" />
     </g>
   </Drawing>
 );
