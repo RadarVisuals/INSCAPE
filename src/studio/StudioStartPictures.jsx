@@ -29,27 +29,29 @@ const Tile = ({ frame: [x, y, width, height], tone, ...rest }) => (
 // A grid of tiles that each have their own size, now and when you point at it;
 // one says who you are.
 const PAGE_TILES = [
-  { frame: [0, 0, 100, 100], tone: 'accent' },
-  { frame: [112, 0, 104, 52], tone: 'paper' },
-  { frame: [112, 64, 32, 36], tone: 'pale' },
-  { frame: [156, 64, 60, 88], to: [156, 64, 60, 60], tone: 'soft' },
-  { frame: [0, 112, 68, 104], to: [0, 112, 88, 104], tone: 'quiet' },
+  { frame: [0, 0, 100, 100], to: [0, 0, 88, 88], tone: 'accent' },
+  { frame: [112, 0, 104, 52], to: [100, 0, 116, 40], tone: 'paper' },
+  { frame: [112, 64, 32, 36], to: [100, 52, 44, 48], tone: 'pale' },
+  { frame: [156, 64, 60, 88], to: [156, 52, 60, 72], tone: 'soft' },
+  { frame: [0, 112, 68, 104], to: [0, 100, 88, 116], tone: 'quiet' },
   { frame: [80, 112, 64, 48], to: [100, 112, 44, 68], tone: 'deep' },
   { frame: [80, 172, 64, 44], to: [100, 192, 44, 24], tone: 'pale' },
   { frame: [156, 164, 60, 52], to: [156, 136, 60, 80], tone: 'accent' },
 ];
+// What stands in a tile goes along with it.
+const along = to => ({ className: 'studio-start-goes-along', style: { '--to': to } });
 const sides = (frame, suffix = '') => Object.fromEntries(['x', 'y', 'width', 'height']
   .map((side, place) => [`--${side}${suffix}`, `${frame[place]}px`]));
 export const PagePicture = () => (
   <Drawing>
-    {PAGE_TILES.map(({ frame, to = frame, tone }) => (
+    {PAGE_TILES.map(({ frame, to, tone }) => (
       <Tile key={frame.join(' ')} frame={frame} tone={tone} className="studio-start-resizes studio-start-raised"
         style={{ ...sides(frame), ...sides(to, '-to') }} />
     ))}
-    <path d="M14 100v-6c0-15 13-20 24-24 4-2 4-6 1-10-5-6-7-11-7-18 0-12 8-20 18-20s18 8 18 20c0 7-2 12-7 18-3 4-3 8 1 10 11 4 24 9 24 24v6z" fill={filled('face')} />
-    <path className="studio-start-text-line" d="M126 18h48M126 32h72" />
-    <circle cx="26" cy="138" r="11" fill={filled('pale')} />
-    <path d="M179 83c0-2 2-3 4-2l16 10c2 1 2 4 0 5l-16 10c-2 1-4 0-4-2z" fill={filled('paper')} />
+    <path d="M14 100v-6c0-15 13-20 24-24 4-2 4-6 1-10-5-6-7-11-7-18 0-12 8-20 18-20s18 8 18 20c0 7-2 12-7 18-3 4-3 8 1 10 11 4 24 9 24 24v6z" fill={filled('face')} {...along('scale(.88)')} />
+    <g {...along('translate(-12px, -6px)')}><path className="studio-start-text-line" d="M126 18h48M126 32h72" /></g>
+    <circle cx="26" cy="138" r="11" fill={filled('pale')} {...along('translateY(-12px)')} />
+    <path d="M179 83c0-2 2-3 4-2l16 10c2 1 2 4 0 5l-16 10c-2 1-4 0-4-2z" fill={filled('paper')} {...along('translateY(-16px)')} />
   </Drawing>
 );
 
