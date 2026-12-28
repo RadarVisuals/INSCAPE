@@ -83,22 +83,21 @@ export const ArticlePicture = () => (
   </Drawing>
 );
 
-// Two inventories, with a work dragged from one to the other. The full tiles are
-// that same work: it stays on the profile and lands in the Library.
+// Two inventories. Pointing at the card drags a work over the arrow from the one
+// to the other; it stays on the profile and is in the Library too.
 const inventory = left => [[12, 12], [56, 12], [12, 56], [56, 56]].map(([x, y]) =>
   [left + x, 116 + y, 32, 32]);
 const ON_PROFILE = ['accent', 'quiet', 'soft', 'pale'];
 export const LibraryPicture = () => (
   <Drawing>
-    <path className="studio-start-arrow" d="M28 104V68a44 44 0 0 1 44-44M144 24a44 44 0 0 1 44 44v36M176 92l12 12 12-12" />
+    <path className="studio-start-arrow" d="M32.6 104A80 120 0 0 1 183.4 104M171 94l12.4 12 9.6-14" />
     <rect className="studio-start-tray studio-start-raised" y="116" width="100" height="100" rx="12" />
     {inventory(0).map((frame, place) => <Tile key={place} frame={frame} tone={ON_PROFILE[place]} />)}
     <rect className="studio-start-tray studio-start-raised" x="116" y="116" width="100" height="100" rx="12" />
     {inventory(116).map((frame, place) => <Tile key={place} frame={frame} className="studio-start-well" />)}
-    <Tile frame={inventory(116)[1]} tone="accent" className="studio-start-arrives" />
     <g className="studio-start-dragged">
-      <Tile frame={[84, 0, 48, 48]} tone="accent" className="studio-start-raised" />
-      <path className="studio-start-pointer studio-start-raised" d="M124 40v24l7-6h10z" />
+      <Tile frame={inventory(0)[0]} tone="accent" className="studio-start-raised" />
+      <path className="studio-start-pointer studio-start-raised" d="M37 153v20l6-5h8z" />
     </g>
   </Drawing>
 );
