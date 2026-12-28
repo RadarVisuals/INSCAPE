@@ -1149,3 +1149,79 @@ test('any empty page can be removed, and the pages after it move up', async () =
   assert.equal('slides' in editCellSlides(editCellSlides(draft, id, 'add'), id, 'remove', 0).cells[0], false, 'one page left is a plain cell');
   assert.throws(() => editCellSlides(captioned, id, 'remove', 3), /available slide/);
 });
+
+const workIn = (scope, cellId) => {
+  const { left, top, width, height } = compositionModuleWindow(scope.getComposition(), cellId);
+  const target = { ...scope, commitCompletedOperation: (candidate, opts) => scope.commitInCell(cellId, candidate, opts) };
+  return addImageModule(target, profile, { cellId, artwork: createCompositionExample().imageModules[0].artwork,
+    position: { left, top }, size: { width, height } });
+};
+
+test('removing a slide takes its works along in the linked cells too, and one Undo brings all of it back', () => {
+  const { scope } = fixture(4, 7), [a, b] = scope.getCells().map(cell => cell.id);
+  const edit = (...args) => scope.editBento('slides', args, scope.getGeneration());
+  edit(a, 'link', b);
+  const first = workIn(scope, a);
+  scope.showSlide(a, 1);
+  const shown = workIn(scope, a), beside = workIn(scope, b);
+  const before = structuredClone(scope.getComposition());
+  scope.editBento('removeSlide', [a, 1], scope.getGeneration());
+  const after = scope.getComposition();
+  assert.deepEqual(after.imageModules.map(image => image.id), [first]);
+  assert.ok(after.cells.every(cell => !cell.slides && !cell.swipeLink));
+  assert.ok([shown, beside].every(id => !layerIds(after.artworkLayers).includes(id)));
+  assert.ok(validCompositionArtwork(after));
+  assert.equal(scope.undo(), true);
+  assert.deepEqual(scope.getComposition(), before);
+  scope.setArtworkLocks([beside], true);
+  assert.throws(() => scope.editBento('removeSlide', [a, 1], scope.getGeneration()), /Unlock/);
+  scope.release();
+});
+
+test('a template says beforehand how many works get no cell of their own', async () => {
+  const { starterOutcome } = await import('./compositionStarters.js');
+  const { scope } = fixture(4, 7);
+  placeCard(scope);
+  const outcome = id => starterOutcome(scope.getComposition(), id);
+  scope.getCells().filter(cell => !cell.tile).slice(0, 3).forEach(cell => workIn(scope, cell.id));
+  assert.deepEqual(outcome('big-work'), { behind: 0, reason: null });
+  assert.deepEqual(outcome('wide-cover'), { behind: 1, reason: null });
+  const before = scope.getComposition();
+  scope.applyStarter('wide-cover', scope.getGeneration());
+  assert.equal(scope.getCells().flatMap(cell => cell.slides || []).length, 1, 'the promise is what happens');
+  assert.notEqual(scope.getComposition(), before);
+  assert.match(outcome('unknown').reason, /available start/);
+  scope.release();
+});
+
+test('the profile card takes no work or text, and what lies on it from before stays', () => {
+  const { scope, root } = fixture(4, 7), [a, b] = scope.getCells().map(cell => cell.id);
+  const run = (action, ...args) => scope.editBento(action, args, scope.getGeneration());
+  const work = workIn(scope, a);
+  assert.throws(() => run('cellTile', a, 'profile'), /empty cell/, 'a card never lands on a work');
+  run('cellTile', b, 'profile');
+  assert.throws(() => workIn(scope, b));
+  assert.throws(() => run('moveMembers', [work], b), /card fills/);
+  assert.throws(() => scope.duplicateLayers([work], { x: 0, y: 0 }, b, scope.getGeneration()), /card fills/);
+  const draft = root.getDraft();
+  assert.ok(root.commitCompletedOperation({ ...draft, cells: draft.cells.map(cell => ({ ...cell,
+    members: cell.id === b ? [work] : cell.members.filter(id => id !== work) })) }, { expectedGeneration: root.getGeneration() }));
+  const old = structuredClone(scope.getComposition());
+  run('cellRadius', b, 12);
+  assert.deepEqual(scope.getCells().find(cell => cell.id === b).members, [work], 'an old work stays through other changes');
+  assert.ok(projectCompositionEditorDocument(old).imageModules.some(image => image.id === work));
+  scope.release();
+});
+
+test('merging keeps the profile card, and never puts it over a work', () => {
+  const { scope } = fixture(2, 3), [a, b] = scope.getCells().map(cell => cell.id);
+  const run = (action, ...args) => scope.editBento(action, args, scope.getGeneration());
+  const direction = ['left', 'right', 'above', 'below'].find(way => !compositionCellMerge(scope.getComposition(), a, way).reason);
+  run('cellTile', b, 'profile');
+  const work = workIn(scope, a);
+  assert.match(compositionCellMerge(scope.getComposition(), a, direction).reason, /profile fills/);
+  assert.ok(work && scope.undo());
+  run('merge', a, direction);
+  assert.deepEqual(scope.getCells().map(cell => [cell.id, cell.tile]), [[a, 'profile']]);
+  scope.release();
+});

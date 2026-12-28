@@ -74,6 +74,7 @@ a small founder mark at its bottom left, each with its own switch. In Studio the
 picture replaces it, and an empty part shows a faint line that only the maker sees. This changes the card in
 Inscape, never the Universal Profile. Typing is never blocked: what does not fit turns faint while the maker types,
 because visitors do not see it at that size.
+The card fills its cell: no work or loose text goes on it.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
 
@@ -143,7 +144,8 @@ assets from your library:
   Adding a column or row keeps that shape. A scape without a grid takes any size
 - *Templates*: ready-made layouts named after what you get, four for the Profile
   page and six for a scape. A template sets the layout only, never colours or
-  font; every empty cell says what belongs in it, and what is on the page moves along
+  font; every empty cell says what belongs in it, and what is on the page moves along.
+  Before you use one, it says how many works get no cell of their own
 - *Living SVGs*: a work that adapts to its window gets the cell as its window,
   so it fills the cell without a crop. Without a cell it gets the part of its
   frame that lies on the canvas. Other works keep their own proportions

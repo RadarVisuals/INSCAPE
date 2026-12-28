@@ -1,5 +1,7 @@
-import { layerIds, reorderArtwork } from '../saving/domain/artworkLayers.js';
-import { compositionModuleWindow, withCompositionModuleWindow, pruneCellMembers, withCompositionMemberAnchors } from './compositionEditorDocument.js';
+import { ARTWORK_KEYS, artworkLocked, layerIds, reorderArtwork } from '../saving/domain/artworkLayers.js';
+import { compositionModuleWindow, withCompositionModuleWindow, pruneCellMembers, reconcileCompositionCells,
+  withCompositionMemberAnchors } from './compositionEditorDocument.js';
+import { editCellSlides, slideKey, slideOf } from './cellSlides.js';
 import { backgroundsBehindContents } from './compositionLayerOrder.js';
 import { positionCompositionMembers } from './editorCellGeometry.js';
 
@@ -42,4 +44,27 @@ export function moveCompositionMembers(value, ids, targetId, placement, offsets)
   if (placement) next.artworkLayers = backgroundsBehindContents(
     reorderArtwork(next.artworkLayers, ids, placement.direction, placement.targetId, placement.edge), cells);
   return next;
+}
+
+// The works on one slide of a cell, and on the same slide of the cells that turn along.
+export function worksOnSlide(cells, id, index) {
+  const cell = cells.find(item => item.id === id);
+  if (!cell) throw new Error('Choose an available cell.');
+  const key = slideKey(cell);
+  return cells.filter(item => slideKey(item) === key)
+    .flatMap(item => item.members.filter(member => slideOf(item, member) === index).map(member => ({ id: member, cellId: item.id })));
+}
+
+// Takes a slide away with the works on it, as one change.
+export function removeSlideWithWorks(value, id, index) {
+  const works = new Set(worksOnSlide(value.cells, id, index).map(work => work.id));
+  if ([...works].some(work => artworkLocked(value, work))) throw new Error('Unlock the works on this slide before you remove it.');
+  if (!works.size) return editCellSlides(value, id, 'remove', index);
+  const kept = list => list.filter(item => !works.has(item.id));
+  const without = { ...value, canvas: { ...value.canvas } };
+  for (const key of ARTWORK_KEYS) {
+    without[key] = kept(value[key]);
+    if (value.canvas[key]) without.canvas[key] = kept(value.canvas[key]);
+  }
+  return editCellSlides(reconcileCompositionCells(value, without), id, 'remove', index);
 }

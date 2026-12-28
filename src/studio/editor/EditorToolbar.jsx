@@ -146,7 +146,9 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
       const point = { x: event.clientX, y: event.clientY }, { cells } = current;
       // Where the drawing starts says what it belongs to: that cell, or the page itself.
       const cellId = cellAt(active.on, cells);
-      if (cellId) {
+      // A text that already lies on the card can still be opened.
+      const opens = active.tool === 'text' && cellId !== active.cellId && active.on.closest('[data-text-id]');
+      if (cellId && !opens) {
         try { assertCellTakesWorks(cells.store.getComposition(), cellId); }
         catch (error) { current.onNotice(error.message); return; }
       }

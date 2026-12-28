@@ -43,7 +43,7 @@ const candidatesOf = root => compositionPublicationCandidates({ record: root.get
 const publish = (root, selectedIds, previousDocument = null) => buildCompositionPublication({
   candidates: candidatesOf(root), selectedIds, previousDocument, includeShared: !previousDocument });
 
-test('every cell takes a text, except one that shows a scape', () => {
+test('every cell takes a text, except one that a scape or a part of the profile fills', () => {
   const contents = {
     empty: () => null, scape: (id, other, waves) => ['cellScape', [id, waves]],
     profile: id => ['cellTile', [id, 'profile']], picture: id => ['cellTile', [id, 'picture']],
@@ -58,7 +58,7 @@ test('every cell takes a text, except one that shows a scape', () => {
       const value = scope.getComposition();
       const store = { ...scope, commitCompletedOperation: (next, options) => scope.commitInCell(cell.id, next, options) };
       const add = () => addTextModule(store, profile, { frame: compositionModuleWindow(value, cell.id), cellId: cell.id });
-      if (name === 'scape') assert.throws(add, /could not be saved/);
+      if (['scape', 'profile', 'picture'].includes(name)) assert.throws(add, /could not be saved/);
       else assert.ok(add(), name);
     });
   }

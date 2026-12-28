@@ -21,7 +21,7 @@ import { createFolderActions } from './folderActions.js';
 import { cardLookFor, keepCardLook } from './cardLook.js';
 import { leadingWork } from '../../profile/doors.js';
 import { setCompositionCellSize, resizeCompositionCell } from './compositionCellSizing.js';
-import { moveCompositionMembers } from './compositionCellMembership.js';
+import { moveCompositionMembers, removeSlideWithWorks } from './compositionCellMembership.js';
 import { mergeCompositionCells } from './compositionCellStructure.js';
 import { addCompositionBentoStrip, moveCompositionBentoCellToEdge } from './compositionBentoEdge.js';
 import { fitCompositionText, setCompositionTextFit } from './compositionTextFit.js';
@@ -308,6 +308,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (textRecoveries(api, profile).length) throw Error(TEXT_RECOVERY_MESSAGE);
       let copies;
       mutate(value => {
+        if (destination) assertCellTakesWorks(value, destination);
         const result = duplicateCompositionLayers(value, ids, delta, destination, slidePositions);
         copies = result.selection;
         return result.value;
@@ -319,7 +320,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
       if (expectedGeneration !== underlying.getGeneration()) throw new Error('The scape changed. Try the change again.');
       if (textRecoveries(api, profile).length) throw new Error(TEXT_RECOVERY_MESSAGE);
       if (action === 'cellScape' && !placeableScapes(api).find(item => item.id === args[1])?.reason) bringScapeHere(...args);
-      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
+      const operations = { duplicateSlide: duplicateCompositionSlide, slides: editCellSlides, removeSlide: removeSlideWithWorks, drawCell: (value, ...rest) => startGrid(value, drawCompositionBentoCell(value, ...rest)),
         fitFormat: value => fitBentoFormat(value, documentId), fitCanvas: fitCompositionCanvas, resizeFrame: resizeCompositionBentoFrame, resizeCell: resizeCompositionCell,
         swapCells: swapCompositionBentoCells, splitCell: splitCompositionBentoCell,
         addStrip: addCompositionBentoStrip, moveCellToEdge: moveCompositionBentoCellToEdge,
@@ -349,7 +350,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           return !added.length || !target ? next : { ...next, cells: next.cells.map(cell => cell.id === target
             ? assignSlide(cell, added, slideIndex(cell, slidePositions)) : cell) };
         }, cellSize: setCompositionCellSize, merge: mergeCompositionCells };
-      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
+      const labels = { duplicateSlide: 'Duplicate slide', slides: 'Edit cell slides', removeSlide: 'Remove slide', drawCell: 'Draw Grid cell', fitFormat: 'Give the Grid a fixed format', fitCanvas: 'Fit canvas to works', resizeFrame: 'Resize canvas', resizeCell: 'Resize Grid cell',
         swapCells: 'Swap Grid cells', splitCell: 'Split Grid cell',
         addStrip: 'Add Grid column or row', moveCellToEdge: 'Move cell to Grid edge',
         settings: 'Change Grid settings', cellRadius: 'Change cell radius', cellClip: 'Change cell clipping', cellGrain: 'Change cell grain coverage', anchorMembers: 'Position cell contents',
