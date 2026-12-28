@@ -508,7 +508,7 @@ function publishButtonLabel({ operationPhase, publicationStatus, published, remo
   if (step === 3) return 'Confirm in wallet';
   if (unanswered) return unanswered === 'CHECK' ? 'Check whether it arrived' : 'Upload again';
   if (uploaded) return 'Check upload again';
-  if (supportCode === 'PUBLICATION_SERVICE_UPDATE_REQUIRED') return 'Try upload again';
+  if (supportCode) return 'Try upload again';
   return 'Upload';
 }
 
