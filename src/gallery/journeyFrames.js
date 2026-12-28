@@ -1,3 +1,5 @@
+import { seamOverlap } from '../studio/composition/compositionPaintLayout.js';
+
 const samples = 24;
 
 // cubic-bezier(.4, 0, .2, 1), solved for x so the samples follow the curve.
@@ -16,7 +18,7 @@ export function easeJourney(time) {
 // changes; the work carries the inverse scale, so it stays in proportion. Both
 // follow the same dense samples and so cannot drift.
 export function journeyFrames({ from, to, rest, base }) {
-  const frames = [], paints = [], corners = [];
+  const frames = [], paints = [], corners = [], seams = [];
   for (let index = 0; index <= samples; index++) {
     const offset = index / samples, amount = easeJourney(offset), mix = (a, b) => a + (b - a) * amount;
     const x = mix(from.frame.width, to.frame.width) / rest.width, y = mix(from.frame.height, to.frame.height) / rest.height;
@@ -25,7 +27,12 @@ export function journeyFrames({ from, to, rest, base }) {
     paints.push({ offset, transform: `translate(${mix(from.paint.left, to.paint.left) / x - base.left}px, ${mix(from.paint.top, to.paint.top) / y - base.top}px) scale(${scale / x}, ${scale / y})` });
     corners.push({ offset, borderRadius: `${radius / x}px / ${radius / y}px` });
   }
-  return { frames, paints, corners };
+  // Held until the next sample, so each keeps enough for the smaller of the two.
+  for (let index = 0; index <= samples; index++) {
+    const scales = [index, Math.min(samples, index + 1)].map(at => from.paint.scale + (to.paint.scale - from.paint.scale) * easeJourney(at / samples));
+    seams.push({ offset: index / samples, easing: 'steps(1, end)', '--seam-overlap': String(seamOverlap(Math.min(...scales) / base.scale)) });
+  }
+  return { frames, paints, corners, seams };
 }
 
 // The travelling frame as a part of the screen, `bounds`, for a layer that

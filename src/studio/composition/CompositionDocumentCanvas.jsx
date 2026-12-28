@@ -190,13 +190,18 @@ export default function CompositionDocumentCanvas({
       ? localText ? editorCellClip(worldCell.frame, sourceRect, worldCell.radius || 0, textFit) : editorCellClip(parent, rect, corner)
       : undefined;
     const seam = layoutWidth != null && !clip && layout.seams[id];
+    // Zoomed out below 100%, a CSS pixel is less than a screen pixel.
+    const screenPixel = Math.max(1, 1 / density);
     return <div key={id} className={`composition-document-layer${text ? ' text-window' : ''}`} data-layer-id={id} data-cell-member={cell?.id} inert={inactive ? '' : undefined}
       data-text={text || undefined} data-seam={seam ? '' : undefined}
       style={{ ...(article ? textWindowStyle(article) : {}), ...local, zIndex: layerOrder.get(id),
         ...(localText && { width: contentRect.width, height: contentRect.height, transformOrigin: '0 0', transform: `scale(${textScale})` }),
         ...(onPixels && { left: 0, top: 0, width: contentRect.width, height: contentRect.height, transformOrigin: '0 0',
           transform: `matrix(${1 / density},0,0,${1 / density},${rect.left},${rect.top})`, '--device-pixel': '1px' }),
-        ...(seam && { '--seam-scale': `${seam.width ? 1 + 1 / rect.width : 1} ${seam.height ? 1 + 1 / rect.height : 1}` }),
+        ...(seam && {
+          '--seam-width': seam.width ? screenPixel / rect.width : 0,
+          '--seam-height': seam.height ? screenPixel / rect.height : 0,
+        }),
         ...(slide != null && { '--layer-slide': slide }),
         '--space-content-width': `${contentRect.width}px`, '--space-paint-width': `${contentRect.width}px`, '--space-paint-height': `${contentRect.height}px`, '--space-content-scale': 1,
         clipPath: clip }}><LayerContent paintScale={onPixels ? paintScale * density : paintScale}

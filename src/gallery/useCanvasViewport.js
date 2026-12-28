@@ -8,6 +8,7 @@ import { spacePanCoast } from '../canvas/spaceInertia.js';
 import { createPanGlide, createZoomGlide } from '../canvas/zoomGlide.js';
 import { homeCamera, keptAroundHome, scaleWithScreen, stepAside, coveredByInformation, closestScale } from './viewerCamera.js';
 import { regionCamera } from './cameraNotes.js';
+import { seamOverlap } from '../studio/composition/compositionPaintLayout.js';
 
 const galleryHome = Symbol('gallery home');
 // Only an upright phone fills the frame with a scape; everywhere else the
@@ -32,6 +33,11 @@ function motionTransform(rendered, live, canvas, base) {
   const { a = 1, e = 0, f = 0 } = base && base !== 'none' ? new DOMMatrix(base) : {};
   const left = canvas.offsetLeft + e, top = canvas.offsetTop + f;
   return `matrix(${ratio * a},0,0,${ratio * a},${ratio * left + x - canvas.offsetLeft},${ratio * top + y - canvas.offsetTop})`;
+}
+
+function overlapSeams(canvas, ratio) {
+  const overlap = String(seamOverlap(ratio));
+  if (canvas.style.getPropertyValue('--seam-overlap') !== overlap) canvas.style.setProperty('--seam-overlap', overlap);
 }
 
 // A scape rests on whole screen pixels. A camera that aims there from the start
@@ -115,6 +121,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
   const draw = useCallback((next, atRest) => {
     const node = layer();
     if (node && resting.current !== null) node.style.transform = resting.current;
+    if (node) overlapSeams(node, 1);
     resting.current = null;
     rendered.current = next;
     const update = () => setDrawn(drawn => ({ camera: atRest ? next : drawn.camera, drawing: next }));
@@ -154,6 +161,7 @@ export default function useCanvasViewport({ hostRef, area, destinations, memory,
     if (node) {
       if (resting.current === null) resting.current = node.style.transform;
       node.style.transform = motionTransform(rendered.current, next, node, resting.current);
+      overlapSeams(node, next.scale / rendered.current.scale);
     }
     clearTimeout(settleTimer.current);
     if (rest) settle();
