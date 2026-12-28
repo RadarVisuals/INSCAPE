@@ -7,22 +7,16 @@ import { ProfileCardModel } from './ProfileCardContent.jsx';
 import { cardLayoutOf, PageDoors, pageDoors } from './doors.js';
 import { compositionBentoSettings } from '../studio/composition/compositionBento.js';
 import { profilePageView } from '../studio/composition/profilePage.js';
+import { restTabIconAs } from '../app/tabIcon/tabIcon.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
-
-const INSCAPE_FAVICON = '/assets/brand/inscape-logo-outer-white-ring.svg';
 
 // The maker's logo is the browser tab icon while their Profile page is open.
 function useLogoFavicon(logo) {
   const url = logo ? libraryPreviewUrl(logo.url, 64) : null;
   useEffect(() => {
-    const icon = document.querySelector('link[rel="icon"]');
-    if (!url || !icon) return undefined;
-    icon.setAttribute('href', url);
-    icon.removeAttribute('type');
-    return () => {
-      icon.setAttribute('href', INSCAPE_FAVICON);
-      icon.setAttribute('type', 'image/svg+xml');
-    };
+    if (!url) return undefined;
+    restTabIconAs(url);
+    return () => restTabIconAs(null);
   }, [url]);
 }
 
