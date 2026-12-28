@@ -8,8 +8,8 @@ const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transpa
 const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
 
 // The dialog's bottom edge is the baseline of the word. The dark panel runs from the
-// top of the screen to the bottom, behind the dialog: from the i on, its left edge
-// steps in to the p and follows the line under it.
+// top of the screen to the bottom, behind the dialog: it
+// fades away behind the word, and below that its left edge follows the line under the p.
 export const signInFrame = (screen, dialog) => `
   ${screen} { height: 100dvh; background: var(--interface-environment); }
   ${screen} > div { min-height: 100dvh; align-items: flex-start; padding-bottom: 24px; overflow: clip; }
@@ -53,17 +53,18 @@ export const signInFrame = (screen, dialog) => `
     left: 0;
     width: 100%;
     height: 2400px;
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 78px 100%, 78px 758px, 0 758px);
     background:
-      linear-gradient(#5b5b5b 270px, transparent 930px) 100% 0 / 2px 100% no-repeat,
-      linear-gradient(rgb(0 0 0 / .26), rgb(0 0 0 / .48) 129px, rgb(0 0 0 / .66) 255px, rgb(0 0 0 / .8) 423px 640px,
-        rgb(0 0 0 / .64) 842px, rgb(0 0 0 / .47) 967px, rgb(0 0 0 / .25) 1083px);
+      linear-gradient(rgb(255 255 255 / .88) 296px, rgb(110 110 110 / 0) 1083px) 100% 0 / 1px 100% no-repeat,
+      url('/assets/brand/sign-in-panel.svg') 0 0 / 364px 2400px no-repeat;
   }
+  /* The word and its lines, and the ground to their left darkening towards the bottom. */
   ${dialog}::after {
-    left: -1px;
-    width: 120px;
-    height: 2407px;
-    background: url('/assets/brand/sign-in-drawing.svg') 0 0 / 100% 100% no-repeat;
+    left: -3001px;
+    width: 3120px;
+    height: 2400px;
+    background:
+      url('/assets/brand/sign-in-drawing.svg') 100% 0 / 120px 1083px no-repeat,
+      linear-gradient(rgb(0 0 0 / .03), rgb(0 0 0 / .04) 67px, rgb(0 0 0 / .16) 198px, rgb(0 0 0 / .31) 310px) 0 773px / 3079px 100% no-repeat;
   }
 `;
 
