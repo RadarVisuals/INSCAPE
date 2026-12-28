@@ -7,14 +7,11 @@ export const NO_PROFILE_YET = "Don't have a Universal Profile yet?";
 const ink = share => `color-mix(in srgb, var(--interface-ink) ${share}%, transparent)`;
 const GRAIN = "url('/assets/noise-samples/grain-inscape.png') 0 0 / calc(128 * var(--device-pixel, 1px))";
 
-// The dialog's bottom edge is the baseline of the word. The panel hangs from the top
-// of the screen, behind and above the dialog; the line under the p runs on to the
-// bottom. On a low screen the top of the drawing slides out of view.
+// The dialog's bottom edge is the baseline of the word. The dark panel runs from the
+// top of the screen to the bottom, behind the dialog: from the i on, its left edge
+// steps in to the p and follows the line under it.
 export const signInFrame = (screen, dialog) => `
-  ${screen} {
-    height: 100dvh;
-    background: radial-gradient(390px 390px at 50% -52px, ${ink(7)} 20%, transparent), var(--interface-environment);
-  }
+  ${screen} { height: 100dvh; background: var(--interface-environment); }
   ${screen} > div { min-height: 100dvh; align-items: flex-start; padding-bottom: 24px; overflow: clip; }
   ${screen}::before,
   ${screen}::after {
@@ -55,10 +52,12 @@ export const signInFrame = (screen, dialog) => `
   ${dialog}::before {
     left: 0;
     width: 100%;
-    height: 1083px;
+    height: 2400px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 78px 100%, 78px 758px, 0 758px);
     background:
-      linear-gradient(#5b5b5b 105px, transparent 476px) 100% 0 / 2px 100% no-repeat,
-      url('/assets/brand/sign-in-panel.svg') 0 0 / 364px 1083px no-repeat;
+      linear-gradient(#5b5b5b 270px, transparent 930px) 100% 0 / 2px 100% no-repeat,
+      linear-gradient(rgb(0 0 0 / .26), rgb(0 0 0 / .48) 129px, rgb(0 0 0 / .66) 255px, rgb(0 0 0 / .8) 423px 640px,
+        rgb(0 0 0 / .64) 842px, rgb(0 0 0 / .47) 967px, rgb(0 0 0 / .25) 1083px);
   }
   ${dialog}::after {
     left: -1px;

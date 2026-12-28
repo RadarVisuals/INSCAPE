@@ -1,6 +1,6 @@
 // Builds LUKSO's sign-in modal into Inscape's landing drawing: marble over the
-// whole screen, the panel with its two circles hanging from the top, the word at
-// the foot of its left line and the line under the p running on to the bottom.
+// whole screen, a dark panel from top to bottom, the word at the foot of its left
+// line and the line under the p running on to the bottom.
 // The buttons and what they do stay LUKSO's. The sheets join each component's
 // styles before its first instance, so the package stays as it is. If a future
 // version renames an element, that part falls back to LUKSO's own look.
@@ -45,7 +45,7 @@ const START = `
 `;
 
 // The frame never changes size, so the code is just small enough for the room
-// between the circles and the word.
+// above the word.
 const QR_CODE = `
   modal-header + div { margin-inline: calc(24px - var(--side)); }
   modal-header + div > h2 { margin-bottom: 4px; }
@@ -55,18 +55,18 @@ const QR_CODE = `
   @media (max-width: 359px) { lukso-qr-code { zoom: .7; } }
 `;
 
-// Dark areas without a line or an icon; they light up under the pointer.
+// Soft areas without a line or an icon; they light up under the pointer.
 const BUTTON = `
   .btn, .btn:hover:not(:disabled) {
     height: 44px;
     min-height: 44px;
     border: 0;
     border-radius: 8px;
-    background: rgb(23 23 23 / .7);
+    background: color-mix(in srgb, var(--interface-ink) 10%, transparent);
     box-shadow: none;
     font: 400 16px/20px var(--sign-in-font);
   }
-  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interface-ink) 16%, transparent); }
+  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--interface-ink) 20%, transparent); }
   ::slotted(:is(img, lukso-icon)), :is(img, lukso-icon) { display: none; }
   .btn:focus-visible { outline: 2px solid var(--interface-ink); outline-offset: 2px; }
 `;
