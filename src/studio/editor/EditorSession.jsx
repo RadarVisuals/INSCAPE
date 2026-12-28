@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { beforeProfileEditorRelease } from '../saving/profileEditorLease.js';
-import { assertCompositionName } from '../saving/domain/compositionCollection.js';
 import { OpenFolder } from '../composition/openFolderContext.js';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { createEditorPreferencesStore } from './editorPreferencesStore.js';
@@ -12,7 +11,7 @@ import { createCompositionTextMeasure } from '../composition/measureCompositionT
 import { StartupDestinationContext, StartupDestinationReady } from '../../signIn/StartupDestinationContext.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
 import { compositionSaveError } from './compositionActions.js';
-import { createScape, ensureProfilePage, hasProfilePage, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
+import { createScape, openStudioSpace } from '../../publication/storage/ownerDraftReconciliation.js';
 
 // Replacing a profile, restored backup or active composition remounts its editor.
 export default function EditorSession({ component: Session, ...props }) {
@@ -120,24 +119,13 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
       throw new Error('Save the current changes before switching documents.');
     composition?.checkTransition();
   };
-  const createDocument = (name, start) => {
-    const title = name.trim();
-    assertCompositionName(title);
+  const createDocument = name => {
     prepareDocumentChange();
-    selectDocument(createScape(store, title, { start, resolution: props.publishedResolution }));
+    selectDocument(createScape(store, name, { resolution: props.publishedResolution }));
   };
   const openFolder = id => {
     prepareDocumentChange();
     selectDocument(id, { step: id !== LANDING_ID });
-  };
-  const openProfilePage = () => {
-    prepareDocumentChange();
-    try { selectDocument(ensureProfilePage(store, props.publishedResolution)); }
-    catch (failure) {
-      // Read what is online again, so that trying again can succeed.
-      if (props.publishedResolution?.status === 'ERROR') void props.onRetryPublication?.();
-      throw failure;
-    }
   };
   const removeDocument = () => {
     prepareDocumentChange();
@@ -189,8 +177,7 @@ function LocalSpaceSession({ component: Session, rootStore, ...props }) {
         {...props}
         saveBeforeRoute={saveBeforeRoute}
         onOpenCompositionOverview={props.onManageCompositions}
-        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, openProfilePage,
-          hasProfilePage: hasProfilePage(store, props.publishedResolution), remove: removeDocument }}
+        documentNavigation={{ items: store.listCompositions(), activeId: scope.getCompositionId(), select: selectDocument, create: createDocument, remove: removeDocument }}
         editorPreferences={editorPreferences}
         spacePreferenceStore={spacePreferenceStore}
         companionPositions={companionPositions}
