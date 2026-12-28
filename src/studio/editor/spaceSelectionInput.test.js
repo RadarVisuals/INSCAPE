@@ -113,6 +113,21 @@ test('arrow keys move selected free elements while the canvas has the focus, but
   f.release();
 });
 
+test('arrow keys on a focused work move every selected work, and leave a single work to itself', () => {
+  const moves = [], f = fixture(), work = target();
+  work.closest = selector => (['[data-space-selectable]', '[data-space-view-id]'].includes(selector) ? work : null);
+  work.getAttribute = () => 'image:one';
+  const entries = new Map([['image:one', work], ['image:two', target()]]);
+  const select = selection => f.view({ entries, presentationTransforms: {}, transforms: {}, selection, selectionMode: 'explicit' });
+  f.commands({ navigation: {}, moveByKey: (pressed, ids, step) => moves.push([ids, step]) });
+  select(['image:one', 'image:two']);
+  f.host.dispatch('keydown', event(work, 'ArrowRight'), true);
+  select(['image:one']);
+  f.host.dispatch('keydown', event(work, 'ArrowRight'), true);
+  assert.deepEqual(moves, [[['image:one', 'image:two'], 1]]);
+  f.release();
+});
+
 test('attached input reads current view and commands without retaining an old canvas selection', () => {
   const f = fixture();
   f.host.dispatch('keydown', event(f.host, 'f'), true);

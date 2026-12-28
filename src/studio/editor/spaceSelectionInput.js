@@ -193,10 +193,13 @@ export function attachSpaceSelectionInput({
       moveByKey(event, [headerId], event.shiftKey ? 10 : 1);
       return;
     }
-    // After drawing or clicking a free element the canvas itself has the focus.
+    // After drawing or clicking a free element the canvas itself has the focus. A
+    // focused work moves only itself, so a selection of several moves from here too.
     const cellIds = new Set(cellContext?.cells.map(cell => cell.id));
+    const amongSeveral =
+      selectable === eventTarget && current.selection.length > 1 && current.selection.includes(presentedId);
     if (
-      eventTarget === host &&
+      (eventTarget === host || amongSeveral) &&
       isSpaceArrowKey(event.key) &&
       !event.ctrlKey &&
       !event.metaKey &&
