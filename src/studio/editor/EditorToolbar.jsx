@@ -48,10 +48,10 @@ const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 // camera state, tool windows, or a second command/persistence implementation.
 const creationControls = tool => `${OVERLAYS},${tool === 'text' ? TEXT_CONTROLS : CREATION_CONTROLS}`;
 
-// Whether the text tool can do something at this point; a cell with a scape takes no text.
+// Whether the text tool can do something at this point; a cell with a scape or the card takes no new text.
 function takesText(hit, cells) {
   const id = cellAt(hit, cells);
-  return !id || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
+  return !id || Boolean(hit.closest('[data-text-id]')) || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
 }
 // The text tool on a cell: an existing text opens under the pointer, any other
 // place in the cell gets a new text, ready to type in.

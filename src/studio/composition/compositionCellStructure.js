@@ -43,6 +43,8 @@ export function compositionCellMerge(value, id, direction) {
     return { reason: 'These cells contain separate linked content. Keep them in separate cells.' };
   if (cells.some(item => cellScape(value, item) && cells.some(other => other !== item && !cellIsFree(other))))
     return { reason: 'A scape fills its whole cell, so it can only merge with an empty cell.' };
+  if (cells.some(item => item.tile && cells.some(other => other !== item && !cellIsFree(other))))
+    return { reason: 'Your profile fills its whole cell, so it can only merge with an empty cell.' };
   let aligned = value;
   const edges = [[neighbours[0], false], [neighbours.at(-1), true]].map(([neighbour, trailing]) => {
     const position = neighbour.frame[cross] + (trailing ? neighbour.frame[crossSize] + gap : 0);
@@ -74,6 +76,7 @@ export function mergeCompositionCells(original, id, direction) {
   // merge must not scale the selected cell's artwork or fit transferred art twice.
   const value = plan.aligned;
   const { cells, frame } = plan, selected = cells[0], removed = new Set(cells.slice(1).map(cell => cell.id));
+  const { tile, profileLayout, picture } = cells.find(cell => cell.tile) || {};
   const content = cells.find(cell => cell.content), locked = cells.flatMap(cell => cell.lockedMembers || []);
   const anchors = cells.flatMap(cell => cell.memberAnchors || []);
   const fitText = cells.flatMap(cell => cell.fitText || []);
@@ -92,6 +95,7 @@ export function mergeCompositionCells(original, id, direction) {
   const extraSlides = Math.max(...cells.map(cell => cell.slides?.length || 0));
   const linked = cells.find(cell => cell.swipeLink);
   const merged = { ...selected,
+    ...(tile && { tile, ...(profileLayout && { profileLayout }), ...(picture && { picture }) }),
     ...(linked && { swipeLink: linked.swipeLink }),
     ...(extraSlides && { slides: Array.from({ length: extraSlides }, (_, i) => cells.flatMap(cell => cell.slides?.[i] || [])) }),
     members: cells.flatMap(cell => cell.members),

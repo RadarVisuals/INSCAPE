@@ -374,8 +374,8 @@ export function cellIsFree(cell) {
   return !cell.members.length && !cell.tile && !cell.details && !cell.strips && !cell.content && !cell.slides && !cell.href;
 }
 
-// A scape fills its cell alone; every other cell also takes a text.
-export const cellTakesText = (value, cell) => !cellScape(value, cell);
+// A scape or a part of the profile fills its cell alone; every other cell also takes a text.
+export const cellTakesText = (value, cell) => !cell.tile && !cellScape(value, cell);
 
 export function isEmptySpace(value, cell) {
   const shape = value.shapes.find(item => item.id === cell.id);

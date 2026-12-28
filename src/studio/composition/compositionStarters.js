@@ -147,6 +147,16 @@ export function applyCompositionStarter(value, id) {
   return moveInto(value, starter, starterLayout(starter));
 }
 
+// What a template would do with the page, to say before it is used: why it does
+// not fit, or how many works and texts end up behind another one in the same cell.
+export function starterOutcome(value, id) {
+  try {
+    const { cells } = applyCompositionStarter(value, id);
+    const behind = cells.flatMap(cell => cell.slides || []).filter(slide => slide.length).length;
+    return { behind, reason: null };
+  } catch (failure) { return { behind: 0, reason: failure.message }; }
+}
+
 // Lays a folder out again, as when it was new: the card, a large first work and
 // the others beside it. Everything in the folder moves along.
 export function applyFolderLayout(value) {

@@ -1,6 +1,7 @@
 import { addTextModule } from '../text/textSession.js';
 import { interfaceTheme } from '../../app/theme/interfaceTheme.js';
 import { compositionTextDefaults } from '../composition/compositionTextDefaults.js';
+import { assertCellTakesWorks } from '../composition/scapeTiles.js';
 import { MAX_TEXT_MODULES } from '../text/domain/article.js';
 import { addImageModule } from '../image/imageModuleSession.js';
 import { MAX_IMAGE_MODULES } from '../image/imageModule.js';
@@ -45,6 +46,7 @@ export default function spaceCommands({
     try {
       switch (id) {
         case 'text': {
+          assertCellTakesWorks(draft, placement?.cellId ?? store.getEditingCell?.());
           const textId = addTextModule(
             store,
             profileAddress,

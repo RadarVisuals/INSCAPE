@@ -192,6 +192,9 @@ const without = (cell, keys) => Object.fromEntries(Object.entries(cell).filter((
 export function setCompositionCellTile(value, id, tile) {
   if (!value.cells.some(cell => cell.id === id)) throw new Error('Select an available cell.');
   if (tile !== null && !PROFILE_TILES.includes(tile)) throw new Error('Choose what this cell shows.');
+  const cell = value.cells.find(item => item.id === id);
+  if (tile && !cell.tile && cell.members.length)
+    throw new Error('This cell holds something that would end up behind your profile. Choose an empty cell, or empty this one first.');
   return { ...value, cells: value.cells.map(cell => {
     if (cell.id === id) return tile ? { ...without(cell, TILE_SETTINGS), tile } : without(cell, TILE_SETTINGS);
     return tile && cell.tile === tile ? without(cell, TILE_SETTINGS) : cell;
