@@ -38,6 +38,7 @@ import usePublicationProfile from './usePublicationProfile.js';
 import { spacePublicationState } from './spacePublicationState.js';
 import useSpaceSelection from './useSpaceSelection.js';
 import useSpacePreview from './useSpacePreview.js';
+import useEmptyTextCleanup from '../text/useEmptyTextCleanup.js';
 import useTextRecovery from '../text/useTextRecovery.js';
 import { textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import useEditorLayout from './useEditorLayout.js';
@@ -303,6 +304,13 @@ export function SpaceSession({
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
   const instrumentsObscured = panelOccupied;
+  const rememberNewText = useEmptyTextCleanup({
+    store: sharedStore,
+    profileAddress,
+    targetId: activeModuleId,
+    canvas,
+    onError: setNotice,
+  });
   const { addCommands, runCommand } = spaceCommands({
     store: sharedStore,
     draft: spaceController.draft,
@@ -310,6 +318,7 @@ export function SpaceSession({
     workspaceRef,
     setNotice,
     activateArtwork,
+    onTextAdded: rememberNewText,
     setTextToolsOpen,
     openLibrary,
     openPreview,
