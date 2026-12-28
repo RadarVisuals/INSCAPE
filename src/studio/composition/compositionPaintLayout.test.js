@@ -49,6 +49,15 @@ test('images a hairline apart share one edge in both directions, and a real gap 
   }
 });
 
+test('images that overlap by less than two painted pixels overlap a little more, and keep their edges', () => {
+  const windows = { 'image:a': { left: 0, top: 0, width: 610, height: 400 }, 'image:b': { left: 600, top: 0, width: 600, height: 400 } };
+  const world = { gap: 0, scale: 1, width: 1200, height: 400, windows, cells: [] };
+  const small = compositionPaintLayout(projectCompositionLayout(world, .1));
+  assert.deepEqual(small.seams, { 'image:a': { width: true } });
+  assert.equal(small.windows['image:a'].width, 61);
+  assert.deepEqual(compositionPaintLayout(world).seams, {});
+});
+
 test('a solid shape that touches an image shares its edge and overlaps it', () => {
   const windows = { 'shape:sky': { left: 0, top: 0, width: 1200, height: 649.6 }, 'image:land': { left: 0, top: 650, width: 1200, height: 400 } };
   const world = { gap: 0, scale: 1, width: 1200, height: 1050, windows, cells: [] };
