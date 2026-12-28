@@ -36,7 +36,7 @@ const HEADER = `
 // enough; the title is still read out.
 const START = `
   modal-header + div { padding-top: 168px; }
-  modal-header + div > img { content: url('/assets/brand/sign-in-up.svg'); width: 45px !important; height: 42px; margin-bottom: 40px !important; animation: none; }
+  modal-header + div > img { content: url('/assets/brand/sign-in-up.svg'); width: 45px !important; height: 42px; margin-bottom: 40px !important; animation: none !important; }
   modal-header + div > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sign-in-note {
     position: absolute; top: 492px; left: 24px; right: 24px; margin: 0;
@@ -45,12 +45,12 @@ const START = `
 `;
 
 // The frame never changes size, so the code is just small enough for the room
-// above the word.
+// above the word. It lies above the grain, which makes it harder to scan.
 const QR_CODE = `
   modal-header + div { margin-inline: calc(24px - var(--side)); }
   modal-header + div > h2 { margin-bottom: 4px; }
   modal-header + div > .mb-4:not(h2) { font-size: 15px; line-height: 20px; }
-  lukso-qr-code { zoom: .85; }
+  lukso-qr-code { position: relative; z-index: 2001; zoom: .85; }
   @media (max-width: 639px) { lukso-qr-code { zoom: .8; } }
   @media (max-width: 359px) { lukso-qr-code { zoom: .7; } }
 `;

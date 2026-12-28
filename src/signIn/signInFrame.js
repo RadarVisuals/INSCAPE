@@ -38,7 +38,7 @@ export const signInFrame = (screen, dialog) => `
     --scale: 1;
     zoom: var(--scale);
     position: relative;
-    isolation: isolate;
+    z-index: auto !important;
     box-sizing: border-box;
     width: min(364px, 100%);
     min-height: 584px;
