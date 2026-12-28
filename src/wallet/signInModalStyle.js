@@ -6,10 +6,12 @@
 // version renames an element, that part falls back to LUKSO's own look.
 import { signInFrame, signInLink } from '../signIn/signInFrame.js';
 
-// The drawing already stands there, so the modal does not fade in.
+// The drawing already stands there, so the modal does not fade in. LUKSO's backdrop
+// goes under the dialog, which has no layer of its own.
 const MODAL = `
   ${signInFrame("[data-testid='modal']", "[style*='--lukso-modal-resolved-bg']")}
   [data-testid='modal'] { animation: none; }
+  [data-testid='modal'] .absolute.inset-0 { z-index: 0 !important; }
 `;
 
 const CONTENT = `
