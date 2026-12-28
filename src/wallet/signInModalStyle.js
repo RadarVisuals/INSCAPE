@@ -57,6 +57,7 @@ const QR_CODE = `
     modal-header + div > .mb-4:not(h2) { top: 60px; }
     lukso-qr-code { zoom: .8; }
   }
+  @media (max-width: 374px) { modal-header + div > h2 { font-size: 18px !important; } }
   @media (max-width: 359px) {
     modal-header + div > .mb-4:not(h2) { display: none; }
     lukso-qr-code { zoom: .7; }
