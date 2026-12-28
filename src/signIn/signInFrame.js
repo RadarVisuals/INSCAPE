@@ -54,7 +54,7 @@ export const signInFrame = (screen, dialog) => `
     width: 100%;
     height: 2400px;
     background:
-      linear-gradient(rgb(255 255 255 / .88) 296px, rgb(110 110 110 / 0) 1083px) 100% 0 / 1px 100% no-repeat,
+      linear-gradient(rgb(255 255 255 / .28) 296px, rgb(110 110 110 / 0) 1083px) 100% 0 / 1px 100% no-repeat,
       url('/assets/brand/sign-in-panel.svg') 0 0 / 364px 2400px no-repeat;
   }
   /* The word and its lines, and the ground to their left darkening towards the bottom. */
