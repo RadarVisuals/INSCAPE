@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Menu, Settings } from 'lucide-react';
+import { CircleHelp, Menu, Settings } from 'lucide-react';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { HeaderThemeButton, WorkspaceBrand } from '../app/menus/WorkspaceHeader.jsx';
 import { profileTabs } from '../app/menus/workspaceMenu.js';
@@ -119,6 +119,8 @@ export default function VisitorHeader({ model, account, works, current = works ?
       <HeaderThemeButton />
       {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Settings" title="Settings"
         onClick={event => onPanel('settings', event.currentTarget)}><Settings size={16} aria-hidden="true" /></button>}
+      {!account?.address && onPanel && <button className="workspace-theme-button" type="button" aria-label="Help & feedback"
+        title="Help & feedback" onClick={event => onPanel('help', event.currentTarget)}><CircleHelp size={16} aria-hidden="true" /></button>}
       {accountMenu || (onConnect && <button className="visitor-connect" type="button" data-sign-in-return onClick={onConnect}>Connect profile</button>)}
       {!account?.address && <VisitorMenu onPanel={onPanel} onConnect={onConnect} />}
     </div>
