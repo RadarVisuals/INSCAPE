@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { articlesWith, articlesWithout, articleState, compareArticles, newestFirst, takeOnlineArticle } from './articlePublication.js';
-import { basisWithSent, emptyBasis } from '../../publication/domain/onlineBasis.js';
+import { basisWithSent } from '../../publication/domain/onlineBasis.js';
+import { emptyBasis } from '../../publication/storage/onlineBasisStorage.js';
 import { articleListing } from './articleFile.js';
 import { addArticle, createEmptyWriting, createWritingArticle } from './writingCollection.js';
 

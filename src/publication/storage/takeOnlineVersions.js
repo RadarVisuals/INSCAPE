@@ -3,7 +3,7 @@ import { PROFILE_DETAILS } from '../domain/onlineBasis.js';
 import { compositionSaveError } from '../../studio/editor/compositionActions.js';
 import { takePublishedScapes } from '../../studio/saving/domain/takePublishedScapes.js';
 import { missingScapes, publicationOf } from './ownerDraftReconciliation.js';
-import { compareScapes, onlineDraft, onlineProfileDetails, rememberTaken } from './scapesOnline.js';
+import { compareScapes, onlineDraft, onlineProfileDetails, rememberTaken, scapesHere } from './scapesOnline.js';
 
 const COPY_SUFFIX = ' (this device)';
 const copyName = name => name.slice(0, 64 - COPY_SUFFIX.length).trimEnd() + COPY_SUFFIX;
@@ -27,5 +27,5 @@ export function takeOnlineVersions(store, ids, resolution) {
     collection => takePublishedScapes(collection, { replaced, recovered: [...missing.values()], shared }),
     { replacedIds: entries.map(entry => entry.id), changeContext: Boolean(shared) || ids.includes(store.getCompositionId()) });
   if (!saved) throw compositionSaveError(store);
-  rememberTaken(store, document, [...ids, ...missing.keys()]);
+  rememberTaken(store.getProfileAddress(), scapesHere(store), document, [...ids, ...missing.keys()]);
 }

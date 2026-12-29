@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { createStudioDraft } from '../../studio/saving/domain/studioComposition.js';
 import { createArticle } from '../../studio/text/domain/article.js';
 import { createTextPresentation } from '../domain/canvasLayout.js';
@@ -34,7 +35,13 @@ function computer(start) {
   });
   let clock = Date.parse('2026-12-29T10:00:00Z');
   return { store, compare, here,
-    open: (id, document) => here(() => openStudioSpace(store, id, { status: 'RESOLVED', document })),
+    // What it opened is remembered a moment later.
+    open: async (id, document) => {
+      const opened = here(() => openStudioSpace(store, id, { status: 'RESOLVED', document }));
+      await import('./scapesOnline.js');
+      await setImmediate();
+      return opened;
+    },
     take: (ids, document) => here(() => takeOnlineVersions(store, ids, { status: 'RESOLVED', document })),
     say: (id, words) => store.updateSpaceContent(id, draft => ({ ...draft,
       texts: draft.texts.map(text => ({ ...text, article: createArticle(words) })) }), 'Text'),
@@ -64,19 +71,19 @@ function twoScapes() {
 beforeEach(() => { globalThis.localStorage = memory(); });
 
 // Two computers that both hold the first publication.
-function sharedStart() {
+async function sharedStart() {
   const a = computer(twoScapes());
   const first = a.publish([ONE, TWO]);
   assert.deepEqual(a.compare(first).held, {});
   const b = computer();
-  assert.equal(b.open(ONE, first), true);
-  assert.equal(b.open(TWO, first), true);
+  assert.equal(await b.open(ONE, first), true);
+  assert.equal(await b.open(TWO, first), true);
   assert.deepEqual(b.compare(first).held, {});
   return { a, b, first };
 }
 
-test('a scape published elsewhere since is newer online, and one changed here is not', () => {
-  const { a, b, first } = sharedStart();
+test('a scape published elsewhere since is newer online, and one changed here is not', async () => {
+  const { a, b, first } = await sharedStart();
   a.say(ONE, 'newer words');
   const second = a.publish([ONE], first);
   assert.deepEqual(a.compare(second).held, {}, 'the computer that published is up to date');
@@ -86,8 +93,8 @@ test('a scape published elsewhere since is newer online, and one changed here is
   assert.deepEqual(edited, []);
 });
 
-test('taking the online version replaces an untouched scape, and keeps work of your own as a copy', () => {
-  const { a, b, first } = sharedStart();
+test('taking the online version replaces an untouched scape, and keeps work of your own as a copy', async () => {
+  const { a, b, first } = await sharedStart();
   a.say(ONE, 'newer one');
   a.say(TWO, 'newer two');
   const second = a.publish([ONE, TWO], first);
@@ -104,8 +111,8 @@ test('taking the online version replaces an untouched scape, and keeps work of y
   assert.deepEqual(b.compare(second).held, {}, 'later changes here are newer again');
 });
 
-test('what is private here stays when the online version comes in', () => {
-  const { a, b, first } = sharedStart();
+test('what is private here stays when the online version comes in', async () => {
+  const { a, b, first } = await sharedStart();
   b.store.updateSpaceContent(ONE, draft => ({ ...draft,
     texts: [...draft.texts, { id: 'text:secret', visibility: 'PRIVATE', article: createArticle('my secret') }],
     canvas: { ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:secret')] },
@@ -117,8 +124,8 @@ test('what is private here stays when the online version comes in', () => {
   assert.match(b.words(ONE), /my secret/u);
 });
 
-test('profile details follow the same rule and can be taken over', () => {
-  const { a, b, first } = sharedStart();
+test('profile details follow the same rule and can be taken over', async () => {
+  const { a, b, first } = await sharedStart();
   a.role('New role');
   const second = a.publish([], first, true);
   assert.deepEqual(b.compare(second).held, { [PROFILE_DETAILS]: 'newer' });
@@ -128,8 +135,8 @@ test('profile details follow the same rule and can be taken over', () => {
   assert.deepEqual(b.compare(second).held, {});
 });
 
-test('drafts from before this was remembered are never called older without proof', () => {
-  const { a, b, first } = sharedStart();
+test('drafts from before this was remembered are never called older without proof', async () => {
+  const { a, b, first } = await sharedStart();
   b.say(ONE, 'changed on b');
   b.here(() => forgetOnlineBasis(PROFILE));
   const { held, edited } = b.compare(first);
@@ -140,8 +147,8 @@ test('drafts from before this was remembered are never called older without proo
     'the unchanged scape was recognised, so its newer version is too');
 });
 
-test('an own publication is recognised after the tab closed, and a held scape stays held', () => {
-  const { a, b, first } = sharedStart();
+test('an own publication is recognised after the tab closed, and a held scape stays held', async () => {
+  const { a, b, first } = await sharedStart();
   a.say(ONE, 'newer one');
   const second = a.publish([ONE], first);
   b.compare(second);
@@ -152,14 +159,23 @@ test('an own publication is recognised after the tab closed, and a held scape st
   assert.match(JSON.stringify(third), /newer one/u);
 });
 
-test('unreadable memory only makes Inscape ask more', () => {
-  const { b, first } = sharedStart();
+test('a scape opened from online is known at once, also when it is changed right away', async () => {
+  const a = computer(twoScapes()), b = computer();
+  const first = a.publish([ONE, TWO]);
+  const opening = b.open(ONE, first);
+  b.say(ONE, 'changed before anything was compared');
+  await opening;
+  assert.deepEqual(b.compare(first).held, {});
+});
+
+test('unreadable memory only makes Inscape ask more', async () => {
+  const { b, first } = await sharedStart();
   b.say(ONE, 'changed on b');
   b.here(() => globalThis.localStorage.setItem(`inscape.online-basis.v1:scapes:${PROFILE}`, '{"items":3}'));
   assert.deepEqual(b.compare(first).held, { [ONE]: 'unsure' });
 });
 
-test('what a published file rounds, shortens or leaves out is no difference', () => {
+test('what a published file rounds, shortens or leaves out is no difference', async () => {
   const picture = 'QmaUwN73deak1Xx7QvekyL4a5B3uQkScxRL9a1KeTCxp5j/one.webp';
   const here = { left: 193.99999999999997, link: null, asset: { stableAssetId: 'x', tokenStandard: 'LSP8', name: 'Old name',
     media: { url: `https://api.universalprofile.cloud/image/${picture}` } } };

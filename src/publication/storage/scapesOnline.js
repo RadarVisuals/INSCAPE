@@ -3,6 +3,8 @@ import { compositionDocument, publishedCompositions } from '../domain/publishedC
 import { reconcileStudioDraftFromProfileDocument, restoreSharedProfile } from '../domain/profileDocumentReconciliation.js';
 import { readOnlineBasis, saveOnlineBasis } from './onlineBasisStorage.js';
 
+export { PROFILE_DETAILS };
+
 const scapeFingerprint = ({ name, introduction, thumbnailCrop }, content) =>
   fingerprint({ name, introduction: introduction || '', thumbnailCrop: thumbnailCrop || null, content });
 const sharedFingerprint = ({ identityPresentation, companions }) =>
@@ -26,9 +28,10 @@ function agrees(read) {
   try { return read(); } catch { return false; }
 }
 
-function scapeItems(store, document) {
+export const scapesHere = store => store.listCompositions().map(({ id }) => store.readComposition(id));
+
+function scapeItems(scapes, document) {
   const online = new Map(publishedCompositions(document).map(entry => [entry.id, entry]));
-  const scapes = store.listCompositions().map(({ id }) => store.readComposition(id));
   const items = scapes.map(scape => {
     const entry = online.get(scape.id);
     const local = scapeFingerprint(scape, contentOf(scape.draft));
@@ -43,21 +46,26 @@ function scapeItems(store, document) {
 
 // Compares what this device holds with a publication that was just read.
 // `unchangedIds` are known to be the same, from a closer comparison.
-export function compareScapes(store, document, unchangedIds = []) {
-  const items = scapeItems(store, document).map(item => unchangedIds.includes(item.id) ? { ...item, same: () => true } : item);
-  return { items, ...compareWithOnline(readOnlineBasis('scapes', store.getProfileAddress()), items, publicationId(document)) };
+export function compareScapes(store, document, unchangedIds) {
+  return compare(store.getProfileAddress(), scapesHere(store), document, unchangedIds);
+}
+
+function compare(profileAddress, scapes, document, unchangedIds = []) {
+  const items = scapeItems(scapes, document).map(item => unchangedIds.includes(item.id) ? { ...item, same: () => true } : item);
+  return { items, ...compareWithOnline(readOnlineBasis('scapes', profileAddress), items, publicationId(document)) };
 }
 
 export function rememberComparison(profileAddress, { basis }) {
   saveOnlineBasis('scapes', profileAddress, basis);
 }
 
-// These were just taken from this publication.
-export function rememberTaken(store, document, ids) {
-  const { items, basis } = compareScapes(store, document);
+// These were just taken from this publication. `scapes` is what this device held
+// right after that.
+export function rememberTaken(profileAddress, scapes, document, ids) {
+  const { items, basis } = compare(profileAddress, scapes, document);
   const taken = items.filter(item => ids.includes(item.id) && item.online !== null)
     .map(({ id, local, online }) => [id, { publication: publicationId(document), online, local }]);
-  rememberComparison(store.getProfileAddress(), { basis: { ...basis, items: { ...basis.items, ...Object.fromEntries(taken) } } });
+  rememberComparison(profileAddress, { basis: { ...basis, items: { ...basis.items, ...Object.fromEntries(taken) } } });
 }
 
 // Written before the wallet opens: the tab can close before LUKSO confirms.

@@ -3,8 +3,6 @@ import { reconcileStudioDraftFromProfileDocument as createOwnerDraftFromPublishe
 import { assertValidProfileDocument } from '../domain/profileDocumentValidation.js';
 import { canReplaceInvalidPublication } from '../domain/canReplaceInvalidPublication.js';
 import { compositionDocument, publishedCompositions } from '../domain/publishedCompositions.js';
-import { PROFILE_DETAILS } from '../domain/onlineBasis.js';
-import { rememberTaken } from './scapesOnline.js';
 import { compositionSaveError } from '../../studio/editor/compositionActions.js';
 import { createCompositionCollection, appendComposition, LANDING_ID } from '../../studio/saving/domain/compositionCollection.js';
 
@@ -62,13 +60,19 @@ export function openStudioSpace(store, id, resolution) {
 }
 
 // Remembers which publication the recovered scapes come from. A device without
-// saved work takes the profile details from there too.
+// saved work takes the profile details from there too. The comparison loads when
+// it is needed, so what is here now is read first. Should the tab close before
+// that, Inscape only knows less and asks more.
 function takeAlong(store, resolution, recovered, save) {
   const ids = recovered.map(item => item.id);
-  if (store.getRecordState().status === 'absent') ids.push(PROFILE_DETAILS);
+  const withDetails = store.getRecordState().status === 'absent';
   const saved = save();
-  const document = publicationOf(resolution, store.getProfileAddress());
-  if (saved && document) rememberTaken(store, document, ids);
+  const profileAddress = store.getProfileAddress(), document = publicationOf(resolution, profileAddress);
+  if (saved && document && (ids.length || withDetails)) {
+    const scapes = store.listCompositions().map(item => store.readComposition(item.id));
+    import('./scapesOnline.js').then(({ rememberTaken, PROFILE_DETAILS }) =>
+      rememberTaken(profileAddress, scapes, document, withDetails ? [...ids, PROFILE_DETAILS] : ids)).catch(() => {});
+  }
   return saved;
 }
 

@@ -15,7 +15,6 @@ import { canonicalize } from './canonicalize.js';
 //   sent         what this device last sent to the wallet: { publication, items: { [id]: local } }
 
 export const PROFILE_DETAILS = 'profile';
-export const emptyBasis = () => ({ items: {}, sent: null });
 
 export const publicationId = document => `${document.revision}@${document.exportedAt}`;
 

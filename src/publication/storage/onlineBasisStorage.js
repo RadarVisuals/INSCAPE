@@ -1,8 +1,8 @@
 import { normalizeProfileAddress } from '../../library/config.js';
-import { emptyBasis } from '../domain/onlineBasis.js';
 
 // Kept beside the drafts, not in them: drafts and backups keep their format.
 // When it is missing or unreadable, Inscape only knows less and asks more.
+export const emptyBasis = () => ({ items: {}, sent: null });
 const KINDS = ['scapes', 'writing'];
 const storageKey = (kind, profileAddress) => `inscape.online-basis.v1:${kind}:${normalizeProfileAddress(profileAddress)}`;
 
