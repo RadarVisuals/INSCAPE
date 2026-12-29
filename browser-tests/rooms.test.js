@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import { seesWork } from './sight.js';
 import { openStage } from './stage.js';
-import { makeFolder, makeScape, openOwnPage, placeWork, publish, signIn, writeArticle } from './steps.js';
+import { makeFolder, addScape, openOwnPage, placeWork, publish, signIn, writeArticle } from './steps.js';
 import { MAKER, WORKS } from './world/world.js';
 
 const [red, green, blue] = WORKS;
@@ -29,8 +29,8 @@ test('visitors go into a folder and through the Gallery', () => stage.play('fold
   const page = await maker();
   await page.goto(origin);
   await signIn(page);
-  await makeScape(page, green.name);
-  await makeScape(page, blue.name);
+  await addScape(page, green.name);
+  await addScape(page, blue.name);
   await openOwnPage(page);
   await makeFolder(page, 1, [red.name, green.name]);
   await publish(page, { world, scapes: [/^scape 1/iu, /^scape 2/iu] });

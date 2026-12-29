@@ -63,7 +63,7 @@ async function openRoom(page, name) {
 }
 
 // Leaves the new scape again, for the list with every scape.
-export async function makeScape(page, name) {
+export async function addScape(page, name) {
   await openRoom(page, /^scapes/iu);
   await page.getByRole('button', { name: /^new scape$/iu }).click();
   const add = page.getByRole('button', { name: /^\+ add a work$/iu });
