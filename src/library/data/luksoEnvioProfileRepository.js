@@ -133,7 +133,12 @@ export function createLuksoEnvioProfileRepository({ endpoint = LUKSO_INDEXER_URL
         }
         offset += rows.length;
         const complete = offset >= total;
-        const unresolvedAssetIds = records.filter(asset => !asset.imageUrl || asset.metadataStatus === 'unavailable').map(asset => asset.id);
+        // Many tokens simply have no picture, which is not a failure; one with a
+        // picture can be shown. Something the page asks for by name is checked again
+        // directly in either case.
+        const doubtful = asset => requested ? !asset.imageUrl || asset.metadataStatus === 'unavailable'
+          : !asset.imageUrl && asset.metadataStatus === 'unavailable';
+        const unresolvedAssetIds = records.filter(doubtful).map(asset => asset.id);
         // A category reference missing from the indexer still gets a direct
         // holding check through the existing referenced-asset RPC fallback.
         if (complete && requested) unresolvedAssetIds.push(...[...requested].filter(id => !seen.has(id)));

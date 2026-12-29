@@ -80,7 +80,8 @@ export default function EditorCellInspector({ record, change, disabled, historyB
         onChange={event => run('cellGrain', [cell.id, event.target.checked])} />Grain over entire cell</label></>, 'Effects');
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
-          : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
+          : !context.onProfile && <button type="button" className="workflow-tactile-control space-inspector-full"
+            onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
   // What lies on the card from before it took no works. Visitors see it, and here the card can cover it.
   const removeMembers = () => {
     try {

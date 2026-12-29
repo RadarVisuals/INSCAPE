@@ -23,7 +23,6 @@ import CompositionTextReader from './CompositionTextReader.jsx';
 import { canvasArea } from '../saving/domain/canvasArea.js';
 import { profileTileInk } from './profileTileInk.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
-import { useInterfaceTheme } from '../../app/theme/interfaceTheme.js';
 import CellCaption from './CellCaption.jsx';
 import SlideDots from './SlideDots.jsx';
 import PageTexture from './PageTexture.jsx';
@@ -72,10 +71,9 @@ const LayerContent = memo(function LayerContent({ id, item, cell, background, re
 // Layout is derived at the viewport width; no second saved composition exists.
 // `showing` is a work that is in view from the start, on whichever slide it is.
 export default function CompositionDocumentCanvas({
-  composition, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
+  composition, mode, width, onOpenSource, onOpenArtwork = null, layoutWidth, paintScale: requestedPaintScale = 1, profileAddress, interactive = true, fit = false, showing,
 }) {
   const host = useRef(null), [measured, setMeasured] = useState(0);
-  const { mode } = useInterfaceTheme();
   // What tiles without a colour of their own show, and their words are read on.
   const ground = canvasColor(composition) || themeCanvasColor(mode);
   const canvas = useRef(null), [origin, setOrigin] = useState({ left: 0, top: 0 });

@@ -1,4 +1,5 @@
 import { Component, createContext, useContext, useLayoutEffect } from 'react';
+import '../profile/publishedProfileStatus.css';
 
 export const StartupDestinationContext = createContext(null);
 
@@ -33,6 +34,13 @@ export function StartupDestinationFailure({ title = 'Inscape could not be opened
       </div>
     </section>
   </main>;
+}
+
+// Around something extra, such as the guide: when it breaks, only it disappears.
+export class OptionalBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
 export class StartupDestinationBoundary extends Component {

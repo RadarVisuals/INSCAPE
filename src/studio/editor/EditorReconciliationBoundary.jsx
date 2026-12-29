@@ -4,6 +4,7 @@ import { rememberOwnPageColours } from '../../profile/ownPageColours.js';
 import { draftPageColours } from '../draftPageColours.js';
 import ProfileEditingBoundary from '../saving/ProfileEditingBoundary.jsx';
 import StudioBackupControls from '../saving/StudioBackupControls.jsx';
+import UnreadableDrafts from '../saving/UnreadableDrafts.jsx';
 import { createStudioDraftStore } from '../saving/studioDraftStore.js';
 import { bindTextWindowRecovery } from '../text/textEditRecovery.js';
 
@@ -130,22 +131,11 @@ function ReconciliationSession(props) {
     return (
       <StartupDestinationFailure title="Your local drafts could not be opened">
         <p>The drafts saved in this browser could not be read, for example because they come from an older version of Inscape. Nothing has been overwritten.</p>
-        {failure?.fingerprint && (
-          <>
-            <p>Start fresh by removing this profile’s unreadable drafts. Everything you published stays online.</p>
-            <button
-              className="published-profile-retry"
-              type="button"
-              disabled={resetting}
-              onClick={() => {
-                setResetError(null);
-                setResetting(true);
-              }}
-            >
-              {resetting ? 'Resetting…' : 'Reset local drafts and reload'}
-            </button>
-          </>
-        )}
+        {failure?.fingerprint && <UnreadableDrafts store={failure.store} profileAddress={profileAddress} removing={resetting}
+          onRemove={() => {
+            setResetError(null);
+            setResetting(true);
+          }} />}
         {resetError && <p role="alert">{resetError}</p>}
         {failure?.store && (
           <StudioBackupControls

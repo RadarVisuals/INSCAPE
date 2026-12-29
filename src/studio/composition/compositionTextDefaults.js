@@ -2,7 +2,7 @@ import { relativeLuminance, contrast } from '../../ui/colorContrast.js';
 import { isProfilePage } from './profilePage.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 
-// Creation defaults only. On the Profile page plain ink still follows the theme, see profilePage.js.
+// Creation defaults only. On a page without a colour of its own plain ink still follows the theme, see profilePage.js.
 export function compositionTextDefaults(composition, cellId, mode, documentId) {
   const cell = composition?.shapes.find(item => item.id === cellId);
   const rgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));

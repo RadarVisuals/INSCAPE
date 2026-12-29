@@ -609,3 +609,25 @@ test('a free image that hangs over the canvas does not stretch the page', () => 
   const hanging = withCompositionModuleWindow(value, 'shape:free', { left: 2120, top: -992, width: 1941, height: 1730 });
   for (const width of [390, 1400]) assert.equal(compositionResponsiveLayout(hanging, width).height, 1092 * width / 1941);
 });
+
+test('a page with two works in a swiping cell leaves the filling images on its other pages filling a phone', () => {
+  let value = responsiveImages();
+  const cell = value.cells.find(item => item.id === 'shape:character');
+  const room = compositionModuleWindow(value, cell.id), first = value.imageModules.find(item => item.id === 'image:character');
+  first.artwork.crop = { x: .5, y: .5, zoom: 1 };
+  Object.assign(first, { width: room.width, height: room.height });
+  value = withCompositionModuleWindow(value, first.id, room);
+  for (const id of ['image:second', 'image:third']) {
+    value.imageModules.push({ ...structuredClone(first), id, name: id });
+    value.artworkLayers.push(id);
+    cell.members.push(id);
+    value = withCompositionModuleWindow(value, id, id === 'image:third' ? { ...room, height: room.height / 2 } : room);
+  }
+  const swiping = value.cells.find(item => item.id === cell.id);
+  Object.assign(swiping, { members: cell.members, slides: [['image:second', 'image:third']] });
+  const layout = compositionResponsiveLayout(value, 390), shown = layout.cells.find(item => item.id === cell.id).frame;
+  for (const id of [first.id, 'image:second']) {
+    const window = layout.windows[id];
+    for (const key of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(window[key] - shown[key]) < 1, `${id} ${key}`);
+  }
+});

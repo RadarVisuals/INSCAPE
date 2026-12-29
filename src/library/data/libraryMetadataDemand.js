@@ -48,6 +48,10 @@ export function createLibraryMetadataDemand({ onBatch, onError = () => {}, refre
         controller = new AbortController();
         const signal = controller.signal;
         const active = controller;
+        // Works that already show a picture stay as they are; nobody misses anything.
+        const report = () => {
+          if (assets.some(asset => !asset.imageUrl)) onError('Some works could not be loaded in full. Retry to look for them again.');
+        };
         let abort;
         const timer = setTimeout(() => active.abort(), 15000);
         try {
@@ -55,13 +59,13 @@ export function createLibraryMetadataDemand({ onBatch, onError = () => {}, refre
             for await (const batch of refresh(assets, { signal })) {
               if (signal.aborted || run !== generation) return;
               onBatch(batch.assets);
-              if (batch.failures) onError('Some token metadata could not be refreshed. Indexed previews are retained.');
+              if (batch.failures) report();
             }
           })(), new Promise((_, reject) => {
             abort = () => reject(signal.reason);
             signal.addEventListener('abort', abort, { once: true });
           })]);
-        } catch { if (run === generation) onError('Some token metadata could not be refreshed. Indexed previews are retained.'); }
+        } catch { if (run === generation) report(); }
         finally { clearTimeout(timer); signal.removeEventListener('abort', abort); }
         if (run !== generation) break;
         for (const asset of assets) checked.add(asset.id);

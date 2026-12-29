@@ -8,13 +8,15 @@ import { artworkLayers } from './artworkLayers.js';
 import { assertValidStudioDraft, createBlankCompositionDraft } from './studioDraft.js';
 import { CANVAS_START_SIZE, validCanvasArea } from './canvasArea.js';
 
-// A scape starts empty, as a plain grid, or from one of the ready-made templates.
+// A scape starts empty or from one of the ready-made templates; the Profile page as a
+// plain grid that runs edge to edge.
 export function createStudioComposition(start = 'empty', size = CANVAS_START_SIZE) {
   const area = { left: 0, top: 0, width: size?.width, height: size?.height };
   if (!validCanvasArea(area)) throw new Error('Use a canvas size of whole pixels between 1 and 16384.');
   const blank = createCompositionEditorDocument();
   if (start === 'empty') return { ...blank, canvas: { ...blank.canvas, area } };
-  if (start === 'grid') return reconcileCompositionCells(blank, applyCompositionLayout(blank, { ...COMPOSITION_LAYOUT_DEFAULTS, width: area.width, height: area.height }, 1));
+  if (start === 'grid') return reconcileCompositionCells(blank, applyCompositionLayout(blank,
+    { ...COMPOSITION_LAYOUT_DEFAULTS, padding: 0, width: area.width, height: area.height }, 1));
   if (!COMPOSITION_STARTERS.some(item => item.id === start)) throw new Error('Choose a template to start from.');
   return reconcileCompositionCells(blank, applyCompositionStarter(blank, start));
 }
