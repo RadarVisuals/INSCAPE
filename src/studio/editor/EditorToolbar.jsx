@@ -18,7 +18,7 @@ import { cellAt, useEditorCells, isEditorCellSurface } from '../composition/Edit
 import { cellTakesText } from '../composition/compositionEditorDocument.js';
 
 const ICONS = { cell: SquarePlus, text: Type, image: Image, shape: RectangleHorizontal, 'shape-grid': Grid2X2 };
-// Icons of the Inscape menu's commands in the Actions popup.
+// Icons of the Inscape menu's commands in the command search.
 const MENU_ICONS = {
   'destination:Profile': UserRound, 'destination:Gallery': Images, 'destination:Writing': PenLine, 'destination:Studio:library': Images, 'destination:Studio:writing': PenLine,
   'Canvas:new': FilePlus2, 'Canvas:delete': Trash2, 'Canvas:settings': SlidersHorizontal, 'Canvas:preview': Play, 'Edit:undo': Undo2, 'Edit:redo': Redo2,
@@ -27,7 +27,7 @@ const MENU_ICONS = {
   'Tools:Layers': Layers, 'Tools:Inspector': PanelRight, 'Tools:navigator': Map,
   manage: LayoutGrid, activity: Activity, settings: Settings, backup: Archive, help: CircleHelp, disconnect: LogOut, publish: Upload, theme: Contrast,
 };
-// Sections of the Inspector per kind of work, as the Actions popup names them.
+// Sections of the Inspector per kind of work, as the command search names them.
 const SECTIONS = {
   cell: [['Cell', 'Cell settings', LayoutGrid], ['Contents', 'Contents of this cell', SquareStack], ['Color', 'Color', Palette], ['FX', 'Effects', Sparkles]],
   texts: [['Text', 'Text settings', Type], ['Transform', 'Position and size', Scaling], ['Color', 'Color', Palette]],
@@ -48,10 +48,10 @@ const CREATION_CONTROLS = `${EDITING},button,a,summary,[role=separator]`;
 // camera state, tool windows, or a second command/persistence implementation.
 const creationControls = tool => `${OVERLAYS},${tool === 'text' ? TEXT_CONTROLS : CREATION_CONTROLS}`;
 
-// Whether the text tool can do something at this point; a cell with a scape takes no text.
+// Whether the text tool can do something at this point; a cell with a scape or the card takes no new text.
 function takesText(hit, cells) {
   const id = cellAt(hit, cells);
-  return !id || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
+  return !id || Boolean(hit.closest('[data-text-id]')) || cellTakesText(cells.store.getComposition(), cells.cells.find(cell => cell.id === id));
 }
 // The text tool on a cell: an existing text opens under the pointer, any other
 // place in the cell gets a new text, ready to type in.
@@ -61,7 +61,7 @@ function writeInCell(cells, cellId, hit, point) {
   else cells.addText(cellId);
 }
 
-export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onOpenLibrary, libraryOpen, commandSource,
+export default function EditorToolbar({ hostRef, shapePreference, commands, onCommand, onToggleLibrary, libraryOpen, commandSource,
   hidden, onRevealCreationTools, exiting = false, historyBlocked, onNotice, onOpenSharedTool, searchRequest, searchEnabled = true }) {
   const { bounds: areaBounds } = useCanvasArea();
   const view = useSpaceView(), camera = useSpaceCamera(), tools = useSharedDisplayTools();
@@ -222,7 +222,7 @@ export default function EditorToolbar({ hostRef, shapePreference, commands, onCo
   return <>
     <SpaceToolbar shapePreference={shapePreference} activeTool={view.interactionTool} onToolChange={chooseTool} onOpenCommandSearch={openCommandSearch} getActions={getActions} addCommands={addCommands}
       shapeCommands={shapeCommands} searchScopeRef={hostRef} searchEnabled={searchEnabled && !camera.locked}
-      onOpenLibrary={trigger => { chooseTool('select'); onOpenLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
+      onToggleLibrary={trigger => { chooseTool('select'); onToggleLibrary(trigger); }} libraryOpen={libraryOpen} hidden={hidden && !exiting} searchRequest={searchRequest} />
     {!hidden && creating && <p className="space-creation-hint" role="status" data-studio-overlay>
       {view.interactionTool === 'cell' ? 'Drag to draw a cell. Hold Alt to skip snapping.' : view.interactionTool === 'text' ? cells?.cells.length ? 'Click a cell or the page to type.' : 'Click the space to add Text.' : `Click or drag on the space to draw a ${SHAPE_COMMAND_KINDS[view.interactionTool]}.`} <kbd>Esc</kbd> to cancel
     </p>}

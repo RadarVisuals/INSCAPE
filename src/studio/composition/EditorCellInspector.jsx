@@ -19,6 +19,7 @@ import ScapeTileColor from './ScapeTileColor.jsx';
 import { placeableScapes } from './scapeTiles.js';
 import { isProfilePage } from './profilePage.js';
 import { namedRecords } from './cellNames.js';
+import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { canHaveDoor } from '../../profile/doors.js';
 import MakeDoor from './MakeDoor.jsx';
 
@@ -80,6 +81,19 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const gridSection = section('Grid', <><button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><Grid2X2 />Scape settings</button>
         {innerLines ? <details className="space-inspector-inline"><summary><SlidersHorizontal />Inner-line style</summary>{innerLines}</details>
           : <button type="button" className="workflow-tactile-control space-inspector-full" onClick={() => context.openSettings(cell.id)}><SlidersHorizontal />Enable inner lines</button>}</>, 'Grid');
+  // What lies on the card from before it took no works. Visitors see it, and here the card can cover it.
+  const removeMembers = () => {
+    try {
+      editArtworkLayers(context.store, view.profileAddress, { type: 'delete', ids: cell.members }, context.store.getGeneration(), view.getPresentation());
+      setError('');
+    } catch (failure) { setError(failure.message); }
+  };
+  const onTop = cell.tile && cell.members.length > 0 && section('On top', <>
+    <p className="space-inspector-muted">Visitors see this in the same cell. In the editor it can be hidden behind {cell.tile === 'profile' ? 'your card' : 'your profile'}.</p>
+    {members}
+    <button type="button" className="workflow-tactile-control space-inspector-full" disabled={blocked}
+      title="Works stay in your Library. Undo brings everything back." onClick={removeMembers}><Trash2 />Take {cell.members.length === 1 ? 'it' : 'all'} off this cell</button>
+  </>, 'Also in this cell', true);
   const saveIdentity = change => {
     if (blocked) return;
     try { context.store.editIdentity(change); setError(''); }
@@ -122,6 +136,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       </select></div>, 'Work details', true)}
     {cell.strips && <p className="space-inspector-muted">Every work in this cell shows as a thin strip. Visitors point at one to open it;
       the small info mark on it lays its details over the strips.</p>}
+    {onTop}
     {cell.tile === 'picture' && section('Profile picture', <ProfilePictureControls cell={cell} store={context.store} disabled={blocked}
       onChange={change => run('cellPicture', [cell.id, change])} />, 'Profile picture', true)}
     {cell.tile === 'profile' && <>
@@ -165,7 +180,7 @@ export default function EditorCellInspector({ record, change, disabled, historyB
   const peers = context.cells.filter(other => cell.swipeLink && other.id !== cell.id && other.swipeLink === cell.swipeLink);
   const choices = Array.from({ length: slideCount(cell) }, (_, i) => <option key={i} value={i}>Slide {i + 1}</option>);
   const contentsTab = <>
-    {!cell.strips && !scape && section('Slides', <fieldset disabled={blocked} className="cell-slide-settings">
+    {!cell.strips && !scape && (!cell.tile || cell.slides) && section('Slides', <fieldset disabled={blocked} className="cell-slide-settings">
       {cell.slides && <label>Editing <select aria-label="Editing slide" value={slideIndex(cell, context.slidePositions)}
         onChange={event => context.store.showSlide(cell.id, Number(event.target.value))}>{choices}</select></label>}
       <div className="cell-slide-actions">
@@ -190,18 +205,20 @@ export default function EditorCellInspector({ record, change, disabled, historyB
       {peers.length > 0 && <><span>Linked to {peers.map(other => records.find(item => item.id === other.id)?.name || 'Cell').join(', ')}</span>
         <button type="button" className="workflow-tactile-control" onClick={() => run('slides', [cell.id, 'unlink'])}>Unlink this cell</button></>}
     </fieldset>, 'Cell slides', true)}
-    {section('Members', <>{members}<div className="space-inspector-actions">
+    {section('Members', <>{members}{!cell.tile && <div className="space-inspector-actions">
       <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(scape) || Boolean(compositionModuleSizeReason('text:new', frame))} onClick={() => context.addText(cell.id)}><Type />Text</button>
       <button type="button" className="workflow-tactile-control" disabled={blocked || Boolean(scape) || Boolean(compositionModuleSizeReason('image:new', frame))} onClick={() => context.addImage(cell.id)}><Image />Image</button>
-    </div><button type="button" className="workflow-tactile-control space-inspector-full" disabled={!cell.members.length} onClick={() => { context.store.setEditingCell(cell.id); view.selectLayers(cell.members, false, null); }}><CornerDownRight />Select contents</button></>, 'Layers in this cell', true)}
+    </div>}<button type="button" className="workflow-tactile-control space-inspector-full" disabled={!cell.members.length} onClick={() => { context.store.setEditingCell(cell.id); view.selectLayers(cell.members, false, null); }}><CornerDownRight />Select contents</button></>, 'Layers in this cell', true)}
   </>;
+  // The card holds nothing of its own to list, so it has one tab.
+  const tabs = cell.tile && !cell.members.length && !cell.slides ? ['Cell'] : ['Cell', 'Contents'], shownTab = tabs.includes(tab) ? tab : 'Cell';
   return <>
-    <div className="space-inspector-tabs" role="tablist" aria-label="Cell settings">{['Cell', 'Contents'].map(name => <button type="button" key={name} id={`${tabsId}-${name}`} aria-controls={`${tabsId}-panel`} role="tab" aria-selected={tab === name} tabIndex={tab === name ? 0 : -1}
-      onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 'Cell' : event.key === 'End' ? 'Contents' : tab === 'Cell' ? 'Contents' : 'Cell'; setTab(next); document.getElementById(`${tabsId}-${next}`)?.focus(); } }} onClick={() => setTab(name)}>{name}</button>)}</div>
-    <div key={tab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
-      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={tab === 'Contents'} />}
-      {tab === 'Cell' ? cellTab : contentsTab}
-      {tab === 'Contents' && <>{section('Color', <>{colour}{outlook}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
+    <div className="space-inspector-tabs" role="tablist" aria-label="Cell settings">{tabs.map(name => <button type="button" key={name} id={`${tabsId}-${name}`} aria-controls={`${tabsId}-panel`} role="tab" aria-selected={shownTab === name} tabIndex={shownTab === name ? 0 : -1}
+      onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); const next = tabs.length < 2 || event.key === 'Home' ? 'Cell' : event.key === 'End' ? 'Contents' : shownTab === 'Cell' ? 'Contents' : 'Cell'; setTab(next); document.getElementById(`${tabsId}-${next}`)?.focus(); } }} onClick={() => setTab(name)}>{name}</button>)}</div>
+    <div key={shownTab} className="space-inspector-cell-panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${shownTab}`}>
+      {cell.members.length > 0 && <EditorCellPositionControls cellId={cell.id} disabled={blocked} showPadding={shownTab === 'Contents'} />}
+      {shownTab === 'Cell' ? cellTab : contentsTab}
+      {shownTab === 'Contents' && <>{section('Color', <>{colour}{outlook}</>, 'Cell appearance')}{effectsSection}{gridSection}</>}
       {(error || failure) && <div className="space-inspector-cell-errors">
         {[error, failure].filter(Boolean).map(message => <p key={message} role="alert">{message}</p>)}</div>}
     </div>

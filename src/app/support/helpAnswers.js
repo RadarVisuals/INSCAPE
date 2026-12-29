@@ -23,7 +23,7 @@ export const HELP_ANSWERS = [
   {
     id: 'text',
     question: 'How do I write text in a tile?',
-    answer: 'Select the tile and click the T in the bar above it. Then type.',
+    answer: 'Select the tile and click the T in the bar above it. Then type. On your card you click the text itself.',
     words: 'type words title caption font letters',
     showAt: [`${SELECTED_TILE_BAR} [aria-label="+ Text"]`, ANY_TILE],
   },

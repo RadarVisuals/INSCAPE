@@ -1,4 +1,5 @@
 import { spaceSelectionBounds } from '../../canvas/spaceViewScale.js';
+import { layerIds } from '../saving/domain/artworkLayers.js';
 export const MIN_COMPOSITION_CELL_SIZE = Object.freeze({ width: 80, height: 24 });
 // The sizes a work inside a cell may have. Works shrink and grow along with
 // their cell but stop at these sizes, so they never stop the cell itself from
@@ -146,4 +147,11 @@ export function editorCellClip(cell, child, radius = 0, paintScale = 1) {
   const right = clamp((child.left + child.width - cell.left - cell.width) / child.width * 100);
   const bottom = clamp((child.top + child.height - cell.top - cell.height) / child.height * 100);
   return `inset(${top}% ${right}% ${bottom}% ${left}%)`;
+}
+
+// Cells lie side by side: the order of one only shows when something loose lies over or under it.
+export function orderMatters(layers, cells, id) {
+  if (!cells.some(cell => cell.id === id)) return true;
+  const inGrid = new Set(cells.flatMap(cell => [cell.id, ...cell.members]));
+  return layerIds(layers).some(layer => !inGrid.has(layer));
 }

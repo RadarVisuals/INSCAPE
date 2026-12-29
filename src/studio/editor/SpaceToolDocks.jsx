@@ -10,6 +10,8 @@ import { LibraryChoiceLine } from './LibraryChoice.jsx';
 import { useCurrentChoice, useLibraryChoice } from './libraryChoiceContext.js';
 import useClickedWork, { useFreeCanvas } from '../image/useClickedWork.js';
 
+const noSubscription = () => () => {};
+
 // Two fixed side panels: Layers and Library on the left, the Inspector on the
 // right. Tools stay mounted while closed, so they keep their state.
 export default function SpaceToolDocks({
@@ -19,6 +21,7 @@ export default function SpaceToolDocks({
   const prefix = useId();
   const layout = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const sideDock = useSideDock();
+  const leftHidden = useSyncExternalStore(sideDock?.subscribe || noSubscription, () => Boolean(sideDock?.getSnapshot().layout.collapsed?.left));
   const tabs = useRef(new Map());
   const dispatch = controller.change;
   const choices = useLibraryChoice(), choice = useCurrentChoice(choices);
@@ -77,14 +80,14 @@ export default function SpaceToolDocks({
 
   const content = tab => {
     if (tab === 'Layers') {
-      return <SpaceLayers open={isVisible(tab)} hidden={hidden || libraryOnly}
-        onOpen={() => dispatch({ type: 'open', tab })} historyBlocked={historyBlocked} hostRef={hostRef} />;
+      return <SpaceLayers open={isVisible(tab) && !leftHidden} hidden={hidden || libraryOnly}
+        historyBlocked={historyBlocked} hostRef={hostRef} />;
     }
     if (tab === 'Library') {
       return libraryMounted.current && <div className="space-library-content" data-studio-panel="library">
         <LibraryPicks {...libraryProps} picking={choice ? !choice.scapes : freeCanvas} onCanvas={!choice && freeCanvas}
-          pickOnClick={freeCanvas} placementTargetRef={{ current: clickedWork }} embedded resizable={false}
-          {...(choice && { header: <LibraryChoiceLine />, pickOnClick: true, placementScope: choice, placementTargetRef: { current: choice },
+          pickOnClick placementTargetRef={{ current: clickedWork }} embedded resizable={false}
+          {...(choice && { header: <LibraryChoiceLine />, placementScope: choice, placementTargetRef: { current: choice },
             // Only a cell can hold a scape, and a folder holds works.
             data: { ...libraryProps.data, scapeShelf: choice.cellId && !choice.pick ? { ...libraryProps.data.scapeShelf, first: choice.scapes } : null } })}
           open={isVisible(tab)} />

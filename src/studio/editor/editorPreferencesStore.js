@@ -1,7 +1,7 @@
 import { isRecord } from '../../app/recordValidation.js';
 import { createLocalPreferencesStore } from './localPreferencesStore.js';
 import {
-  createToolDockLayout, changeToolDock, toolIsVisible, validToolDockLayout, validToolFrame,
+  createToolDockLayout, changeToolDock, toolGroup, toolIsVisible, validToolDockLayout, validToolFrame,
 } from './spaceToolDockState.js';
 import { defaultBrowserPreferences, validBrowserPreferences } from '../../library/browser/browserPreferences.js';
 import { emptySideDock, validSideDock } from './spaceSideDockState.js';
@@ -61,6 +61,8 @@ export function createEditorPreferencesStore({ profile, storage, canSave = () =>
     },
     ref(name) { return { get current() { return getSnapshot()[name]; }, set current(next) { update(name, next); } }; },
     tools: { subscribe, getSnapshot: () => getSnapshot().docks,
+      // Open, and not on a side the maker hid.
+      shown: tab => toolIsVisible(getSnapshot().docks, tab) && !getSnapshot().sideDock.collapsed?.[toolGroup(tab).side],
       layersVisible: () => toolIsVisible(getSnapshot().docks, 'Layers'), libraryVisible: () => toolIsVisible(getSnapshot().docks, 'Library'), infoVisible: () => toolIsVisible(getSnapshot().docks, 'Inspector'),
       change: action => update('docks', layout => changeToolDock(layout, action)) },
   };

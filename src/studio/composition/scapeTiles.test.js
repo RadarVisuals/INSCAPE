@@ -59,7 +59,7 @@ test('the text tool is offered in exactly the cells that can hold a text', () =>
       const store = { ...scope, commitCompletedOperation: (next, options) => scope.commitInCell(cell.id, next, options) };
       const add = () => addTextModule(store, profile, { frame: compositionModuleWindow(value, cell.id), cellId: cell.id });
       const takesText = cellTakesText(value, value.cells.find(item => item.id === cell.id));
-      assert.equal(takesText, name !== 'scape', name);
+      assert.equal(takesText, !['scape', 'profile', 'picture'].includes(name), name);
       if (takesText) assert.ok(add(), name); else assert.throws(add, /could not be saved/);
     });
   }

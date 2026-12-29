@@ -51,8 +51,8 @@ function Feedback({ profileAddress }) {
     <details className="help-feedback">
       <summary>Send feedback</summary>
       <AlphaSupportPanel code={ALPHA_SUPPORT_CODES.ALPHA_SUPPORT_REQUEST} phase="HELP"
-        profileAddress={profileAddress}
-        guidance="A question, an idea or something that does not work? Add the copied details to your message: they tell us which version and browser you use." />
+        profileAddress={profileAddress} writes
+        guidance="A question, an idea or something that does not work? Write it here. The copy also says which version and browser you use." />
       <p className="studio-window-hint">Version {VERSION}</p>
     </details>
   );
