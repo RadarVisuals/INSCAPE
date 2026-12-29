@@ -1,8 +1,10 @@
 // src/app/App.jsx
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { WorkspaceBrand } from './menus/WorkspaceHeader.jsx';
 import OwnerRuntimeBoundary from '../studio/OwnerRuntimeBoundary.jsx';
 import ProfileSignIn from '../signIn/ProfileSignIn.jsx';
+import Welcome from '../signIn/Welcome.jsx';
+import { isNewcomer, rememberSignIn } from '../signIn/newcomer.js';
 import { Startveil } from '../signIn/index.js';
 import { StartupDestinationBoundary, StartupDestinationContext } from '../signIn/StartupDestinationContext.jsx';
 import { getConnectedProfileAddress, useWalletStore } from '../wallet/useWalletStore.js';
@@ -48,8 +50,14 @@ function App() {
   const navigation = useApplicationNavigation({ restoringSession, status: authorityLifecycleStatus,
     profileAddress: verifiedOwnerProfileAddress, signedInAddress: connectedProfileAddress, ownershipVerified });
   const { destination } = navigation;
+  const onEntry = destination.kind === 'entry';
+  // Read on arrival at the entry only: signing in from there may not swap it halfway.
+  const newcomer = useMemo(() => onEntry && isNewcomer(), [onEntry]);
+  useEffect(() => { if (connectedProfileAddress) rememberSignIn(); }, [connectedProfileAddress]);
   const { standaloneSignInActive, requestStandaloneSignIn, disconnectStandalone, signInFailed, landing } = useStandaloneWallet({
-    beginDisconnect: navigation.beginDisconnect, onLanding: destination.kind === 'entry' });
+    beginDisconnect: navigation.beginDisconnect, onLanding: onEntry && !newcomer });
+  const welcome = newcomer && !standaloneSignInActive && !signInFailed
+    ? <Welcome onConnect={requestStandaloneSignIn} /> : null;
   const [revealStage, setRevealStage] = useState(() => navigation.route.kind === 'home'
     && !restoringSession ? 'sealed' : 'complete');
   const viewedProfileAddress = destination.address || null;
@@ -217,7 +225,7 @@ function App() {
         {showStartveilSignIn ? null
             : standaloneSignInActive || signInFailed ? <ProfileSignIn failed={!standaloneSignInActive} /> : destination.kind === 'pending'
             ? <div className="mode-loading" role="status">Resolving profile...</div>
-            : destination.kind === 'entry' ? <ProfileSignIn {...landing} />
+            : destination.kind === 'entry' ? welcome || <ProfileSignIn {...landing} />
             : destination.kind === 'curation' && canOpenStudio ? <Suspense fallback={<div className="mode-loading" role="status">Opening Curation...</div>}>
               <CurationPage key={destination.address} profileAddress={destination.address} destinations={ownerDestinations}
                 account={connectedProfile} onDisconnect={disconnectStandalone} />
@@ -259,7 +267,8 @@ function App() {
       {revealStage !== 'complete' && <Startveil
         ready={entryDestinationReady}
         portal={showStartveilSignIn}
-        landing={landing}
+        landing={{ ...landing, failed: landing.failed || signInFailed }}
+        welcome={showStartveilSignIn ? welcome : null}
         onRevealInterface={() => setRevealStage('interface')}
         onComplete={() => setRevealStage('complete')}
       />}

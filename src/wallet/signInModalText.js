@@ -15,7 +15,25 @@ const PHONE = {
   connect_modal_connectors_up_mobile: 'Log in with the UP! App',
 };
 
+// Above the code, when the browser extension led nowhere.
+const EXTENSION_FAILED = {
+  missing: 'No extension found',
+  silent: 'Extension not answering',
+  failed: 'The extension failed',
+};
+
+const say = messages => setIntlService(createIntlService({ locale: 'en-US', messages }));
+
 export function nameSignInButtons(userAgent = globalThis.navigator?.userAgent || '') {
   const phone = /Mobi|Android|iPhone|iPad/i.test(userAgent);
-  setIntlService(createIntlService({ locale: 'en-US', messages: phone ? PHONE : COMPUTER }));
+  say(phone ? PHONE : COMPUTER);
+}
+
+// Until the buttons come back, which name themselves again.
+export function sayExtensionFailed(reason) {
+  say({
+    ...COMPUTER,
+    connect_modal_qr_code_title: EXTENSION_FAILED[reason],
+    connect_modal_qr_code_description: 'Scan this with your phone instead.',
+  });
 }

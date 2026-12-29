@@ -35,6 +35,11 @@ Use these words everywhere, in the buttons and in the code:
 
 ## Parts
 
+**Welcome** — for who never signed in on this device: one sentence that says what Inscape
+is, a picture of a real page that opens it, and Connect profile. Afterwards the front door is
+signing in itself. When the browser extension is missing, silent or fails, signing in says so
+and shows the code for the phone. A shared link shows Inscape's own picture, whoever's page it is.
+
 **Profile** — an artist's first page. The maker builds it in Studio as
 their own Profile page: a scape that starts as a grid with the profile
 tile, a card based on the LSP3 data of the Universal Profile. The card may be
