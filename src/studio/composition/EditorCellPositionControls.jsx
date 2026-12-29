@@ -46,12 +46,13 @@ export default function EditorCellPositionControls({ cellId, memberIds, disabled
     || ids.some(id => view.presentationTransforms?.[id])
     || ids.some(id => cell.lockedMembers?.includes(id));
   const fills = fillsCell(context.store.getComposition(), cell.id, ids);
+  // Without the view's own layout: a second quick press comes before that is redrawn.
   const align = patch => {
     try {
       context.store.editBento('anchorMembers', [cell.id, ids, patch === null ? null : {
         alignX: anchor?.alignX || 'center', alignY: anchor?.alignY || 'center',
         paddingX: anchor?.paddingX || 0, paddingY: anchor?.paddingY || 0, ...patch,
-      }], context.store.getGeneration(), view.getPresentation());
+      }], context.store.getGeneration());
       setError('');
     } catch (failure) { setError(failure.message); }
   };
@@ -76,7 +77,7 @@ export default function EditorCellPositionControls({ cellId, memberIds, disabled
       <span>Fit box to text</span><input type="checkbox" checked={Boolean(cell.fitText?.includes(memberIds[0]))} disabled={blocked}
         onChange={event => {
           try {
-            context.store.editBento('fitText', [cell.id, memberIds[0], event.target.checked], context.store.getGeneration(), view.getPresentation());
+            context.store.editBento('fitText', [cell.id, memberIds[0], event.target.checked], context.store.getGeneration());
             setError('');
           } catch (failure) { setError(failure.message); }
         }} />

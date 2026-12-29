@@ -1,4 +1,4 @@
-import { firstLivePreview, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
+import { firstLivePreview, forgetFailedPreviews, libraryPreviewCandidates } from '../data/libraryImagePreview.js';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { defaultBrowserPreferences, libraryOpeningPreferences } from './browserPreferences.js';
 import {
@@ -79,6 +79,11 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
   // work, so tiles never vanish while scrolling.
   const offlineDecisions = useRef(new Map());
   const [showOffline, setShowOffline] = useState(false);
+  // Shown again, a work whose image failed gets a new try.
+  const showHidden = useCallback(show => {
+    if (show) forgetFailedPreviews();
+    setShowOffline(show);
+  }, []);
   const owner = data.ownerContext;
   const hiddenIds = useSyncExternalStore(hiddenWorks.subscribe, () => hiddenWorks.get(owner));
   const setWorksHidden = useCallback((ids, hide) => hiddenWorks.set(owner, ids, hide), [owner]);
@@ -232,7 +237,7 @@ export default function useBrowserWorkspace(data, sharedPreviewRecords = null, i
     selectedAsset, selectedAssets, selectedAssetIds, selectAsset, selectForContext, clearSelection, selectAllVisible,
     selectedCategory, dialog, setDialog, filteredAssets, viewAssetCount: scopedAssets.length,
     hasActiveFilters, clearFilters, unavailableCount, markAssetReady,
-    offlineCount: offlineIds.size, showOffline, setShowOffline, markAssetUnavailable,
+    offlineCount: offlineIds.size, showOffline, setShowOffline: showHidden, markAssetUnavailable,
     isHidden: id => hiddenIds.has(id), setWorksHidden,
     isAssetRenderable, areAssetsRenderable,
     renderableAssets: assets,

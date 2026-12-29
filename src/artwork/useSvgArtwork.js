@@ -21,7 +21,8 @@ function artworkMediaType(src, fileType) {
 
 async function servesSvg(src, signal) {
   const response = await fetch(src, { credentials: 'omit', referrerPolicy: 'no-referrer', signal });
-  await response.body?.cancel();
+  // Only the type is needed. Ending the rest can take long, so nothing waits for it.
+  response.body?.cancel().catch(() => {});
   return response.ok && response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'image/svg+xml';
 }
 
@@ -43,7 +44,9 @@ export function useArtworkMediaType(src, fileType) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     servesSvg(src, controller.signal)
-      .then(svg => { if (!controller.signal.aborted) setDetected({ src, svg }); }).catch(() => { if (active) setDetected({ src, svg: false }); }).finally(() => clearTimeout(timeout));
+      .catch(() => false)
+      .then(svg => { if (active) setDetected({ src, svg }); })
+      .finally(() => clearTimeout(timeout));
     return () => { active = false; controller.abort(); clearTimeout(timeout); };
   }, [src, knownSvg, knownRaster]);
   return { svg: Boolean(knownSvg || detected && detected.src === src && detected.svg),

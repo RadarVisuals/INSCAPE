@@ -53,7 +53,7 @@ test('publishing over a newer article counts as up to date once it is online', (
   const before = compareArticles(compareArticles(emptyBasis(), [first], [articleListing(first)], '1').basis,
     [mine], [articleListing(elsewhere)], '2');
   assert.deepEqual(before.held, { [first.id]: 'newer' });
-  const sent = basisWithSent(before.basis, before.items, before.held, [first.id], '3');
+  const sent = basisWithSent(before.basis, before.items, [first.id], '3');
   const later = { ...mine, introduction: 'Here, and further' };
   assert.deepEqual(compareArticles(sent, [later], [articleListing(mine)], '3').held, {});
 });

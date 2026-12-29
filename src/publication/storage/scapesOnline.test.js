@@ -194,3 +194,30 @@ test('what a published file rounds, shortens or leaves out is no difference', as
   assert.equal(fingerprint(here), fingerprint(online));
   assert.notEqual(fingerprint(here), fingerprint({ ...online, left: 195 }));
 });
+
+test('changed work that was left out of a publication stays as a copy when a newer version is taken', async () => {
+  const { a, b, first } = await sharedStart();
+  a.say(ONE, 'precious words');
+  const second = a.publish([TWO], first);
+  a.compare(second);
+  b.compare(second);
+  b.say(ONE, 'from b');
+  const third = b.publish([ONE], second);
+  assert.deepEqual(a.compare(third).edited, [ONE]);
+  a.take([ONE], third);
+  assert.match(a.words(ONE), /from b/u);
+  assert.ok(a.store.listCompositions().some(({ id }) => a.words(id).includes('precious words')));
+});
+
+test('work that is no longer online does not stay behind in the version that is taken', async () => {
+  const { a, b, first } = await sharedStart();
+  b.store.updateSpaceContent(ONE, draft => ({ ...draft,
+    texts: [{ id: 'text:new', visibility: 'PUBLIC', article: createArticle('new words') }],
+    canvas: { ...draft.canvas, texts: [createTextPresentation('text:new')] },
+    artworkLayers: [...draft.artworkLayers.filter(id => id !== 'text:one'), 'text:new'] }), 'Other text');
+  const second = b.publish([ONE], first);
+  a.compare(second);
+  a.take([ONE], second);
+  assert.deepEqual(a.store.readComposition(ONE).draft.texts.map(text => text.id), ['text:new']);
+  assert.deepEqual(a.compare(second).held, {});
+});

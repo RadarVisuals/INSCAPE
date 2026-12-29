@@ -103,8 +103,9 @@ function responsivePageArtwork(value, cell, members) {
     && [...value.canvas.imageModules, ...value.canvas.shapes].some(item => item.id === id && item.open));
   if (!ids.length) return null;
   const room = frame(value, cell.id);
-  // Images that together cover the page make it a picture from edge to edge.
-  const fillsCell = cell.clipContent !== false && ids.length === members.length
+  // Images that together cover the page make it a picture from edge to edge,
+  // also with words on it.
+  const fillsCell = cell.clipContent !== false && ids.length === members.filter(id => !id.startsWith('text:')).length
     && coverTogether(room, images.map(image => image.shown));
   if (fillsCell) return { ids, members, fillsCell, ratio: room.width / room.height };
   const frames = ids.map(id => frame(value, id));
@@ -124,13 +125,20 @@ function responsiveArtworkHeight(group, width) {
   return Math.max(80, Math.min(1200, group.height + 32, (Math.max(1, width - 32)) * group.height / group.width + 32));
 }
 
+const liesOn = (group, frame) => {
+  const x = frame.left + frame.width / 2, y = frame.top + frame.height / 2;
+  return x > group.left && x < group.left + group.width && y > group.top && y < group.top + group.height;
+};
+
 export function responsiveArtworkFrames(group, frames, before, after) {
   if (group.fillsCell) {
     return Object.fromEntries(group.ids.map(id => [id, coveringFrame(frames[id], before, after)]));
   }
   // Retain the visual/text division in mixed cells; fit a visual-only group
   // to the full card. Preserve relative positions, proportions and layering.
-  const text = group.members.filter(id => id.startsWith('text:') && frames[id]).map(id => frames[id]);
+  // Words on the picture take no room beside it.
+  const text = group.members.filter(id => id.startsWith('text:') && frames[id]).map(id => frames[id])
+    .filter(frame => !liesOn(group, frame));
   const right = text.length ? Math.min(...text.map(r => r.left)) : before.left + before.width;
   const fraction = text.length ? Math.max(.25, Math.min(1, (right - before.left) / before.width)) : 1;
   const padding = Math.min(16, after.width / 8);

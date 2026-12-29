@@ -17,7 +17,7 @@ export function newText(store, id) {
 
 // Takes away a new text the maker left without writing or styling anything:
 // nobody can see it, and the canvas would not count as empty.
-export function removeEmptyText(store, profile, created, presentation) {
+export function removeEmptyText(store, profile, created) {
   if (store.getCompositionId() !== created.scape || !store.hasWriteAccess()) return false;
   const record = store.getDraft().texts?.find(item => item.id === created.id);
   if (!record || !holdsNothing(record.article) || !looksNew(record.article, created.article)) return false;
@@ -25,6 +25,6 @@ export function removeEmptyText(store, profile, created, presentation) {
   // What was written and undone can still come back with Redo.
   if (redo) return false;
   if (undo === NEW_TEXT && store.getGeneration() === created.generation) return store.undo();
-  editArtworkLayers(store, profile, { type: 'delete', ids: [created.id] }, store.getGeneration(), presentation);
+  editArtworkLayers(store, profile, { type: 'delete', ids: [created.id] }, store.getGeneration());
   return true;
 }

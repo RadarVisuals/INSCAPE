@@ -123,11 +123,13 @@ function coverPixels(left, top, width, height) {
 function CellTextAction({ label, title, value, placeholder, icon: Icon, disabled, inputMode, maxLength, onSave, opened = false, onOpened }) {
   const typed = useRef(null), trigger = useRef(null);
   // The hint in an empty link tile opens this line from the cell itself.
+  const reportOpened = useRef(onOpened);
+  reportOpened.current = onOpened;
   useEffect(() => {
     if (!opened) return;
-    onOpened();
+    reportOpened.current();
     trigger.current?.click();
-  }, [opened, onOpened]);
+  }, [opened]);
   const save = (event, text) => {
     typed.current = null;
     if (onSave(text)) event.currentTarget.closest('[popover]')?.hidePopover();
@@ -611,6 +613,8 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
   });
   const [linking, setLinking] = useState(null);
   const addToCell = (cellId, role) => {
+    // Words being written in another cell are done now: this cell gets its own bar.
+    if (context.editingCellId) perform(() => { flush(); context.leaveCell(false); });
     if (role === 'folder') return newFolder(cellId);
     if (role === 'card') return perform(() => { run('cellTile', [cellId, 'profile']); view.setSelection([cellId]); });
     if (role !== 'text' && role !== 'words' && role !== 'link') return openImage(cellId, { scapes: role === 'scape' });

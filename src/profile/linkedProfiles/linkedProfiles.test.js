@@ -107,21 +107,26 @@ test('writing reports success only once the chain shows the new list', async () 
     } },
     publicClient: { waitForTransactionReceipt: async () => ({ status: 'success' }) },
   };
-  const result = await writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, addresses: [HUMAN] });
+  const result = await writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, change: () => [HUMAN] });
   assert.deepEqual(result.addresses, [HUMAN]);
   assert.equal(calls[0].functionName, 'setDataBatch');
   assert.equal(calls[0].args[0][0], LINKED_PROFILES_ARRAY_KEY);
 
+  // Another computer linked HUMAN meanwhile: linking MUSIC here keeps that link.
+  const both = await writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD,
+    change: list => addLinkedProfile(list, NOMAD, MUSIC) });
+  assert.deepEqual(both.addresses, [HUMAN, MUSIC]);
+
   wallet.publicClient.waitForTransactionReceipt = async () => ({ status: 'reverted' });
-  await assert.rejects(writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, addresses: [MUSIC] }),
+  await assert.rejects(writeLinkedProfiles({ getWallet: () => wallet, repository, profileAddress: NOMAD, change: () => [MUSIC] }),
     /did not go through/);
   await assert.rejects(writeLinkedProfiles({ getWallet: () => ({ ...wallet, hostProfileAddress: HUMAN }), repository,
-    profileAddress: NOMAD, addresses: [MUSIC] }), /Sign in with this profile/);
+    profileAddress: NOMAD, change: () => [MUSIC] }), /Sign in with this profile/);
   // A wallet that changes while the list is read sends nothing.
   const sent = calls.length;
   let current = wallet;
   const switching = { readList: async address => { current = { ...wallet, hostProfileAddress: HUMAN }; return repository.readList(address); } };
-  await assert.rejects(writeLinkedProfiles({ getWallet: () => current, repository: switching, profileAddress: NOMAD, addresses: [MUSIC] }),
+  await assert.rejects(writeLinkedProfiles({ getWallet: () => current, repository: switching, profileAddress: NOMAD, change: () => [MUSIC] }),
     /wallet changed/);
   assert.equal(calls.length, sent);
 });

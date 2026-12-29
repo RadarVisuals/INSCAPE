@@ -22,7 +22,9 @@ export function resolvePublicationBaseline(resolution, profileAddress, { replace
     if (replaceInvalid) return null;
     throw new Error('Confirm replacement of the invalid publication before preparing changes.');
   }
-  throw new Error('Wait for the latest publication to be verified before preparing changes.');
+  throw new Error(resolution && !resolution.busy
+    ? 'What is online could not be read, so nothing can be published yet. Close this window and open it again to try again.'
+    : 'Wait for the latest publication to be verified before preparing changes.');
 }
 
 // A publication replaces the whole Gallery document, so it must build on the

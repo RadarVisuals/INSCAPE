@@ -10,9 +10,10 @@ const SET_DATA_BATCH_ABI = [{
 const sameList = (left, right) => left.length === right.length
   && left.every((address, index) => address === right[index]);
 
-// Writes the full list to the signed-in profile with one transaction, and only
-// reports success once the chain shows exactly that list.
-export async function writeLinkedProfiles({ getWallet, repository, profileAddress, addresses, onStatus = () => {} }) {
+// Changes the list of the signed-in profile with one transaction, and only
+// reports success once the chain shows exactly the new list. `change` gets the
+// list as it is on the chain: another computer may have changed it meanwhile.
+export async function writeLinkedProfiles({ getWallet, repository, profileAddress, change, onStatus = () => {} }) {
   const address = normalizeProfileAddress(profileAddress);
   const signedIn = wallet => Boolean(address && wallet.walletClient && wallet.publicClient && wallet.isHostProfileOwner
     && normalizeProfileAddress(wallet.hostProfileAddress) === address);
@@ -26,6 +27,7 @@ export async function writeLinkedProfiles({ getWallet, repository, profileAddres
   if (!signedIn(now) || now.walletClient !== walletClient || now.publicClient !== publicClient) {
     throw new Error('Your wallet changed while the links were read. Nothing was sent. Try again.');
   }
+  const addresses = change(previous);
   const { keys, values } = linkedProfilesChanges(previous, addresses);
   onStatus('AWAITING_WALLET');
   const hash = await walletClient.writeContract({

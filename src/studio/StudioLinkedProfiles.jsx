@@ -89,14 +89,14 @@ export default function StudioLinkedProfiles({ profileAddress }) {
 
   const ownList = (links || []).filter(link => link.status !== LINK_STATUS.INVITED).map(link => link.address);
 
-  const save = async ({ addresses, done, added = null }) => {
+  const save = async ({ change, done, added = null }) => {
     setReview(null); setBusy(true); setError(''); setStatus('');
     try {
       await writeLinkedProfiles({
         getWallet: useWalletStore.getState,
         repository: linkedProfilesRepository,
         profileAddress,
-        addresses,
+        change,
         onStatus: step => setStatus(WALLET_TEXT[step] || ''),
       });
       if (added) rememberInvitation(profileAddress, added);
@@ -117,12 +117,13 @@ export default function StudioLinkedProfiles({ profileAddress }) {
     const added = next[next.length - 1];
     const confirming = links?.some(item => item.address === added && item.status === LINK_STATUS.INVITED);
     setError('');
-    setReview({ kind: confirming ? 'confirm' : 'link', address: added, addresses: next, added,
+    setReview({ kind: confirming ? 'confirm' : 'link', address: added, added,
+      change: list => addLinkedProfile(list, profileAddress, added),
       done: confirming ? 'Linked. Both profiles now confirm each other.'
         : 'Done. Now sign in with that profile and confirm the link there.' });
   };
   const unlink = address => setReview({ kind: 'unlink', address,
-    addresses: removeLinkedProfile(ownList, address), done: 'Unlinked.' });
+    change: list => removeLinkedProfile(list, address), done: 'Unlinked.' });
 
   return <section className="studio-brand studio-linked" aria-labelledby="studio-linked-heading">
     <h3 id="studio-linked-heading">You, under another name</h3>

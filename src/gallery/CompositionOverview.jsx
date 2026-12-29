@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArtworkPaused } from '../artwork/ArtworkPaused.js';
 import CompositionOverviewGrid from './CompositionOverviewGrid.jsx';
+import { DarkSurroundings } from '../studio/composition/CompositionPresentation.jsx';
 import WorkViewer from './WorkViewer.jsx';
 import { captureOverviewCanvas } from './workPlaces.js';
 import './compositionOverview.css';
@@ -56,7 +57,9 @@ export default function CompositionOverview({ items, selected, view, onViewChang
         </div>
       </section>
     </div>}
-    {viewing && <WorkViewer entry={selected} items={items} onSelect={onSelect} artist={profile?.name} cameras={memory?.cameras}
-      origin={origin} over={over} onLeave={() => setGridShown(true)} onClose={close} />}
+    {viewing && <DarkSurroundings.Provider value={over}>
+      <WorkViewer entry={selected} items={items} onSelect={onSelect} artist={profile?.name} cameras={memory?.cameras}
+        origin={origin} over={over} onLeave={() => setGridShown(true)} onClose={close} />
+    </DarkSurroundings.Provider>}
   </div>;
 }

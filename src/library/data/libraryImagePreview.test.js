@@ -68,6 +68,22 @@ test('thumbnails never ask rate-limited public gateways; their paths use the LUK
   ]);
 });
 
+test('a first failure soon gets a new chance, a repeated one ever later', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const candidates = ['https://a.example/blip.png'];
+  const skipped = () => firstLivePreview(candidates) === 1;
+  rememberFailedPreview(candidates[0]);
+  rememberFailedPreview(candidates[0]);
+  assert.ok(skipped(), 'the same failure reported twice counts once');
+  t.mock.timers.tick(61_000);
+  assert.ok(!skipped());
+  rememberFailedPreview(candidates[0]);
+  t.mock.timers.tick(61_000);
+  assert.ok(skipped());
+  t.mock.timers.tick(60 * 60_000);
+  assert.ok(!skipped());
+  forgetFailedPreviews();
+});
 test('a source that failed once is skipped by every later tile until Retry', () => {
   const candidates = ['https://a.example/1.png', 'https://b.example/1.png', 'https://c.example/1.png'];
   rememberFailedPreview(candidates[0]);

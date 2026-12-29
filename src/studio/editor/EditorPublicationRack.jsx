@@ -17,7 +17,7 @@ import { compositionPublicationCandidates, compositionPublicationChanges, ticksA
   assertPublicationBaselineCurrent } from '../../publication/domain/compositionPublication.js';
 import { publishedAvatarRecord } from '../../publication/domain/publishedAvatarRecord.js';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
-import { isCompositionCollection } from '../saving/domain/compositionCollection.js';
+import { isCompositionCollection, LANDING_ID } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import PageLink from '../../publication/PageLink.jsx';
 import { PROFILE_DETAILS, publicationId } from '../../publication/domain/onlineBasis.js';
@@ -28,7 +28,11 @@ import UseOnlineVersion from '../UseOnlineVersion.jsx';
 import { onlineWarning } from '../NewerOnline.jsx';
 import { countTiles } from '../composition/emptyTiles.js';
 import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
+import { useReadAgain } from '../../publication/state/useReadAgain.js';
 import '../../publication/publishWindow.css';
+
+// Where the maker sees what went online: the Profile page is not in the Gallery.
+const showsOnProfile = ids => !ids.length || ids.includes(LANDING_ID);
 
 export default function EditorPublicationRack({ galleryRemoval, ...props }) {
   if (galleryRemoval) {
@@ -69,6 +73,7 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
     try { return { document: resolvePublicationBaseline(publishedResolution, profileAddress, { replaceInvalid }) }; }
     catch (error) { return { document: null, error: error.message }; }
   }, [publishedResolution, profileAddress, replaceInvalid]);
+  useReadAgain(publishedResolution, profileAddress);
   const previous = baseline.document;
   const firstPublication = publishedResolution?.status === 'UNAVAILABLE';
   const sharedRequired = firstPublication || replacementAvailable;
@@ -457,7 +462,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       setOperationPhase('PUBLISHED');
       setMessage('Done. It is live.');
       onPublished?.({ ...confirmed.result, transactionHash: confirmed.receipt?.transactionHash || confirmed.transactionHash },
-        { destination: selectedIds?.length === 0 ? 'profile' : 'gallery' });
+        { destination: selectedIds && showsOnProfile(selectedIds) ? 'profile' : 'gallery' });
     } catch (error) {
       if (!mounted.current) return;
       setMessage(error?.message || 'What is online could not be checked. Try again.');
@@ -566,7 +571,7 @@ function PublicationRecovery({ recovery, publication, onSettled, onPublished }) 
     publication.reset();
     onSettled(recovery.message);
     if (acknowledged.result) onPublished?.({ ...acknowledged.result, transactionHash: recovery.record?.transactionHash },
-      { destination: acknowledged.result.document.compositions.length ? 'gallery' : 'profile' });
+      { destination: showsOnProfile(acknowledged.result.document.compositions.map(item => item.id)) ? 'profile' : 'gallery' });
   };
   return <section className="studio-window-section publish-warning">
     <header><h3>Earlier publication</h3><p role="status">{recovery.message}</p></header>

@@ -4,21 +4,21 @@ import { newText, removeEmptyText } from './emptyText.js';
 // A new text that is left empty goes once the maker selects something else.
 // Returns remember, which tells which text was just added, and leave, for a step
 // that is about to select something else.
-export default function useEmptyTextCleanup({ store, profileAddress, targetId, canvas, onError }) {
+export default function useEmptyTextCleanup({ store, profileAddress, targetId, onError }) {
   const created = useRef(null);
   // The selection of the new text arrives a render after the text itself.
   const seen = useRef(false);
   const pressed = useRef(false);
   const latest = useRef(null);
-  latest.current = { store, profileAddress, targetId, canvas, onError };
+  latest.current = { store, profileAddress, targetId, onError };
 
   const leave = useCallback(() => {
-    const { store, profileAddress, canvas, onError } = latest.current;
+    const { store, profileAddress, onError } = latest.current;
     const text = created.current;
     if (!text) return;
     created.current = null;
     try {
-      removeEmptyText(store, profileAddress, text, canvas);
+      removeEmptyText(store, profileAddress, text);
     } catch (error) {
       onError(error.message);
     }

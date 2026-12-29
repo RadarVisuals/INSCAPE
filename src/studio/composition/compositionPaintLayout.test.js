@@ -117,3 +117,23 @@ test('fitting a preview preserves responsive layout, source text metrics and aut
   assert.equal(projected.gap, .25 * .37);
   assert.deepEqual(compositionPaintLayout(projected, 1.25), { ...projected, seams: {} }, 'positive gutters keep their fractional coverage');
 });
+
+test('words on a picture never make it small on a phone, words beside it still get their room', () => {
+  const artwork = { asset: { media: { width: 600, height: 600 } }, transform: { quarterTurns: 0, zoom: 1, panX: 0, panY: 0 } };
+  const phoneWidth = (image, text) => {
+    let value = createCompositionEditorDocument();
+    value.bento = { gap: 0, padding: 0 };
+    value.shapes = [{ id: 'shape:a', color: '#347ca8', opacity: 1 }];
+    value.imageModules = [{ id: 'image:a', artwork }];
+    value.texts = [{ id: 'text:a', article: createArticle('Title') }];
+    value.artworkLayers = ['shape:a', 'image:a', 'text:a'];
+    value.cells = [{ id: 'shape:a', members: ['image:a', 'text:a'], mobile: { columns: 2, height: 200 } }];
+    for (const [id, frame] of [['shape:a', { left: 0, top: 0, width: 600, height: 900 }], ['image:a', image], ['text:a', text]])
+      value = withCompositionModuleWindow(value, id, frame);
+    return compositionResponsiveLayout(value, 390).windows['image:a'].width;
+  };
+  const picture = { left: 0, top: 150, width: 600, height: 600 };
+  assert.ok(phoneWidth(picture, { left: 0, top: 350, width: 600, height: 200 }) > 300);
+  const small = { left: 0, top: 150, width: 280, height: 280 };
+  assert.ok(phoneWidth(small, { left: 300, top: 150, width: 280, height: 280 }) < 195);
+});
