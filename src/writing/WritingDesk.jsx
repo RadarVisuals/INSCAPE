@@ -29,7 +29,7 @@ function SaveState({ profileAddress, message }) {
 }
 
 // The desk: write on, and the words fall into pages.
-export default function WritingDesk({ profileAddress, entry, update, onClose, state, onPublish }) {
+export default function WritingDesk({ profileAddress, entry, update, onClose, state, useOnline, onPublish }) {
   const [editor, setEditor] = useState(null);
   const [, refresh] = useState(0);
   const [error, setError] = useState('');
@@ -122,6 +122,9 @@ export default function WritingDesk({ profileAddress, entry, update, onClose, st
     <button type="button" className="writing-publish" disabled={unsavedBody || state === 'online'}
       onClick={onPublish}>{state === 'online' ? 'Published' : 'Publish'}</button>
     {state === 'changed' && <p>Visitors still see the earlier version.</p>}
+    {state === 'newer' && <p>There is a newer version online, published from another browser or computer.</p>}
+    {state === 'unsure' && <p>This differs from what is online.</p>}
+    {useOnline}
   </>;
 
   return <div className="writing-desk">

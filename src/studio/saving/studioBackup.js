@@ -1,5 +1,6 @@
 import { assertValidProfileDocument } from '../../publication/domain/profileDocumentValidation.js';
 import { publishedCompositionCollection } from '../../publication/storage/ownerDraftReconciliation.js';
+import { forgetOnlineBasis } from '../../publication/storage/onlineBasisStorage.js';
 import { currentStudioDraft } from './domain/studioComposition.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
 import { textRecoveries, textWindowRecovery } from '../text/textEditRecovery.js';
@@ -64,6 +65,7 @@ export function restoreStudioBackup(store, backup, options, storage) {
   const profile = store.getProfileAddress();
   if (textRecoveries(store, profile).length || backup.draft.profileAddress !== profile) return { saved: false };
   const layoutIds = new Set(store.listCompositions?.().map(item => item.id));
+  forgetOnlineBasis(profile);
   try {
     if (!store.restoreBackup(backup.draft, options)) return { saved: false };
   } catch (error) { return { saved: false, error: error.message }; }
@@ -297,6 +299,7 @@ export async function applyWorkspaceRestore(plan, isCurrent) {
   await checkCapacity(plan.rows, plan.base.rows);
   if (plan.blocked) throw Error(plan.blocked);
   let warning;
+  forgetOnlineBasis(plan.profile);
   try { await restoreWorkspaceRows(plan.profile, plan.base, plan.rows, isCurrent, () => {
     if (plan.mode !== 'replace' || plan.rows.compositions === plan.base.rows.compositions) return;
     try {

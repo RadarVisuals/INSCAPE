@@ -21,7 +21,10 @@ import {
   shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
 } from './studioRoom.js';
 import StudioProfileRoom from './StudioProfileRoom.jsx';
+import NewerOnline from './NewerOnline.jsx';
+import { useScapesOnline } from '../publication/state/useScapesOnline.js';
 import { createScape, ensureProfilePage, knownPublication } from '../publication/storage/ownerDraftReconciliation.js';
+import { takeOnlineVersions } from '../publication/storage/takeOnlineVersions.js';
 import { profilePageView } from './composition/profilePage.js';
 import { useInterfaceTheme } from '../app/theme/interfaceTheme.js';
 import { useSmallScreen } from './editor/StudioSmallScreen.jsx';
@@ -133,6 +136,8 @@ export default function StudioOverview({
   const studioSnapshot = useMemo(() => studioPresentationSnapshot(localSnapshot, publicSnapshot, loading),
     [localSnapshot, publicSnapshot, loading]);
   const canCreate = localSnapshot.entries.length < MAX_COMPOSITIONS;
+
+  const online = useScapesOnline(store, resolution, generation);
 
   const { mode } = useInterfaceTheme();
   const scapes = useMemo(() => {
@@ -278,6 +283,7 @@ export default function StudioOverview({
         {asked && !small && <p role="status" className="visitor-notice">Opening your Profile page…</p>}
         {startingScape && <p role="status" className="visitor-notice">Opening a new scape…</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
+        {!publishing && <NewerOnline comparison={online} scapes={scapes} onUse={ids => takeOnlineVersions(store, ids, resolution)} />}
         {!verified && room !== 'start' && (
           <p role="status" className="visitor-notice">
             {resolution?.busy || resolution?.status === 'LOADING' ? (

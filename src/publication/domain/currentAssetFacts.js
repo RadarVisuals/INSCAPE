@@ -16,6 +16,23 @@ function assetNodes(document) {
   return nodes;
 }
 
+const recordsById = assetRecords => new Map([...(assetRecords || [])]
+  .map(record => Array.isArray(record) ? record : [record.id, record]));
+
+// The same work without those facts: only what the artist chose. Facts of the
+// NFTs in `keep` stay.
+export function withoutAssetFacts(value, keep) {
+  if (Array.isArray(value)) return value.map(item => withoutAssetFacts(item, keep));
+  if (!value || typeof value !== 'object') return value;
+  const kept = isAssetNode(value) && !keep?.has(value.stableAssetId) ? Object.entries(value).filter(([key]) => !ASSET_FACTS.includes(key)) : Object.entries(value);
+  return Object.fromEntries(kept.map(([key, item]) => [key, withoutAssetFacts(item, keep)]));
+}
+
+// When the Library could not be read, a draft still holds the facts of the day a
+// work was placed. Older facts than those online are no change by the artist, so
+// a comparison only looks at facts the Library knows.
+export const withKnownFacts = (value, assetRecords) => withoutAssetFacts(value, recordsById(assetRecords));
+
 const pickFacts = source => Object.fromEntries(ASSET_FACTS
   .filter(key => Object.hasOwn(source, key))
   .map(key => [key, structuredClone(source[key])]));
@@ -49,8 +66,7 @@ function withPlacedFacts(known, copy) {
 // differ. Every place now takes the Library's current facts, or else the
 // fullest copy, so a publication describes each NFT once.
 export function withCurrentAssetFacts(document, assetRecords) {
-  const records = new Map([...(assetRecords || [])]
-    .map(record => Array.isArray(record) ? record : [record.id, record]));
+  const records = recordsById(assetRecords);
   const nodes = assetNodes(document);
   const facts = new Map();
   const placed = new Map();
