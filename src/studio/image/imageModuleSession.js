@@ -1,3 +1,4 @@
+import { compositionModuleWindow } from '../composition/compositionEditorDocument.js';
 import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
 import { MAX_IMAGE_MODULES, validImageModules, createImagePresentation, IMAGE_SIZE_LIMITS } from './imageModule.js';
 import { createDefaultCanvasLayout } from '../../publication/domain/canvasLayout.js';
@@ -39,6 +40,12 @@ export function addImageModule(store, profile, placed = null) {
     throw new Error('Image could not be saved. Try again when local storage is available.');
   }
   return record.id;
+}
+// A work takes the whole cell; the cell can also be framed later.
+export function fillCellWithWork(store, profile, cellId, artwork) {
+  const { left, top, width, height } = compositionModuleWindow(store.getComposition(), cellId);
+  return addImageModule(store, profile, { cellId, artwork, position: { left, top },
+    size: { width: Math.round(width), height: Math.round(height) } });
 }
 export function duplicateImageModule(store, profile, expected, { canvas: canvas, position } = {}) {
   if (store.getProfileAddress() !== profile) throw new Error('This profile is no longer active.');

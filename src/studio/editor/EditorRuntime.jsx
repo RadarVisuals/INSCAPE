@@ -129,7 +129,8 @@ export function SpaceSession({
   const creationBarVisible =
     useSyncExternalStore(creationBarPreference.subscribe, creationBarPreference.getSnapshot) ?? true;
   const toolDocks = editorPreferences.tools;
-  const layersVisible = useSyncExternalStore(toolDocks.subscribe, toolDocks.layersVisible);
+  const layersShown = useSyncExternalStore(toolDocks.subscribe, () => toolDocks.shown('Layers'));
+  const libraryShown = useSyncExternalStore(toolDocks.subscribe, () => toolDocks.shown('Library'));
   const inspectorVisible = useSyncExternalStore(toolDocks.subscribe, toolDocks.infoVisible);
   const libraryOpen = useSyncExternalStore(toolDocks.subscribe, toolDocks.libraryVisible);
   const changeTool = toolDocks.change;
@@ -175,8 +176,7 @@ export function SpaceSession({
   const layout = useEditorLayout();
   const panels = useEditorPanels({ blocked: Boolean(preview) });
   const panel = panels.activePanel;
-  const artworkLayersOpen = layersVisible;
-  const toggleArtworkLayers = () => changeTool({ type: artworkLayersOpen ? 'close' : 'open', tab: 'Layers' });
+  const toggleArtworkLayers = () => changeTool({ type: layersShown ? 'close' : 'open', tab: 'Layers', focus: !layersShown });
   const library = useEditorLibrary({
     profileAddress,
     draft: spaceController.draft,
@@ -303,6 +303,10 @@ export function SpaceSession({
     libraryTrigger.current = trigger?.isConnected ? trigger : workspaceRef.current;
     changeTool({ type: 'open', tab: 'Library', focus: true });
   };
+  const toggleLibrary = trigger => {
+    if (libraryShown) changeTool({ type: 'close', tab: 'Library' });
+    else openLibrary(trigger);
+  };
   const instrumentsObscured = panelOccupied;
   const emptyText = useEmptyTextCleanup({
     store: sharedStore,
@@ -417,14 +421,14 @@ export function SpaceSession({
                   <SpaceViewControls
                     snap={spacePreferences.snap}
                     flushBentoLayout={layoutPersistence.flush}
-                    onOpenInspector={() => changeTool({ type: 'open', tab: 'Inspector' })}
+                    onOpenInspector={() => changeTool({ type: 'open', tab: 'Inspector', focus: true })}
                     renderMenuBar={navigation => (
                       <OwnerEditorMenuBar
                         hostRef={workspaceRef}
                         commandSource={commandSource}
                         navigation={navigation}
                         editorPreferences={editorPreferences}
-                        artworkLayersOpen={artworkLayersOpen}
+                        artworkLayersOpen={layersShown}
                         onToggleLayers={toggleArtworkLayers}
                         creationBarVisible={creationBarVisible}
                         onCreationBarChange={creationBarPreference.update}
@@ -452,9 +456,9 @@ export function SpaceSession({
                         saveState={saveState}
                         publicationState={publicationState}
                         onPreview={openPreview}
-                        onLibrary={openLibrary}
+                        onLibrary={toggleLibrary}
                         onOpenPanel={openDockPanel}
-                        openPanels={libraryOpen ? [...panels.openPanels, 'library'] : panels.openPanels}
+                        openPanels={libraryShown ? [...panels.openPanels, 'library'] : panels.openPanels}
                         busy={previewSession.preparing}
                       />
                     )}
@@ -472,13 +476,13 @@ export function SpaceSession({
                     onRevealCreationTools={() => {
                       if (!creationBarVisible) creationBarPreference.update(true);
                     }}
-                    onOpenSharedTool={section => changeTool({ type: 'open', tab: 'Inspector', section })}
+                    onOpenSharedTool={section => changeTool({ type: 'open', tab: 'Inspector', section, focus: true })}
                     hostRef={workspaceRef}
                     commandSource={commandSource}
                     commands={addCommands}
                     onCommand={runCommand}
-                    onOpenLibrary={openLibrary}
-                    libraryOpen={libraryOpen}
+                    onToggleLibrary={toggleLibrary}
+                    libraryOpen={libraryShown}
                     hidden={toolbarHidden}
                     historyBlocked={pendingText.length ? TEXT_RECOVERY_MESSAGE : null}
                     onNotice={setNotice}

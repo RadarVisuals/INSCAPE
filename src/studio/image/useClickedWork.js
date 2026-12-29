@@ -4,11 +4,17 @@ import { useSpaceCamera } from '../editor/SpaceCamera.jsx';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
 import { isProfilePage } from '../composition/profilePage.js';
-import { addImageModule } from './imageModuleSession.js';
+import { addImageModule, fillCellWithWork } from './imageModuleSession.js';
 import { clickedWorkPlacement } from './canvasPlacement.js';
 import { resolveImageLibraryArtwork } from './imageLibraryArtwork.js';
 
-const CELLS_CHOOSE = 'Click the + in an empty cell first, or drag the work to its place.';
+const CELLS_CHOOSE = 'Select an empty cell first, or drag the work to its place.';
+
+// The one cell the maker selected, as long as nothing stands in it.
+function selectedEmptyCell({ selection, store }) {
+  const cell = selection.length === 1 && store.getCells().find(({ id }) => id === selection[0]);
+  return cell && !cell.tile && !cell.content && !cell.members.length ? cell.id : null;
+}
 
 // A scape without cells: works, texts and shapes lie freely on its canvas.
 export function useFreeCanvas() {
@@ -39,7 +45,7 @@ function placedFrames({ imageModules = [] }, canvas) {
 }
 
 // Takes a work that is clicked in the Library while no cell or image asked for
-// one. On a free canvas it lands in the middle; cells have a place of their own.
+// one. On a free canvas it lands in the middle; in a grid it fills the cell that is selected.
 export default function useClickedWork({ hostRef, onPlacing, onPlaced }) {
   const view = useSpaceView();
   const camera = useSpaceCamera();
@@ -49,10 +55,17 @@ export default function useClickedWork({ hostRef, onPlacing, onPlaced }) {
   latest.current = { view, camera, area, bounds, free, onPlacing, onPlaced };
   return useMemo(() => ({
     captureTarget() {
-      const { store } = latest.current.view;
+      const { store } = latest.current.view, cellId = selectedEmptyCell(latest.current.view);
       const scape = store.getCompositionId();
       return {
         async placeAsset(input, dimensions) {
+          if (cellId) {
+            const artwork = await resolveImageLibraryArtwork(input, dimensions, true);
+            const { view } = latest.current;
+            if (view.store !== store || store.getCompositionId() !== scape || selectedEmptyCell(view) !== cellId || !store.hasWriteAccess()) return false;
+            fillCellWithWork(store, view.profileAddress, cellId, artwork);
+            return true;
+          }
           if (!latest.current.free) throw new Error(CELLS_CHOOSE);
           // An empty text goes first, as a step of its own, and the canvas is drawn without it.
           latest.current.onPlacing();
