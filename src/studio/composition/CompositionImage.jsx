@@ -17,7 +17,10 @@ function useBounds(ref) {
     if (!node) return;
     // Rendering owns layout pixels. Inspection/camera transforms change screen
     // bounds, but must never feed a second scale into the media projection.
-    const style = getComputedStyle(node), width = parseFloat(style.width), height = parseFloat(style.height);
+    const style = getComputedStyle(node);
+    let width = parseFloat(style.width), height = parseFloat(style.height);
+    // A box that is flat still has no room for a work: it waits for a real size.
+    if (!(width > 0 && height > 0)) width = height = 0;
     setSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
   }, [ref]);
   useLayoutEffect(measure, [measure]);

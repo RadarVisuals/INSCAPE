@@ -74,3 +74,23 @@ test('visitors read a published article', () => stage.play('read an article', as
   await phone.getByRole('heading', { name: 'About red' }).waitFor();
   await phone.getByRole('main').getByText(WORDS).waitFor();
 }));
+
+test('a page waits for its styles on a slow connection', () => stage.play('slow styles', async ({ maker, slowVisitor, world, origin }) => {
+  const page = await maker();
+  await page.goto(origin);
+  await signIn(page);
+  await addScape(page, green.name);
+  await openOwnPage(page);
+  await placeWork(page, 1, red.name);
+  await publish(page, { world, scapes: [/^scape 1/iu] });
+
+  const profile = await slowVisitor();
+  await profile.goto(linkTo(origin));
+  await seesWork(profile, red);
+  await profile.getByRole('button', { name: /^gallery$/iu }).tap();
+  await profile.getByRole('group', { name: /^canvas of scape 1$/iu }).locator('[data-enterable="true"]').waitFor();
+  // The same room, opened from a link of its own.
+  const gallery = await slowVisitor();
+  await gallery.goto(profile.url());
+  await gallery.getByRole('group', { name: /^canvas of scape 1$/iu }).locator('[data-enterable="true"]').waitFor();
+}));
