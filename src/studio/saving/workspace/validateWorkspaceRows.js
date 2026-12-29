@@ -22,7 +22,8 @@ export function validateWorkspaceRows(rows, profile, verified = false) {
     const address = normalizeProfileAddress(profile);
     if (!address || readCompositionRecord(rows.compositions, address).state.status !== 'valid') throw Error('Invalid saved scape or article draft.');
   }
-  if (rows.writing != null) readWriting(rows.writing, profile);
+  // The same goes for Writing: one unreadable article never closes the scapes.
+  if (!verified && rows.writing != null) readWriting(rows.writing, profile);
   if (rows.textRecovery !== null) {
     const stored = JSON.parse(rows.textRecovery);
     if (!Array.isArray(stored)) throw Error('Invalid text recovery record.');

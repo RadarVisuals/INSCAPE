@@ -90,7 +90,8 @@ function StillWork(props) {
       aria-label={`${name} canvas`} data-alone={alone || undefined} onKeyDown={navigation.onKeyDown}
       onClickCapture={event => { touched.current = event.nativeEvent.pointerType === 'touch'; }} onClick={place} onDoubleClick={framing ? undefined : doubleClick}
       data-camera-scale={navigation.camera?.scale} data-camera-x={navigation.camera?.offset.x} data-camera-y={navigation.camera?.offset.y}>
-      <CompositionOverviewPreview model={model} name={name} camera={navigation.drawing} emptyHint={null} presenting />
+      <CompositionOverviewPreview model={model} name={name} camera={navigation.drawing} emptyHint={null}
+        presenting still={Boolean(framing)} />
       <WorkNotes ref={dots} host={host} area={model.area} points={editor?.points || destinations} color={entry.draft.cameraPoints?.color}
         chosenId={cameraPointId} hereId={hereId} onChoose={choose} onHere={setHereId} editor={editor} panel={panel} />
     </div>

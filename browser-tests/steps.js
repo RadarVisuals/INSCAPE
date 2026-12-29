@@ -67,6 +67,37 @@ export async function reloadAfterSaving(page) {
 
 export const hasWork = (page, name) => placedWork(page, name).waitFor();
 
+export const hasNoWork = (page, name) => placedWork(page, name).waitFor({ state: 'detached' });
+
+export const backToStudio = page => page.getByRole('button', { name: /^back to studio$/iu }).click();
+
+// A new scape with one work on it, back in the list of scapes.
+export async function makeScape(page, name) {
+  await page.getByRole('main').getByRole('button', { name: /^scapes/iu }).click();
+  await page.getByRole('button', { name: /^new scape$/iu }).click();
+  await page.getByRole('button', { name: /add a work/iu }).click();
+  await page.getByRole('main', { name: /assets/iu }).getByRole('button', { name }).click();
+  await placedWork(page, name).waitFor();
+  await page.getByRole('button', { name: /^back to all scapes$/iu }).click();
+}
+
+// Clicks the middle of the open scape, writes there and clicks beside it.
+export async function writeNote(page, words) {
+  await page.getByRole('button', { name: /^more actions for/iu }).click();
+  await page.getByRole('menuitem', { name: /notes/iu }).click();
+  await page.getByText(/click the work to place a note/iu).waitFor();
+  const { width, height } = page.viewportSize();
+  await page.mouse.click(width / 2, height / 2);
+  await page.getByRole('textbox', { name: /^note at/iu }).pressSequentially(words);
+  await page.mouse.click(width / 4, height / 4);
+  await page.getByRole('textbox', { name: /^note at/iu }).waitFor({ state: 'detached' });
+}
+
+export async function readNote(page) {
+  await page.getByRole('button', { name: /^edit point/iu }).click();
+  return page.getByRole('textbox', { name: /^note at/iu }).inputValue();
+}
+
 export async function openPreview(page) {
   await page.getByRole('button', { name: /^preview$/iu }).click();
   const preview = page.getByRole('dialog');
@@ -99,9 +130,16 @@ export async function downloadBackup(page) {
   return download.path();
 }
 
-export async function restoreBackup(page, file) {
+// The window that says what a backup would change, before anything changes.
+export async function reviewBackup(page, file) {
   const backup = await openBackup(page);
   await backup.locator('input[type="file"]:enabled').setInputFiles(file);
+  await backup.getByRole('button', { name: /^replace with/iu }).waitFor();
+  return backup;
+}
+
+export async function restoreBackup(page, file) {
+  const backup = await reviewBackup(page, file);
   await backup.getByRole('button', { name: /^replace with/iu }).click();
   await backup.getByRole('status').filter({ hasText: /restored/iu }).waitFor();
 }

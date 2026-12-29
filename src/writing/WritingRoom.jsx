@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
+import WorkspaceRecoveryButton from '../studio/saving/workspace/WorkspaceRecoveryButton.jsx';
 import PublicWorkspaceHeader from '../profile/PublicWorkspaceHeader.jsx';
 import { useSmallScreen } from '../studio/editor/StudioSmallScreen.jsx';
 import { StudioSmallScreenNotice } from '../studio/StudioOnComputer.jsx';
@@ -130,6 +131,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
           <h1 className="studio-visually-hidden">Writing</h1>
           {small && <StudioSmallScreenNotice />}
           {(error || actionError) && <p role="alert" className="visitor-notice">{error || actionError}</p>}
+          {error && <p><WorkspaceRecoveryButton profile={profileAddress} asSaved className="studio-quiet-button" /></p>}
           {articleId && writing && !open && <p role="status" className="visitor-notice">That article is no longer here.</p>}
           {writing && <>
             <div className="studio-scapes-bar writing-bar">

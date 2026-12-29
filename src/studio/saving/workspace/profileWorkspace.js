@@ -1,5 +1,5 @@
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../../library/config.js';
-import { commitWorkspaceRows, openWorkspaceDatabase, markWorkspaceExported, readCommittedRows } from './database.js';
+import { commitWorkspaceRows, openWorkspaceDatabase, markWorkspaceExported, readCommittedRows, readSavedRows } from './database.js';
 
 const sessions = new Map();
 const listeners = new Set();
@@ -26,6 +26,8 @@ function watchCommits() {
   window.addEventListener?.('focus', () => { for (const session of sessions.values()) void refreshCommitted(session, true); });
 }
 const pending = new Set();
+const RESTORED = 'Backup restored on this device. Nothing was published.';
+const RESTORED_SHOWN = 10_000;
 const notify = () => listeners.forEach(listener => listener());
 export const subscribeWorkspace = listener => { listeners.add(listener); return () => listeners.delete(listener); };
 const key = profile => JSON.stringify([LUKSO_CHAIN_ID, normalizeProfileAddress(profile)]);
@@ -60,6 +62,15 @@ function includesAuthoredChanges(changes) {
     return JSON.stringify(previous) !== JSON.stringify(next);
   });
 }
+// Without this a browser that runs out of room may clear the drafts. Chrome and
+// Safari decide by themselves; Firefox asks the maker once.
+let askedToKeep = false;
+function askToKeepWork() {
+  if (askedToKeep) return;
+  askedToKeep = true;
+  // A refusal changes nothing: the work is saved, only less protected.
+  globalThis.navigator?.storage?.persist?.().catch(() => {});
+}
 function flush(session) {
   if (session.writing) return session.writing;
   if (!session.db) return Promise.resolve(false);
@@ -70,7 +81,9 @@ function flush(session) {
         const changes = Object.entries(session.rows).filter(([kind, value]) => value !== session.committed[kind])
           .map(([kind, after]) => [kind, { before: session.committed[kind], after }]);
         if (!changes.length) break;
-        const meta = await commitWorkspaceRows(session.db, session.scope, changes, { authored: includesAuthoredChanges(changes) });
+        const authored = includesAuthoredChanges(changes);
+        const meta = await commitWorkspaceRows(session.db, session.scope, changes, { authored });
+        if (authored) askToKeepWork();
         const nextRevision = meta.revision;
         missedRevision ||= nextRevision !== session.revision + 1;
         Object.assign(session, meta);
@@ -196,6 +209,17 @@ export function recoveryStorage(profile) {
   return workspaceSession(profile)?.rows ? adapter : null;
 }
 
+// Everything saved for this profile as it stands, for a file, also when this
+// version cannot open it.
+export async function savedWork(address) {
+  const profile = normalizeProfileAddress(address);
+  const rows = await readSavedRows(globalThis.indexedDB, [LUKSO_CHAIN_ID, profile]);
+  const older = {};
+  for (const [kind, prefix] of Object.entries(prefixes)) older[kind] = browserStorage()?.getItem(prefix + profile) ?? null;
+  if (![...Object.values(rows), ...Object.values(older)].some(Boolean)) throw Error('Nothing is saved in this browser for this profile.');
+  return JSON.stringify({ kind: 'inscape.saved-work', profileAddress: profile, savedAt: new Date().toISOString(), rows, older });
+}
+
 export async function committedWorkspace(profile) {
   const session = await hydrateWorkspace(profile);
   if (session.writing) await session.writing;
@@ -224,11 +248,16 @@ export async function restoreWorkspaceRows(profile, base, rows, isCurrent, after
     const meta = await commitWorkspaceRows(session.db, session.scope, changes, {
       expectedRevision: base.revision, guard: current, authored: includesAuthoredChanges(changes),
     });
-    afterCommit?.();
+    const warning = afterCommit?.();
     const changed = Object.keys(rows).filter(kind => rows[kind] !== session.rows[kind]);
     Object.assign(session, meta, { rows: { ...rows }, committed: { ...rows } });
     for (const kind of changed) window.dispatchEvent(new CustomEvent('inscape-workspace-change', { detail: { profile, kind } }));
-    setStatus(session, 'ready');
+    // Studio reopens with the restored work, so the backup window cannot say it.
+    const message = warning || RESTORED;
+    setStatus(session, 'ready', message);
+    if (!warning) setTimeout(() => {
+      if (session.state.message === message) setStatus(session, session.state.status);
+    }, RESTORED_SHOWN);
     broadcasts?.postMessage(profile);
   } finally { session.restoring = false; }
 }

@@ -197,3 +197,34 @@ export function mergeBackup(local, incoming, copyLabel = 'imported', importKey) 
   const writing = mergeWriting(local.writing, incoming.writing, stats, importKey);
   return { workspace: { library, compositions, textRecovery: contexts.size ? [...contexts] : null, writing }, stats };
 }
+
+const UNREADABLE = { compositions: 'scapes that cannot be read', writing: 'Writing that cannot be read' };
+
+function lostScapes(local, next) {
+  const held = new Map((next && currentCollection(next).compositions)?.map(item => [item.id, item]));
+  const current = currentCollection(local);
+  const lost = current.compositions.filter(item => !equivalent(held.get(item.id), item)).map(item => item.name);
+  if (lost.length || !next || equivalent(currentCollection(next).shared, current.shared)) return lost;
+  return ['your profile details'];
+}
+
+// What this device holds and the restored work does not, by name: a scape or
+// article that differs counts too, because its version here is replaced.
+export function workLostByReplacing(local, next, unreadable = []) {
+  const lost = unreadable.map(kind => UNREADABLE[kind]);
+  if (local.compositions) {
+    try { lost.push(...lostScapes(local.compositions, next.compositions)); }
+    catch { lost.push(UNREADABLE.compositions); }
+  }
+  if (local.writing) {
+    const held = new Map(next.writing?.articles.map(entry => [entry.id, entry]));
+    if (!Array.isArray(local.writing.articles)) lost.push(UNREADABLE.writing);
+    else for (const entry of local.writing.articles)
+      if (!equivalent(held.get(entry?.id), entry)) lost.push(entry?.article?.title || 'an article without a title');
+  }
+  // Pictures are looked up again; the choices are what the maker made.
+  const choices = library => library && { ...library, curatedSnapshots: null };
+  if (local.library && !equivalent(choices(local.library), choices(next.library))) lost.push('your Library');
+  if (local.textRecovery?.length && !equivalent(local.textRecovery, next.textRecovery)) lost.push('text that is not saved yet');
+  return lost;
+}
