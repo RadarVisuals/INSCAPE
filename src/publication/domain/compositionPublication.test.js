@@ -379,6 +379,22 @@ test('an NFT published earlier with older facts takes the Library facts in every
   assert.equal(later.identityPresentation.avatar.asset.description, 'After');
 });
 
+test('facts of an NFT that the Library could not load are no change by the maker', () => {
+  const id = '42:0x01', work = description => ({ stableAssetId: id, tokenStandard: 'LSP8', description });
+  const online = description => ({ compositions: [{ id: 'composition:one', name: 'One', content: { cells: [], imageModules: [{ left: 0, artwork: { asset: work(description) } }] } }] });
+  const scape = (description, left = 0) => {
+    const [entry] = publishedCompositions(online(description));
+    entry.content.imageModules[0].left = left;
+    return entry;
+  };
+  const changed = (candidate, records) => compositionPublicationChanges([candidate], online('After'), records)[0].changed;
+  assert.equal(changed(scape('Before'), new Map()), false, 'the draft holds the facts of the day it was placed');
+  assert.equal(changed(scape('Before', 5), new Map()), true, 'moved by the maker');
+  assert.equal(changed(scape('Newest'), new Map([[id, {}]])), true, 'the Library knows newer facts');
+  const card = description => ({ identityPresentation: { avatar: { asset: work(description) } } });
+  assert.equal(sharedProfileChanged([{ document: card('Before') }], card('After'), new Map()), false);
+});
+
 test('profile details count as changed only when the card or Keeper differs', () => {
   const published = { identityPresentation: { alias: 'a', brand: { role: 'Old' } }, companions: [] };
   const same = [{ document: { ...published, exportedAt: 'later' } }];

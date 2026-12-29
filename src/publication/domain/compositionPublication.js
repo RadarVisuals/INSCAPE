@@ -4,7 +4,7 @@ import { assertValidProfileDocument } from './profileDocumentValidation.js';
 import { compositionContent, compositionDetails, publishedCompositions, sharedProfileFields } from './publishedCompositions.js';
 import { normalizeProfileAddress } from '../../library/config.js';
 import { normalizeProfileDocument } from './profileDocumentFormat.js';
-import { withCurrentAssetFacts } from './currentAssetFacts.js';
+import { withCurrentAssetFacts, withKnownFacts } from './currentAssetFacts.js';
 import { cellScape, reachedScapes } from './compositionLinks.js';
 import { canonicalSerializeProfileDocument } from './profileDocumentSerialization.js';
 
@@ -66,13 +66,14 @@ function emptyFolders(content, candidates) {
   return candidates.filter(({ id, content: folder }) => ids.includes(id) && folder && !folder.imageModules?.some(image => image.artwork?.asset))
     .map(item => item.name);
 }
-export function compositionPublicationChanges(candidates, previous) {
+export function compositionPublicationChanges(candidates, previous, assetRecords) {
+  const comparable = value => canonical(withKnownFacts(value, assetRecords));
   const published = previous ? publishedCompositions(previous) : [];
   const folders = folderIdsOn(candidates.find(item => item.id === LANDING_ID)?.content);
   return candidates.map(({ document, error, ...entry }) => {
     const before = published.find(item => item.id === entry.id);
     return { id: entry.id, name: entry.id === LANDING_ID ? 'Profile page' : entry.name, error, first: !before, folder: folders.includes(entry.id), emptyFolders: emptyFolders(entry.content, candidates),
-      changed: Boolean(error) || canonical(before) !== canonical(entry) };
+      changed: Boolean(error) || comparable(before) !== comparable(entry) };
   });
 }
 // What Publish has ticked when it opens: work that is online and changed since,
@@ -83,10 +84,10 @@ export const ticksAtOpening = (changes, cameFrom, held = {}) => changes
   .filter(item => item.changed && !held[item.id] && (!item.first || item.id === cameFrom)).map(item => item.id);
 // Whether the profile details or the shared Keeper differ from the published
 // ones: the name, picture, aliases and the rest of the card, and the Keeper.
-export function sharedProfileChanged(candidates, previous) {
+export function sharedProfileChanged(candidates, previous, assetRecords) {
   const current = candidates.find(item => item.document)?.document;
   if (!current || !previous) return Boolean(current);
-  const shared = document => canonical([document.identityPresentation, document.companions ?? null]);
+  const shared = document => canonical(withKnownFacts([document.identityPresentation, document.companions ?? null], assetRecords));
   return shared(current) !== shared(previous);
 }
 // Published scapes keep the facts of an NFT (name, description, collection,

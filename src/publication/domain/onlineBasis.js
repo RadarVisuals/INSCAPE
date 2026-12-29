@@ -18,6 +18,9 @@ export const PROFILE_DETAILS = 'profile';
 
 export const publicationId = document => `${document.revision}@${document.exportedAt}`;
 
+const isEmpty = value => value === null || value === undefined
+  || typeof value === 'object' && !Array.isArray(value) && !Object.keys(value).length;
+
 // A published file rounds sizes, names pictures by their ipfs:// address and
 // leaves out empty settings. That alone is no difference.
 function asPublished(value) {
@@ -25,8 +28,8 @@ function asPublished(value) {
   if (typeof value === 'string') return publishedMediaUrl(value);
   if (Array.isArray(value)) return value.map(asPublished);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null && item !== undefined)
-    .map(([key, item]) => [key, asPublished(item)]));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, asPublished(item)])
+    .filter(([, item]) => !isEmpty(item)));
 }
 
 // The public facts of an NFT follow the Library in every publication, so they

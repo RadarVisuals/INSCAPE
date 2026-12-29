@@ -168,6 +168,16 @@ test('a scape opened from online is known at once, also when it is changed right
   assert.deepEqual(b.compare(first).held, {});
 });
 
+test('text as the editor writes it is recognised in what is online', () => {
+  const a = computer(twoScapes());
+  const paragraph = (attrs, text) => ({ type: 'paragraph', attrs, content: [{ type: 'text', text }] });
+  a.store.updateSpaceContent(ONE, draft => ({ ...draft, texts: draft.texts.map(text => ({ ...text,
+    article: { ...text.article, content: { type: 'doc', content: [paragraph({}, 'one'), paragraph({ spaceBefore: null, lineHeight: null }, 'two')] } } })) }), 'Text');
+  assert.match(a.words(ONE), /"attrs":\{/u);
+  const first = a.publish([ONE, TWO]);
+  assert.deepEqual(a.compare(first).held, {});
+});
+
 test('unreadable memory only makes Inscape ask more', async () => {
   const { b, first } = await sharedStart();
   b.say(ONE, 'changed on b');

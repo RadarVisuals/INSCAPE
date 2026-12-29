@@ -97,8 +97,8 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const pictureLoading = pictureMissing && browser.referencesStatus === 'loading';
   const candidates = useMemo(() => record && !pictureMissing ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets, pictureMissing]);
-  const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
-  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
+  const changes = useMemo(() => compositionPublicationChanges(candidates, previous, publicationAssets), [candidates, previous, publicationAssets]);
+  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous, publicationAssets), [candidates, previous, publicationAssets]);
   // What is the same online is up to date here; what differs may be older.
   const unchangedIds = useMemo(() => candidates.length ? [...changes.filter(item => !item.changed).map(item => item.id),
     ...(sharedChanged ? [] : [PROFILE_DETAILS])] : [], [candidates, changes, sharedChanged]);
