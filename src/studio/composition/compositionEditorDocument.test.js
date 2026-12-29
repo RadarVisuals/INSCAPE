@@ -631,3 +631,31 @@ test('a page with two works in a swiping cell leaves the filling images on its o
     for (const key of ['left', 'top', 'width', 'height']) assert.ok(Math.abs(window[key] - shown[key]) < 1, `${id} ${key}`);
   }
 });
+
+test('two pictures that cover a tile together still cover it on a phone; with a gap between them they stay whole', () => {
+  const phone = gap => {
+    let value = responsiveImages();
+    const cell = value.cells.find(item => item.id === 'shape:footer');
+    const room = compositionModuleWindow(value, cell.id), width = room.width / 2;
+    const left = value.imageModules.find(item => item.id === 'image:footer');
+    left.artwork.crop = { x: .5, y: .5, zoom: 1 };
+    const right = { ...structuredClone(left), id: 'image:right', name: 'right' };
+    value.imageModules.push(right);
+    value.artworkLayers.push(right.id);
+    cell.members.push(right.id);
+    Object.assign(left, { width: width - gap, height: room.height });
+    Object.assign(right, { width, height: room.height });
+    value = withCompositionModuleWindow(value, left.id, { ...room, width: width - gap });
+    value = withCompositionModuleWindow(value, right.id, { ...room, left: room.left + width, width });
+    const layout = compositionResponsiveLayout(value, 390);
+    return { shown: layout.windows[cell.id], left: layout.windows[left.id], right: layout.windows[right.id] };
+  };
+  const { shown, left, right } = phone(0);
+  assert.ok(left.left <= shown.left + 1 && right.left + right.width >= shown.left + shown.width - 1);
+  assert.ok(Math.abs(left.left + left.width - right.left) < 1, 'without a seam');
+  for (const item of [left, right]) {
+    assert.ok(item.top <= shown.top + 1 && item.top + item.height >= shown.top + shown.height - 1);
+  }
+  const apart = phone(40);
+  assert.ok(apart.left.left > apart.shown.left && apart.right.left + apart.right.width < apart.shown.left + apart.shown.width);
+});

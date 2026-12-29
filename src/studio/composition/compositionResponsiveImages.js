@@ -103,8 +103,9 @@ function responsivePageArtwork(value, cell, members) {
     && [...value.canvas.imageModules, ...value.canvas.shapes].some(item => item.id === id && item.open));
   if (!ids.length) return null;
   const room = frame(value, cell.id);
-  // One image that covers the page makes the page a picture from edge to edge.
-  const fillsCell = ids.length === members.length && images.some(image => image.fillsCell);
+  // Images that together cover the page make it a picture from edge to edge.
+  const fillsCell = cell.clipContent !== false && ids.length === members.length
+    && coverTogether(room, images.map(image => image.shown));
   if (fillsCell) return { ids, members, fillsCell, ratio: room.width / room.height };
   const frames = ids.map(id => frame(value, id));
   const left = Math.min(...frames.map(r => r.left)), top = Math.min(...frames.map(r => r.top));
@@ -147,6 +148,27 @@ export function compositionReadingOrder(value, cells) {
   });
 }
 
+// The part of a picture that shows: what is painted, inside its own frame.
+function overlap(a, b) {
+  const left = Math.max(a.left, b.left), top = Math.max(a.top, b.top);
+  return { left, top, width: Math.min(a.left + a.width, b.left + b.width) - left,
+    height: Math.min(a.top + a.height, b.top + b.height) - top };
+}
+
+// Whether these frames leave no part of the room open. Every edge cuts the room
+// into pieces; a piece of at most a pixel is only a rounded edge.
+function coverTogether(room, frames) {
+  const pieces = (start, size) => {
+    const edges = frames.flatMap(item => [item[start], item[start] + item[size]]);
+    const inside = edges.filter(edge => edge > room[start] && edge < room[start] + room[size]);
+    const cuts = [room[start], ...inside, room[start] + room[size]].sort((a, b) => a - b);
+    return cuts.slice(1).map((cut, index) => [cuts[index], cut]).filter(([from, to]) => to - from > 1)
+      .map(([from, to]) => (from + to) / 2);
+  };
+  const lies = (item, x, y) => x > item.left && x < item.left + item.width && y > item.top && y < item.top + item.height;
+  return pieces('left', 'width').every(x => pieces('top', 'height').every(y => frames.some(item => lies(item, x, y))));
+}
+
 function responsiveImageIn(value, cell, id) {
   const image = value.imageModules.find(item => item.id === id);
   if (!image) return null;
@@ -158,16 +180,14 @@ function responsiveImageIn(value, cell, id) {
   const painted = crop ? alignContainedMediaRectangle(source,
     projectCroppedMediaRectangle(source, projection.dimensions, projection.crop), alignment)
     : fitNativeMediaRectangle(source, projection.dimensions, alignment);
-  const covers = r => r.left <= cellFrame.left + 1 && r.top <= cellFrame.top + 1
-    && r.left + r.width >= cellFrame.left + cellFrame.width - 1
-    && r.top + r.height >= cellFrame.top + cellFrame.height - 1;
+  const shown = overlap(source, painted);
   // A cell can crop an oversized, freely placed Image even when its own mode
   // is Fit. Test the painted media as well as its frame, so intentional margins
   // (including zoom below Fill) are not mistaken for an edge-to-edge crop.
-  const fillsCell = cell.clipContent !== false && covers(source) && covers(painted);
+  const fillsCell = cell.clipContent !== false && coverTogether(cellFrame, [shown]);
   const ratio = fillsCell ? cellFrame.width / cellFrame.height : crop ? source.width / source.height
     : projection.dimensions.width / projection.dimensions.height;
-  return { id: image.id, source, ratio, fillsCell };
+  return { id: image.id, source, shown, ratio, fillsCell };
 }
 
 function responsiveImageHeight(image, width) {
