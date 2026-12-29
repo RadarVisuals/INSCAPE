@@ -11,6 +11,8 @@ const PATIENCE_MS = 15_000;
 const LOOK_AGAIN_MS = 100;
 const REPORTS = join(tmpdir(), 'inscape-browser-tests');
 const COMPUTER = { viewport: { width: 1440, height: 900 } };
+// Stylesheets that come in one by one, as on a slow connection.
+const STYLES_EVERY_MS = 150;
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
 // Even a request the pretend world missed cannot leave this computer.
@@ -50,6 +52,15 @@ export async function openStage() {
           maker: (who = 'maker') => enter(who, COMPUTER, true),
           visitor: () => enter('visitor', COMPUTER, false),
           phoneVisitor: () => enter('phone visitor', PHONE, false),
+          slowVisitor: async () => {
+            const page = await enter('slow visitor', PHONE, false);
+            let line = Promise.resolve();
+            await page.route('**/*.css', route => {
+              line = line.then(() => new Promise(resolve => setTimeout(resolve, STYLES_EVERY_MS)));
+              return line.then(() => route.fallback());
+            });
+            return page;
+          },
         });
         if (problems.length) throw new Error(`Something went wrong in the page:\n${problems.join('\n')}`);
       } catch (error) {
