@@ -4,7 +4,9 @@ INSCAPE Alpha is an invite-only experiment. Owner authoring is supported on desk
 
 ## Feedback channel
 
-Reply through the private channel where you received your Alpha invitation. Do not post unpublished work, wallet details, or support evidence publicly.
+Use **Help & feedback → Send feedback** in the menu. The form shows everything it sends: your message, an optional name or contact, and technical details you can leave out. Only the maker of Inscape can read it. If sending fails, your words stay in the form, with a button to copy them.
+
+For screenshots, reply through the private channel where you received your Alpha invitation. Do not post unpublished work, wallet details, or support evidence publicly.
 
 For a problem report, include:
 
@@ -31,4 +33,4 @@ Publishing stores canonical public data on IPFS and a pointer on LUKSO. Treat th
 
 ## Monitoring decision
 
-The first Alpha uses local bounded diagnostics plus manual issue submission only. INSCAPE does not automatically transmit diagnostics, screenshots, console logs, wallet data, or unpublished content. No remote monitoring account, retention policy, recipient integration, source-map upload, or production monitoring token is configured.
+The first Alpha uses local bounded diagnostics, and messages a tester chooses to send. INSCAPE does not automatically transmit diagnostics, screenshots, console logs, wallet data, or unpublished content. No remote monitoring account, retention policy, recipient integration, source-map upload, or production monitoring token is configured.
