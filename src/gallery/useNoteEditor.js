@@ -42,6 +42,9 @@ export default function useNoteEditor({ framing, host, area, navigation, phone }
   const close = () => { setOpenId(null); setFresh(null); };
   return {
     current, error, save, change, close, openId,
+    // The window opens a moment before the work lies in it. Until then a click
+    // has no place on the work.
+    ready: Boolean(navigation.camera),
     points: fresh ? [...current.points, fresh] : current.points,
     chosen: current.points.find(item => item.id === openId),
     open: id => { setOpenId(id); if (fresh?.id !== id) setFresh(null); },
