@@ -30,6 +30,6 @@ export function useNearView(ref, wait) {
   return !waiting;
 }
 
-// A picture on a slide that is not showing lies outside its cell. It loads with
-// the cell, so a swipe finds it ready.
+// A picture on a slide that is not showing lies outside its cell, so the cell
+// decides. The slide is only laid out once a visitor comes to that cell.
 const target = node => node.closest('.composition-cell-group') || node;
