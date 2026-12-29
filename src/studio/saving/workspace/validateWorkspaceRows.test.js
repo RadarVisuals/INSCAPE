@@ -41,3 +41,9 @@ test('new display snapshots carry URL references and exclude inline image bytes'
   assert.equal(record.imageGroups[0].resourceId,null);
   assert.ok(!JSON.stringify(record).includes('base64'));
 });
+
+test('unreadable Writing closes nothing else once it is on the device, and never passes a migration or a backup', () => {
+  const rows = { ...empty, writing: JSON.stringify({ documentType: 'inscape-local-writing', version: 99 }) };
+  assert.doesNotThrow(() => validateWorkspaceRows(rows, profile, true));
+  assert.throws(() => validateWorkspaceRows(rows, profile), /Unsupported Writing record/);
+});

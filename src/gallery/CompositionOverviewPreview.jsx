@@ -36,7 +36,8 @@ function TextPreview({ item, scale, area }) {
   </div>;
 }
 
-export default function CompositionOverviewPreview({ model, name, region = model.area, presenting = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, fill = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
+// `still`: only to look at, so a click belongs to whatever is around it.
+export default function CompositionOverviewPreview({ model, name, region = model.area, presenting = false, still = false, sidePreview = false, measureLayout = false, thumbnail = false, framed = false, fill = false, crop = null, viewport = null, camera = null, emptyHint = 'Open this scape to begin.' }) {
   const host = useRef(null), canvas = useRef(null), [measured, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     // An animated preview supplies its paint viewport. Measuring its changing
@@ -89,7 +90,7 @@ export default function CompositionOverviewPreview({ model, name, region = model
     if (Math.abs(dx) > 1e-7 || Math.abs(dy) > 1e-7) node.style.transform = `matrix(1,0,0,1,${dx},${dy})`;
   }, [native, sidePreview, left, top, density, size.width, size.height]);
   useWholeArrival(canvas, Boolean(native) && scale > 0);
-  const interactive = native && presenting && !thumbnail && !sidePreview;
+  const interactive = native && presenting && !still && !thumbnail && !sidePreview;
   return <div className="composition-overview-preview" ref={host} role={interactive ? 'group' : 'img'} aria-label={`${presenting ? 'Canvas' : 'Preview'} of ${name}`} data-presenting={presenting || undefined}>
     <div ref={canvas} className="composition-overview-canvas" data-world-width={area.width} data-native-interactive={interactive || undefined}
       aria-hidden={interactive ? undefined : true} inert={interactive ? undefined : ''} style={{ width: drawn(area.width), height: drawn(area.height),

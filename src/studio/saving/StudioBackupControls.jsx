@@ -2,20 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { useWorkspaceStatus } from './workspace/WorkspaceBoundary.jsx';
 import WorkspaceRecoveryButton from './workspace/WorkspaceRecoveryButton.jsx';
 import { useJsonDownload } from './workspace/useJsonDownload.js';
-import { authoredStorage } from './workspace/profileWorkspace.js';
-import { applyWorkspaceRestore, exportWorkspaceBackup, previewWorkspaceRestore, parseStudioBackup, serializeStudioBackup, summarizeStudioBackup, restoreStudioBackup, STUDIO_BACKUP_LIMIT } from './studioBackup.js';
+import { authoredStorage, workspaceSession } from './workspace/profileWorkspace.js';
 import { textRecoveries } from '../text/textEditRecovery.js';
 import '../studioWindow.css';
 import './studioBackup.css';
 
+// Reading and checking backups is a lot of code, so it loads with this window.
+const backups = () => import('./studioBackup.js');
+
+// 2026-12-29-2051: files sort by when they were made, in the maker's own time.
+const timeInName = () => new Date().toLocaleString('sv').slice(0, 16).replace(' ', '-').replace(':', '');
+
+const NAMES_SHOWN = 8;
+const listed = names => names.slice(0, NAMES_SHOWN).join(', ')
+  + (names.length > NAMES_SHOWN ? ` and ${names.length - NAMES_SHOWN} more` : '');
+
 export default function StudioBackupControls({ store, storage, getDraft = () => store.getDraft(), onRestored, recoveryPending = false, restoreBlocked = '', disabled = false }) {
   const [pending, setPending] = useState(null), [message, setMessage] = useState(''), [reading, setReading] = useState(false);
   const [mode, setMode] = useState('replace');
+  const [writingMissing, setWritingMissing] = useState(false);
   const live = useRef(null), request = useRef(0);
   const profile = store.getProfileAddress();
   const downloadJson = useJsonDownload(store);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // Already here before the connection can drop.
+  useEffect(() => { backups().catch(() => {}); }, []);
   const native = authoredStorage(storage) !== storage;
   const workspaceState = useWorkspaceStatus(profile);
   live.current = { store, getDraft, onRestored, disabled };
@@ -29,21 +41,27 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
   const collection = store.isCollection?.();
   const downloadFile = (source, coverage) => {
     if (!mounted.current || live.current.store !== store || live.current.disabled) throw Error('The active workspace changed.');
-    downloadJson(source, `inscape-${native ? (coverage === 'local-only' ? 'workspace-local-only' : 'workspace') : 'studio'}-${profile.slice(2, 10)}.json`);
+    downloadJson(source, `inscape-${native ? (coverage === 'local-only' ? 'workspace-local-only' : 'workspace') : 'studio'}-${profile.slice(2, 10)}-${timeInName()}.json`);
   };
   const download = async () => {
     if (disabled) return;
     try {
+      const { exportWorkspaceBackup, serializeStudioBackup } = await backups();
       if (native) {
-        const coverage = await exportWorkspaceBackup(profile, downloadFile);
-        if (coverage === 'local-only') { setMessage('Local workspace downloaded. The public Gallery could not be verified and is missing from this file.'); return; }
+        const { status, writingMissing } = await exportWorkspaceBackup(profile, downloadFile);
+        setWritingMissing(writingMissing);
+        const missing = [
+          status === 'local-only' && 'The public Gallery could not be verified and is missing from this file.',
+          writingMissing && 'Your Writing could not be read and is missing from this file. Download it separately.',
+        ].filter(Boolean);
+        if (missing.length) { setMessage(['Local workspace downloaded.', ...missing].join(' ')); return; }
       }
       else downloadFile(serializeStudioBackup(backupDraft()));
       setMessage('Backup download requested. Check your browser’s downloads.');
     } catch (error) { setMessage(error.message || 'The backup could not be created.'); }
   };
   const review = async (source, mode, token) => {
-    const plan = await previewWorkspaceRestore(source, profile, mode);
+    const plan = await (await backups()).previewWorkspaceRestore(source, profile, mode);
     if (request.current === token && live.current.store === store && !live.current.disabled)
       setPending({ plan, source });
   };
@@ -59,12 +77,13 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
         if (token === request.current) await review(source, mode, token);
         return;
       }
+      const { parseStudioBackup, summarizeStudioBackup, STUDIO_BACKUP_LIMIT } = await backups();
       if (file.size > STUDIO_BACKUP_LIMIT) throw Error('This Studio backup is too large.');
       const backup = parseStudioBackup(await file.text(), profile);
       if (token !== request.current || live.current.store !== store) return;
       if (store.getProfileAddress() !== profile || store.getGeneration() !== generation || currentBase() !== base) throw Error('Your scapes changed. Choose the backup again.');
       if (collection && backup.version !== 2) throw Error('Choose an full Studio backup. A single Studio backup cannot replace this collection.');
-      setPending({ backup, profile, generation, fingerprint, base });
+      setPending({ backup, summary: summarizeStudioBackup(backup.draft), profile, generation, fingerprint, base });
     } catch (error) { if (token === request.current) setMessage(error.message); }
     finally { if (token === request.current) setReading(false); }
   };
@@ -76,9 +95,9 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
         && store.getProfileAddress() === pending.plan.profile && (store.hasWriteAccess?.() ?? true);
       try {
         setReading(true);
-        const warning = await applyWorkspaceRestore(pending.plan, current);
+        await (await backups()).applyWorkspaceRestore(pending.plan, current);
         setPending(null);
-        setMessage(warning || 'Workspace restored on this device.');
+        setMessage(workspaceSession(profile).state.message);
       } catch (error) { setMessage(error.message); }
       finally { setReading(false); }
       return;
@@ -87,7 +106,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
     if (store.getProfileAddress() !== pending.profile || store.getGeneration() !== pending.generation || currentBase() !== pending.base) {
       setPending(null); setMessage('Your scapes changed. Choose the backup again.'); return;
     }
-    const { saved, warning, error } = await restoreStudioBackup(store, pending.backup, { expectedGeneration: pending.generation, expectedFingerprint: pending.fingerprint }, storage);
+    const { saved, warning, error } = await (await backups()).restoreStudioBackup(store, pending.backup, { expectedGeneration: pending.generation, expectedFingerprint: pending.fingerprint }, storage);
     if (live.current.store !== store) return;
     if (!saved) { setMessage(error || 'The backup was not restored. The saved draft changed or browser storage is unavailable. Your previous work has not been replaced.'); return; }
     setPending(null); setMessage('Backup restored and saved locally. Nothing was published.');
@@ -122,6 +141,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
         ? <WorkspaceRecoveryButton key={profile} profile={profile} disabled={disabled} className="studio-window-primary" />
         : store.getRecordState().status !== 'corrupt' && <button className="studio-window-primary" type="button"
           disabled={disabled} onClick={download}>Download backup</button>}
+      {writingMissing && <WorkspaceRecoveryButton profile={profile} asSaved disabled={disabled} className="studio-window-button" />}
     </section>
     <section className="studio-window-section">
       <header>
@@ -143,7 +163,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
       {restoreBlocked && <p role="status">{restoreBlocked}</p>}
       {reading && <p role="status">Opening backup…</p>}
       {pending?.plan && <div className="studio-backup-review">
-        <strong>{pending.plan.legacy ? 'Backup of one scape' : 'Backup of this profile'}</strong>
+        <strong>{pending.plan.legacy ? 'Backup of one scape' : 'Backup of this profile'}, made {new Date(pending.plan.madeAt).toLocaleString()}</strong>
         {!pending.plan.legacy && <p>{pending.plan.publicationStatus === 'verified'
           ? 'Published work comes back as drafts. Where the backup and your Gallery differ, both are kept.'
           : pending.plan.publicationStatus === 'unpublished' ? 'Nothing was published yet when this backup was made.'
@@ -155,6 +175,9 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
           : <>{Object.entries(pending.plan.stats).map(([kind, items]) => <details key={kind}>
             <summary>{kind} ({items.length})</summary><p>{items.join(', ') || 'None'}</p></details>)}
             <p>Scapes that clash are kept as copies under a new name. Your settings on this device stay.</p></>}
+        {pending.plan.lost.length > 0 && <p role="alert">Missing or different in this backup: {listed(pending.plan.lost)}.
+          {' '}Replace removes what is on this device now, and Undo cannot bring it back. Download it first, or choose Combine.</p>}
+        {pending.plan.leftOut.length > 0 && <p>Studio holds 30 scapes, so the published version of {listed(pending.plan.leftOut)} stays in the file.</p>}
         {pending.plan.blocked && <p role="alert">{pending.plan.blocked}</p>}
         <div className="studio-window-actions">
           <button className="studio-window-primary" type="button" disabled={disabled || reading || Boolean(pending.plan.blocked)}
@@ -165,7 +188,7 @@ export default function StudioBackupControls({ store, storage, getDraft = () => 
       </div>}
       {pending && !pending.plan && <div className="studio-backup-review">
         <strong>{collection || pending.backup.version === 2 ? 'Replace all your scapes on this device?' : 'Replace this scape on this device?'}</strong>
-        <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {summarizeStudioBackup(pending.backup.draft)}</p>
+        <p>Backup from {new Date(pending.backup.createdAt).toLocaleString()}. {pending.summary}</p>
         <p>Everything in the scape is replaced, private parts too, and undo history is cleared. Download your current work first if you want to keep it. Your published work stays as it is.</p>
         <div className="studio-window-actions">
           <button className="studio-window-primary" type="button" disabled={disabled || recoveryPending} onClick={restore}>Replace with backup</button>

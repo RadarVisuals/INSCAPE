@@ -96,6 +96,11 @@ function reuseUnchanged(previous, next) {
   return unchanged ? /** @type {T} */ (previous) : next;
 }
 
+// Studio opens a new store for the overview and for every visit to the editor.
+// The undo steps go along as long as the saved record is the one they belong to.
+/** @type {{raw?: string | null, histories: Map<string, History>}} */
+let kept = { histories: new Map() };
+
 const TYPING_PAUSE = 1000;
 const TYPING_LONGEST = 10_000;
 
@@ -123,7 +128,7 @@ export function createStudioDraftStore({
   /** @type {string | null | undefined} */ let acceptedRaw;
   /** @type {string | null} */ let lastCommitFailure = null;
   /** @type {Set<() => void>} */ const listeners = new Set();
-  /** @type {Map<string, History>} */ const histories = new Map();
+  /** @type {Map<string, History>} */ let histories = new Map();
   // Derived size of each session-only history entry. Invalidate only when a
   // grouped gesture replaces its changes; discarded entries are weakly held.
   /** @type {WeakMap<HistoryEntry, number>} */ const historySizes = new WeakMap();
@@ -216,6 +221,10 @@ export function createStudioDraftStore({
   }
   acceptLoaded(load(activeProfileAddress));
   hydrateCurrentProfile();
+  // Only the workspace of the browser itself: every other storage stands alone.
+  const keepsHistory = storage !== leaseStorage;
+  if (keepsHistory && acceptedRaw && kept.raw === acceptedRaw) histories = kept.histories;
+  const keepHistory = () => { if (keepsHistory) kept = { raw: acceptedRaw, histories }; };
 
   // Reject stale commands locally. The database rechecks the bytes inside the write transaction.
   const storageStillCurrent = () => {
@@ -712,6 +721,7 @@ export function createStudioDraftStore({
     recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
     generation++;
     lastCommitFailure = null;
+    keepHistory();
     acceptHistory?.();
     notify();
     return true;
@@ -790,6 +800,7 @@ export function createStudioDraftStore({
       recordState = Object.freeze({ status: STUDIO_RECORD_STATUS.VALID });
       generation += 1;
       lastCommitFailure = null;
+      keepHistory();
       acceptHistory?.();
       notify();
       return true;

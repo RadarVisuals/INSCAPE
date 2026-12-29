@@ -239,6 +239,12 @@ links, and an article beside a work.
   artist's Universal Profile.
 - Saved work always opens: a published page, a draft or a backup from an
   earlier release keeps working.
+- One unreadable part never closes the rest: with Writing that cannot be read,
+  Studio and Backup still open, and what is saved can be downloaded as it is.
+- Restoring a backup first says when it was made and names the work on this
+  device that Replace would remove. When everything together is more than
+  Studio holds, the drafts come back and published versions stay in the file.
+- Undo lasts until the page is reloaded, also after a visit to Studio.
 
 ## Alpha
 
