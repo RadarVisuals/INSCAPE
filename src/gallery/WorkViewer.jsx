@@ -7,6 +7,7 @@ import { canvasArtworkSources } from './canvasPresentationModel.js';
 import { readTokenMetadata } from '../library/TokenMetadataDetails.jsx';
 import './compositionOverview.css';
 import CompositionCellGrain from '../studio/composition/CompositionCellGrain.jsx';
+import usePreparedNeighbours from './usePreparedNeighbours.js';
 import useBackButton from '../ui/useBackButton.js';
 import './workViewer.css';
 
@@ -150,6 +151,8 @@ export default function WorkViewer({ entry, items = [entry], onSelect, artist, c
     const retained = new Set(items.map(cameraMemoryKey));
     for (const id of memories.keys()) if (!retained.has(id)) memories.delete(id);
   }, [items, memories]);
+
+  usePreparedNeighbours(items, entry.id);
 
   const current = Math.max(0, items.findIndex(item => item.id === entry.id));
   const step = items.length > 1 ? offset => onSelect(items[(current + offset + items.length) % items.length].id) : undefined;
