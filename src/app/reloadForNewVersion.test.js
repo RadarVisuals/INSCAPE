@@ -11,6 +11,7 @@ const load = (sessionStorage, type = 'navigate') => {
   const host = new EventTarget();
   host.reloads = 0;
   host.location = { reload: () => { host.reloads += 1; } };
+  host.setTimeout = run => run();
   host.performance = { getEntriesByType: () => [{ type }] };
   Object.defineProperty(host, 'sessionStorage', { get: () => {
     if (!sessionStorage) throw new Error('Storage is blocked.');
@@ -37,6 +38,17 @@ for (const [name, kept] of [['with storage', storage()], ['without storage', nul
     assert.equal(second.reloads, 0);
   });
 }
+
+test('a part that fails because someone leaves does not bring them back', () => {
+  const kept = storage();
+  const host = load(kept);
+  host.dispatchEvent(new Event('beforeunload'));
+  host.fail();
+  assert.equal(host.reloads, 0);
+  const next = load(kept);
+  next.fail();
+  assert.equal(next.reloads, 1, 'the next page still has its turn');
+});
 
 test('a later release may reload the page again', () => {
   const host = { sessionStorage: storage() };

@@ -1,11 +1,14 @@
-import { until } from './stage.js';
+import { INSCAPE_PROFILE_DOCUMENT_KEY } from '../src/publication/domain/inscapeProfileDocumentKey.js';
+import { BROWSER, until } from './stage.js';
+import { MAKER } from './world/world.js';
 
 // How a person uses Inscape. The words on the buttons stand only here: when
 // one changes in the app, this is the file to change.
 const tile = (page, number) => page.getByRole('group', { name: new RegExp(`^(?:cell|tile) ${number}\\b`, 'iu') });
 const placedWork = (page, name) => page.locator(`[data-artwork-context-title="${name}"]`);
 
-const studioTab = page => page.getByRole('navigation').getByRole('button', { name: /^studio$/iu });
+const studioTab = page => page.getByRole('navigation', { name: /^profile navigation$/iu })
+  .getByRole('button', { name: /^studio$/iu });
 
 // While Inscape finds out who someone is, it shows a header that it soon
 // replaces, along with any menu opened in it. The page itself comes after that.
@@ -19,21 +22,67 @@ async function ownProfileOpen(page) {
 export async function signIn(page) {
   await page.getByRole('button', { name: /^connect profile$/iu }).click();
   await page.locator('connect-modal up-modal-button').nth(1).waitFor();
-  await page.getByRole('button', { name: /extension/iu }).click();
+  const extension = page.getByRole('button', { name: /extension/iu });
+  if (BROWSER !== 'chrome') await switchOn(extension);
+  await extension.click();
   await ownProfileOpen(page);
 }
 
+// LUKSO has no extension for Safari and Firefox, so its button is off there and
+// people sign in with their phone. The tests have no phone, and use it anyway.
+const switchOn = button => button.evaluate(element => { element.getRootNode().host.disabled = false; });
+
 // Through Studio, as a new maker does: that is also what makes the first page.
 export async function openOwnPage(page) {
-  await studioTab(page).click();
-  await page.getByRole('main').getByRole('button', { name: /^profile page/iu }).click();
+  await openRoom(page, /^profile page/iu);
   await tile(page, 1).waitFor();
 }
 
+const libraryWork = (page, name) => page.getByRole('main', { name: /assets/iu }).getByRole('button', { name });
+
 export async function placeWork(page, number, name) {
   await tile(page, number).getByRole('button', { name: /add a work/iu }).click();
-  await page.getByRole('main', { name: /assets/iu }).getByRole('button', { name }).click();
+  await libraryWork(page, name).click();
   await placedWork(page, name).waitFor();
+}
+
+export async function makeFolder(page, number, names) {
+  await tile(page, number).getByRole('button', { name: /add a folder/iu }).click();
+  for (const name of names) {
+    // The Library opens on what is in it already, which is not every work.
+    await page.getByRole('button', { name: /^on your profile/iu }).click();
+    await libraryWork(page, name).click();
+  }
+  const make = page.getByRole('button', { name: /^make folder/iu });
+  await make.click();
+  await make.waitFor({ state: 'detached' });
+}
+
+async function openRoom(page, name) {
+  await studioTab(page).click();
+  await page.getByRole('main').getByRole('button', { name }).click();
+}
+
+// Leaves the new scape again, for the list with every scape.
+export async function addScape(page, name) {
+  await openRoom(page, /^scapes/iu);
+  await page.getByRole('button', { name: /^new scape$/iu }).click();
+  const add = page.getByRole('button', { name: /^\+ add a work$/iu });
+  // Until pull request 125 is in main, a window asks first how to start.
+  const create = page.getByRole('button', { name: /^create scape$/iu });
+  await add.or(create).first().waitFor();
+  if (await create.isVisible()) await create.click();
+  await add.click();
+  await libraryWork(page, name).click();
+  await placedWork(page, name).waitFor();
+  await page.getByRole('button', { name: /^back to/iu }).click();
+}
+
+export async function writeArticle(page, { title, words }) {
+  await openRoom(page, /^writing/iu);
+  await page.getByRole('button', { name: /^new article$/iu }).click();
+  await page.getByRole('textbox', { name: /^title$/iu }).fill(title);
+  await page.getByRole('textbox', { name: /^article text$/iu }).pressSequentially(words);
 }
 
 export async function writeInTile(page, number, words) {
@@ -106,13 +155,25 @@ export async function openPreview(page) {
   return preview;
 }
 
-export async function publish(page, { world, address, key }) {
+// Publishes what is open, with these other scapes along.
+export async function publish(page, { world, scapes = [] }) {
+  const online = () => world.chain.stored(MAKER.address, INSCAPE_PROFILE_DOCUMENT_KEY);
+  const before = online();
   await page.getByRole('button', { name: /^publish$/iu }).click();
   const dialog = page.getByRole('dialog');
+  for (const name of scapes) await dialog.getByRole('checkbox', { name }).check();
   await dialog.getByRole('button', { name: /^publish/iu }).click();
   await dialog.getByRole('button', { name: /wallet/iu }).click();
-  await until('the profile points at the published page', () => world.chain.stored(address, key));
+  await until('the profile points at the published page', () => online() !== before);
   await dialog.waitFor({ state: 'detached' });
+}
+
+// Studio warns that this computer holds an older version, and offers the newer one.
+export async function takeOnlineVersion(page) {
+  await studioTab(page).click();
+  const warning = page.getByRole('status').filter({ hasText: /newer version online/iu });
+  await warning.getByRole('button', { name: /^use the online version/iu }).click();
+  await warning.waitFor({ state: 'detached' });
 }
 
 async function openBackup(page) {

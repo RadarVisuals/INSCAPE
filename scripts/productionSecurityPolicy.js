@@ -98,7 +98,8 @@ export function createProductionContentSecurityPolicy(env = {}, { localPreview =
     `frame-ancestors ${UNIVERSAL_PROFILE_PARENT_ORIGINS.join(' ')}`,
     "form-action 'self'",
     "manifest-src 'self'",
-    'upgrade-insecure-requests'
+    // A preview on this computer has no https, and Safari would ask for it even there.
+    ...(localPreview ? [] : ['upgrade-insecure-requests'])
   ];
   return directives.join('; ');
 }

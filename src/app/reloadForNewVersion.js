@@ -1,5 +1,7 @@
 const KEY = 'inscape.partReload.v1';
 const ONCE_PER_MS = 10 * 60_000;
+const LEAVING_MS = 5000;
+const MOMENT_MS = 500;
 
 // A page from before a release asks for parts that no longer exist, and a
 // reload brings the new ones. If a part still fails after that, reloading again
@@ -16,13 +18,20 @@ export function mayReloadForPart(host = window, now = Date.now()) {
   }
 }
 
+// Safari and Firefox also fail every part that is still on its way when someone
+// leaves the page. A reload would then bring them back to where they were. An
+// iPhone does not tell that the page is left, so the reload waits a moment too:
+// by then such a page is usually gone.
 export function reloadForNewVersion(host = window) {
   let reloading = false;
+  let leftAt = -Infinity;
+  host.addEventListener('beforeunload', () => { leftAt = Date.now(); });
   host.addEventListener('vite:preloadError', event => {
+    if (!reloading && Date.now() - leftAt < LEAVING_MS) return;
     if (!reloading && !mayReloadForPart(host)) return;
     event.preventDefault();
     if (reloading) return;
     reloading = true;
-    host.location.reload();
+    host.setTimeout(() => host.location.reload(), MOMENT_MS);
   });
 }
