@@ -1,7 +1,7 @@
 // @ts-check
 import { keccak256, stringToHex } from 'viem';
 import { currentStudioDraft } from './domain/studioComposition.js';
-import { FIRST_COMPOSITION_ID, isCompositionCollection, assertValidCompositionCollection,
+import { FIRST_COMPOSITION_ID, createCompositionCollection, isCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft } from './domain/compositionCollection.js';
 import { validateStudioDraft } from './domain/studioDraft.js';
 
@@ -28,7 +28,7 @@ export function validateStoredDraft(candidate, profileAddress) {
 }
 
 // Settings the editor no longer has: the grid background, the single profile
-// card and the text layout options. Saved scapes drop them, so they still open.
+// card and the text layout options. A saved scape drops them, so it still opens.
 const RETIRED_TEXT_STYLE = ['columns', 'columnGap', 'writingDirection', 'transform'];
 const RETIRED_TILES = { profileCard: 'profile', elsewhere: 'elsewhere' };
 function dropRetiredFields(content) {
@@ -56,6 +56,30 @@ function dropRetiredFields(content) {
 }
 
 /**
+ * What any older version of the editor saved, on the device or in a backup file,
+ * in the form this version reads. The caller still has to validate it.
+ * @param {any} saved
+ */
+export function withoutRetiredFields(saved) {
+  const current = structuredClone(saved);
+  if (isCompositionCollection(current)) {
+    if (Array.isArray(current.compositions)) current.compositions.forEach(item => dropRetiredFields(item?.content));
+    return current;
+  }
+  dropRetiredFields(current);
+  // The Identity card once had a subtitle.
+  const card = current?.identityPresentation?.card;
+  if (card?.version === 1 && typeof card.subtitle === 'string' && card.subtitle.length <= 160) delete card.subtitle;
+  return current;
+}
+
+/** @param {any} saved @returns {CompositionCollection} */
+export function currentCollection(saved) {
+  const current = withoutRetiredFields(saved);
+  return isCompositionCollection(current) ? assertValidCompositionCollection(current) : createCompositionCollection(current);
+}
+
+/**
  * Decode one saved record. Only the local editor can supply a matching layout
  * for older flat drafts. Backups carry their own authored geometry.
  * @param {string} raw
@@ -72,22 +96,15 @@ export function readCompositionRecord(raw, profile, readLayout) {
   let reason = 'invalid_json';
   /** @type {RecordState['issues']} */ let issues = [];
   try {
-    const candidate = JSON.parse(raw);
+    const candidate = withoutRetiredFields(JSON.parse(raw));
     reason = 'validation_failed';
     if (isCompositionCollection(candidate)) {
-      if (Array.isArray(candidate.compositions)) candidate.compositions.forEach(item => dropRetiredFields(item?.content));
       let record = assertValidCompositionCollection(candidate);
       for (const item of record.compositions) record = replaceCompositionDraft(record, item.id, adopt(projectCompositionDraft(candidate, item.id), item.id));
       record = assertValidCompositionCollection(record);
       if (record.profileAddress !== profile) throw new Error('Profile mismatch');
       return { raw, record, draft: record.activeId === null ? null : projectCompositionDraft(record),
         state: Object.freeze({ status: STUDIO_RECORD_STATUS.VALID }) };
-    }
-    // The removed Identity subtitle may exist in drafts written by the editor.
-    // Discard only that obsolete property; all remaining data is still validated.
-    const card = candidate?.identityPresentation?.card;
-    if (card?.version === 1 && typeof card.subtitle === 'string' && card.subtitle.length <= 160) {
-      delete card.subtitle;
     }
     const validation = validateStoredDraft(adopt(candidate, FIRST_COMPOSITION_ID), profile);
     const draft = validation.value;
