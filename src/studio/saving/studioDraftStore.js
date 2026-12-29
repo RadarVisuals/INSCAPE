@@ -409,6 +409,15 @@ export function createStudioDraftStore({
       const collection = withCurrentLayout();
       return persistCollection({ ...withRecovered(collection, recovered), activeId: collection.activeId });
     },
+    // Saves a change to several scapes at once. Those in `replacedIds` hold
+    // another version afterwards, so their undo steps no longer fit.
+    /** @param {(collection: CompositionCollection) => CompositionCollection} change
+     * @param {{replacedIds: string[], changeContext: boolean}} options */
+    changeScapes(change, { replacedIds, changeContext }) {
+      if (!persistCollection(change(withCurrentLayout()), { changeContext, checkEdits: true })) return false;
+      replacedIds.forEach(forgetScapeSession);
+      return true;
+    },
     /** @param {import('../../types/studio.js').CompositionId} id */
     deleteComposition(id, { fromManager = false } = {}) {
       if (!fromManager && id !== compositionId()) throw new Error('Reopen the canvas you want to delete.');
@@ -420,11 +429,7 @@ export function createStudioDraftStore({
       const next = removeCompositions(withCurrentLayout(), ids);
       const activeId = compositionId();
       if (!persistCollection(next, { changeContext: activeId !== null && ids.includes(activeId), checkEdits: true })) return false;
-      for (const id of ids) {
-        histories.delete(`${activeProfileAddress}/${id}`);
-        // Layout is only a cache; confirmed draft removal is authoritative.
-        try { storage?.removeItem?.(canvasLayoutKey(activeProfileAddress, id)); } catch { /* Never read for an absent work. */ }
-      }
+      ids.forEach(forgetScapeSession);
       return true;
     },
     /** @param {string} name @param {{canvas?: import('../../types/studio.js').CanvasLayout}} [options] */
@@ -614,6 +619,13 @@ export function createStudioDraftStore({
   function withPublishedProfile(collection, published) {
     return published && /** @type {RecordState} */ (recordState).status === STUDIO_RECORD_STATUS.ABSENT
       ? adoptSharedProfile(collection, published) : collection;
+  }
+  // The undo steps and cached layout of a scape that is gone or replaced.
+  /** @param {string} id */
+  function forgetScapeSession(id) {
+    histories.delete(`${activeProfileAddress}/${id}`);
+    // Layout is only a cache; the confirmed draft is authoritative.
+    try { storage?.removeItem?.(canvasLayoutKey(activeProfileAddress, id)); } catch { /* A stale layout is never saved work. */ }
   }
   /** @param {CompositionCollection} collection @param {RecoveredScape[]} recovered @returns {CompositionCollection} */
   function withRecovered(collection, recovered) {

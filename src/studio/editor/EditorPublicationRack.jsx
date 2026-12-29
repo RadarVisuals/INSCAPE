@@ -20,6 +20,12 @@ import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { isCompositionCollection } from '../saving/domain/compositionCollection.js';
 import useLibraryBrowser from '../../library/useLibraryBrowser.js';
 import PageLink from '../../publication/PageLink.jsx';
+import { PROFILE_DETAILS, publicationId } from '../../publication/domain/onlineBasis.js';
+import { rememberSent } from '../../publication/storage/scapesOnline.js';
+import { useScapesOnline } from '../../publication/state/useScapesOnline.js';
+import { takeOnlineVersions } from '../../publication/storage/takeOnlineVersions.js';
+import UseOnlineVersion from '../UseOnlineVersion.jsx';
+import { onlineWarning } from '../NewerOnline.jsx';
 import { countTiles } from '../composition/emptyTiles.js';
 import { publishedProfileResolutionStore } from '../../publication/state/publishedProfileResolutionStore.js';
 import '../../publication/publishWindow.css';
@@ -92,31 +98,44 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
   const candidates = useMemo(() => record && !pictureMissing ? compositionPublicationCandidates({ record, profile,
     assetRecords: publicationAssets }) : [], [record, profile, publicationAssets, pictureMissing]);
   const changes = useMemo(() => compositionPublicationChanges(candidates, previous), [candidates, previous]);
-  const [chosenIds, setChosenIds] = useState(null);
-  const selectedIds = useMemo(() => chosenIds ?? (replacementAvailable ? [] : initialSelectedIds ?? ticksAtOpening(changes, cameFrom)),
-    [chosenIds, replacementAvailable, initialSelectedIds, changes, cameFrom]);
+  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
+  // What is the same online is up to date here; what differs may be older.
+  const unchangedIds = useMemo(() => candidates.length ? [...changes.filter(item => !item.changed).map(item => item.id),
+    ...(sharedChanged ? [] : [PROFILE_DETAILS])] : [], [candidates, changes, sharedChanged]);
+  const comparison = useScapesOnline(store, publishedResolution, record, unchangedIds);
+  const held = comparison.held;
+  // A choice counts for the publication it was made against: when another one
+  // turns up meanwhile, the maker chooses again.
+  const online = previous ? publicationId(previous) : null;
+  const [choice, setChoice] = useState(null);
+  const chosen = choice?.online === online ? choice : null;
+  const choose = part => setChoice({ online, ids: chosen?.ids, shared: chosen?.shared, ...part });
+  const selectedIds = useMemo(() => chosen?.ids ?? (replacementAvailable ? []
+    : initialSelectedIds?.filter(id => !held[id]) ?? ticksAtOpening(changes, cameFrom, held)),
+  [chosen, replacementAvailable, initialSelectedIds, changes, cameFrom, held]);
   // Profile details and the shared Keeper go along with every publication
   // as soon as they differ from the published ones: they belong to every
-  // scape, so there is nothing to choose.
-  const sharedChanged = useMemo(() => sharedProfileChanged(candidates, previous), [candidates, previous]);
-  const publishShared = sharedRequired || sharedChanged;
+  // scape, so there is nothing to choose. Only when they may be older than
+  // what is online, the maker decides.
+  const sharedHeld = sharedChanged && held[PROFILE_DETAILS];
+  const publishShared = sharedRequired || (sharedHeld ? Boolean(chosen?.shared) : sharedChanged);
   const chosenChanges = useMemo(() => selectedIds.filter(id => changes.some(item => item.id === id && item.changed)), [selectedIds, changes]);
   // Scapes placed on a chosen page go along when they are new or changed.
-  const selectedChanges = useMemo(() => withPlacedScapes(candidates, chosenChanges)
-    .filter(id => changes.some(item => item.id === id && item.changed)), [candidates, chosenChanges, changes]);
+  const selectedChanges = useMemo(() => withPlacedScapes(candidates, chosenChanges, held)
+    .filter(id => changes.some(item => item.id === id && item.changed)), [candidates, chosenChanges, changes, held]);
   const alongIds = useMemo(() => withPlacedScapes(candidates, candidates.flatMap(item => chosenChanges.includes(item.id)
-    ? placedScapes(item.content) : [])), [candidates, chosenChanges]);
+    ? placedScapes(item.content).filter(id => !held[id]) : []), held), [candidates, chosenChanges, held]);
   const emptyTiles = useMemo(() => candidates.filter(item => selectedChanges.includes(item.id))
     .reduce((sum, item) => sum + countTiles(item.content).empty, 0), [candidates, selectedChanges]);
   const collectionInput = useMemo(() => ({ candidates, selectedIds: selectedChanges, includeShared: publishShared, previousDocument: previous,
-    assetRecords: publicationAssets }), [candidates, selectedChanges, publishShared, previous, publicationAssets]);
+    assetRecords: publicationAssets, held }), [candidates, selectedChanges, publishShared, previous, publicationAssets, held]);
 
   // Profile details can go along on their own later, but a first publication
   // without a scape would show visitors nothing.
   const nothingChosen = store && !baseline.error && !recordState.error && !pictureMissing && !selectedChanges.length
     && (firstPublication || !publishShared);
   const emptyNote = pictureLoading ? 'Loading your profile picture…' : !nothingChosen ? null
-    : changes.some(item => item.changed) ? 'Pick at least one scape.' : 'There is nothing new to publish.';
+    : changes.some(item => item.changed) ? 'Pick at least one scape.' : sharedHeld ? 'Choose which profile details to keep.' : 'There is nothing new to publish.';
   const builderInput = useMemo(() => ({ assetRecords: publicationAssets, profile, profileAddress, studioDraft, canvas: canvas }),
     [publicationAssets, profile, profileAddress, studioDraft, canvas]);
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0), prepared) => {
@@ -138,10 +157,14 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
       throw error;
     }
   }, [readLatest, profileAddress, previous]);
+  const rememberSending = useCallback(snapshot => {
+    if (previous) rememberSent(profileAddress, comparison, publishShared ? [...selectedChanges, PROFILE_DETAILS] : selectedChanges, snapshot);
+  }, [previous, profileAddress, comparison, publishShared, selectedChanges]);
+  const takeOnline = id => takeOnlineVersions(store, [id], publishedResolution);
   const startLabel = publishLabel(changes.filter(item => selectedChanges.includes(item.id)), publishShared && !nothingChosen && !pictureMissing);
   return <PublicationDelivery {...delivery} profileAddress={profileAddress} buildSnapshot={buildSnapshot}
     startLabel={startLabel} emptyNote={emptyNote}
-    verifyBaseline={verifyBaseline} selectedIds={store ? selectedChanges : undefined}>
+    verifyBaseline={verifyBaseline} onSending={store ? rememberSending : undefined} selectedIds={store ? selectedChanges : undefined}>
     {disabled => <>
       {store && replacementAvailable && <section className="studio-window-section publish-warning">
         <header>
@@ -154,7 +177,9 @@ function StudioPublication({ assetRecords, profile, profileAddress, publishedRes
             onChange={event => setReplacementConsent(event.target.checked ? publishedResolution : null)} /></label>
       </section>}
       {store && !noSavedReplacement && !pictureMissing && <PublishSelection changes={changes} selectedIds={selectedIds}
-        selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} onChoose={setChosenIds} renderPicture={renderPicture} />}
+        selectedChanges={selectedChanges} alongIds={alongIds} publishShared={publishShared} disabled={disabled} renderPicture={renderPicture}
+        comparison={comparison} sharedHeld={sharedHeld} onChoose={ids => choose({ ids })} onChooseShared={shared => choose({ shared })}
+        onUseOnline={takeOnline} />}
       {emptyTiles > 0 && <p role="status" className="publish-status">{emptyTiles === 1
         ? 'One tile is still empty. Visitors see it as a plain block.'
         : `${emptyTiles} tiles are still empty. Visitors see them as plain blocks.`}</p>}
@@ -179,7 +204,13 @@ function publishLabel(chosen, publishShared) {
   return publishShared ? 'Publish profile details' : 'Publish';
 }
 
-function changeNote(item, goesAlong) {
+const HELD_NOTES = {
+  newer: 'There is a newer version online. Tick this only to replace it with the one on this device.',
+  unsure: 'Different from what is online, and Inscape cannot tell which one is newer. Tick this only to replace what is online.',
+};
+
+function changeNote(item, goesAlong, heldAs) {
+  if (heldAs) return HELD_NOTES[heldAs];
   if (goesAlong) return `${item.folder ? 'A folder on your Profile page' : 'Placed on a page you publish'}, so it goes along, also to your Gallery`;
   return item.first ? 'Not online yet' : 'Changed since you last published';
 }
@@ -187,7 +218,9 @@ function changeNote(item, goesAlong) {
 // The scapes that changed, each with its picture; what is online already takes
 // one line. Profile details and Keeper belong to every scape, so they go along
 // on their own when changed.
-function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, publishShared, disabled, onChoose, renderPicture }) {
+function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, publishShared, disabled, onChoose, renderPicture,
+  comparison: { held, edited }, sharedHeld, onChooseShared, onUseOnline }) {
+  const onlineChoice = id => <UseOnlineVersion disabled={disabled} warning={onlineWarning([id], edited)} onUse={() => onUseOnline(id)} />;
   const changed = changes.filter(item => item.changed);
   const online = changes.filter(item => !item.changed).map(item => item.name);
   return <section className="studio-window-section">
@@ -204,9 +237,10 @@ function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, pub
                 ? [...selectedIds, item.id] : selectedIds.filter(id => id !== item.id))} />
             <span className="publish-work-text">
               <span className="publish-name">{item.name}</span>
-              <small>{changeNote(item, goesAlong)}</small>
+              <small>{changeNote(item, goesAlong, held[item.id])}</small>
             </span>
           </label>
+          {held[item.id] && onlineChoice(item.id)}
           {/* A selected scape's problem shows once, in the message below. */}
           {chosen && item.emptyFolders.length > 0 && <small className="publish-problem">
             {item.emptyFolders.map(name => `“${name}”`).join(' and ')} {item.emptyFolders.length === 1 ? 'has' : 'have'} no work yet. Visitors see an empty tile there.</small>}
@@ -214,7 +248,16 @@ function PublishSelection({ changes, selectedIds, selectedChanges, alongIds, pub
         </div>;
       })}
     </fieldset>}
-    {publishShared && <p>Your profile details and Keeper go along.</p>}
+    {sharedHeld ? <div className="publish-work publish-details" role="group" aria-label="Profile details and Keeper">
+      <label>
+        <input type="checkbox" checked={publishShared} disabled={disabled} onChange={event => onChooseShared(event.target.checked)} />
+        <span className="publish-work-text">
+          <span className="publish-name">Profile details and Keeper</span>
+          <small>{HELD_NOTES[sharedHeld]}</small>
+        </span>
+      </label>
+      {onlineChoice(PROFILE_DETAILS)}
+    </div> : publishShared && <p>Your profile details and Keeper go along.</p>}
     {online.length > 0 && <p>Already online: {online.join(', ')}.</p>}
   </section>;
 }
@@ -233,7 +276,7 @@ function PublishProgress({ done }) {
 // The steps of every publication: prepare, upload, confirm in the wallet. The
 // caller says what goes online. `removalTitle` names one that takes work offline.
 export function PublicationDelivery({ initialSnapshot = null, removalTitle, getWalletPublicationContext, profileAddress,
-  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, startLabel, emptyNote, articleText = null, verifyArticle, children }) {
+  onClose, onMotionComplete, onPublished, onSaveSpace, phase, buildSnapshot, selectedIds, verifyBaseline, onSending, startLabel, emptyNote, articleText = null, verifyArticle, children }) {
   const [snapshot, setSnapshot] = useState(() => initialSnapshot ? assertValidProfileDocument(initialSnapshot) : null);
   const [message, setMessage] = useState('');
   const [operationPhase, setOperationPhase] = useState(null);
@@ -399,6 +442,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       setMessage('Checking that nothing changed online meanwhile…');
       await verifyBaseline?.();
       if (!mounted.current) return;
+      onSending?.(snapshot);
       setOperationPhase('WALLET');
       setMessage('Confirm the transaction in your wallet.');
       const confirmed = await publication.publish();
@@ -421,7 +465,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
     } finally {
       publishing.current = false;
     }
-  }, [removalTitle, onPublished, publication, selectedIds, verifyBaseline]);
+  }, [removalTitle, onPublished, onSending, publication, selectedIds, snapshot, verifyBaseline]);
 
   const verifiedReady = Boolean(publication.verified) && !publication.transactionHash;
   const rejectedSnapshot = !stale && supportIssue?.code === 'INVALID_PROFILE_DOCUMENT';

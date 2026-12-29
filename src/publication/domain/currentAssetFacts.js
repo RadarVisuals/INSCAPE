@@ -16,6 +16,14 @@ function assetNodes(document) {
   return nodes;
 }
 
+// The same work without those facts: only what the artist chose.
+export function withoutAssetFacts(value) {
+  if (Array.isArray(value)) return value.map(withoutAssetFacts);
+  if (!value || typeof value !== 'object') return value;
+  const kept = isAssetNode(value) ? Object.entries(value).filter(([key]) => !ASSET_FACTS.includes(key)) : Object.entries(value);
+  return Object.fromEntries(kept.map(([key, item]) => [key, withoutAssetFacts(item)]));
+}
+
 const pickFacts = source => Object.fromEntries(ASSET_FACTS
   .filter(key => Object.hasOwn(source, key))
   .map(key => [key, structuredClone(source[key])]));

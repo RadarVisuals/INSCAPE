@@ -46,7 +46,7 @@ test('the Profile page is opened when there is one, made when there is none, and
   const landing = 'composition:landing';
   const studio = ids => {
     let made = 0;
-    return { made: () => made, getProfileAddress: () => PROFILE, listCompositions: () => ids.map(id => ({ id })),
+    return { made: () => made, getRecordState: () => ({ status: 'absent' }), getProfileAddress: () => PROFILE, listCompositions: () => ids.map(id => ({ id })),
       createLanding: () => { made++; return landing; } };
   };
   const local = studio([landing]);

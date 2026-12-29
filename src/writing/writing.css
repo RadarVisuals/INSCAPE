@@ -299,3 +299,8 @@
 @media (prefers-reduced-motion: reduce) {
   .writing-card-page, .writing-turning { transition: none; }
 }
+.writing-room .use-online { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--studio-muted); font-size: 13px; }
+.writing-room .use-online > span { flex-basis: 100%; }
+.writing-room .use-online button { padding: 0; border: 0; background: none; color: var(--interface-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.writing-end .use-online { justify-content: flex-end; margin-top: 8px; }
+.writing-end .use-online button { text-align: right; }

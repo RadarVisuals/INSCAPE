@@ -78,8 +78,9 @@ export function compositionPublicationChanges(candidates, previous) {
 // What Publish has ticked when it opens: work that is online and changed since,
 // and the scape whose editor the maker came from. Other new drafts go online
 // only when the maker ticks them.
-export const ticksAtOpening = (changes, cameFrom) => changes
-  .filter(item => item.changed && (!item.first || item.id === cameFrom)).map(item => item.id);
+// `held` work may be older than what is online, so it never gets a tick by itself.
+export const ticksAtOpening = (changes, cameFrom, held = {}) => changes
+  .filter(item => item.changed && !held[item.id] && (!item.first || item.id === cameFrom)).map(item => item.id);
 // Whether the profile details or the shared Keeper differ from the published
 // ones: the name, picture, aliases and the rest of the card, and the Keeper.
 export function sharedProfileChanged(candidates, previous) {
@@ -95,17 +96,19 @@ export function sharedProfileChanged(candidates, previous) {
 // scape, and an NFT the Library no longer holds takes the facts of its first use.
 
 // The scapes to publish with these: every scape placed on them, and on those.
-export function withPlacedScapes(candidates, ids) {
-  const content = id => candidates.find(item => item.id === id)?.content;
-  return reachedScapes(ids, content).filter(id => candidates.some(item => item.id === id));
+// A held one stays as it is online, unless it was chosen itself.
+export function withPlacedScapes(candidates, ids, held = {}) {
+  const goes = id => ids.includes(id) || !held[id];
+  const content = id => goes(id) ? candidates.find(item => item.id === id)?.content : undefined;
+  return reachedScapes(ids, content).filter(id => goes(id) && candidates.some(item => item.id === id));
 }
 
-export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, assetRecords, exportedAt = new Date() }) {
+export function buildCompositionPublication({ candidates, selectedIds, includeShared, previousDocument, assetRecords, held, exportedAt = new Date() }) {
   const previous = previousDocument ? assertValidProfileDocument(previousDocument) : null;
   if (!selectedIds.length && !includeShared) throw new Error('Select at least one changed scape or profile details.');
   if (new Set(selectedIds).size !== selectedIds.length || selectedIds.some(id => !candidates.some(item => item.id === id)))
     throw new Error('The selected scape is unavailable.');
-  const publishedIds = withPlacedScapes(candidates, selectedIds);
+  const publishedIds = withPlacedScapes(candidates, selectedIds, held);
   const selected = candidates.filter(item => publishedIds.includes(item.id));
   const invalid = selected.find(item => item.error);
   if (invalid) throw new Error(invalid.name + ': ' + invalid.error);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyStudioDraft } from '../../studio/saving/domain/studioDraft.js';
 import { createCompositionCollection, appendComposition } from '../../studio/saving/domain/compositionCollection.js';
-import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
+import { compositionPublicationCandidates, compositionPublicationChanges, ticksAtOpening, withPlacedScapes, sharedProfileChanged, buildCompositionPublication, buildGalleryRemoval, canReplaceInvalidPublication, resolvePublicationBaseline,
   assertPublicationBaselineCurrent } from './compositionPublication.js';
 import { createStudioComposition } from '../../studio/saving/domain/studioComposition.js';
 import { createTextPresentation } from './canvasLayout.js';
@@ -468,4 +468,16 @@ test('the first scape made on a device without drafts keeps the published profil
   assert.ok(createScape(used, 'Second', { resolution: { status: 'ERROR' } }), 'with drafts here it also works offline');
   createScape(used, 'Third', { resolution: { status: 'RESOLVED', document: online } });
   assert.deepEqual(used.getBackupSnapshot().shared, own, 'details of this device are never replaced');
+});
+
+test('work that may be older than what is online gets no tick, and does not go along unseen', () => {
+  const changes = [{ id: 'composition:one', changed: true }, { id: 'composition:two', changed: true }];
+  assert.deepEqual(ticksAtOpening(changes, null, { 'composition:one': 'newer' }), ['composition:two']);
+  const placed = id => ({ cells: [{ content: 'link:a' }], links: [{ id: 'link:a', source: { compositionId: id } }] });
+  const candidates = [{ id: 'composition:page', content: placed('composition:folder') }, { id: 'composition:folder', content: placed('composition:deep') },
+    { id: 'composition:deep', content: {} }];
+  const held = { 'composition:folder': 'newer' };
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page']).length, 3);
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page'], held), ['composition:page']);
+  assert.deepEqual(withPlacedScapes(candidates, ['composition:page', 'composition:folder'], held).length, 3);
 });
