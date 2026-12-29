@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { INSCAPE_PROFILE_DOCUMENT_KEY } from '../src/publication/domain/inscapeProfileDocumentKey.js';
 import { seesWork, shareOfColour } from './sight.js';
 import { openStage } from './stage.js';
 import { openOwnPage, placeWork, publish, signIn, writeInTile } from './steps.js';
@@ -18,7 +17,7 @@ async function publishPage(page, { world, origin }) {
   await openOwnPage(page);
   for (const [index, work] of WORKS.entries()) await placeWork(page, index + 1, work.name);
   await writeInTile(page, 4, WORDS);
-  await publish(page, { world, address: MAKER.address, key: INSCAPE_PROFILE_DOCUMENT_KEY });
+  await publish(page, { world });
 }
 
 // Opens the work the way a visitor does, and goes back to the page.
