@@ -4,6 +4,7 @@ import { selectImageUrls } from '../library/data/resolveContentUrl.js';
 import { rememberArtworkPreview } from '../library/data/libraryImagePreview.js';
 import { isLivePictureUrl, keptMedia, parseLivePictureUrl } from '../publication/domain/livePicture.js';
 import { resolvePublishedAssetUrl } from '../publication/domain/publishedAssetUrl.js';
+import { lighterSvg } from './lighterSvg.js';
 import { browserPictureCache } from './livePictureCache.js';
 
 // Reads the newest version of a work that is stored on the blockchain
@@ -34,14 +35,14 @@ export function createLivePictures({ resolver = lsp8CollectionMetadataResolver, 
     const { contractAddress, tokenId } = parseLivePictureUrl(url);
     const found = (await resolver.resolve(contractAddress, [{ tokenId }], { strict: true })).get(tokenId);
     const { originalImageUrl, imageUrl, width, height } = selectImageUrls(found?.images);
-    const src = resolvePublishedAssetUrl(originalImageUrl || imageUrl);
+    const src = lighterSvg(resolvePublishedAssetUrl(originalImageUrl || imageUrl));
     if (!src || isLivePictureUrl(src)) throw new Error('The work has no picture.');
     const attributes = found.attributes.map(({ key, value, attributeType }) => ({ key, value, type: attributeType }));
     return { src, width, height, attributes };
   }
   async function showLastSeen(picture) {
     const seen = await cache.read(picture.url).catch(() => null);
-    const src = resolvePublishedAssetUrl(seen?.src);
+    const src = lighterSvg(resolvePublishedAssetUrl(seen?.src));
     if (!src || picture.shown.src && !picture.stored) return;
     show(picture, { ...seen, src, attributes: seen.attributes || null, failed: false });
   }
@@ -98,7 +99,7 @@ export function createLivePictures({ resolver = lsp8CollectionMetadataResolver, 
     offer(url, src) {
       const picture = pictureOf(url);
       if (picture.shown.src || !src || isLivePictureUrl(src)) return;
-      picture.shown = Object.freeze({ src, attributes: null, failed: false });
+      picture.shown = Object.freeze({ src: lighterSvg(src), attributes: null, failed: false });
       picture.stored = true;
     },
   };
