@@ -15,7 +15,29 @@ const PHONE = {
   connect_modal_connectors_up_mobile: 'Log in with the UP! App',
 };
 
+// Above the code, when the browser extension led nowhere.
+const EXTENSION_FAILED = {
+  missing: 'No extension found',
+  silent: 'Extension not answering',
+  failed: 'The extension failed',
+};
+
+// One service for all: LUKSO's own texts join it once and stay when ours change.
+const texts = createIntlService({ locale: 'en-US', messages: {} });
+setIntlService(texts);
+const say = messages => texts.setLocale('en-US', messages);
+
 export function nameSignInButtons(userAgent = globalThis.navigator?.userAgent || '') {
   const phone = /Mobi|Android|iPhone|iPad/i.test(userAgent);
-  setIntlService(createIntlService({ locale: 'en-US', messages: phone ? PHONE : COMPUTER }));
+  say(phone ? PHONE : COMPUTER);
+}
+
+// Until the buttons come back, which name themselves again. Returns the reason in words.
+export function sayExtensionFailed(reason) {
+  say({
+    ...COMPUTER,
+    connect_modal_qr_code_title: EXTENSION_FAILED[reason],
+    connect_modal_qr_code_description: 'Scan this with your phone instead.',
+  });
+  return EXTENSION_FAILED[reason];
 }

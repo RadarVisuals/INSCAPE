@@ -3,6 +3,7 @@ import { setupLuksoConnector } from '@lukso/up-modal/auto-setup';
 import { resolveStandaloneUniversalProfile } from './universalProfileValidation.js';
 import { ensureUniversalProfileExtensionConnector } from './universalProfileExtensionReadiness.js';
 import { holdSignInModal } from './signInModalFocus.js';
+import { addPhoneFallback, extensionStillAsked } from './signInModalExtension.js';
 import { addSignInNote, noteSignIn } from './signInModalNote.js';
 import { styleSignInModal } from './signInModalStyle.js';
 import { nameSignInButtons } from './signInModalText.js';
@@ -13,6 +14,7 @@ export const isEmbeddedApplication = () => typeof window !== 'undefined' && wind
 styleSignInModal();
 nameSignInButtons();
 addSignInNote();
+addPhoneFallback();
 
 const signInModal = () => document.querySelector('connect-modal');
 
@@ -118,7 +120,7 @@ export async function createStandaloneWalletSession({ initializeWallet, disposeW
 
   const stopWatching = watchConnection(connector.wagmiConfig, {
     onChange: (connection) => {
-      if (connection.status === 'disconnected') leaveEndedAttempt(signInModal());
+      if (connection.status === 'disconnected' && !extensionStillAsked()) leaveEndedAttempt(signInModal());
       void syncConnection(connection);
     }
   });

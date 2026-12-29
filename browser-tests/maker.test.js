@@ -37,7 +37,7 @@ test('a page is still there after a reload, and Preview shows it', () => stage.p
   await makePage(page, origin);
   await reloadAfterSaving(page);
   await pageIsWhole(page);
-  const consequences = world.wallet.asked.filter(method => /sign|send/iu.test(method));
+  const consequences = world.walletAsked.filter(method => /sign|send/iu.test(method));
   assert.deepEqual(consequences, [], 'making a page never asks the wallet for a signature or a transaction');
 }));
 
