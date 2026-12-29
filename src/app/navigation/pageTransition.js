@@ -9,7 +9,7 @@ export const PageTransition = createContext(null);
 const PROFILE_WAIT = 2500;
 
 // Every page with Inscape's tabs above it: the public ones and the studio's overview.
-const hasTabs = page => !page.target && !page.worksEditorId && !page.newComposition;
+const hasTabs = page => !page.target && !page.worksEditorId;
 
 // Moving between two pages of the same profile dissolves the old page into the
 // new one with a browser snapshot; so does going from one profile's public
