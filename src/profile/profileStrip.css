@@ -48,6 +48,8 @@
 .strip-identity-row > div { display: grid; gap: 2px; }
 .strip-identity-row small,.strip-links summary { color: var(--editor-menu-heading); }
 .strip-drawer .strip-identity-row code { font-size: 15px; }
+.strip-up-name { overflow-wrap: anywhere; }
+.strip-identity-row .strip-up-name { margin-bottom: 6px; }
 .strip-actions { display: grid; padding-top: 4px; border-top: 1px solid var(--editor-line); }
 .strip-actions :is(button,a),.strip-links a { justify-content: flex-start; gap: 8px; min-height: var(--workflow-menu-row-height, 28px); padding: 0 8px; }
 .strip-actions svg { opacity: .7; }

@@ -17,5 +17,6 @@ test('a full grid of 64 by 64 pixels stays within what the app accepts', () => {
 
 test('any other picture stays as it is', () => {
   for (const picture of ['https://assets.example/work.png', null, url('<circle r="5"/>'), url(`${pixel}<use href="#other" x="1" y="1" fill="#fff"/>`),
-    url(`<style>use{x:3px}</style>${pixel}<use href="#p" x="16" y="16" fill="#fff"/>`)]) assert.equal(lighterSvg(picture), picture);
+    url(`<style>use{x:3px}</style>${pixel}<use href="#p" x="16" y="16" fill="#fff"/>`),
+    url(`<rect id="p" x="0" y="0" width="${'1'.repeat(200)}" height="15"/><use href="#p" x="16" y="16" fill="#fff"/>`)]) assert.equal(lighterSvg(picture), picture);
 });

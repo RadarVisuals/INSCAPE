@@ -1,4 +1,5 @@
 import { decodeDataSourceWithHash } from '@erc725/erc725.js';
+import { normalizeProfileAddress } from '../config.js';
 
 // The full holding scan and targeted metadata refresh decode the same LSP data.
 export function decodeMetadataPointer(value) {
@@ -7,6 +8,14 @@ export function decodeMetadataPointer(value) {
     const pointer = decodeDataSourceWithHash(value);
     return pointer?.url ? pointer : null;
   } catch { return null; }
+}
+
+// Where an LSP2 array keeps one of its elements.
+export const elementKey = (arrayKey, index) => `${arrayKey.slice(0, 34)}${index.toString(16).padStart(32, '0')}`;
+
+export function decodeStoredAddress(value) {
+  if (typeof value !== 'string' || !/^0x[0-9a-f]+$/iu.test(value)) return null;
+  return normalizeProfileAddress(`0x${value.slice(-40)}`);
 }
 
 export function decodeStoredNumber(value) {

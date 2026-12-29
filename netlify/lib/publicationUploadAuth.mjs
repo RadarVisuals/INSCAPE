@@ -9,6 +9,15 @@ export class UploadServiceError extends Error {
   constructor(code, message, status = 503, retryAfter = null) { super(message); Object.assign(this, { code, status, retryAfter }); }
 }
 
+// Who may upload: the profiles in INSCAPE_UPLOAD_PROFILES, separated by commas.
+// Unset, every Universal Profile may.
+export function readAllowedProfiles(env = process.env) {
+  const listed = String(env.INSCAPE_UPLOAD_PROFILES || '').split(',').map(value => value.trim()).filter(Boolean);
+  if (listed.some(value => !normalizeProfileAddress(value)))
+    throw new UploadServiceError('UPLOAD_NOT_CONFIGURED', 'The upload profiles need to be configured.');
+  return listed.length ? new Set(listed.map(normalizeProfileAddress)) : null;
+}
+
 export function readUploadPolicy(env = process.env) {
   const secret = String(env.INSCAPE_UPLOAD_AUTH_SECRET || '');
   if (!/^[0-9a-f]{64}$/iu.test(secret)) {
@@ -20,12 +29,7 @@ export function readUploadPolicy(env = process.env) {
     if (!Number.isSafeInteger(value) || value < 1 || value > max) throw new UploadServiceError('UPLOAD_NOT_CONFIGURED', 'The upload limits need to be configured.');
     return value;
   };
-  // Who may upload: the profiles in INSCAPE_UPLOAD_PROFILES, separated by
-  // commas. Unset, every Universal Profile may.
-  const listed = String(env.INSCAPE_UPLOAD_PROFILES || '').split(',').map(value => value.trim()).filter(Boolean);
-  if (listed.some(value => !normalizeProfileAddress(value)))
-    throw new UploadServiceError('UPLOAD_NOT_CONFIGURED', 'The upload profiles need to be configured.');
-  return { secret, allowedProfiles: listed.length ? new Set(listed.map(normalizeProfileAddress)) : null,
+  return { secret, allowedProfiles: readAllowedProfiles(env),
     hourlyPerProfile: limit('INSCAPE_UPLOAD_HOURLY_PER_PROFILE', 12, 100),
     monthlyUploads: limit('INSCAPE_UPLOAD_MONTHLY_LIMIT', 1000, 10_000),
     monthlyBytes: limit('INSCAPE_UPLOAD_MONTHLY_BYTES', 128 * 1024 * 1024, 512 * 1024 * 1024) };

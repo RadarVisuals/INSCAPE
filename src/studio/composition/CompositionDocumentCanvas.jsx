@@ -210,7 +210,7 @@ export default function CompositionDocumentCanvas({
     <section ref={canvas} className="composition-document-canvas" aria-label="Scape layout" data-mobile={layout?.mobile || undefined}
       data-show-frame={composition.showFrame === true || undefined}
       style={{ width: layout?.width, height: layout?.height || 1, borderRadius: (composition.frameRadius || 0) * (layout?.scale || 1),
-        background: canvasColor(composition) || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%` }}>
+        background: canvasColor(composition) || undefined, '--composition-frame-outline-width': `${paintScale}px`, '--composition-glow-width': `${4 * paintScale}px`, '--composition-frame-line': composition.frameColor || undefined, '--composition-frame-line-opacity': `${(composition.frameOpacity ?? 1) * 100}%`, '--over-link': order.length + 3 }}>
       {layout && layout.cells.map(cell => {
         const moving = range?.key === slideKey(cell);
         const active = moving ? wrapSlide(range.nearest, slideCount(cell)) : slideIndex(cell, positions);

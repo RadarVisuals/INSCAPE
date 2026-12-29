@@ -16,6 +16,7 @@ import StudioScapes from './StudioScapes.jsx';
 import StudioRoom from './StudioRoom.jsx';
 import StudioBreadcrumb from './StudioBreadcrumb.jsx';
 import StudioStart from './StudioStart.jsx';
+import PublishingInvitation from '../publication/PublishingInvitation.jsx';
 import {
   askedOfStudio, askStudio, defaultStudioRoom, lastVisitedRoom, markStudioRoom, openStudioRoom, rememberStudioRoom,
   shownStudioRoom, studioOverviewRoom, subscribeStudioRoom, takePublishingEditor,
@@ -297,6 +298,7 @@ export default function StudioOverview({
           </p>
         )}
         <CompositionSources snapshot={studioSnapshot}>
+          <PublishingInvitation className="visitor-notice" profileAddress={profileAddress} />
           {room === 'start' ? <StudioStart {...rooms} /> : room === 'profile' ? (
             <StudioProfileRoom landing={scapes.find(scape => scape.landing)} actions={actions}
               details={{

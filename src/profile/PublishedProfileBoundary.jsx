@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import { StartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import { shortProfileAddress } from './identity/domain/profileIdentity.js';
+import { plainName } from './identity/domain/plainName.js';
 import { canReplaceInvalidPublication } from '../publication/domain/canReplaceInvalidPublication.js';
 import PublicWorkspaceHeader from './PublicWorkspaceHeader.jsx';
 import PublishedProfileDocumentPreview from './PublishedProfileDocumentPreview.jsx';
@@ -109,7 +110,7 @@ function UnpublishedProfilePage({ address, account, state: resolution, entry, on
 // The browser tab names the profile that is open.
 function useProfileTabTitle(address, displayName) {
   const identity = useProfileIdentity(address);
-  const name = address ? displayName || identity?.name || shortProfileAddress(address) : null;
+  const name = address ? plainName(displayName || identity?.name) || shortProfileAddress(address) : null;
   useEffect(() => {
     if (!name) return undefined;
     document.title = name;

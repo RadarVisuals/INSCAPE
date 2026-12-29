@@ -81,6 +81,12 @@
 .composition-document-cell-profile { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
 .composition-document-profile-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .composition-cell-link { position: absolute; inset: 0; cursor: pointer; }
+/* A work that did not start asks for a press: its button lies over the link of
+   the tile, and everywhere else the pointer still falls through to that link.
+   A whole scape on a tile is only a picture: it opens first. */
+.composition-cell-group:has(> .composition-cell-link) > :is(.composition-document-layer, .composition-document-cell):has(.composition-media-status button:not([inert] *)) {
+  z-index: var(--over-link) !important; pointer-events: none;
+}
 /* A door: one work of the scape behind it, with that scape's name. */
 /* The stack in it is as round as the cell, so each box around it passes that on. */
 .composition-scape-tile, .composition-door { border-radius: inherit; }

@@ -1,6 +1,7 @@
 import { assetPictureUrl } from '../../artwork/livePictures.js';
 import { useProfileIdentity } from '../identity/state/useProfileIdentity.js';
 import { shortProfileAddress } from '../identity/domain/profileIdentity.js';
+import { plainName } from '../identity/domain/plainName.js';
 import { usePublishedProfile } from '../../publication/state/usePublishedProfile.js';
 
 // A linked profile's name and picture as its own card shows them: what its
@@ -12,7 +13,7 @@ export function usePersona(address) {
   const presentation = publication?.document?.identityPresentation;
   const chosen = presentation?.avatar?.mode === 'inscape' ? assetPictureUrl(presentation.avatar.asset) : null;
   return {
-    name: presentation?.brand?.displayName || identity?.name || shortProfileAddress(address),
+    name: plainName(presentation?.brand?.displayName || identity?.name) || shortProfileAddress(address),
     avatarUrl: chosen || identity?.avatarUrl || null,
     avatarCandidates: chosen ? undefined : identity?.profileImageCandidates,
   };
