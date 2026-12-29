@@ -289,3 +289,24 @@ test('a note that was removed elsewhere goes, and a private one stays', async ()
   b.take([ONE], third);
   assert.deepEqual(b.store.readComposition(ONE).draft.cameraPoints.points.map(item => item.name).sort(), ['mine', 'new']);
 });
+
+test('private work in a cell that is gone online stays in a copy', async () => {
+  const { a, b, first } = await sharedStart();
+  const cell = b.store.readComposition(ONE).draft.cells[0].id;
+  changeCells(b, draft => ({ ...draft,
+    texts: [...draft.texts, { id: 'text:secret', visibility: 'PRIVATE', article: createArticle('my secret') }],
+    canvas: { ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:secret')] },
+    artworkLayers: [...draft.artworkLayers, 'text:secret'],
+    cells: draft.cells.map(item => item.id === cell ? { ...item, members: ['text:secret'] } : item) }));
+  const second = b.publish([ONE], first);
+  a.compare(second);
+  b.compare(second);
+  a.take([ONE], second);
+  changeCells(a, draft => ({ ...draft, shapes: draft.shapes.filter(shape => shape.id !== cell),
+    canvas: { ...draft.canvas, shapes: draft.canvas.shapes.filter(shape => shape.id !== cell) },
+    artworkLayers: draft.artworkLayers.filter(id => id !== cell), cells: draft.cells.filter(item => item.id !== cell) }));
+  const third = a.publish([ONE], second);
+  assert.deepEqual(b.compare(third).edited, [], 'nothing changed here since the last publication');
+  b.take([ONE], third);
+  assert.ok(b.store.listCompositions().some(({ id }) => b.words(id).includes('my secret')));
+});

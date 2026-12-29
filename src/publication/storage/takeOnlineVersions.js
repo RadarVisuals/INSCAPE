@@ -20,8 +20,9 @@ export function takeOnlineVersions(store, ids, resolution) {
   const replaced = entries.map(entry => {
     const own = store.readComposition(entry.id);
     const { id, name, introduction, thumbnailCrop } = entry;
-    return { id, name, introduction, thumbnailCrop, draft: onlineDraft(document, entry, withoutLeftovers(own.draft, entry.content)),
-      ...(edited.includes(id) && { copyName: copyName(own.name) }) };
+    const draft = onlineDraft(document, entry, withoutLeftovers(own.draft, entry.content));
+    const keepsOwn = edited.includes(id) || losesPrivateWork(own.draft, draft);
+    return { id, name, introduction, thumbnailCrop, draft, ...(keepsOwn && { copyName: copyName(own.name) }) };
   });
   const missing = new Map(entries.flatMap(entry => missingScapes(store, entry.id, resolution, true)).map(item => [item.id, item]));
   const shared = ids.includes(PROFILE_DETAILS) ? onlineProfileDetails(document, store.getSnapshot()) : null;
@@ -59,4 +60,10 @@ function withoutOldNotes({ cameraPoints }, online) {
   const points = cameraPoints.points.filter(point => point.visibility === 'PRIVATE' || stays.has(point.id));
   const startId = points.some(point => point.id === cameraPoints.startId) ? cameraPoints.startId : null;
   return { cameraPoints: { ...cameraPoints, points, startId } };
+}
+
+// Private work goes with its cell when that cell is gone online.
+function losesPrivateWork(own, taken) {
+  const kept = new Set(PLACED.flatMap(key => taken[key] || []).map(item => item.id));
+  return PLACED.flatMap(key => own[key] || []).some(item => item.visibility === 'PRIVATE' && !kept.has(item.id));
 }
