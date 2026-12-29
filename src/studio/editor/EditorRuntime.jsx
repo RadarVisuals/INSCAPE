@@ -80,6 +80,7 @@ export function SpaceSession({
   onDisconnect,
   profileAddress,
   publishedResolution,
+  newerOnline,
   reviewStorage,
   reviewAssets,
   reviewCategories,
@@ -237,7 +238,7 @@ export function SpaceSession({
   };
   const compositionId = documentNavigation?.activeId;
   const resolution = publishedResolution;
-  const { published, label: publicationState } = spacePublicationState(resolution, profileAddress, compositionId);
+  const { published, label: publicationState } = spacePublicationState(resolution, profileAddress, compositionId, newerOnline);
   const workspaceDestinations = {
     Studio: afterSave(ownerDestinations?.Studio),
     Curation: afterSave(ownerDestinations?.Curation),

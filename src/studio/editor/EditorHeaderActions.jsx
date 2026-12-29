@@ -1,4 +1,5 @@
 import { CircleAlert, Play, Upload } from 'lucide-react';
+import { NEWER_ONLINE } from './spacePublicationState.js';
 import { StudioHeaderTools } from '../../app/menus/WorkspaceHeader.jsx';
 
 // Save state, Publish and Preview. Publish opens
@@ -10,6 +11,7 @@ export default function EditorHeaderActions({ saveState, publicationState, dirty
       title={saveState && !saveFailed ? 'Only on this computer. Make a backup to move it.' : undefined} data-dirty={dirty || undefined}>
       <span>{saveFailed && <CircleAlert aria-hidden="true" />}{saveState}</span>
       {publicationState === 'Published in Gallery' && <span>{publicationState}</span>}
+      {publicationState === NEWER_ONLINE && <span title="Published from another browser or computer. Go to Studio to use it.">{publicationState}</span>}
     </div>
     <StudioHeaderTools>
       {onPublish && <button type="button" className="editor-publish-button" disabled={blocked}
