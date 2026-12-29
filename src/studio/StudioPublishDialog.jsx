@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import useHeldDialog from '../ui/useHeldDialog.js';
 import EditorPublicationRack from './editor/EditorPublicationRack.jsx';
 import usePublicationProfile from './editor/usePublicationProfile.js';
@@ -12,7 +12,8 @@ import '../profile/publicUtilityPanel.css';
 export default function StudioPublishDialog({ store, profileAddress, resolution, getWalletPublicationContext,
   onPublicationConfirmed, onClose, initialSelectedIds, cameFrom, scapes, snapshot }) {
   const dialog = useHeldDialog();
-  const studioDraft = useMemo(() => store.getDraft(), [store]);
+  const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
+  const { studioDraft } = useMemo(() => ({ generation, studioDraft: store.getDraft() }), [store, generation]);
   const profile = usePublicationProfile(profileAddress);
   const renderPicture = id => {
     const scape = scapes.find(item => item.id === id);

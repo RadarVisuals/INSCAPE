@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStartupDestinationReady } from '../signIn/StartupDestinationContext.jsx';
 import WorkspaceBoundary from '../studio/saving/workspace/WorkspaceBoundary.jsx';
@@ -14,7 +14,10 @@ import { useWriting } from './writingStore.js';
 import ArticleCard from './ArticleCard.jsx';
 import { articleSummary } from './domain/articleFile.js';
 import { loadArticle } from './loadArticle.js';
-import { articleState } from './domain/articlePublication.js';
+import { articleState, compareArticles, takeOnlineArticle } from './domain/articlePublication.js';
+import { publicationId } from '../publication/domain/onlineBasis.js';
+import { readOnlineBasis, saveOnlineBasis } from '../publication/storage/onlineBasisStorage.js';
+import UseOnlineVersion from '../studio/UseOnlineVersion.jsx';
 import WritingDesk from './WritingDesk.jsx';
 import '../profile/visitorProfile.css';
 import '../studio/studioScapes.css';
@@ -22,9 +25,23 @@ import './writing.css';
 
 const WritingPublishDialog = lazy(() => import('./WritingPublishDialog.jsx'));
 
-const STATE_NOTES = { online: 'Published', changed: 'Published, changed since' };
+const STATE_NOTES = { online: 'Published', changed: 'Published, changed since', unsure: 'Different from what is online', newer: 'Newer version online' };
+const COPY_WARNING = 'Your version stays here as a copy.';
+const NOTHING = Object.freeze({ items: [], held: {}, edited: [], basis: null });
 
-function ArticleLeaf({ entry, state, onOpen, onRemove, onTakeOffline }) {
+// Which articles here may be older than the ones online. Only a publication
+// that was just read can tell.
+function useArticlesOnline(profileAddress, articles, resolution) {
+  const document = !resolution?.busy && resolution?.status === 'RESOLVED' ? resolution.document : null;
+  const comparison = useMemo(() => document && articles ? compareArticles(readOnlineBasis('writing', profileAddress), articles,
+    document.articles || [], publicationId(document)) : NOTHING, [profileAddress, articles, document]);
+  useEffect(() => {
+    if (comparison.basis) saveOnlineBasis('writing', profileAddress, comparison.basis);
+  }, [profileAddress, comparison]);
+  return comparison;
+}
+
+function ArticleLeaf({ entry, state, useOnline, onOpen, onRemove, onTakeOffline }) {
   const [confirming, setConfirming] = useState(false);
   const title = entry.article.title || 'Untitled article';
   return <li className="writing-card">
@@ -39,6 +56,7 @@ function ArticleLeaf({ entry, state, onOpen, onRemove, onTakeOffline }) {
         <Trash2 size={15} aria-hidden="true" />
       </button></>}
     </div>
+    {useOnline}
   </li>;
 }
 
@@ -57,6 +75,22 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
   const published = publishedResolution?.document?.articles || [];
   const elsewhere = writing ? published.filter(item => !writing.articles.some(entry => entry.id === item.id)) : [];
   const open = writing?.articles.find(entry => entry.id === articleId) || null;
+  const comparison = useArticlesOnline(profileAddress, writing?.articles, publishedResolution);
+  const stateOf = entry => articleState(entry, published, comparison.held);
+  const [taken, setTaken] = useState(0);
+  const takeOnline = async id => {
+    const online = await loadArticle(published.find(item => item.id === id))
+      .catch(() => { throw new Error('The online version could not be loaded. Try again.'); });
+    // Compared again after loading, so words written meanwhile are kept too.
+    update(current => {
+      const own = current.articles.filter(entry => entry.id === id);
+      const { edited } = compareArticles(readOnlineBasis('writing', profileAddress), own, published, publicationId(publishedResolution.document));
+      return takeOnlineArticle(current, online, edited.includes(id));
+    });
+    setTaken(count => count + 1);
+  };
+  const onlineChoice = entry => ['newer', 'unsure'].includes(stateOf(entry)) && <UseOnlineVersion
+    warning={comparison.edited.includes(entry.id) ? COPY_WARNING : null} onUse={() => takeOnline(entry.id)} />;
 
   const subject = publishing && writing?.articles.find(entry => entry.id === publishing.id);
 
@@ -88,8 +122,8 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
     <PublicWorkspaceHeader model={{ address: profileAddress }} account={account} current="Studio"
       onProfile={destinations.Profile} onWorks={destinations.Gallery} onWriting={destinations.Writing}
       ownerDestinations={destinations} onDisconnect={onDisconnect} />
-    {open ? <WritingDesk key={open.id} profileAddress={profileAddress} entry={open} update={update} onClose={close}
-      state={articleState(open, published)} onPublish={() => setPublishing({ id: open.id })} />
+    {open ? <WritingDesk key={open.id + taken} profileAddress={profileAddress} entry={open} update={update} onClose={close}
+      state={stateOf(open)} useOnline={onlineChoice(open)} onPublish={() => setPublishing({ id: open.id })} />
       : <>
         <StudioBreadcrumb current="writing" onStart={overviewRoomOpeners(destinations.Studio)?.onStart} />
         <StudioRoom className="writing-overview">
@@ -104,7 +138,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
                 <Plus size={16} aria-hidden="true" />New article</button>}
             </div>
             {writing.articles.length > 0 && <ul className="writing-cards">
-              {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry} state={articleState(entry, published)}
+              {articlesByRecentChange(writing).map(entry => <ArticleLeaf key={entry.id} entry={entry} state={stateOf(entry)} useOnline={onlineChoice(entry)}
                 onTakeOffline={() => setPublishing({ id: entry.id, takeOffline: true })}
                 onOpen={() => onOpenArticle(entry.id)}
                 onRemove={() => act(() => update(current => removeArticle(current, entry.id)))} />)}
@@ -116,7 +150,7 @@ function WritingWorkspace({ profileAddress, articleId, onOpenArticle, destinatio
           </>}
         </StudioRoom>
       </>}
-    {subject && <Suspense fallback={null}><WritingPublishDialog entry={subject} takeOffline={publishing.takeOffline}
+    {subject && <Suspense fallback={null}><WritingPublishDialog entry={subject} state={stateOf(subject)} comparison={comparison} takeOffline={publishing.takeOffline}
       profileAddress={profileAddress} resolution={publishedResolution} getWalletPublicationContext={getWalletPublicationContext}
       onPublicationConfirmed={onPublicationConfirmed} onClose={() => setPublishing(null)} /></Suspense>}
   </div>;

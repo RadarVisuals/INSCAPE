@@ -27,6 +27,12 @@
 .publish-work > small, .publish-work-text small { color: var(--studio-muted); font-size: 13px; }
 .publish-work > small.publish-problem { color: var(--inscape-accent); }
 
+/* One tick and its words; the profile details have no picture. */
+.publish-details > label { grid-template-columns: 16px minmax(0, 1fr); }
+.publish-work > .use-online { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; font-size: 13px; }
+.publish-work > .use-online > span { flex-basis: 100%; }
+.publish-work > .use-online button { padding: 0; border: 0; background: none; color: var(--studio-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
 .publish-progress { height: 10px; background: var(--studio-well); }
 .publish-progress > span { display: block; height: 100%; background: var(--studio-ink); transition: width 600ms cubic-bezier(.3, 0, .1, 1); }
 @media (prefers-reduced-motion: reduce) { .publish-progress > span { transition: none; } }

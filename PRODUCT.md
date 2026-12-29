@@ -227,6 +227,13 @@ links, and an article beside a work.
 
 - Drafts live locally in the browser (IndexedDB), with offline backup and
   restore as a JSON file.
+- Every browser and computer has its own drafts. Each remembers which online
+  version its copy was made from. When something newer was published elsewhere,
+  Studio, Writing and Publish say so, and offer *Use the online version*: work
+  of your own then stays as a copy beside it. Publish never ticks an older or
+  unknown copy by itself, and leaves its online version as it is. An older
+  draft or a restored backup that differs from what is online is unknown:
+  the maker chooses.
 - Publishing: the scape becomes a public document on IPFS (via Pinata, only
   through our server function) and a reference in an ERC725Y key on the
   artist's Universal Profile.
