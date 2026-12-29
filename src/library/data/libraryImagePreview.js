@@ -15,17 +15,23 @@ export function libraryPreviewUrl(source, width = 256, fileType, keepAnimation =
   const resolved = resolvePublishedAssetUrl(source);
   const format = libraryFileFormat(source, fileType);
   if (!resolved || format === 'SVG' || keepAnimation && format === 'GIF') return resolved;
+  const url = imageServiceAddress(resolved);
+  url?.searchParams.set('width', String(Math.min(1024, Math.max(64, Math.ceil(width)))));
+  return url?.href || resolved;
+}
+
+// The same picture at the UP image service, or null when it does not serve it.
+export function imageServiceAddress(resolved) {
   try {
     const url = new URL(resolved);
-    if (!['api.universalprofile.cloud', 'ipfs.io', 'dweb.link'].includes(url.hostname)) return resolved;
+    if (!['api.universalprofile.cloud', 'ipfs.io', 'dweb.link'].includes(url.hostname)) return null;
     const path = url.pathname.match(/^\/(?:ipfs|image)\/(.+)$/)?.[1];
-    if (!path) return resolved;
+    if (!path) return null;
     const service = new URL(UP_IMAGE_SERVICE_URL);
     url.host = service.host; url.protocol = service.protocol; url.pathname = service.pathname + path;
     url.searchParams.delete('dpr'); url.searchParams.delete('height');
-    url.searchParams.set('width', String(Math.min(1024, Math.max(64, Math.ceil(width)))));
-    return url.href;
-  } catch { return resolved; }
+    return url;
+  } catch { return null; }
 }
 
 // Public gateways rate-limit (429) and block (CORP) browser image requests.

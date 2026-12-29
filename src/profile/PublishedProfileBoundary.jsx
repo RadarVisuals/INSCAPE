@@ -17,6 +17,20 @@ import { overviewRoomOpeners } from '../studio/studioRoom.js';
 const VisitorProfile = lazy(() => import('./VisitorProfile.jsx'));
 const PublishedCanvasGallery = lazy(() => import('./PublishedCanvasGallery.jsx'));
 const PublishedWriting = lazy(() => import('./PublishedWriting.jsx'));
+
+// The parts of a published page open one inside the other. Asked for together,
+// while its document is still being read, they do not wait for each other.
+const PAGE_PARTS = [() => import('./ProfileDocumentPreview.jsx'), () => import('./ProfileOverview.jsx')];
+const SECTION_PARTS = {
+  Profile: () => import('./VisitorLanding.jsx'),
+  Gallery: () => import('./PublishedCanvasGallery.jsx'),
+  Writing: () => import('./PublishedWriting.jsx'),
+};
+function loadPageAhead(section) {
+  // A part that does not come is asked for again where it is shown.
+  for (const load of [...PAGE_PARTS, SECTION_PARTS[section]]) load?.().catch(() => {});
+}
+
 const emptyEntries = [];
 const emptySnapshot = { entries: emptyEntries };
 
@@ -125,6 +139,8 @@ export default function PublishedProfileBoundary({
   entry, onOpenOverview, onOpenCanvas, onOpenWriting, onOpenArticle, onOpenDoor,
 }) {
   const visibleDocument = [PUBLISHED_PROFILE_STATUS.RESOLVED, PUBLISHED_PROFILE_STATUS.STALE].includes(resolution?.status) ? resolution.document : null;
+  const section = entry?.section;
+  useEffect(() => { if (address) loadPageAhead(section); }, [address, section]);
   useProfileTabTitle(address, visibleDocument?.identityPresentation?.brand?.displayName);
   const ownProfile = Boolean(returnProfileAddress && returnProfileAddress.toLowerCase() === String(address || '').toLowerCase());
   const returnToSpace = ownProfile ? onReturnToSpace : null;

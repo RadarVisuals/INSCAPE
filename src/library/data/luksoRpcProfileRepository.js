@@ -1,10 +1,12 @@
 import { fetchMetadataJson } from './fetchMetadataJson.js';
 import { ERC725 } from '@erc725/erc725.js';
 import { metadataFiles, metadataImages as collectMetadataImages } from './metadataImages.js';
-import { createPublicClient, fallback, getAddress, http } from 'viem';
+import { fallback, getAddress, http } from 'viem';
+import { multicall } from 'viem/actions';
 import { lukso } from 'viem/chains';
 import { IPFS_GATEWAY_URL, LIBRARY_PAGE_SIZE, LUKSO_CHAIN_ID, LUKSO_RPC_FALLBACK_URLS, LUKSO_RPC_URL,
   normalizeProfileAddress } from '../config.js';
+import { createChainReader } from '../chainReader.js';
 import { normalizeProfileAsset } from '../domain/normalizeProfileAsset.js';
 import { resolveContentUrl } from './resolveContentUrl.js';
 import { decodeVerifiedOnchainJsonDataUri } from './onchainDataUri.js';
@@ -54,7 +56,8 @@ function endpointList(primary, fallbacks) {
 
 function createRpcClient(rpcUrls) {
   const transports = rpcUrls.map((url) => http(url, { timeout: 20_000, retryCount: 2, retryDelay: 750 }));
-  return createPublicClient({ chain: lukso, transport: transports.length > 1 ? fallback(transports) : transports[0] });
+  return createChainReader({ chain: lukso, transport: transports.length > 1 ? fallback(transports) : transports[0] })
+    .extend(client => ({ multicall: parameters => multicall(client, parameters) }));
 }
 
 async function discoverReceivedAssetContracts(profileAddress, { rpcUrls, signal }) {

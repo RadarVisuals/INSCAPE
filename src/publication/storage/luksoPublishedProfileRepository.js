@@ -187,6 +187,8 @@ export function createLuksoPublishedProfileRepository({ rpcUrl = LUKSO_RPC_URL, 
       return (await readPublishedPointer(address, signal)).available;
     },
     async resolve(address, { signal } = {}) {
+    // What reads the document downloads while the chain and the gateway answer.
+    loadProfileDocumentCodec().catch(() => {});
     const publication = await readPublishedPointer(address, signal);
     const requestedAddress = publication.address;
     if (!publication.available) return { status: publication.errorCode ? PUBLISHED_PROFILE_STATUS.INVALID : PUBLISHED_PROFILE_STATUS.UNAVAILABLE,
