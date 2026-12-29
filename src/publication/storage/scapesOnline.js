@@ -5,8 +5,13 @@ import { readOnlineBasis, saveOnlineBasis } from './onlineBasisStorage.js';
 
 export { PROFILE_DETAILS };
 
+// Here the links of tiles stand in the order they were made, online in the order
+// of the tiles. That is no difference.
+const inOrder = links => links?.length ? [...links].sort((a, b) => a.id < b.id ? -1 : 1) : null;
+
 const scapeFingerprint = ({ name, introduction, thumbnailCrop }, content) =>
-  fingerprint({ name, introduction: introduction || '', thumbnailCrop: thumbnailCrop || null, content });
+  fingerprint({ name, introduction: introduction || '', thumbnailCrop: thumbnailCrop || null,
+    content: { ...content, links: inOrder(content.links) } });
 const sharedFingerprint = ({ identityPresentation, companions }) =>
   fingerprint({ identityPresentation, companions: companions?.length ? companions : null });
 const contentOf = ({ profileAddress: _address, draftVersion: _version, identityPresentation: _identity, companions: _companions, ...content }) => content;

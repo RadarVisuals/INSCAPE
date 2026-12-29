@@ -69,7 +69,7 @@ function askToKeepWork() {
   if (askedToKeep) return;
   askedToKeep = true;
   // A refusal changes nothing: the work is saved, only less protected.
-  globalThis.navigator?.storage?.persist?.().catch(() => {});
+  try { globalThis.navigator?.storage?.persist?.()?.catch(() => {}); } catch { /* As with a refusal. */ }
 }
 function flush(session) {
   if (session.writing) return session.writing;

@@ -15,6 +15,7 @@ import { readCompositionRecord, STUDIO_RECORD_STATUS, validateStoredDraft } from
 import { normalizeProfileAddress } from '../../library/config.js';
 import { draftChanges, applyDraftChanges, draftChangeLabel } from './draftHistory.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
+import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import {
   FIRST_COMPOSITION_ID, LANDING_ID, COMPOSITION_COLLECTION_LIMIT, isCompositionCollection, createEmptyCompositionCollection, createCompositionCollection, assertValidCompositionCollection,
   projectCompositionDraft, replaceCompositionDraft, appendComposition, adoptSharedProfile, removeCompositions, assertCompositionName, assertCompositionIntroduction, assertThumbnailCrop,
@@ -811,7 +812,15 @@ export function createStudioDraftStore({
     const h = history(), entry = h[direction].at(-1);
     if (!entry || !currentDraft) return false;
     const next = applyDraftChanges(currentDraft, entry.changes, direction);
-    if (!next) return false;
+    // A step from before another change, or one that shows a scape that was
+    // deleted since: this step and the older ones no longer fit.
+    const comesBack = direction === 'redo' && entry.created?.id;
+    if (!next || isCompositionCollection(currentRecord)
+      && placedScapes(next).some(id => id !== comesBack && !storedScape(id) && !placedScapes(currentDraft).includes(id))) {
+      h[direction] = [];
+      notify();
+      return false;
+    }
     // Move history only after storage succeeds, before acceptance is announced.
     // A failed write can notify its error without exposing provisional history.
     const other = direction === 'undo' ? 'redo' : 'undo';

@@ -139,6 +139,17 @@ export function responsiveArtworkFrames(group, frames, before, after) {
   // Words on the picture take no room beside it.
   const text = group.members.filter(id => id.startsWith('text:') && frames[id]).map(id => frames[id])
     .filter(frame => !liesOn(group, frame));
+  // Words above or below leave the whole width; the picture keeps its own band.
+  const band = after.height / before.height;
+  const stacked = text.length > 0 && text.every(r => r.top >= group.top + group.height - 1 || r.top + r.height <= group.top + 1);
+  if (stacked) {
+    const inset = Math.min(16, after.width / 8);
+    const scale = Math.min(1, band, Math.max(1, after.width - 2 * inset) / group.width);
+    const left = after.left + (after.width - group.width * scale) / 2;
+    const top = after.top + (group.top - before.top + group.height / 2) * band - group.height * scale / 2;
+    return Object.fromEntries(group.ids.map(id => [id, { left: left + (frames[id].left - group.left) * scale,
+      top: top + (frames[id].top - group.top) * scale, width: frames[id].width * scale, height: frames[id].height * scale }]));
+  }
   const right = text.length ? Math.min(...text.map(r => r.left)) : before.left + before.width;
   const fraction = text.length ? Math.max(.25, Math.min(1, (right - before.left) / before.width)) : 1;
   const padding = Math.min(16, after.width / 8);
