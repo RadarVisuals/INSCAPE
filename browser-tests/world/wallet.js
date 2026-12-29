@@ -5,9 +5,9 @@ import { privateKeyToAccount } from 'viem/accounts';
 const CONTROLLER = privateKeyToAccount(`0x${'1'.repeat(64)}`);
 export const CONTROLLER_ADDRESS = CONTROLLER.address;
 
-// The Universal Profile extension: it answers in Node, and says yes to everything.
-export function createWallet({ address, chain }) {
-  const asked = [];
+// The Universal Profile extension of one browser: it answers in Node, and says yes
+// to everything. `asked` keeps what the page wanted from it.
+export function createWallet({ address, chain, asked }) {
   let connected = false;
   const methods = {
     eth_requestAccounts: () => {
@@ -27,8 +27,6 @@ export function createWallet({ address, chain }) {
     eth_sendTransaction: ([transaction]) => chain.send(transaction),
   };
   return {
-    // What the page asked, to see that nothing was signed or sent unasked.
-    asked,
     async request({ method, params = [] }) {
       asked.push(method);
       if (!methods[method]) return { error: { code: 4200, message: `${method} is not supported` } };

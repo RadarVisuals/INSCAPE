@@ -17,6 +17,7 @@ async function ownProfileOpen(page) {
 // LUKSO's sign-in window first draws one button and then puts a second one
 // above it, so wait for both before choosing.
 export async function signIn(page) {
+  await page.getByRole('button', { name: /^connect profile$/iu }).click();
   await page.locator('connect-modal up-modal-button').nth(1).waitFor();
   await page.getByRole('button', { name: /extension/iu }).click();
   await ownProfileOpen(page);
