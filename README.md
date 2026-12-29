@@ -15,6 +15,7 @@ Requires: Node 24 (see `.node-version`).
 npm install
 npm run dev        # local development server
 npm test           # fast tests
+npm run test:browser  # builds, then uses Inscape in Chrome with a pretend wallet
 npm run build      # production build in dist/
 ```
 
@@ -43,6 +44,8 @@ netlify/        server functions: safe upload to IPFS via Pinata
 public/         fonts and fixed images
 docs/           deploying, LUKSO rules, alpha support
 scripts/        build helpers
+browser-tests/  using Inscape in a real browser; world/ stands in for LUKSO,
+                IPFS and the wallet, so nothing is ever published
 ```
 
 ## Deploying

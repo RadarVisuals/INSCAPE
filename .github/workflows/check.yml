@@ -25,3 +25,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:check
+      # In the Chrome that comes with this machine, against the build above.
+      - run: node --test "browser-tests/*.test.js"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: /tmp/inscape-browser-tests
+          if-no-files-found: ignore
+          retention-days: 7
