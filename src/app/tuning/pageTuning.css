@@ -1,0 +1,31 @@
+.page-tuning {
+  position: fixed; z-index: 2147483000; right: 16px; bottom: 16px; width: 248px; box-sizing: border-box;
+  display: grid; gap: 10px; padding: 0 12px 12px;
+  border: 1px solid rgb(255 255 255 / .12); border-radius: 10px;
+  background: rgb(18 18 22 / .94); color: #e8e8ec; box-shadow: 0 10px 30px rgb(0 0 0 / .45);
+  font: 12px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  backdrop-filter: blur(8px);
+  view-transition-name: page-tuning;
+}
+.page-tuning button { font: inherit; color: inherit; cursor: pointer; }
+.page-tuning-title {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 -12px; padding: 8px 8px 8px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / .08); cursor: grab; user-select: none; touch-action: none;
+  font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; color: #a9a9b3;
+}
+.page-tuning-title:active { cursor: grabbing; }
+.page-tuning-title button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 16px; line-height: 1; }
+.page-tuning-title button:hover { background: rgb(255 255 255 / .1); }
+.page-tuning-row { display: grid; gap: 5px; }
+.page-tuning-label { display: flex; justify-content: space-between; color: #a9a9b3; }
+.page-tuning-label output { color: #e8e8ec; font-variant-numeric: tabular-nums; }
+.page-tuning-segments { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: rgb(255 255 255 / .06); }
+.page-tuning-segments button { flex: 1; padding: 4px 0; border: 0; border-radius: 5px; background: none; color: #a9a9b3; }
+.page-tuning-segments button:hover { color: #fff; }
+.page-tuning-segments button[aria-pressed="true"] { background: rgb(255 255 255 / .16); color: #fff; }
+.page-tuning input[type="range"] { width: 100%; margin: 0; accent-color: #d9d9e0; }
+.page-tuning-actions { display: flex; gap: 6px; padding-top: 2px; }
+.page-tuning-actions button { flex: 1; padding: 6px 0; border: 1px solid rgb(255 255 255 / .14); border-radius: 6px; background: rgb(255 255 255 / .05); }
+.page-tuning-actions button:hover { background: rgb(255 255 255 / .12); }
+.page-tuning :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+::view-transition-group(page-tuning) { animation: none; }
