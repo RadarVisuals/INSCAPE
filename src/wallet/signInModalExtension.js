@@ -29,12 +29,12 @@ export function watchForSilence(onSilent, { page = document, silentMs = SILENT_M
 // a minute. Give them back sooner; a code that still comes shows itself.
 async function giveButtonsBack(view, reason, codeMs) {
   await view.updateComplete;
-  noteFallback(view, `${reason}. Making a code for your phone…`);
+  noteFallback(view, `${reason}. Making a phone code…`);
   await new Promise(resolve => { setTimeout(resolve, codeMs); });
   if (!inOpenModal(view)) return;
   view.isConnecting = false;
   view.connectingRdns = undefined;
-  noteFallback(view, `${reason}, and there is no code for your phone. Check your connection.`);
+  noteFallback(view, `${reason}. No code for your phone either.`);
 }
 
 const inOpenModal = view => view.isConnected && view.getRootNode().host?.open === true;
