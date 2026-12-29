@@ -4,7 +4,8 @@ import { LUKSO_CHAIN_ID } from '../../library/config.js';
 // starts black and grows with every refinement. A copy of such a picture would
 // be out of date soon, and it is large. So Inscape keeps its address instead:
 // the call that reads the token's LSP4Metadata, written as a web3:// URL
-// (ERC-6860). Every viewer reads the newest picture from there.
+// (ERC-6860). Every viewer reads the newest picture from there. A published file
+// names the token itself, the way LSP3 and LSP4 do (see publishedMedia.js).
 const LSP4_METADATA_KEY = '0x9afb95cacc9f95858ec44aa8c3b685511002e30ae54415823f406128b85b238e';
 const LIVE_PICTURE = new RegExp(
   `^web3://(0x[0-9a-f]{40}):${LUKSO_CHAIN_ID}/getDataForTokenId/(0x[0-9a-f]{64})/${LSP4_METADATA_KEY}$`, 'u');
