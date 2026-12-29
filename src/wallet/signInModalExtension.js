@@ -1,30 +1,16 @@
+import { canTryAgain } from './extensionAnswer.js';
+import { noteFallback } from './signInModalNote.js';
 import { nameSignInButtons, sayExtensionFailed } from './signInModalText.js';
 
 // How long the extension may leave the visitor waiting without its window showing.
 export const SILENT_MS = 10_000;
+// How long making the code may keep the buttons away.
+export const CODE_MS = 12_000;
 const LOOK_MS = 500;
 
 let askedExtensions = 0;
 // A late answer of the extension may not take away the code that replaced it.
 export const extensionStillAsked = () => askedExtensions > 0;
-
-// The extension's own answers (read from version 3.1.0.108) after which its button
-// is still the way: declined, closed or left open too long; a question that is
-// still open; and changing networks. Without a profile it answers -32001.
-const DECLINED = 4001;
-const STILL_ASKING = -32005;
-const CHANGING_NETWORK = 4901;
-
-// Wagmi wraps what the extension answers, so its code may lie deeper.
-function answeredWith(error, code) {
-  for (let cause = error; cause && typeof cause === 'object'; cause = cause.cause) {
-    if (cause.code === code) return true;
-  }
-  return false;
-}
-
-export const isStillAsking = error => answeredWith(error, STILL_ASKING);
-const canTryAgain = error => [DECLINED, STILL_ASKING, CHANGING_NETWORK].some(code => answeredWith(error, code));
 
 // The extension's window takes the focus from the page. While the page keeps it,
 // nobody is reading a question there. Returns how to stop watching.
@@ -39,6 +25,18 @@ export function watchForSilence(onSilent, { page = document, silentMs = SILENT_M
   return () => clearInterval(timer);
 }
 
+// Without a connection the code never comes, and LUKSO holds its buttons for about
+// a minute. Give them back sooner; a code that still comes shows itself.
+async function giveButtonsBack(view, reason, codeMs) {
+  await view.updateComplete;
+  noteFallback(view, `${reason}. Making a code for your phone…`);
+  await new Promise(resolve => { setTimeout(resolve, codeMs); });
+  if (!inOpenModal(view)) return;
+  view.isConnecting = false;
+  view.connectingRdns = undefined;
+  noteFallback(view, `${reason}, and there is no code for your phone. Check your connection.`);
+}
+
 const inOpenModal = view => view.isConnected && view.getRootNode().host?.open === true;
 
 // LUKSO's button for the extension, and what comes when that leads nowhere: the
@@ -51,8 +49,9 @@ export function withPhoneFallback(view, connect, options) {
     const showCode = reason => {
       if (left || !inOpenModal(view)) return;
       left = true;
-      sayExtensionFailed(reason);
+      const said = sayExtensionFailed(reason);
       view.handleConnectMobile();
+      void giveButtonsBack(view, said, options?.codeMs ?? CODE_MS);
     };
     const note = ({ type, detail }) => { answer = { connected: type === 'on-connect', error: detail?.error }; };
     view.addEventListener('on-connect', note);

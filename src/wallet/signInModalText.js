@@ -22,18 +22,22 @@ const EXTENSION_FAILED = {
   failed: 'The extension failed',
 };
 
-const say = messages => setIntlService(createIntlService({ locale: 'en-US', messages }));
+// One service for all: LUKSO's own texts join it once and stay when ours change.
+const texts = createIntlService({ locale: 'en-US', messages: {} });
+setIntlService(texts);
+const say = messages => texts.setLocale('en-US', messages);
 
 export function nameSignInButtons(userAgent = globalThis.navigator?.userAgent || '') {
   const phone = /Mobi|Android|iPhone|iPad/i.test(userAgent);
   say(phone ? PHONE : COMPUTER);
 }
 
-// Until the buttons come back, which name themselves again.
+// Until the buttons come back, which name themselves again. Returns the reason in words.
 export function sayExtensionFailed(reason) {
   say({
     ...COMPUTER,
     connect_modal_qr_code_title: EXTENSION_FAILED[reason],
     connect_modal_qr_code_description: 'Scan this with your phone instead.',
   });
+  return EXTENSION_FAILED[reason];
 }
