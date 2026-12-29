@@ -35,7 +35,7 @@ test('active upload, CID, resolver, and Visitor boundaries accept only the curre
   }
 });
 
-test('prepared publication UI reuses canonical v9 upload, CID, wallet, and read-back authorities', () => {
+test('prepared publication UI reuses canonical upload, CID, wallet, and read-back authorities', () => {
   assert.match(systemPublicationUi, /buildEditorPublicationDocument/);
   assert.match(systemPublicationUi, /assertValidProfileDocument/);
   assert.match(systemPublicationUi, /profileDocumentContentFingerprint/);

@@ -3,7 +3,7 @@ import { artworkLayers } from '../saving/domain/artworkLayers.js';
 // Selection contains window ids. The tool target is a projection, never a
 // separately synchronized fact.
 // mode distinguishes native selection, explicit selection, and activation
-// retained after arrival; it replaces the old handles-only discriminator.
+// retained after arrival.
 const sameIds = (left, right) => left.length === right.length && left.every((id, index) => id === right[index]);
 const modules = content => [
   ...['imageModules', 'shapes', 'texts', 'companions'].flatMap(key => (content?.[key] || []).map(item => item.id)),

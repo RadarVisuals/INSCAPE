@@ -25,7 +25,7 @@
   --interface-ink: #ebece7;
   --interface-hover: color-mix(in srgb, var(--interface-ink) 10%, var(--interface-panel));
   --interface-line: color-mix(in srgb, var(--interface-ink) 18%, var(--interface-panel));
-  /* Accepted Editor finish; consumed only by migrated tool surfaces. */
+  /* The editor's own colours. */
   --editor-default-panel: #2b2b2b;
   --editor-default-workspace: #141414;
   --editor-default-accent: #c4c4c4;
@@ -70,7 +70,7 @@
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
-  /* Approved flat interface geometry; only opted-in instruments consume it. */
+  /* Sizes of buttons and icons in the flat look. */
   --control-radius: 5px;
   --control-inset: var(--space-1);
   --control-shell-radius: calc(var(--control-radius) + var(--control-inset));

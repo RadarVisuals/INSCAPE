@@ -29,7 +29,7 @@ Use these words everywhere, in the buttons and in the code:
 | **Scape** | What you make in the studio: assets, text and shapes in layers on a canvas |
 | **Draft** | A scape saved locally in the browser |
 | **Published** | A scape that is in the Gallery |
-| **Exhibition** | A scape in which published works hang, to walk along in the Gallery |
+| **Exhibition** | Not built yet: a scape in which published works hang, to walk along in the Gallery |
 | **Canvas** | The surface on which you build a scape |
 | **My Inscape** | The owner's home button: back to your own space |
 
@@ -79,12 +79,8 @@ window, so the editor and the page show the same card.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
-It has three levels:
+It has two levels:
 - *Grid*: the archive, every published scape at a glance.
-- *Exhibition*: a wall to walk along, sideways, by dragging (with momentum),
-  Shift + wheel, or on a phone the thumb joystick. Works hang on it with
-  their texts, and the artist's own decor (wall, plinth, lights) around them.
-  Without decor it is a calm, bare wall that still looks good.
 - *Work*: step into a work and it fills the screen, uncropped, over the grid,
   softened into black. Its information opens at the left and never changes the
   size of the work: title, maker, description, attachments (a Writing text, later music and more),
@@ -124,7 +120,6 @@ assets from your library:
 - *Image*: library assets on the canvas, with layers, scaling and cropping
 - *Text*: typing on the canvas, also in linked text frames
 - *Shape*: colour areas
-- *Hung work*: one of your published scapes, placed in an exhibition
 - bento grids, groups and stacks, camera points, undo
 - *Scape tile*: a cell can show another of your scapes. Visitors click it and
   the scape opens full screen; publishing the page publishes the scapes on it.
@@ -151,11 +146,6 @@ assets from your library:
 - *Publish*: puts a scape in the Gallery (upload to IPFS + a transaction on your profile).
   Ticked are work that is online and changed, and the scape you came from; other
   new drafts go only when you tick them
-
-An exhibition is made in the Studio like any scape: a wide canvas with a
-wall, decor from your library, hung works and text. Its camera points are
-the tour along the wall. Decor is just assets, so anyone can make and trade
-wall elements, lights or plants, and an exhibition credits who made what.
 
 **Curation / Library** — shows your full Universal Profile inventory next to
 your Inscape library. You only drag what you really want to use into your
@@ -209,6 +199,18 @@ Done: the Writing room in the Studio (writing in pages, works from the
 Library, saving locally), publishing and the reading view. Still to do: the
 links, and an article beside a work.
 
+## Not built yet
+
+**Exhibition** — an idea for later; none of this is in the app.
+- In the Gallery: a wall to walk along, sideways, by dragging (with momentum),
+  Shift + wheel, or on a phone the thumb joystick. Published scapes hang on it
+  with their texts, and the artist's own decor (wall, plinth, lights) around
+  them. Without decor it is a calm, bare wall that still looks good.
+- In the Studio: made like any scape, on a wide canvas with a wall, decor from
+  your library, hung works and text. Its camera points are the tour along the
+  wall. Decor is just assets, so anyone can make and trade wall elements,
+  lights or plants, and an exhibition credits who made what.
+
 ## Storage and publication
 
 - Drafts live locally in the browser (IndexedDB), with offline backup and
@@ -216,8 +218,8 @@ links, and an article beside a work.
 - Publishing: the scape becomes a public document on IPFS (via Pinata, only
   through our server function) and a reference in an ERC725Y key on the
   artist's Universal Profile.
-- Backward compatibility is **not** needed: there are no other users yet.
-  Old formats may disappear.
+- Saved work always opens: a published page, a draft or a backup from an
+  earlier release keeps working.
 
 ## Alpha
 

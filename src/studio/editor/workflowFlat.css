@@ -1,4 +1,4 @@
-/* Flat material for explicitly migrated instruments. Native states stay in workflowTactile.css. */
+/* The flat look of tools and panels. Their states are in workflowTactile.css. */
 
 [data-workflow-material='tactile'][data-workflow-finish='flat'] {
   color-scheme: inherit;
@@ -21,8 +21,7 @@
   --tactile-radius-row: var(--control-radius);
   --tactile-motion: 0ms;
 }
-/* The compact Editor migration shares the existing material and state owner.
-   Palette opt-in leaves other production tools on their current finish. */
+/* The editor's own colours, for whatever sets data-workflow-palette='editor'. */
 [data-workflow-material='tactile'][data-workflow-palette='editor'] {
   --tactile-face: var(--editor-panel);
   --tactile-ink: var(--editor-ink);

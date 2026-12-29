@@ -18,7 +18,7 @@ const placement = (overrides = {}) => ({
 });
 const field = { left: 0, top: 0, cellSize: 10 };
 
-test('production routing now delegates only to the exact v9 Preview and Visitor boundary', () => {
+test('production routing now delegates only to the exact Preview and Visitor boundary', () => {
   assert.match(production, /ProfileDocumentPreview/);
   assert.doesNotMatch(production, /VisitorWorld|PublishedHomeWorld|PublishedLegacyStyles|selectPublishedProfileRuntime/);
   assert.match(preview, /assertValidProfileDocument\(input\)/);
@@ -42,7 +42,7 @@ test('artwork projection preserves contain, crop remap, swapped dimensions, and 
   assert.equal(transformed.imageRenderRectangle.height, transformed.imageRectangle.width);
 });
 
-test('v9 Visitor delegates profile identity to its header and keeps composition input ownership', () => {
+test('the visitor page delegates profile identity to its header and keeps composition input ownership', () => {
   assert.doesNotMatch(visitor, /FocusViewer|inspectionVariant="rack"/);
   assert.doesNotMatch(visitor, /gridVisible=\{document\.appearance\.guideMode !== 'NONE'\}/);
   assert.doesNotMatch(visitor, /IdentityModule|identityOnly|identityControlRef|identityWindow|profileDockControlRef/);
