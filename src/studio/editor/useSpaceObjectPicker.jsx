@@ -5,6 +5,7 @@ import { nextSpaceObject, spaceObjectsAtPoint } from './spaceObjectPicking.js';
 import { artworkRecords } from '../saving/domain/artworkLayers.js';
 import { editArtworkLayers } from '../saving/artworkLayerSession.js';
 import { useEditorCells } from '../composition/EditorCellsContext.jsx';
+import { orderMatters } from '../composition/editorCellGeometry.js';
 import { stripAt } from '../composition/CompositionStrips.jsx';
 
 const controls = 'input,textarea,select,[contenteditable="true"],button:not([data-space-selectable]),a,[role="separator"],[data-space-toolbar],[data-space-selection-tools],[data-studio-panel],[role="menu"],[data-immersive]';
@@ -100,7 +101,7 @@ export default function useSpaceObjectPicker({ hostRef, view, disabled, locked, 
   const candidates = menu?.hits.map(item => ({ id: `pick:${item.id}`, label: item.label, selected: view.selection.includes(item.id) })) || [];
   const commands = actions ? [
     { id: 'duplicate', label: 'Duplicate', disabled: blocked || actions.duplicate.disabled, reason: historyBlocked || actions.duplicate.reason },
-    { id: 'order', label: 'Layer order', disabled: blocked },
+    ...(orderMatters(view.layers || [], cells?.cells || [], target.id) ? [{ id: 'order', label: 'Layer order', disabled: blocked }] : []),
     { id: 'delete', label: 'Delete', disabled: blocked, reason: historyBlocked || undefined },
     ...(actions.items || []).map(item => ({ ...item, disabled: blocked || item.disabled })),
     ...(candidates.length > 1 ? [{ id: 'pick', label: 'Select object here' }] : []),

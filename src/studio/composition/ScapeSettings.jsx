@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compositionBentoSettings, setCompositionBentoSettings } from './compositionBento.js';
 import { furthestFitting, succeeds } from './furthestFitting.js';
 import { visibleCompositionInnerLines } from './compositionEditorDocument.js';
@@ -11,7 +11,7 @@ import { ARTICLE_FONTS } from '../text/domain/article.js';
 import { BENTO_FORMATS, bentoFormatOf, bentoFormatsFor } from './bentoFormats.js';
 import { canvasColor, themeCanvasColor } from './scapeColors.js';
 import { innerLineColor, isProfilePage } from './profilePage.js';
-import { startersFor } from './compositionStarters.js';
+import { starterOutcome, startersFor } from './compositionStarters.js';
 import PageOwnerSettings from './PageOwnerSettings.jsx';
 import StarterSketch, { StarterMark } from './StarterSketch.jsx';
 
@@ -210,10 +210,9 @@ function ScapeLayout({ composition, run, blocked, previewSettings, cancelPreview
   </>;
 }
 // The maker's own canvas: its colour, its grain and the font of its headings.
-// The Profile page has only the font: Inscape's background and grain show there.
+// The Profile page and its folders have only the font: Inscape's background and grain show there.
 function PageStyle({ settings, change, blocked }) {
-  const { mode } = useInterfaceTheme(), { store, previewAppearance } = useEditorCells();
-  const profilePage = isProfilePage(store.getCompositionId());
+  const { mode } = useInterfaceTheme(), { store, previewAppearance, onProfile } = useEditorCells();
   const chosen = canvasColor(settings), color = chosen || themeCanvasColor(mode), hex = color.slice(1).toUpperCase();
   const paint = backgroundColor => ({ backgroundColor, bentoColor: null });
   const controls = { color, disabled: blocked, scopeKey: 'composition:backgroundColor', getVersion: store.getGeneration,
@@ -222,7 +221,7 @@ function PageStyle({ settings, change, blocked }) {
   const textures = [{ label: 'None', value: '' }, { label: 'Film grain', value: 'film' }, { label: 'Concrete', value: 'concrete' }];
   const fonts = [{ label: 'Inscape', value: '' }, ...ARTICLE_FONTS.map(font => ({ label: font.label, value: font.id }))];
   return <fieldset disabled={blocked}><legend>Page</legend>
-    {!profilePage && <FieldRow label="Canvas color">
+    {!onProfile && <FieldRow label="Canvas color">
       <EditorToolbarPopover label={`Canvas color ${hex}`} className="composition-bento-color" disabled={blocked}
         trigger={<><span className="space-inspector-swatch" style={{ backgroundColor: color }} aria-hidden="true" />
           <span>{hex}</span></>}>
@@ -230,12 +229,12 @@ function PageStyle({ settings, change, blocked }) {
         {chosen && <Control onClick={() => change(paint(null))}>Use theme color</Control>}
       </EditorToolbarPopover>
     </FieldRow>}
-    {!profilePage && <FieldRow label="Texture">
+    {!onProfile && <FieldRow label="Texture">
       <EditorSelectMenu flat compact palette="editor" className="workflow-tactile-control" label="Page texture"
         value={settings.texture?.kind || ''} options={textures}
         onChange={kind => change({ texture: kind ? { kind, strength: settings.texture?.strength ?? 0.35 } : null })} />
     </FieldRow>}
-    {!profilePage && settings.texture && <FieldRow label="Strength">
+    {!onProfile && settings.texture && <FieldRow label="Strength">
       <input type="range" aria-label="Texture strength" min={2} max={100} defaultValue={Math.round(settings.texture.strength * 100)}
         key={settings.texture.strength} onChange={event => previewAppearance({ texture: { ...settings.texture, strength: Number(event.target.value) / 100 } })}
         onPointerUp={event => change({ texture: { ...settings.texture, strength: Number(event.currentTarget.value) / 100 } })}
@@ -263,6 +262,10 @@ function FolderLayout({ blocked, arrangeFolder }) {
 function Templates({ composition, profilePage, blocked, applyStarter }) {
   const [error, setError] = useState(''), [starterId, setStarterId] = useState(null);
   const starters = startersFor(profilePage), starter = starters.find(item => item.id === starterId);
+  // The button to use it stands under the templates, often below the edge of the panel.
+  const use = useRef(null);
+  useLayoutEffect(() => { use.current?.scrollIntoView({ block: 'nearest' }); }, [starterId]);
+  const outcome = useMemo(() => starterId && starterOutcome(composition, starterId), [composition, starterId]);
   return <form onSubmit={event => {
     event.preventDefault();
     try { applyStarter(starter.id); setStarterId(null); setError(''); }
@@ -273,10 +276,14 @@ function Templates({ composition, profilePage, blocked, applyStarter }) {
         className="workflow-tactile-control" aria-pressed={item.id === starterId} title={item.description}
         onClick={() => { setStarterId(item.id === starterId ? null : item.id); setError(''); }}>
         <StarterSketch starter={item} /><span>{item.label}</span><StarterMark starter={item} /></button>)}</div>
-      {starter && <p className="composition-bento-starter-note">{starter.description} {composition.cells.length
-        ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>}
-      {error && <p role="alert">{error}</p>}
-      {starter && <Control type="submit" data-primary>Use “{starter.label}”</Control>}
+      {starter && <div ref={use} className="composition-bento-starter-use">
+        <p className="composition-bento-starter-note">{starter.description} {composition.cells.length && !outcome.reason
+          ? 'It replaces the current layout and its cell colors; your works, texts, links and scapes move along.' : ''}</p>
+        {outcome.behind > 0 && <p role="status"><strong>{outcome.behind === 1 ? '1 of them gets no cell of its own.' : `${outcome.behind} of them get no cell of their own.`}</strong> {
+          outcome.behind === 1 ? 'It ends' : 'They end'} up behind another one, on a slide visitors swipe to.</p>}
+        {(error || outcome.reason) && <p role="alert">{error || outcome.reason}</p>}
+        <Control type="submit" data-primary disabled={Boolean(outcome.reason)}>Use “{starter.label}”</Control>
+      </div>}
     </fieldset>
   </form>;
 }

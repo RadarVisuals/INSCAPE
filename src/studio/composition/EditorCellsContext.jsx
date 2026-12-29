@@ -2,14 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { COMPOSITION_CELL_LIMIT, visibleCompositionInnerLines } from './compositionEditorDocument.js';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
 import { compositionCellStructureActions } from './compositionCellStructure.js';
-import { editArtworkLayers } from '../saving/artworkLayerSession.js';
-import { slideIndex, slideKey, slideOf } from './cellSlides.js';
+import { slideIndex, slideOf } from './cellSlides.js';
+import { worksOnSlide } from './compositionCellMembership.js';
 import { layerIds } from '../saving/domain/artworkLayers.js';
 import { cellWorkAt } from './editorCellGeometry.js';
 import { stripAt } from './CompositionStrips.jsx';
 import { placedScapes } from '../../publication/domain/compositionLinks.js';
 import { asVisitorsSeeIt, placedScapeEntries } from './scapeTiles.js';
 import { canHaveDoor, cardLayoutOf, doorWork, folderIds, folderIn, pageDoors } from '../../profile/doors.js';
+import { isProfilePage } from './profilePage.js';
 import { LANDING_ID } from '../saving/domain/compositionCollection.js';
 import './editorCells.css';
 
@@ -127,6 +128,8 @@ export function EditorCellsProvider({ store, selection, children }) {
   // Whether the open scape is a folder of the Profile page itself.
   const inFolder = Boolean(store?.readComposition) && store.getCompositionId() !== LANDING_ID
     && folderIds(store.readComposition(LANDING_ID)?.draft).includes(store.getCompositionId());
+  // Visitors see the Profile page and its folders on Inscape's own background.
+  const onProfile = inFolder || isProfilePage(store?.getCompositionId?.());
   // The strip picked in each strips cell, so its details cell follows it here too.
   const [stripPicks, setStripPicks] = useState({});
   // The image being framed; its own window does the framing.
@@ -138,11 +141,15 @@ export function EditorCellsProvider({ store, selection, children }) {
     selectLayers(ids);
   }, [store, selectLayers]);
   // The contents of a folder are its own bento.
+  // A card without anything on it has no contents to go into: there the maker types.
   const enterCell = useCallback(id => {
-    const folder = folderAt(id);
+    const folder = folderAt(id), cell = store?.getCells?.().find(item => item.id === id);
     if (folder) contentActions.current?.goInto(folder);
-    else if (store?.setEditingCell?.(id)) setSelection([]);
-  }, [store, setSelection, folderAt]);
+    else if (cell?.tile && !cell.members.length) {
+      selectArtwork(id);
+      if (cell.tile === 'profile') contentActions.current?.typeOnCard(id);
+    } else if (store?.setEditingCell?.(id)) setSelection([]);
+  }, [store, setSelection, selectArtwork, folderAt]);
   // A double-click goes into the cell and picks the work it points at; on the
   // index it goes to the place it points at. A text
   // reads the point once its editor is there, to put the caret under it.
@@ -179,20 +186,20 @@ export function EditorCellsProvider({ store, selection, children }) {
     store?.setEditingCell?.(null);
     setSelection([]);
   }, [store, setSelection]);
-  // Removing a page takes the works on it along, in this cell and its linked cells; Undo brings them back.
+  // Removing a page takes the works on it along, in this cell and its linked cells. One Undo brings
+  // it all back; the maker reads what went in the cells they were not looking at.
   const removePage = useCallback((id, index) => {
-    const cell = store.getCells().find(item => item.id === id);
-    const works = store.getCells().filter(item => slideKey(item) === slideKey(cell))
-      .flatMap(item => item.members.filter(member => slideOf(item, member) === index));
-    if (works.length) editArtworkLayers(store, store.getProfileAddress(), { type: 'delete', ids: works }, store.getGeneration(), view.getPresentation());
-    // No presentation here: it may still hold the works just deleted.
-    store.editBento('slides', [id, 'remove', index], store.getGeneration());
+    const { cells: before, shapes } = store.getComposition();
+    const elsewhere = [...new Set(worksOnSlide(before, id, index).map(work => work.cellId))].filter(cellId => cellId !== id);
+    store.editBento('removeSlide', [id, index], store.getGeneration(), view.getPresentation());
     store.showSlide(id, Math.max(0, index - 1));
+    const names = elsewhere.map(cellId => `“${shapes.find(shape => shape.id === cellId)?.name || 'Cell'}”`).join(' and ');
+    if (names) contentActions.current?.tell(`Slide ${index + 1} is gone, also what stood on it in ${names}, which turns along.`);
   }, [store, view]);
   useEffect(() => () => store?.setEditingCell?.(null), [store]);
   const value = useMemo(() => store?.getCells ? { cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings,
-    store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
-  [store, published, scapeSnapshot, doors, folderAt, inFolder, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
+    store, published, scapeSnapshot, doors, folderAt, inFolder, onProfile, stripPicks, setStripPicks, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, setCardField, framedImageId, frameImage } : null,
+  [store, published, scapeSnapshot, doors, folderAt, inFolder, onProfile, stripPicks, cells, slidePositions, editingCellId, enterCell, enterCellAt, cellHintAt, leaveCell, moveLayers, openSettings, removePage, innerLines, paintedInnerLines, previewInnerLines, changeInnerLines, paintedAppearance, previewAppearance, paintedCellGrain, previewCellGrain, paintedTileColor, previewTileColor, registerContentActions, addText, addImage, pickCardPicture, cardField, framedImageId]);
   const layout = useMemo(() => store?.getCells ? { cells, editingCellId, enterCell, leaveCell, caretPoint } : null,
     [store, cells, editingCellId, enterCell, leaveCell]);
   return <EditorCellsContext.Provider value={value}><EditorCellLayoutContext.Provider value={layout}>

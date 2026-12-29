@@ -52,5 +52,12 @@ export default function useCardEditing({ context, selected, disabled, host, onEr
     else setCardField({ cellId, field, point });
     return true;
   };
-  return { edit, active, openAt, close };
+  // The first text on the card, for a maker who uses the keyboard.
+  const openFirst = cellId => {
+    const node = host.current?.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`);
+    const field = [...node?.querySelectorAll('[data-card-field]') || []].map(item => item.dataset.cardField)
+      .find(name => !PICTURES.includes(name));
+    if (field) setCardField({ cellId, field });
+  };
+  return { edit, active, openAt, openFirst, close };
 }
