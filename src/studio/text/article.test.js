@@ -184,12 +184,15 @@ test('Text creation saves default and requested space positions atomically', () 
   const id = addTextModule(f.store, profile, { position: { left: 1300.5, top: 930.25 }, canvas: canvas });
   const draft = f.store.getDraft();
   assert.deepEqual(draft.canvas.texts[0], canvas.texts[0], 'existing live layout survives creation');
-  assert.deepEqual(draft.canvas.texts[1], { id, open: true, frame: { left: 1192, top: 392, width: 720, height: 680 } });
+  const frame = draft.canvas.texts[1].frame;
+  assert.ok(frame.width < 200 && frame.height < 100, 'the box is one line, not a page');
+  assert.ok(frame.left < 1300.5 && frame.left + frame.width > 1300.5, 'the click lies in the box');
+  assert.ok(frame.top < 930.25 && frame.top + frame.height > 930.25);
   assert.equal(draft.texts[1].visibility, 'PRIVATE');
   assert.deepEqual(createStudioDraftStore({ profileAddress: profile, storage: f.storage }).getDraft().canvas, draft.canvas);
   const edge = addTextModule(f.store, profile, { position: { left: 7990, top: -100 } });
-  assert.deepEqual(f.store.getDraft().canvas.texts.find(text => text.id === edge).frame,
-    { left: 1272, top: 8, width: 720, height: 680 });
+  const atEdge = f.store.getDraft().canvas.texts.find(text => text.id === edge).frame;
+  assert.deepEqual([atEdge.left + atEdge.width, atEdge.top], [1992, 8]);
   const saved = f.store.getDraft(); f.fail();
   assert.throws(() => addTextModule(f.store, profile, { position: { left: 1000, top: 1000 } }), /could not be saved/);
   assert.deepEqual(f.store.getDraft(), saved, 'failed creation adds neither content nor a window');

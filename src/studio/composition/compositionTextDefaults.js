@@ -10,6 +10,6 @@ export function compositionTextDefaults(composition, cellId, mode, documentId) {
   const fill = cell ? rgb(cell.color) : environment, alpha = cell?.opacity ?? 0;
   const luminance = relativeLuminance(fill.map((channel, index) => channel * alpha + environment[index] * (1 - alpha)));
   return { visibility: 'PUBLIC', ...(composition?.font && { font: composition.font }), appearance: { background: null, compact: true, fontSize: 28,
-    ...(!cellId && { padding: { top: 24, right: 24, bottom: 24, left: 24 } }),
+    ...(!cellId && { padding: { top: 8, right: 8, bottom: 8, left: 8 } }),
     color: contrast(luminance, 0) > contrast(luminance, 1) ? '#000000' : '#ffffff' } };
 }

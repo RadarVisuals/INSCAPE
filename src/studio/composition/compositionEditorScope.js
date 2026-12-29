@@ -6,6 +6,7 @@ import { setCellCaption, editCellSlides, slideIndex, slideKey, slideCount, showi
 import { drawCompositionBentoCell } from './compositionCellDrawing.js';
 import { fitBentoFormat } from './bentoFormats.js';
 import { fitCompositionCanvas, resizeCompositionBentoFrame, swapCompositionBentoCells, splitCompositionBentoCell } from './compositionBentoGrid.js';
+import { followText, followWidth } from '../text/freeTextBox.js';
 import { bindTextWindowRecovery, textRecoveries, TEXT_RECOVERY_MESSAGE } from '../text/textEditRecovery.js';
 import { applyCompositionLayout } from './compositionLayoutGenerator.js';
 import { setCompositionBentoSettings,
@@ -85,6 +86,27 @@ export function createCompositionEditorScope(rootStore, options = {}) {
     }
     return snapshot;
   };
+  // The size each free text got to fit its words; a box that still has it keeps following them.
+  const fittedText = new Map();
+  const fitFreeTexts = (before, candidate) => {
+    let next = candidate;
+    if (!options.measureText) return next;
+    for (const { id, article } of candidate.texts) {
+      const old = before.texts.find(text => text.id === id)?.article;
+      const inCell = value => value.cells.some(cell => cell.members.includes(id));
+      if (!old || inCell(before) || inCell(candidate)) continue;
+      const frame = compositionModuleWindow(next, id), measure = options.measureText;
+      const fitted = same(old, article)
+        ? followWidth({ article, before: compositionModuleWindow(before, id), frame, canvas: next.canvas, measure })
+        : followText({ before: old, after: article, frame, canvas: next.canvas, measure, fitted: fittedText.get(id) });
+      if (fitted === frame) continue;
+      // Only a box that takes the width of its words gets another width here.
+      if (fitted.width !== frame.width) fittedText.set(id, fitted);
+      else fittedText.delete(id);
+      next = withCompositionModuleWindow(next, id, fitted);
+    }
+    return next;
+  };
   const completeCellEdit = (candidate, before = read(), targetCell = editingCell, newText, asLayer = false) => {
     if (!candidate || candidate.profileAddress !== profile) throw new Error('This scape is no longer active.');
     if (targetCell && !before.cells.some(cell => cell.id === targetCell)) throw new Error('This Grid cell is no longer available.');
@@ -138,6 +160,7 @@ export function createCompositionEditorScope(rootStore, options = {}) {
           next = setCompositionTextFit(next, cell.id, id, false);
       }
     }
+    next = fitFreeTexts(before, next);
     if (changesLockedArtwork(before, next)) throw lockedLayerError();
     return next;
   };

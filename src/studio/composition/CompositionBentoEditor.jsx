@@ -816,6 +816,11 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             ? event => { event.currentTarget.title = context.cellHintAt(cell, { x: event.clientX, y: event.clientY }) || CELL_HINT; } : undefined}
           onPointerDown={event => {
             if (event.target !== event.currentTarget) return;
+            if (event.shiftKey && event.button === 0) {
+              event.preventDefault(); event.stopPropagation();
+              view.setSelection(ids => ids.includes(cell.id) ? ids.filter(id => id !== cell.id) : [...ids, cell.id]);
+              return;
+            }
             cellPress.current = { id: cell.id, x: event.clientX, y: event.clientY, again: active };
             start(event, cell.id);
           }}

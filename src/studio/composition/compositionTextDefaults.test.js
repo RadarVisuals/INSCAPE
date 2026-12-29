@@ -34,5 +34,5 @@ test('new text ink follows the page colour', () => {
 
 test('free text starts with independently adjustable insets', () => {
   assert.deepEqual(compositionTextDefaults({ shapes: [] }, null, 'dark').appearance.padding,
-    { top: 24, right: 24, bottom: 24, left: 24 });
+    { top: 8, right: 8, bottom: 8, left: 8 });
 });

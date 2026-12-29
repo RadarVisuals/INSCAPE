@@ -167,7 +167,7 @@ function ShapeInstance({ record, records, index, initialPresentation, store, pro
       </article>
     </SharedDisplayToolContent>}
     <div className="shape-instance" data-shape-kind={kind} data-cell-owner={cell ? record.id : undefined} data-grid-selected={kind === 'grid' && view.selection?.includes(record.id) || undefined} data-space-select-on-pointer={editable || undefined} data-editable={editable || undefined} data-active={active || undefined}
-      onPointerDownCapture={event => editable && event.button === 0 && onActivate?.(record.id)} onFocusCapture={() => editable && onActivate?.(record.id)}>
+      onPointerDownCapture={event => editable && event.button === 0 && !event.shiftKey && onActivate?.(record.id)} onFocusCapture={() => editable && onActivate?.(record.id)}>
       <ShapeArtworkWindow {...{ record, painted, cell, kind, toolbarVisible, editable, canvasHost, index, active, presentation, layout, resizeTarget, committedFrame }}
         controls={windowControls} continuousFill={Boolean(cell && cellContext.store.getComposition().bento?.gap > 0)} hideOutline={Boolean(cell && cellContext.innerLines)}
         hidesContent={Boolean(cell?.content && !cellScape(cellContext.store.getComposition(), cell))} />

@@ -339,7 +339,7 @@ test('releasing a cell member keeps its location and authored visibility, respec
   const { root, scope, source, text } = membershipFixture();
   let candidate = root.getDraft();
   candidate.shapes.find(shape => shape.id === source).visibility = 'PRIVATE';
-  candidate = withCompositionModuleWindow(candidate, text, { left: 120, top: 160, width: 80, height: 24 });
+  candidate = withCompositionModuleWindow(candidate, text, { left: 120, top: 160, width: 12, height: 24 });
   // This explicitly free label has no placement constraint to restore on release.
   candidate.cells.find(cell => cell.id === source).memberAnchors = [];
   assert.equal(root.commitCompletedOperation(candidate, { expectedGeneration: root.getGeneration() }), true);
@@ -347,7 +347,7 @@ test('releasing a cell member keeps its location and authored visibility, respec
   scope.editBento('moveMembers', [[text], null], scope.getGeneration());
   const after = scope.getComposition();
   assert.equal(after.cells.some(cell => cell.members.includes(text)), false);
-  assert.deepEqual(compositionModuleWindow(after, text), { left: 120, top: 160, width: 180, height: 24 });
+  assert.deepEqual(compositionModuleWindow(after, text), { left: 120, top: 160, width: 24, height: 24 });
   assert.deepEqual(after.texts, before.texts, 'explicit transfer preserves authored publication flags');
   assert.ok(projectComposition(after).texts.some(item => item.id === text));
   scope.undo(); assert.deepEqual(scope.getComposition(), before); scope.release();
@@ -627,6 +627,78 @@ test('Cell edit failures retain their reason and unsaved Text without changing h
   assert.equal(saveTextModuleResult(scope, profile, expected, edited).saved, true);
   assert.equal(scope.getLastCommitFailure(), null);
   assert.deepEqual(profileFields(root.getSnapshot()), profileFields(canvas));
+  scope.release();
+});
+
+// Ten pixels a letter, thirty a line, eight around it.
+const measureLetters = (article, { width: widest }) => {
+  const words = article.content.content.map(block => block.content?.[0]?.text || '');
+  const longest = Math.max(...words.map(line => line.length)) * 10 + 16;
+  const lines = words.reduce((sum, line) => sum + Math.max(1, Math.ceil((line.length * 10 + 16) / widest)), 0);
+  return { width: Math.min(widest, longest), height: lines * 30 + 16 };
+};
+function typeInto(scope, id, ...lines) {
+  const expected = scope.getSnapshot().texts.find(item => item.id === id);
+  const content = lines.map(text => ({ type: 'paragraph', content: [{ type: 'text', text }] }));
+  const article = { ...expected.article, content: { type: 'doc', content } };
+  assert.equal(saveTextModuleResult(scope, profile, expected, { ...expected, article }).saved, true);
+  return compositionModuleWindow(scope.getComposition(), id);
+}
+const freeTextStyle = { appearance: { background: null, compact: true, fontSize: 28, padding: { top: 8, right: 8, bottom: 8, left: 8 } } };
+
+test('a clicked free text grows with its words, also after a reload, and Undo takes both back', () => {
+  const { scope, root } = fixture({ measureText: measureLetters });
+  const id = addTextModule(scope, profile, { position: { left: 600, top: 500 } }, freeTextStyle);
+  const first = compositionModuleWindow(scope.getComposition(), id);
+  const short = typeInto(scope, id, 'Hallo wereld');
+  assert.deepEqual([short.left, short.top, short.height], [first.left, first.top, 46]);
+  assert.ok(short.width >= 136 && short.width < 150);
+  scope.release();
+  const reopened = createCompositionEditorScope(root, { measureText: measureLetters });
+  const long = typeInto(reopened, id, 'x'.repeat(100), 'y');
+  assert.deepEqual([long.width, long.height], [720, 106]);
+  reopened.undo();
+  // Typing in one go is one step.
+  assert.deepEqual(compositionModuleWindow(reopened.getComposition(), id), first);
+  assert.equal(JSON.stringify(reopened.getComposition().texts[0].article).includes('Hallo'), false);
+  reopened.release();
+});
+
+test('a free text box with a size of its own keeps it while typing; with only a width its height follows', () => {
+  const { scope } = fixture({ measureText: measureLetters });
+  const drawn = addTextModule(scope, profile, { position: { left: 100, top: 100 }, size: { width: 400, height: 300 } }, freeTextStyle);
+  assert.deepEqual(typeInto(scope, drawn, 'Hallo'), { left: 100, top: 100, width: 400, height: 300 });
+  const saved = addTextModule(scope, profile);
+  const before = compositionModuleWindow(scope.getComposition(), saved);
+  assert.deepEqual([before.width, before.height], [720, 680]);
+  assert.deepEqual(typeInto(scope, saved, 'Hallo'), before);
+  const resized = addTextModule(scope, profile, { position: { left: 600, top: 500 } }, freeTextStyle);
+  typeInto(scope, resized, 'Hallo');
+  const resize = change => {
+    const frame = { ...compositionModuleWindow(scope.getComposition(), resized), ...change };
+    scope.commitCompletedOperation(withCompositionModuleWindow(scope.getDraft(), resized, frame), { expectedGeneration: scope.getGeneration() });
+    return compositionModuleWindow(scope.getComposition(), resized);
+  };
+  const size = ({ width, height }) => [width, height];
+  assert.deepEqual(size(resize({ width: 300 })), [300, 46]);
+  assert.deepEqual(size(typeInto(scope, resized, 'x'.repeat(50))), [300, 76]);
+  assert.deepEqual(size(resize({ width: 200 })), [200, 106]);
+  assert.deepEqual(size(resize({ height: 60 })), [200, 60]);
+  assert.deepEqual(size(typeInto(scope, resized, 'x'.repeat(90))), [200, 60]);
+  scope.release();
+});
+
+test('a new shape lies on top of the works that are there, on the page and in a cell', () => {
+  const { scope } = fixture(), cell = rectangle(scope);
+  scope.turnShapeIntoCell(cell);
+  const image = addImageModule(scope, profile);
+  const free = rectangle(scope, 600);
+  assert.equal(layerIds(scope.getComposition().artworkLayers).at(-1), free);
+  scope.setEditingCell(cell);
+  const inside = rectangle(scope, 140), order = layerIds(scope.getComposition().artworkLayers);
+  assert.ok(order.indexOf(inside) > order.indexOf(cell));
+  assert.ok(order.indexOf(inside) > order.indexOf(image));
+  assert.ok(scope.getCells()[0].members.includes(inside));
   scope.release();
 });
 

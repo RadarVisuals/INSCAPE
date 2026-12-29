@@ -127,7 +127,7 @@ test('new modules and stacks can use an expanded canvas and respect a smaller he
   addKeeperDock(store, profile, { position: { left: 4000, top: 900 } });
   const layout = store.getDraft().canvas;
   assert.equal(layout.shapes[0].frame.left, 3000); assert.equal(layout.shapes[0].frame.top + layout.shapes[0].frame.height, 992);
-  assert.equal(layout.texts[0].frame.left, 3500); assert.equal(layout.texts[0].frame.top + layout.texts[0].frame.height, 992);
+  assert.ok(layout.texts[0].frame.left > 3400 && layout.texts[0].frame.left <= 3500); assert.ok(layout.texts[0].frame.top + layout.texts[0].frame.height <= 992);
   assert.equal(Object.hasOwn(layout, 'companions'), false, 'Keeper is a screen utility, outside authored canvas geometry');
   assert.equal(store.getDraft().companions.length, 1, 'the profile still owns its Keeper record');
   const id = editCanvasGroups(store, profile, { type: 'create', name: 'Group', memberIds: [shape] });
