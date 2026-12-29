@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { emptyBrand } from '../../profile/identity/domain/profileBrand.js';
 import { withBrand } from '../../profile/identity/domain/identityEdits.js';
 import { hasOwnBranding, shownPageColours } from '../../profile/identity/ownBranding.js';
@@ -6,9 +7,8 @@ import StudioLinkedProfiles from '../StudioLinkedProfiles.jsx';
 import '../studioScapes.css';
 import './profileCardPanel.css';
 
-// What belongs to the whole Profile page and not to a tile: its colours, which
-// Studio takes over, and the maker's other profiles.
-export default function PageOwnerSettings({ store, disabled, save }) {
+// The colours of the whole Profile page, which Studio takes over.
+export function PageColours({ store, disabled, save }) {
   const address = store.getProfileAddress();
   const brand = store.getComposition().identityPresentation.brand || emptyBrand();
   const setColours = colours => save(() => store.editIdentity(identity => withBrand(identity, { colours })));
@@ -21,13 +21,18 @@ export default function PageOwnerSettings({ store, disabled, save }) {
     setColours(colours);
     store.endHistoryGroup();
   };
-  return <div className="page-owner">
-    <fieldset disabled={disabled}><legend>Colours</legend>
-      <p>For your page and all of Studio. Visitors see them after you publish.</p>
-      <PageColourChoice colours={shownPageColours(address, brand)} free={hasOwnBranding(address)} onChange={choose} onSlide={slide} />
+  return <fieldset className="page-owner" disabled={disabled}><legend>Colours</legend>
+    <p>For your page and all of Studio. Visitors see them after you publish.</p>
+    <PageColourChoice colours={shownPageColours(address, brand)} free={hasOwnBranding(address)} onChange={choose} onSlide={slide} />
+  </fieldset>;
+}
+
+// The maker's other profiles: set once, so out of the way.
+export function AlsoYou({ store, disabled }) {
+  return <details className="page-owner page-owner-linked">
+    <summary>Also you<ChevronRight aria-hidden="true" /></summary>
+    <fieldset disabled={disabled} aria-label="Also you">
+      <StudioLinkedProfiles profileAddress={store.getProfileAddress()} />
     </fieldset>
-    <fieldset disabled={disabled}><legend>Also you</legend>
-      <StudioLinkedProfiles profileAddress={address} />
-    </fieldset>
-  </div>;
+  </details>;
 }

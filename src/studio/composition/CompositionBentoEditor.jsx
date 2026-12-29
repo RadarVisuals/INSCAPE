@@ -250,10 +250,11 @@ function sharedLines(composition) {
   });
 }
 const SHARED_LINE_REACH = 10; // Screen pixels the pointer can grab a line by.
-function CellFillAction({ id }) {
+// A control that a cell or the work in it keeps itself.
+function LiveControl({ id, name }) {
   const view = useSpaceView();
   useSyncExternalStore(view.subscribeTools, view.toolsSnapshot);
-  return view.toolSources.get(id)?.current.cellFill ?? null;
+  return view.toolSources.get(id)?.current[name] ?? null;
 }
 
 export default function CompositionBentoEditor(props) {
@@ -944,7 +945,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             <span className="editor-object-toolbar-label">{selectedFolder ? 'Folder' : 'Cell'}</span>
             {!blocked && !previewing && (selectedScape
               ? <ScapeTileColor key={selected.id} cell={selected} change={color => attempt(() => run('cellScapeColor', [selected.id, color]))} />
-              : <CellFillAction key={selected.id} id={selected.id} />)}
+              : <LiveControl key={selected.id} id={selected.id} name="cellFill" />)}
             {selectedFolder ? <>
               {selectedFolder.works.length > 0 && <FrameButton disabled={blocked || previewing}
                 title="Choose which part of the work this tile shows" onClick={() => frameScape(selected)} />}
@@ -962,6 +963,7 @@ function BentoEditor({ context, hostRef, clusterDrag, snap = true, disabled, nav
             {/* Strips: the cell's works side by side, opened on hover (see the Inspector's Shows menu). */}
             {selectedScape && <FrameButton disabled={blocked || previewing} title="Choose which part of the scape this tile shows"
               onClick={() => frameScape(selected)} />}
+            {onlyImage && !blocked && !previewing && <LiveControl key={onlyImage.id} id={onlyImage.id} name="fit" />}
             {onlyImage && <FrameButton disabled={blocked || previewing} title="Choose which part of the image this cell shows"
               onClick={() => context.frameImage(onlyImage.id)} />}
             {selectedScape && <button className="editor-object-toolbar-button" type="button" disabled={blocked || previewing}

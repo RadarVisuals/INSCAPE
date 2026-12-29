@@ -5,6 +5,7 @@ import { useEditorCells } from './EditorCellsContext.jsx';
 import { compositionModuleWindow } from './compositionEditorDocument.js';
 import { compositionMemberAnchor } from './editorCellGeometry.js';
 import { useSpaceView } from '../editor/SpaceViewContext.js';
+import { paintedArtworkMedia, placedArtwork } from '../image/ImageArtwork.jsx';
 import CellNumber from './CellNumber.jsx';
 
 export function CellPositionButton({ cellId, memberIds, disabled }) {
@@ -14,14 +15,25 @@ export function CellPositionButton({ cellId, memberIds, disabled }) {
   </EditorToolbarPopover>;
 }
 
-// Works as large as their cell have nowhere to move to.
+// A single picture is aligned inside its frame, so what is painted counts there.
+function shownFrame(composition, id, alone) {
+  const frame = compositionModuleWindow(composition, id);
+  const artwork = frame && alone && composition.imageModules.find(item => item.id === id)?.artwork;
+  return artwork ? placedArtwork(artwork, paintedArtworkMedia(artwork), frame).fitted : frame;
+}
+
+// Works as large as their cell have nowhere to move to. Returns why, or nothing.
 function fillsCell(composition, cellId, ids) {
   const room = compositionModuleWindow(composition, cellId);
-  const frames = ids.map(id => compositionModuleWindow(composition, id)).filter(Boolean);
-  if (!room || !frames.length) return false;
+  const frames = ids.map(id => shownFrame(composition, id, ids.length === 1)).filter(Boolean);
+  if (!room || !frames.length) return null;
   const left = Math.min(...frames.map(frame => frame.left)), top = Math.min(...frames.map(frame => frame.top));
   const right = Math.max(...frames.map(frame => frame.left + frame.width)), bottom = Math.max(...frames.map(frame => frame.top + frame.height));
-  return Math.abs(right - left - room.width) < 1 && Math.abs(bottom - top - room.height) < 1;
+  if (right - left < room.width - 1 || bottom - top < room.height - 1) return null;
+  if (ids.length > 1) return 'These works fill the cell. Select one to fit or align it.';
+  if (ids[0].startsWith('text:')) return 'This text box fills the cell. Make it smaller to align it.';
+  return composition.imageModules.find(item => item.id === ids[0])?.artwork?.crop
+    ? 'This work fills the cell. Choose Fit to show all of it and align it.' : 'This work is as large as the cell.';
 }
 
 export default function EditorCellPositionControls({ cellId, memberIds, disabled, showPadding = true }) {
@@ -48,11 +60,11 @@ export default function EditorCellPositionControls({ cellId, memberIds, disabled
       <div className="space-inspector-position-grid" role="group" aria-label="Position in cell">
         {['top', 'center', 'bottom'].flatMap(alignY => ['left', 'center', 'right'].map(alignX =>
           <button key={`${alignY}-${alignX}`} type="button" aria-label={`Position ${alignY === 'center' ? 'middle' : alignY} ${alignX}`}
-            title={`Align ${alignY === 'center' ? 'middle' : alignY} ${alignX}; click again for free placement`} disabled={blocked || fills}
+            title={`Align ${alignY === 'center' ? 'middle' : alignY} ${alignX}; click again for free placement`} disabled={blocked || Boolean(fills)}
             aria-pressed={Boolean(anchor && !shared && anchor.alignX === alignX && anchor.alignY === alignY)}
             onClick={() => align(!shared && anchor?.alignX === alignX && anchor?.alignY === alignY ? null : { alignX, alignY })}><span /></button>))}
       </div>
-      <div className="space-inspector-muted">{!fills ? 'Alignment' : ids.length > 1 ? 'These works fill the cell. Make them smaller to align them.' : 'This fills the cell. Make it smaller to align it.'}</div>
+      <div className="space-inspector-muted">{fills || 'Alignment'}</div>
     </div>
     {showPadding && <div className="space-inspector-row"><span>Padding</span><div className="space-inspector-fields">
       <CellNumber label="Cell horizontal padding" prefix="H" value={anchor?.paddingX || 0} disabled={blocked || !anchor || shared}

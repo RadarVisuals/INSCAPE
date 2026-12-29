@@ -102,18 +102,26 @@ test('targeted category reads retain owner filtering and expose missing referenc
   assert.equal(batch.complete, true);
 });
 
-test('missing or errored metadata remains recoverable, while valid global metadata can supply a cover', async () => {
-  const missing = holding(1); missing.token = null;
+test('only what cannot be shown because its metadata failed counts as not loaded', async () => {
+  const bare = { images: [], assets: [] };
+  const failed = holding(1, { ...bare, error: 'Metadata fetch failed' });
+  const pictureless = holding(2, bare), missing = holding(3);
+  missing.token = null;
+  for (const row of [failed, pictureless, missing]) row.baseAsset.images = [];
   const repository = createLuksoEnvioProfileRepository({ fetchImpl: async () => response([
-    missing, holding(2, { images: [], assets: [], name: null, description: null }),
-    holding(3, { error: 'Metadata fetch failed' }),
+    failed, pictureless, missing, holding(4, { ...bare, name: null, description: null }),
+    holding(5, { error: 'Data does not validate' }),
   ]) });
   const [batch] = await collect(repository);
-  assert.equal(batch.assets.length, 3);
-  assert.equal(batch.assets[1].imageUrl, 'https://art.test/collection.webp');
-  assert.equal(batch.assets[1].fieldProvenance.images.scope, 'contract');
+  assert.deepEqual(batch.assets.map(asset => asset.id), [assetId(4), assetId(5)]);
+  assert.equal(batch.assets[0].imageUrl, 'https://art.test/collection.webp');
+  assert.equal(batch.assets[0].fieldProvenance.images.scope, 'contract');
   assert.deepEqual(batch.unresolvedAssetIds, [assetId(1), assetId(3)]);
   assert.equal(batch.failures, 2);
+
+  // Works asked for by name are checked again at the source, whatever the doubt.
+  const [named] = await collect(repository, { requestedAssetIds: [1, 2, 3, 4, 5].map(assetId) });
+  assert.deepEqual(named.unresolvedAssetIds, [1, 2, 3, 5].map(assetId));
 });
 
 test('empty inventory succeeds, but invalid GraphQL responses and foreign identities fail into caller fallback', async () => {

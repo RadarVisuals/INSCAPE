@@ -119,6 +119,7 @@ test('corrupt canonical records block authoring and require exact explicit recov
   assert.equal(corrupt.status, STUDIO_RECORD_STATUS.CORRUPT);
   assert.match(corrupt.fingerprint, /^0x[0-9a-f]{64}$/u);
   assert.throws(() => store.getDraft(), { code: 'STUDIO_DRAFT_CORRUPT' });
+  assert.equal(store.readSavedDrafts(), '{not-json', 'the maker can still download what is there');
   assert.equal(store.commitCompletedOperation(createEmptyStudioDraft(PROFILE_A, {
     generateId: () => 'candidate',
   }), {

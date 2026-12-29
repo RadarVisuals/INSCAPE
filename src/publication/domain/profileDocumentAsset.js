@@ -23,6 +23,23 @@ function cleanText(value, maximum, { nullable = false } = {}) {
 // The LUKSO indexer writes a missing type as the word "undefined".
 const attributeType = value => value === 'undefined' ? null : cleanText(value, 40, { nullable: true });
 
+const PARENT_CREATORS = { source: 'LUKSO INDEXER / LSP4 CREATORS', scope: 'contract' };
+
+// A work that names no creators of its own takes those of its collection.
+function publishedCreators(asset) {
+  const provenance = asset.fieldProvenance?.creators;
+  const own = CREATOR_SCOPES.has(provenance?.scope) && CREATOR_SOURCES.has(provenance?.source)
+    && Array.isArray(asset.creators) && asset.creators.length;
+  const canonicalCreatorProvenance = own ? provenance : PARENT_CREATORS;
+  const creators = own ? asset.creators : asset.collectionCreators;
+  return (Array.isArray(creators) ? creators : []).map(creator => ({
+    address: normalizeProfileAddress(creator?.address || creator?.profile_id),
+    name: cleanText(creator?.name || creator?.profile?.name, 80, { nullable: true }),
+    source: canonicalCreatorProvenance.source,
+    scope: canonicalCreatorProvenance.scope,
+  })).filter(({ address }) => address).slice(0, 32);
+}
+
 export function buildProfileDocumentAsset(asset, expectedStableAssetId) {
   if (!record(asset) || asset.id !== expectedStableAssetId) {
     throw new TypeError(`Missing or mismatched production asset: ${expectedStableAssetId}`);
@@ -40,15 +57,7 @@ export function buildProfileDocumentAsset(asset, expectedStableAssetId) {
     : null;
   const mediaType = declaredType === null ? 'image'
     : ['image', 'animation'].includes(declaredType) ? declaredType : 'unknown';
-  const creatorProvenance = asset.fieldProvenance?.creators;
-  const canonicalCreatorProvenance = CREATOR_SCOPES.has(creatorProvenance?.scope)
-    && CREATOR_SOURCES.has(creatorProvenance?.source) ? creatorProvenance : null;
-  const creators = (canonicalCreatorProvenance && Array.isArray(asset.creators) ? asset.creators : []).map((creator) => ({
-    address: normalizeProfileAddress(creator?.address || creator?.profile_id),
-    name: cleanText(creator?.name || creator?.profile?.name, 80, { nullable: true }),
-    source: canonicalCreatorProvenance.source,
-    scope: canonicalCreatorProvenance.scope,
-  })).filter(({ address }) => address).slice(0, 32);
+  const creators = publishedCreators(asset);
   const attributes = (Array.isArray(asset.attributes) ? asset.attributes : []).map((attribute) => ({
     key: cleanText(attribute?.key, 80),
     value: cleanText(String(attribute?.value ?? ''), 400),
