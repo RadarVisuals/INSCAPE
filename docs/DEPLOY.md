@@ -35,6 +35,11 @@ Set them in Netlify → Site configuration → Environment variables.
 | `INSCAPE_UPLOAD_MONTHLY_LIMIT` | 1000 | Uploads per month for the whole site |
 | `INSCAPE_UPLOAD_MONTHLY_BYTES` | 128 MiB | Total upload size per month |
 
+During the alpha, set `INSCAPE_UPLOAD_PROFILES`: the whole site shares one
+monthly allowance. Put in the full `0x…` address of every invited profile, your own included, and
+deploy again after each change. Studio tells anyone who is not on the list
+before they start. A mistyped address stops all uploads until it is corrected.
+
 If a secret is missing or invalid, the upload returns a 503 and the rest of
 the app keeps working.
 

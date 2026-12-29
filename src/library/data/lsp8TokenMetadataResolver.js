@@ -5,6 +5,7 @@ import { IPFS_GATEWAY_URL, LUKSO_RPC_FALLBACK_URLS, LUKSO_RPC_URL, normalizeProf
 import { resolveContentUrl } from './resolveContentUrl.js';
 import { decodeVerifiedOnchainJsonDataUri } from './onchainDataUri.js';
 import { fetchMetadataJson } from './fetchMetadataJson.js';
+import { readWorkCredits } from './workCredits.js';
 import { decodeMetadataPointer as decodePointer, decodeStoredNumber as decodeNumber,
   decodeTokenIdForMetadata as decodeTokenId } from './lspMetadataDecoding.js';
 
@@ -132,6 +133,7 @@ export function createLsp8CollectionMetadataResolver({
     return new Map(outcomes.filter((outcome) => outcome && !outcome.error).map((outcome) => [outcome.tokenId, outcome]));
   }
   return { source: 'DIRECT LUKSO RPC', resolve,
+    resolveCredits: work => readWorkCredits(publicClient, work),
     async resolveAttachments(contract, tokenId, { signal } = {}) {
       if (!normalizeProfileAddress(contract) || !/^0x[0-9a-f]{64}$/iu.test(tokenId || ''))
         throw new Error('Token attachments require a contract and complete bytes32 token ID.');
