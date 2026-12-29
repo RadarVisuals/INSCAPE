@@ -7,6 +7,7 @@ import { inscapeAvatarUrl } from './profilePicture.js';
 import { useTransparentInset } from './brandImageTrim.js';
 import FounderMark from './founder/FounderMark.jsx';
 import { inscapeDesignation } from './identity/ownBranding.js';
+import { linkLabel, plainName } from './identity/domain/plainName.js';
 
 // The profile model a page already built, so a bento card shows exactly the
 // card the Profile page shows.
@@ -35,7 +36,8 @@ export function BrandImage({ media, alt = '', className, field }) {
 
 function Aliases({ aliases, links }) {
   return aliases.map((alias, index) => <span key={index}>
-    {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{alias.name}</a> : alias.name}
+    {index > 0 && ', '}{alias.url && links ? <a href={alias.url} target="_blank" rel="noreferrer">{linkLabel(alias.name, alias.url)}</a>
+      : plainName(alias.name)}
   </span>);
 }
 
@@ -99,20 +101,20 @@ export function ProfileCardBack({ back, links }) {
     {names > 0 && <div><h3>Also known as</h3><ul>
       {back.personas.map(persona => <PersonaRow key={persona.address} {...persona} links={links} />)}
       {back.aliases.map((alias, index) => <AliasRow key={index} alias={alias} personas={back.personas}>
-        {item(alias.url, alias.name)}</AliasRow>)}
+        {item(alias.url, linkLabel(alias.name, alias.url))}</AliasRow>)}
     </ul></div>}
     {back.contacts.length > 0 && <div><h3>Links</h3><ul>{back.contacts.map(link =>
-      <li key={link.id}>{item(link.url, <><LinkMark url={link.url} />{link.label}</>)}</li>)}</ul></div>}
+      <li key={link.id}>{item(link.url, <><LinkMark url={link.url} />{linkLabel(link.label, link.url)}</>)}</li>)}</ul></div>}
     {back.elsewhere.length > 0 && <div><h3>Elsewhere</h3><ul>{back.elsewhere.map((spot, index) =>
       <li key={index}>{item(spot.url, <>{spot.image
         ? <BrandImage media={spot.image} className="visitor-card-back-image" />
-        : <ArrowUpRight aria-hidden="true" />}{spot.name}</>)}</li>)}</ul></div>}
+        : <ArrowUpRight aria-hidden="true" />}{linkLabel(spot.name, spot.url)}</>)}</li>)}</ul></div>}
   </section>;
 }
 
 // The name the maker gave their card in Inscape, else their Universal Profile's.
 export function profileCardName(model) {
-  return model?.brand?.displayName || model?.officialProfile?.name || '';
+  return plainName(model?.brand?.displayName || model?.officialProfile?.name);
 }
 
 // One text of the card, or nothing without it. In the editor `edit` brings the
@@ -161,7 +163,7 @@ export default function ProfileCardContent({ model, identity, Heading = 'h1', he
           <div key={field.id}><dt>{field.label}</dt><dd>{field.type === 'list' ? field.value.join(' · ') : field.value}</dd></div>)}
         </dl>}
         {!flip && contacts.length > 0 && <nav className="visitor-contacts" aria-label="Profile links">{contacts.map(link =>
-          <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{link.label}</a>)}
+          <a key={link.id} href={link.url} target="_blank" rel="noreferrer"><Link2 size={13} aria-hidden="true" />{linkLabel(link.label, link.url)}</a>)}
         </nav>}
         {/* Who else the maker is: a footnote under the rest. */}
         {!flip && brand?.aliases.length > 0 && <p className="visitor-aliases">
@@ -181,7 +183,7 @@ export function ElsewhereContent({ model, links = true }) {
     <h2>Elsewhere</h2>
     {items.length ? <ul>{items.map((item, index) => {
       const body = <>{item.image ? <BrandImage media={item.image} className="visitor-elsewhere-image" />
-        : <span className="visitor-elsewhere-image" aria-hidden="true"><Link2 /></span>}<span>{item.name}</span></>;
+        : <span className="visitor-elsewhere-image" aria-hidden="true"><Link2 /></span>}<span>{linkLabel(item.name, item.url)}</span></>;
       return <li key={index}>{links ? <a href={item.url} target="_blank" rel="noreferrer">{body}</a> : <span>{body}</span>}</li>;
     })}</ul> : <p>Add your other places in Studio, Profile page.</p>}
   </section>;

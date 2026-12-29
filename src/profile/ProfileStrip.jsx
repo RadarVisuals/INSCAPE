@@ -4,6 +4,7 @@ import {
   Settings, UserRound,
 } from 'lucide-react';
 import { getOfficialProfileUrl, shortProfileAddress } from './identity/domain/profileIdentity.js';
+import { linkLabel, plainName, universalProfileName } from './identity/domain/plainName.js';
 import { useProfileIdentity } from './identity/state/useProfileIdentity.js';
 import AccountAvatar from '../ui/AccountAvatar.jsx';
 import useUpAppBrowser from '../wallet/useUpAppBrowser.js';
@@ -43,12 +44,14 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
   const own = account?.address?.toLowerCase() === address.toLowerCase();
   const canTip = Boolean(account?.address && !own);
   const matching = model?.address?.toLowerCase() === address.toLowerCase() ? model : null;
-  const identity = useProfileIdentity(!matching && (open || !account?.name) ? address : null);
+  const identity = useProfileIdentity(open || !matching && !account?.name ? address : null);
   const official = matching?.officialProfile || identity;
   const shortAddress = shortProfileAddress(address);
   // The same name as on the card of the page.
   const cardName = accountStrip ? '' : profileCardName(matching);
-  const name = cardName || (accountStrip && account.name) || official?.name || matching?.profile?.displayName || shortAddress;
+  const name = cardName || plainName(accountStrip && account.name || official?.name || matching?.profile?.displayName) || shortAddress;
+  // A card can carry any name, so the name read from LUKSO always stands here.
+  const upName = !accountStrip && !['IDLE', 'LOADING', undefined].includes(identity?.status) ? universalProfileName(address, identity.name) : null;
   const links = matching ? matching.links?.filter(link => link.kind === 'AUTHORED') : identity?.links;
   const profileUrl = getOfficialProfileUrl(address);
   // Also without a card on the page, the maker's other profiles are in reach.
@@ -120,7 +123,10 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
       {view === 'details' ? <>
         {accountStrip && <strong>{name}</strong>}
         {!appShowsAccount && <div className="strip-identity-row">
-          <div><small>UP address</small><code title={address}>{shortAddress}</code></div>
+          <div>
+            {upName && <><small>Universal Profile</small><span className="strip-up-name">{upName}</span></>}
+            <small>UP address</small><code title={address}>{shortAddress}</code>
+          </div>
           <button type="button" onClick={copy} data-view="address" aria-label="Copy address" title="Copy address">{message === 'Address copied.' ? <Check size={15} /> : <Copy size={15} />}</button>
           <button type="button" data-view="qr" onClick={() => change('qr')} aria-label="QR code" title="QR code"><QrCode size={16} /></button>
         </div>}
@@ -149,7 +155,7 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
             onVisit={next => { close(); linked.visit(next); }} />)}
         </nav>}
         {links?.length > 0 && <details className="strip-links"><summary>Links</summary><nav aria-label="Official profile links">{links.map(link =>
-          <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={12} /></a>)}</nav></details>}
+          <a key={link.id} href={link.url} target="_blank" rel="noreferrer">{linkLabel(link.label, link.url)}<ArrowUpRight size={12} /></a>)}</nav></details>}
       </> : <>
         <header><button ref={back} type="button" onClick={returnToDetails}><ArrowLeft size={14} /> Back</button><strong>{viewTitle(view, name)}</strong></header>
         {view === 'studio' && <div className="strip-studio">
@@ -158,7 +164,7 @@ export default function ProfileStrip({ address, account, model, accountStrip, ph
         </div>}
         {view === 'qr' ? <div className="strip-qr">{qr ? <img src={qr} alt={'QR code for ' + name + '’s UP address'} /> : <span>Loading QR…</span>}<code title={address}>{shortAddress}</code></div>
           : view === 'address' ? <input ref={addressField} readOnly aria-label="Full UP address" value={address} />
-          : canTip && <form onSubmit={tip}><code>{address}</code><label>Amount in LYX<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          : canTip && <form onSubmit={tip}>{upName && <span className="strip-up-name">{upName}</span>}<code>{address}</code><label>Amount in LYX<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label>
             <button disabled={sending}>{sending ? 'Waiting for wallet…' : 'Review in wallet'}</button>
           </form>}
       </>}

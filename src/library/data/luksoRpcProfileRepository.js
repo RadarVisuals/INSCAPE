@@ -9,7 +9,8 @@ import { normalizeProfileAsset } from '../domain/normalizeProfileAsset.js';
 import { resolveContentUrl } from './resolveContentUrl.js';
 import { decodeVerifiedOnchainJsonDataUri } from './onchainDataUri.js';
 import { parseCanonicalAssetId } from '../../publication/domain/assetReference.js';
-import { decodeMetadataPointer, decodeStoredNumber, decodeTokenIdForMetadata } from './lspMetadataDecoding.js';
+import { decodeMetadataPointer, decodeStoredAddress, decodeStoredNumber, decodeTokenIdForMetadata, elementKey } from './lspMetadataDecoding.js';
+import { CREATORS_KEY } from './workCredits.js';
 
 const LSP5_RECEIVED_ASSETS_SCHEMA = [{
   name: 'LSP5ReceivedAssets[]',
@@ -18,7 +19,6 @@ const LSP5_RECEIVED_ASSETS_SCHEMA = [{
 }];
 const LSP4_METADATA_KEY = '0x9afb95cacc9f95858ec44aa8c3b685511002e30ae54415823f406128b85b238e';
 const LSP4_TOKEN_TYPE_KEY = '0xe0261fa95db2eb3b5439bd033cda66d56b96f92f243a8228fd87550ed7bdfdb3';
-const LSP4_CREATORS_ARRAY_KEY = '0x114bd03b3a46d48759680d81ebb2b414fda7d030a7105a851867accf1c2352e7';
 const LSP8_METADATA_BASE_URI_KEY = '0x1a7628600c3bac7101f53697f48df381ddc36b9015e7d7c9c5633d1252aa2843';
 const LSP8_TOKEN_ID_FORMAT_KEY = '0xf675e9361af1c1664c1868cfa3eb97672d6b1a513aa5b81dec34c9ee330e818d';
 const LSP7_INTERFACE_ID = '0xc52d6008';
@@ -152,22 +152,13 @@ function decodeTokenType(value) {
   } catch { return null; }
 }
 
-function arrayElementKey(arrayKey, index) {
-  return `${arrayKey.slice(0, 34)}${index.toString(16).padStart(32, '0')}`;
-}
-
-function decodeStoredAddress(value) {
-  if (typeof value !== 'string' || !/^0x[0-9a-f]+$/iu.test(value)) return null;
-  return normalizeProfileAddress(`0x${value.slice(-40)}`);
-}
-
 async function readContractFacts(address, client) {
   const contractAddress = getAddress(address);
   const [tokenTypeValue, creatorCountValue, tokenIdFormatValue] = await Promise.all([
     client.readContract({ address: contractAddress, abi: ERC725Y_ABI,
       functionName: 'getData', args: [LSP4_TOKEN_TYPE_KEY] }).catch(() => null),
     client.readContract({ address: contractAddress, abi: ERC725Y_ABI,
-      functionName: 'getData', args: [LSP4_CREATORS_ARRAY_KEY] }).catch(() => null),
+      functionName: 'getData', args: [CREATORS_KEY] }).catch(() => null),
     client.readContract({ address: contractAddress, abi: ERC725Y_ABI,
       functionName: 'getData', args: [LSP8_TOKEN_ID_FORMAT_KEY] }).catch(() => null)
   ]);
@@ -177,7 +168,7 @@ async function readContractFacts(address, client) {
   }
   const creatorValues = creatorCount ? await Promise.all(Array.from({ length: creatorCount }, (_entry, index) =>
     client.readContract({ address: contractAddress, abi: ERC725Y_ABI, functionName: 'getData',
-      args: [arrayElementKey(LSP4_CREATORS_ARRAY_KEY, index)] }).catch(() => null))) : [];
+      args: [elementKey(CREATORS_KEY, index)] }).catch(() => null))) : [];
   return {
     tokenType: decodeTokenType(tokenTypeValue),
     tokenIdFormat: decodeStoredNumber(tokenIdFormatValue),

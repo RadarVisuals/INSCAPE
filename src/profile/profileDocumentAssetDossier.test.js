@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createProfileDocumentAssetResolver } from '../publication/domain/profileDocumentAsset.js';
-import { createProfileDocumentAssetDossier } from './profileDocumentAssetDossier.js';
+import { createProfileDocumentAssetDossier, creatorFacts } from './profileDocumentAssetDossier.js';
 
 test('shared visitor Metadata retains every published creator and its source scope without rewriting the asset', () => {
   const contractAddress = '0x3333333333333333333333333333333333333333';
@@ -19,8 +19,10 @@ test('shared visitor Metadata retains every published creator and its source sco
   assert.equal(metadata.collection, 'Lunar Desert');
   assert.equal(metadata.description, 'A layered landscape');
   assert.equal(metadata.assetDetailHref, `https://explorer.lukso.network/address/${contractAddress}`);
-  assert.deepEqual(metadata.technical.filter(entry => entry.provenance).map(entry => entry.provenance),
+  assert.deepEqual(creatorFacts(asset.creators, true).map(entry => entry.provenance),
     ['LSP4Creators[] / contract', 'LSP4Creators[] / tokenId']);
+  assert.deepEqual(creatorFacts(asset.creators, false).map(entry => entry.provenance),
+    ['AS SAVED WITH THIS PAGE', 'AS SAVED WITH THIS PAGE'], 'a page never speaks for the blockchain');
   assert.equal(metadata.technical.find(entry => entry.label === 'SOURCE DIMENSIONS').value, '1600 × 900 PX');
   assert.equal(JSON.stringify(asset), bytes);
   const unavailable = { ...asset, media: { ...asset.media, url: null, width: null, height: null } };

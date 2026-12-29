@@ -3,6 +3,7 @@ import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js
 import { PROFILE_DOCUMENT_LIMITS } from './constants.js';
 
 export const PUBLICATION_UPLOAD_PATH = '/api/profile-publications';
+export const PUBLICATION_ACCESS_PATH = `${PUBLICATION_UPLOAD_PATH}/access`;
 export const UPLOAD_AUTH_LIFETIME_MS = 5 * 60_000;
 const PERMIT_KEYS = ['version', 'profile', 'hash', 'bytes', 'origin', 'issuedAt', 'expiresAt', 'nonce'];
 

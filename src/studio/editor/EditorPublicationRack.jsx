@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import StudioWindow from '../StudioWindow.jsx';
+import PublishingInvitation from '../../publication/PublishingInvitation.jsx';
 import { createCanonicalPublication, PROFILE_DOCUMENT_PUBLICATION_STATUS } from '../../publication/domain/profileDocumentPublication.js';
 import { blockCid } from '../../publication/domain/blockCid.js';
 import useBackButton from '../../ui/useBackButton.js';
@@ -457,6 +458,7 @@ export function PublicationDelivery({ initialSnapshot = null, removalTitle, getW
       if (event.target === event.currentTarget && event.propertyName === 'opacity') onMotionComplete?.();
     }}>
     <div className="studio-window-body">
+    <PublishingInvitation profileAddress={profileAddress} />
     {children(busy || operationPhase === 'PUBLISHED')}
     {draftState.error && (emptyNote ? <p role="status">{emptyNote}</p> : <p role="alert">{draftState.error}</p>)}
     {!busy && recovery.blocked && <PublicationRecovery recovery={recovery} publication={publication}
