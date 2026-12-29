@@ -3,6 +3,7 @@ import { PROFILE_DETAILS } from '../domain/onlineBasis.js';
 import { compositionSaveError } from '../../studio/editor/compositionActions.js';
 import { takePublishedScapes } from '../../studio/saving/domain/takePublishedScapes.js';
 import { reconcileCompositionCells } from '../../studio/composition/compositionEditorDocument.js';
+import { reconcileRemovedSpaceMembers } from '../../studio/saving/domain/canvasGroups.js';
 import { missingScapes, publicationOf } from './ownerDraftReconciliation.js';
 import { compareScapes, onlineDraft, onlineProfileDetails, rememberTaken, scapesHere } from './scapesOnline.js';
 
@@ -19,8 +20,9 @@ export function takeOnlineVersions(store, ids, resolution) {
   const replaced = entries.map(entry => {
     const own = store.readComposition(entry.id);
     const { id, name, introduction, thumbnailCrop } = entry;
-    return { id, name, introduction, thumbnailCrop, draft: withoutLeftovers(onlineDraft(document, entry, own.draft), own.draft),
-      ...(edited.includes(id) && { copyName: copyName(own.name) }) };
+    const draft = onlineDraft(document, entry, withoutLeftovers(own.draft, entry.content));
+    const keepsOwn = edited.includes(id) || losesPrivateWork(own.draft, draft);
+    return { id, name, introduction, thumbnailCrop, draft, ...(keepsOwn && { copyName: copyName(own.name) }) };
   });
   const missing = new Map(entries.flatMap(entry => missingScapes(store, entry.id, resolution, true)).map(item => [item.id, item]));
   const shared = ids.includes(PROFILE_DETAILS) ? onlineProfileDetails(document, store.getSnapshot()) : null;
@@ -34,18 +36,34 @@ export function takeOnlineVersions(store, ids, resolution) {
 const PLACED = ['texts', 'imageModules', 'shapes'];
 
 // Reading the online version keeps everything it does not hold as private work.
-// What was public here belonged to the version that goes, so it goes along.
-function withoutLeftovers(taken, own) {
+// What was public here belonged to the version that goes, so it goes first: a
+// cell that shows a folder online cannot also hold the work that was in it here.
+function withoutLeftovers(own, online) {
   const placed = PLACED.flatMap(key => own[key] || []);
   const hiddenCells = new Set(placed.filter(item => item.visibility === 'PRIVATE').map(item => item.id));
   const hiddenWork = new Set((own.cells || []).filter(cell => hiddenCells.has(cell.id)).flatMap(cell => cell.members));
-  const publicHere = new Set(placed.filter(item => item.visibility === 'PUBLIC' && !hiddenWork.has(item.id)).map(item => item.id));
-  const next = { ...taken, canvas: { ...taken.canvas } };
+  const stays = new Set(PLACED.flatMap(key => online[key] || []).map(item => item.id));
+  const gone = new Set(placed.filter(item => item.visibility === 'PUBLIC' && !hiddenWork.has(item.id) && !stays.has(item.id)).map(item => item.id));
+  const next = { ...own, ...withoutOldNotes(own, online), canvas: { ...own.canvas } };
+  if (!gone.size) return next;
   for (const key of PLACED) {
-    if (!taken[key]) continue;
-    const gone = new Set(taken[key].filter(item => item.visibility === 'PRIVATE' && publicHere.has(item.id)).map(item => item.id));
-    next[key] = taken[key].filter(item => !gone.has(item.id));
+    if (!own[key]) continue;
+    next[key] = own[key].filter(item => !gone.has(item.id));
     if (next.canvas[key]) next.canvas[key] = next.canvas[key].filter(item => !gone.has(item.id));
   }
-  return reconcileCompositionCells(taken, next);
+  return reconcileCompositionCells(own, reconcileRemovedSpaceMembers(own, next));
+}
+
+function withoutOldNotes({ cameraPoints }, online) {
+  if (!cameraPoints) return {};
+  const stays = new Set((online.cameraPoints?.points || []).map(point => point.id));
+  const points = cameraPoints.points.filter(point => point.visibility === 'PRIVATE' || stays.has(point.id));
+  const startId = points.some(point => point.id === cameraPoints.startId) ? cameraPoints.startId : null;
+  return { cameraPoints: { ...cameraPoints, points, startId } };
+}
+
+// Private work goes with its cell when that cell is gone online.
+function losesPrivateWork(own, taken) {
+  const kept = new Set(PLACED.flatMap(key => taken[key] || []).map(item => item.id));
+  return PLACED.flatMap(key => own[key] || []).some(item => item.visibility === 'PRIVATE' && !kept.has(item.id));
 }

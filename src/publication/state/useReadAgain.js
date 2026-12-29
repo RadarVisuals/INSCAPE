@@ -10,7 +10,8 @@ export function useReadAgain(resolution, profileAddress) {
   // Only as the window opens: a failure after that is told, not repeated.
   const atOpening = useRef(resolution);
   useEffect(() => {
-    const { status, busy } = atOpening.current || {};
-    if (!busy && FAILED.includes(status)) publishedProfileResolutionStore.resolve(profileAddress).catch(() => {});
+    const { status, busy, errorCode } = atOpening.current || {};
+    const unverified = status === PUBLISHED_PROFILE_STATUS.INVALID && errorCode !== 'INVALID_DOCUMENT';
+    if (!busy && (unverified || FAILED.includes(status))) publishedProfileResolutionStore.resolve(profileAddress).catch(() => {});
   }, [profileAddress]);
 }

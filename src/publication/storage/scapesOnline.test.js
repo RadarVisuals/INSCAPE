@@ -5,6 +5,7 @@ import { createStudioDraft } from '../../studio/saving/domain/studioComposition.
 import { createArticle } from '../../studio/text/domain/article.js';
 import { createTextPresentation } from '../domain/canvasLayout.js';
 import { appendComposition, createCompositionCollection } from '../../studio/saving/domain/compositionCollection.js';
+import { setCompositionCellScape } from '../../studio/composition/scapeTiles.js';
 import { createStudioDraftStore } from '../../studio/saving/studioDraftStore.js';
 import { buildCompositionPublication, compositionPublicationCandidates } from '../domain/compositionPublication.js';
 import { parseProfileDocumentJson } from '../domain/profileDocumentValidation.js';
@@ -220,4 +221,92 @@ test('work that is no longer online does not stay behind in the version that is 
   a.take([ONE], second);
   assert.deepEqual(a.store.readComposition(ONE).draft.texts.map(text => text.id), ['text:new']);
   assert.deepEqual(a.compare(second).held, {});
+});
+
+const PROFILE_SCAPE = compositionId => ({ profileAddress: PROFILE, compositionId });
+const changeCells = (computer, change) => computer.store.updateSpaceContent(ONE, change, 'Cells');
+
+test('scape tiles made in another order than they stand are no difference with what is online', () => {
+  const a = computer(twoScapes());
+  const three = a.store.createComposition('Scape 3');
+  const [first, second] = a.store.readComposition(ONE).draft.cells.map(cell => cell.id);
+  changeCells(a, draft => setCompositionCellScape(draft, second, PROFILE_SCAPE(TWO)));
+  changeCells(a, draft => setCompositionCellScape(draft, first, PROFILE_SCAPE(three)));
+  assert.equal(a.store.readComposition(ONE).draft.links.length, 2);
+  // After a first publication this device remembers nothing yet.
+  const online = a.publish([ONE, TWO, three]);
+  a.say(ONE, 'changed after publishing');
+  const before = a.compare(online);
+  assert.deepEqual(before.held, { [ONE]: 'unsure' }, 'changed work is still told apart');
+  a.say(ONE, 'first words one');
+  assert.deepEqual(a.compare(online).held, {});
+});
+
+test('a tile that shows a scape online takes the place of the work that was in it here', async () => {
+  const { a, b, first } = await sharedStart();
+  const cell = b.store.readComposition(ONE).draft.cells[0].id;
+  const inCell = draft => ({ ...draft, cells: draft.cells.map(item => item.id === cell ? { ...item, members: ['text:one'] } : item) });
+  changeCells(a, inCell);
+  const withWork = a.publish([ONE], first);
+  b.compare(withWork);
+  b.take([ONE], withWork);
+  assert.deepEqual(b.store.readComposition(ONE).draft.cells[0].members, ['text:one']);
+  a.store.updateSpaceContent(ONE, draft => setCompositionCellScape({ ...draft, texts: [],
+    canvas: { ...draft.canvas, texts: [] }, artworkLayers: draft.artworkLayers.filter(id => id !== 'text:one'),
+    cells: draft.cells.map(item => ({ ...item, members: [] })) }, cell, PROFILE_SCAPE(TWO)), 'Scape tile');
+  const withScape = a.publish([ONE], withWork);
+  b.compare(withScape);
+  b.take([ONE], withScape);
+  const taken = b.store.readComposition(ONE).draft;
+  assert.ok(taken.cells.find(item => item.id === cell).content);
+  assert.deepEqual(taken.texts, []);
+});
+
+test('an open place in the grid stays open when the online version is taken', async () => {
+  const { a, b, first } = await sharedStart();
+  const [{ id: hidden }] = a.store.readComposition(ONE).draft.cells;
+  changeCells(a, draft => ({ ...draft, shapes: draft.shapes.map(shape => shape.id === hidden ? { ...shape, visibility: 'PRIVATE' } : shape) }));
+  const second = a.publish([ONE], first);
+  b.compare(second);
+  b.take([ONE], second);
+  const frames = store => store.readComposition(ONE).draft.canvas.shapes.filter(shape => shape.id !== hidden);
+  assert.deepEqual(frames(b.store), frames(a.store));
+  assert.deepEqual(b.compare(second).held, {});
+});
+
+test('a note that was removed elsewhere goes, and a private one stays', async () => {
+  const point = (id, visibility) => ({ id: `camera-point:${id}`, name: id, view: { left: 0, top: 0, width: 500, height: 400 }, visibility });
+  const { a, b, first } = await sharedStart();
+  a.store.updateSpaceCameraPoints(ONE, { points: [point('old', 'PUBLIC')], startId: 'camera-point:old' });
+  const second = a.publish([ONE], first);
+  b.compare(second);
+  b.take([ONE], second);
+  const { points } = b.store.readComposition(ONE).draft.cameraPoints;
+  b.store.updateSpaceCameraPoints(ONE, { points: [...points, point('mine', 'PRIVATE')], startId: 'camera-point:old' });
+  a.store.updateSpaceCameraPoints(ONE, { points: [point('new', 'PUBLIC')], startId: null });
+  const third = a.publish([ONE], second);
+  b.compare(third);
+  b.take([ONE], third);
+  assert.deepEqual(b.store.readComposition(ONE).draft.cameraPoints.points.map(item => item.name).sort(), ['mine', 'new']);
+});
+
+test('private work in a cell that is gone online stays in a copy', async () => {
+  const { a, b, first } = await sharedStart();
+  const cell = b.store.readComposition(ONE).draft.cells[0].id;
+  changeCells(b, draft => ({ ...draft,
+    texts: [...draft.texts, { id: 'text:secret', visibility: 'PRIVATE', article: createArticle('my secret') }],
+    canvas: { ...draft.canvas, texts: [...draft.canvas.texts, createTextPresentation('text:secret')] },
+    artworkLayers: [...draft.artworkLayers, 'text:secret'],
+    cells: draft.cells.map(item => item.id === cell ? { ...item, members: ['text:secret'] } : item) }));
+  const second = b.publish([ONE], first);
+  a.compare(second);
+  b.compare(second);
+  a.take([ONE], second);
+  changeCells(a, draft => ({ ...draft, shapes: draft.shapes.filter(shape => shape.id !== cell),
+    canvas: { ...draft.canvas, shapes: draft.canvas.shapes.filter(shape => shape.id !== cell) },
+    artworkLayers: draft.artworkLayers.filter(id => id !== cell), cells: draft.cells.filter(item => item.id !== cell) }));
+  const third = a.publish([ONE], second);
+  assert.deepEqual(b.compare(third).edited, [], 'nothing changed here since the last publication');
+  b.take([ONE], third);
+  assert.ok(b.store.listCompositions().some(({ id }) => b.words(id).includes('my secret')));
 });
