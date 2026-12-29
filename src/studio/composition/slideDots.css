@@ -1,0 +1,19 @@
+/* The button is as large as a finger needs; what shows of it is small. */
+.composition-slide-dots.composition-slide-dots {
+  position: absolute; top: 0; right: 0; display: grid; place-items: start end;
+  min-width: 44px; min-height: 44px; margin: 0; padding: 10px;
+  border: 0; background: none; box-shadow: none; color: #fff; cursor: pointer;
+}
+.composition-slide-dots > span {
+  display: flex; align-items: center; gap: 5px; padding: 6px 7px; border-radius: 999px;
+  background: rgb(0 0 0 / .45); font: 500 11px/1 var(--font-interface); font-variant-numeric: tabular-nums;
+}
+.composition-slide-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .45; }
+.composition-slide-dots i[data-active] { opacity: 1; }
+.composition-cell-group[data-vertical-swipe] > .composition-slide-dots > span { flex-direction: column; padding: 7px 6px; }
+.composition-slide-dots:hover > span { background: rgb(0 0 0 / .7); }
+/* A card that turns over leaves its corner, and an awake work has its own button there. */
+.composition-cell-group:has([data-turning], .composition-image[data-live]) > .composition-slide-dots { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .composition-slide-dots i { transition: opacity 160ms ease; }
+}

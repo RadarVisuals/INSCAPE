@@ -40,15 +40,17 @@ function StillWork(props) {
   const { informationMoved, choose, cameraPointId } = navigation;
   const [phone, setPhone] = useState(false);
   const editor = useNoteEditor({ framing, host, area: model.area, navigation, phone }), closeNote = editor?.openId ? editor.close : null;
+  const tour = useCameraTour({ host, navigation, destinations, tour: entry.draft.cameraPoints?.tour });
+  const { stop: stopTour } = tour;
   // One step back from a camera point, or from a note, is the whole work; for
   // its maker, who is writing there, it only closes the note.
   const closer = !framing && Boolean(cameraPointId || hereId), latestClose = useRef(null); latestClose.current = closeNote;
   const writing = Boolean(closeNote);
   useLayoutEffect(() => {
     if (!closer && !writing) return undefined;
-    setDetail({ toWhole: closer, leave: closer ? () => choose(null) : () => latestClose.current?.() });
+    setDetail({ toWhole: closer, leave: closer ? () => { stopTour(); choose(null); } : () => latestClose.current?.() });
     return () => setDetail(null);
-  }, [setDetail, closer, writing, choose]);
+  }, [setDetail, closer, writing, choose, stopTour]);
   useLayoutEffect(informationMoved, [informationMoved, panel === 'open']);
   const look = event => {
     const box = host.current.getBoundingClientRect();
@@ -60,7 +62,6 @@ function StillWork(props) {
   const doubleClick = event => {
     if (!touched.current && !event.target.closest('a, button, summary') && overWork(host.current, event)) look(event);
   };
-  const tour = useCameraTour({ host, navigation, destinations, tour: entry.draft.cameraPoints?.tour });
   const percentage = `${Math.round((navigation.camera?.scale || 0) * (entry.pixelScale || 1) * 100)}%`;
   const zoom = <div className="work-zoom">
     <button type="button" className="work-button" aria-label="Zoom out" title="Zoom out" onClick={() => navigation.zoom(.8)}><Minus aria-hidden="true" /></button>

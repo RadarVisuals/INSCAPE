@@ -76,6 +76,10 @@ Inscape, never the Universal Profile. Typing is never blocked: what does not fit
 because visitors do not see it at that size.
 Studio always lays the card out at the size the page gives it in the maker's own
 window, so the editor and the page show the same card.
+A tile that holds more works says so with small dots in its corner, on every
+screen: a swipe or a press on the dots shows the next one. An opened work is called by the
+caption its maker gave it, else by its own name. With the keyboard, Tab walks
+along the works and Enter opens one.
 
 **Gallery** — where the artist's published work is shown. The work is
 always the main character: everything else appears only when asked for.
