@@ -1,12 +1,13 @@
-import { createPublicClient, http } from 'viem';
+import { http } from 'viem';
 import { lukso } from 'viem/chains';
+import { createChainReader } from '../../library/chainReader.js';
 import { LUKSO_RPC_URL } from '../../library/config.js';
 import { canonicalPublicationHash } from '../domain/profileDocumentPublication.js';
 import { createLuksoPublishedProfileRepository, PUBLISHED_PROFILE_STATUS } from './luksoPublishedProfileRepository.js';
 
 // Read-only client; recovery never obtains a wallet/provider or creates a write call.
 export function createPublicationRecovery({
-  publicClient = createPublicClient({ chain: lukso, transport: http(LUKSO_RPC_URL, { timeout: 12_000, retryCount: 0 }) }),
+  publicClient = createChainReader({ chain: lukso, transport: http(LUKSO_RPC_URL, { timeout: 12_000, retryCount: 0 }) }),
   resolvePublished = createLuksoPublishedProfileRepository().resolve,
 } = {}) {
   return async function recover(record) {

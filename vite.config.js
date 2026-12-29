@@ -7,6 +7,7 @@ import { productionResponseSecurityHeaders } from './scripts/productionSecurityP
 import { excludeUnsupportedWalletConnectorsPlugin } from './scripts/unsupportedWalletConnectors.js';
 import { narrowLuksoWalletImportsPlugin } from './scripts/luksoWalletImports.js';
 import { providerArtworkCompressionPlugin } from './scripts/providerArtworkCompression.js';
+import { erc725ChainClientPlugin } from './scripts/erc725ChainClient.js';
 import { artworkDocumentHostPlugin } from './scripts/artworkDocumentHost.js';
 import { keeperChatgptPlugin } from './scripts/keeperChatgpt/service.js';
 
@@ -44,7 +45,7 @@ export default defineConfig(({ mode }) => {
       __INSCAPE_VERSION__: JSON.stringify(resolveVersionLabel({ ...process.env, ...productionEnvironment })) },
     plugins: [keeperChatgptPlugin(), artworkDocumentHostPlugin(), diagnosticsEnvironmentPlugin(),
       react(),
-      narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), excludeUnsupportedWalletConnectorsPlugin(),
+      narrowLuksoWalletImportsPlugin(), providerArtworkCompressionPlugin(), erc725ChainClientPlugin(), excludeUnsupportedWalletConnectorsPlugin(),
       ownerRuntimeIsolationPlugin(), productionBuildHygienePlugin()],
     build: { manifest: true, minify: 'terser', terserOptions: { maxWorkers: 4, compress: { passes: 2 } }, rollupOptions: {
       input: { app: 'index.html' },

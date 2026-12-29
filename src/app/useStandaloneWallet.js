@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useWalletStore } from '../wallet/useWalletStore.js';
+import { loadHostProvider, useWalletStore } from '../wallet/useWalletStore.js';
 import { createStandaloneWalletLoader, hasPersistedStandaloneConnection } from '../wallet/standaloneWalletLoader.js';
 import { returnToSignInButton } from '../wallet/signInModalFocus.js';
 import { reportControlledError } from './diagnostics.js';
@@ -21,8 +21,13 @@ export default function useStandaloneWallet({ beginDisconnect, onLanding = false
 
   useEffect(() => {
     if (window.parent !== window) {
-      initWallet();
-      return () => scheduleWalletRelease();
+      let left = false;
+      loadHostProvider().then(() => { if (!left) initWallet(); }, (error) => {
+        if (left) return;
+        useWalletStore.getState().disposeWallet();
+        reportControlledError('host-wallet-setup', error);
+      });
+      return () => { left = true; scheduleWalletRelease(); };
     }
     const loader = createStandaloneWalletLoader({
       initializeWallet: initWallet,

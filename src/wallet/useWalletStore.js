@@ -1,7 +1,6 @@
 // src/wallet/useWalletStore.js
 import { create } from 'zustand';
-import { createClientUPProvider } from "@lukso/up-provider";
-import { createPublicClient, custom, http, numberToHex, getAddress } from "viem";
+import { custom, http, numberToHex, getAddress } from "viem";
 import { lukso } from "viem/chains";
 import { ERC725 } from '@erc725/erc725.js';
 import lsp3ProfileSchema from '@erc725/erc725.js/schemas/LSP3ProfileMetadata.json' with { type: 'json' };
@@ -9,6 +8,7 @@ import { readLsp3Profile } from '../profile/identity/data/readLsp3Profile.js';
 import lsp6Schema from '@erc725/erc725.js/schemas/LSP6KeyManager.json' with { type: 'json' };
 import { selectProfileAvatar } from '../profile/identity/domain/profileIdentity.js';
 import { createWalletProviderLifecycle } from './walletProviderLifecycle.js';
+import { createChainReader } from '../library/chainReader.js';
 import { createInscapeWalletClient } from './createInscapeWalletClient.js';
 import { developmentLog, installDevelopmentGlobal, reportControlledError } from '../app/diagnostics.js';
 
@@ -18,6 +18,13 @@ const LUKSO_MAINNET_RPC = "https://rpc.mainnet.lukso.network";
 const IPFS_GATEWAY = "https://api.universalprofile.cloud/ipfs/";
 const readProfileMetadata = erc725 => readLsp3Profile(erc725, { ipfsGateway: IPFS_GATEWAY });
 let profileMetadataReader = readProfileMetadata;
+
+// Only a page inside a LUKSO host, such as the Grid, talks to that host's wallet.
+// Any other visitor does not download the provider for it.
+let createHostProvider = null;
+export async function loadHostProvider() {
+  createHostProvider ||= (await import('@lukso/up-provider')).createClientUPProvider;
+}
 
 let metadataRequestGeneration = 0;
 let permissionRequestGeneration = 0;
@@ -46,7 +53,7 @@ const LUKSO_MAINNET_CHAIN_ID = normalizeWalletChainId(lukso.id);
 
 function lifecycleManager(set, get) {
   if (!providerLifecycleManager) providerLifecycleManager = createWalletProviderLifecycle({
-    get, set, createProvider: createClientUPProvider,
+    get, set, createProvider: () => createHostProvider(),
     normalizeChainId: normalizeWalletChainId, supportedChainId: LUKSO_MAINNET_CHAIN_ID
   });
   return providerLifecycleManager;
@@ -214,7 +221,7 @@ export const useWalletStore = create((set, get) => ({
     const rpcUrl = LUKSO_MAINNET_RPC;
 
     try {
-      const publicClient = createPublicClient({
+      const publicClient = createChainReader({
         chain: currentChain,
         transport: http(rpcUrl, { timeout: 30000 })
       });

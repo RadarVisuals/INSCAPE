@@ -1,9 +1,10 @@
-import { createPublicClient, getAddress, http } from 'viem';
+import { getAddress, http } from 'viem';
 import { lukso } from 'viem/chains';
+import { createChainReader } from '../library/chainReader.js';
 import { ERC165_ABI, LSP0_ERC165_INTERFACE_ID } from '../library/config.js';
 
 const LUKSO_MAINNET_RPC = 'https://rpc.mainnet.lukso.network';
-const publicClient = createPublicClient({
+const publicClient = createChainReader({
   chain: lukso,
   transport: http(LUKSO_MAINNET_RPC, { timeout: 30000 })
 });
