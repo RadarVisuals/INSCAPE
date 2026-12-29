@@ -7,7 +7,7 @@ import { MAX_KEEPER_DOCKS, KEEPER_ID } from '../../keeper/keeper.js';
 
 const number = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const maximumWindowSize = 16384;
-export const TEXT_WINDOW_LIMITS = Object.freeze({ minimumWidth: 180, minimumHeight: 24, maximumWidth: maximumWindowSize, maximumHeight: maximumWindowSize });
+export const TEXT_WINDOW_LIMITS = Object.freeze({ minimumWidth: 24, minimumHeight: 24, maximumWidth: maximumWindowSize, maximumHeight: maximumWindowSize });
 export { MIN_COMPOSITION_CELL_SIZE, CELL_TEXT_WINDOW_LIMITS, SHAPE_WINDOW_LIMITS };
 const position = value => exact(value, ['left', 'top']) && number(value.left, -16384, 16384) && number(value.top, -16384, 16384);
 const validFrame = (value, minimumWidth, minimumHeight) => exact(value, ['left', 'top', 'width', 'height'])

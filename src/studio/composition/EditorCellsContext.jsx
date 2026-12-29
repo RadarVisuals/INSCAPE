@@ -39,11 +39,6 @@ export function editorCellStructureActions(store, id, view) {
     })),
   }];
 }
-export function isEditorCellSurface(target, context) {
-  const cell = context?.cells.find(item => item.id === context.editingCellId);
-  const id = target?.closest?.('[data-space-view-id]')?.dataset.spaceViewId;
-  return Boolean(cell && (cell.id === id || cell.members.includes(id)));
-}
 // The cell a point on the page belongs to, also through the work it shows.
 export function cellAt(hit, context) {
   const surface = hit?.closest?.('[data-editor-cell-surface], [data-editor-cell], [data-cell-owner], [data-space-view-id]');

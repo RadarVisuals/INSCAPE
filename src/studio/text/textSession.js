@@ -1,4 +1,5 @@
 import { canvasArea, canvasAreaBounds } from '../saving/domain/canvasArea.js';
+import { clickedTextFrame, drawnTextFrame } from './freeTextBox.js';
 import { createArticle, MAX_TEXT_MODULES, withoutStrayMarks } from './domain/article.js';
 import { createDefaultCanvasLayout, createTextPresentation, TEXT_WINDOW_LIMITS, CELL_TEXT_WINDOW_LIMITS, MIN_COMPOSITION_CELL_SIZE } from '../../publication/domain/canvasLayout.js';
 import { clampSpacePosition } from '../editor/spaceGeometry.js';
@@ -30,7 +31,12 @@ export function addTextModule(store, profile, placed = null, { visibility = 'PRI
         || width > limits.maximumWidth || height > limits.maximumHeight)
         throw new Error(`Text needs at least ${minimumWidth} × ${minimumHeight} px. Enlarge the cell before adding Text.`);
       presentation.frame = { ...placed.frame };
-    } else presentation.frame = { ...presentation.frame, ...clampSpacePosition(placed.position, presentation.frame, canvasAreaBounds(canvasArea(draft.canvas))) };
+    } else {
+      const bounds = canvasAreaBounds(canvasArea(draft.canvas));
+      presentation.frame = placed.size
+        ? drawnTextFrame(item.article, placed.position, placed.size, bounds)
+        : clickedTextFrame(item.article, placed.position, bounds);
+    }
   }
   const canvas = placed?.canvas || draft.canvas || createDefaultCanvasLayout();
   next.canvas = { ...canvas, texts: [...(canvas.texts || []), presentation] };
