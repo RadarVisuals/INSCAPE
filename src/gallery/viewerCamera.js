@@ -5,14 +5,30 @@ const roomAround = ({ width, height }) => { const smallest = Math.min(width, hei
 
 // Where a work hangs when it opens: whole, with room around it, like on a
 // wall; a phone has no room to spare. `fill` covers the frame instead, for a
-// scape on an upright phone: a wide one is a panorama, read from its left edge.
-// A square or upright one opens on its middle, where its subject is.
-export function homeCamera(area, size, fill = false) {
+// scape on an upright phone: a wide one is a panorama, read from its left edge,
+// or from its first work when nothing shows there. A square or upright one
+// opens on its middle, where its subject is. `items` is what lies on the scape.
+export function homeCamera(area, size, fill = false, items = []) {
   const room = fill ? 0 : roomAround(size);
   const across = (size.width - 2 * room) / area.width, upright = (size.height - 2 * room) / area.height;
   const scale = fill ? Math.max(size.width / area.width, size.height / area.height) : Math.min(across, upright);
   const home = cameraPointCamera(area, { ...size, left: 0, top: 0 }, scale, 0, scale);
-  return fill && area.width > area.height ? { ...home, offset: { ...home.offset, x: -area.left * scale } } : home;
+  if (!fill || area.width <= area.height) return home;
+  return { ...home, offset: { ...home.offset, x: -panoramaStart(area, size.width / scale, items) * scale } };
+}
+
+// Where the screen begins, `width` being how much of the scape it shows.
+function panoramaStart(area, width, items) {
+  const right = area.left + area.width, bottom = area.top + area.height;
+  const frames = items.map(item => item.frame).filter(frame => frame.left < right && frame.left + frame.width > area.left
+    && frame.top < bottom && frame.top + frame.height > area.top);
+  // An edge that just comes into the screen is not yet something to see.
+  const shows = frame => Math.min(frame.left + frame.width, area.left + width) - Math.max(frame.left, area.left)
+    >= Math.min(frame.width / 2, width / 4);
+  if (!frames.length || frames.some(shows)) return area.left;
+  const first = frames.reduce((best, frame) => frame.left < best.left ? frame : best);
+  const start = first.left - Math.max(0, width - first.width) / 2;
+  return Math.max(area.left, Math.min(right - width, start));
 }
 
 // How far a visitor can zoom in, and how close a camera point can come: twelve

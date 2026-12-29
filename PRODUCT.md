@@ -107,7 +107,7 @@ another one appears once you are nearer. The maker clicks the work in Studio and
 the balloon itself; visitors come as close as the maker was.
 
 On a phone the work fills the frame: a wide scene becomes a panorama to
-look through, turned sideways the whole work shows. One tap shows the work
+look through, from its left edge or, when that is empty, from its first work; turned sideways the whole work shows. One tap shows the work
 alone on the whole screen, two taps look closer. The information comes up from
 the bottom, with the work above it.
 A living SVG that listens to the arrow keys gets a joystick, bottom left.
