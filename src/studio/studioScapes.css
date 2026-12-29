@@ -367,8 +367,47 @@
 .studio-brand-row[data-image] { grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1.4fr) 28px; }
 .studio-brand-more summary { cursor: pointer; color: var(--studio-muted); font-size: 14px; }
 .studio-brand-more[open] { display: grid; gap: 16px; }
+
+/* Before there is a Profile page: what it will be, in three small pages. */
+.studio-profile-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 190px));
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.studio-profile-steps li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  counter-increment: step;
+}
+.studio-profile-steps strong { color: var(--studio-ink); font-weight: 500; }
+.studio-profile-steps strong::before { content: counter(step) '. '; color: var(--studio-muted); }
+.studio-profile-step-page {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+  background: var(--studio-well);
+}
+.studio-profile-step-page rect { fill: var(--studio-line); }
+.studio-profile-step-page [data-mark='lit'] { fill: var(--inscape-accent); }
+.studio-profile-step-page [data-mark='before'] {
+  fill: none;
+  stroke: var(--inscape-accent);
+  stroke-dasharray: 3 2.5;
+}
 @media (max-width: 760px) {
   .studio-profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .studio-profile-steps { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .studio-profile-steps li { grid-template-columns: 104px minmax(0, 1fr); column-gap: 16px; }
+  .studio-profile-step-page { grid-row: span 2; margin: 0; }
 }
 
 /* A status line under the rooms, with its action as a quiet link. */
