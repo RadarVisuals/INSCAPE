@@ -99,10 +99,13 @@ export const previewLoaded = source => loadedPreviews.has(source);
 
 // Sources that failed are skipped by every tile, also after a reload, so
 // scrolling back, reopening Library or restarting the Studio never waits on
-// them again. Dead NFT images (an unpinned IPFS file, a closed marketplace)
-// rarely return: they get a new chance after a month; Retry clears them at once.
+// them again. A dropped connection looks the same as a dead NFT image (an
+// unpinned IPFS file, a closed marketplace). So a first failure counts for a
+// minute, and each next one 60 times as long, up to a month. Retry and Show
+// clear them at once.
 const FAILED_PREVIEWS_KEY = 'inscape:library-failed-previews-v2';
-const FAILED_PREVIEW_DAYS = 30;
+const FIRST_PAUSE_MS = 60_000;
+const LONGEST_PAUSE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_FAILED_PREVIEWS = 2000;
 
 function previewStorage() {
@@ -110,10 +113,11 @@ function previewStorage() {
 }
 
 function readFailedPreviews() {
-  const oldest = Date.now() - FAILED_PREVIEW_DAYS * 24 * 60 * 60 * 1000;
+  const oldest = Date.now() - LONGEST_PAUSE_MS;
   try {
     const saved = JSON.parse(previewStorage()?.getItem(FAILED_PREVIEWS_KEY) || '[]');
-    return new Map(saved.filter(([url, time]) => typeof url === 'string' && !onchain(url) && time > oldest));
+    return new Map(saved.filter(([url, time]) => typeof url === 'string' && !onchain(url) && time > oldest)
+      .map(([url, time, times]) => [url, { time, times: times || 1 }]));
   } catch {
     return new Map();
   }
@@ -121,20 +125,25 @@ function readFailedPreviews() {
 
 function saveFailedPreviews() {
   try {
-    previewStorage()?.setItem(FAILED_PREVIEWS_KEY, JSON.stringify([...failedPreviews]));
+    previewStorage()?.setItem(FAILED_PREVIEWS_KEY, JSON.stringify(
+      [...failedPreviews].map(([url, { time, times }]) => [url, time, times])));
   } catch { /* Memory still works for this page. */ }
 }
 
 const failedPreviews = readFailedPreviews();
+function skipsPreview(source) {
+  const failure = failedPreviews.get(source);
+  return Boolean(failure) && Date.now() < failure.time + Math.min(LONGEST_PAUSE_MS, FIRST_PAUSE_MS * 60 ** (failure.times - 1));
+}
 export function rememberFailedPreview(source) {
-  if (!source || onchain(source)) return;
-  failedPreviews.set(source, Date.now());
+  if (!source || onchain(source) || skipsPreview(source)) return;
+  failedPreviews.set(source, { time: Date.now(), times: (failedPreviews.get(source)?.times || 0) + 1 });
   if (failedPreviews.size > MAX_FAILED_PREVIEWS) failedPreviews.delete(failedPreviews.keys().next().value);
   saveFailedPreviews();
 }
 export function firstLivePreview(candidates, from = 0) {
   let index = from;
-  while (index < candidates.length && !onchain(candidates[index]) && failedPreviews.has(candidates[index])) index += 1;
+  while (index < candidates.length && !onchain(candidates[index]) && skipsPreview(candidates[index])) index += 1;
   return index;
 }
 export function forgetFailedPreviews() {

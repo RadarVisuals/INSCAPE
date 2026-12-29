@@ -65,8 +65,9 @@ export function compareWithOnline(basis, items, publication) {
 }
 
 // After sending, the new publication holds the chosen work of this device and
-// leaves the rest as it was, so all but the held ones stay up to date.
-export function basisWithSent(basis, items, held, chosenIds, publication) {
-  const sent = items.filter(({ id }) => chosenIds.includes(id) || !held[id]);
+// leaves the rest as it was. Changed work that was not chosen is not online, so
+// it stays known as work of this device alone.
+export function basisWithSent(basis, items, chosenIds, publication) {
+  const sent = items.filter(({ id }) => chosenIds.includes(id));
   return { ...basis, sent: { publication, items: Object.fromEntries(sent.map(({ id, local }) => [id, local])) } };
 }

@@ -69,6 +69,6 @@ export function rememberTaken(profileAddress, scapes, document, ids) {
 }
 
 // Written before the wallet opens: the tab can close before LUKSO confirms.
-export function rememberSent(profileAddress, { items, basis, held }, chosenIds, snapshot) {
-  rememberComparison(profileAddress, { basis: basisWithSent(basis, items, held, chosenIds, publicationId(snapshot)) });
+export function rememberSent(profileAddress, { items, basis }, chosenIds, snapshot) {
+  rememberComparison(profileAddress, { basis: basisWithSent(basis, items, chosenIds, publicationId(snapshot)) });
 }

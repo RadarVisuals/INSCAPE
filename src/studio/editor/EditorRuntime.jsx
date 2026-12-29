@@ -313,7 +313,6 @@ export function SpaceSession({
     store: sharedStore,
     profileAddress,
     targetId: activeModuleId,
-    canvas,
     onError: setNotice,
   });
   const { addCommands, runCommand } = spaceCommands({

@@ -22,7 +22,7 @@ const edit = (store, change) => {
 };
 const words = { content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }] } };
 const nothing = { content: { type: 'doc', content: [{ type: 'paragraph' }] } };
-const leave = ({ store, created }) => removeEmptyText(store, PROFILE, created, store.getDraft().canvas);
+const leave = ({ store, created }) => removeEmptyText(store, PROFILE, created);
 
 test('a new text left empty goes, and takes no undo step with it', () => {
   const scape = withNewText();
@@ -55,4 +55,14 @@ test('words, a colour of its own and words that Redo can bring back all stay', (
   undone.store.undo();
   assert.equal(leave(undone), false);
   for (const { store } of [written, coloured, undone]) assert.equal(texts(store).length, 1);
+});
+
+test('taking an empty text away leaves the place of a text added after it alone', () => {
+  const scape = withNewText();
+  const frame = { left: 900, top: 500, width: 320, height: 200 };
+  const added = addTextModule(scape.store, PROFILE, { frame });
+  const place = () => scape.store.getDraft().canvas.texts.find(text => text.id === added);
+  const before = place();
+  assert.equal(leave(scape), true);
+  assert.deepEqual(place(), before);
 });

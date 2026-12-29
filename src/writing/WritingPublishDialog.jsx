@@ -3,6 +3,7 @@ import useHeldDialog from '../ui/useHeldDialog.js';
 import { PublicationDelivery } from '../studio/editor/EditorPublicationRack.jsx';
 import { assertPublicationBaselineCurrent, buildWritingPublication, resolvePublicationBaseline } from '../publication/domain/compositionPublication.js';
 import { publishedProfileResolutionStore } from '../publication/state/publishedProfileResolutionStore.js';
+import { useReadAgain } from '../publication/state/useReadAgain.js';
 import { articleFile, articleListing } from './domain/articleFile.js';
 import { basisWithSent, publicationId } from '../publication/domain/onlineBasis.js';
 import { saveOnlineBasis } from '../publication/storage/onlineBasisStorage.js';
@@ -26,6 +27,7 @@ export default function WritingPublishDialog({ entry, state, comparison, takeOff
     try { return { document: resolvePublicationBaseline(resolution, profileAddress) }; }
     catch (error) { return { document: null, error: error.message }; }
   }, [resolution, profileAddress]);
+  useReadAgain(resolution, profileAddress);
   const previous = baseline.document;
   const buildSnapshot = useCallback((exportedAt = previous?.exportedAt || new Date(0)) => {
     if (baseline.error) throw new Error(baseline.error);
@@ -50,7 +52,7 @@ export default function WritingPublishDialog({ entry, state, comparison, takeOff
   // Before the wallet opens: the tab can close before LUKSO confirms.
   const rememberSending = useCallback(snapshot => {
     if (comparison.basis) saveOnlineBasis('writing', profileAddress,
-      basisWithSent(comparison.basis, comparison.items, comparison.held, [entry.id], publicationId(snapshot)));
+      basisWithSent(comparison.basis, comparison.items, [entry.id], publicationId(snapshot)));
   }, [comparison, profileAddress, entry.id]);
   const title = entry.article.title || 'Untitled article';
   return <dialog ref={dialog} className="public-utility-panel studio__token-scope" data-workflow-material="tactile"
