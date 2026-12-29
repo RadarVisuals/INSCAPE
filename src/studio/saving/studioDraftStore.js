@@ -519,10 +519,10 @@ export function createStudioDraftStore({
       return /** @type {RecordState} */ (recordState).status !== STUDIO_RECORD_STATUS.UNAVAILABLE;
     },
 
-    /** @param {{expectedFingerprint?: string, profileAddress?: string}} [options] */
     // The saved drafts as they are, for a file: also when this version cannot read them.
     readSavedDrafts: () => storage?.getItem(studioDraftKey(activeProfileAddress)) ?? null,
 
+    /** @param {{expectedFingerprint?: string, profileAddress?: string}} [options] */
     resetCorruptDraft({ expectedFingerprint, profileAddress: confirmedProfileAddress } = {}) {
       if (!writeAccess() || /** @type {RecordState} */ (recordState).status !== STUDIO_RECORD_STATUS.CORRUPT
         || confirmedProfileAddress !== activeProfileAddress
