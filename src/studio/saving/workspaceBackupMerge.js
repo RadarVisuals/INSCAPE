@@ -1,4 +1,4 @@
-import { createCompositionCollection, isCompositionCollection, assertValidCompositionCollection } from './domain/compositionCollection.js';
+import { currentCollection } from './readCompositionRecord.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { assertValidWriting, MAX_ARTICLES } from '../../writing/domain/writingCollection.js';
 
@@ -14,7 +14,6 @@ function classify(stats, label, local, incoming) {
 }
 const union = (a = [], b = []) => [...new Set([...a, ...b])];
 export const assetIds = library => union(library?.curatedAssetIds, library?.folders.flatMap(folder => folder.assetIds));
-const collection = draft => isCompositionCollection(draft) ? assertValidCompositionCollection(draft) : createCompositionCollection(draft);
 
 export function visitCanvasReferences(compositions, visit) {
   const surfaces = compositions.compositions.map(({ content }) => content);
@@ -25,9 +24,9 @@ export function visitCanvasReferences(compositions, visit) {
 }
 
 function mergeWorks(local, incoming, stats, ids, copyLabel, importKey) {
-  if (!incoming) return local ? collection(local) : null;
-  const source = collection(incoming);
-  const target = local && collection(local);
+  if (!incoming) return local ? currentCollection(local) : null;
+  const source = currentCollection(incoming);
+  const target = local && currentCollection(local);
   if (!target) {
     stats.new.push(...source.compositions.map(item => item.name));
     return source;

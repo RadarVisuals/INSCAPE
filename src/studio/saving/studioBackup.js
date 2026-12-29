@@ -3,6 +3,7 @@ import { publishedCompositionCollection } from '../../publication/storage/ownerD
 import { currentStudioDraft } from './domain/studioComposition.js';
 import { LUKSO_CHAIN_ID, normalizeProfileAddress } from '../../library/config.js';
 import { textRecoveries, textWindowRecovery } from '../text/textEditRecovery.js';
+import { currentCollection, withoutRetiredFields } from './readCompositionRecord.js';
 import { canvasLayoutKey } from './canvasLayoutKey.js';
 import { normalizeWorkspace } from '../../library/storage/libraryWorkspaceStorage.js';
 import { imageResourceIdentity } from '../../library/data/resolveContentUrl.js';
@@ -37,7 +38,7 @@ export function parseLegacyStudioBackup(source, profile) {
     || value.version !== (isCompositionCollection(value.draft) ? 2 : 1)
     || typeof value.createdAt !== 'string' || !Number.isFinite(Date.parse(value.createdAt)))
     throw new Error('This is not a supported INSCAPE Studio backup.');
-  const candidate = value.draft;
+  const candidate = withoutRetiredFields(value.draft);
   const draft = isCompositionCollection(candidate) ? assertValidCompositionCollection(candidate) : currentStudioDraft(candidate);
   if (draft.profileAddress !== normalizeProfileAddress(profile)) throw new Error('This backup belongs to a different Universal Profile.');
   return { ...value, draft: structuredClone(draft) };
@@ -159,8 +160,7 @@ export function parseStudioBackup(source, profile) {
     || !Number.isSafeInteger(value.workspaceRevision) || value.workspaceRevision < 0
     || typeof value.exportedAt !== 'string' || !Number.isFinite(Date.parse(value.exportedAt))) throw Error('Invalid workspace backup envelope.');
   if (!exactRecord(value.workspace, recordKinds)) throw Error('Incomplete workspace backup.');
-  if (value.workspace.compositions) value.workspace.compositions = isCompositionCollection(value.workspace.compositions)
-    ? assertValidCompositionCollection(value.workspace.compositions) : createCompositionCollection(value.workspace.compositions);
+  if (value.workspace.compositions) value.workspace.compositions = currentCollection(value.workspace.compositions);
   validatePortable(value.workspace, value.profileAddress);
   return value;
 }
@@ -169,8 +169,7 @@ function serializeWorkspaceRows(profileAddress, rows, workspaceRevision, exporte
   const workspace = decoded(rows);
   workspace.textRecovery = textWindowRecovery(workspace.textRecovery, profileAddress);
   validateWorkspaceRows(encoded(workspace), profileAddress);
-  if (workspace.compositions) workspace.compositions = isCompositionCollection(workspace.compositions)
-    ? assertValidCompositionCollection(workspace.compositions) : createCompositionCollection(workspace.compositions);
+  if (workspace.compositions) workspace.compositions = currentCollection(workspace.compositions);
   if (workspace.library) {
     workspace.library = normalizeWorkspace(workspace.library, profileAddress);
     const library = workspace.library;
