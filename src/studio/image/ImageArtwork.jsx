@@ -1,6 +1,7 @@
 import { artworkPreview } from '../../library/data/libraryImagePreview.js';
-import { cloneElement, memo, useEffect, useState } from 'react';
+import { cloneElement, memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNearView } from '../../artwork/useNearView.js';
 import { projectStudioTransform, projectStudioImageRenderRectangle } from '../saving/studioTransform.js';
 import { projectCroppedMediaRectangle } from '../../artwork/focus/focusCrop.js';
 import { fitNativeMediaRectangle, alignContainedMediaRectangle, mediaWithDecodedShape } from '../../artwork/mediaRectangle.js';
@@ -63,24 +64,28 @@ const mediaShare = (fitted, { left, top, width, height }) =>
 // One SVG viewport owns projection and clipping, in canvas coordinates.
 export default memo(function ImageArtwork(props) {
   const address = assetPictureUrl(props.artwork.asset);
-  const { src, failed, live, retry } = useLivePicture(address);
+  // A picture on the blockchain is large and slow to draw: one far down the
+  // page is only read once the visitor comes near it.
+  const place = useRef(null);
+  const near = useNearView(place, isLivePictureUrl(address) && !livePictures.snapshot(address).src);
+  const { src, failed, live, retry } = useLivePicture(near ? address : null);
   const [attempt, setAttempt] = useState(0);
   // Retry only this artwork's media. Remounting its attempt also cancels type
   // detection and disposable WebP preparation, without replacing the artwork plane.
-  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} address={address} src={src} unread={failed}
+  return <ImageArtworkAttempt key={`${src}:${attempt}`} {...props} place={place} near={near} address={address} src={src} unread={failed}
     onRetry={() => {
       if (live) retry();
       setAttempt(current => current === attempt ? current + 1 : current);
     }} />;
 });
 
-function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
+function ImageArtworkAttempt({ artwork, place: placeRef, near, address, src, unread, rectangle, visible = rectangle, alignment, crop = artwork.crop, recoveryHost, recoveryMode, onRetry, onRecoverFocus, htmlSvgViewport = false, inspecting = false }) {
   const preview = artworkPreview(src);
   const { svg, pending } = useArtworkMediaType(src);
   // The keyed attempt owns one source for its entire lifetime.
   const [loadState, setLoadState] = useState(() => ({ status: decodedSources.has(src) ? 'ready' : 'loading', show: false }));
   useEffect(() => {
-    if (pending || svg || decodedSources.has(src)) return undefined;
+    if (!near || pending || svg || decodedSources.has(src)) return undefined;
     if (!src) {
       // A picture on the blockchain that is still being read, or cannot be.
       setLoadState({ status: unread ? 'failed' : 'loading', show: unread });
@@ -106,7 +111,7 @@ function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible
       finish('ready');
     }).catch(() => finish('failed'));
     return () => { active = false; clearTimeout(loading); clearTimeout(timeout); dropPicture(image); };
-  }, [src, pending, svg, unread]);
+  }, [src, near, pending, svg, unread]);
   const status = loadState.status;
   const native = mediaWithDecodedShape(artwork.asset.media, pictureShape(address));
   // A living SVG that follows its viewport takes the shape of its frame, so
@@ -150,7 +155,7 @@ function ImageArtworkAttempt({ artwork, address, src, unread, rectangle, visible
   // The source is only given to the SVG once it is decoded. Safari does not
   // repaint an SVG <image> that finishes loading inside a composited layer,
   // so a cold load left the artwork empty until something else repainted.
-  return <><svg className="image-module__artwork" data-media-state={status} data-media-share={share}
+  return <><svg ref={placeRef} className="image-module__artwork" data-media-state={near ? status : 'far'} data-media-share={share}
     data-media-arrived={waited && !preview && status === 'ready' || undefined}
     viewBox={`0 0 ${rectangle.width} ${rectangle.height}`} preserveAspectRatio="none" aria-hidden="true">
     <image decoding="sync" href={status === 'ready' ? src : preview?.url} x={image.left} y={image.top} width={image.width} height={image.height}
