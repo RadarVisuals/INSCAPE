@@ -27,8 +27,16 @@ something the previous session left behind.
 
 - **Deleting beats adding.** When you replace something, remove the old path
   completely: code, CSS, tests and imports. Leave nothing "just in case".
-- **No backward compatibility** unless the owner asks for it. No migrations
-  or readers for old formats.
+- **Saved work always opens.** Published pages, drafts and backups that any
+  released version could write must keep opening, without losing what the
+  maker made. Limits may widen, never narrow. A removed option stays
+  readable. Adding an optional field keeps the version. Changing what a field
+  means needs a new version, and the old one stays readable. This holds from
+  version 1 of the published document on.
+- **No other backward compatibility** (code, CSS, internal APIs) unless the
+  owner asks for it.
+- **Never raise a size limit** in `scripts/productionBuild.js` yourself. Only
+  the owner decides that. When the build goes over, first look for what can go.
 - **No new documents** such as audits, reports, handoffs or plans in the
   repo. When the product direction changes, update PRODUCT.md.
 - **No new control systems.** No release candidates, hashes, process

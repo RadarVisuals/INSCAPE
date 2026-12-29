@@ -40,7 +40,7 @@ test('Preview rejects cross-profile draft authority', () => {
 
 });
 
-test('publication preparation freezes the exact canonical v9 bytes consumed by Preview and read-back', () => {
+test('publication preparation freezes the exact canonical bytes consumed by Preview and read-back', () => {
   const studioDraft = createEmptyStudioDraft(PROFILE, { generateId: () => 'home' });
   const prepared = buildEditorPublicationDocument({
     assetRecords: [], exportedAt: 2, profile: { name: 'Resident' }, profileAddress: PROFILE,
@@ -92,7 +92,7 @@ test('decoded source dimensions drive drag geometry, placement, and published as
   });
 });
 
-test('missing dimensions remain unknown through owner and v9 projection', () => {
+test('missing dimensions remain unknown through owner and published projection', () => {
   const unknownAsset = { ...asset(), imageWidth: null, imageHeight: null };
   assert.equal(editorAssetDimensions(unknownAsset), null);
   assert.deepEqual(buildProfileDocumentAsset(unknownAsset, ASSET).media, {

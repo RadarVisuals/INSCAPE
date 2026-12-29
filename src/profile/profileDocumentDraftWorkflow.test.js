@@ -13,7 +13,7 @@ test('Studio opens the selected composition in its read-only viewer', () => {
   assert.doesNotMatch(runtimeSource, /<ProfileDocumentPreview\b|<CompositionEditorPreview\b/u);
 });
 
-test('System Workflow persistence uses the profile-isolated draft v4 store', () => {
+test('the editor saves through the draft store of its own profile', () => {
   assert.match(reconciliationSource, /createStudioDraftStore/u);
   assert.match(controllerSource, /createSpaceSession/u);
   assert.doesNotMatch(controllerSource, /focus-draft|profileDocumentStorage|useProfileDocumentStore/u);

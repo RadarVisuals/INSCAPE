@@ -40,7 +40,7 @@ function context(overrides = {}) {
   });
 }
 
-test('publication context binds an exact frozen v9 snapshot and generation identities', () => {
+test('publication context binds an exact frozen snapshot and generation identities', () => {
   const value = snapshot();
   const result = context({ snapshot: value, snapshotDraftFingerprint: publicationContentFingerprint(value) });
   assert.equal(result.ownerAuthoringEnabled, true);

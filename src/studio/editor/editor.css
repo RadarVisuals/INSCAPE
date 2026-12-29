@@ -1,7 +1,5 @@
 @import './workflowTokens.css';
-/* Accepted System Workflow presentation, promoted from the frozen study into
-   the production component namespace. Canonical geometry and state remain in
-   the production components; this layer owns only their presentation. */
+/* How the editor looks. Geometry and state belong to the components. */
 
 .studio {
   --study-surface: var(--interface-environment);

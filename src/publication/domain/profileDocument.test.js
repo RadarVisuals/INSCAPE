@@ -184,7 +184,7 @@ test('malformed identity presentation returns structured validation errors witho
   }
 });
 
-test('v9 validation is exact, v9-only, quantity bounded, and rejects private or legacy leakage', () => {
+test('validation is exact, accepts one version, and rejects unknown fields', () => {
   const source = document();
   for (const mutate of [
     (value) => { value.version = 8; },
@@ -200,7 +200,7 @@ test('v9 validation is exact, v9-only, quantity bounded, and rejects private or 
 
 });
 
-test('v9 raw byte boundary accepts 512 KiB and rejects limit plus one', () => {
+test('the byte limit of a document accepts 512 KiB and rejects limit plus one', () => {
   const value = document();
   assert.equal(validateProfileDocument(value, { rawSize: STUDIO_LIMITS.maxJsonBytes }).valid, true);
   assert.ok(validateProfileDocument(value, { rawSize: STUDIO_LIMITS.maxJsonBytes + 1 }).errors

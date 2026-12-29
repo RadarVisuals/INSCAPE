@@ -30,6 +30,8 @@ src/
     saving/     saving, undo, backup, local drafts
     composition/  image/  text/  shape/  colour/
   library/      library, curation and the asset browser
+  writing/      writing and reading articles
+  canvas/       moving and zooming over a canvas, shared by Studio and Gallery
   artwork/      drawing artworks (SVG, rasters)
   publication/  publishing to IPFS and the Universal Profile
   keeper/       Keeper and its signals

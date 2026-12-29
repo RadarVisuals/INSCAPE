@@ -63,7 +63,7 @@
 .rack-menu-command-surface.desktop-menu button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rack-menu-command-surface.desktop-menu button b { justify-self: end; color: var(--rack-menu-muted); }
 
-/* System Workflow context menus use the current Library command-row grammar. */
+/* The editor's context menus look like the rows of the Library's menu. */
 .rack-menu-command-surface.desktop-menu[data-studio-overlay] {
   width: min(196px, calc(100vw - 16px));
   border-color: var(--menu-line);

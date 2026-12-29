@@ -95,7 +95,7 @@ test('hash mismatch, malformed pointers, and unsafe URI schemes are invalid', as
   }
 });
 
-test('off-chain v9 pointers reject the on-chain bytes verification method before gateway access', async () => {
+test('off-chain pointers reject the on-chain bytes verification method before gateway access', async () => {
   const bytes = canonicalBytes(); let fetched = false;
   const onchainMethod = encodeDataSourceWithHash({ method: 'keccak256(bytes)', data: keccak256(bytes) }, `ipfs://${CID}`);
   const result = await repositoryFor({ value: onchainMethod,

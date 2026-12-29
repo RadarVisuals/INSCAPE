@@ -27,7 +27,7 @@ function publication(revision = 1, title = 'PUBLISHED HOME') {
   });
 }
 
-test('a published v9 document reconstructs a valid editable owner draft', () => {
+test('a published document reconstructs a valid editable owner draft', () => {
   const draft = createOwnerDraftFromPublishedProfile(first(publication()));
   assert.equal(draft.profileAddress, PROFILE);
   assert.equal(draft.imageModules[0].name, 'PUBLISHED HOME');

@@ -23,6 +23,7 @@ Set them in Netlify → Site configuration → Environment variables.
 | `VITE_PROFILE_DOCUMENT_IPFS_GATEWAY_FALLBACK_URLS` | Fallback gateways for profile documents |
 | `VITE_LUKSO_RPC_URL`, `VITE_LUKSO_RPC_FALLBACK_URLS` | Optional: your own LUKSO RPC |
 | `VITE_LUKSO_INDEXER_URL` | Optional: your own LUKSO indexer |
+| `VITE_LUKSO_WSS_RPC_URL` | Optional: the LUKSO websocket address the site may connect to |
 | `VITE_IPFS_GATEWAY_URL` | Gateway for artwork |
 | `VITE_IPFS_GATEWAY_FALLBACK_URLS` | Fallback gateways, comma-separated |
 | `VITE_PUBLICATION_SERVICE_ORIGIN` | Optional: which hosted upload service `localhost` uses (the live site by default; it must run the same code as `localhost`) |
@@ -34,6 +35,7 @@ Set them in Netlify → Site configuration → Environment variables.
 | `INSCAPE_UPLOAD_HOURLY_PER_PROFILE` | 12 | Uploads per profile per hour |
 | `INSCAPE_UPLOAD_MONTHLY_LIMIT` | 1000 | Uploads per month for the whole site |
 | `INSCAPE_UPLOAD_MONTHLY_BYTES` | 128 MiB | Total upload size per month |
+| `INSCAPE_UPLOAD_PROFILES` | everyone | Which profiles may upload: their addresses, separated by commas |
 
 If a secret is missing or invalid, the upload returns a 503 and the rest of
 the app keeps working.
