@@ -36,7 +36,7 @@ function OwnerWorkspace(props) {
       viewLabel="View published profile"
     >
       <ReconciliationSession
-        key={props.canvasOverviewRequested || props.initialNew ? 'manager' : props.profileAddress}
+        key={props.canvasOverviewRequested ? 'manager' : props.profileAddress}
         {...props}
       />
     </ProfileEditingBoundary>
@@ -171,7 +171,7 @@ function ReconciliationSession(props) {
         </details>
       </StartupDestinationFailure>
     );
-  if (props.canvasOverviewRequested || props.initialNew)
+  if (props.canvasOverviewRequested)
     return (
       <Suspense fallback={null}>
         <CompositionManager
@@ -187,8 +187,6 @@ function ReconciliationSession(props) {
           account={props.connectedProfile}
           onDisconnect={props.onDisconnect}
           ownerDestinations={props.ownerDestinations}
-          initialNew={props.initialNew}
-          onNewOpened={props.onNewOpened}
           initialPublish={props.initialPublicationReview}
           onPublishOpened={props.onPublicationReviewOpened}
           onEdit={props.onEditorDocumentChange}
