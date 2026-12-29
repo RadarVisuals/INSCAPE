@@ -56,9 +56,9 @@ export default function useApplicationNavigation(authority) {
     navigate(returnToConnectedProfile && normalized === authority.profileAddress?.toLowerCase()
       ? { kind: 'home' } : { kind: 'profile', address: normalized });
   }, [authority.profileAddress, navigate]);
-  const openStudio = useCallback((address, { create = false, reviewPublication = false } = {}) => {
+  const openStudio = useCallback((address, { reviewPublication = false } = {}) => {
     const normalized = normalizeProfileAddress(address);
-    if (normalized) navigate({ kind: 'profile', address: normalized, editor: 'studio', ...(create && { newComposition: true }), ...(reviewPublication && { reviewPublication: true }) },
+    if (normalized) navigate({ kind: 'profile', address: normalized, editor: 'studio', ...(reviewPublication && { reviewPublication: true }) },
       { worksParent: (current.current.kind === 'home' || current.current.address === normalized) && !current.current.editor && !current.current.target && !current.current.writing && !current.current.curation ? normalized : null });
   }, [navigate]);
   // The replacement review is a one-time action of the current owner, never a public URL.
@@ -68,11 +68,6 @@ export default function useApplicationNavigation(authority) {
     current.current = next;
     setRoute(next);
   }, []);
-  const consumeNewComposition = useCallback(() => {
-    if (!current.current.newComposition) return;
-    const next = { kind: 'profile', address: current.current.address, canvas: true };
-    navigate(next, { replace: true, worksParent: window.history.state?.inscapeWorksParent });
-  }, [navigate]);
   const manageCompositions = useCallback((address, { reviewPublication = false } = {}) => {
     const normalized = normalizeProfileAddress(address);
     if (!normalized) return;
@@ -157,5 +152,5 @@ export default function useApplicationNavigation(authority) {
     };
   }, [authority, navigate]);
   const studioReturnLabel = window.history.state?.inscapeStudioOrigin || 'Studio';
-  return { departureGuard, transition, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, consumeNewComposition, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, openDoor, beginDisconnect };
+  return { departureGuard, transition, route, destination, openCuration, openStudioWriting, closeCuration, studioReturnLabel, visitProfile, openCanvas, openStudio, openWriting, consumePublicationReview, manageCompositions, editWork, returnToWorks, openWork, closeWork, openOverview, openDoor, beginDisconnect };
 }

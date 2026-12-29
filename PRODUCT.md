@@ -110,8 +110,8 @@ it: a phone is for showing, the computer is for making.
 card for each room: Profile page, Scapes, Writing and Library. Each card has a
 drawing in tones of the theme's accent that says what the room is for; it never shows the maker's
 own works. Pointing at a card makes it rise and shows what you do there. The Studio tab always opens
-Start, and above every room stands the way back to it: "Studio / Library". Whoever starts a new scape from a plain grid is asked whether it is
-for the Profile page or a separate scape, because the two look alike.
+Start, and above every room stands the way back to it: "Studio / Library". A new scape opens at once on an empty
+canvas, without choosing a name or layout first. Templates are in the panel on the right.
 The Profile page has no room of its own on a computer: its tile on Start opens the editor. With nothing selected,
 the panel there holds what belongs to the whole page: colours, linked profiles, font and templates. With the card
 selected, it holds what the card shows, its look and its back.

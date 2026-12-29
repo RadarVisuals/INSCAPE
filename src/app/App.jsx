@@ -94,7 +94,7 @@ function App() {
   const route = navigation.route;
   const section = destination.kind === 'public' ? publicSection(destination) : null;
   const surface = section ? (destination.target ? 'Composition' : section)
-    : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.newComposition || route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
+    : route.curation ? 'Curation' : route.studioWriting ? 'Writing' : route.canvas ? 'Scapes' : route.workId ? 'Editor' : route.editor ? 'Studio'
     : route.writing ? 'Writing' : route.gallery ? 'Gallery' : route.target ? 'Composition' : 'Profile';
   const destinationKey = `${destination.kind}:${destination.address || ''}:${surface}:${route.workId || route.target?.moduleId || ''}`;
   const { chrome } = navigation.transition;
@@ -163,8 +163,6 @@ function App() {
               : undefined}
             initialPublicationReview={navigation.route.reviewPublication === true && navigation.route.address === publicationAddress}
             onPublicationReviewOpened={navigation.consumePublicationReview}
-            initialNew={destination.newComposition === true}
-            onNewOpened={navigation.consumeNewComposition}
             returnLabel={navigation.studioReturnLabel}
             onOpenWriting={() => navigation.openWriting(viewedProfileAddress)}
             ownerDestinations={ownerDestinations}

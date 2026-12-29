@@ -62,8 +62,6 @@ export default function StudioOverview({
   onOpenGallery,
   onOpenWriting,
   ownerDestinations,
-  initialNew,
-  onNewOpened,
   initialPublish,
   onPublishOpened,
   reviewAssets,
@@ -72,12 +70,9 @@ export default function StudioOverview({
   useStartupDestinationReady();
   // On a phone the maker can look around, but making scapes needs a larger screen.
   const small = useSmallScreen();
-  useEffect(() => {
-    if (initialNew) onNewOpened?.();
-  }, [initialNew, onNewOpened]);
   const generation = useSyncExternalStore(store.subscribe, store.getGeneration);
   const { restoreFocus } = useDeferredFocusReturn();
-  const [dialog, setDialog] = useState(initialNew ? { kind: 'new' } : null);
+  const [dialog, setDialog] = useState(null);
   // Coming back from the editor opens the room the work was opened from.
   // The menu can choose a room too, also while this page is already open.
   const chosenRoom = useSyncExternalStore(subscribeStudioRoom, studioOverviewRoom);
@@ -94,6 +89,7 @@ export default function StudioOverview({
   }, [initialPublish, onPublishOpened]);
   const [notice, setNotice] = useState('');
   const [navigationError, setNavigationError] = useState('');
+  const [startingScape, setStartingScape] = useState(false);
 
   const document =
     ['RESOLVED', 'STALE'].includes(resolution?.status) && resolution.document?.profile.address === profileAddress
@@ -226,6 +222,21 @@ export default function StudioOverview({
   };
   const openProfilePage = () => afterPublication(!landingDraft,
     publication => openEditor(ensureProfilePage(store, publication)));
+  // A new scape opens on its empty canvas at once. Its name can change later.
+  const startScape = async () => {
+    if (startingScape) return;
+    setStartingScape(true);
+    setNavigationError('');
+    const name = nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name));
+    try {
+      await afterPublication(store.getRecordState().status === 'absent',
+        publication => openEditor(createScape(store, name, { resolution: publication })));
+    } catch (failure) {
+      setNavigationError(failure.message);
+    } finally {
+      setStartingScape(false);
+    }
+  };
   const unpublishProfilePage = () => {
     if (actions.canRemovePublished) review('gallery', [LANDING_ID]);
     else setNavigationError('Your Profile page could not be checked. Connect this profile and try again.');
@@ -265,6 +276,7 @@ export default function StudioOverview({
         {small && <StudioSmallScreenNotice />}
         {navigationError && <p role="alert" className="visitor-notice">{navigationError}</p>}
         {asked && !small && <p role="status" className="visitor-notice">Opening your Profile page…</p>}
+        {startingScape && <p role="status" className="visitor-notice">Opening a new scape…</p>}
         {notice && <p role="status" className="visitor-notice">{notice}</p>}
         {!verified && room !== 'start' && (
           <p role="status" className="visitor-notice">
@@ -294,26 +306,13 @@ export default function StudioOverview({
               scapes={scapes.filter(scape => !scape.landing && !scape.folder)}
               actions={actions}
               canCreate={canCreate}
-              onNew={small ? undefined : () => setDialog({ kind: 'new' })}
+              onNew={small ? undefined : startScape}
               onReview={review}
             />
           )}
         </CompositionSources>
       </StudioRoom>
 
-      {dialog?.kind === 'new' && !small && (
-        <Dialog onClose={closeDialog}>
-          <CompositionDetailsForm
-            creating
-            defaultName={nextScapeName(scapes.filter(scape => !scape.landing).map(scape => scape.name))}
-            onCancel={closeDialog}
-            hasProfilePage={scapes.some(scape => scape.landing)}
-            onProfilePage={openProfilePage}
-            onSave={({ name, start }) => afterPublication(store.getRecordState().status === 'absent',
-              publication => openEditor(createScape(store, name, { start, resolution: publication })))}
-          />
-        </Dialog>
-      )}
       {dialog?.kind === 'details' && (
         <Dialog onClose={closeDialog}>
           <CompositionDetailsForm
